@@ -1,7 +1,10 @@
 #include "script/ClientScriptList.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "client/client.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/IntNode.h"
@@ -12,7 +15,6 @@
 #include "core/SecondaryNode.h"
 #include "script/ClientScript.h"
 #include "ui/SmaaMenu.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

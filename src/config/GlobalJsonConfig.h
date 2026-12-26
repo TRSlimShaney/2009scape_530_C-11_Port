@@ -1,26 +1,29 @@
 #ifndef RT4_GLOBALJSONCONFIG_H
 #define RT4_GLOBALJSONCONFIG_H
 
-#include "jvm/jvm.h"
+#include <string>
+
+#include "core/Object.h"
+
 
 namespace rt4 {
 
 class GlobalJsonConfig : public Object {
 public:
     static Ref<GlobalJsonConfig> instance;
-    jvm::String ip_management;
-    jvm::String ip_address;
+    std::string ip_management;
+    std::string ip_address;
     int world{};
     int server_port{};
     int wl_port{};
     int js5_port{};
     bool mouseWheelZoom{};
-    jvm::String pluginsFolder = "plugins";
-    jvm::String smaa;  // this port's own: off, low, medium, high, ultra (platform/Smaa.h)
+    std::string pluginsFolder = "plugins";
+    std::string smaa;  // this port's own: off, low, medium, high, ultra (platform/Smaa.h)
 
     GlobalJsonConfig();
 
-    static void load(jvm::String path);
+    static void load(std::string path);
 };
 
 } // namespace rt4

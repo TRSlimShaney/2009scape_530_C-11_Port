@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <string>
+#include "core/Object.h"
 #include "platform/Overlay.h"
 #include "client/client.h"
 #include "client/GameShell.h"

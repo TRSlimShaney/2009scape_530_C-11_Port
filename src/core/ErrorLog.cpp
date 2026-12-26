@@ -15,4 +15,9 @@ void reportError(const std::string& what) {
     std::fflush(stdout);
 }
 
+void printLine(const std::string& line) {
+    std::printf("%s\n", line.c_str());
+    std::fflush(stdout);
+}
+
 } // namespace rt4

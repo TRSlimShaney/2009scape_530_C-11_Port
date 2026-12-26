@@ -3,9 +3,12 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <cstdint>
+#include <string>
 
 #include "cache/Js5.h"
 #include "core/Arithmetic.h"
+#include "core/Errors.h"
 #include "graphics/GlFont.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Raster.h"
@@ -23,7 +26,7 @@ bool readNumber(const Text& digits, int radix, int& number) {
     try {
         number = digits.toNumber(radix);
         return true;
-    } catch (const jvm::Exception&) {
+    } catch (const Error&) {
         return false;
     }
 }

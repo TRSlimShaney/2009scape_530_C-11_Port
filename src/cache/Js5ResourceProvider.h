@@ -1,7 +1,10 @@
 #ifndef RT4_JS5RESOURCEPROVIDER_H
 #define RT4_JS5RESOURCEPROVIDER_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
+#include "core/Array.h"
+
 
 namespace rt4 {
 

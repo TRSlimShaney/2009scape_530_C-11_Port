@@ -11,6 +11,7 @@ class MonotonicClock {
 public:
     static std::atomic<int64_t> leapMillis;  // how far it is ahead of the computer's; the tests set it
     static int64_t currentTimeMillis();
+    static int64_t nanoseconds();  // to measure with: since some time or other
 };
 
 } // namespace rt4

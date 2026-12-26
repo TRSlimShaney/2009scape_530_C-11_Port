@@ -2,9 +2,13 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
 #include "core/Arithmetic.h"
+#include "core/Errors.h"
 #include "core/Buffer.h"
+#include "core/Random.h"
 #include "core/RandomUtils.h"
 #include "graphics/ops/TextureOp.h"
 
@@ -167,7 +171,7 @@ class BarkPatternOp : public PatternOp {
         const int narrowest = (width * minWidth) >> 12, widest = (width * maxWidth) >> 12;
         const int lowest = (height * minHeight) >> 12, highest = (height * maxHeight) >> 12;
         if (highest <= 1) return;
-        if (narrowest <= 0) throw jvm::ArithmeticException("pieces without a width");
+        if (narrowest <= 0) throw DivisionError("pieces without a width");
         const auto inTexture = [width](int x) { return x < 0 ? x + width : x > width ? x - width : x; };
 
         Random random(seed);

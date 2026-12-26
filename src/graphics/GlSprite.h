@@ -1,6 +1,7 @@
 #ifndef RT4_GLSPRITE_H
 #define RT4_GLSPRITE_H
 
+#include "core/Object.h"
 #include "graphics/Sprite.h"
 #include "graphics/SpriteTexture.h"
 

@@ -2,7 +2,7 @@
 #define RT4_VARPDOMAIN_H
 
 #include "config/UpdateLog.h"
-#include "jvm/jvm.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

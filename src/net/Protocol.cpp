@@ -1,6 +1,10 @@
 #include "net/Protocol.h"
 
+#include <string>
+
+#include "core/Errors.h"
 #include "client/client.h"
+#include "core/Object.h"
 #include "core/Packet.h"
 #include "core/ErrorLog.h"
 #include "net/ClientProt.h"
@@ -28,7 +32,7 @@ Ref<Connection> Protocol::previousSocket;
 int Protocol::ticksSinceWrite = 0;
 
 bool Protocol::isOpen() {
-    if (socket->state() == Connection::FAILED) throw jvm::IOException("no connection");
+    if (socket->state() == Connection::FAILED) throw IoError("no connection");
     return socket->state() == Connection::OPEN;
 }
 
@@ -95,7 +99,7 @@ bool Protocol::readPacketInternal() {
     LoginManager::ticksSinceLastPacket = 0;
     const ServerPacket* const packet = ServerPackets::find(opcode);
     if (packet == nullptr) {
-        reportError(jvm::String("T1 - ") + jvm::str(opcode) + jvm::String(",") + jvm::str(opcode3) + jvm::String(",") + jvm::str(opcode4) + jvm::String(" - ") + jvm::str(length));
+        reportError(std::string("T1 - ") + std::to_string(opcode) + std::string(",") + std::to_string(opcode3) + std::string(",") + std::to_string(opcode4) + std::string(" - ") + std::to_string(length));
         LoginManager::processLogout();
         return true;
     }
@@ -107,15 +111,15 @@ bool Protocol::readPacketInternal() {
 bool Protocol::readPacket() {
     try {
         return readPacketInternal();
-    } catch (const jvm::IOException& ex) {
-        jvm::printStackTrace(ex);
+    } catch (const IoError& ex) {
+        reportError(ex);
         handleConnectionLost();
         return true;
-    } catch (const jvm::Exception& ex) {
-        jvm::printStackTrace(ex);
-        jvm::String errorMsg = jvm::String("T2 - ") + jvm::str(opcode) + jvm::String(",") + jvm::str(opcode3) + jvm::String(",") + jvm::str(opcode4) + jvm::String(" - ") + jvm::str(length) + jvm::String(",") + jvm::str((Camera::originX + PlayerList::self->steps[0].x)) + jvm::String(",") + jvm::str((PlayerList::self->steps[0].y + Camera::originY)) + jvm::String(" - ");
+    } catch (const Error& ex) {
+        reportError(ex);
+        std::string errorMsg = std::string("T2 - ") + std::to_string(opcode) + std::string(",") + std::to_string(opcode3) + std::string(",") + std::to_string(opcode4) + std::string(" - ") + std::to_string(length) + std::string(",") + std::to_string((Camera::originX + PlayerList::self->steps[0].x)) + std::string(",") + std::to_string((PlayerList::self->steps[0].y + Camera::originY)) + std::string(" - ");
         for (int i = 0; i < length && i < 50; i++) {
-            errorMsg = errorMsg + jvm::str(inboundBuffer->data[i]) + jvm::String(",");
+            errorMsg = errorMsg + std::to_string(inboundBuffer->data[i]) + std::string(",");
         }
         reportError(errorMsg, ex);
         LoginManager::processLogout();
@@ -141,7 +145,7 @@ void Protocol::flush() {
         socket->write(outboundBuffer->data.data(), outboundBuffer->offset);
         ticksSinceWrite = 0;
         outboundBuffer->offset = 0;
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         handleConnectionLost();
     }
 }

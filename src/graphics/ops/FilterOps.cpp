@@ -1,8 +1,11 @@
 // The texture operations that change or combine what their inputs make.
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
 #include "core/Arithmetic.h"
+#include "core/Errors.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "graphics/ops/TextureOp.h"
@@ -352,7 +355,7 @@ private:
 
     void prepare() override {
         const int count = (int)points.size();
-        if (count < 2) throw jvm::RuntimeException("Curve operation requires at least two markers");
+        if (count < 2) throw Error("Curve operation requires at least two markers");
         // The curve goes on past its ends.
         const int before = points[0].y * 2 - points[1].y;
         const int after = points[count - 2].y * 2 - points[count - 1].y;
@@ -586,7 +589,7 @@ const std::vector<ColorGradientOp::Stop>& ColorGradientOp::getPreset(int number)
          {3031, 3806, 3710, 3196}, {3522, 3437, 3421, 3019}, {3727, 3116, 3148, 3228}, {4096, 2377, 2505, 2746}},
         {{2048, 0, 4096, 0}, {2867, 4096, 4096, 0}, {3276, 4096, 4096, 0}, {4096, 4096, 0, 0}},
     };
-    if (number < 1 || number > (int)presets.size()) throw jvm::RuntimeException("Invalid gradient preset");
+    if (number < 1 || number > (int)presets.size()) throw Error("Invalid gradient preset");
     return presets[number - 1];
 }
 

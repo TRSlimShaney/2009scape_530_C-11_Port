@@ -13,6 +13,7 @@
 #include "config/SpotAnimTypeList.h"
 #include "core/Arithmetic.h"
 #include "core/MathUtils.h"
+#include "core/Object.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"

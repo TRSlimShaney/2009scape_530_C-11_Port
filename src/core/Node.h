@@ -1,7 +1,10 @@
 #ifndef RT4_NODE_H
 #define RT4_NODE_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
+#include "core/Object.h"
+
 
 namespace rt4 {
 

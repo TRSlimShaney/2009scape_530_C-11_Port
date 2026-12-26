@@ -1,5 +1,6 @@
 #include "core/StringUtils.h"
 
+#include <cstdint>
 #include <string>
 
 namespace rt4 {

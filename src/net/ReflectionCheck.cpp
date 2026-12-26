@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "core/Errors.h"
 #include "core/Packet.h"
 #include "core/Text.h"
 
@@ -50,7 +51,7 @@ void ReflectionCheck::read(Packet& in) {
     for (Question& question : check.questions) {
         try {
             question = readQuestion(in);
-        } catch (const jvm::Exception&) {
+        } catch (const Error&) {
             question = {UNREADABLE, ""};
         }
     }

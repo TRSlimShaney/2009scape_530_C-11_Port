@@ -1,3 +1,6 @@
+#include <cstdint>
+#include <memory>
+
 #include "graphics/GlRenderer.h"
 #include "graphics/Material.h"
 #include "graphics/Materials.h"

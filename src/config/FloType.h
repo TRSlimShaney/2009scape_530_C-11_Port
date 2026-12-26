@@ -1,7 +1,6 @@
 #ifndef RT4_FLOTYPE_H
 #define RT4_FLOTYPE_H
 
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
 
 namespace rt4 {

@@ -1,9 +1,12 @@
 #include "ui/WorldMapDrawing.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "config/MsiType.h"
 #include "config/MsiTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/Object.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
 #include "graphics/SoftwareIndexedSprite.h"

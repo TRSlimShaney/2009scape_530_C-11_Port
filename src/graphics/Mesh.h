@@ -1,6 +1,8 @@
 #ifndef RT4_MESH_H
 #define RT4_MESH_H
 
+#include <cstdint>
+
 #include "core/Array.h"
 #include "world/Entity.h"
 

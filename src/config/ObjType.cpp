@@ -1,9 +1,12 @@
 #include "config/ObjType.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "client/client.h"
 #include "config/ObjTypeList.h"
 #include "config/SeqType.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
@@ -13,7 +16,6 @@
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareModel.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

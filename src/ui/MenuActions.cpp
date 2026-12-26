@@ -8,6 +8,8 @@
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/VarpDomain.h"
+#include "core/Arithmetic.h"
+#include "core/Object.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"

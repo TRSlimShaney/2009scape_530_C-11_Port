@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 
 #include "audio/AudioChannel.h"
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

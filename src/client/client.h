@@ -1,8 +1,13 @@
 #ifndef RT4_CLIENT_H
 #define RT4_CLIENT_H
 
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "core/Array.h"
+#include "core/Random.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "client/GameShell.h"
 
 namespace rt4 {
@@ -87,9 +92,9 @@ public:
     static Ref<MidiPcmStream> musicStream;
     static Ref<MixerPcmStream> soundStream;
     static int js5PrevErrors;
-    static jvm::String worldListHostname;
+    static std::string worldListHostname;
     static int worldListAlternatePort;
-    static jvm::String hostname;
+    static std::string hostname;
     static Array<int16_t> scriptRecolorPalette;
     static Array<int16_t> locRecolorPalette;
     static Array<int16_t> npcRecolorPalette;
@@ -102,8 +107,7 @@ public:
     static int loop;
     static Text mainLoadPrimaryText;
 
-    static void main_(Array<jvm::String> args);
-    static void printUsage(jvm::String reason);
+    static void main_(std::vector<std::string> arguments);
     static void clean();
     static void setGameState(int state);
     static Ref<Js5> createJs5(bool discardPacked, bool prefetchAll, bool discardUnpacked, int archive);

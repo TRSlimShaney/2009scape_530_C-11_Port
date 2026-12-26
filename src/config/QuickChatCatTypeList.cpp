@@ -1,7 +1,10 @@
 #include "config/QuickChatCatTypeList.h"
 
+#include <cstdint>
+
 #include "config/ConfigList.inl"
 #include "config/QuickChatCatType.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

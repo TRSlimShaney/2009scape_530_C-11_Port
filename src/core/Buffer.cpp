@@ -1,9 +1,13 @@
 #include "core/Buffer.h"
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "core/RsaKey.h"
 
+#include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace rt4 {
@@ -149,7 +153,7 @@ int Buffer::gVarInt() {
 }
 
 int64_t Buffer::gVarLong(int bytes) {
-    if (bytes < 1 || bytes > 8) throw jvm::IllegalArgumentException();
+    if (bytes < 1 || bytes > 8) throw ArgumentError();
     uint64_t value = 0;
     for (int i = 0; i < bytes; i++) value = value << 8 | (uint64_t)g1();
     return (int64_t)value;
@@ -171,7 +175,7 @@ Text Buffer::gjstr() {
 }
 
 Text Buffer::gjstr2() {
-    if (g1() != 0) throw jvm::IllegalStateException("Bad version number in gjstr2");
+    if (g1() != 0) throw StateError("Bad version number in gjstr2");
     return gjstr();
 }
 
@@ -251,7 +255,7 @@ void Buffer::ipFloat(float value) { ip4(bitsOf(value)); }
 void Buffer::psmarts(int value) {
     if (value >= 0 && value < 128) p1(value);
     else if (value >= 0 && value < 0x8000) p2(value + 0x8000);
-    else throw jvm::IllegalArgumentException("psmarts out of range: " + std::to_string(value));
+    else throw ArgumentError("psmarts out of range: " + std::to_string(value));
 }
 
 void Buffer::pVarInt(int value) {
@@ -262,7 +266,7 @@ void Buffer::pVarInt(int value) {
 }
 
 void Buffer::pVarLong(int bytes, int64_t value) {
-    if (bytes < 1 || bytes > 8) throw jvm::IllegalArgumentException();
+    if (bytes < 1 || bytes > 8) throw ArgumentError();
     for (int i = bytes - 1; i >= 0; i--) p1((int)(value >> (i * 8)));
 }
 

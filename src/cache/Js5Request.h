@@ -2,8 +2,10 @@
 #define RT4_JS5REQUEST_H
 
 #include <atomic>
+#include <cstdint>
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
+
 
 namespace rt4 {
 

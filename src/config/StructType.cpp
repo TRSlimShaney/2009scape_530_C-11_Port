@@ -3,7 +3,6 @@
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

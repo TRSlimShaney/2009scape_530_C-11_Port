@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/Object.h"
+#include "core/Random.h"
 
 namespace rt4 {
 

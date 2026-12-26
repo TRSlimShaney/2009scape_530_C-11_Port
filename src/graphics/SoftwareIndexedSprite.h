@@ -1,6 +1,8 @@
 #ifndef RT4_SOFTWAREINDEXEDSPRITE_H
 #define RT4_SOFTWAREINDEXEDSPRITE_H
 
+#include <cstdint>
+
 #include "core/Array.h"
 #include "graphics/IndexedSprite.h"
 

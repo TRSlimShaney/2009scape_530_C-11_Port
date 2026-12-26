@@ -1,11 +1,15 @@
 #include "ui/InterfaceList.h"
 
+#include <cstdint>
+#include <string>
 #include <vector>
 
 #include "cache/Js5.h"
 #include "config/ServerActiveProperties.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/ErrorLog.h"
+#include "core/Errors.h"
 #include "core/HashTable.h"
 #include "core/HashTableIterator.h"
 #include "script/HookRequest.h"
@@ -138,7 +142,7 @@ Ref<Component> InterfaceList::getComponent(int id) {
     const auto isThere = [&] { return components[interface] != nullptr && index < components[interface].length(); };
     try {
         if ((!isThere() || components[interface][index] == nullptr) && !load(interface)) return nullptr;
-    } catch (const jvm::Exception& ex) {
+    } catch (const Error& ex) {
         reportError("interface " + std::to_string(interface), ex);
         return nullptr;
     }

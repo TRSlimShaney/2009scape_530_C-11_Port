@@ -1,8 +1,10 @@
 #ifndef RT4_MIDIDECODER_H
 #define RT4_MIDIDECODER_H
 
+#include <cstdint>
 #include <vector>
 
+#include "core/Array.h"
 #include "core/Buffer.h"
 
 namespace rt4 {

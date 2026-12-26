@@ -1,6 +1,7 @@
 #include "ui/Component.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "cache/Js5.h"
 #include "config/NpcType.h"
@@ -9,6 +10,8 @@
 #include "config/ObjTypeList.h"
 #include "config/SeqType.h"
 #include "config/ServerActiveProperties.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"

@@ -1,5 +1,9 @@
 #include "ui/Cheat.h"
 
+#include <string>
+
+#include "core/ErrorLog.h"
+#include "core/Errors.h"
 #include "cache/Js5NetQueue.h"
 #include "client/GameShell.h"
 #include "client/client.h"
@@ -9,8 +13,6 @@
 #include "core/Packet.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
-#include "jvm/jdk.h"
-#include "jvm/jvm.h"
 #include "net/ClientProt.h"
 #include "net/Connection.h"
 #include "net/LoginManager.h"
@@ -34,7 +36,7 @@ namespace {
 
 void say(const Text& message) { Chat::add(nullptr, 0, message); }
 
-Text usedMemory() { return Text::number((int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / 1024)) + " MB"; }
+Text usedMemory() { return Text::number(GameShell::USED_MEMORY / 1024) + " MB"; }
 
 void showMemory(const Text&) {
     client::unloadSoft();
@@ -50,9 +52,9 @@ void cleanUpMemory(const Text&) {
 
 void showCardMemory(const Text&) {
     if (!GlRenderer::enabled) return;
-    jvm::println("oncard_geometry:" + std::to_string(GlCleaner::onCardGeometry));
-    jvm::println("oncard_2d:" + std::to_string(GlCleaner::onCard2d));
-    jvm::println("oncard_texture:" + std::to_string(GlCleaner::onCardTexture));
+    printLine("oncard_geometry:" + std::to_string(GlCleaner::onCardGeometry));
+    printLine("oncard_2d:" + std::to_string(GlCleaner::onCard2d));
+    printLine("oncard_texture:" + std::to_string(GlCleaner::onCardTexture));
 }
 
 void breakConnections(const Text&) {
@@ -85,7 +87,7 @@ void toggleTweening(const Text&) {
 
 void toggleShiftClick(const Text&) {
     Cheat::shiftClick = !Cheat::shiftClick;
-    jvm::println(Cheat::shiftClick ? "Shift-click ENABLED!" : "Shift-click disabled.");
+    printLine(Cheat::shiftClick ? "Shift-click ENABLED!" : "Shift-click disabled.");
 }
 
 const struct {
@@ -112,7 +114,7 @@ const struct {
     {"::wm3", false, [](const Text&) { DisplayMode::setWindowMode(false, 3, 1024, 768); }},
     {"::noclip", false, walkThroughWalls},
     {"::setparticles", true, setParticles},
-    {"::errortest", false, [](const Text&) { throw jvm::RuntimeException(); }},
+    {"::errortest", false, [](const Text&) { throw Error(); }},
     {"::rect_debug", true, debugRectangles},
     {"::qa_op_test", false, [](const Text&) { Cheat::qaOpTest = true; }},
     {"::tween", false, toggleTweening},
@@ -149,7 +151,7 @@ void Cheat::execute(const Text& command) {
 
 void Cheat::teleport(int tileX, int tileY, int plane) {
     const Text command = "::tele " + Text::number(plane) + "," + Text::number(tileX >> 6) + "," + Text::number(tileY >> 6) + "," + Text::number(tileX & 63) + "," + Text::number(tileY & 63);
-    jvm::println(command.toUtf8());
+    printLine(command.toUtf8());
     execute(command);
 }
 

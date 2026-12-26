@@ -1,10 +1,11 @@
 #include "platform/Net.h"
 
+#include "core/Errors.h"
+
 #include <cstring>
 #include <string>
 #include <thread>
 
-#include "jvm/Exceptions.h"
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -65,7 +66,7 @@ public:
 
     int available() override {
         ByteCount count = 0;
-        if (ioctlsocket(socket_, FIONREAD, &count) != 0) throw jvm::IOException("the connection failed");
+        if (ioctlsocket(socket_, FIONREAD, &count) != 0) throw rt4::IoError("the connection failed");
         return (int)count;
     }
 
@@ -74,16 +75,16 @@ public:
         wait.fd = socket_;
         wait.events = POLLIN;
         wait.revents = 0;
-        if (WSAPoll(&wait, 1, MAX_WAIT) <= 0) throw jvm::IOException("nothing came");
+        if (WSAPoll(&wait, 1, MAX_WAIT) <= 0) throw rt4::IoError("nothing came");
         const int count = (int)recv(socket_, reinterpret_cast<char*>(to), length, 0);
-        if (count < 0) throw jvm::IOException("the connection failed");
+        if (count < 0) throw rt4::IoError("the connection failed");
         return count;
     }
 
     void send(const int8_t* from, int length) override {
         while (length > 0) {
             const int count = (int)::send(socket_, reinterpret_cast<const char*>(from), length, SEND_FLAGS);
-            if (count <= 0) throw jvm::IOException("the connection failed");
+            if (count <= 0) throw rt4::IoError("the connection failed");
             from += count;
             length -= count;
         }
@@ -103,7 +104,7 @@ std::unique_ptr<Socket> Network::connect(const std::string& host, int port) {
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     addrinfo* addresses = nullptr;
-    if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &addresses) != 0) throw jvm::IOException("unknown host " + host);
+    if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &addresses) != 0) throw rt4::IoError("unknown host " + host);
     SOCKET connected = INVALID_SOCKET;
     for (const addrinfo* address = addresses; address != nullptr && connected == INVALID_SOCKET; address = address->ai_next) {
         const SOCKET candidate = socket(address->ai_family, address->ai_socktype, address->ai_protocol);
@@ -112,7 +113,7 @@ std::unique_ptr<Socket> Network::connect(const std::string& host, int port) {
         else closesocket(candidate);
     }
     freeaddrinfo(addresses);
-    if (connected == INVALID_SOCKET) throw jvm::IOException("no connection to " + host);
+    if (connected == INVALID_SOCKET) throw rt4::IoError("no connection to " + host);
     return std::unique_ptr<Socket>(new TcpSocket(connected));
 }
 

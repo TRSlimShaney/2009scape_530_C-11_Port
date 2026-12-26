@@ -3,6 +3,9 @@
 #ifndef RT4_COMPONENT_H
 #define RT4_COMPONENT_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/ObjectCache.h"
 #include "core/Text.h"
 #include "script/ScriptValue.h"

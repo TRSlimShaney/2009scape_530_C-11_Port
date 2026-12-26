@@ -3,8 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <string>
 
+#include "core/Errors.h"
 #include "core/Arithmetic.h"
+#include "core/Random.h"
 #include "core/RandomUtils.h"
 #include "graphics/ops/PerlinNoiseOp.h"
 
@@ -22,7 +25,7 @@ std::unique_ptr<TextureOp> TextureOp::create(int type) {
     TextureOp* op = type == 29 ? createShapesOp() : type == 34 ? new PerlinNoiseOp() : createPatternOp(type);
     if (op == nullptr) op = createFilterOp(type);
     if (op == nullptr) op = createPictureOp(type);
-    if (op == nullptr) throw jvm::RuntimeException("unknown texture operation " + std::to_string(type));
+    if (op == nullptr) throw Error("unknown texture operation " + std::to_string(type));
     return std::unique_ptr<TextureOp>(op);
 }
 
@@ -83,11 +86,11 @@ TextureOp::Colors TextureOp::getColors(int y) {
     return Colors{{channels[0], channels[1], channels[2]}};
 }
 
-void TextureOp::draw(int y, int* out) { throw jvm::IllegalStateException("This operation does not have a monochrome output"); }
-void TextureOp::draw(int y, int* const out[3]) { throw jvm::IllegalStateException("This operation does not have a colour output"); }
+void TextureOp::draw(int y, int* out) { throw StateError("This operation does not have a monochrome output"); }
+void TextureOp::draw(int y, int* const out[3]) { throw StateError("This operation does not have a colour output"); }
 
 void TextureOp::takeAllRows() {
-    if (capacity_ != size_->height) throw jvm::RuntimeException("Can only retrieve a full image cache");
+    if (capacity_ != size_->height) throw Error("Can only retrieve a full image cache");
     for (int y = 0; y < size_->height; y++) placeOf_[y] = y;
 }
 

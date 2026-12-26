@@ -1,7 +1,6 @@
 #ifndef RT4_LIGHTTYPE_H
 #define RT4_LIGHTTYPE_H
 
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
 
 namespace rt4 {

@@ -1,6 +1,7 @@
 #include "config/BasType.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <iterator>
 
 #include "core/Buffer.h"

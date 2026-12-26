@@ -1,3 +1,6 @@
+#include <cstdint>
+#include <vector>
+
 #include "config/QuickChatPhraseType.h"
 #include "config/QuickChatPhraseTypeList.h"
 #include "core/Base37.h"

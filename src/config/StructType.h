@@ -2,7 +2,6 @@
 #define RT4_STRUCTTYPE_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
 #include "config/ParamTable.h"
 

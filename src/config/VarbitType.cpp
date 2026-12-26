@@ -1,7 +1,6 @@
 #include "config/VarbitType.h"
 
 #include "core/Buffer.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

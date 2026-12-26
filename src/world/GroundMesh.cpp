@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -13,6 +14,7 @@
 #include "config/FluTypeList.h"
 #include "config/LocType.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/ColorUtils.h"
 #include "graphics/GlTile.h"
 #include "graphics/Rasteriser.h"

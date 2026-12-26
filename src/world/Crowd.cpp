@@ -1,11 +1,13 @@
 #include "world/Crowd.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 
 #include "client/client.h"
 #include "config/BasType.h"
 #include "config/NpcType.h"
+#include "core/Object.h"
 #include "ui/MiniMap.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"

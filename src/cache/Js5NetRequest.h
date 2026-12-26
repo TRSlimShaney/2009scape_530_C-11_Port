@@ -1,7 +1,10 @@
 #ifndef RT4_JS5NETREQUEST_H
 #define RT4_JS5NETREQUEST_H
 
+#include <cstdint>
+
 #include "cache/Js5Request.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

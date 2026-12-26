@@ -1,8 +1,8 @@
 #ifndef RT4_INV_H
 #define RT4_INV_H
 
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "config/UpdateLog.h"
 #include "core/Node.h"
 

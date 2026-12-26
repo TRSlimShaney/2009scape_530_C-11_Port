@@ -3,7 +3,8 @@
 
 #include <vector>
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
+
 
 namespace rt4 {
 

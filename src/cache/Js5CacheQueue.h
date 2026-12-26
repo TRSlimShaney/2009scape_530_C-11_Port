@@ -2,11 +2,13 @@
 #define RT4_JS5CACHEQUEUE_H
 
 #include <condition_variable>
+#include <cstdint>
 #include <deque>
 #include <mutex>
 #include <thread>
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
+
 
 namespace rt4 {
 

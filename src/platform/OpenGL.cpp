@@ -1,14 +1,15 @@
 #include "platform/OpenGL.h"
 
+#include "core/Errors.h"
+
 #include <SDL.h>
 #include <cstdlib>
 #include <cstring>
 
-#include "jvm/Exceptions.h"
 
 #define RT4_GL_DEFINE(result, name, parameters)                                         \
     static result RT4_GL_API name##_missing parameters {                                \
-        throw jvm::RuntimeException("The graphics driver does not have " #name);        \
+        throw rt4::Error("The graphics driver does not have " #name);        \
     }                                                                                   \
     result(RT4_GL_API* name) parameters = name##_missing;
 RT4_GL_FUNCTIONS(RT4_GL_DEFINE)

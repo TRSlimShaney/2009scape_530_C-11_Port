@@ -1,6 +1,9 @@
 #include "audio/MixerPcmStream.h"
 
 #include <algorithm>
+#include <vector>
+
+#include "core/Array.h"
 
 namespace rt4 {
 

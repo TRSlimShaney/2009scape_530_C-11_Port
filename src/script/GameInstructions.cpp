@@ -1,5 +1,9 @@
 // The instructions about the game: the player, what they carry, the server, and other players.
+#include <cstdint>
+
 #include "audio/MusicPlayer.h"
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "audio/SoundPlayer.h"
 #include "client/client.h"
 #include "config/Inv.h"
@@ -466,7 +470,7 @@ const ScriptInstruction QUICK_CHAT[] = {
     {5070, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
         const Ref<Phrase> type = Phrases::get(n[0]);
-        if (type->getDynamicCommand(n[1]) != 0) throw jvm::RuntimeException("bad command");
+        if (type->getDynamicCommand(n[1]) != 0) throw Error("bad command");
         s.push(type->getDynamicCommandParam(n[2], n[1]));
     }},
 };

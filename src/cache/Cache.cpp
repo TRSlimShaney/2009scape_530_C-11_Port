@@ -1,9 +1,12 @@
 #include "cache/Cache.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <mutex>
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "cache/FileOnDisk.h"
 
 namespace rt4 {
@@ -94,14 +97,14 @@ Array<int8_t> Cache::read(int group) {
             sector = header.next;
         }
         return result;
-    } catch (const jvm::IOException& error) {
+    } catch (const IoError& error) {
         std::fprintf(stderr, "%s\n", error.what());
         return nullptr;
     }
 }
 
 bool Cache::write(int group, const Array<int8_t>& bytes) {
-    if (bytes.length() > maxLength_) throw jvm::IllegalArgumentException();
+    if (bytes.length() > maxLength_) throw ArgumentError();
     std::lock_guard<std::mutex> lock(data_->mutex);
     // over the sectors it has if they are sound, and into new ones otherwise
     return write(group, bytes, true) || write(group, bytes, false);
@@ -123,7 +126,7 @@ bool Cache::write(int group, const Array<int8_t>& bytes, bool overwrite) {
                 Sector header;
                 try {
                     header = readHeader(sector, group, part, sectorBytes, HEADER);
-                } catch (const jvm::EOFException&) {
+                } catch (const EndOfFile&) {
                     return true;
                 }
                 if (!header.belongs) return false;
@@ -146,7 +149,7 @@ bool Cache::write(int group, const Array<int8_t>& bytes, bool overwrite) {
             sector = next;
         }
         return true;
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         return false;
     }
 }

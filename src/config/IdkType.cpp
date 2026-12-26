@@ -1,10 +1,12 @@
 #include "config/IdkType.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "config/IdkTypeList.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "graphics/RawModel.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

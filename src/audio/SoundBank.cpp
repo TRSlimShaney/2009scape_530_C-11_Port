@@ -1,8 +1,10 @@
 #include "audio/SoundBank.h"
 
+#include "core/Errors.h"
 #include "audio/SynthSound.h"
 #include "audio/VorbisSound.h"
 #include "cache/Js5.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
@@ -17,7 +19,7 @@ struct Place {
             group = 0;
             file = id;
         } else if (archive->getGroupCapacity(id) != 1) {
-            throw jvm::RuntimeException();
+            throw Error();
         }
     }
 };

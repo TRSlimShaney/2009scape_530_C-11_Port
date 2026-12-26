@@ -8,7 +8,7 @@
 
 namespace platform {
 
-// A connection to another computer. Throws jvm::IOException when it fails.
+// A connection to another computer. Throws rt4::IoError when it fails.
 class Socket {
 public:
     virtual ~Socket() {}

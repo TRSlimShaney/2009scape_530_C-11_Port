@@ -5,12 +5,12 @@
 #include <vector>
 
 #include "cache/Js5.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/Random.h"
 #include "graphics/Texture.h"
 #include "graphics/Textures.h"
 #include "graphics/ops/PictureOps.h"
-#include "jvm/Exceptions.h"
 
 namespace rt4 { void clinitAll(); }
 
@@ -120,7 +120,7 @@ int run(const Case& test) {
             Texture made(*data);
             add(made.drawArgb(size, transpose, flip, 0.7, nullptr));
             add(made.drawRgba(size, transpose, 0.7, nullptr));
-        } catch (const jvm::Throwable&) {
+        } catch (const std::exception&) {
             hash = (hash ^ 0xdead) * 0x100000001b3ULL;
             threw++;
         }

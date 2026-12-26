@@ -4,6 +4,7 @@
 // exactly, and the rest may differ by one in the advance and by a few pixels.
 //   test_mapfont <golden>
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -13,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include "jvm/QuickExit.h"
+#include "core/QuickExit.h"
 #include "platform/Text.h"
 #include "ui/WorldMapFont.h"
 
@@ -117,10 +118,9 @@ int main(int argc, char** argv) {
     int code = 1;
     try {
         if (argc > 1) code = run(argv[1]);
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::printf("FATAL: %s\n", t.what());
     }
     std::fflush(stdout);
-    jvm::runBeforeQuickExit();
-    std::_Exit(code);
+    rt4::quickExit(code);
 }

@@ -1,6 +1,7 @@
 #include "graphics/Sprite.h"
 
 #include "core/Arithmetic.h"
+#include "core/Object.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlSprite.h"
 #include "graphics/SoftwareSprite.h"

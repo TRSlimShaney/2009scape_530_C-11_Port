@@ -2,18 +2,22 @@
 // that fail, the account it asks for, and the list of the worlds and its order.
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "core/Object.h"
+#include "core/QuickExit.h"
+#include "core/Errors.h"
 #include "client/client.h"
 #include "core/Base37.h"
 #include "core/MonotonicClock.h"
 #include "core/Packet.h"
-#include "jvm/QuickExit.h"
 #include "net/Connection.h"
 #include "net/CreateManager.h"
 #include "net/HostName.h"
@@ -56,7 +60,7 @@ struct Network : public platform::Network {
             return n;
         }
         void send(const int8_t* from, int length) override {
-            if (network.isBroken) throw jvm::IOException("broken");
+            if (network.isBroken) throw IoError("broken");
             for (int i = 0; i < length; i++) network.received.push_back(from[i] & 0xFF);
         }
         Network& network;
@@ -66,7 +70,7 @@ struct Network : public platform::Network {
     void start(const std::function<void()>& job) override { job(); }
     std::unique_ptr<platform::Socket> connect(const std::string&, int port) override {
         ports.push_back(port);
-        if (std::find(refusedPorts.begin(), refusedPorts.end(), port) != refusedPorts.end()) throw jvm::IOException("refused");
+        if (std::find(refusedPorts.begin(), refusedPorts.end(), port) != refusedPorts.end()) throw IoError("refused");
         return std::unique_ptr<platform::Socket>(new Socket(*this));
     }
     std::string hostName(int) override { return "a.name"; }
@@ -95,7 +99,7 @@ void connections() {
         try {
             broken->write(bytes, 1);
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        } catch (const jvm::IOException&) {
+        } catch (const IoError&) {
             hasThrown = true;
         }
     }
@@ -244,11 +248,10 @@ int main() {
         connections();
         account();
         worlds();
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         expect(false, t.what());
     }
     std::printf(failures ? "%d FAILED\n" : "PASS\n", failures);
     std::fflush(stdout);
-    jvm::runBeforeQuickExit();
-    std::_Exit(failures ? 1 : 0);
+    quickExit(failures ? 1 : 0);
 }

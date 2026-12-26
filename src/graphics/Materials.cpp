@@ -1,9 +1,12 @@
 #include "graphics/Materials.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <memory>
 
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
+#include "core/Array.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"

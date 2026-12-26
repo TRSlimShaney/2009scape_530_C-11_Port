@@ -1,8 +1,11 @@
 #include "ui/InterfaceAnimation.h"
 
+#include <cstdint>
+
 #include "client/GameLoop.h"
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
+#include "core/Array.h"
 #include "core/HashTable.h"
 #include "script/OldScripts.h"
 #include "ui/Component.h"

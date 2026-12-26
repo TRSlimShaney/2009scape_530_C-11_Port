@@ -2,6 +2,8 @@
 
 #include "config/ConfigList.inl"
 #include "config/MsiType.h"
+#include "core/Object.h"
+#include "core/Random.h"
 #include "graphics/SoftwareIndexedSprite.h"
 
 namespace rt4 {

@@ -1,13 +1,14 @@
 #ifndef RT4_CORE_OBJECT_H
 #define RT4_CORE_OBJECT_H
 
+#include <algorithm>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
 
-#include "jvm/Exceptions.h"
-#include "jvm/Monitor.h"
+#include "core/Errors.h"
+
 
 #if defined(__GNUC__) || defined(__clang__)
 #define RT4_COLD __attribute__((noinline, cold))
@@ -21,20 +22,10 @@ namespace rt4 {
 // some go from one thread to another.
 class Object {
 public:
-    Object() : references_(0), monitor_(nullptr) {}
-    Object(const Object&) : references_(0), monitor_(nullptr) {}  // a copy is an object of its own
+    Object() : references_(0) {}
+    Object(const Object&) : references_(0) {}  // a copy is an object of its own
     Object& operator=(const Object&) { return *this; }
-    virtual ~Object() { delete monitor_.load(std::memory_order_acquire); }
-
-    // A lock that belongs to the object, made when it is first asked for.
-    jvm::Monitor& javaMonitor() const {
-        jvm::Monitor* monitor = monitor_.load(std::memory_order_acquire);
-        if (monitor) return *monitor;
-        jvm::Monitor* fresh = new jvm::Monitor();
-        if (monitor_.compare_exchange_strong(monitor, fresh, std::memory_order_acq_rel)) return *fresh;
-        delete fresh;
-        return *monitor;
-    }
+    virtual ~Object() {}
 
     void addReference() const { references_.fetch_add(1, std::memory_order_relaxed); }
     void dropReference() const {
@@ -45,7 +36,6 @@ public:
 private:
     friend class ConstructionGuard;
     mutable std::atomic<int32_t> references_;
-    mutable std::atomic<jvm::Monitor*> monitor_;
 };
 
 // Keeps an object alive while its own constructor hands out references to it, which would otherwise
@@ -62,7 +52,7 @@ private:
 };
 
 // Out of line, so that operator-> stays small enough to inline.
-[[noreturn]] RT4_COLD inline void throwNullPointer() { throw jvm::NullPointerException(); }
+[[noreturn]] RT4_COLD inline void throwNullPointer() { throw NullError(); }
 
 // A shared reference to an Object, or null. Using a null one throws in a build with RT4_CHECKED.
 template <typename T>
@@ -140,7 +130,7 @@ template <typename U, typename T>
 Ref<U> castRef(const Ref<T>& ref) {
     if (!ref) return Ref<U>();
     U* object = dynamic_cast<U*>(ref.get());
-    if (!object) throw jvm::ClassCastException();
+    if (!object) throw CastError();
     return Ref<U>(object);
 }
 

@@ -4,6 +4,7 @@
 
 #include "config/ServerActiveProperties.h"
 #include "config/VarpDomain.h"
+#include "core/Array.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"

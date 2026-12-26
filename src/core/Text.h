@@ -9,8 +9,10 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <utility>
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
+
 
 namespace rt4 {
 
@@ -24,7 +26,7 @@ public:
     static Text number(int64_t value);
     static Text signedNumber(int value);                              // with a + when it isn't negative
     static Text fromBytes(const Array<int8_t>& data, int from, int length);  // zero bytes are left out
-    static Text fromUtf8(const jvm::String& utf8);                    // letters the game lacks become ?
+    static Text fromUtf8(const std::string& utf8);                    // letters the game lacks become ?
     static Text ipAddress(int ip);
     static Text join(std::initializer_list<Text> parts);              // in the order given; a missing one reads "null"
     static Text join(const Array<Text>& parts, int from, int count);
@@ -37,7 +39,7 @@ public:
         if (!present_) throwMissing();
         return value_;
     }
-    jvm::String toUtf8() const;
+    std::string toUtf8() const;
     Array<int8_t> toByteArray() const;
 
     Text& operator+=(const Text& other);  // a missing Text reads "null"

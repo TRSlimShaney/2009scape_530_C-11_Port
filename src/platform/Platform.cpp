@@ -1,5 +1,7 @@
 #include "platform/Platform.h"
 
+#include "core/QuickExit.h"
+
 #include <SDL.h>
 
 #include <atomic>
@@ -10,9 +12,8 @@
 #include <deque>
 #include <thread>
 
-#include "jvm/Exceptions.h"
-#include "jvm/QuickExit.h"
-#include "jvm/jdk.h"
+#include "core/Options.h"
+#include "core/Errors.h"
 #include "platform/Gamepad.h"
 #include "platform/WindowState.h"
 
@@ -95,7 +96,7 @@ void post(const std::function<void()>& fn) {
 }
 
 void callOnPlatform(const std::function<void()>& fn) {
-    if (s_thread == std::thread::id()) throw jvm::RuntimeException("platform::init() has not been called");
+    if (s_thread == std::thread::id()) throw rt4::Error("platform::init() has not been called");
     if (isPlatformThread()) return fn();
     std::mutex mutex;
     std::condition_variable changed;
@@ -111,11 +112,8 @@ void callOnPlatform(const std::function<void()>& fn) {
 }
 
 void exit(int code) {
-    jvm::runBeforeQuickExit();
-    std::fflush(stdout);
-    std::fflush(stderr);
     startAgainIfAsked();
-    std::_Exit(code);
+    rt4::quickExit(code);
 }
 
 void sleep(int64_t milliseconds) {
@@ -160,8 +158,5 @@ bool currentDisplayMode(DisplayModeInfo& mode) {
     return isKnown;
 }
 
-bool getProperty(const std::string& key, std::string& value) { return jvm::getProperty(key, value); }
-void setProperty(const std::string& key, const std::string& value) { jvm::setProperty(key, value); }
-bool getEnv(const std::string& key, std::string& value) { return jvm::getEnv(key, value); }
 
 } // namespace platform

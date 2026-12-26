@@ -5,8 +5,8 @@
 #define RT4_PADFOCUS_H
 
 #include <vector>
+#include "core/Object.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "platform/Gamepad.h"
 
 namespace rt4 {

@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <memory>
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "config/VarcDomain.h"
 #include "config/VarpDomain.h"
 #include "core/HashTable.h"
@@ -26,7 +28,7 @@ struct SharedArray {
     int elements[ARRAY_SIZE];
 
     int& at(int index) {
-        if (index < 0 || index >= length) throw jvm::RuntimeException();
+        if (index < 0 || index >= length) throw Error();
         return elements[index];
     }
 };
@@ -148,12 +150,12 @@ void ScriptRun::step() {
     static const Table table;
     at_.instruction++;
     opcode_ = at_.script->opcodes.at(at_.instruction);
-    if (opcode_ < 0 || opcode_ >= ScriptInstructions::OPCODES) throw jvm::IllegalStateException();
+    if (opcode_ < 0 || opcode_ >= ScriptInstructions::OPCODES) throw StateError();
     const Table::Entry& entry = table.entries[opcode_];
     if (entry.run != nullptr) {
         entry.run(*this);
     } else if (entry.onComponent == nullptr) {
-        throw jvm::IllegalStateException();
+        throw StateError();
     } else if (opcode_ < 2000) {
         const Ref<Component> component = active();
         entry.onComponent(*this, component);
@@ -173,7 +175,7 @@ void ScriptRun::run(const HookRequest& request, int mostInstructions) {
         step();
         if (opcode_ == RETURN && !finish()) return;
     }
-    throw jvm::RuntimeException("slow");
+    throw Error("slow");
 }
 
 void ScriptRun::call(int id) {
@@ -187,7 +189,7 @@ void ScriptRun::call(int id) {
     for (int i = 0; i < numberCount; i++) callee.numbers.at(i) = given[i];
     const Text* const givenTexts = texts(textCount);
     for (int i = 0; i < textCount; i++) callee.texts.at(i) = givenTexts[i];
-    if ((int)callers_.size() >= MOST_CALLS) throw jvm::RuntimeException();
+    if ((int)callers_.size() >= MOST_CALLS) throw Error();
     callers_.push_back(at_);
     at_ = callee;
 }
@@ -253,7 +255,7 @@ const ScriptInstruction FLOW[] = {
     {44, [](ScriptRun& s) {  // starts a shared array anew
         const int length = s.number();
         const int type = s.operand() & 0xFFFF;
-        if (length < 0 || length > ARRAY_SIZE) throw jvm::RuntimeException();
+        if (length < 0 || length > ARRAY_SIZE) throw Error();
         SharedArray& array = sharedArray(s.operand() >> 16);
         array.length = length;
         std::fill(array.elements, array.elements + length, type == 'i' ? 0 : -1);

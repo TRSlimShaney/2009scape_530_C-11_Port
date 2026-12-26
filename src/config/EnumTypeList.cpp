@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/EnumType.h"
+#include "core/Object.h"
 #include "ui/SmaaMenu.h"
 
 namespace rt4 {

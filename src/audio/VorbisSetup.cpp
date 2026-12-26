@@ -5,6 +5,7 @@
 #include <cmath>
 #include <numeric>
 
+#include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "core/IntUtils.h"
 
@@ -190,7 +191,7 @@ const float* VorbisCodebook::decodeVector(VorbisBits& bits) const { return &valu
 // ---- floors --------------------------------------------------------------------------------
 
 VorbisFloor::VorbisFloor(VorbisBits& bits) {
-    if (bits.read(16) != 1) throw jvm::RuntimeException("unknown type of floor");
+    if (bits.read(16) != 1) throw Error("unknown type of floor");
     partitions_.resize(bits.read(5));
     int classCount = 0;
     for (int& partition : partitions_) {

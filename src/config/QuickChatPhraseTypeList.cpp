@@ -1,8 +1,11 @@
 #include "config/QuickChatPhraseTypeList.h"
 
+#include <cstdint>
+
 #include "config/ConfigList.inl"
 #include "config/QuickChatCommandDecoder.h"
 #include "config/QuickChatPhraseType.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

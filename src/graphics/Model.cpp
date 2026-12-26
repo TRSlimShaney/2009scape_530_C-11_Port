@@ -1,8 +1,10 @@
 #include "graphics/Model.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/IntUtils.h"
 #include "core/MathUtils.h"
 #include "graphics/AnimFrameset.h"

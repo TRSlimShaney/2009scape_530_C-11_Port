@@ -4,7 +4,6 @@
 #define RT4_PADTARGETS_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "gamepad/PadQueue.h"
 
 namespace rt4 {

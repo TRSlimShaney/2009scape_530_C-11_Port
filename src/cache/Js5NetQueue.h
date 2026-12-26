@@ -2,9 +2,11 @@
 #define RT4_JS5NETQUEUE_H
 
 #include <atomic>
+#include <cstdint>
 #include <deque>
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
+
 
 namespace rt4 {
 

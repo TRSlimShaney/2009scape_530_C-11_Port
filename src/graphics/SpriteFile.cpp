@@ -1,5 +1,7 @@
 #include "graphics/SpriteFile.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "core/Buffer.h"
 #include "graphics/GlIndexedSprite.h"

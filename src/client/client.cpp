@@ -1,7 +1,18 @@
 #include "client/client.h"
 
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "core/Arithmetic.h"
+#include "core/Array.h"
+#include "core/Options.h"
+#include "core/Errors.h"
 #include "client/GameLoop.h"
-#include "core/UserFolder.h"
+#include "cache/UserFolder.h"
+#include "core/Random.h"
 #include "net/Connection.h"
 #include "platform/Platform.h"
 #include "platform/Smaa.h"
@@ -142,8 +153,6 @@
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
-#include "jvm/jdk.h"
-#include "jvm/jvm.h"
 #include "ui/GameView.h"
 #include "ui/InterfaceInput.h"
 #include "ui/ScreenAreas.h"
@@ -215,9 +224,9 @@ Ref<Cache> client::masterCache;
 Ref<MidiPcmStream> client::musicStream;
 Ref<MixerPcmStream> client::soundStream;
 int client::js5PrevErrors = 0;
-jvm::String client::worldListHostname;
+std::string client::worldListHostname;
 int client::worldListAlternatePort;
-jvm::String client::hostname;
+std::string client::hostname;
 Array<int16_t> client::scriptRecolorPalette;
 Array<int16_t> client::locRecolorPalette = Array<int16_t>(256);
 Array<int16_t> client::npcRecolorPalette = Array<int16_t>(256);
@@ -230,106 +239,78 @@ int64_t client::prevGc = INT64_C(0);
 int client::loop = 0;
 Text client::mainLoadPrimaryText;
 
-void client::main_(Array<jvm::String> args) {
+namespace {
+
+const char* const HELP =
+    "Usage: java path-to-jar.jra [--config <path>] [--help]\n"
+    "Custom Options:\n"
+    "  --config <path>  Path to the configuration file.\n"
+    "  --help               Display this help message.\n"
+    "\n"
+    "Default Arguments:\n"
+    "  worldListId: Identifier for the world list, usually an integer.\n"
+    "  modeWhat: Operational mode, where 'live' is normal operation, 'rc' for release candidate, and 'wip' for work-in-progress.\n"
+    "  language: Language setting, like 'english' or 'german'.\n"
+    "  game: Game version identifier, e.g., 'game0' or 'game1'.\n"
+    "\n"
+    "These arguments are kept for authentic purposes, reflecting original application parameters.";
+
+void configure(const std::vector<std::string>& arguments) {
+    std::string path = GlobalConfig::EXTENDED_CONFIG_PATH;
+    for (size_t i = 0; i < arguments.size(); i++) {
+        if (arguments[i] == "--config" && i + 1 < arguments.size()) {
+            path = arguments[++i];
+        } else if (arguments[i] == "--help") {
+            printLine(HELP);
+            platform::exit(0);
+        }
+    }
+    printLine("Loading config path " + path);
+    GlobalJsonConfig::load(path);
+    // This port's own: "smaa" in config.json, or -Drt4.smaa=<preset> over it.
+    std::string smaa = options::get("rt4.smaa");
+    if (smaa.empty() && GlobalJsonConfig::instance != nullptr) smaa = GlobalJsonConfig::instance->smaa;
+    platform::Smaa::Preset preset = platform::Smaa::OFF;
+    if (!smaa.empty() && !platform::Smaa::parse(smaa, preset)) std::fprintf(stderr, "smaa: expected off, low, medium, high or ultra, not %s\n", smaa.c_str());
+    platform::Smaa::setPreset(preset);  // until Preferences.read finds a saved choice
+    SmaaMenu::enabled = true;
+}
+
+// The place of an argument's value among those it can have; leaves the program if it isn't there.
+int choice(const std::string& value, const char* name, const std::vector<std::string>& values) {
+    const auto found = std::find(values.begin(), values.end(), value);
+    if (found != values.end()) return (int)(found - values.begin());
+    printLine(std::string("Bad ") + name + ", Usage: worldid, <live/rc/wip>, <english/german>, <game0/game1>");
+    platform::exit(1);
+}
+
+} // namespace
+
+void client::main_(std::vector<std::string> arguments) {
     try {
-        jvm::String configPath = GlobalConfig::EXTENDED_CONFIG_PATH;
-        bool helpRequested = false;
-
-        for (int i = 0; i < args.length(); i++) {
-            if (jvm::String("--config") == args[i] && i + 1 < args.length()) {
-                configPath = args[i + 1];
-                i++; // Skip next argument since it's the config file path
-            } else if (jvm::String("--help") == args[i]) {
-                helpRequested = true;
-            }
-        }
-
-        if (helpRequested) {
-            jvm::println("Usage: java path-to-jar.jra [--config <path>] [--help]");
-            jvm::println("Custom Options:");
-            jvm::println("  --config <path>  Path to the configuration file.");
-            jvm::println("  --help               Display this help message.");
-            jvm::println("\nDefault Arguments:");
-            jvm::println("  worldListId: Identifier for the world list, usually an integer.");
-            jvm::println("  modeWhat: Operational mode, where 'live' is normal operation, 'rc' for release candidate, and 'wip' for work-in-progress.");
-            jvm::println("  language: Language setting, like 'english' or 'german'.");
-            jvm::println("  game: Game version identifier, e.g., 'game0' or 'game1'.");
-            jvm::println("\nThese arguments are kept for authentic purposes, reflecting original application parameters.");
-            platform::exit(0);  // Java returns from main with no window and no other thread: the VM exits
-        }
-
-        jvm::println("Loading config path " + configPath);
-        GlobalJsonConfig::load(configPath);
-        // This port's own: "smaa" in config.json, or -Drt4.smaa=<preset> over it.
-        jvm::String smaa = jvm::getPropertyOrEmpty("rt4.smaa");
-        if (smaa.empty() && GlobalJsonConfig::instance != nullptr) smaa = GlobalJsonConfig::instance->smaa;
-        platform::Smaa::Preset smaaPreset = platform::Smaa::OFF;
-        if (!smaa.empty() && !platform::Smaa::parse(smaa, smaaPreset)) jvm::eprintln("smaa: expected off, low, medium, high or ultra, not " + smaa);
-        platform::Smaa::setPreset(smaaPreset);  // until Preferences.read finds a saved choice
-        SmaaMenu::enabled = true;
-    } catch (const jvm::Exception& ex) {
-        jvm::printStackTrace(ex);
+        configure(arguments);
+    } catch (const Error& error) {
+        reportError(error);
     }
     try {
-        if (args.length() != 4) {
-            args = Array<jvm::String>(4);
-            args[0] = "1";
-            args[1] = "live";
-            args[2] = "english";
-            args[3] = "game0";
-        }
-        int languageId = -1;
-        worldListId = jvm::parseInt(args[0]);
-        if (GlobalJsonConfig::instance != nullptr) {
-            worldListId = GlobalJsonConfig::instance->world;
-        }
+        if (arguments.size() != 4) arguments = {"1", "live", "english", "game0"};
+        worldListId = Text(arguments[0]).toNumber();
+        if (GlobalJsonConfig::instance != nullptr) worldListId = GlobalJsonConfig::instance->world;
         modeWhere = 2;
-        if (args[1] == "live") {
-            modeWhat = 0;
-        } else if (args[1] == "rc") {
-            modeWhat = 1;
-        } else if (args[1] == "wip") {
-            modeWhat = 2;
-        } else {
-            printUsage("modewhat");
-        }
+        modeWhat = choice(arguments[1], "modewhat", {"live", "rc", "wip"});
         advertSuppressed = false;
-        try {
-            Array<int8_t> langBytes = jvm::getBytesLatin1(args[2]);
-            languageId = LocalizedText::languageId(Text::fromBytes(langBytes, 0, langBytes.length()));
-        } catch (const jvm::Exception& ignored) {
-        }
-        if (languageId != -1) {
-            language = languageId;
-        } else if (args[2] == "english") {
-            language = 0;
-        } else if (args[2] == "german") {
-            language = 1;
-        } else {
-            printUsage("language");
-        }
+        const int code = LocalizedText::languageId(Text(arguments[2]));
+        language = code != -1 ? code : choice(arguments[2], "language", {"english", "german"});
         LocalizedText::setLanguage(language);
-        if (args[3] == "game0") {
-            game = 0;
-        } else if (args[3] == "game1") {
-            game = 1;
-        } else {
-            printUsage("game");
-        }
+        game = choice(arguments[3], "game", {"game0", "game1"});
         country = 0;
         affiliate = 0;
         settings = "";
-        Ref<client> c = makeRef<client>();
-        instance = c;
-        c->startApplication();
-    } catch (const jvm::Exception& ex) {
-        reportError(ex);
+        instance = makeRef<client>();
+        instance->startApplication();
+    } catch (const Error& error) {
+        reportError(error);
     }
-}
-
-void client::printUsage(jvm::String reason) {
-    jvm::println("Bad " + reason + ", Usage: worldid, <live/rc/wip>, <english/german>, <game0/game1>");
-    platform::exit(1);
 }
 
 void client::clean() {
@@ -486,9 +467,9 @@ void client::writeUid(Ref<Buffer> buffer) {
             for (i = 0; i < 24 && uidBytes[i] == 0; i++) {
             }
             if (i >= 24) {
-                throw jvm::IOException();
+                throw IoError();
             }
-        } catch (const jvm::Exception&) {
+        } catch (const Error&) {
             for (int j = 0; j < 24; j++) {
                 uidBytes[j] = (int8_t)-1;
             }
@@ -737,7 +718,7 @@ void client::mainQuit() {
         if (uid != nullptr) {
             uid->close();
         }
-    } catch (const jvm::IOException& ex) {
+    } catch (const IoError& ex) {
     }
 }
 
@@ -840,22 +821,22 @@ void client::js5Connect() {
             js5ConnectDelay = 3000;
         }
         if (js5NetQueue->errors >= 2 && client::js5NetQueue->response == 6) {
-            error(jvm::String("js5connect_outofdate"));
+            error("js5connect_outofdate");
             gameState = 1000;
             return;
         }
         if (js5NetQueue->errors >= 4 && client::js5NetQueue->response == -1) {
-            error(jvm::String("js5crc"));
+            error("js5crc");
             gameState = 1000;
             return;
         }
         if (js5NetQueue->errors >= 4 && ((gameState == 0) || (gameState == 5))) {
             if ((js5NetQueue->response == 7) || (js5NetQueue->response == 9)) {
-                error(jvm::String("js5connect_full"));
+                error("js5connect_full");
             } else if (js5NetQueue->response > 0) {
-                error(jvm::String("js5connect"));
+                error("js5connect");
             } else {
-                error(jvm::String("js5io"));
+                error("js5io");
             }
             gameState = 1000;
             return;
@@ -911,7 +892,7 @@ void client::js5Connect() {
             js5Socket = nullptr;
             js5ConnectState = 0;
         }
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         setJs5Response(1002);
     }
 }
@@ -1140,7 +1121,7 @@ void client::mainLoad() {
         }
     } else if (mainLoadState == 100) {
         if (TextureDetail::prepare(30)) {  // not in Java
-            mainLoadSecondaryText = Text::fromUtf8("Preparing textures - " + jvm::str(TextureDetail::percentage()) + "%");
+            mainLoadSecondaryText = Text::fromUtf8("Preparing textures - " + std::to_string(TextureDetail::percentage()) + "%");
         } else if (Flames::isReady(js5Archive8)) {
             mainLoadState = 110;
         }
@@ -1185,14 +1166,14 @@ void client::mainLoad() {
             mainLoadPercentage = 95;
             mainLoadSecondaryText = LocalizedText::MAINLOAD135;
         } else if ((percentage == 7) || (percentage == 9)) {
-            error(jvm::String("worldlistfull"));
+            error("worldlistfull");
             setGameState(1000);
         } else if (WorldList::loaded) {
             mainLoadSecondaryText = LocalizedText::MAINLOAD135B;
             mainLoadState = 140;
             mainLoadPercentage = 96;
         } else {
-            error(jvm::String("worldlistio_") + jvm::str(percentage));
+            error("worldlistio_" + std::to_string(percentage));
             setGameState(1000);
         }
     } else if (mainLoadState == 140) {

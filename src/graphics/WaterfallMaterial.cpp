@@ -1,3 +1,5 @@
+#include <memory>
+
 #include "core/Arithmetic.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Material.h"

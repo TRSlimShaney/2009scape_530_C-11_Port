@@ -15,7 +15,7 @@ int64_t length(std::FILE* file);                             // negative if that
 int64_t length(const std::string& path);                     // negative if there is no such file
 bool isFolder(const std::string& path);
 bool makeFolder(const std::string& path);                // in one that is there
-bool remove(const std::string& path);
+bool remove(const std::string& path);                    // a file, or a folder with nothing in it
 bool rename(const std::string& from, const std::string& to);
 
 } // namespace files

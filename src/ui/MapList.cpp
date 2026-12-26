@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "cache/Js5.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "graphics/SoftwareSprite.h"
 

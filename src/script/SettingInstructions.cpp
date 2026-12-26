@@ -1,9 +1,12 @@
 // The instructions about the client: its settings, the window, logging in and the list of worlds.
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <vector>
 
 #include "audio/MusicPlayer.h"
+#include "core/ErrorLog.h"
+#include "core/Errors.h"
 #include "cache/Js5.h"
 #include "client/GameShell.h"
 #include "client/client.h"
@@ -38,7 +41,6 @@
 #include "world/PlayerList.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
-#include "jvm/jdk.h"
 
 namespace rt4 {
 
@@ -244,7 +246,7 @@ const ScriptInstruction WINDOW[] = {
     {5303, [](ScriptRun& s) {
         const int index = s.number();
         const Modes& modes = DisplayMode::fullScreenModes();
-        if (index < 0 || index >= (int)modes.size()) throw jvm::IndexOutOfBoundsException();
+        if (index < 0 || index >= (int)modes.size()) throw BoundsError();
         s.push(modes[index].width);
         s.push(modes[index].height);
     }},
@@ -288,7 +290,7 @@ const ScriptInstruction WINDOW[] = {
         if (t[0].length() > 0) PlayerList::setTitle(PlayerList::titlesBefore, title, t[0]);
         if (t[1].length() > 0) PlayerList::setTitle(PlayerList::titlesAfter, title, t[1]);
     }},
-    {5423, [](ScriptRun& s) { jvm::println(s.text().toUtf8()); }},
+    {5423, [](ScriptRun& s) { printLine(s.text().toUtf8()); }},
     {5424, setMenuStyle},
     {5425, [](ScriptRun&) {
         MiniMenu::clearSprites();

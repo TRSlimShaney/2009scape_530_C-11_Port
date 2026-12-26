@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/Raster.h"
@@ -81,7 +82,7 @@ SoftwareRaster::SavedTarget::~SavedTarget() {
 }
 
 void SoftwareRaster::setLineMasks(const Array<int>& starts, const Array<int>& widths) {
-    if (starts.length() != clipBottom - clipTop || widths.length() != clipBottom - clipTop) throw jvm::IllegalArgumentException();
+    if (starts.length() != clipBottom - clipTop || widths.length() != clipBottom - clipTop) throw ArgumentError();
     lineMaskStarts = starts;
     lineMaskWidths = widths;
 }

@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 
+#include "core/Errors.h"
 #include "config/FloType.h"
 #include "config/FloTypeList.h"
 #include "config/FluType.h"
@@ -77,7 +78,7 @@ Environment readLights(Buffer& buffer, const Place& place) {
                 place(light);
             }
         } else {
-            throw jvm::IllegalStateException();
+            throw StateError();
         }
     }
     return environment;

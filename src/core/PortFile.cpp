@@ -4,7 +4,7 @@
 #include <cstdio>
 
 #include "core/Files.h"
-#include "core/UserFolder.h"
+#include "cache/UserFolder.h"
 
 namespace rt4 {
 

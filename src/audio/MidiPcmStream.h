@@ -2,13 +2,16 @@
 #define RT4_MIDIPCMSTREAM_H
 
 #include <array>
+#include <cstdint>
 #include <map>
+#include <vector>
 
 #include "audio/MidiDecoder.h"
 #include "audio/MidiInstrument.h"
 #include "audio/MixerPcmStream.h"
 #include "audio/PcmStream.h"
 #include "audio/SoundPcmStream.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

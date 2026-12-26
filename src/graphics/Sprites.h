@@ -1,8 +1,8 @@
 #ifndef RT4_SPRITES_H
 #define RT4_SPRITES_H
 
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

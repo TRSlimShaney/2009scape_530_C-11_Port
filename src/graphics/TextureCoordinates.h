@@ -1,6 +1,7 @@
 #ifndef RT4_TEXTURECOORDINATES_H
 #define RT4_TEXTURECOORDINATES_H
 
+#include <cstdint>
 #include <vector>
 
 #include "graphics/RawModel.h"

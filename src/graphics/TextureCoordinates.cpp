@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <cstdint>
+
+#include "core/Array.h"
 
 namespace rt4 {
 

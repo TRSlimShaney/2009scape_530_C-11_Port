@@ -1,12 +1,14 @@
 #include "world/Effects.h"
 
 #include <cmath>
+#include <cstdint>
 
 #include "client/client.h"
 #include "config/SeqTypeList.h"
 #include "config/SpotAnimType.h"
 #include "config/SpotAnimTypeList.h"
 #include "core/Arithmetic.h"
+#include "core/Object.h"
 #include "graphics/Model.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"

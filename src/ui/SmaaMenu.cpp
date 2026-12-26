@@ -1,5 +1,6 @@
 #include "ui/SmaaMenu.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <initializer_list>
 #include <utility>
@@ -8,6 +9,7 @@
 #include "client/GameShell.h"
 #include "config/EnumType.h"
 #include "config/Preferences.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/Text.h"

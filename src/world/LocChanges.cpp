@@ -1,11 +1,13 @@
 #include "world/LocChanges.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
 #include "client/client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
+#include "core/Object.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"

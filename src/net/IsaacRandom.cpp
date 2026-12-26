@@ -1,6 +1,7 @@
-#include "core/IsaacRandom.h"
+#include "net/IsaacRandom.h"
 
 #include "config/GlobalConfig.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

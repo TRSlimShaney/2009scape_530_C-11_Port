@@ -1,8 +1,8 @@
 #ifndef RT4_MSITYPE_H
 #define RT4_MSITYPE_H
 
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

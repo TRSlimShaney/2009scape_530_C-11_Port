@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/Array.h"
 #include "core/Object.h"
 #include "core/Text.h"
 

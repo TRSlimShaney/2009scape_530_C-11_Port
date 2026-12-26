@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "core/Options.h"
+
 namespace platform {
 
 bool init();  // once, before any window is made
@@ -32,9 +34,6 @@ std::vector<DisplayModeInfo> displayModes();
 bool currentDisplayMode(DisplayModeInfo& mode);  // false if there is no display
 
 // The program's options, -D<key>=<value>. False if it isn't there.
-bool getProperty(const std::string& key, std::string& value);
-void setProperty(const std::string& key, const std::string& value);
-bool getEnv(const std::string& key, std::string& value);
 
 } // namespace platform
 

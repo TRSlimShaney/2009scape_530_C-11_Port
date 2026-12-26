@@ -2,7 +2,6 @@
 #define RT4_PARAMTYPE_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
 
 namespace rt4 {

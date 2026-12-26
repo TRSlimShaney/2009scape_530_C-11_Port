@@ -8,8 +8,8 @@
 
 #include <vector>
 
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

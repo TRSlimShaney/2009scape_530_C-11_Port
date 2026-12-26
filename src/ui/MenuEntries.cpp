@@ -1,6 +1,7 @@
 #include "ui/MenuEntries.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 
 #include "client/client.h"
@@ -10,6 +11,8 @@
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/ServerActiveProperties.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/LocalizedText.h"
 #include "graphics/Model.h"
 #include "graphics/Rasteriser.h"

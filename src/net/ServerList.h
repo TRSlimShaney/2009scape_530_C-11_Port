@@ -7,7 +7,6 @@
 
 #include <string>
 #include <vector>
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

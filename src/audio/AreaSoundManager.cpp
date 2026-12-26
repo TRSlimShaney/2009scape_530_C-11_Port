@@ -13,6 +13,7 @@
 #include "config/NpcType.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Random.h"
 #include "world/Npc.h"
 #include "world/PathingEntity.h"

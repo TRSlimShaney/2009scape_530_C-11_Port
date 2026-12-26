@@ -5,7 +5,6 @@
 
 #include <string>
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "platform/Gamepad.h"
 
 namespace rt4 {

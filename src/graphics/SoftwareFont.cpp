@@ -1,6 +1,9 @@
 #include "graphics/SoftwareFont.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
+#include "core/Array.h"
 #include "graphics/SoftwareBlit.h"
 #include "graphics/SpriteFile.h"
 

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "audio/PcmStream.h"
+#include "core/Array.h"
 #include "platform/SoundOutput.h"
 
 namespace rt4 {

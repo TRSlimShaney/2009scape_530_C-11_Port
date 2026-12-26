@@ -1,7 +1,10 @@
 #ifndef RT4_PREFERENCES_H
 #define RT4_PREFERENCES_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
+#include "core/Object.h"
+
 
 namespace rt4 {
 

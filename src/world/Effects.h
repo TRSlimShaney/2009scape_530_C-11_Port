@@ -1,9 +1,11 @@
 #ifndef RT4_EFFECTS_H
 #define RT4_EFFECTS_H
 
+#include <cstdint>
 #include <list>
 
 #include "config/SeqType.h"
+#include "core/Object.h"
 #include "world/Entity.h"
 
 namespace rt4 {

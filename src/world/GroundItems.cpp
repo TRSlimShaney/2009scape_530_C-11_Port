@@ -1,9 +1,12 @@
 #include "world/GroundItems.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <utility>
 
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
+#include "core/Object.h"
 #include "graphics/Model.h"
 #include "world/Player.h"
 #include "world/SceneGraph.h"

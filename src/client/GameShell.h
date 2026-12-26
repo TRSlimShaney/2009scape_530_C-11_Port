@@ -54,6 +54,7 @@ public:
     static void setFpsTarget(int fps);
     static void configureTargetFPS();  // as the settings say
     static int displayFps();  // not in Java: the display's refresh rate
+    static const int USED_MEMORY = 128 * 1024 * 1024;  // what the original tells of, where this has no such heap
     static double framesPerSecond;
     static int64_t renderDelta;  // the time since the last frame, in nanoseconds
     static double calcRenderDelta(double value);  // what goes on by value * value each second, since the last frame

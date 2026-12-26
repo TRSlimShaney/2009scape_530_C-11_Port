@@ -1,11 +1,14 @@
 #include "ui/MiniMapPicture.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/MsiType.h"
 #include "config/MsiTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Random.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRenderer.h"

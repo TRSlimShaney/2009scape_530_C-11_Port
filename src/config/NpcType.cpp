@@ -1,5 +1,7 @@
 #include "config/NpcType.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "client/client.h"
 #include "config/Animation.h"
@@ -7,6 +9,7 @@
 #include "config/BasTypeList.h"
 #include "config/NpcTypeList.h"
 #include "config/VarpDomain.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
@@ -14,7 +17,6 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

@@ -1,4 +1,9 @@
+#include <string>
+#include <vector>
+
 #include "audio/AreaSoundManager.h"
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "client/client.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
@@ -58,7 +63,7 @@ template <typename T>
 void readKnown(Packet& in, const Array<Ref<T>>& all, Array<int>& ids, int& size, Lists& lists, const char* error) {
     const int count = in.gBits(8);
     for (int i = count; i < size; i++) lists.gone.push_back(ids[i]);
-    if (count > size) throw jvm::RuntimeException(jvm::String(error));
+    if (count > size) throw Error(std::string(error));
     size = 0;
     for (int i = 0; i < count; i++) {
         const int id = ids[i];
@@ -81,9 +86,9 @@ int readDistance(Packet& in) {
 
 template <typename T>
 void checkAll(const Packet& in, int length, const Array<Ref<T>>& all, const Array<int>& ids, int size, const char* packet) {
-    if (in.offset != length) throw jvm::RuntimeException(jvm::String(packet) + jvm::String("1 pos:") + jvm::str(in.offset) + jvm::String(" psize:") + jvm::str(length));
+    if (in.offset != length) throw Error(std::string(packet) + std::string("1 pos:") + std::to_string(in.offset) + std::string(" psize:") + std::to_string(length));
     for (int i = 0; i < size; i++) {
-        if (all[ids[i]] == nullptr) throw jvm::RuntimeException(jvm::String(packet) + jvm::String("2 pos:") + jvm::str(i) + jvm::String(" size:") + jvm::str(size));
+        if (all[ids[i]] == nullptr) throw Error(std::string(packet) + std::string("2 pos:") + std::to_string(i) + std::string(" size:") + std::to_string(size));
     }
 }
 

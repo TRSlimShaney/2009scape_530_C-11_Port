@@ -1,7 +1,9 @@
 #ifndef RT4_HASHTABLE_H
 #define RT4_HASHTABLE_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Node.h"
 
 namespace rt4 {

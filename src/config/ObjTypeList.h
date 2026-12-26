@@ -2,6 +2,7 @@
 #define RT4_OBJTYPELIST_H
 
 #include "config/ConfigList.h"
+#include "core/Array.h"
 #include "core/Text.h"
 
 namespace rt4 {

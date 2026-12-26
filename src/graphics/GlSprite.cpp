@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/Arithmetic.h"
+#include "core/Object.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/HudFilter.h"

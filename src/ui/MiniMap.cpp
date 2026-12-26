@@ -2,14 +2,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "client/client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
 #include "config/ServerActiveProperties.h"
+#include "core/Arithmetic.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
+#include "core/Object.h"
 #include "core/Random.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"

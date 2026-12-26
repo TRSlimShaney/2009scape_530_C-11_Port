@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include "audio/PcmSound.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

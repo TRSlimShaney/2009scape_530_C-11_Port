@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Arrays.h"
 #include "core/ColorUtils.h"
 #include "core/MathUtils.h"

@@ -1,13 +1,15 @@
 // The containers and helpers of src/core that no other test looks at closely.
+#include <cstdint>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #include "config/GlobalConfig.h"
 #include "core/IntNode.h"
 #include "core/LocalizedText.h"
+#include "core/Object.h"
 #include "core/ObjectCache.h"
 #include "core/RsaKey.h"
-#include "jvm/jvm.h"
 
 using namespace rt4;
 

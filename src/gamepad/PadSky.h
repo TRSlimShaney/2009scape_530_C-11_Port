@@ -3,7 +3,6 @@
 #ifndef RT4_PADSKY_H
 #define RT4_PADSKY_H
 
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

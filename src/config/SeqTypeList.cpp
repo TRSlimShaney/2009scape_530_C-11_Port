@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/SeqType.h"
+#include "core/Object.h"
 #include "graphics/AnimFrameset.h"
 
 namespace rt4 {

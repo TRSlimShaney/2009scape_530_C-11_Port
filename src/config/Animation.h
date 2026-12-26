@@ -2,6 +2,7 @@
 #define RT4_ANIMATION_H
 
 #include "config/SeqType.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

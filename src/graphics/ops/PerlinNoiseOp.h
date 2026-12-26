@@ -1,6 +1,9 @@
 #ifndef RT4_PERLINNOISEOP_H
 #define RT4_PERLINNOISEOP_H
 
+#include <cstdint>
+#include <vector>
+
 #include "graphics/ops/TextureOp.h"
 
 namespace rt4 {

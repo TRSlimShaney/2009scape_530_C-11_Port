@@ -1,5 +1,6 @@
 #include "ui/StartupBar.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 

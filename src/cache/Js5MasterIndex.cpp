@@ -1,11 +1,13 @@
 #include "cache/Js5MasterIndex.h"
 
+#include "core/Errors.h"
 #include "cache/Cache.h"
 #include "cache/Js5CacheQueue.h"
 #include "cache/Js5CachedResourceProvider.h"
 #include "cache/Js5NetQueue.h"
 #include "cache/Js5NetRequest.h"
 #include "core/Buffer.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
@@ -34,7 +36,7 @@ bool Js5MasterIndex::isReady() {
 }
 
 Ref<Js5CachedResourceProvider> Js5MasterIndex::getResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache) {
-    if (buffer_ == nullptr || archive < 0 || (size_t)archive >= providers_.size()) throw jvm::RuntimeException();
+    if (buffer_ == nullptr || archive < 0 || (size_t)archive >= providers_.size()) throw Error();
     Ref<Js5CachedResourceProvider>& provider = providers_[(size_t)archive];
     if (provider == nullptr) {
         buffer_->offset = START + archive * ENTRY;

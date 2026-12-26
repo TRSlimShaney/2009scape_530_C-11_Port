@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "config/Preferences.h"
+#include "core/Arithmetic.h"
 #include "core/LinkedList.h"
 #include "core/Random.h"
 #include "graphics/GlRenderer.h"

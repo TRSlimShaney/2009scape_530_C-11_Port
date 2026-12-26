@@ -2,6 +2,7 @@
 #define RT4_LIGHTTYPELIST_H
 
 #include "config/ConfigList.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

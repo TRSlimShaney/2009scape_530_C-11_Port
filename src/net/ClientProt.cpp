@@ -1,13 +1,16 @@
 #include "net/ClientProt.h"
 
 #include <algorithm>
+#include <vector>
 
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
 #include "config/ServerActiveProperties.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 #include "core/HashTable.h"
+#include "core/Object.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
@@ -29,7 +32,6 @@
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
@@ -133,7 +135,7 @@ void ClientProt::ping(bool force) {
         try {
             Protocol::socket->write(Protocol::outboundBuffer->data.data(), Protocol::outboundBuffer->offset);
             Protocol::outboundBuffer->offset = 0;
-        } catch (const jvm::IOException&) {
+        } catch (const IoError&) {
             LoginManager::pingFailed = true;
         }
     }

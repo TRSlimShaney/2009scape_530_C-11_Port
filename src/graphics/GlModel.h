@@ -1,6 +1,10 @@
 #ifndef RT4_GLMODEL_H
 #define RT4_GLMODEL_H
 
+#include <cstdint>
+#include <vector>
+
+#include "core/Array.h"
 #include "graphics/Model.h"
 
 namespace rt4 {

@@ -1,11 +1,13 @@
 #include "config/QuickChatPhraseType.h"
 
+#include <cstdint>
+
 #include "config/QuickChatPhrase.h"
 #include "config/QuickChatPhraseTypeList.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/Text.h"
 #include "core/SecondaryNode.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

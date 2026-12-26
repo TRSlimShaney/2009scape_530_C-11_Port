@@ -1,13 +1,16 @@
 #include "config/Preferences.h"
 
-#include "core/UserFolder.h"
+#include <cstdint>
+
+#include "core/Array.h"
+#include "core/Errors.h"
+#include "core/Options.h"
+#include "cache/UserFolder.h"
 #include "platform/Smaa.h"
 #include "cache/FileOnDisk.h"
 #include "client/GameShell.h"
 #include "core/Buffer.h"
 #include "world/SceneGraph.h"
-#include "jvm/jdk.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
@@ -56,7 +59,7 @@ void Preferences::write() {
     try {
         const Ref<Buffer> out = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
         file->write(0, out->data.data(), out->offset);
-    } catch (const jvm::Exception&) {
+    } catch (const Error&) {
     }
 }
 
@@ -96,7 +99,7 @@ void Preferences::read() {
         const Array<int8_t> data((int)file->length());
         file->readFully(0, data.data(), data.length());
         decode(makeRef<Buffer>(data));
-    } catch (const jvm::Exception&) {
+    } catch (const Error&) {
     }
 }
 
@@ -228,7 +231,7 @@ void Preferences::decode(Ref<Buffer> buffer) {
         int preset = buffer->g1();
         if (preset <= platform::Smaa::ULTRA) {
             smaa = preset;
-            if (jvm::getPropertyOrEmpty("rt4.smaa").empty()) {
+            if (options::get("rt4.smaa").empty()) {
                 platform::Smaa::setPreset((platform::Smaa::Preset)preset);
             }
         }

@@ -1,7 +1,6 @@
 #ifndef RT4_SCRIPTRUNNER_H
 #define RT4_SCRIPTRUNNER_H
 
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

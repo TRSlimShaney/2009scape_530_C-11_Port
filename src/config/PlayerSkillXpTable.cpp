@@ -3,6 +3,8 @@
 #include <array>
 #include <cmath>
 
+#include "core/Array.h"
+
 namespace rt4 {
 
 namespace {

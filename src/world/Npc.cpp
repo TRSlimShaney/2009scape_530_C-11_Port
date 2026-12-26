@@ -1,9 +1,12 @@
 #include "world/Npc.h"
 
+#include <cstdint>
+
 #include "client/client.h"
 #include "config/BasType.h"
 #include "config/NpcType.h"
 #include "config/Preferences.h"
+#include "core/Object.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareModel.h"
 #include "world/CharacterShadow.h"

@@ -1,8 +1,10 @@
 #ifndef RT4_NPCTYPE_H
 #define RT4_NPCTYPE_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
 #include "config/ParamTable.h"
 

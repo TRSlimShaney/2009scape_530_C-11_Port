@@ -3,14 +3,16 @@
 // (archive 15) as MidiInstrument decodes it, then every song (archive 6) rendered by MidiPcmStream.
 //
 //   test_sound <cache dir> <golden sound530.txt>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
 
+#include "../support/OriginalNames.h"
 #include "DiskCache.h"
-#include "jvm/jvm.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
@@ -102,7 +104,7 @@ std::string instrument(const MidiInstrument& m) {
     return b;
 }
 
-std::string threw(const jvm::Throwable& t) { return std::string("threw ") + t.getClassName(); }
+std::string threw(const std::exception& t) { return std::string("threw ") + originalName(t); }
 
 const int SONG_SECONDS = 2, SONG_SECONDS_TITLE = 30, SONG_STEP = 1;
 
@@ -130,7 +132,7 @@ std::string song(const Ref<Js5>& songs, const Ref<Js5>& instruments, const Ref<J
             }
             b += (s == 0 ? "" : " ") + std::to_string((long long)(int64_t)h);
         }
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         b += " " + threw(t);
     }
     return b;
@@ -170,7 +172,7 @@ int main(int argc, char** argv) {
                 try {
                     Ref<VorbisSound> v = VorbisSound::create(vorbis, g, f);
                     r = v == nullptr ? "null" : pcm(v->toPcmSound());
-                } catch (const jvm::Throwable& t) {
+                } catch (const std::exception& t) {
                     r = threw(t);
                 }
                 lines.push_back("vorbis " + std::to_string(g) + "." + std::to_string(f) + " " + r);
@@ -188,7 +190,7 @@ int main(int argc, char** argv) {
                 try {
                     Ref<SynthSound> s = SynthSound::create(synth, g, f);
                     r = s == nullptr ? "null" : pcm(s->toPcmSound()) + " startOffset=" + std::to_string(s->takeDelay());
-                } catch (const jvm::Throwable& t) {
+                } catch (const std::exception& t) {
                     r = threw(t);
                 }
                 lines.push_back("synth " + std::to_string(g) + "." + std::to_string(f) + " " + r);
@@ -206,7 +208,7 @@ int main(int argc, char** argv) {
                 try {
                     Array<int8_t> data = instruments->fetchFile(g, f);
                     r = data == nullptr ? "null" : instrument(MidiInstrument(data));
-                } catch (const jvm::Throwable& t) {
+                } catch (const std::exception& t) {
                     r = threw(t);
                 }
                 lines.push_back("instrument " + std::to_string(g) + "." + std::to_string(f) + " " + r);
@@ -222,7 +224,7 @@ int main(int argc, char** argv) {
             if (skip()) continue;
             lines.push_back("song " + std::to_string(g) + " " + song(songs, instruments, vorbis, synth, g, SONG_SECONDS));
         }
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::printf("FATAL: %s\n", t.what());
         return 1;
     }

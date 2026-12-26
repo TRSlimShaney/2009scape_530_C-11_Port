@@ -10,8 +10,9 @@
 #include <exception>
 #include <string>
 #include <vector>
-#include "jvm/jvm.h"
+#include "core/Errors.h"
 #include "platform/Platform.h"
+#include "core/Options.h"
 #include "client/client.h"
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -29,7 +30,7 @@ int main(int argc, char** argv) {
         if (std::strncmp(argv[i], "-D", 2) == 0) {
             std::string kv(argv[i] + 2);
             std::string::size_type eq = kv.find('=');
-            platform::setProperty(kv.substr(0, eq), eq == std::string::npos ? std::string() : kv.substr(eq + 1));
+            rt4::options::set(kv.substr(0, eq), eq == std::string::npos ? std::string() : kv.substr(eq + 1));
         } else {
             rest.push_back(argv[i]);
         }
@@ -37,27 +38,22 @@ int main(int argc, char** argv) {
     // With RT4_TRACE=terminate or RT4_TRACE=crash (or *), an uncaught C++ exception or a crash
     // prints the native stack first.
     std::set_terminate([]() {
-        jvm::Throwable::traceThrowable("std::terminate");
+        rt4::traceError("std::terminate");
         std::abort();
     });
 #if defined(_WIN32)
     SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* info) -> LONG {
         char what[64];
         std::snprintf(what, sizeof what, "crash: exception 0x%08lx", (unsigned long)info->ExceptionRecord->ExceptionCode);
-        jvm::Throwable::traceThrowable(what);
+        rt4::traceError(what);
         return EXCEPTION_CONTINUE_SEARCH;
     });
 #endif
     if (!platform::init()) return 1;
     try {
         rt4::clinitAll();
-        rt4::Array<jvm::String> args((int)rest.size());
-        for (size_t i = 0; i < rest.size(); ++i) args[(int)i] = rest[i];
-        rt4::client::main_(args);
-    } catch (const jvm::NotPorted& e) {
-        std::fprintf(stderr, "rt4: reached unported code: %s\n", e.what());
-        return 3;
-    } catch (const jvm::Throwable& e) {
+        rt4::client::main_(rest);
+    } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());
         return 1;
     }

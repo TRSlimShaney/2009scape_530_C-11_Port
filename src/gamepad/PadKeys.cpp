@@ -1,6 +1,9 @@
 // See PadKeys.h.
 #include "gamepad/PadKeys.h"
 
+#include <cstdint>
+#include <string>
+
 #include "platform/Overlay.h"
 #include "client/client.h"
 #include "client/GameShell.h"

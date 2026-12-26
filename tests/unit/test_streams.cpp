@@ -9,8 +9,8 @@
 #include "audio/PcmSound.h"
 #include "audio/PcmStream.h"
 #include "audio/SoundPcmStream.h"
+#include "core/Array.h"
 #include "core/Random.h"
-#include "jvm/jvm.h"
 
 using namespace rt4;
 

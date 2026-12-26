@@ -2,6 +2,8 @@
 #include "graphics/Sprites.h"
 
 #include "cache/Js5.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
@@ -13,7 +15,6 @@
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

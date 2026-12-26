@@ -1,7 +1,10 @@
 #ifndef RT4_SOUNDPCMSTREAM_H
 #define RT4_SOUNDPCMSTREAM_H
 
+#include <cstdint>
+
 #include "audio/PcmStream.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

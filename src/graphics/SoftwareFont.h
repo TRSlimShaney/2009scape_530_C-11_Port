@@ -1,6 +1,9 @@
 #ifndef RT4_SOFTWAREFONT_H
 #define RT4_SOFTWAREFONT_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "graphics/Font.h"
 
 namespace rt4 {

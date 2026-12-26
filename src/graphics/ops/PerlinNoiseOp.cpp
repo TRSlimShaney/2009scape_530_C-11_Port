@@ -1,7 +1,10 @@
 #include "graphics/ops/PerlinNoiseOp.h"
 
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
+#include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
 
@@ -37,7 +40,7 @@ void PerlinNoiseOp::prepare() {
             amplitudes_[i] = (int16_t)truncToInt(std::pow((double)((float)persistence / 4096.0f), (double)i) * 4096.0);
         }
     }
-    if ((int)amplitudes_.size() != octaveCount) throw jvm::RuntimeException("Perlin noise without its amplitudes");
+    if ((int)amplitudes_.size() != octaveCount) throw Error("Perlin noise without its amplitudes");
     frequencies_.resize(octaveCount);
     for (int i = 0; i < octaveCount; i++) frequencies_[i] = (int16_t)truncToInt(std::pow(2.0, (double)i));
     while (octaveCount > 1 && !isNoticeable(amplitudes_[octaveCount - 1])) octaveCount--;

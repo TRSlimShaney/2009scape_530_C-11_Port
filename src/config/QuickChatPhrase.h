@@ -1,7 +1,8 @@
 #ifndef RT4_QUICKCHATPHRASE_H
 #define RT4_QUICKCHATPHRASE_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
+
 
 namespace rt4 {
 

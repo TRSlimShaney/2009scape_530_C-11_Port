@@ -6,7 +6,8 @@
 #include <mutex>
 #include <string>
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
+
 
 namespace rt4 {
 

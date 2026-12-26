@@ -1,8 +1,11 @@
 #ifndef RT4_JS5CACHEREQUEST_H
 #define RT4_JS5CACHEREQUEST_H
 
+#include <cstdint>
+
 #include "cache/Cache.h"
 #include "cache/Js5Request.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

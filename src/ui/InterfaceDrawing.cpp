@@ -17,6 +17,8 @@
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "config/ServerActiveProperties.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/HashTable.h"
 #include "core/IntUtils.h"
 #include "core/LocalizedText.h"
@@ -39,8 +41,6 @@
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
-#include "jvm/jdk.h"
-#include "jvm/jvm.h"
 #include "script/OldScripts.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
@@ -169,7 +169,7 @@ void drawStatistics(int right, int y) {
         Fonts::p12Full->renderRight(text, right, y, color, 0);
     };
     line("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), YELLOW);
-    const int memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / 1024 / 1024);
+    const int memory = GameShell::USED_MEMORY / 1024 / 1024;
     line("RAM: " + Text::number(memory) + " MB", memory > 128 ? RED : YELLOW);
     if (GlRenderer::enabled) {
         const int onCard = (GlCleaner::onCardTexture + GlCleaner::onCardGeometry + GlCleaner::onCard2d) / 1024 / 1024;

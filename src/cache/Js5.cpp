@@ -1,5 +1,7 @@
 #include "cache/Js5.h"
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
@@ -7,8 +9,10 @@
 #include "core/Buffer.h"
 #include "core/IntHashTable.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
+#include <string>
 
 namespace rt4 {
 
@@ -82,7 +86,7 @@ bool Js5::isGroupReady(int group) {
 
 int Js5::getChecksum() {
     if (!isIndexReady()) {
-        throw jvm::IllegalStateException("");
+        throw StateError("");
     }
     return index->checksum;
 }
@@ -210,7 +214,7 @@ bool Js5::isGroupValid(int group) {
     } else if (group >= 0 && index->groupCapacities.length() > group && index->groupCapacities[group] != 0) {
         return true;
     } else if (RAISE_EXCEPTIONS) {
-        throw jvm::IllegalArgumentException(jvm::toString(group));
+        throw ArgumentError(std::to_string(group));
     } else {
         return false;
     }
@@ -259,7 +263,7 @@ bool Js5::unpackGroup(int group, Array<int> key) {
         Array<int8_t> uncompressed;
         try {
             uncompressed = Js5Compression::uncompress(compressed);
-        } catch (const jvm::RuntimeException& ex) {
+        } catch (const Error& ex) {
             std::fprintf(stderr, "%s\n", ex.what());  // ex.printStackTrace()
             std::printf("T3 - %s,%d,%d,%d,%d,%d,%d\n", key != nullptr ? "true" : "false", group, compressed.length(),
                         Buffer::crc32(compressed, compressed.length()), Buffer::crc32(compressed, compressed.length() - 2),
@@ -377,7 +381,7 @@ Array<int8_t> Js5::fetchFile(int id) {
     } else if (index->groupCapacities[id] == 1) {
         return fetchFile(id, 0);
     } else {
-        throw jvm::RuntimeException();
+        throw Error();
     }
 }
 
@@ -387,7 +391,7 @@ bool Js5::isFileValid(int group, int file) {
     } else if (group >= 0 && file >= 0 && index->groupCapacities.length() > group && index->groupCapacities[group] > file) {
         return true;
     } else if (RAISE_EXCEPTIONS) {
-        throw jvm::IllegalArgumentException(jvm::toString(group) + "," + jvm::toString(file));
+        throw ArgumentError(std::to_string(group) + "," + std::to_string(file));
     } else {
         return false;
     }
@@ -440,7 +444,7 @@ bool Js5::isFileReady(int id) {
     } else if (index->groupCapacities[id] == 1) {
         return isFileReady(0, id);
     } else {
-        throw jvm::RuntimeException();
+        throw Error();
     }
 }
 

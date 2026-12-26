@@ -1,8 +1,10 @@
 #ifndef RT4_GROUNDITEMS_H
 #define RT4_GROUNDITEMS_H
 
+#include <cstdint>
 #include <vector>
 
+#include "core/Object.h"
 #include "world/Entity.h"
 
 namespace rt4 {

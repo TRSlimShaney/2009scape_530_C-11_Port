@@ -12,6 +12,7 @@
 #include "config/Preferences.h"
 #include "config/SeqType.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Random.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"

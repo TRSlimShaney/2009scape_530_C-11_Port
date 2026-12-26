@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/CursorType.h"
+#include "core/Object.h"
 #include "graphics/SoftwareSprite.h"
 
 namespace rt4 {

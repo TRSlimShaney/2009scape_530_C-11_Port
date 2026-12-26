@@ -7,7 +7,7 @@
 #ifndef RT4_SMAAMENU_H
 #define RT4_SMAAMENU_H
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
 #include "platform/Smaa.h"
 
 namespace rt4 {

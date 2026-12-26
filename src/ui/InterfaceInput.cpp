@@ -11,6 +11,8 @@
 #include "config/ServerActiveProperties.h"
 #include "config/VarcDomain.h"
 #include "config/VarpDomain.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/HashTable.h"
 #include "graphics/GlRenderer.h"
 #include "net/ClientProt.h"

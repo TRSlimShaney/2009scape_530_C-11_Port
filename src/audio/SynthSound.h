@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "audio/PcmSound.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

@@ -1,8 +1,8 @@
 #ifndef RT4_CURSORTYPE_H
 #define RT4_CURSORTYPE_H
 
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

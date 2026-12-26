@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "config/Animation.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <thread>
 
+#include "core/Options.h"
 #include "client/Icon.h"
 #include "config/GlobalJsonConfig.h"
 #include "config/Preferences.h"
@@ -12,13 +13,12 @@
 #include "core/MonotonicClock.h"
 #include "core/Text.h"
 #include "core/Timer.h"
-#include "core/UserFolder.h"
+#include "cache/UserFolder.h"
 #include "gamepad/PadControls.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/TextureDetail.h"
-#include "jvm/jdk.h"
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
 #include "ui/DisplayMode.h"
@@ -201,7 +201,7 @@ void GameShell::setFpsTarget(int fps) { s_frameTime = SECOND / std::max(fps, 1);
 void GameShell::configureTargetFPS() {
     int fps = 0;
     std::string option;
-    if (platform::getProperty("clientFps", option)) fps = jvm::parseInt(option);
+    if (options::get("clientFps", option)) fps = Text(option).toNumber();
     if (fps == 0) fps = Preferences::frameLimit;  // not in Java: the port menu's
     setFpsTarget(fps == 0 ? displayFps() : fps);
 }
@@ -218,7 +218,7 @@ void GameShell::resetTimer() { timer->reset(); }
 void GameShell::error(const std::string& name) {
     if (hasError_) return;
     hasError_ = true;
-    jvm::println("error_game_" + name);
+    printLine("error_game_" + name);
 }
 
 void GameShell::startApplication() {
@@ -255,7 +255,7 @@ void GameShell::loop() {
     int64_t lastUpdate = 0, lastDraw = 0;  // the last one was due then
     int64_t lastFrame = 0;                 // and really was then
     while (!s_isLeaving) {
-        const int64_t now = jvm::nanoTime(), sinceUpdate = now - lastUpdate, sinceDraw = now - lastDraw;
+        const int64_t now = MonotonicClock::nanoseconds(), sinceUpdate = now - lastUpdate, sinceDraw = now - lastDraw;
         platform::sleep(std::min(STEP * 1000000 - sinceUpdate, s_frameTime - sinceDraw) / 1000000);
         if (sinceUpdate >= STEP * 1000000) {
             for (int steps = timer->count(STEP); steps > 0; steps--) updateGame();
@@ -290,7 +290,7 @@ void GameShell::redraw() {
     static double rates[5] = {};
     static int next = 0;
     static int64_t nextTime = 0;
-    const int64_t now = jvm::nanoTime();
+    const int64_t now = MonotonicClock::nanoseconds();
     if (now > nextTime) {
         rates[next] = (double)SECOND / (double)renderDelta;
         next = (next + 1) % 5;

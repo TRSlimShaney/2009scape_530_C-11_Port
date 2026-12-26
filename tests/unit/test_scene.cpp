@@ -13,18 +13,24 @@
 //
 // --smaa with --hd --game turns SMAA on, for looking at the pictures: the golden is without it.
 // With an image directory, writes every view as [hd-]<pass>-view<N>.ppm (compare with the oracle's).
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "core/Arithmetic.h"
+#include "core/Array.h"
+#include "core/QuickExit.h"
+#include "../support/OriginalNames.h"
+#include "core/Errors.h"
 #include "client/GameLoop.h"
 #include "DiskCache.h"
-#include "jvm/QuickExit.h"
-#include "jvm/jvm.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
 #include "config/BasTypeList.h"
@@ -422,7 +428,7 @@ const int ENTITY_SPOTANIMS[][4] = {
 // same attributes the platform layer asks for); the frame is drawn into a framebuffer object of the
 // frame size, as JOGL's offscreen drawable does for the oracle.
 void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw jvm::RuntimeException(std::string("SDL_Init: ") + SDL_GetError());
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw Error(std::string("SDL_Init: ") + SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
@@ -433,9 +439,9 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
     SDL_Window* window = SDL_CreateWindow("test_scene", 0, 0, W, H, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    if (!window) throw jvm::RuntimeException(std::string("SDL_CreateWindow: ") + SDL_GetError());
+    if (!window) throw Error(std::string("SDL_CreateWindow: ") + SDL_GetError());
     SDL_GLContext context = SDL_GL_CreateContext(window);
-    if (!context || SDL_GL_MakeCurrent(window, context) != 0) throw jvm::RuntimeException(std::string("GL context: ") + SDL_GetError());
+    if (!context || SDL_GL_MakeCurrent(window, context) != 0) throw Error(std::string("GL context: ") + SDL_GetError());
     platform::OpenGl::load();
 
     GLuint fbo, color, depth;
@@ -449,13 +455,13 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     glBindRenderbuffer(GL_RENDERBUFFER, depth);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, W, H);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw Error("framebuffer incomplete");
 
     glLineWidth(1.0f);
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    if (!GlRenderer::checkContext()) throw jvm::RuntimeException("checkContext");
+    if (!GlRenderer::checkContext()) throw Error("checkContext");
     GlRenderer::createTextures();
     GlRenderer::initState();
     glClear(GL_COLOR_BUFFER_BIT);
@@ -604,7 +610,7 @@ struct ServerSocket : public platform::Socket {
     int available() override {
         if (server.broken) {
             server.broken = false;
-            throw jvm::IOException("dropped");
+            throw IoError("dropped");
         }
         return server.available();
     }
@@ -1027,8 +1033,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 // a few more of them, and the client redraws many times a tick, so call it until
                 // the song starts (at most 100 times, as test_sound does)
                 for (int k = 0; k < 100 && MidiPlayer::state == MidiPlayer::LOADING; k++) if (MidiPlayer::startIfLoaded()) break;
-            } catch (const jvm::Throwable& t) {
-                result = t.getClassName();
+            } catch (const std::exception& t) {
+                result = originalName(t);
             }
             Mouse::clickButton = 0;  // a click lasts one cycle
             int read = before - stream->available();
@@ -1041,8 +1047,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 // (client.mainRedraw draws the interfaces only when one is open: none is
                 // between a login and the server's first IF_OPENTOP)
                 if (InterfaceList::topLevelInterface != -1) renderFrame(hd);
-            } catch (const jvm::Throwable& t) {
-                result += "/" + std::string(t.getClassName());
+            } catch (const std::exception& t) {
+                result += "/" + std::string(originalName(t));
             }
             uint64_t h = hashPixels(hd, pixels);
             // one cycle (20 ms) of the mixed sound effects
@@ -1163,8 +1169,8 @@ void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed
         updateFrame(WORLD_MAP, 0, 0);
         if (WorldMap::component != nullptr) WorldMap::update();
         renderFrame(hd);
-    } catch (const jvm::Throwable& t) {
-        result = t.getClassName();
+    } catch (const std::exception& t) {
+        result = originalName(t);
     }
     Mouse::clickButton = 0;  // a click lasts one cycle
     int64_t h = hashPixels(hd, pixels);
@@ -1190,8 +1196,8 @@ void runWorldMapFonts(bool hd, const std::string& images, Array<int>& pixels) {
         for (int f = 0; f < 10 && WorldMap::loadPercentage < 100; f++) renderFrame(hd);
         renderFrame(hd);
         labelled = hashPixels(hd, pixels);
-    } catch (const jvm::Throwable& t) {
-        result = std::string(t.getClassName()) + " " + t.what();
+    } catch (const std::exception& t) {
+        result = std::string(originalName(t)) + " " + t.what();
     }
     bool fonts = true;
     for (int i = 0; i < rt4::WorldMapFonts::COUNT; i++) fonts = fonts && WorldMap::fonts.isLoaded(i);
@@ -1294,8 +1300,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
                 setUpFrame(iface);
             }
             drawFrame(iface, view[1], view[2], hd);
-        } catch (const jvm::Throwable& t) {
-            result = t.getClassName();
+        } catch (const std::exception& t) {
+            result = originalName(t);
         }
         uint64_t h = hashPixels(hd, pixels);
         check("game " + std::to_string(v) + " interface=" + std::to_string(view[0]) + " yaw=" + std::to_string(view[1])
@@ -1322,8 +1328,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();
             InterfaceDrawing::drawTooltip();
-        } catch (const jvm::Throwable& t) {
-            result = t.getClassName();
+        } catch (const std::exception& t) {
+            result = originalName(t);
         }
         uint64_t h = hashPixels(hd, pixels);
         check("menu " + std::to_string(p) + " interface=" + std::to_string(probe[0]) + " mouse=" + std::to_string(probe[3]) + ","
@@ -1348,8 +1354,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();
             if (MiniMenu::isOpen) MiniMenu::draw();
-        } catch (const jvm::Throwable& t) {
-            result = t.getClassName();
+        } catch (const std::exception& t) {
+            result = originalName(t);
         }
         h = hashPixels(hd, pixels);
         check("menu " + std::to_string(p) + " open=" + (MiniMenu::isOpen ? "true" : "false") + " styled="
@@ -1364,8 +1370,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             result = "ok";
             try {
                 MenuActions::run(MiniMenu::entries[i]);
-            } catch (const jvm::Throwable& t) {
-                result = t.getClassName();
+            } catch (const std::exception& t) {
+                result = originalName(t);
             }
             std::string bytes;
             for (int b = 0; b < Protocol::outboundBuffer->offset; b++) {
@@ -1387,8 +1393,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             Mouse::clickX = probe[3];
             Mouse::clickY = probe[4];
             MiniMenu::handleClick();
-        } catch (const jvm::Throwable& t) {
-            result = t.getClassName();
+        } catch (const std::exception& t) {
+            result = originalName(t);
         }
         std::string bytes;
         for (int b = 0; b < Protocol::outboundBuffer->offset; b++) {
@@ -1774,13 +1780,12 @@ int main(int argc, char** argv) {
     int code;
     try {
         code = run(argc, argv);
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::printf("FATAL: %s\n", t.what());
         code = 1;
     }
     // Leave as the client does (platform::exit): a JVM runs no static destructors, and the GL caches'
     // finalizers would otherwise run after the lists they report to are gone
     std::fflush(stdout);
-    jvm::runBeforeQuickExit();
-    std::_Exit(code);
+    quickExit(code);
 }

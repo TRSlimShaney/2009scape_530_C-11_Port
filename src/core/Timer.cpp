@@ -1,13 +1,14 @@
 #include "core/Timer.h"
 
-#include "jvm/JSystem.h"
+#include "core/MonotonicClock.h"
+
 
 namespace rt4 {
 
-void Timer::reset() { next_ = jvm::nanoTime(); }
+void Timer::reset() { next_ = MonotonicClock::nanoseconds(); }
 
 int Timer::count(int interval) {
-    const int64_t now = jvm::nanoTime();
+    const int64_t now = MonotonicClock::nanoseconds();
     int steps = 0;
     do {
         steps++;

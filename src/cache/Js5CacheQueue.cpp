@@ -1,8 +1,12 @@
 #include "cache/Js5CacheQueue.h"
 
+#include <cstdint>
+
 #include "cache/Cache.h"
 #include "cache/Js5CacheRequest.h"
+#include "core/Array.h"
 #include "core/ErrorLog.h"
+#include "core/Errors.h"
 
 namespace rt4 {
 
@@ -83,7 +87,7 @@ void Js5CacheQueue::run() {
             } else {
                 request->data = request->cache->read(request->group);
             }
-        } catch (const jvm::Exception& error) {
+        } catch (const Error& error) {
             reportError(error);
         }
         request->incomplete = false;

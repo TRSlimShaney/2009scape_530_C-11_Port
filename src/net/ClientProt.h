@@ -3,7 +3,6 @@
 
 #include "core/Text.h"
 #include "world/PathFinder.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

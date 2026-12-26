@@ -1,7 +1,8 @@
 #ifndef RT4_LOADINGBAR_H
 #define RT4_LOADINGBAR_H
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
+
 
 namespace rt4 {
 

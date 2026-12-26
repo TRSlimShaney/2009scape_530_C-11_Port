@@ -1,13 +1,15 @@
 #include "config/SpotAnimType.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "config/SpotAnimTypeList.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

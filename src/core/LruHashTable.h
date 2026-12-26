@@ -1,8 +1,10 @@
 #ifndef RT4_LRUHASHTABLE_H
 #define RT4_LRUHASHTABLE_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
 #include "core/HashTable.h"
+#include "core/Object.h"
 #include "core/SecondaryLinkedList.h"
 
 namespace rt4 {

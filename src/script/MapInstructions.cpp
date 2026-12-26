@@ -1,7 +1,10 @@
 // The instructions about the world map and the camera.
 #include <algorithm>
+#include <vector>
 
+#include "core/Arithmetic.h"
 #include "script/ScriptRun.h"
+#include "core/Errors.h"
 #include "ui/MapList.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
@@ -109,7 +112,7 @@ const ScriptInstruction CAMERA[] = {
     {5501, [](ScriptRun& s) { Camera::lookAt(goal(s.numbers(4))); }},
     {5502, [](ScriptRun& s) {
         const int* const n = s.numbers(6);
-        if (!Camera::followPath(n[0], n[1], n[4], n[5], n[2], n[3])) throw jvm::RuntimeException();
+        if (!Camera::followPath(n[0], n[1], n[4], n[5], n[2], n[3])) throw Error();
     }},
     {5503, [](ScriptRun&) { Camera::release(); }},
     {5504, [](ScriptRun& s) {

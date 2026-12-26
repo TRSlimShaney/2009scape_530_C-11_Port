@@ -1,6 +1,7 @@
 #include "graphics/GlTexture.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "core/Buffer.h"
 #include "graphics/GlCleaner.h"

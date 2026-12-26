@@ -2,6 +2,8 @@
 
 #include "config/BasType.h"
 #include "config/SeqTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/Model.h"
 

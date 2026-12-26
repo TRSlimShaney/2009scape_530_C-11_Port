@@ -4,8 +4,8 @@
 #include "client/client.h"
 #include "config/GlobalConfig.h"
 #include "config/GlobalJsonConfig.h"
+#include "core/Object.h"
 #include "core/PortFile.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

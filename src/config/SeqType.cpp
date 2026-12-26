@@ -2,12 +2,12 @@
 
 #include "config/GlobalConfig.h"
 #include "config/SeqTypeList.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

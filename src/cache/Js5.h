@@ -1,8 +1,10 @@
 #ifndef RT4_JS5_H
 #define RT4_JS5_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

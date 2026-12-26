@@ -1,9 +1,11 @@
 #ifndef RT4_VORBISSOUND_H
 #define RT4_VORBISSOUND_H
 
+#include <cstdint>
 #include <vector>
 
 #include "audio/PcmSound.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

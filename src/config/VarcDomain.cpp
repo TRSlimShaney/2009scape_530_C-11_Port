@@ -1,5 +1,6 @@
 #include "config/VarcDomain.h"
 
+#include "core/Array.h"
 #include "core/Text.h"
 
 namespace rt4 {

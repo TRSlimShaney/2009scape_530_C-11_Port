@@ -1,6 +1,9 @@
 #include "audio/MidiDecoder.h"
 
 #include <algorithm>
+#include <cstdint>
+
+#include "core/Array.h"
 
 namespace rt4 {
 

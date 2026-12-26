@@ -2,9 +2,11 @@
 #include "gamepad/PadQueue.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <vector>
+#include "core/Object.h"
 #include "platform/Gamepad.h"
 #include "core/HashTable.h"
 #include "core/Text.h"

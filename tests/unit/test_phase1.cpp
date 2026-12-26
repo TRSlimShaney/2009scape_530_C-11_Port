@@ -1,21 +1,25 @@
 // Differential test of the Phase 1 classes against tests/golden/phase1.txt
 // (produced by tools/java-oracle/Phase1Oracle.java). Mirrors that program line for line.
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
 
-#include "jvm/jvm.h"
+#include "../support/OriginalNames.h"
 #include "cache/Cache.h"
 #include "cache/Js5Compression.h"
 #include "config/GlobalConfig.h"
+#include "core/Array.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/HashTableIterator.h"
 #include "core/IntHashTable.h"
-#include "core/IsaacRandom.h"
+#include "core/Random.h"
+#include "net/IsaacRandom.h"
 #include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LruHashTable.h"
@@ -52,7 +56,11 @@ static std::string hexs(const std::string& b) {
     return s;
 }
 static std::string js(const Text& s) { return s == nullptr ? "null" : hex(s.toByteArray(), 0, s.length()) + "/" + S(s.length()); }
-static std::string err(const jvm::Throwable& t) { return std::string("ERR ") + t.getClassName(); }
+static std::string message(const std::exception& t) {
+    const Error* const error = dynamic_cast<const Error*>(&t);
+    return error != nullptr && !error->message().empty() ? error->message() : "null";
+}
+static std::string err(const std::exception& t) { return std::string("ERR ") + originalName(t); }
 static Text P(const char* s) { return javaText(s); }
 
 static Array<int8_t> pattern(int n) {
@@ -119,14 +127,14 @@ static void buffers() {
     w->offset = 0;
     const int sm[] = {0, 1, 127, 128, 255, 32767};
     for (int v : sm) w->psmarts(v);
-    try { w->psmarts(32768); } catch (const jvm::Throwable& t) { p("psmarts " + err(t)); }
-    try { w->psmarts(-1); } catch (const jvm::Throwable& t) { p("psmarts " + err(t)); }
+    try { w->psmarts(32768); } catch (const std::exception& t) { p("psmarts " + err(t)); }
+    try { w->psmarts(-1); } catch (const std::exception& t) { p("psmarts " + err(t)); }
     w->p1(7); w->p4(0); w->psize4(1); w->p2(9); w->psize1(2);
     p("w5 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
     int crc = w->addcrc(3);
     p("addcrc " + S(crc) + " " + S(w->offset));
-    try { b->gVarLong(0); } catch (const jvm::Throwable& t) { p("gVarLong " + err(t)); }
-    try { w->pVarLong(9, 1LL); } catch (const jvm::Throwable& t) { p("pVarLong " + err(t)); }
+    try { b->gVarLong(0); } catch (const std::exception& t) { p("gVarLong " + err(t)); }
+    try { w->pVarLong(9, 1LL); } catch (const std::exception& t) { p("pVarLong " + err(t)); }
 
     p("# strings in buffers");
     Ref<Buffer> sb = makeRef<Buffer>(100);
@@ -149,7 +157,7 @@ static void buffers() {
     sb->offset = 0;
     sb->p1(1);
     sb->offset = 0;
-    try { sb->gjstr2(); } catch (const jvm::Throwable& t) { p("gjstr2 " + err(t)); }
+    try { sb->gjstr2(); } catch (const std::exception& t) { p("gjstr2 " + err(t)); }
     p("gjstrlen " + S(Buffer::gjstrlen(P("abcd"))));
 
     p("# xtea");
@@ -198,9 +206,9 @@ static void strings() {
         b += " e37=" + S(s.toBase37()) + " b37=" + js(s.toPlayerName());
         b += " isInt=" + B(s.isNumber());
         // as in Java's StringBuilder chain, " int=" is appended before parseInt() can throw
-        try { b += " int="; b += S(s.toNumber()); } catch (const jvm::Throwable& t) { b += " int=" + err(t); }
-        try { b += " hex="; b += S(s.toNumber(16)); } catch (const jvm::Throwable& t) { b += " hex=" + err(t); }
-        try { b += " r36="; b += S(s.toNumber(36)); } catch (const jvm::Throwable& t) { b += " r36=" + err(t); }
+        try { b += " int="; b += S(s.toNumber()); } catch (const std::exception& t) { b += " int=" + err(t); }
+        try { b += " hex="; b += S(s.toNumber(16)); } catch (const std::exception& t) { b += " hex=" + err(t); }
+        try { b += " r36="; b += S(s.toNumber(36)); } catch (const std::exception& t) { b += " r36=" + err(t); }
         b += " idx=" + S(s.indexOf(P("o"))) + "," + S(s.indexOf(' ', 2));
         b += "," + S(s.indexOf(P("ll"), 1)) + "," + S(s.indexOf(P(""), 3));
         Array<Text> parts = s.split(' ');
@@ -244,7 +252,7 @@ static void strings() {
     while (m.length() < 20) m.append(' ');
     p("setLength " + js(m));
     p("concatChar " + js(Text(P("ab")).append(255)));
-    try { m.append(0); } catch (const jvm::Throwable& t) { p("append0 " + err(t)); }
+    try { m.append(0); } catch (const std::exception& t) { p("append0 " + err(t)); }
     p("concat " + js(Text::join({P("a"), nullptr, P("bc")})));
     p("toByteArray " + hex(P("bytes!").toByteArray(), 0, 6));
     p("charAt " + S(Text::fromUtf8(u8"ÿ").charAt(0)));
@@ -366,13 +374,13 @@ static void compression(const std::string& gzipHex) {
     Array<int8_t> bad = c->data.clone();
     bad[9 + 10 + 3] ^= 0x55;
     bad[9 + 10 + 4] ^= 0x55;
-    try { Js5Compression::uncompress(bad); p("corrupt ok"); } catch (const jvm::Throwable& t) { p("corrupt " + err(t) + " " + (t.hasMessage() ? t.getMessage() : "null")); }
+    try { Js5Compression::uncompress(bad); p("corrupt ok"); } catch (const std::exception& t) { p("corrupt " + err(t) + " " + message(t)); }
     bad = c->data.clone();
     bad[9] = 0;
-    try { Js5Compression::uncompress(bad); } catch (const jvm::Throwable& t) { p("header " + err(t) + " " + (t.hasMessage() ? t.getMessage() : "null")); }
+    try { Js5Compression::uncompress(bad); } catch (const std::exception& t) { p("header " + err(t) + " " + message(t)); }
     bad = c->data.clone();
     bad[2] = (int8_t)0xff;
-    try { Js5Compression::uncompress(bad); } catch (const jvm::Throwable& t) { p("neglen " + err(t)); }
+    try { Js5Compression::uncompress(bad); } catch (const std::exception& t) { p("neglen " + err(t)); }
 }
 
 int main(int argc, char** argv) {
@@ -400,7 +408,7 @@ int main(int argc, char** argv) {
         strings();
         collections();
         compression(gzipHex);
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::fprintf(stderr, "uncaught %s\n", t.what());
         return 1;
     }

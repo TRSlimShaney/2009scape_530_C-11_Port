@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "core/Errors.h"
 #include "core/Object.h"
 
 namespace rt4 {
@@ -18,7 +19,7 @@ public:
 
     int nextInt() { return next(32); }
     int nextInt(int bound) {
-        if (bound <= 0) throw jvm::IllegalArgumentException("bound must be positive");
+        if (bound <= 0) throw ArgumentError("bound must be positive");
         int bits = next(31);
         if ((bound & (bound - 1)) == 0) return (int)(((int64_t)bound * bits) >> 31);
         // Past the last whole multiple of the bound, the low numbers would come up more often.

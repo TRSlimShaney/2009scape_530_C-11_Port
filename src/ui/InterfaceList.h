@@ -3,6 +3,7 @@
 #ifndef RT4_INTERFACELIST_H
 #define RT4_INTERFACELIST_H
 
+#include "core/Array.h"
 #include "core/Text.h"
 
 namespace rt4 {

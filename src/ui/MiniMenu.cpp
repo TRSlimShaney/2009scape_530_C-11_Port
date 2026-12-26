@@ -1,12 +1,15 @@
 #include "ui/MiniMenu.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "cache/Js5.h"
 #include "client/GameShell.h"
 #include "client/client.h"
 #include "config/ServerActiveProperties.h"
 #include "config/VarpDomain.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/LocalizedText.h"
 #include "core/Random.h"
 #include "graphics/Font.h"

@@ -1,7 +1,10 @@
 #ifndef RT4_QUICKCHATCATTYPELIST_H
 #define RT4_QUICKCHATCATTYPELIST_H
 
+#include <cstdint>
+
 #include "config/ConfigList.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

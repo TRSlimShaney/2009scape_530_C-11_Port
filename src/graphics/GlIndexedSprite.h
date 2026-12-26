@@ -1,6 +1,8 @@
 #ifndef RT4_GLINDEXEDSPRITE_H
 #define RT4_GLINDEXEDSPRITE_H
 
+#include <cstdint>
+
 #include "core/Array.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SpriteTexture.h"

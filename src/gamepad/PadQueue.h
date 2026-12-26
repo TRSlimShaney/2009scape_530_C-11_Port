@@ -3,7 +3,8 @@
 #ifndef RT4_PADQUEUE_H
 #define RT4_PADQUEUE_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
 #include "core/Text.h"
 
 namespace rt4 {

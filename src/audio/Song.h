@@ -2,6 +2,7 @@
 #define RT4_SONG_H
 
 #include <array>
+#include <cstdint>
 #include <map>
 
 #include "core/Array.h"

@@ -1,10 +1,13 @@
 #include "graphics/RawModel.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 #include "cache/Js5.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "graphics/GlModel.h"

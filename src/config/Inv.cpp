@@ -1,9 +1,13 @@
 #include "config/Inv.h"
 
+#include <cstdint>
+
 #include "config/InvType.h"
 #include "config/InvTypeList.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/HashTable.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
@@ -18,7 +22,6 @@
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

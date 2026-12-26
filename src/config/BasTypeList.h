@@ -2,6 +2,7 @@
 #define RT4_BASTYPELIST_H
 
 #include "config/ConfigList.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

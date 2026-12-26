@@ -1,7 +1,11 @@
 #include "script/ScriptRunner.h"
 
+#include <string>
+
+#include "core/Errors.h"
 #include "client/client.h"
 #include "core/ErrorLog.h"
+#include "core/Object.h"
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
 #include "script/HookRequest.h"
@@ -12,13 +16,13 @@ namespace rt4 {
 
 void ScriptRunner::run(const HookRequest& request, int mostInstructions) {
     const ScriptCall arguments = request.arguments;
-    if (!arguments[0].isNumber()) throw jvm::IllegalArgumentException("a script call without a script");
+    if (!arguments[0].isNumber()) throw ArgumentError("a script call without a script");
     const Ref<ClientScript> script = ClientScriptList::get(arguments[0].number);
     if (script == nullptr) return;
     ScriptRun run(script);
     try {
         run.run(request, mostInstructions);
-    } catch (const jvm::Exception& ex) {
+    } catch (const Error& ex) {
         const ClientScript& at = run.script();
         const bool hasName = at.name != nullptr;
         if (client::modeWhere != 0) Chat::add("", 0, hasName ? "Clientscript error in: " + at.name : Text("Clientscript error - check log for details"));

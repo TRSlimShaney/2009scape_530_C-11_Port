@@ -1,8 +1,10 @@
 #ifndef RT4_BASE37_H
 #define RT4_BASE37_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

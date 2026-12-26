@@ -1,8 +1,10 @@
 #include "audio/Song.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <vector>
 
+#include "core/Errors.h"
 #include "audio/MidiDecoder.h"
 #include "cache/Js5.h"
 #include "core/Buffer.h"
@@ -88,7 +90,7 @@ Song::Song(Buffer& in) {
             continue;
         }
         const int type = event == END_OF_TRACK ? event : event & 0xF;
-        if (type > END_OF_TRACK || (type == END_OF_TRACK && event != END_OF_TRACK)) throw jvm::RuntimeException();
+        if (type > END_OF_TRACK || (type == END_OF_TRACK && event != END_OF_TRACK)) throw Error();
         counts[type]++;
         if (type == END_OF_TRACK) track++;
     }

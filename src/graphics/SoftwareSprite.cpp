@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
+#include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "graphics/SoftwareBlit.h"
 
@@ -224,7 +226,7 @@ void SoftwareAlphaSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight,
 void SoftwareAlphaSprite::renderAngled(int x, int y, int angle, int zoom) { drawAngled(*this, x, y, angle, zoom, PutOpacityBlended{256}); }
 
 void SoftwareSprite::drawClipped(int x, int y, const Array<int>& maskStarts, const Array<int>& maskWidths) {
-    if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != maskStarts.length()) throw jvm::IllegalStateException();
+    if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != maskStarts.length()) throw StateError();
     blit::copyMasked(pixels.data(), width, height, x + xOffset, y + yOffset, maskStarts, maskWidths, Put());
 }
 

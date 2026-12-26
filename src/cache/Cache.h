@@ -1,7 +1,10 @@
 #ifndef RT4_CACHE_H
 #define RT4_CACHE_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
+#include "core/Array.h"
+
 
 namespace rt4 {
 

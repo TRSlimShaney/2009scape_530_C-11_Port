@@ -3,9 +3,11 @@
 #include "cache/Js5.h"
 #include "client/GameShell.h"
 #include "client/client.h"
+#include "core/Arithmetic.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "core/LocalizedText.h"
+#include "core/Object.h"
 #include "core/Random.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
@@ -15,8 +17,6 @@
 #include "graphics/Raster.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
-#include "jvm/jdk.h"
-#include "jvm/jvm.h"
 #include "net/ClientProt.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
@@ -272,7 +272,7 @@ void drawLoadingBar(int x, int y, int width, int height, int percentage) {
 }
 
 void drawStatistics(int right, int bottom) {
-    const int memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / 1024 / 1024);
+    const int memory = GameShell::USED_MEMORY / 1024 / 1024;
     Fonts::p12Full->renderRight("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
     Fonts::p12Full->renderRight("RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
 }

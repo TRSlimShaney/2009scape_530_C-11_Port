@@ -1,8 +1,8 @@
 #ifndef RT4_SEQTYPE_H
 #define RT4_SEQTYPE_H
 
-#include "jvm/jvm.h"
 #include "config/ConfigType.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

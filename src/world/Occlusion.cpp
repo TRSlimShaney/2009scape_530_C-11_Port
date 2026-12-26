@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/SceneRenderer.h"

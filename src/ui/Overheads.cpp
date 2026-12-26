@@ -6,6 +6,7 @@
 #include "config/HitBarList.h"
 #include "config/NpcType.h"
 #include "config/VarpDomain.h"
+#include "core/Array.h"
 #include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"

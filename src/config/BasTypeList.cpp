@@ -2,6 +2,7 @@
 
 #include "config/BasType.h"
 #include "config/ConfigList.inl"
+#include "core/Object.h"
 
 namespace rt4 {
 

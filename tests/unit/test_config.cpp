@@ -4,6 +4,7 @@
 //
 //   test_config <cache dir> <golden.txt>
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 
 #pragma GCC diagnostic ignored "-Wunused-function"  // fmt overloads for types no config field uses
@@ -12,8 +13,8 @@
 #include <string>
 #include <vector>
 
+#include "../support/OriginalNames.h"
 #include "DiskCache.h"
-#include "jvm/jvm.h"
 #include "cache/Js5.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
@@ -58,6 +59,8 @@
 #include "config/VarbitTypeList.h"
 #include "config/VarpType.h"
 #include "config/VarpTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
@@ -189,8 +192,8 @@ void list(const char* name, Ref<T> (*get)(int), const std::vector<int>& ids, voi
         try {
             Ref<T> o = get(id);
             dump(s, o);
-        } catch (const jvm::Throwable& t) {
-            s = std::to_string(id) + " ERR " + t.getClassName();
+        } catch (const std::exception& t) {
+            s = std::to_string(id) + " ERR " + originalName(t);
             if (mismatches < 20 || std::getenv("RT4_ALL_ERRORS")) std::printf("  (%s %d: %s)\n", name, id, t.what());
         }
         check(s);
@@ -219,7 +222,7 @@ int run(int argc, char** argv);
 int main(int argc, char** argv) {
     try {
         return run(argc, argv);
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::printf("FATAL during %s: %s\n", step, t.what());
         return 1;
     }

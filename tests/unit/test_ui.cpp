@@ -6,6 +6,7 @@
 //
 // The HD golden (ui530-hd.txt) only holds for the GL driver that wrote it. With an image directory,
 // writes every frame as [hd-]<case>.ppm.
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -13,9 +14,10 @@
 #include <string>
 #include <vector>
 
+#include "core/Array.h"
+#include "core/QuickExit.h"
+#include "core/Errors.h"
 #include "DiskCache.h"
-#include "jvm/QuickExit.h"
-#include "jvm/jvm.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
 #include "core/Buffer.h"
@@ -71,7 +73,7 @@ Array<int> pixels(W * H);
 
 // UiOracle.initGl, with a hidden window's context and a framebuffer object of the frame size
 void initGl() {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw jvm::RuntimeException(std::string("SDL_Init: ") + SDL_GetError());
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw Error(std::string("SDL_Init: ") + SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
@@ -82,9 +84,9 @@ void initGl() {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
     SDL_Window* window = SDL_CreateWindow("test_ui", 0, 0, W, H, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    if (!window) throw jvm::RuntimeException(std::string("SDL_CreateWindow: ") + SDL_GetError());
+    if (!window) throw Error(std::string("SDL_CreateWindow: ") + SDL_GetError());
     SDL_GLContext context = SDL_GL_CreateContext(window);
-    if (!context || SDL_GL_MakeCurrent(window, context) != 0) throw jvm::RuntimeException(std::string("GL context: ") + SDL_GetError());
+    if (!context || SDL_GL_MakeCurrent(window, context) != 0) throw Error(std::string("GL context: ") + SDL_GetError());
     platform::OpenGl::load();
 
     GLuint fbo, color, depth;
@@ -98,13 +100,13 @@ void initGl() {
     glBindRenderbuffer(GL_RENDERBUFFER, depth);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, W, H);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw Error("framebuffer incomplete");
 
     glLineWidth(1.0f);
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    if (!GlRenderer::checkContext()) throw jvm::RuntimeException("checkContext");
+    if (!GlRenderer::checkContext()) throw Error("checkContext");
     GlRenderer::createTextures();
     GlRenderer::initState();
     glClear(GL_COLOR_BUFFER_BIT);
@@ -330,12 +332,11 @@ int main(int argc, char** argv) {
     int code;
     try {
         code = run(argc, argv);
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::printf("FATAL: %s\n", t.what());
         code = 1;
     }
     // Leave as the client does (platform::exit): a JVM runs no static destructors
     std::fflush(stdout);
-    jvm::runBeforeQuickExit();
-    std::_Exit(code);
+    quickExit(code);
 }

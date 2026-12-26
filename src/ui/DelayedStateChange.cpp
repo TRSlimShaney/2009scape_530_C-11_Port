@@ -1,10 +1,12 @@
 #include "ui/DelayedStateChange.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <list>
 
 #include "config/VarcDomain.h"
 #include "core/MonotonicClock.h"
+#include "core/Object.h"
 #include "ui/Component.h"
 #include "ui/InterfaceList.h"
 

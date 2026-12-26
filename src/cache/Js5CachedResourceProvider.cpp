@@ -1,7 +1,10 @@
 #include "cache/Js5CachedResourceProvider.h"
 
 #include <algorithm>
+#include <cstdint>
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "cache/Cache.h"
 #include "cache/Js5CacheQueue.h"
 #include "cache/Js5CacheRequest.h"
@@ -50,7 +53,7 @@ Ref<Js5Index> Js5CachedResourceProvider::fetchIndex() {
     try {
         if (data != nullptr) index_ = makeRef<Js5Index>(data, expectedChecksum_);
         if (fromDisk && index_ != nullptr && index_->version != expectedVersion_) index_ = nullptr;
-    } catch (const jvm::RuntimeException&) {
+    } catch (const Error&) {
         index_ = nullptr;
     }
     if (index_ == nullptr) {
@@ -116,11 +119,11 @@ Ref<Js5Request> Js5CachedResourceProvider::request(int group, Purpose purpose) {
     if (request == nullptr) {
         requests_.erase(group);
         const bool onDisk = cache_ != nullptr && status_[(size_t)group] != NOT_ON_DISK;
-        if (purpose != NOW && cache_ == nullptr) throw jvm::RuntimeException();
+        if (purpose != NOW && cache_ == nullptr) throw Error();
         if (purpose == VERIFY) {
             request = cacheQueue_->read(cache_, group);
         } else if (purpose == AHEAD) {
-            if (onDisk) throw jvm::RuntimeException();
+            if (onDisk) throw Error();
             if (netQueue_->isPrefetchRequestQueueFull()) return nullptr;
             request = netQueue_->read(archive_, VERSION, group, false);
         } else if (onDisk) {
@@ -230,7 +233,7 @@ void Js5CachedResourceProvider::dropOrphans() {
     for (auto it = requests_.begin(); it != requests_.end();) {
         Js5Request& request = *it->second;
         if (!request.incomplete && request.orphan) {
-            if (!request.urgent) throw jvm::RuntimeException();
+            if (!request.urgent) throw Error();
             it = requests_.erase(it);
             continue;
         }

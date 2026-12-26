@@ -4,6 +4,7 @@
 //
 //   test_cache <cache dir> <golden.txt>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -11,13 +12,16 @@
 #include <string>
 #include <thread>
 
+#include "../support/OriginalNames.h"
 #include "DiskCache.h"
-#include "jvm/jvm.h"
 #include "cache/Js5.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
+#include "core/Files.h"
 #include "core/IntHashTable.h"
 #include "core/Text.h"
 
@@ -77,8 +81,7 @@ int main(int argc, char** argv) {
         int archives = (int)(diskCache.masterIndex->length() / 6);
         check("cache archives=" + S(archives) + " dat2=" + S(diskCache.data->length()));
         for (int archive = 0; archive < archives; archive++) {
-            Ref<jvm::File> f = makeRef<jvm::File>(dir + "/main_file_cache.idx" + S(archive));
-            if (!f->exists()) {
+            if (files::length(dir + "/main_file_cache.idx" + S(archive)) < 0) {
                 check("A " + S(archive) + " missing");
                 continue;
             }
@@ -88,8 +91,8 @@ int main(int argc, char** argv) {
             int capacity;
             try {
                 capacity = js5->capacity();
-            } catch (const jvm::Throwable& t) {
-                check("A " + S(archive) + " ERR " + t.getClassName());
+            } catch (const std::exception& t) {
+                check("A " + S(archive) + " ERR " + originalName(t));
                 continue;
             }
             if (capacity < 0) {
@@ -121,7 +124,7 @@ int main(int argc, char** argv) {
                             if (data == nullptr) s += "null";
                             else s += S(data.length()) + ":" + S(crc(data));
                         }
-                    } catch (const jvm::OutOfMemoryError&) {
+                    } catch (const std::bad_alloc&) {
                         // A group whose key is unknown can claim to be up to 2 GB: the parts running side by
                         // side may not all have room at once. The Java client ran out for none of them.
                         if (attempt < 40) {
@@ -129,15 +132,15 @@ int main(int argc, char** argv) {
                             continue;
                         }
                         s += " ERR OutOfMemoryError";
-                    } catch (const jvm::Throwable& t) {
-                        s += std::string(" ERR ") + t.getClassName();
+                    } catch (const std::exception& t) {
+                        s += std::string(" ERR ") + originalName(t);
                     }
                     break;
                 }
                 check(s);
             }
         }
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::fprintf(stderr, "uncaught %s\n", t.what());
         return 1;
     }

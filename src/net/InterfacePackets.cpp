@@ -1,6 +1,8 @@
 // What the server does to the interfaces. A component's number is that of its interface, times 65536, and
 // its own. Most of these have a number that the client sends back when the change is done (setVerifyId).
 #include <algorithm>
+#include <cstdint>
+#include <vector>
 
 #include "config/Inv.h"
 #include "config/ObjType.h"
@@ -8,6 +10,7 @@
 #include "config/ServerActiveProperties.h"
 #include "core/Arithmetic.h"
 #include "core/HashTable.h"
+#include "core/Object.h"
 #include "core/Packet.h"
 #include "gamepad/PadKeys.h"
 #include "net/Protocol.h"

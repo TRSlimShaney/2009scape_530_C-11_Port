@@ -1,5 +1,11 @@
 #include "core/Text.h"
 
+#include <utility>
+
+#include "core/Array.h"
+#include "core/Unicode.h"
+
+#include "core/Errors.h"
 #include "core/Base37.h"
 
 namespace rt4 {
@@ -59,7 +65,7 @@ bool parse(const std::string& s, int radix, int& result) {
 
 } // namespace
 
-void Text::throwMissing() { throw jvm::NullPointerException(); }
+void Text::throwMissing() { throw NullError(); }
 
 Text Text::number(int64_t value) { return Text(std::to_string((long long)value)); }
 
@@ -74,9 +80,9 @@ Text Text::fromBytes(const Array<int8_t>& data, int from, int length) {
     return Text(std::move(s));
 }
 
-Text Text::fromUtf8(const jvm::String& utf8) {
+Text Text::fromUtf8(const std::string& utf8) {
     std::string s;
-    for (char c : jvm::toLatin1(utf8)) {
+    for (char c : unicode::toLatin1(utf8)) {
         if (c != 0) s += c;
     }
     return Text(std::move(s));
@@ -100,11 +106,11 @@ Text Text::join(const Array<Text>& parts, int from, int count) {
 
 int Text::charAt(int index) const {
     const std::string& s = bytes();
-    if (index < 0 || (size_t)index >= s.size()) throw jvm::ArrayIndexOutOfBoundsException(std::to_string(index));
+    if (index < 0 || (size_t)index >= s.size()) throw BoundsError(std::to_string(index));
     return (uint8_t)s[(size_t)index];
 }
 
-jvm::String Text::toUtf8() const { return jvm::fromLatin1((const int8_t*)bytes().data(), length()); }
+std::string Text::toUtf8() const { return unicode::fromLatin1(bytes()); }
 
 Array<int8_t> Text::toByteArray() const {
     Array<int8_t> result(length());
@@ -120,7 +126,7 @@ Text& Text::operator+=(const Text& other) {
 }
 
 Text& Text::append(int letter) {
-    if (letter <= 0 || letter > 255) throw jvm::IllegalArgumentException("invalid char:" + std::to_string(letter));
+    if (letter <= 0 || letter > 255) throw ArgumentError("invalid char:" + std::to_string(letter));
     bytes();
     value_ += (char)letter;
     return *this;
@@ -177,7 +183,7 @@ int Text::compareAlphabetically(const Text& other) const {
 }
 
 Text Text::substring(int from, int to) const {
-    if (from < 0 || from > to || to > length()) throw jvm::ArrayIndexOutOfBoundsException(std::to_string(from) + " to " + std::to_string(to));
+    if (from < 0 || from > to || to > length()) throw BoundsError(std::to_string(from) + " to " + std::to_string(to));
     return Text(value_.substr((size_t)from, (size_t)(to - from)));
 }
 
@@ -263,7 +269,7 @@ bool Text::isNumber() const {
 
 int Text::toNumber(int radix) const {
     int result;
-    if (!parse(bytes(), radix, result)) throw jvm::NumberFormatException();
+    if (!parse(bytes(), radix, result)) throw NumberError();
     return result;
 }
 

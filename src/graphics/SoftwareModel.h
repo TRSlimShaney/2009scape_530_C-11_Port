@@ -1,6 +1,9 @@
 #ifndef RT4_SOFTWAREMODEL_H
 #define RT4_SOFTWAREMODEL_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "graphics/Model.h"
 
 namespace rt4 {

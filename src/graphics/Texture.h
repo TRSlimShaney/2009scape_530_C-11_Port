@@ -1,6 +1,7 @@
 #ifndef RT4_TEXTURE_H
 #define RT4_TEXTURE_H
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 

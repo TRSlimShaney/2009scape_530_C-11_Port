@@ -8,6 +8,7 @@
 #include "config/NpcTypeList.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
+#include "core/Array.h"
 #include "core/ObjectCache.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"

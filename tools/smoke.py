@@ -10,6 +10,7 @@ on ports of its own, so it touches no other cache or server.
 With --empty the client starts without a cache and has to download what it needs; then every group it
 has written must be the same as in testdata/cache530.
 """
+import re
 import argparse
 import os
 import shutil
@@ -107,7 +108,7 @@ def main():
                 written += len(mine)
                 wrong += ['archive %d group %d differs' % (archive, g) for g in mine if mine[g] != theirs.get(g)]
             print('%d groups downloaded, %d of them wrong' % (written, len(wrong)))
-        bad = wrong + [l for l in text.splitlines() if 'xception' in l or 'checked heap' in l or 'crash' in l]
+        bad = wrong + [l for l in text.splitlines() if re.search(r'Error|EndOfFile|xception|error_game', l) or 'checked heap' in l or 'crash' in l]
         ok = code == 0 and seen > 200 and not bad and (written > 0 or not a.empty)
         print('%s: exit code %d after %.0f s, %d colours on the login screen' % ('PASS' if ok else 'FAILED', code, time.time() - start, seen))
         for l in bad[:20]:

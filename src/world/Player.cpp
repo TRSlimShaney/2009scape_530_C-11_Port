@@ -1,6 +1,7 @@
 #include "world/Player.h"
 
 #include <cmath>
+#include <cstdint>
 
 #include "audio/AreaSoundManager.h"
 #include "client/client.h"
@@ -11,6 +12,7 @@
 #include "config/ObjTypeList.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "graphics/GlRenderer.h"

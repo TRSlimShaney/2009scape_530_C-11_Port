@@ -8,8 +8,10 @@
 #ifndef RT4_CONFIG_CONFIGLIST_H
 #define RT4_CONFIG_CONFIGLIST_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/ObjectCache.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

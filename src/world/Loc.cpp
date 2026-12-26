@@ -1,5 +1,7 @@
 #include "world/Loc.h"
 
+#include <cstdint>
+
 #include "audio/SoundPlayer.h"
 #include "client/client.h"
 #include "config/Animation.h"
@@ -9,6 +11,7 @@
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Random.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareIndexedSprite.h"

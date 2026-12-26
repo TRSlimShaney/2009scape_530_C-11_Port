@@ -1,7 +1,11 @@
 // The instructions about components: making them, how they look, what they do, and asking.
 #include <algorithm>
+#include <cstdint>
+#include <string>
 
 #include "config/ObjType.h"
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "config/ObjTypeList.h"
 #include "config/ServerActiveProperties.h"
 #include "core/HashTable.h"
@@ -49,7 +53,7 @@ int clamp(int value, int least, int most) { return value < least ? least : value
 void create(ScriptRun& s) {
     const int* const n = s.numbers(3);
     const int parentId = n[0], type = n[1], index = n[2];
-    if (type == 0) throw jvm::RuntimeException();
+    if (type == 0) throw Error();
     const Ref<Component> parent = InterfaceList::getComponent(parentId);
     if (parent->children == nullptr) parent->children = Array<Ref<Component>>(index + 1);
     if (index >= parent->children.length()) {
@@ -57,7 +61,7 @@ void create(ScriptRun& s) {
         std::copy(parent->children.begin(), parent->children.end(), more.begin());
         parent->children = more;
     }
-    if (index > 0 && parent->children[index - 1] == nullptr) throw jvm::RuntimeException("Gap at:" + std::to_string(index - 1));
+    if (index > 0 && parent->children[index - 1] == nullptr) throw Error("Gap at:" + std::to_string(index - 1));
     const Ref<Component> created = makeRef<Component>();
     created->isNewer = true;
     created->childId = index;
@@ -70,7 +74,7 @@ void create(ScriptRun& s) {
 
 void remove(ScriptRun& s) {
     const Ref<Component> c = s.active();
-    if (c->childId == -1) throw jvm::RuntimeException("Tried to cc_delete static active-component!");
+    if (c->childId == -1) throw Error("Tried to cc_delete static active-component!");
     const Ref<Component> parent = InterfaceList::getComponent(c->id);
     parent->children[c->childId] = nullptr;
     InterfaceList::redraw(*parent);

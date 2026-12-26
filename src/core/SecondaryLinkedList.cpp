@@ -1,7 +1,7 @@
 #include "core/SecondaryLinkedList.h"
 
+#include "core/Object.h"
 #include "core/SecondaryNode.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

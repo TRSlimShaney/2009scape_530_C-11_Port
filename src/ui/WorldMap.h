@@ -5,8 +5,8 @@
 #include <vector>
 
 #include "config/MapLabel.h"
+#include "core/Object.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "ui/WorldMapFont.h"
 
 namespace rt4 {

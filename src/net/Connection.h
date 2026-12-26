@@ -15,7 +15,7 @@ class Socket;
 namespace rt4 {
 
 // A connection to a server. It opens and sends on other threads, so the game goes on meanwhile; only
-// reading more than is available waits. A failure throws jvm::IOException.
+// reading more than is available waits. A failure throws IoError.
 class Connection : public Object {
 public:
     enum State { OPENING, OPEN, FAILED };

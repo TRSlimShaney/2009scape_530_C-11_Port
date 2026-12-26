@@ -1,7 +1,7 @@
 #ifndef RT4_HITBARLIST_H
 #define RT4_HITBARLIST_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
 #include "core/ObjectCache.h"
 
 namespace rt4 {

@@ -1,5 +1,7 @@
 #include "graphics/GlBuffer.h"
 
+#include <cstdint>
+
 #include "graphics/GlRenderer.h"
 #include "graphics/GlVertexBufferObject.h"
 #include "platform/OpenGL.h"

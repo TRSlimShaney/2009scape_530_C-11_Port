@@ -2,7 +2,9 @@
 
 #include "client/client.h"
 #include "config/GlobalConfig.h"
+#include "core/Arithmetic.h"
 #include "core/Base37.h"
+#include "core/Errors.h"
 #include "core/Packet.h"
 #include "net/Connection.h"
 #include "net/Protocol.h"
@@ -101,7 +103,7 @@ void CreateManager::loop() {
     try {
         if (++s_cycles > MAX_CYCLES && !retry(TIMED_OUT)) return;
         while (advance()) {}
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         retry(FAILED);
     }
 }

@@ -7,9 +7,11 @@
 #ifndef RT4_BUFFER_H
 #define RT4_BUFFER_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Node.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

@@ -1,6 +1,7 @@
 #ifndef RT4_SPRITEFILE_H
 #define RT4_SPRITEFILE_H
 
+#include <cstdint>
 #include <vector>
 
 #include "core/Array.h"

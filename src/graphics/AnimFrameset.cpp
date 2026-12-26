@@ -2,9 +2,10 @@
 
 #include <map>
 
+#include "core/ErrorLog.h"
+#include "core/Errors.h"
 #include "cache/Js5.h"
 #include "core/Buffer.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
@@ -50,7 +51,7 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
         changesColors |= type == transformation::COLOR;
         moves.push_back(move);
     }
-    if (values.offset != bytes.length()) throw jvm::RuntimeException();
+    if (values.offset != bytes.length()) throw Error();
 }
 
 Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<Js5>& basesArchive, int id) {
@@ -73,8 +74,8 @@ Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<J
             frameset->frames[file] = makeRef<AnimFrame>(bytes, base);
         }
         return frameset;
-    } catch (const jvm::Exception& e) {
-        jvm::printStackTrace(e);
+    } catch (const Error& e) {
+        reportError(e);
         return nullptr;
     }
 }

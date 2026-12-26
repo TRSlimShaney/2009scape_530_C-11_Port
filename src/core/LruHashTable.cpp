@@ -1,10 +1,12 @@
 #include "core/LruHashTable.h"
 
+#include <cstdint>
+
 #include "core/HashTable.h"
 #include "core/Node.h"
+#include "core/Object.h"
 #include "core/SecondaryLinkedList.h"
 #include "core/SecondaryNode.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

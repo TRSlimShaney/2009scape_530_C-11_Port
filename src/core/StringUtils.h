@@ -1,6 +1,8 @@
 #ifndef RT4_STRINGUTILS_H
 #define RT4_STRINGUTILS_H
 
+#include <cstdint>
+
 #include "core/Text.h"
 
 namespace rt4 {

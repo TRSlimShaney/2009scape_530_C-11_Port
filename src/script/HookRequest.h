@@ -2,6 +2,7 @@
 #ifndef RT4_HOOKREQUEST_H
 #define RT4_HOOKREQUEST_H
 
+#include "core/Object.h"
 #include "core/Text.h"
 #include "script/ScriptValue.h"
 #include "ui/Component.h"

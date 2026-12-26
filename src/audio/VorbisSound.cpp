@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "audio/VorbisSetup.h"
 #include "cache/Js5.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 

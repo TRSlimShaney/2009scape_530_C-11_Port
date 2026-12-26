@@ -1,5 +1,9 @@
 #include "core/Packet.h"
 
+#include <cstdint>
+
+#include "core/Array.h"
+
 namespace rt4 {
 
 int Packet::g1isaac() { return (g1() - cipher_->getNextKey()) & 0xFF; }

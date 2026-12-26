@@ -6,6 +6,7 @@
 #include "client/GameLoop.h"
 #include "client/client.h"
 #include "config/Preferences.h"
+#include "core/Arithmetic.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "gamepad/PadControls.h"

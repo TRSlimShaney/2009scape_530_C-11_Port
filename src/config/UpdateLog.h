@@ -3,7 +3,8 @@
 
 #include <array>
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
+
 
 namespace rt4 {
 

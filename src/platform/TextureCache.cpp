@@ -11,6 +11,7 @@
 #include <mutex>
 #include <thread>
 
+#include "core/Files.h"
 #include "platform/Fsr.h"
 
 namespace platform {
@@ -94,10 +95,10 @@ bool write(const TextureCache::Job& job) {
               && SDL_RWwrite(f, &job.images.large[0], job.images.large.length(), 1) == 1;
     ok = SDL_RWclose(f) == 0 && ok;
     if (ok) {
-        jvm::File(at).delete_();
-        ok = jvm::File(beside).renameTo(jvm::File(at));
+        rt4::files::remove(at);
+        ok = rt4::files::rename(beside, at);
     }
-    if (!ok) jvm::File(beside).delete_();
+    if (!ok) rt4::files::remove(beside);
     return ok;
 }
 
@@ -128,7 +129,7 @@ void TextureCache::setFolder(const std::string& folder) {
     Shared& s = shared();
     std::lock_guard<std::mutex> hold(s.lock);
     s.folder = folder;
-    if (!folder.empty()) jvm::File(folder).mkdir();
+    if (!folder.empty()) rt4::files::makeFolder(folder);
 }
 
 bool TextureCache::has(const Key& key) {

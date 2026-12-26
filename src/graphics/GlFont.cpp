@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "core/IntUtils.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRaster.h"
@@ -65,7 +67,7 @@ GlFont::~GlFont() {
 }
 
 void GlFont::setLineMask(const Ref<GlSprite>& mask) {
-    if (mask->height != GlRaster::clipBottom - GlRaster::clipTop) throw jvm::IllegalArgumentException();
+    if (mask->height != GlRaster::clipBottom - GlRaster::clipTop) throw ArgumentError();
     s_lineMask = mask;
 }
 

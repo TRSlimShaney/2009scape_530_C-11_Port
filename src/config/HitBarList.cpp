@@ -1,7 +1,7 @@
 #include "config/HitBarList.h"
 
+#include "core/Array.h"
 #include "graphics/Sprite.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

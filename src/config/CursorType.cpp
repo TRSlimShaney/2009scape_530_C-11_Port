@@ -1,8 +1,11 @@
 #include "config/CursorType.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "config/CursorTypeList.h"
 #include "core/Buffer.h"
+#include "core/Object.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/SpriteFile.h"
 

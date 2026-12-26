@@ -2,10 +2,12 @@
 #ifndef RT4_PACKET_H
 #define RT4_PACKET_H
 
+#include <cstdint>
 #include <memory>
 
+#include "core/Array.h"
 #include "core/Buffer.h"
-#include "core/IsaacRandom.h"
+#include "net/IsaacRandom.h"
 
 namespace rt4 {
 

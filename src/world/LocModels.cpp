@@ -1,5 +1,7 @@
 #include "world/LocModels.h"
 
+#include <cstdint>
+
 #include "client/client.h"
 #include "config/Animation.h"
 #include "config/LocType.h"

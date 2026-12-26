@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/ObjType.h"
+#include "core/Array.h"
 #include "core/LocalizedText.h"
 #include "graphics/Model.h"
 #include "graphics/SoftwareFont.h"

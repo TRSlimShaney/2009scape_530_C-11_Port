@@ -1,6 +1,9 @@
 #ifndef RT4_RAWMODEL_H
 #define RT4_RAWMODEL_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "graphics/Mesh.h"
 
 namespace rt4 {

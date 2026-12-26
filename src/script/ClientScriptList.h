@@ -1,7 +1,8 @@
 #ifndef RT4_CLIENTSCRIPTLIST_H
 #define RT4_CLIENTSCRIPTLIST_H
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
+
 
 namespace rt4 {
 

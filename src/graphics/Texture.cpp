@@ -1,6 +1,8 @@
 #include "graphics/Texture.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "cache/Js5.h"
 #include "core/Arithmetic.h"

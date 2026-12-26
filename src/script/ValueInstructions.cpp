@@ -1,7 +1,12 @@
 // The instructions that work something out: sums, texts, dates, and what the cache knows.
 #include <cmath>
+#include <cstdint>
+#include <limits>
 
 #include "client/client.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "config/EnumType.h"
 #include "config/EnumTypeList.h"
 #include "config/LocType.h"
@@ -143,7 +148,7 @@ const ScriptInstruction TEXTS[] = {
     {4111, [](ScriptRun& s) { s.push(Font::escape(s.text())); }},
     {4112, [](ScriptRun& s) {
         const int letter = s.number();
-        if (letter == -1) throw jvm::RuntimeException("null char");
+        if (letter == -1) throw Error("null char");
         s.push(s.text().append(letter));
     }},
     {4113, isLetterSo<letters::isPrintable>},
@@ -212,7 +217,7 @@ void lookUp(ScriptRun& s) {  // in a table, whose types have to be those
     const int* const n = s.numbers(4);
     const int keyType = n[0], valueType = n[1], key = n[3];
     const Ref<EnumType> table = EnumTypeList::get(n[2]);
-    if (table->keyType != keyType || table->valueType != valueType) throw jvm::RuntimeException("C3408-1");
+    if (table->keyType != keyType || table->valueType != valueType) throw Error("C3408-1");
     if (valueType == TEXT_TYPE) s.push(table->getString(key));
     else s.push(table->getInt(key));
 }
@@ -226,17 +231,17 @@ const ScriptInstruction CACHE[] = {
     {3409, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
         const int valueType = n[0], id = n[1], value = n[2];
-        if (id == -1) throw jvm::RuntimeException("C3409-2");
+        if (id == -1) throw Error("C3409-2");
         const Ref<EnumType> table = EnumTypeList::get(id);
-        if (table->valueType != valueType) throw jvm::RuntimeException("C3409-1");
+        if (table->valueType != valueType) throw Error("C3409-1");
         s.pushFlag(table->containsValue(value));
     }},
     {3410, [](ScriptRun& s) {
         const int id = s.number();
         const Text value = s.text();
-        if (id == -1) throw jvm::RuntimeException("C3410-2");
+        if (id == -1) throw Error("C3410-2");
         const Ref<EnumType> table = EnumTypeList::get(id);
-        if (table->valueType != TEXT_TYPE) throw jvm::RuntimeException("C3410-1");
+        if (table->valueType != TEXT_TYPE) throw Error("C3410-1");
         s.pushFlag(table->containsValue(value));
     }},
     {3411, [](ScriptRun& s) { s.push(EnumTypeList::get(s.number())->size()); }},

@@ -1,7 +1,10 @@
 #ifndef RT4_QUICKCHATPHRASETYPELIST_H
 #define RT4_QUICKCHATPHRASETYPELIST_H
 
+#include <cstdint>
+
 #include "config/ConfigList.h"
+#include "core/Array.h"
 #include "core/Text.h"
 
 namespace rt4 {

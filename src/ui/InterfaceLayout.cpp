@@ -4,6 +4,8 @@
 
 #include "client/GameShell.h"
 #include "config/ServerActiveProperties.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/HashTable.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"

@@ -1,20 +1,20 @@
-// Differential test of src/jvm against tests/golden/jvm_shim.txt
+// The numbers of core/Arithmetic.h and core/Random.h against tests/golden/jvm_shim.txt
 // (produced by tools/java-oracle/JvmShimOracle.java; keep the two in lockstep).
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <thread>
 #include <vector>
 
 
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/Errors.h"
 #include "core/Random.h"
-#include "jvm/JString.h"
-#include "jvm/Monitor.h"
+#include "core/Unicode.h"
 
-using namespace jvm;
 using namespace rt4;
 
 // What the game does not need of the Java arithmetic, so that every expected line can be checked.
@@ -28,7 +28,7 @@ inline int64_t lsub(int64_t a, int64_t b) { return (int64_t)((uint64_t)a - (uint
 inline int64_t lmul(int64_t a, int64_t b) { return (int64_t)((uint64_t)a * (uint64_t)b); }
 inline int64_t lneg(int64_t a)          { return (int64_t)(0ull - (uint64_t)a); }
 inline int64_t lrem(int64_t a, int64_t b) {
-    if (b == 0) throw ArithmeticException("/ by zero");
+    if (b == 0) throw DivisionError("/ by zero");
     if (b == -1) return 0;
     return a % b;
 }
@@ -53,6 +53,12 @@ inline int stringHashCode(const std::u16string& s) {
     int h = 0;
     for (size_t i = 0; i < s.size(); ++i) h = iadd(imul(31, h), (int)(uint16_t)s[i]);
     return h;
+}
+std::string toString(int64_t v, int radix) {
+    if (v == 0) return "0";
+    std::string digits;
+    for (int64_t rest = v; rest != 0; rest /= radix) digits.insert(digits.begin(), "0123456789abcdefghijklmnopqrstuvwxyz"[std::abs((int)(rest % radix))]);
+    return v < 0 ? "-" + digits : digits;
 }
 } // namespace
 
@@ -108,7 +114,7 @@ static void generate() {
                           "h\xC3\xA9llo \xE2\x82\xAC \xF0\x9F\x98\x80",
                           "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"};
     for (const char* c : strs) {
-        std::u16string u = utf8ToUtf16(c);
+        std::u16string u = unicode::fromUtf8(c);
         p("hash " + S((int64_t)u.size()) + " " + S(stringHashCode(u)));
     }
 
@@ -173,7 +179,7 @@ static void selfChecks() {
         CHECK(instanceOf<Derived>(d));
         CHECK(castRef<Derived>(d) != nullptr);
         bool threw = false;
-        try { castRef<Derived>(makeRef<Counted>()); } catch (ClassCastException&) { threw = true; }
+        try { castRef<Derived>(makeRef<Counted>()); } catch (CastError&) { threw = true; }
         CHECK(threw);
     }
     CHECK(Counted::live == 0);
@@ -185,10 +191,10 @@ static void selfChecks() {
     copyElements(b, 0, b, 1, 4);  // overlapping, like Java
     CHECK(b[0] == 1 && b[1] == 1 && b[2] == 2 && b[4] == 4);
     bool threw = false;
-    try { a.at(5); } catch (ArrayIndexOutOfBoundsException&) { threw = true; }
+    try { a.at(5); } catch (BoundsError&) { threw = true; }
     CHECK(threw);
     threw = false;
-    try { Array<int> n; n.length(); } catch (NullPointerException&) { threw = true; }
+    try { Array<int> n; n.length(); } catch (NullError&) { threw = true; }
     CHECK(threw);
     Array<Array<Array<int> > > c = newArray3D<int>(2, 3, 4);
     CHECK(c[1][2].length() == 4);
@@ -200,27 +206,7 @@ static void selfChecks() {
 
     // Division edge cases
     threw = false;
-    try { divide(1, 0); } catch (ArithmeticException&) { threw = true; }
-    CHECK(threw);
-
-    // Monitor: nested hold fully released by wait(), restored afterwards.
-    Monitor m;
-    bool ready = false;
-    std::thread t([&] {
-        JSYNCHRONIZED(m);
-        ready = true;
-        m.notifyAll();
-    });
-    {
-        JSYNCHRONIZED(m);
-        JSYNCHRONIZED(m);  // reentrant
-        while (!ready) m.wait(1000);
-        m.notify();        // still owner after wait
-    }
-    t.join();
-    CHECK(ready);
-    threw = false;
-    try { m.notify(); } catch (IllegalMonitorStateException&) { threw = true; }
+    try { divide(1, 0); } catch (DivisionError&) { threw = true; }
     CHECK(threw);
 }
 
@@ -250,6 +236,6 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "line %d\n  java: %s\n  c++ : %s\n", line, el.c_str(), al.c_str());
         }
     }
-    std::printf("jvm shim: %d golden lines, %d mismatches, %d self-check failures\n", line, mismatches, failures);
+    std::printf("arithmetic: %d golden lines, %d mismatches, %d self-check failures\n", line, mismatches, failures);
     return (mismatches || failures) ? 1 : 0;
 }

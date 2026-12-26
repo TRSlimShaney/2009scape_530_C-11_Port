@@ -4,7 +4,8 @@
 
 #include <cstdint>
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
+
 
 namespace rt4 {
 

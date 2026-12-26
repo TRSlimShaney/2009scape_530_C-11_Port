@@ -1,6 +1,7 @@
 #include "core/LocalizedText.h"
 
-#include "jvm/Exceptions.h"
+#include "core/Errors.h"
+
 
 namespace rt4 {
 
@@ -240,7 +241,7 @@ int LocalizedText::languageId(const Text& code) {
 }
 
 void LocalizedText::setLanguage(int languageId) {
-    if (languageId < 0 || languageId > 2) throw jvm::RuntimeException();
+    if (languageId < 0 || languageId > 2) throw Error();
     for (const Phrase& p : PHRASES) {
         const char* translation = languageId == 1 ? p.german : languageId == 2 ? p.french : nullptr;
         *p.text = translation != nullptr ? translation : p.english;

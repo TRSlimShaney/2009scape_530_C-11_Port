@@ -3,7 +3,6 @@
 #ifndef RT4_PADKEYS_H
 #define RT4_PADKEYS_H
 
-#include "jvm/jvm.h"
 #include "platform/Gamepad.h"
 
 namespace rt4 {

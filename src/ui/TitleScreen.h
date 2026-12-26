@@ -1,8 +1,8 @@
 #ifndef RT4_TITLESCREEN_H
 #define RT4_TITLESCREEN_H
 
+#include "core/Object.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

@@ -1,7 +1,7 @@
 #ifndef RT4_SECONDARYLINKEDLIST_H
 #define RT4_SECONDARYLINKEDLIST_H
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
 #include "core/SecondaryNode.h"
 
 namespace rt4 {

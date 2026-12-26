@@ -1,12 +1,14 @@
 #include "config/MsiType.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "config/MsiTypeList.h"
 #include "core/Buffer.h"
+#include "core/Object.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SpriteFile.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

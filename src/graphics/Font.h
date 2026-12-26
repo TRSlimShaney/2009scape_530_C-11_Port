@@ -1,6 +1,7 @@
 #ifndef RT4_FONT_H
 #define RT4_FONT_H
 
+#include <cstdint>
 #include <vector>
 
 #include "core/Array.h"

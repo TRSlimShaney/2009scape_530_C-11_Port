@@ -1,6 +1,7 @@
 #ifndef RT4_SPRITE_H
 #define RT4_SPRITE_H
 
+#include "core/Object.h"
 #include "core/SecondaryNode.h"
 #include "graphics/SpriteSize.h"
 

@@ -3,8 +3,10 @@
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
+#include <utility>
 #include <vector>
 
+#include "core/Errors.h"
 #include "core/MonotonicClock.h"
 #include "platform/Net.h"
 
@@ -43,10 +45,10 @@ Ref<Connection> Connection::open(const std::string& host, int port) {
     const std::shared_ptr<Line> line = connection->line_;
     platform::network->start([line, host, port] {
         try {
-            if (s_refusedUntil > MonotonicClock::currentTimeMillis()) throw jvm::IOException("refused for a test");
+            if (s_refusedUntil > MonotonicClock::currentTimeMillis()) throw IoError("refused for a test");
             line->socket = platform::network->connect(host, port);
             line->state = OPEN;
-        } catch (const jvm::Throwable&) {
+        } catch (const std::exception&) {
             line->state = FAILED;
         }
     });
@@ -59,17 +61,17 @@ int Connection::available() { return isClosed_ || isBroken_ || state() != OPEN ?
 
 int Connection::read() {
     if (isClosed_) return 0;
-    if (isBroken_) throw jvm::IOException("broken off");
+    if (isBroken_) throw IoError("broken off");
     int8_t byte = 0;
     return line_->socket->receive(&byte, 1) <= 0 ? -1 : byte & 0xFF;
 }
 
 void Connection::read(int8_t* to, int length) {
     if (isClosed_) return;
-    if (isBroken_) throw jvm::IOException("broken off");
+    if (isBroken_) throw IoError("broken off");
     while (length > 0) {
         const int count = line_->socket->receive(to, length);
-        if (count <= 0) throw jvm::EOFException();
+        if (count <= 0) throw EndOfFile();
         to += count;
         length -= count;
     }
@@ -88,13 +90,13 @@ void Connection::write(const int8_t* from, int length) {
     }
     std::lock_guard<std::mutex> lock(line_->lock);
     line_->unsent.insert(line_->unsent.end(), from, from + length);
-    if (line_->unsent.size() >= MAX_UNSENT) throw jvm::IOException("the server takes nothing");
+    if (line_->unsent.size() >= MAX_UNSENT) throw IoError("the server takes nothing");
     if (!sender_.joinable()) sender_ = std::thread(sendAll, line_);
     line_->changed.notify_all();
 }
 
 void Connection::check() {
-    if (!isClosed_ && line_->hasFailed.exchange(false)) throw jvm::IOException("not sent");
+    if (!isClosed_ && line_->hasFailed.exchange(false)) throw IoError("not sent");
 }
 
 void Connection::sendAll(const std::shared_ptr<Line>& line) {
@@ -106,7 +108,7 @@ void Connection::sendAll(const std::shared_ptr<Line>& line) {
         lock.unlock();
         try {
             line->socket->send(bytes.data(), (int)bytes.size());
-        } catch (const jvm::IOException&) {
+        } catch (const IoError&) {
             line->hasFailed = true;
         }
         lock.lock();

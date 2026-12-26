@@ -7,6 +7,7 @@
 #include "cache/Js5.h"
 #include "client/client.h"
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "core/Random.h"
 #include "graphics/SoftwareBlit.h"
 #include "graphics/SoftwareIndexedSprite.h"

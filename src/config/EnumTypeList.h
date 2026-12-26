@@ -2,6 +2,7 @@
 #define RT4_ENUMTYPELIST_H
 
 #include "config/ConfigList.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

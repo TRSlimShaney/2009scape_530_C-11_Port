@@ -2,16 +2,19 @@
 // screen changes no real monitor. There is no Java golden: the AWT calls these stand for have no
 // output to compare, so this checks what the client relies on.
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 
-#include "jvm/QuickExit.h"
+#include "core/Array.h"
+#include "core/QuickExit.h"
 #include "platform/Gamepad.h"
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
@@ -663,12 +666,11 @@ int main() {
     int code;
     try {
         code = run();
-    } catch (const jvm::Throwable& t) {
+    } catch (const std::exception& t) {
         std::printf("FATAL: %s\n", t.what());
         code = 1;
     }
     // Leave as the client does (platform::exit): a JVM runs no static destructors
     std::fflush(stdout);
-    jvm::runBeforeQuickExit();
-    std::_Exit(code);
+    rt4::quickExit(code);
 }

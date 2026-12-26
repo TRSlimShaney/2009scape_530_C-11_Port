@@ -4,8 +4,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include "core/Errors.h"
 #include "config/GlobalConfig.h"
-#include "jvm/jdk.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
@@ -58,8 +59,8 @@ private:
             if (key == "mouseWheelZoom") c.mouseWheelZoom = v;
         } else if (ch == 'n') {
             word();
-            if (key == "ip_management") c.ip_management = jvm::String();
-            else if (key == "ip_address") c.ip_address = jvm::String();
+            if (key == "ip_management") c.ip_management = std::string();
+            else if (key == "ip_address") c.ip_address = std::string();
         } else if (ch == '-' || (ch >= '0' && ch <= '9')) {
             size_t b = i_;
             while (i_ < s_.size() && (std::isdigit((unsigned char)s_[i_]) || s_[i_] == '-' || s_[i_] == '+' || s_[i_] == '.' || s_[i_] == 'e' || s_[i_] == 'E')) ++i_;
@@ -71,7 +72,7 @@ private:
 
     static int number(const std::string& v) {
         double d = std::strtod(v.c_str(), nullptr);
-        if ((double)(int)d != d) throw jvm::NumberFormatException("Expected an int but was " + v);
+        if ((double)(int)d != d) throw NumberError("Expected an int but was " + v);
         return (int)d;
     }
 
@@ -139,7 +140,7 @@ private:
     void ws() { while (i_ < s_.size() && std::isspace((unsigned char)s_[i_])) ++i_; }
     char peek() const { return i_ < s_.size() ? s_[i_] : '\0'; }
     void expect(char c) {
-        if (peek() != c) throw jvm::IOException(std::string("JSON: expected '") + c + "' at offset " + std::to_string(i_));
+        if (peek() != c) throw IoError(std::string("JSON: expected '") + c + "' at offset " + std::to_string(i_));
         ++i_;
     }
 
@@ -149,10 +150,10 @@ private:
 
 } // namespace
 
-void GlobalJsonConfig::load(jvm::String path) {
+void GlobalJsonConfig::load(std::string path) {
     try {
         std::FILE* f = std::fopen(path.c_str(), "rb");
-        if (!f) throw jvm::IOException("FileNotFoundException: " + path);
+        if (!f) throw IoError("FileNotFoundException: " + path);
         std::string text;
         char buf[4096];
         size_t n;
@@ -161,8 +162,8 @@ void GlobalJsonConfig::load(jvm::String path) {
         Ref<GlobalJsonConfig> config = makeRef<GlobalJsonConfig>();
         JsonReader(text).parseObject(*config);
         instance = config;
-    } catch (const jvm::Exception& ex) {
-        jvm::eprintln("No config.json file, using defaults");
+    } catch (const Error& ex) {
+        std::fprintf(stderr, "No config.json file, using defaults\n");
     }
 }
 

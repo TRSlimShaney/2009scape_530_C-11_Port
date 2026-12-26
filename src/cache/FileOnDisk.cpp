@@ -3,6 +3,7 @@
 #include <cerrno>
 #include <cstring>
 
+#include "core/Errors.h"
 #include "core/Files.h"
 
 namespace rt4 {
@@ -16,7 +17,7 @@ FileOnDisk::FileOnDisk(const std::string& path, Mode mode, int64_t maxLength)
         file_ = files::open(path, "r+b");
         if (file_ == nullptr) file_ = files::open(path, "w+b");
     }
-    if (file_ == nullptr) throw jvm::IOException(path + " (" + std::strerror(errno) + ")");
+    if (file_ == nullptr) throw IoError(path + " (" + std::strerror(errno) + ")");
     std::setvbuf(file_, nullptr, _IOFBF, 8192);
     length_ = files::length(file_);
 }
@@ -31,10 +32,10 @@ void FileOnDisk::close() {
 }
 
 void FileOnDisk::moveTo(int64_t position, bool writing) {
-    if (file_ == nullptr) throw jvm::IOException(path_ + " is closed");
+    if (file_ == nullptr) throw IoError(path_ + " is closed");
     if ((position != position_ || writing != writing_) && !files::seek(file_, position)) {
         position_ = -1;
-        throw jvm::IOException("Can't go to " + std::to_string(position) + " in " + path_);
+        throw IoError("Can't go to " + std::to_string(position) + " in " + path_);
     }
     position_ = position;
     writing_ = writing;
@@ -48,13 +49,13 @@ int FileOnDisk::read(int64_t position, void* to, int length) {
         const bool failed = std::ferror(file_) != 0;
         std::clearerr(file_);
         position_ = -1;
-        if (failed) throw jvm::IOException("Can't read " + path_);
+        if (failed) throw IoError("Can't read " + path_);
     }
     return got;
 }
 
 void FileOnDisk::readFully(int64_t position, void* to, int length) {
-    if (read(position, to, length) < length) throw jvm::EOFException();
+    if (read(position, to, length) < length) throw EndOfFile();
 }
 
 void FileOnDisk::write(int64_t position, const void* from, int length) {
@@ -64,12 +65,12 @@ void FileOnDisk::write(int64_t position, const void* from, int length) {
         std::fputc(1, file_);
         std::fflush(file_);
         position_ = -1;
-        throw jvm::EOFException();
+        throw EndOfFile();
     }
     moveTo(position, true);
     if (std::fwrite(from, 1, (size_t)length, file_) != (size_t)length || std::fflush(file_) != 0) {
         position_ = -1;
-        throw jvm::IOException("Can't write " + path_);
+        throw IoError("Can't write " + path_);
     }
     position_ += length;
     if (length_ < position_) length_ = position_;

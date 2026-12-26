@@ -1,12 +1,15 @@
 // The download queue (Js5NetQueue) against a server held in memory: what it asks for, how it puts
 // the 512-byte blocks of an answer together, and what it does when the connection goes wrong.
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <string>
 #include <vector>
 
-#include "jvm/QuickExit.h"
+#include "core/Array.h"
+#include "core/Errors.h"
+#include "core/QuickExit.h"
 #include "platform/Net.h"
 #include "cache/Js5NetQueue.h"
 #include "cache/Js5NetRequest.h"
@@ -174,7 +177,7 @@ void troubles() {
     bool refused = false;
     try {
         queue->read(4, 0, 99, true);
-    } catch (const jvm::RuntimeException&) {
+    } catch (const Error&) {
         refused = true;
     }
     expect(refused, "one more is refused");
@@ -189,6 +192,5 @@ int main() {
     troubles();
     std::printf(failures ? "%d FAILED\n" : "PASS\n", failures);
     std::fflush(stdout);
-    jvm::runBeforeQuickExit();
-    std::_Exit(failures ? 1 : 0);
+    quickExit(failures ? 1 : 0);
 }

@@ -1,17 +1,19 @@
 #include "net/WorldList.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 
 #include "client/client.h"
 #include "config/GlobalJsonConfig.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 #include "core/MonotonicClock.h"
 #include "core/Packet.h"
 #include "net/Connection.h"
 #include "net/Protocol.h"
 #include "world/Player.h"
-#include "jvm/jdk.h"
 
 namespace rt4 {
 
@@ -193,7 +195,7 @@ void sortPart(int low, int high, const IsAfter& isAfter) {
 int WorldList::fetch() {
     try {
         return advance();
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         return fail(BROKEN);
     }
 }
@@ -218,7 +220,7 @@ const World* WorldList::next() { return s_next < sorted.size() ? sorted[s_next++
 bool WorldList::hopWorld(int id) {
     const World* const world = find(id);
     if (world == nullptr) return false;
-    client::hostname = jvm::newStringLatin1(world->hostname.toByteArray());
+    client::hostname = world->hostname.toUtf8();
     Player::worldId = id;
     if (client::modeWhere != 0) client::port = client::defaultPort = client::alternatePort = id + 43594;
     return true;

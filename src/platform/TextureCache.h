@@ -10,7 +10,8 @@
 #include <atomic>
 #include <memory>
 #include <string>
-#include "jvm/jvm.h"
+
+#include "core/Array.h"
 
 namespace platform {
 

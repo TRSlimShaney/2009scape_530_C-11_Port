@@ -2,6 +2,7 @@
 
 #include "client/client.h"
 #include "client/GameShell.h"
+#include "core/Object.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
@@ -10,7 +11,6 @@
 #include "graphics/IndexedSprite.h"
 #include "graphics/Sprite.h"
 #include "ui/TitleScreen.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

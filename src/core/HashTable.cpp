@@ -1,7 +1,9 @@
 #include "core/HashTable.h"
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Node.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

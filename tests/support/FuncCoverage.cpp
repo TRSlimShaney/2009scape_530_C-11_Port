@@ -3,7 +3,7 @@
 // The hooks record each function's address once (a lock-free open-addressed table), and at exit,
 // when the environment variable RT4_FUNC_COVERAGE names a file, append to it one line per rt4::
 // function in the executable: "hit <name>" for the ones that ran, "all <name>" for every one.
-// Tests that leave with std::_Exit call jvm::runBeforeQuickExit first.
+// rt4::quickExit calls it too.
 // tools/func-coverage.py merges those files into a ran/total count per class.
 // This file is compiled without the instrumentation (its own calls would recurse).
 #include <atomic>
@@ -14,7 +14,6 @@
 #include <set>
 #include <string>
 
-#include "jvm/QuickExit.h"
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -53,7 +52,7 @@ BOOL CALLBACK collect(PSYMBOL_INFO sym, ULONG, PVOID) {
 #endif
 
 void report() {
-    static bool done = false;  // atexit, or jvm::runBeforeQuickExit before std::_Exit
+    static bool done = false;  // atexit, or rt4::quickExit
     if (done) return;
     done = true;
     const char* path = std::getenv("RT4_FUNC_COVERAGE");
@@ -92,7 +91,7 @@ struct Reporter {
     Reporter() {
         table();
         std::atexit(report);
-        jvm::beforeQuickExit = report;
+        rt4::beforeQuickExit = report;
     }
 } reporter;
 

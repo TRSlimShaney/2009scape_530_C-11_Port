@@ -6,7 +6,9 @@
 
 #include "config/GlobalConfig.h"
 #include "core/ErrorLog.h"
+#include "core/Errors.h"
 #include "core/MonotonicClock.h"
+#include "core/Object.h"
 #include "platform/Platform.h"
 
 namespace rt4 {
@@ -116,7 +118,7 @@ void AudioChannel::update() {
     bool playing = false;
     try {
         playing = (line_ != 0 || openLine()) && fill(now);
-    } catch (const jvm::Exception& ex) {
+    } catch (const Error& ex) {
         reportError(ex);
     }
     if (!playing) {

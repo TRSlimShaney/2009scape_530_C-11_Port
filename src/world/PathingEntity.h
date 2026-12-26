@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "config/Animation.h"
+#include "core/Object.h"
 #include "core/Text.h"
 #include "world/Entity.h"
 

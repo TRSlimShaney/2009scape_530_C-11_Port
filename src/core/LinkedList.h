@@ -1,8 +1,8 @@
 #ifndef RT4_LINKEDLIST_H
 #define RT4_LINKEDLIST_H
 
-#include "jvm/jvm.h"
 #include "core/Node.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

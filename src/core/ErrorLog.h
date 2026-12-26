@@ -11,6 +11,8 @@ void reportError(const std::exception& error);
 void reportError(const std::string& where, const std::exception& error);
 void reportError(const std::string& what);
 
+void printLine(const std::string& line);  // on the standard output
+
 } // namespace rt4
 
 #endif

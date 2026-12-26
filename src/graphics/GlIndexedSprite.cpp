@@ -1,5 +1,6 @@
 #include "graphics/GlIndexedSprite.h"
 
+#include <cstdint>
 #include <vector>
 
 #include "graphics/GlRenderer.h"

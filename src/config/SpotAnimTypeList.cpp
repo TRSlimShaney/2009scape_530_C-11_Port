@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/SpotAnimType.h"
+#include "core/Object.h"
 #include "graphics/Model.h"
 
 namespace rt4 {

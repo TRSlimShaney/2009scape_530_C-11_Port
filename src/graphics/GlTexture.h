@@ -1,6 +1,7 @@
 #ifndef RT4_GLTEXTURE_H
 #define RT4_GLTEXTURE_H
 
+#include <cstdint>
 #include <memory>
 
 #include "core/Array.h"

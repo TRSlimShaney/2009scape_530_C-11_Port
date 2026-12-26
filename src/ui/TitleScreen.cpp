@@ -4,6 +4,7 @@
 #include "client/GameLoop.h"
 #include "client/GameShell.h"
 #include "client/client.h"
+#include "core/Object.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/Flames.h"

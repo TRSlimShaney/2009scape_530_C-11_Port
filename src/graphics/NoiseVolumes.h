@@ -1,6 +1,8 @@
 #ifndef RT4_NOISEVOLUMES_H
 #define RT4_NOISEVOLUMES_H
 
+#include <cstdint>
+
 #include "core/Array.h"
 
 namespace rt4 {

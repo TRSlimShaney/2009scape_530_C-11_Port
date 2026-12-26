@@ -1,5 +1,6 @@
 #include "config/VarpDomain.h"
 
+#include <cstdint>
 #include <map>
 
 #include "audio/AreaSoundManager.h"
@@ -7,6 +8,7 @@
 #include "config/VarbitTypeList.h"
 #include "config/VarpType.h"
 #include "config/VarpTypeList.h"
+#include "core/Array.h"
 #include "core/MonotonicClock.h"
 #include "ui/InterfaceList.h"
 

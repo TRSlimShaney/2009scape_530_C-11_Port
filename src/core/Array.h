@@ -2,19 +2,21 @@
 #define RT4_CORE_ARRAY_H
 
 #include <algorithm>
+#include <cstdint>
 #include <initializer_list>
 #include <new>
 #include <string>
 
+#include "core/Errors.h"
 #include "core/Object.h"
 
 namespace rt4 {
 
 // Out of line, so that operator[] stays small enough to inline.
 [[noreturn]] RT4_COLD inline void throwIndexOutOfBounds(int index) {
-    throw jvm::ArrayIndexOutOfBoundsException(std::to_string(index));
+    throw BoundsError(std::to_string(index));
 }
-[[noreturn]] RT4_COLD inline void throwNullArray() { throw jvm::NullPointerException("array is null"); }
+[[noreturn]] RT4_COLD inline void throwNullArray() { throw NullError("array is null"); }
 
 template <typename T>
 class ArrayData : public Object {
@@ -22,7 +24,7 @@ public:
     explicit ArrayData(int length) : length_(length), data_(nullptr) {
         if (length > 0) {
             data_ = new (std::nothrow) T[length]();
-            if (!data_) throw jvm::OutOfMemoryError();
+            if (!data_) throw std::bad_alloc();
         }
     }
     ~ArrayData() { delete[] data_; }
@@ -43,7 +45,7 @@ public:
     constexpr Array() : array_() {}
     constexpr Array(std::nullptr_t) : array_() {}
     explicit Array(int length) {
-        if (length < 0) throw jvm::NegativeArraySizeException();
+        if (length < 0) throw SizeError();
         array_ = makeRef<ArrayData<T>>(length);
     }
     Array(std::initializer_list<T> elements) : array_(makeRef<ArrayData<T>>((int)elements.size())) {
@@ -116,7 +118,7 @@ template <typename T>
 void copyElements(const Array<T>& from, int fromIndex, const Array<T>& to, int toIndex, int count) {
     if (!from || !to) throwNullArray();
     if (count < 0 || fromIndex < 0 || toIndex < 0 || fromIndex > from.length() - count || toIndex > to.length() - count) {
-        throw jvm::ArrayIndexOutOfBoundsException("copyElements");
+        throw BoundsError("copyElements");
     }
     const T* first = from.data() + fromIndex;
     T* target = to.data() + toIndex;

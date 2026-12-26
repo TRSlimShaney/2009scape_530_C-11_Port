@@ -2,6 +2,7 @@
 
 #include "cache/Js5.h"
 #include "client/GameShell.h"
+#include "core/Object.h"
 #include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/FrameBuffer.h"
@@ -12,7 +13,6 @@
 #include "graphics/Sprites.h"
 #include "ui/InterfaceList.h"
 #include "ui/ScreenAreas.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

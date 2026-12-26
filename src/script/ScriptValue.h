@@ -2,8 +2,8 @@
 #ifndef RT4_SCRIPT_SCRIPTVALUE_H
 #define RT4_SCRIPT_SCRIPTVALUE_H
 
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

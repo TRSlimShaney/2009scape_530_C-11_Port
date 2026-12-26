@@ -1,7 +1,6 @@
 #ifndef RT4_PERLINNOISE_H
 #define RT4_PERLINNOISE_H
 
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

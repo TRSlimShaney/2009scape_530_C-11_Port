@@ -1,7 +1,10 @@
 #include "core/HuffmanCodec.h"
 
 #include <algorithm>
+#include <string>
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "core/Buffer.h"
 
 namespace rt4 {
@@ -64,7 +67,7 @@ void HuffmanCodec::write(Buffer& buffer, const Text& message) const {
     int count = 0;
     for (const char letter : message.bytes()) {
         const Code& code = codes_[(uint8_t)letter];
-        if (code.length == 0) throw jvm::RuntimeException("No code for letter " + std::to_string((uint8_t)letter));
+        if (code.length == 0) throw Error("No code for letter " + std::to_string((uint8_t)letter));
         bits = bits << code.length | code.bits >> (32 - code.length);
         for (count += code.length; count >= 8; count -= 8) buffer.p1((int)(bits >> (count - 8)));
     }
@@ -80,7 +83,7 @@ Text HuffmanCodec::read(Buffer& buffer) const {
             const int byte = buffer.g1();
             for (int bit = 7; bit >= 0 && (int)message.size() < length; bit--) {
                 node = tree_[node][byte >> bit & 1];
-                if (node == 0) throw jvm::IOException("no such letter");
+                if (node == 0) throw IoError("no such letter");
                 if (node < 0) {
                     message += (char)~node;
                     node = 0;
@@ -89,7 +92,7 @@ Text HuffmanCodec::read(Buffer& buffer) const {
         }
         message.erase(std::remove(message.begin(), message.end(), '\0'), message.end());
         return Text(message);
-    } catch (const jvm::Exception&) {
+    } catch (const Error&) {
         return "Cabbage";
     }
 }

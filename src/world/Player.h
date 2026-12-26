@@ -1,6 +1,9 @@
 #ifndef RT4_PLAYER_H
 #define RT4_PLAYER_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Text.h"
 #include "world/PathingEntity.h"
 

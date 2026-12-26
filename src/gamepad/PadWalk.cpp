@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <string>
 
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
+#include "core/Arithmetic.h"
 #include "gamepad/PadTargets.h"
 #include "platform/Gamepad.h"
 #include "ui/Cross.h"

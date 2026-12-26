@@ -1,5 +1,9 @@
 #include "cache/Js5NetRequest.h"
 
+#include <cstdint>
+
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "core/Buffer.h"
 
 namespace rt4 {
@@ -14,7 +18,7 @@ int Js5NetRequest::getPercentageComplete() const {
 }
 
 Array<int8_t> Js5NetRequest::getData() const {
-    if (incomplete) throw jvm::RuntimeException();
+    if (incomplete) throw Error();
     return buffer->data;
 }
 

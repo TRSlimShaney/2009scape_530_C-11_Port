@@ -4,7 +4,8 @@
 #include <cstdint>
 #include <cstring>
 
-#include "jvm/Exceptions.h"
+#include "core/Errors.h"
+
 
 namespace rt4 {
 
@@ -19,15 +20,15 @@ inline int64_t ushr64(int64_t value, int count) { return (int64_t)((uint64_t)val
 
 // Division throws when it is by zero, and wraps for the one quotient that doesn't fit.
 inline int divide(int a, int b) {
-    if (b == 0) throw jvm::ArithmeticException("/ by zero");
+    if (b == 0) throw DivisionError("/ by zero");
     return b == -1 ? (int)(0u - (uint32_t)a) : a / b;
 }
 inline int modulo(int a, int b) {  // with a's sign
-    if (b == 0) throw jvm::ArithmeticException("/ by zero");
+    if (b == 0) throw DivisionError("/ by zero");
     return b == -1 ? 0 : a % b;
 }
 inline int64_t divide64(int64_t a, int64_t b) {
-    if (b == 0) throw jvm::ArithmeticException("/ by zero");
+    if (b == 0) throw DivisionError("/ by zero");
     return b == -1 ? (int64_t)(0u - (uint64_t)a) : a / b;
 }
 

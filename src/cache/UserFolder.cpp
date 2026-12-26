@@ -1,24 +1,29 @@
-#include "core/UserFolder.h"
+#include "cache/UserFolder.h"
 
+#include <cstdlib>
+
+#include "core/Options.h"
+#include "core/Errors.h"
 #include "cache/FileOnDisk.h"
 #include "core/Files.h"
-#include "jvm/jdk.h"
 
 namespace rt4 {
 
 std::string UserFolder::path;
 
 void UserFolder::find() {
-    if (jvm::getProperty("clientHomeOverride", path)) return;
-    path = jvm::getPropertyOrEmpty("user.home") + jvm::getPropertyOrEmpty("file.separator");
+    if (options::get("clientHomeOverride", path)) return;
+    const auto fromSystem = [](const char* name, const std::string& otherwise) {
+        const char* const value = std::getenv(name);
+        return value != nullptr ? std::string(value) : otherwise;
+    };
+    const std::string home = fromSystem("HOME", ".");
 #if defined(_WIN32)
-    path += "2009scape\\";
+    path = fromSystem("USERPROFILE", home) + "\\2009scape\\";
 #elif defined(__APPLE__)
-    path += "Library/Application Support/2009scape/";
+    path = home + "/Library/Application Support/2009scape/";
 #else
-    std::string dataHome;
-    if (jvm::getEnv("XDG_DATA_HOME", dataHome)) path = dataHome + "/2009scape/";
-    else path += ".local/share/2009scape/";
+    path = fromSystem("XDG_DATA_HOME", home + "/.local/share") + "/2009scape/";
 #endif
 }
 
@@ -36,13 +41,13 @@ Ref<FileOnDisk> UserFolder::openCacheFile(int cacheId, const std::string& folder
                 files::makeFolder(inside);
                 try {
                     return makeRef<FileOnDisk>(inside + name, FileOnDisk::READ_WRITE, maxLength);
-                } catch (const jvm::IOException&) {
+                } catch (const IoError&) {
                     // perhaps in another place
                 }
             }
         }
     }
-    throw jvm::RuntimeException("No place for " + name);
+    throw Error("No place for " + name);
 }
 
 Ref<FileOnDisk> UserFolder::openPreferences() {
@@ -51,7 +56,7 @@ Ref<FileOnDisk> UserFolder::openPreferences() {
         if (!place.empty() && !files::isFolder(place)) continue;
         try {
             return makeRef<FileOnDisk>(place + "jagex_runescape_preferences.dat", FileOnDisk::READ_WRITE, 10000);
-        } catch (const jvm::IOException&) {
+        } catch (const IoError&) {
         }
     }
     return nullptr;

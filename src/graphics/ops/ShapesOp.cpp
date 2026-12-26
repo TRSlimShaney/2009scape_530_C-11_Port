@@ -1,8 +1,11 @@
 // The texture operation that draws lines, curves, rectangles and ellipses.
 #include <algorithm>
+#include <memory>
 #include <utility>
+#include <vector>
 
 #include "core/Arithmetic.h"
+#include "core/Errors.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "graphics/ops/TextureOp.h"
@@ -319,7 +322,7 @@ private:
             case 1: return new Curve(data);
             case 2: return new Rectangle(data);
             case 3: return new Ellipse(data);
-            default: throw jvm::RuntimeException("unknown shape");
+            default: throw Error("unknown shape");
         }
     }
 

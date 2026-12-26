@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"

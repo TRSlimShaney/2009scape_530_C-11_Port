@@ -1,5 +1,6 @@
 #include "ui/Find.h"
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -7,6 +8,7 @@
 #include "config/ObjTypeList.h"
 #include "config/QuickChatPhraseType.h"
 #include "config/QuickChatPhraseTypeList.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

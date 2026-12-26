@@ -1,10 +1,14 @@
 #include "cache/Js5NetQueue.h"
 
 #include <algorithm>
+#include <cstdint>
 
+#include "core/Errors.h"
 #include "cache/Js5NetRequest.h"
 #include "core/Buffer.h"
 #include "core/MonotonicClock.h"
+#include "core/Object.h"
+#include "core/Random.h"
 #include "net/Connection.h"
 
 namespace rt4 {
@@ -23,7 +27,7 @@ void Js5NetQueue::close() {
     if (connection_ == nullptr) return;
     try {
         connection_->close();
-    } catch (const jvm::Exception&) {
+    } catch (const Error&) {
     }
     connection_ = nullptr;
 }
@@ -54,7 +58,7 @@ void Js5NetQueue::send(Message message, int value) {
     if (connection_ == nullptr) return;
     try {
         write(message, value);
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         fail();
     }
 }
@@ -92,7 +96,7 @@ void Js5NetQueue::start(bool loggedIn, const Ref<Connection>& connection) {
 
 Ref<Js5NetRequest> Js5NetQueue::read(int archive, int trailerLength, int group, bool urgent) {
     Requests& requests = urgent ? urgent_ : prefetch_;
-    if (requests.count() >= MAX_REQUESTS) throw jvm::RuntimeException();
+    if (requests.count() >= MAX_REQUESTS) throw Error();
     Ref<Js5NetRequest> request = makeRef<Js5NetRequest>(archive, group, trailerLength, urgent);
     requests.pending.push_back(request);
     return request;
@@ -113,7 +117,7 @@ bool Js5NetQueue::loop() {
         sendPending(prefetch_, PREFETCH);
         for (int i = 0; i < 100; i++) {
             const int available = connection_->available();
-            if (available < 0) throw jvm::IOException();
+            if (available < 0) throw IoError();
             if (available == 0) break;
             silence_ = 0;
             if (current_ == nullptr || current_->blockPosition == 0) {
@@ -123,7 +127,7 @@ bool Js5NetQueue::loop() {
             }
         }
         return true;
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         fail();
         return isIdle();
     }
@@ -177,7 +181,7 @@ void Js5NetQueue::readHeader(int available) {
         current_->blockPosition = HEADER;
         return;
     }
-    throw jvm::IOException();
+    throw IoError();
 }
 
 void Js5NetQueue::readBody(int available) {

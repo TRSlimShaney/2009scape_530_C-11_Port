@@ -1,12 +1,13 @@
 #ifndef RT4_JS5CACHEDRESOURCEPROVIDER_H
 #define RT4_JS5CACHEDRESOURCEPROVIDER_H
 
+#include <cstdint>
 #include <deque>
 #include <unordered_map>
 #include <vector>
 
 #include "cache/Js5ResourceProvider.h"
-#include "jvm/jvm.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

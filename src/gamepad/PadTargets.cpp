@@ -3,7 +3,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "platform/Gamepad.h"
 #include "client/client.h"
 #include "config/LocType.h"

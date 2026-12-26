@@ -1,8 +1,8 @@
 #ifndef RT4_CLIENTSCRIPT_H
 #define RT4_CLIENTSCRIPT_H
 
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "core/SecondaryNode.h"
 
 namespace rt4 {

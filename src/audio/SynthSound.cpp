@@ -1,10 +1,12 @@
 #include "audio/SynthSound.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "audio/SynthInstrument.h"
 #include "cache/Js5.h"
 #include "config/GlobalConfig.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 
 namespace rt4 {

@@ -2,10 +2,15 @@
 // image with the same picture and, below it, exactly the images it has without; what is kept on disk
 // is what was made. The upload is left out where there is no OpenGL.
 #include <SDL.h>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <string>
 #include <vector>
+#include "core/Array.h"
+#include "core/Files.h"
 #include "platform/Fsr.h"
 #include "platform/TextureCache.h"
 #include "platform/OpenGL.h"
@@ -148,7 +153,7 @@ void testCache() {
     const rt4::Array<int8_t> rgba = picture(64);
     const TextureCache::Key key = {7, 64, 2, 11, 22};
     const std::string file = folder + "7-64-2x.tex";
-    jvm::File(file).delete_();
+    rt4::files::remove(file);
     TextureCache::Images images;
     check(!TextureCache::has(key) && !TextureCache::load(key, images), "nothing kept yet");
     std::shared_ptr<TextureCache::Job> job = TextureCache::make(key, rgba, true, true, true);
@@ -169,8 +174,8 @@ void testCache() {
         std::fclose(f);
     }
     check(!TextureCache::load(key, images), "a damaged file isn't used");
-    jvm::File(file).delete_();
-    jvm::File(folder).delete_();
+    rt4::files::remove(file);
+    rt4::files::remove(folder);
     TextureCache::setFolder("");
     const Uint64 start = SDL_GetPerformanceCounter();
     for (int i = 0; i < 10; i++) Fsr::enlarge(picture(128), 128, 4, true, true);

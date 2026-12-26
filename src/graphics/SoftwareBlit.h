@@ -5,6 +5,7 @@
 
 #include <algorithm>
 
+#include "core/Array.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SpriteSize.h"
 

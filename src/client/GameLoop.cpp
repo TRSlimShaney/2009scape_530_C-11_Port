@@ -1,6 +1,7 @@
 #include "client/GameLoop.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "audio/AreaSoundManager.h"
 #include "audio/MusicPlayer.h"
@@ -9,7 +10,9 @@
 #include "client/client.h"
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
+#include "core/Arithmetic.h"
 #include "core/LocalizedText.h"
+#include "core/Object.h"
 #include "core/Packet.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/GlRenderer.h"

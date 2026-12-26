@@ -1,3 +1,6 @@
+#include <cstdint>
+#include <vector>
+
 #include "cache/FileOnDisk.h"
 #include "audio/MusicPlayer.h"
 #include "audio/SoundPlayer.h"
@@ -7,6 +10,8 @@
 #include "config/PlayerSkillXpTable.h"
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
 #include "graphics/Sprites.h"
@@ -199,7 +204,7 @@ void setUserId(Packet& in, int) {
     if (client::uid == nullptr) return;
     try {
         client::uid->write(0, in.data.data(), 24);
-    } catch (const jvm::Exception&) {
+    } catch (const Error&) {
     }
 }
 

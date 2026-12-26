@@ -1,8 +1,10 @@
 #include <cstdlib>
+#include <vector>
 
 #include "audio/SoundPlayer.h"
 #include "config/BasType.h"
 #include "config/Preferences.h"
+#include "core/Array.h"
 #include "core/MathUtils.h"
 #include "core/Packet.h"
 #include "graphics/GlRenderer.h"

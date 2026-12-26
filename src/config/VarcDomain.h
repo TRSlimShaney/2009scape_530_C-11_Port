@@ -2,8 +2,8 @@
 #define RT4_VARCDOMAIN_H
 
 #include "config/UpdateLog.h"
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

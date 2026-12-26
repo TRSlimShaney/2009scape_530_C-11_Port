@@ -1,16 +1,19 @@
 #include "cache/Js5Index.h"
 
+#include <cstdint>
+
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "cache/Js5Compression.h"
 #include "core/Buffer.h"
 #include "core/IntHashTable.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
 Js5Index::Js5Index(Array<int8_t> data, int expectedChecksum) {
     checksum = Buffer::crc32(data, data.length());
     if (expectedChecksum != checksum) {
-        throw jvm::RuntimeException();
+        throw Error();
     }
     decode(data);
 }
@@ -21,7 +24,7 @@ void Js5Index::decode(Array<int8_t> data) {
     Ref<Buffer> buffer = makeRef<Buffer>(Js5Compression::uncompress(data));
     int formatVersion = buffer->g1();
     if (formatVersion != 5 && formatVersion != 6) {
-        throw jvm::RuntimeException();
+        throw Error();
     }
     if (formatVersion >= 6) {
         version = buffer->g4();

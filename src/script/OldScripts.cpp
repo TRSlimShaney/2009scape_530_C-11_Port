@@ -4,6 +4,8 @@
 #include "config/ObjTypeList.h"
 #include "config/PlayerSkillXpTable.h"
 #include "config/VarpDomain.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "net/HostName.h"
 #include "net/LoginManager.h"
 #include "ui/Component.h"

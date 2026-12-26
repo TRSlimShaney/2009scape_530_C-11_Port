@@ -1,7 +1,10 @@
 #ifndef RT4_MIXERPCMSTREAM_H
 #define RT4_MIXERPCMSTREAM_H
 
+#include <vector>
+
 #include "audio/PcmStream.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

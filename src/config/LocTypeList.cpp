@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/LocType.h"
+#include "core/Object.h"
 #include "core/Text.h"
 #include "world/LocModels.h"
 

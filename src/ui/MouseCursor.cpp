@@ -3,6 +3,7 @@
 #include "config/CursorType.h"
 #include "config/CursorTypeList.h"
 #include "config/Preferences.h"
+#include "core/Object.h"
 #include "graphics/SoftwareSprite.h"
 #include "platform/Window.h"
 

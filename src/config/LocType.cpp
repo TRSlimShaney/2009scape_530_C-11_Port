@@ -1,14 +1,16 @@
 #include "config/LocType.h"
 
+#include <cstdint>
+
 #include "cache/Js5.h"
 #include "config/LocTypeList.h"
 #include "config/VarpDomain.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "world/SceneGraph.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

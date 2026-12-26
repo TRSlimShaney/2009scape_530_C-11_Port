@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -10,12 +11,12 @@
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
+#include "core/Errors.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlModel.h"
 #include "graphics/Materials.h"
 #include "graphics/Rasteriser.h"
-#include "jvm/jvm.h"
 #include "platform/GlWindow.h"
 #include "platform/Platform.h"
 #include "platform/Smaa.h"
@@ -241,7 +242,7 @@ void GlRenderer::swapBuffers() {
     if (!s_window) return;
     try {
         s_window->swapBuffers();
-    } catch (const jvm::Exception&) {  // the window is gone
+    } catch (const Error&) {  // the window is gone
     }
 }
 

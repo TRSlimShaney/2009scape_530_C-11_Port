@@ -15,6 +15,9 @@
 #include "config/ObjTypeList.h"
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
+#include "core/Arithmetic.h"
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
 #include "net/Connection.h"
@@ -343,7 +346,7 @@ void LoginManager::loopAuto() {
     try {
         if (++hopLoops > MAX_HOP_CYCLES && !retryHop(TIMED_OUT)) return;
         while (advanceHop()) {}
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         retryHop(FAILED);
     }
 }
@@ -353,7 +356,7 @@ void LoginManager::loop() {
     try {
         if (++loops > MAX_CYCLES && !retry(TIMED_OUT)) return;
         while (advance()) {}
-    } catch (const jvm::IOException&) {
+    } catch (const IoError&) {
         retry(FAILED);
     }
 }

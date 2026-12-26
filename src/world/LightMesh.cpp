@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "core/Arithmetic.h"
+#include "core/Array.h"
 #include "graphics/GlBuffer.h"
 #include "graphics/GlRenderer.h"
 #include "platform/OpenGL.h"

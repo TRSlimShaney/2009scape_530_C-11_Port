@@ -1,6 +1,7 @@
 #include "graphics/SoftwareIndexedSprite.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "graphics/SoftwareBlit.h"
 

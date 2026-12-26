@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <string>
 
+#include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "core/ColorUtils.h"
 #include "core/Random.h"
@@ -331,7 +333,7 @@ void Rasteriser::fillMask(const Array<int8_t>& pixels, int width, const Point& a
     const int length = pixels.length();
     forAllRows(a, b, c, std::numeric_limits<int>::max(), [=](int y, int from, int to) {
         const int start = y * width + from, end = y * width + to;
-        if (start < 0 || end > length) throw jvm::ArrayIndexOutOfBoundsException(std::to_string(start) + " to " + std::to_string(end) + " of " + std::to_string(length));
+        if (start < 0 || end > length) throw BoundsError(std::to_string(start) + " to " + std::to_string(end) + " of " + std::to_string(length));
         std::fill(first + start, first + end, (int8_t)1);
     });
 }

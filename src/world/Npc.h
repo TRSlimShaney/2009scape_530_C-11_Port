@@ -1,6 +1,9 @@
 #ifndef RT4_NPC_H
 #define RT4_NPC_H
 
+#include <cstdint>
+
+#include "core/Object.h"
 #include "world/PathingEntity.h"
 
 namespace rt4 {

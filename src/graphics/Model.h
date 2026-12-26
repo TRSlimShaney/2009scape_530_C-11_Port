@@ -1,8 +1,10 @@
 #ifndef RT4_MODEL_H
 #define RT4_MODEL_H
 
+#include <cstdint>
 #include <vector>
 
+#include "core/Array.h"
 #include "graphics/Mesh.h"
 
 namespace rt4 {

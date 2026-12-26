@@ -1,9 +1,11 @@
 #include "audio/MidiInstrument.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "audio/SoundBank.h"
 #include "cache/Js5.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
 
 namespace rt4 {

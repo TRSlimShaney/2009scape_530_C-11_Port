@@ -2,9 +2,11 @@
 #define RT4_MIDIINSTRUMENT_H
 
 #include <array>
+#include <cstdint>
 #include <vector>
 
 #include "audio/PcmSound.h"
+#include "core/Array.h"
 
 namespace rt4 {
 

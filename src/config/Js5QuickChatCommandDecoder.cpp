@@ -1,12 +1,14 @@
 #include "config/Js5QuickChatCommandDecoder.h"
 
+#include <cstdint>
+
 #include "config/EnumType.h"
 #include "config/EnumTypeList.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/QuickChatCommandDecoder.h"
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 

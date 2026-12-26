@@ -1,6 +1,9 @@
 #ifndef RT4_LOC_H
 #define RT4_LOC_H
 
+#include <cstdint>
+
+#include "core/Object.h"
 #include "world/Entity.h"
 
 namespace rt4 {

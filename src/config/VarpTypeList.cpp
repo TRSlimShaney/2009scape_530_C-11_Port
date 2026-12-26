@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/VarpType.h"
+#include "core/Object.h"
 
 namespace rt4 {
 

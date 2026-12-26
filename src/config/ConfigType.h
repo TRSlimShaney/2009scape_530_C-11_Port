@@ -3,7 +3,8 @@
 #ifndef RT4_CONFIG_CONFIGTYPE_H
 #define RT4_CONFIG_CONFIGTYPE_H
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
+
 
 namespace rt4 {
 

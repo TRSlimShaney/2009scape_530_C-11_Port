@@ -1,5 +1,6 @@
 #include <cmath>
 #include <cstdint>
+#include <memory>
 
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"

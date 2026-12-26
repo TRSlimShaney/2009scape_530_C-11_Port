@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <vector>
 
+#include "core/Array.h"
+#include "core/Errors.h"
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
@@ -377,7 +379,7 @@ bool mustWait(const Tile& tile, const Scenery& scenery) {
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
             const Tile* const part = tiles[x][y].get();
-            if (part == nullptr) throw jvm::NullPointerException();
+            if (part == nullptr) throw NullError();
             if (part->visible) return true;
             if (part->cornerSides == 0) continue;
             const int sides = (x > scenery.xMin ? WEST : 0) | (x < scenery.xMax ? EAST : 0) | (y > scenery.yMin ? SOUTH : 0) | (y < scenery.yMax ? NORTH : 0);
@@ -519,7 +521,7 @@ void drawTile(const Ref<Tile>& first, bool isForced) {
                 drawReadyScenery(tile);
             } catch (const CannotDraw&) {
                 tile.sceneryPending = false;
-            } catch (const jvm::Exception&) {
+            } catch (const Error&) {
                 tile.sceneryPending = false;  // the rest of the map is drawn without it
             }
             if (tile.sceneryPending) continue;

@@ -2,6 +2,8 @@
 #include "graphics/TextureDetail.h"
 
 #include <deque>
+#include <memory>
+#include <string>
 #include "platform/Fsr.h"
 #include "platform/TextureCache.h"
 #include "cache/Js5.h"
@@ -11,7 +13,7 @@
 #include "graphics/GlTexture.h"
 #include "graphics/Textures.h"
 #include "graphics/Rasteriser.h"
-#include "core/UserFolder.h"
+#include "cache/UserFolder.h"
 
 namespace rt4 {
 

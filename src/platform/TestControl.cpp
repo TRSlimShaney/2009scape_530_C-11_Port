@@ -12,6 +12,7 @@
 #include <fstream>
 
 #include "platform/Gamepad.h"
+#include "core/Options.h"
 #include "platform/Platform.h"
 #include "platform/WindowState.h"
 
@@ -144,7 +145,7 @@ bool queueCommand(const std::string& line) {
 
 void playCommands(Uint32 elapsed) {
     static std::string path;
-    static const bool isWanted = getProperty("rt4.control", path);
+    static const bool isWanted = rt4::options::get("rt4.control", path);
     if (!isWanted) return;
     static std::streamoff read = 0;
     static Uint32 last = 0;  // when the previous step ran
@@ -176,7 +177,7 @@ void playClicks(Uint32 elapsed) {
     static const std::vector<Click> clicks = [] {
         std::vector<Click> all;
         std::string text;
-        getProperty("rt4.click", text);
+        rt4::options::get("rt4.click", text);
         for (std::string::size_type at = 0; at < text.size(); at = std::min(text.find(';', at), text.size() - 1) + 1) {
             Click click;
             if (std::sscanf(text.c_str() + at, "%d,%d@%u", &click.x, &click.y, &click.at) == 3) all.push_back(click);
@@ -198,7 +199,7 @@ void playClicks(Uint32 elapsed) {
 // A number of milliseconds; whether it is over
 bool isOver(const char* option, const char* otherwise, Uint32 elapsed) {
     std::string value = otherwise;
-    getProperty(option, value);
+    rt4::options::get(option, value);
     return !value.empty() && elapsed >= (Uint32)std::atoi(value.c_str());
 }
 
@@ -210,7 +211,7 @@ void runTestControl(Uint32 elapsed) {
     playClicks(elapsed);
     playCommands(elapsed);
     static std::string picture;
-    static bool isPictureWanted = getProperty("rt4.screenshot", picture);
+    static bool isPictureWanted = rt4::options::get("rt4.screenshot", picture);
     if (isPictureWanted && isOver("rt4.screenshotAfter", "5000", elapsed)) {
         isPictureWanted = false;
         takePicture(picture);

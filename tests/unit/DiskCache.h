@@ -2,6 +2,7 @@
 #ifndef RT4_TESTS_DISKCACHE_H
 #define RT4_TESTS_DISKCACHE_H
 
+#include <cstdint>
 #include <string>
 
 #include "cache/Cache.h"
@@ -9,8 +10,8 @@
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
+#include "core/Array.h"
 #include "core/Buffer.h"
-#include "jvm/jvm.h"
 
 namespace {
 
