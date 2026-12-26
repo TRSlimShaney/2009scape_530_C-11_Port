@@ -44,21 +44,21 @@ void Selection::pickItem(int inventory, int slot, int item) {
 
 void Selection::pick(const Component& picked) {
     cancel();
-    const Ref<Component> component = InterfaceList::getComponent(picked.id, picked.createdComponentId);
+    const Ref<Component> component = InterfaceList::getComponent(picked.id, picked.childId);
     if (component == nullptr) return;
     const Ref<ServerActiveProperties> properties = InterfaceList::getServerActiveProperties(*component);
     const int targetCursor = component->targetCursor, defaultCursor = component->defaultTargetCursor;
     runHook(component, component->onUse);
     kind = COMPONENT;
     componentId = component->id;
-    childId = component->createdComponentId;
+    childId = component->childId;
     targets = properties->getTargetMask();
     s_param = properties->targetParam;
     cursor = targetCursor;
     MiniMenu::defaultCursor = defaultCursor;
     verb = verbOf(*component);
     if (verb == nullptr) verb = "Null";
-    name = (component->if3 ? component->optionBase : "<col=00ff00>" + component->optionSuffix) + "<col=ffffff>";
+    name = (component->isNewer ? component->optionBase : "<col=00ff00>" + component->useName) + "<col=ffffff>";
     InterfaceList::redraw(*component);
 }
 
@@ -88,7 +88,7 @@ bool Selection::isUsableOn(Target target, const ParamTable& params) {
 
 Text Selection::verbOf(const Component& component) {
     if (InterfaceList::getServerActiveProperties(component)->getTargetMask() == 0) return nullptr;
-    if (component.optionCircumfix != nullptr && component.optionCircumfix.trim().length() > 0) return component.optionCircumfix;
+    if (component.useVerb != nullptr && component.useVerb.trim().length() > 0) return component.useVerb;
     return Cheat::qaOpTest ? Text("Hidden-use") : Text(nullptr);
 }
 

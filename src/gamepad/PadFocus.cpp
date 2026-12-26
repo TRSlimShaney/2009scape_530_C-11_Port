@@ -170,7 +170,7 @@ const Area* besideFocus() {
 bool canScroll(const Spot& s, int way) {
     if (s.scroller == nullptr) return false;
     if (way == Overlay::UP) return s.scroller->scrollY > 0;
-    return way == Overlay::DOWN && s.scroller->scrollY < s.scroller->scrollMaxV - s.scroller->height;
+    return way == Overlay::DOWN && s.scroller->scrollY < s.scroller->contentHeight - s.scroller->height;
 }
 
 void move(int way, bool mayScroll) {
@@ -208,7 +208,7 @@ bool usable(const Ref<Component>& c) {
     MiniMenu::truncate(size);
     HeldItem::hovered = over;
     // some do their own thing when clicked; those that do it while held are scroll bars
-    return some || (c->if3 && c->onClickRepeat != nullptr && c->onHold == nullptr && c->onDrag == nullptr);
+    return some || (c->isNewer && c->onClickRepeat != nullptr && c->onHold == nullptr && c->onDrag == nullptr);
 }
 
 void note(const Ref<Component>& c, int slot, const PadFocus::Rect& r) {
@@ -216,14 +216,14 @@ void note(const Ref<Component>& c, int slot, const PadFocus::Rect& r) {
     Spot s;
     s.rect = r;
     s.id = c->id;
-    s.child = c->createdComponentId;
+    s.child = c->childId;
     s.slot = slot;
     s.window = s_depth > 0;
     s.item = slot != -1 || c->objId != -1;
     Ref<Component> up = c;
-    for (int i = 0; i < 10 && up != nullptr && up->overlayer != -1; i++) {
-        up = InterfaceList::getComponent(up->overlayer);
-        if (up != nullptr && up->type == 0 && up->scrollMaxV > up->height) {
+    for (int i = 0; i < 10 && up != nullptr && up->layer != -1; i++) {
+        up = InterfaceList::getComponent(up->layer);
+        if (up != nullptr && up->type == Component::LAYER && up->contentHeight > up->height) {
             s.scroller = up;
             break;
         }
@@ -321,10 +321,10 @@ void PadFocus::cover(int left, int top, int right, int bottom) {
 void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, int right, int bottom) {
     if (!watching() || MiniMenu::isOpen) return;
     if (c->id >> 16 == INVENTORY) s_foundInventory = true;
-    if (c->type == 0 && c->scrollMaxV > c->height && right - left > 8 && bottom - top > 8)
+    if (c->type == Component::LAYER && c->contentHeight > c->height && right - left > 8 && bottom - top > 8)
         s_foundAreas.push_back(Area{Rect{left, top, right, bottom}, c->id, s_depth > 0});
-    if (c->clientCode == 1337 || c->clientCode == 1403 || c->clientCode == 1338 || c->clientCode == 1400) return;
-    if (c->type == 2) {
+    if (c->clientCode == Component::GAME || c->clientCode == Component::LOGIN_SCENE || c->clientCode == Component::MINI_MAP || c->clientCode == Component::WORLD_MAP) return;
+    if (c->type == Component::INVENTORY) {
         const bool carrying = s_pressed && s_pressedFor > CARRY_AFTER;
         int slot = 0;
         for (int row = 0; row < c->baseHeight; row++) {
@@ -342,7 +342,7 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
     }
     if (!usable(c)) return;
     note(c, -1, Rect{left, top, right, bottom});
-    if (s_depth > 0 || !c->if3 || c->id >> 16 != InterfaceList::topLevelInterface || s_found.empty()) return;
+    if (s_depth > 0 || !c->isNewer || c->id >> 16 != InterfaceList::topLevelInterface || s_found.empty()) return;
     const Text op = InterfaceList::getOp(*c, 0);
     if (op != nullptr) s_foundTabs.push_back(Tab{s_found.back(), op});
 }
@@ -435,7 +435,7 @@ void PadFocus::shortcut(int way) {
     }
     Ref<Component> c;
     if (InterfaceList::load(s.component >> 16)) c = InterfaceList::getComponent(s.component);
-    if (c != nullptr && s.child != -1) c = c->createdComponents != nullptr && s.child < c->createdComponents.length() ? c->createdComponents[s.child] : Ref<Component>();
+    if (c != nullptr && s.child != -1) c = c->children != nullptr && s.child < c->children.length() ? c->children[s.child] : Ref<Component>();
     int x = -1000, y = -1000;
     if (c != nullptr && s.item != -1) {
         int slot = 0;

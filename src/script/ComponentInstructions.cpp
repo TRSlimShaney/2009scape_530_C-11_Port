@@ -24,7 +24,7 @@ typedef const Ref<Component>& C;
 
 // The server's changes to the same thing wait a little. It only knows components of the cache.
 void tell(C c, DelayedStateChange::Kind kind) {
-    if (c->createdComponentId == -1) DelayedStateChange::fromClient(kind, c->id);
+    if (c->childId == -1) DelayedStateChange::fromClient(kind, c->id);
 }
 
 void redraw(C c, DelayedStateChange::Kind kind) {
@@ -39,7 +39,7 @@ void moved(C c) {
 }
 void resized(C c) {
     moved(c);
-    if (c->type == 0) InterfaceLayout::fitContents(*c, false);
+    if (c->type == Component::LAYER) InterfaceLayout::fitContents(*c, false);
 }
 
 int clamp(int value, int least, int most) { return value < least ? least : value > most ? most : value; }
@@ -51,28 +51,28 @@ void create(ScriptRun& s) {
     const int parentId = n[0], type = n[1], index = n[2];
     if (type == 0) throw jvm::RuntimeException();
     const Ref<Component> parent = InterfaceList::getComponent(parentId);
-    if (parent->createdComponents == nullptr) parent->createdComponents = Array<Ref<Component>>(index + 1);
-    if (index >= parent->createdComponents.length()) {
+    if (parent->children == nullptr) parent->children = Array<Ref<Component>>(index + 1);
+    if (index >= parent->children.length()) {
         const Array<Ref<Component>> more(index + 1);
-        std::copy(parent->createdComponents.begin(), parent->createdComponents.end(), more.begin());
-        parent->createdComponents = more;
+        std::copy(parent->children.begin(), parent->children.end(), more.begin());
+        parent->children = more;
     }
-    if (index > 0 && parent->createdComponents[index - 1] == nullptr) throw jvm::RuntimeException("Gap at:" + std::to_string(index - 1));
+    if (index > 0 && parent->children[index - 1] == nullptr) throw jvm::RuntimeException("Gap at:" + std::to_string(index - 1));
     const Ref<Component> created = makeRef<Component>();
-    created->if3 = true;
-    created->createdComponentId = index;
-    created->overlayer = created->id = parent->id;
+    created->isNewer = true;
+    created->childId = index;
+    created->layer = created->id = parent->id;
     created->type = type;
-    parent->createdComponents[index] = created;
+    parent->children[index] = created;
     s.active() = created;
     InterfaceList::redraw(*parent);
 }
 
 void remove(ScriptRun& s) {
     const Ref<Component> c = s.active();
-    if (c->createdComponentId == -1) throw jvm::RuntimeException("Tried to cc_delete static active-component!");
+    if (c->childId == -1) throw jvm::RuntimeException("Tried to cc_delete static active-component!");
     const Ref<Component> parent = InterfaceList::getComponent(c->id);
-    parent->createdComponents[c->createdComponentId] = nullptr;
+    parent->children[c->childId] = nullptr;
     InterfaceList::redraw(*parent);
 }
 
@@ -92,7 +92,7 @@ const ScriptInstruction FINDING[] = {
     {101, remove},
     {102, [](ScriptRun& s) {  // remove all of them
         const Ref<Component> parent = InterfaceList::getComponent(s.number());
-        parent->createdComponents = nullptr;
+        parent->children = nullptr;
         InterfaceList::redraw(*parent);
     }},
     {200, [](ScriptRun& s) {
@@ -101,12 +101,12 @@ const ScriptInstruction FINDING[] = {
         choose(s, n[1] == -1 ? Ref<Component>() : found);
     }},
     {201, [](ScriptRun& s) { choose(s, InterfaceList::getComponent(s.number())); }},
-    {1702, [](ScriptRun& s) { s.push(s.active()->createdComponentId); }},
+    {1702, [](ScriptRun& s) { s.push(s.active()->childId); }},
     {2702, [](ScriptRun& s) { s.pushFlag(InterfaceList::openInterfaces->get(s.number()) != nullptr); }},
     {2703, [](ScriptRun& s) {  // the first number free for a component that is made in it
         const Ref<Component> parent = InterfaceList::getComponent(s.number());
-        if (parent->createdComponents == nullptr) return s.push(0);
-        const Array<Ref<Component>>& all = parent->createdComponents;
+        if (parent->children == nullptr) return s.push(0);
+        const Array<Ref<Component>>& all = parent->children;
         s.push((int)(std::find(all.begin(), all.end(), nullptr) - all.begin()));
     }},
     {2704, isOpenIn},
@@ -141,8 +141,8 @@ void setSize(ScriptRun& s, C c) {
     c->baseHeight = n[1];
     c->modelViewportWidth = 0;
     c->modelViewportHeight = 0;
-    c->dynamicWidthValue = (int8_t)clamp(n[2], 0, 4);
-    c->dynamicHeightValue = (int8_t)clamp(n[3], 0, 4);
+    c->widthMode = (int8_t)clamp(n[2], 0, 4);
+    c->heightMode = (int8_t)clamp(n[3], 0, 4);
     resized(c);
 }
 
@@ -164,7 +164,7 @@ void setItem(ScriptRun& s, C c) {
     c->objId = n[0];
     if (n[0] == -1) {
         c->modelId = -1;
-        c->modelType = 1;
+        c->modelType = Component::FROM_CACHE;
         return;
     }
     c->objCount = n[1];
@@ -197,11 +197,11 @@ const ComponentInstruction LOOKS[] = {
         c->aspectHeight = n[1];
         resized(c);
     }},
-    {1005, [](ScriptRun& s, C c) { c->noClickThrough = s.flag(); }},
+    {1005, [](ScriptRun& s, C c) { c->blocksMouse = s.flag(); }},
     {1100, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        c->scrollX = scrolledTo(n[0], c->scrollMaxH - c->width);
-        c->scrollY = scrolledTo(n[1], c->scrollMaxV - c->height);
+        c->scrollX = scrolledTo(n[0], c->contentWidth - c->width);
+        c->scrollY = scrolledTo(n[1], c->contentHeight - c->height);
         redraw(c, DelayedStateChange::SCROLL);
     }},
     {1101, [](ScriptRun& s, C c) {
@@ -213,7 +213,7 @@ const ComponentInstruction LOOKS[] = {
     {1104, setNumber<&Component::lineWidth>},
     {1105, setNumber<&Component::spriteId>},
     {1106, setNumber<&Component::angle2d>},
-    {1107, setFlag<&Component::spriteTiling>},
+    {1107, setFlag<&Component::isTiled>},
     {1108, [](ScriptRun& s, C c) { setModel(c, 1, s.number()); }},
     {1109, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(6);
@@ -261,10 +261,10 @@ const ComponentInstruction LOOKS[] = {
     {1119, setFlag<&Component::hFlip>},
     {1120, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        c->scrollMaxH = n[0];
-        c->scrollMaxV = n[1];
+        c->contentWidth = n[0];
+        c->contentHeight = n[1];
         InterfaceList::redraw(*c);
-        if (c->type == 0) InterfaceLayout::fitContents(*c, false);
+        if (c->type == Component::LAYER) InterfaceLayout::fitContents(*c, false);
     }},
     {1121, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
@@ -301,7 +301,7 @@ const ComponentInstruction DEEDS[] = {
     {1303, [](ScriptRun& s, C c) { c->dragDeadzone = s.number(); }},
     {1304, [](ScriptRun& s, C c) { c->dragDeadtime = s.number(); }},
     {1305, [](ScriptRun& s, C c) { c->optionBase = s.text(); }},
-    {1306, [](ScriptRun& s, C c) { c->optionCircumfix = s.text(); }},
+    {1306, [](ScriptRun& s, C c) { c->useVerb = s.text(); }},
     {1307, [](ScriptRun&, C c) { c->ops = nullptr; }},
     {1308, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
@@ -374,7 +374,7 @@ void setHook(ScriptRun& s, C c) {
     const int script = s.number();
     if (script == -1) call = nullptr;
     else call[0] = script;
-    c->hasEventHandlers = true;
+    c->hasScripts = true;
     const Hook* const hook = std::find_if(std::begin(HOOKS), std::end(HOOKS), [&](const Hook& one) { return one.opcode == s.opcode(); });
     if (hook == std::end(HOOKS)) return;
     (*c).*hook->script = call;
@@ -391,12 +391,12 @@ const ComponentInstruction QUESTIONS[] = {
     {1502, getNumber<&Component::width>},
     {1503, getNumber<&Component::height>},
     {1504, [](ScriptRun& s, C c) { s.pushFlag(c->hidden); }},
-    {1505, getNumber<&Component::overlayer>},
+    {1505, getNumber<&Component::layer>},
     {1600, getNumber<&Component::scrollX>},
     {1601, getNumber<&Component::scrollY>},
     {1602, [](ScriptRun& s, C c) { s.push(c->text); }},
-    {1603, getNumber<&Component::scrollMaxH>},
-    {1604, getNumber<&Component::scrollMaxV>},
+    {1603, getNumber<&Component::contentWidth>},
+    {1604, getNumber<&Component::contentHeight>},
     {1605, getNumber<&Component::modelZoom>},
     {1606, getNumber<&Component::modelXAngle>},
     {1607, getNumber<&Component::modelYOffset>},

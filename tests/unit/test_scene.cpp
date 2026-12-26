@@ -1133,11 +1133,11 @@ const int WORLD_MAP = 755;
 void screenPosition(Ref<Component> c, int& x, int& y) {
     x = 0;
     y = 0;
-    for (; c != nullptr; c = c->overlayer == -1 ? nullptr : InterfaceList::getComponent(c->overlayer)) {
+    for (; c != nullptr; c = c->layer == -1 ? nullptr : InterfaceList::getComponent(c->layer)) {
         x += c->x;
         y += c->y;
-        if (c->overlayer != -1) {
-            Ref<Component> parent = InterfaceList::getComponent(c->overlayer);
+        if (c->layer != -1) {
+            Ref<Component> parent = InterfaceList::getComponent(c->layer);
             x -= parent->scrollX;
             y -= parent->scrollY;
         }

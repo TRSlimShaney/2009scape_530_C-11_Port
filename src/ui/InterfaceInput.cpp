@@ -45,9 +45,6 @@ const int NO_LAYER = -1;
 const int TOOLTIP_DELAY = 50;
 const int MOST_KEYS = 128;
 
-enum Type { LAYER = 0, INVENTORY = 2, TOOLTIP_TEXT = 8, LINE = 9 };
-enum Contents { GAME = 1337, MINI_MAP = 1338, WORLD_MAP = 1400, WORLD_MAP_OVERVIEW = 1401, FLAMES = 1402 };
-
 struct Box {
     int left, top, right, bottom;
 
@@ -77,10 +74,10 @@ void addOfMouse(std::deque<Waiting>& scripts, const Ref<Component>& component, c
 
 // A script may have removed a component that was made by one.
 bool stillExists(const Component& component) {
-    const int index = component.createdComponentId;
+    const int index = component.childId;
     if (index < 0) return true;
-    const Ref<Component> parent = InterfaceList::getComponent(component.overlayer);
-    return parent != nullptr && parent->createdComponents != nullptr && index < parent->createdComponents.length() && parent->createdComponents[index].get() == &component;
+    const Ref<Component> parent = InterfaceList::getComponent(component.layer);
+    return parent != nullptr && parent->children != nullptr && index < parent->children.length() && parent->children[index].get() == &component;
 }
 
 // ---- The world map, that can be dragged ----
@@ -150,24 +147,24 @@ void pressKeys(Component& c) {
 bool updateContents(const Ref<Component>& component, int x, int y, const MouseState& mouse) {
     Component& c = *component;
     switch (c.clientCode) {
-    case GAME:
+    case Component::GAME:
         InterfaceList::gameViewportComponent = component;
         InterfaceList::redraw(c);
         return true;
-    case MINI_MAP:
+    case Component::MINI_MAP:
         if (mouse.isClicked) {
             MiniMap::clickX = Mouse::clickX - x;
             MiniMap::clickY = Mouse::clickY - y;
         }
         return true;
-    case WORLD_MAP:
+    case Component::WORLD_MAP:
         WorldMap::component = component;
         dragMap(c, x, y, mouse.isClicked, mouse.isDown);
         return true;
-    case WORLD_MAP_OVERVIEW:
+    case Component::WORLD_MAP_OVERVIEW:
         if (mouse.isDown) WorldMap::setViewFromMousePosition(c.width, Mouse::lastMouseY - y, Mouse::lastMouseX - x, c.height);
         return true;
-    case FLAMES:
+    case Component::FLAMES:
         if (!GlRenderer::enabled) InterfaceList::redraw(c);
         return true;
     default: return false;
@@ -177,23 +174,23 @@ bool updateContents(const Ref<Component>& component, int x, int y, const MouseSt
 void addMouseScripts(const Ref<Component>& component, int x, int y, const MouseState& mouse) {
     Component& c = *component;
     const int mouseX = Mouse::lastMouseX - x, mouseY = Mouse::lastMouseY - y;
-    if (!c.dragging && mouse.isClicked) {
-        c.dragging = true;
+    if (!c.isHeld && mouse.isClicked) {
+        c.isHeld = true;
         addOfMouse(s_others, component, c.onClickRepeat, Mouse::clickX - x, Mouse::clickY - y);
     }
-    if (c.dragging && mouse.isDown) addOfMouse(s_others, component, c.onDrag, mouseX, mouseY);
-    if (c.dragging && !mouse.isDown) {
-        c.dragging = false;
+    if (c.isHeld && mouse.isDown) addOfMouse(s_others, component, c.onDrag, mouseX, mouseY);
+    if (c.isHeld && !mouse.isDown) {
+        c.isHeld = false;
         addOfMouse(s_ends, component, c.onRelease, mouseX, mouseY);
     }
     if (mouse.isDown) addOfMouse(s_others, component, c.onHold, mouseX, mouseY);
-    if (!c.mouseOver && mouse.isOver) {
-        c.mouseOver = true;
+    if (!c.isHovered && mouse.isOver) {
+        c.isHovered = true;
         addOfMouse(s_others, component, c.onMouseOver, mouseX, mouseY);
     }
-    if (c.mouseOver && mouse.isOver) addOfMouse(s_others, component, c.onMouseRepeat, mouseX, mouseY);
-    if (c.mouseOver && !mouse.isOver) {
-        c.mouseOver = false;
+    if (c.isHovered && mouse.isOver) addOfMouse(s_others, component, c.onMouseRepeat, mouseX, mouseY);
+    if (c.isHovered && !mouse.isOver) {
+        c.isHovered = false;
         addOfMouse(s_ends, component, c.onMouseLeave, mouseX, mouseY);
     }
 }
@@ -207,11 +204,11 @@ void addIfNew(const Ref<Component>& component, const ScriptCall& script, const L
 void addOtherScripts(const Ref<Component>& component) {
     Component& c = *component;
     add(s_timers, component, c.onTimer);
-    addIfNew(component, c.onVarcTransmit, VarcDomain::updates, c.updatedVarcsReaderIndex, c.varcTriggers);
-    addIfNew(component, c.onVarcstrTransmit, VarcDomain::stringUpdates, c.updatedVarcstrsReaderIndex, c.varcstrTriggers);
-    addIfNew(component, c.onVarpTransmit, VarpDomain::updates, c.updatedVarpsReaderIndex, c.varpTriggers);
-    addIfNew(component, c.onInvTransmit, Inv::updates, c.updatedInventoriesReaderIndex, c.inventoryTriggers);
-    addIfNew(component, c.onStatTransmit, PlayerSkillXpTable::updates, c.updatedStatsReaderIndex, c.statTriggers);
+    addIfNew(component, c.onVarcTransmit, VarcDomain::updates, c.varcsSeen, c.varcTriggers);
+    addIfNew(component, c.onVarcstrTransmit, VarcDomain::stringUpdates, c.varcstrsSeen, c.varcstrTriggers);
+    addIfNew(component, c.onVarpTransmit, VarpDomain::updates, c.varpsSeen, c.varpTriggers);
+    addIfNew(component, c.onInvTransmit, Inv::updates, c.inventoriesSeen, c.inventoryTriggers);
+    addIfNew(component, c.onStatTransmit, PlayerSkillXpTable::updates, c.statsSeen, c.statTriggers);
     const int last = c.lastTransmitTimer;
     if (Chat::transmitAt > last) add(s_others, component, c.onMsg);
     if (FriendsList::transmitAt > last) add(s_others, component, c.onFriendTransmit);
@@ -243,9 +240,9 @@ bool updateNewer(const Ref<Component>& component, const Box& box, int x, int y) 
         Dragging::target = component;
     }
     if (component == Dragging::area) Dragging::foundArea(x, y);
-    if (!c.hasEventHandlers && c.clientCode == 0) return true;
+    if (!c.hasScripts && c.clientCode == 0) return true;
     if (mouse.isOver && MouseWheel::wheelRotation != 0) addOfMouse(s_others, component, c.onScroll, 0, MouseWheel::wheelRotation);
-    const bool isMouseBusy = Dragging::component != nullptr || HeldItem::inventory != nullptr || MiniMenu::isOpen || (c.clientCode != WORLD_MAP && InterfaceInput::worldMapDrag != InterfaceInput::NOT_DRAGGED);
+    const bool isMouseBusy = Dragging::component != nullptr || HeldItem::inventory != nullptr || MiniMenu::isOpen || (c.clientCode != Component::WORLD_MAP && InterfaceInput::worldMapDrag != InterfaceInput::NOT_DRAGGED);
     if (isMouseBusy) mouse = MouseState{false, false, false};
     if (updateContents(component, x, y, mouse)) return false;
     addMouseScripts(component, x, y, mouse);
@@ -271,8 +268,8 @@ void scroll(Component& c, int barX, int barY) {
             c.scrollY += 4;
             InterfaceList::redraw(c);
         } else if (mouseX >= barX - beside && mouseX < barX + WIDTH + beside && mouseY >= barY + ARROW && mouseY < end - ARROW) {
-            const int thumb = std::max(divide(c.height * (c.height - 2 * ARROW), c.scrollMaxV), 8);
-            c.scrollY = divide((c.scrollMaxV - c.height) * (mouseY - thumb / 2 - barY - ARROW), c.height - thumb - 2 * ARROW);
+            const int thumb = std::max(divide(c.height * (c.height - 2 * ARROW), c.contentHeight), 8);
+            c.scrollY = divide((c.contentHeight - c.height) * (mouseY - thumb / 2 - barY - ARROW), c.height - thumb - 2 * ARROW);
             InterfaceList::redraw(c);
             s_isScrolling = true;
         }
@@ -287,11 +284,11 @@ void updateOlder(const Ref<Component>& component, const Components& components, 
     Component& c = *component;
     if (Dragging::component != nullptr || HeldItem::inventory != nullptr || MiniMenu::isOpen) return;
     if (box.contains(Mouse::lastMouseX, Mouse::lastMouseY)) {
-        if (c.hoverOverlayer >= 0) InterfaceInput::hovered = components[c.hoverOverlayer];
+        if (c.hoverLayer >= 0) InterfaceInput::hovered = components[c.hoverLayer];
         else if (c.overColor != 0) InterfaceInput::hovered = component;
-        if (c.type == TOOLTIP_TEXT) InterfaceInput::tooltipOf = component;
+        if (c.type == Component::TOOLTIP) InterfaceInput::tooltipOf = component;
     }
-    if (c.scrollMaxV > c.height) scroll(c, x + c.width, y);
+    if (c.contentHeight > c.height) scroll(c, x + c.width, y);
 }
 
 // ---- All of them ----
@@ -301,7 +298,7 @@ void updateInterface(int id, const Box& clip, int x, int y);
 // Something that lets nothing below it have the mouse
 void blockBelow() {
     for (const Waiting& waiting : s_others) {
-        if (waiting.isOfMouse) waiting.request.source->mouseOver = false;
+        if (waiting.isOfMouse) waiting.request.source->isHovered = false;
     }
     s_others.erase(std::remove_if(s_others.begin(), s_others.end(), [](const Waiting& waiting) { return waiting.isOfMouse; }), s_others.end());
     if (Dragging::cycles == 0) Dragging::cancel();
@@ -309,32 +306,32 @@ void blockBelow() {
 }
 
 bool canDoSomething(const Component& c) {
-    return !c.if3 || c.type == LAYER || c.hasEventHandlers || InterfaceList::getServerActiveProperties(c)->events != 0 || &c == Dragging::area.get() || c.clientCode == MINI_MAP;
+    return !c.isNewer || c.type == Component::LAYER || c.hasScripts || InterfaceList::getServerActiveProperties(c)->events != 0 || &c == Dragging::area.get() || c.clientCode == Component::MINI_MAP;
 }
 
 // Those that are in a layer. x, y: its corner
 void updateLayer(const Components components, int layer, const Box& clip, int x, int y) {
     for (int i = 0; i < components.length(); i++) {
         const Ref<Component> component = components[i];  // a key that is pressed may close the interface
-        if (component == nullptr || component->overlayer != layer) continue;
+        if (component == nullptr || component->layer != layer) continue;
         Component& c = *component;
-        if (!canDoSomething(c) || (c.if3 && InterfaceList::isHidden(c))) continue;
-        const int left = x + c.x, top = y + c.y, edge = c.type == LINE ? 1 : 0;
-        const Box box = c.type == INVENTORY ? clip : clip.part(left, top, c.width + edge, c.height + edge);
+        if (!canDoSomething(c) || (c.isNewer && InterfaceList::isHidden(c))) continue;
+        const int left = x + c.x, top = y + c.y, edge = c.type == Component::LINE ? 1 : 0;
+        const Box box = c.type == Component::INVENTORY ? clip : clip.part(left, top, c.width + edge, c.height + edge);
         if (component == Dragging::component) Dragging::foundComponent(left, top);
-        if (c.if3 && box.isEmpty()) continue;
-        if (c.type == LAYER) {
-            if (!c.if3 && InterfaceList::isHidden(c) && InterfaceInput::hovered != component) continue;
-            if (c.noClickThrough && box.contains(Mouse::lastMouseX, Mouse::lastMouseY)) blockBelow();
+        if (c.isNewer && box.isEmpty()) continue;
+        if (c.type == Component::LAYER) {
+            if (!c.isNewer && InterfaceList::isHidden(c) && InterfaceInput::hovered != component) continue;
+            if (c.blocksMouse && box.contains(Mouse::lastMouseX, Mouse::lastMouseY)) blockBelow();
         }
-        if (c.if3) {
+        if (c.isNewer) {
             if (!updateNewer(component, box, left, top)) continue;
         } else {
             updateOlder(component, components, box, left, top);
         }
-        if (c.type != LAYER) continue;
+        if (c.type != Component::LAYER) continue;
         updateLayer(components, c.id, box, left - c.scrollX, top - c.scrollY);
-        if (c.createdComponents != nullptr) updateLayer(c.createdComponents, c.id, box, left - c.scrollX, top - c.scrollY);
+        if (c.children != nullptr) updateLayer(c.children, c.id, box, left - c.scrollX, top - c.scrollY);
         const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(c.id);
         if (opened != nullptr) updateInterface(opened->interfaceId, box, left, top);
     }

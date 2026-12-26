@@ -39,24 +39,23 @@ void animate(Component& c) {
 
 // Two speeds in one number
 void turn(Component& c) {
-    if (c.modelRotationSpeed == 0 || c.if3) return;
+    if (c.modelRotationSpeed == 0 || c.isNewer) return;
     c.modelXAngle = (c.modelXAngle + (c.modelRotationSpeed >> 16) * GameLoop::undrawnCycles) & 0x7FF;
     c.modelYAngle = (c.modelYAngle + (int16_t)c.modelRotationSpeed * GameLoop::undrawnCycles) & 0x7FF;
     InterfaceList::redraw(c);
 }
 
 void updateLayer(const Array<Ref<Component>>& components, int layer) {
-    enum { LAYER = 0, MODEL = 6 };
     for (const Ref<Component>& component : components) {
-        if (component == nullptr || component->overlayer != layer) continue;
+        if (component == nullptr || component->layer != layer) continue;
         Component& c = *component;
-        if (InterfaceList::isHidden(c) && (c.if3 || (c.type == LAYER && component != InterfaceInput::hovered))) continue;
-        if (c.type == LAYER) {
+        if (InterfaceList::isHidden(c) && (c.isNewer || (c.type == Component::LAYER && component != InterfaceInput::hovered))) continue;
+        if (c.type == Component::LAYER) {
             updateLayer(components, c.id);
-            if (c.createdComponents != nullptr) updateLayer(c.createdComponents, c.id);
+            if (c.children != nullptr) updateLayer(c.children, c.id);
             const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(c.id);
             if (opened != nullptr) InterfaceAnimation::update(opened->interfaceId);
-        } else if (c.type == MODEL) {
+        } else if (c.type == Component::MODEL) {
             animate(c);
             turn(c);
         }

@@ -17,8 +17,6 @@ namespace {
 
 const int NO_LAYER = -1;
 
-enum Type { LAYER = 0, INVENTORY = 2, TEXT_INVENTORY = 7 };
-
 int partOf(int whole, int part) { return part * whole >> 14; }
 
 int lengthOf(int mode, int base, int parent, int current) {
@@ -46,19 +44,19 @@ int placeOf(int mode, int base, int parent, int length) {
 int lengthOfCells(int count, int each, int margin) { return count * each + (count - 1) * margin; }
 
 // With a cheat, all that does something is to be seen.
-bool isTested(const Component& c) { return Cheat::qaOpTest && (InterfaceList::getServerActiveProperties(c)->events != 0 || c.type == LAYER); }
+bool isTested(const Component& c) { return Cheat::qaOpTest && (InterfaceList::getServerActiveProperties(c)->events != 0 || c.type == Component::LAYER); }
 
 void setSize(Component& c, int parentWidth, int parentHeight) {
     enum { OF_CELLS = 3, OF_OTHER_SIDE = 4 };
-    c.width = lengthOf(c.dynamicWidthValue, c.baseWidth, parentWidth, c.width);
-    c.height = lengthOf(c.dynamicHeightValue, c.baseHeight, parentHeight, c.height);
-    if (c.type == INVENTORY || c.type == TEXT_INVENTORY) {
-        const bool isText = c.type == TEXT_INVENTORY;
-        if (c.dynamicWidthValue == OF_CELLS) c.width = lengthOfCells(c.baseWidth, isText ? 115 : 32, c.invMarginX);
-        if (c.dynamicHeightValue == OF_CELLS) c.height = lengthOfCells(c.baseHeight, isText ? 12 : 32, c.invMarginY);
+    c.width = lengthOf(c.widthMode, c.baseWidth, parentWidth, c.width);
+    c.height = lengthOf(c.heightMode, c.baseHeight, parentHeight, c.height);
+    if (c.type == Component::INVENTORY || c.type == Component::INVENTORY_AS_TEXT) {
+        const bool isText = c.type == Component::INVENTORY_AS_TEXT;
+        if (c.widthMode == OF_CELLS) c.width = lengthOfCells(c.baseWidth, isText ? 115 : 32, c.invMarginX);
+        if (c.heightMode == OF_CELLS) c.height = lengthOfCells(c.baseHeight, isText ? 12 : 32, c.invMarginY);
     }
-    if (c.dynamicWidthValue == OF_OTHER_SIDE) c.width = divide(c.aspectWidth * c.height, c.aspectHeight);
-    if (c.dynamicHeightValue == OF_OTHER_SIDE) c.height = divide(c.aspectHeight * c.width, c.aspectWidth);
+    if (c.widthMode == OF_OTHER_SIDE) c.width = divide(c.aspectWidth * c.height, c.aspectHeight);
+    if (c.heightMode == OF_OTHER_SIDE) c.height = divide(c.aspectHeight * c.width, c.aspectWidth);
     if (!isTested(c)) return;
     if (c.height < 5 && c.width < 5) {
         c.height = c.width = 5;
@@ -82,22 +80,21 @@ void setPlace(Component& c, int parentWidth, int parentHeight) {
 }
 
 void fitIn(Component& c, int parentWidth, int parentHeight, bool runsScripts) {
-    enum { GAME_VIEW = 1337 };
     const int widthBefore = c.width, heightBefore = c.height;
     setSize(c, parentWidth, parentHeight);
-    if (c.clientCode == GAME_VIEW) InterfaceList::gameViewportComponent = &c;
+    if (c.clientCode == Component::GAME) InterfaceList::gameViewportComponent = &c;
     if (runsScripts && c.onResize != nullptr && (c.width != widthBefore || c.height != heightBefore)) InterfaceInput::addScript(&c, c.onResize);
     setPlace(c, parentWidth, parentHeight);
 }
 
 void fitLayer(const Array<Ref<Component>>& components, int layer, int width, int height, bool runsScripts) {
     for (const Ref<Component>& component : components) {
-        if (component == nullptr || component->overlayer != layer) continue;
+        if (component == nullptr || component->layer != layer) continue;
         Component& c = *component;
         fitIn(c, width, height, runsScripts);
-        c.scrollX = std::max(std::min(c.scrollX, c.scrollMaxH - c.width), 0);
-        c.scrollY = std::max(std::min(c.scrollY, c.scrollMaxV - c.height), 0);
-        if (c.type == LAYER) InterfaceLayout::fitContents(c, runsScripts);
+        c.scrollX = std::max(std::min(c.scrollX, c.contentWidth - c.width), 0);
+        c.scrollY = std::max(std::min(c.scrollY, c.contentHeight - c.height), 0);
+        if (c.type == Component::LAYER) InterfaceLayout::fitContents(c, runsScripts);
     }
 }
 
@@ -110,10 +107,10 @@ void fitInterface(int id, int width, int height, bool runsScripts) {
 void InterfaceLayout::fitAll(bool runsScripts) { fitInterface(InterfaceList::topLevelInterface, GameShell::canvasWidth, GameShell::canvasHeight, runsScripts); }
 
 void InterfaceLayout::fitContents(const Component& layer, bool runsScripts) {
-    const int width = layer.scrollMaxH == 0 ? layer.width : layer.scrollMaxH;
-    const int height = layer.scrollMaxV == 0 ? layer.height : layer.scrollMaxV;
+    const int width = layer.contentWidth == 0 ? layer.width : layer.contentWidth;
+    const int height = layer.contentHeight == 0 ? layer.height : layer.contentHeight;
     fitLayer(InterfaceList::components[layer.id >> 16], layer.id, width, height, runsScripts);
-    if (layer.createdComponents != nullptr) fitLayer(layer.createdComponents, layer.id, width, height, runsScripts);
+    if (layer.children != nullptr) fitLayer(layer.children, layer.id, width, height, runsScripts);
     const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(layer.id);
     if (opened != nullptr) fitInterface(opened->interfaceId, width, height, runsScripts);
 }

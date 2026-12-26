@@ -133,9 +133,9 @@ void ScriptRun::setArguments(const HookRequest& request) {
                 case MOUSE_Y: value = request.mouseY; break;
                 case COMPONENT: value = request.source == nullptr ? -1 : request.source->id; break;
                 case OPTION: value = request.op; break;
-                case CHILD: value = request.source == nullptr ? -1 : request.source->createdComponentId; break;
+                case CHILD: value = request.source == nullptr ? -1 : request.source->childId; break;
                 case TARGET: value = request.target == nullptr ? -1 : request.target->id; break;
-                case TARGET_CHILD: value = request.target == nullptr ? -1 : request.target->createdComponentId; break;
+                case TARGET_CHILD: value = request.target == nullptr ? -1 : request.target->childId; break;
                 case KEY_CODE: value = request.keyCode; break;
                 case KEY_CHAR: value = request.keyChar; break;
             }

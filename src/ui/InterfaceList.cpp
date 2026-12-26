@@ -25,22 +25,20 @@ namespace {
 
 typedef Array<Ref<Component>> Components;
 
-enum Type { LAYER = 0, INVENTORY = 2 };
-
 std::vector<bool> s_isLoaded;
 
 Ref<Component> decode(int id, const Array<int8_t>& data) {
     const int NEWER = -1;
     const Ref<Component> component = makeRef<Component>();
     component->id = id;
-    if (data[0] == NEWER) component->decodeIf3(makeRef<Buffer>(data));
-    else component->decodeIf1(makeRef<Buffer>(data));
+    if (data[0] == NEWER) component->decodeNewer(*makeRef<Buffer>(data));
+    else component->decodeOlder(*makeRef<Buffer>(data));
     return component;
 }
 
 bool isOlder(const Components& components) {
     for (const Ref<Component>& component : components) {
-        if (component != nullptr) return !component->if3;
+        if (component != nullptr) return !component->isNewer;
     }
     return false;
 }
@@ -58,7 +56,7 @@ void run(const Ref<Component>& component, const ScriptCall& script) {
 
 // Whether it was made by a script, and was removed by one
 bool isRemoved(const Component& c) {
-    return c.createdComponentId >= 0 && InterfaceList::getComponent(c.id, c.createdComponentId).get() != &c;
+    return c.childId >= 0 && InterfaceList::getComponent(c.id, c.childId).get() != &c;
 }
 
 // The scripts may close the interface, so it needs a list of its own.
@@ -66,8 +64,8 @@ void runScriptsOf(const Components components, InterfaceList::Event event) {
     for (int i = 0; i < components.length(); i++) {
         const Ref<Component> component = components[i];
         if (component == nullptr) continue;
-        if (component->type == LAYER) {
-            if (component->createdComponents != nullptr) runScriptsOf(component->createdComponents, event);
+        if (component->type == Component::LAYER) {
+            if (component->children != nullptr) runScriptsOf(component->children, event);
             const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(component->id);
             if (opened != nullptr) InterfaceList::runScripts(event, opened->interfaceId);
         }
@@ -127,7 +125,7 @@ void InterfaceList::unload(int id) {
     if (components[id] == nullptr) return;
     bool isEmpty = true;
     for (Ref<Component>& component : components[id]) {
-        if (component != nullptr && component->type == INVENTORY) isEmpty = false;
+        if (component != nullptr && component->type == Component::INVENTORY) isEmpty = false;
         else component = nullptr;
     }
     if (isEmpty) components[id] = nullptr;
@@ -150,12 +148,12 @@ Ref<Component> InterfaceList::getComponent(int id) {
 Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
     const Ref<Component> parent = getComponent(parentId);
     if (childId == -1) return parent;
-    const bool isThere = parent != nullptr && parent->createdComponents != nullptr && childId < parent->createdComponents.length();
-    return isThere ? parent->createdComponents[childId] : Ref<Component>();
+    const bool isThere = parent != nullptr && parent->children != nullptr && childId < parent->children.length();
+    return isThere ? parent->children[childId] : Ref<Component>();
 }
 
 Ref<Component> InterfaceList::getParent(const Component& component) {
-    if (component.overlayer != -1) return getComponent(component.overlayer);
+    if (component.layer != -1) return getComponent(component.layer);
     const Ref<HashTableIterator<ComponentPointer>> all = makeRef<HashTableIterator<ComponentPointer>>(openInterfaces);
     for (Ref<ComponentPointer> opened = all->first(); opened != nullptr; opened = all->next()) {
         if (opened->interfaceId == component.id >> 16) return getComponent((int)opened->key);
@@ -165,12 +163,12 @@ Ref<Component> InterfaceList::getParent(const Component& component) {
 
 bool InterfaceList::isHidden(const Component& component) {
     // With a cheat, all that does something is to be seen.
-    if (Cheat::qaOpTest && (component.type == LAYER || getServerActiveProperties(component)->events != 0)) return false;
+    if (Cheat::qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component)->events != 0)) return false;
     return component.hidden;
 }
 
 void InterfaceList::redraw(const Component& component) {
-    if (component.rectangleLoop == ScreenAreas::cycle) ScreenAreas::all[component.rectangle].isStale = true;
+    if (component.areaCycle == ScreenAreas::cycle) ScreenAreas::all[component.area].isStale = true;
 }
 
 void InterfaceList::redrawOlder() {
@@ -182,7 +180,7 @@ void InterfaceList::redrawOlder() {
 }
 
 Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(const Component& component) {
-    const Ref<ServerActiveProperties> given = properties->get(((int64_t)component.id << 32) + component.createdComponentId);
+    const Ref<ServerActiveProperties> given = properties->get(((int64_t)component.id << 32) + component.childId);
     return given == nullptr ? component.properties : given;
 }
 

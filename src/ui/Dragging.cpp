@@ -26,8 +26,8 @@ bool s_isComponentFound = false, s_isAreaFound = false;
 Ref<Component> areaByServer(const Component& component) {
     const int depth = InterfaceList::getServerActiveProperties(component)->getDragDepth();
     if (depth == 0) return nullptr;
-    Ref<Component> around = InterfaceList::getComponent(component.overlayer);
-    for (int i = 1; i < depth && around != nullptr; i++) around = InterfaceList::getComponent(around->overlayer);
+    Ref<Component> around = InterfaceList::getComponent(component.layer);
+    for (int i = 1; i < depth && around != nullptr; i++) around = InterfaceList::getComponent(around->layer);
     return around;
 }
 
@@ -52,9 +52,9 @@ void drop(const Ref<Component>& component, int x, int y) {
     Packet& out = *Protocol::outboundBuffer;
     out.p1isaac(ClientProt::DROP_COMPONENT);
     out.mp4(component->id);
-    out.ip2(Dragging::target->createdComponentId);
+    out.ip2(Dragging::target->childId);
     out.p4(Dragging::target->id);
-    out.ip2(component->createdComponentId);
+    out.ip2(component->childId);
 }
 
 } // namespace

@@ -1,4 +1,4 @@
-// The small programs in the older interfaces (Component::cs1Scripts), each of which works out one number:
+// The small programs in the older interfaces (Component::valueScripts), each of which works out one number:
 // a skill, how many of an item there are, and so on.
 #ifndef RT4_SCRIPT_OLDSCRIPTS_H
 #define RT4_SCRIPT_OLDSCRIPTS_H

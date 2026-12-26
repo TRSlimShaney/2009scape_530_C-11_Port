@@ -109,7 +109,7 @@ void applyToComponent(const Change& change) {
             break;
         case DelayedStateChange::SCROLL:
             if (component == nullptr || component->type != 0) return;
-            changed = set(component->scrollY, std::max(0, std::min(change.first, component->scrollMaxV - component->height)));
+            changed = set(component->scrollY, std::max(0, std::min(change.first, component->contentHeight - component->height)));
             break;
         case DelayedStateChange::ROTATION:
             component->modelRotationSpeed = change.first;

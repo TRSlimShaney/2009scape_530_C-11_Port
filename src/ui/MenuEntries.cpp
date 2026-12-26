@@ -263,7 +263,7 @@ void addButton(const Component& c) {
     case SELECTABLE: {
         if (Selection::kind == Selection::COMPONENT) break;
         const Text verb = Selection::verbOf(c);
-        if (verb != nullptr) MiniMenu::add(Entry(verb, "<col=00ff00>" + c.optionSuffix, A::USE_COMPONENT, 0, -1, c.id));
+        if (verb != nullptr) MiniMenu::add(Entry(verb, "<col=00ff00>" + c.useName, A::USE_COMPONENT, 0, -1, c.id));
         break;
     }
     default: break;
@@ -303,28 +303,27 @@ void addOptions(const Component& c, ServerActiveProperties& properties, int firs
         if (op == nullptr) continue;
         const bool isOn = properties.isButtonEnabled(i) || c.onOptionClick != nullptr;
         const int cursor = isOn && c.opCursors != nullptr && i < c.opCursors.length() ? c.opCursors[i] : -1;
-        MiniMenu::add(Entry(op, c.optionBase, action, i + 1, c.createdComponentId, c.id, cursor));
+        MiniMenu::add(Entry(op, c.optionBase, action, i + 1, c.childId, c.id, cursor));
     }
 }
 
 } // namespace
 
 void MenuEntries::addComponent(const Component& c, int mouseX, int mouseY) {
-    enum { INVENTORY = 2 };
     ServerActiveProperties& properties = *InterfaceList::getServerActiveProperties(c);
     addButton(c);
-    if (c.type == INVENTORY) addInventory(c, properties, mouseX, mouseY);
-    if (!c.if3) return;
+    if (c.type == Component::INVENTORY) addInventory(c, properties, mouseX, mouseY);
+    if (!c.isNewer) return;
     if (Selection::kind == Selection::COMPONENT) {
         if (!properties.isUseTarget() || !Selection::isUsableOn(Selection::COMPONENTS)) return;
-        MiniMenu::add(Entry(Selection::verb, Selection::name + ONTO + c.optionBase, A::COMPONENT_ON_COMPONENT, 0, c.createdComponentId, c.id, Selection::cursor));
+        MiniMenu::add(Entry(Selection::verb, Selection::name + ONTO + c.optionBase, A::COMPONENT_ON_COMPONENT, 0, c.childId, c.id, Selection::cursor));
         return;
     }
     addOptions(c, properties, 5, 9, A::LATER_OPTION);
     const Text verb = Selection::verbOf(c);
-    if (verb != nullptr) MiniMenu::add(Entry(verb, c.optionBase, A::USE_COMPONENT, 0, c.createdComponentId, c.id));
+    if (verb != nullptr) MiniMenu::add(Entry(verb, c.optionBase, A::USE_COMPONENT, 0, c.childId, c.id));
     addOptions(c, properties, 0, 4, A::OPTION);
-    if (properties.isResumePauseButtonEnabled()) MiniMenu::add(Entry(LocalizedText::CONTINUE, "", A::CONTINUE, 0, c.createdComponentId, c.id));
+    if (properties.isResumePauseButtonEnabled()) MiniMenu::add(Entry(LocalizedText::CONTINUE, "", A::CONTINUE, 0, c.childId, c.id));
 }
 
 void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int mouseY) {

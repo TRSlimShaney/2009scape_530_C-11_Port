@@ -137,7 +137,7 @@ void updateDesignButton(Component& c, bool isForMen) {
 void turnPlayer(Component& c, int player) {
     c.modelXAngle = 150;
     c.modelYAngle = truncToInt(std::sin((double)client::loop / 40.0) * 256.0) & 0x7FF;
-    c.modelType = 5;
+    c.modelType = Component::OWN_BODY;
     c.modelId = player;
 }
 
@@ -187,50 +187,49 @@ void drawStatistics(int right, int y) {
 
 // Is it a component that is all the client's?
 bool drawContents(const Placed& p) {
-    enum { GAME = 1337, MINI_MAP = 1338, COMPASS = 1339, WORLD_MAP = 1400, WORLD_MAP_OVERVIEW = 1401, FLAMES = 1402, LOGIN_SCENE = 1403, STATISTICS = 1405, TOOLTIP = 1406 };
     const Ref<Component>& component = p.component;
     switch (component->clientCode) {
-    case LOGIN_SCENE:
+    case Component::LOGIN_SCENE:
         if (!GlRenderer::enabled) return false;
-    case GAME:
+    case Component::GAME:
         InterfaceList::gameViewportComponent = component;
         s_hasSceneTooltip = true;
         s_sceneTooltipAt = Point{p.x, p.y};
-        GameView::draw(p.x, p.y, component->width, component->height, component->clientCode == LOGIN_SCENE);
+        GameView::draw(p.x, p.y, component->width, component->height, component->clientCode == Component::LOGIN_SCENE);
         setClip(p.clip);
         return true;
-    case MINI_MAP:
+    case Component::MINI_MAP:
         if (!component->buildClickMask()) return true;
         MiniMap::render(p.area, p.y, p.x, component);
         setClip(p.clip);
         if (!MiniMenu::isOpen && p.visible.hasMouse()) MiniMap::addMenuEntries(*component, InterfaceInput::mouseX - p.x, InterfaceInput::mouseY - p.y);
         return true;
-    case COMPASS:
+    case Component::COMPASS:
         if (!component->buildClickMask()) return true;
         MiniMap::drawCompass(*component, p.x, p.y);
         ScreenAreas::all[p.area].isChanged = true;
         setClip(p.clip);
         return true;
-    case WORLD_MAP:
+    case Component::WORLD_MAP:
         WorldMap::render(p.x, p.y, component->height, component->width);
         keepRedrawing(p.area);
         setClip(p.clip);
         return true;
-    case WORLD_MAP_OVERVIEW:
+    case Component::WORLD_MAP_OVERVIEW:
         WorldMap::drawOverview(p.x, p.y, component->width, component->height);
         keepRedrawing(p.area);
         setClip(p.clip);
         return true;
-    case FLAMES:
+    case Component::FLAMES:
         if (GlRenderer::enabled) return true;
         Flames::render(p.x, p.y);
         keepRedrawing(p.area);
         return true;
-    case STATISTICS:
+    case Component::STATISTICS:
         keepRedrawing(p.area);
         if (Cheat::displayFps) drawStatistics(p.x + component->width, p.y);
         return true;
-    case TOOLTIP:
+    case Component::CLICK_HINT:
         s_tooltip = component;
         s_tooltipAt = Point{p.x, p.y};
         return true;
@@ -287,7 +286,7 @@ void drawText(const Placed& p) {
     const bool isActive = OldScripts::isActive(c);
     Text text = isActive && c.activeText.length() > 0 ? c.activeText : c.text;
     int color = colorOf(p, isActive);
-    if (c.if3 && c.objId != -1) {
+    if (c.isNewer && c.objId != -1) {
         const Ref<ObjType> item = ObjTypeList::get(c.objId);
         text = item->name == nullptr ? Text("null") : item->name;
         if ((item->stackable == 1 || c.objCount != 1) && c.objCount != -1) text = MiniMenu::ITEM_COLOR + text + "</col> x" + itemCount(c.objCount);
@@ -296,7 +295,7 @@ void drawText(const Placed& p) {
         text = LocalizedText::PLEASEWAIT;
         color = c.color;
     }
-    if (!c.if3) text = OldScripts::fillIn(c, text);
+    if (!c.isNewer) text = OldScripts::fillIn(c, text);
     font->renderParagraph(text, p.x, p.y, c.width, c.height, color, c.shadowed ? 0 : -1, c.halign, c.valign, c.vpadding);
 }
 
@@ -336,13 +335,13 @@ void drawTiles(const Placed& p, const Ref<Sprite>& sprite) {
 void drawSprite(const Placed& p) {
     Component& c = *p.component;
     Ref<Sprite> sprite;
-    if (!c.if3) sprite = c.getSprite(OldScripts::isActive(c));
+    if (!c.isNewer) sprite = c.getSprite(OldScripts::isActive(c));
     else if (c.objId == -1) sprite = c.getSprite(false);
     else sprite = Inv::getObjectSprite(c.outlineThickness, c.objId, c.objDrawText, c.objCount, c.shadowColor);
 
     if (sprite == nullptr) redrawIfFailed(p.component);
-    else if (!c.if3) sprite->render(p.x, p.y);
-    else if (c.spriteTiling) drawTiles(p, sprite);
+    else if (!c.isNewer) sprite->render(p.x, p.y);
+    else if (c.isTiled) drawTiles(p, sprite);
     else if (c.angle2d != 0) sprite->renderAngled(p.x + c.width / 2, p.y + c.height / 2, c.angle2d, divide(c.width * 4096, sprite->innerWidth));
     else if (p.transparency != 0) sprite->renderAlpha(p.x, p.y, c.width, c.height, p.opacity());
     else if (sprite->innerWidth == c.width && sprite->innerHeight == c.height) sprite->render(p.x, p.y);
@@ -373,7 +372,7 @@ Ref<Model> modelOf(const Placed& p, int& yOffset) {
         else yOffset = -model->getMinY() / 2;
         return model;
     }
-    if (c.modelType == 5) return playerModel(c, seq);
+    if (c.modelType == Component::OWN_BODY) return playerModel(c, seq);
     const AnimationFrame frame = seqId == -1 ? AnimationFrame() : AnimationFrame(seq, c.seqFrame, c.seqNextFrame, c.seqCycle);
     const Ref<Model> model = c.getModel(frame, isActive, PlayerList::self->appearance);
     if (model == nullptr) redrawIfFailed(p.component);
@@ -393,7 +392,7 @@ void drawModel(const Placed& p) {
     int roll = 0, x = 0;
     int y = (MathUtils::sin[c.modelXAngle] * c.modelZoom) >> 16;
     int z = (MathUtils::cos[c.modelXAngle] * c.modelZoom) >> 16;
-    if (c.if3) {
+    if (c.isNewer) {
         roll = c.modelYOffset;
         x = c.modelXOffset;
         y += c.modelZOffset + yOffset;
@@ -402,7 +401,7 @@ void drawModel(const Placed& p) {
 
     if (!GlRenderer::enabled) {
         Rasteriser::setCenter(centerX, centerY);
-        if (c.if3 && c.modelOrtho) castRef<SoftwareModel>(model)->drawWithoutPerspective(c.modelYAngle, roll, c.modelXAngle, x, y, z, c.modelZoom);
+        if (c.isNewer && c.modelOrtho) castRef<SoftwareModel>(model)->drawWithoutPerspective(c.modelYAngle, roll, c.modelXAngle, x, y, z, c.modelZoom);
         else model->draw(c.modelYAngle, roll, c.modelXAngle, x, y, z, -1);
         Rasteriser::resetCenter();
         return;
@@ -442,7 +441,7 @@ void scrollWithItem(Component& list, int itemY) {
     };
     const int above = top - itemY, below = itemY + 32 - bottom;
     if (above > 0 && list.scrollY > 0) scroll(-std::min(std::min(cycles * above / 3, cycles * 10), list.scrollY));
-    const int rest = list.scrollMaxV - list.height - list.scrollY;
+    const int rest = list.contentHeight - list.height - list.scrollY;
     if (below > 0 && rest > 0) scroll(std::min(std::min(cycles * below / 3, cycles * 10), rest));
 }
 
@@ -539,8 +538,8 @@ void drawScrollbar(const Component& c, int x, int y) {
     const int TRACK = 0x23201B, THUMB = 0x4D4233, LIGHT = 0x766654, DARK = 0x332D25;
     Sprites::scrollbars[0]->renderTransparent(x, y);
     Sprites::scrollbars[1]->renderTransparent(x, y + c.height - 16);
-    const int size = std::max(divide(c.height * (c.height - 32), c.scrollMaxV), 8);
-    const int top = y + 16 + divide(c.scrollY * (c.height - size - 32), c.scrollMaxV - c.height);
+    const int size = std::max(divide(c.height * (c.height - 32), c.contentHeight), 8);
+    const int top = y + 16 + divide(c.scrollY * (c.height - size - 32), c.contentHeight - c.height);
     Raster::fillRect(x, y + 16, 16, c.height - 32, TRACK);
     Raster::fillRect(x, top, 16, size, THUMB);
     Raster::drawVerticalLine(x, top, size, LIGHT);
@@ -562,7 +561,7 @@ void drawChildren(const Placed& p, const Components& siblings) {
     const Clip& visible = p.visible;
     const int x = p.x - c.scrollX, y = p.y - c.scrollY;
     drawLayer(siblings, c.id, visible, x, y, p.area);
-    if (c.createdComponents != nullptr) drawLayer(c.createdComponents, c.id, visible, x, y, p.area);
+    if (c.children != nullptr) drawLayer(c.children, c.id, visible, x, y, p.area);
 
     const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(c.id);
     if (opened != nullptr) {
@@ -581,7 +580,7 @@ void drawChildren(const Placed& p, const Components& siblings) {
 void addToMenu(const Placed& p) {
     const Component& c = *p.component;
     const Clip& visible = p.visible;
-    const bool isCover = c.type == 0 && c.noClickThrough;
+    const bool isCover = c.type == Component::LAYER && c.blocksMouse;
     if (isCover) PadFocus::cover(visible.left, visible.top, visible.right, visible.bottom);
     PadFocus::found(p.component, p.x, p.y, visible.left, visible.top, visible.right, visible.bottom);
     if (MiniMenu::isOpen || !visible.hasMouse()) return;
@@ -590,53 +589,51 @@ void addToMenu(const Placed& p) {
 }
 
 void drawPlaced(const Placed& p, const Components& siblings) {
-    enum { LAYER, UNUSED, INVENTORY, RECTANGLE, TEXT, SPRITE, MODEL, INVENTORY_AS_TEXT, TOOLTIP, LINE };
     Component& c = *p.component;
     if (c.clientCode != 0 && drawContents(p)) return;
     addToMenu(p);
-    if (c.type == LAYER) {
-        if (!c.if3) {
+    if (c.type == Component::LAYER) {
+        if (!c.isNewer) {
             if (InterfaceList::isHidden(*p.component) && !p.isHovered()) return;
-            c.scrollY = std::max(std::min(c.scrollY, c.scrollMaxV - c.height), 0);
+            c.scrollY = std::max(std::min(c.scrollY, c.contentHeight - c.height), 0);
         }
         drawChildren(p, siblings);
     }
 
     if (!ScreenAreas::all[p.area].isDrawn && Cheat::rectDebug <= 1) return;
     switch (c.type) {
-    case LAYER:
-        if (!c.if3 && c.scrollMaxV > c.height) drawScrollbar(c, p.x + c.width, p.y);
+    case Component::LAYER:
+        if (!c.isNewer && c.contentHeight > c.height) drawScrollbar(c, p.x + c.width, p.y);
         break;
-    case INVENTORY: drawInventory(p); break;
-    case RECTANGLE: drawRectangle(p); break;
-    case TEXT: drawText(p); break;
-    case SPRITE: drawSprite(p); break;
-    case MODEL: drawModel(p); break;
-    case INVENTORY_AS_TEXT: drawInventoryAsText(p); break;
-    case TOOLTIP:
+    case Component::INVENTORY: drawInventory(p); break;
+    case Component::RECTANGLE: drawRectangle(p); break;
+    case Component::TEXT: drawText(p); break;
+    case Component::SPRITE: drawSprite(p); break;
+    case Component::MODEL: drawModel(p); break;
+    case Component::INVENTORY_AS_TEXT: drawInventoryAsText(p); break;
+    case Component::TOOLTIP:
         if (InterfaceInput::tooltipOf == p.component && InterfaceInput::isTooltipShown()) drawTooltipOf(p);
         break;
-    case LINE: drawLine(p); break;
+    case Component::LINE: drawLine(p); break;
     }
 }
 
 // The components that are in another, or -1 for those that are in none. area: of the screen, -1 if each is one.
 void drawLayer(const Components& components, int layer, const Clip& clip, int x, int y, int area) {
-    enum { INVENTORY = 2, LINE = 9 };
     startClip(clip);
     for (const Ref<Component>& component : components) {
         const bool isDragged = component != nullptr && component == Dragging::component;
-        if (component == nullptr || (component->overlayer != layer && !(layer == NO_LAYER && isDragged))) continue;
+        if (component == nullptr || (component->layer != layer && !(layer == NO_LAYER && isDragged))) continue;
         Component& c = *component;
-        c.rectangleLoop = client::loop;
-        c.rectangle = area != -1 ? area : ScreenAreas::add(x + c.x, y + c.y, c.width, c.height);
-        if (c.if3 && InterfaceList::isHidden(*component)) continue;
+        c.areaCycle = client::loop;
+        c.area = area != -1 ? area : ScreenAreas::add(x + c.x, y + c.y, c.width, c.height);
+        if (c.isNewer && InterfaceList::isHidden(*component)) continue;
         if (c.clientCode > 0) updateContents(c);
 
         const int parent = layer & 0xFFFF;
         Component* const scrolled = layer != -1 && parent < components.length() ? components[parent].get() : nullptr;
-        Placed placed{component, x + c.x, y + c.y, clip, clip, c.rectangle, c.alpha, scrolled};
-        if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == 0 || InterfaceList::getServerActiveProperties(*component)->events != 0)) placed.transparency = 127;
+        Placed placed{component, x + c.x, y + c.y, clip, clip, c.area, c.alpha, scrolled};
+        if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || InterfaceList::getServerActiveProperties(*component)->events != 0)) placed.transparency = 127;
         if (isDragged) {
             if (layer != NO_LAYER && !c.dragRenderBehavior) {
                 s_dragged.components = components;
@@ -651,11 +648,11 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
             }
             if (!c.dragRenderBehavior) placed.transparency = 128;
         }
-        if (c.type != INVENTORY) {
-            const int edge = c.type == LINE ? 1 : 0;
+        if (c.type != Component::INVENTORY) {
+            const int edge = c.type == Component::LINE ? 1 : 0;
             placed.visible = clip.with(Clip{placed.x, placed.y, placed.x + c.width + edge, placed.y + c.height + edge});
         }
-        if (!c.if3 || !placed.visible.isEmpty()) drawPlaced(placed, components);
+        if (!c.isNewer || !placed.visible.isEmpty()) drawPlaced(placed, components);
     }
 }
 
@@ -685,7 +682,7 @@ void InterfaceDrawing::draw() {
     PadFocus::begin();
     drawInterface(InterfaceList::topLevelInterface, screen, 0, 0, -1);
     if (s_dragged.components != nullptr) {
-        drawLayer(s_dragged.components, NO_LAYER, screen, s_dragged.x, s_dragged.y, Dragging::area->rectangle);
+        drawLayer(s_dragged.components, NO_LAYER, screen, s_dragged.x, s_dragged.y, Dragging::area->area);
         s_dragged.components = nullptr;
     }
     PadFocus::end();

@@ -251,9 +251,9 @@ void changeSetting(int componentId, bool isToggle) {
     enum { SETTING = 5 };  // in an old script
     clickButton(componentId);
     const Component& button = *InterfaceList::getComponent(componentId);
-    if (button.cs1Scripts == nullptr || button.cs1Scripts[0][0] != SETTING) return;
-    const int setting = button.cs1Scripts[0][1], before = VarpDomain::activeVarps[setting];
-    const int value = isToggle ? 1 - before : button.cs1ComparisonOperands[0];
+    if (button.valueScripts == nullptr || button.valueScripts[0][0] != SETTING) return;
+    const int setting = button.valueScripts[0][1], before = VarpDomain::activeVarps[setting];
+    const int value = isToggle ? 1 - before : button.comparedWith[0];
     if (value == before) return;
     VarpDomain::activeVarps[setting] = value;
     VarpDomain::refreshMagicVarp(setting);

@@ -182,7 +182,7 @@ void SmaaMenu::addComponents(int interfaceId) {
             if (data == nullptr || data[0] != -1) return;
             Ref<Component> c = makeRef<Component>();
             c->id = (interfaceId << 16) + copyOf(m, file);
-            c->decodeIf3(makeRef<Buffer>(data));
+            c->decodeNewer(*makeRef<Buffer>(data));
             copies.push_back(c);
         }
         auto copy = [&](int file) -> Component& { return *copies[(size_t)(copyOf(m, file) - m.fileCount)]; };
@@ -209,12 +209,12 @@ void SmaaMenu::addComponents(int interfaceId) {
             // the last column's third place, which is free, in a taller holder with room for the list
             const int room = LIST - ROW;
             Component& holder = copy(81);
-            holder.overlayer = (interfaceId << 16) + 95;
+            holder.layer = (interfaceId << 16) + 95;
             holder.baseY -= room;
             holder.baseHeight += room;
             for (int file : m.copied) {
                 if (file == 81) continue;
-                copy(file).overlayer = holder.id;
+                copy(file).layer = holder.id;
                 copy(file).baseY += room;
             }
         }

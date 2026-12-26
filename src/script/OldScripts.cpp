@@ -110,16 +110,16 @@ private:
 } // namespace
 
 int OldScripts::run(const Component& component, int index) {
-    if (component.cs1Scripts == nullptr || index >= component.cs1Scripts.length()) return -2;
-    return OldScript(component.cs1Scripts[index]).run();
+    if (component.valueScripts == nullptr || index >= component.valueScripts.length()) return -2;
+    return OldScript(component.valueScripts[index]).run();
 }
 
 bool OldScripts::isActive(const Component& component) {
-    if (component.cs1ComparisonOpcodes == nullptr) return false;
-    for (int i = 0; i < component.cs1ComparisonOpcodes.length(); i++) {
-        const int value = run(component, i), other = component.cs1ComparisonOperands[i];
+    if (component.comparisons == nullptr) return false;
+    for (int i = 0; i < component.comparisons.length(); i++) {
+        const int value = run(component, i), other = component.comparedWith[i];
         bool isMet = false;
-        switch (component.cs1ComparisonOpcodes[i]) {
+        switch (component.comparisons[i]) {
         case 2: isMet = value < other; break;
         case 3: isMet = value > other; break;
         case 4: isMet = value != other; break;

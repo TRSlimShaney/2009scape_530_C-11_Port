@@ -32,9 +32,6 @@ namespace {
 
 typedef DelayedStateChange Change;
 
-// For Change::MODEL
-enum ModelKind { MODEL = 1, NPC_HEAD = 2, PLAYER_HEAD = 3, OBJECT = 4, OTHER_HEAD = 7 };
-
 // Which interfaces there are
 
 void openTop(Packet& in, int) {
@@ -182,42 +179,42 @@ void setRotation(Packet& in, int) {
 void setModel(Packet& in, int) {
     const int component = in.ig4(), verifyId = in.ig2add(), model = in.g2add();
     Protocol::setVerifyId(verifyId);
-    Change::fromServer(Change::MODEL, component, MODEL, -1, idOrNone(model));
+    Change::fromServer(Change::MODEL, component, Component::FROM_CACHE, -1, idOrNone(model));
 }
 
 void setNpcHead(Packet& in, int) {
     const int npc = in.g2add(), component = in.ig4(), verifyId = in.ig2();
     Protocol::setVerifyId(verifyId);
-    Change::fromServer(Change::MODEL, component, NPC_HEAD, -1, idOrNone(npc));
+    Change::fromServer(Change::MODEL, component, Component::NPC_HEAD, -1, idOrNone(npc));
 }
 
 void setPlayerHead(Packet& in, int) {
     const int verifyId = in.ig2add(), component = in.img4();
     Protocol::setVerifyId(verifyId);
     const Ref<PlayerAppearance>& appearance = PlayerList::self->appearance;
-    Change::fromServer(Change::MODEL, component, PLAYER_HEAD, -1, appearance == nullptr ? 0 : appearance->getAppearanceHash());
+    Change::fromServer(Change::MODEL, component, Component::PLAYER_HEAD, -1, appearance == nullptr ? 0 : appearance->getAppearanceHash());
 }
 
 void setOtherHead(Packet& in, int) {
     const int verifyId = in.g2add(), component = in.mg4(), first = in.ig2add(), second = in.ig2(), third = in.ig2add();
     Protocol::setVerifyId(verifyId);
-    Change::fromServer(Change::MODEL, component, OTHER_HEAD, first, second << 16 | third);
+    Change::fromServer(Change::MODEL, component, Component::OTHER_HEAD, first, second << 16 | third);
 }
 
 void setObject(Packet& in, int) {
     const int count = in.g4(), id = in.mg4(), obj = idOrNone(in.ig2add());  // an old component has a zoom instead of the count
     Protocol::setVerifyId(in.ig2());
     const Ref<Component> component = InterfaceList::getComponent(id);
-    if (component->if3) {
+    if (component->isNewer) {
         Change::fromServer(Change::OBJECT, id, obj, count);
         const Ref<ObjType> type = ObjTypeList::get(obj);
         Change::fromServer(Change::VIEW, id, type->xAngle2D, type->yAngle2D, type->zoom2d);
         Change::fromServer(Change::MODEL_OFFSET, id, type->xOffset2D, type->zAngle2D, type->yOffset2D);
     } else if (obj == -1) {
-        component->modelType = 0;
+        component->modelType = Component::NO_MODEL;
     } else {
         const Ref<ObjType> type = ObjTypeList::get(obj);
-        component->modelType = OBJECT;
+        component->modelType = Component::OBJECT;
         component->modelId = obj;
         component->modelXAngle = type->xAngle2D;
         component->modelYAngle = type->yAngle2D;
