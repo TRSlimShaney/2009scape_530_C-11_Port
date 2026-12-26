@@ -80,16 +80,14 @@
 #include "ui/StockMarketManager.h"
 #include "ui/StockMarketOffer.h"
 #include "ui/WorldMap.h"
-#include "world/AttachLocRequest.h"
 #include "world/Camera.h"
-#include "world/ChangeLocRequest.h"
 #include "world/Effects.h"
 #include "world/Entity.h"
+#include "world/GroundItems.h"
+#include "world/LocChanges.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
-#include "world/ObjStack.h"
-#include "world/ObjStackNode.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
@@ -154,7 +152,7 @@ void Protocol::readZonePacket() {
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            ChangeLocRequest::push(Player::plane, tileY, rotation, tileX, -1, -1, layer, shape, 0);
+            LocChanges::set(Player::plane, layer, tileX, tileY, {-1, shape, rotation});
         }
     } else if (opcode == ServerProt::OBJ_REVEAL) {
         int objId = inboundBuffer->ig2();
@@ -162,16 +160,7 @@ void Protocol::readZonePacket() {
         int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int amount = inboundBuffer->g2add();
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            Ref<ObjStack> obj = makeRef<ObjStack>();
-            obj->amount = amount;
-            obj->type = objId;
-            if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = makeRef<LinkedList<ObjStackNode>>();
-            }
-            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(makeRef<ObjStackNode>(obj));
-            spawnGroundObject(tileY, tileX);
-        }
+        GroundItems::add(tileX, tileY, objId, amount);
     } else if (opcode == ServerProt::MAP_PROJANIM_3) {
         int coords = inboundBuffer->g1();
         int srcX = SceneGraph::currentChunkX * 2 + ((coords >> 4) & 0xF);
@@ -213,7 +202,7 @@ void Protocol::readZonePacket() {
         int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
         int locId = inboundBuffer->g2add();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            ChangeLocRequest::push(Player::plane, tileY, rotation, tileX, -1, locId, layer, shape, 0);
+            LocChanges::set(Player::plane, layer, tileX, tileY, {locId, shape, rotation});
         }
     } else if (opcode == ServerProt::LOC_ANIM) {
         int coords = inboundBuffer->g1sub();
@@ -235,17 +224,20 @@ void Protocol::readZonePacket() {
         int coords = inboundBuffer->g1();
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
-        int8_t xFine = inboundBuffer->g1badd();
-        int8_t yFine = inboundBuffer->g1badd();
-        int8_t zFine = inboundBuffer->g1bsub();
-        int locId = inboundBuffer->g2add();
-        int seqId = inboundBuffer->ig2();
-        int8_t tileAlign = inboundBuffer->g1b();
-        int duration = inboundBuffer->g2();
-        int ambience = inboundBuffer->ig2badd();
-        if (!GlRenderer::enabled) {
-            AttachLocRequest::push((int)tileAlign, duration, ambience, seqId, tileY, (int)zFine, rotation, (int)xFine, tileX, shape, (int)yFine, locId);
-        }
+        LocChanges::Attachment attachment;
+        attachment.shape = shape;
+        attachment.angle = rotation;
+        attachment.x = tileX;
+        attachment.y = tileY;
+        attachment.fromX = inboundBuffer->g1badd();
+        attachment.fromY = inboundBuffer->g1badd();
+        attachment.toY = inboundBuffer->g1bsub();
+        attachment.id = inboundBuffer->g2add();
+        attachment.end = inboundBuffer->ig2();
+        attachment.toX = inboundBuffer->g1b();
+        attachment.start = inboundBuffer->g2();
+        attachment.entity = inboundBuffer->ig2badd();
+        if (!GlRenderer::enabled) LocChanges::attach(attachment);
     } else if (opcode == ServerProt::OBJ_COUNT) {
         int coords = inboundBuffer->g1();
         int tileY = SceneGraph::currentChunkY + (coords & 0x7);
@@ -253,19 +245,7 @@ void Protocol::readZonePacket() {
         int objId = inboundBuffer->g2();
         int oldAmount = inboundBuffer->g2();
         int newAmount = inboundBuffer->g2();
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
-            if (stack != nullptr) {
-                for (Ref<ObjStackNode> node = stack->head(); node != nullptr; node = stack->next()) {
-                    Ref<ObjStack> obj = node->value;
-                    if ((objId & 0x7FFF) == obj->type && oldAmount == obj->amount) {
-                        obj->amount = newAmount;
-                        break;
-                    }
-                }
-                spawnGroundObject(tileY, tileX);
-            }
-        }
+        GroundItems::setAmount(tileX, tileY, objId & 0x7FFF, oldAmount, newAmount);
     } else if (opcode == ServerProt::OBJ_ADD) {
         int ownerId = inboundBuffer->ig2add();
         int coords = inboundBuffer->g1neg();
@@ -273,16 +253,7 @@ void Protocol::readZonePacket() {
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int amount = inboundBuffer->ig2();
         int objId = inboundBuffer->ig2();
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104 && PlayerList::selfId != ownerId) {
-            Ref<ObjStack> obj = makeRef<ObjStack>();
-            obj->amount = amount;
-            obj->type = objId;
-            if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = makeRef<LinkedList<ObjStackNode>>();
-            }
-            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(makeRef<ObjStackNode>(obj));
-            spawnGroundObject(tileY, tileX);
-        }
+        if (ownerId != PlayerList::selfId) GroundItems::add(tileX, tileY, objId, amount);
     } else if (opcode == ServerProt::MAP_PROJANIM_2) {
         int coords = inboundBuffer->g1();
         int srcX = SceneGraph::currentChunkX + ((coords >> 4) & 0x7);
@@ -369,21 +340,7 @@ void Protocol::readZonePacket() {
         int tileY = SceneGraph::currentChunkY + (coords & 0x7);
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int objId = inboundBuffer->g2();
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
-            if (stack != nullptr) {
-                for (Ref<ObjStackNode> node = stack->head(); node != nullptr; node = stack->next()) {
-                    if (node->value->type == (objId & 0x7FFF)) {
-                        node->unlink();
-                        break;
-                    }
-                }
-                if (stack->head() == nullptr) {
-                    SceneGraph::objStacks[Player::plane][tileX][tileY] = nullptr;
-                }
-                spawnGroundObject(tileY, tileX);
-            }
-        }
+        GroundItems::remove(tileX, tileY, objId & 0x7FFF);
     }
 }
 
@@ -1379,17 +1336,10 @@ bool Protocol::readPacketInternal() {
         SceneGraph::currentChunkY = inboundBuffer->g1neg();
         for (int x = SceneGraph::currentChunkX; x < SceneGraph::currentChunkX + 8; x++) {
             for (int y = SceneGraph::currentChunkY; y < SceneGraph::currentChunkY + 8; y++) {
-                if (SceneGraph::objStacks[Player::plane][x][y] != nullptr) {
-                    SceneGraph::objStacks[Player::plane][x][y] = nullptr;
-                    spawnGroundObject(y, x);
-                }
+                GroundItems::clear(x, y);
             }
         }
-        for (Ref<ChangeLocRequest> loc = ChangeLocRequest::queue->head(); loc != nullptr; loc = ChangeLocRequest::queue->next()) {
-            if (loc->x >= SceneGraph::currentChunkX && SceneGraph::currentChunkX + 8 > loc->x && loc->y >= SceneGraph::currentChunkY && loc->y < SceneGraph::currentChunkY + 8 && loc->level == Player::plane) {
-                loc->resetLoops = 0;
-            }
-        }
+        LocChanges::undo(Player::plane, SceneGraph::currentChunkX, SceneGraph::currentChunkY, 8);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_INV_CLEAR) {
@@ -2413,8 +2363,7 @@ void Protocol::loop() {
     if (client::gameState != 30) {
         return;
     }
-    ChangeLocRequest::loop();
-    AttachLocRequest::loop();
+    LocChanges::update();
     SoundPlayer::update();
     MusicPlayer::update();
     LoginManager::ticksSinceLastPacket++;
@@ -2993,48 +2942,6 @@ void Protocol::handleConnectionLost() {
 
 void Protocol::saveSettingsCookie(Text value) {
     client::settings = value;
-}
-
-void Protocol::spawnGroundObject(int tileX, int tileY) {
-    Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][tileY][tileX];
-    if (stack == nullptr) {
-        SceneGraph::removeObjStack(Player::plane, tileY, tileX);
-        return;
-    }
-    int bestValue = -99999999;
-    Ref<ObjStackNode> bestNode = nullptr;
-    Ref<ObjStackNode> node;
-    for (node = stack->head(); node != nullptr; node = stack->next()) {
-        Ref<ObjType> objType = ObjTypeList::get(node->value->type);
-        int value = objType->cost;
-        if (objType->stackable == 1) {
-            value *= node->value->amount + 1;
-        }
-        if (bestValue < value) {
-            bestValue = value;
-            bestNode = node;
-        }
-    }
-    if (bestNode == nullptr) {
-        SceneGraph::removeObjStack(Player::plane, tileY, tileX);
-        return;
-    }
-    stack->addHead(bestNode);
-    Ref<ObjStack> secondObj = nullptr;
-    Ref<ObjStack> thirdObj = nullptr;
-    for (node = stack->head(); node != nullptr; node = stack->next()) {
-        Ref<ObjStack> obj = node->value;
-        if (obj->type != bestNode->value->type) {
-            if (secondObj == nullptr) {
-                secondObj = obj;
-            }
-            if (obj->type != secondObj->type && thirdObj == nullptr) {
-                thirdObj = obj;
-            }
-        }
-    }
-    int64_t key = (int64_t)((tileX << 7) + tileY + 1610612736);
-    SceneGraph::setObjStack(Player::plane, tileY, tileX, SceneGraph::getTileHeight(Player::plane, tileY * 128 + 64, tileX * 128 + 64), bestNode->value, key, secondObj, thirdObj);
 }
 
 Ref<ComponentPointer> Protocol::openTopLevelInterface(int interfaceId, int parentComponentId, int type) {

@@ -55,9 +55,10 @@
 #include "ui/MouseRecorder.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
-#include "world/ChangeLocRequest.h"
 #include "world/Effects.h"
+#include "world/GroundItems.h"
 #include "world/Lights.h"
+#include "world/LocChanges.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -618,13 +619,7 @@ void LoginManager::processLogout() {
     for (i = 0; i < 32768; i++) {
         NpcList::npcs[i] = nullptr;
     }
-    for (int level = 0; level < 4; level++) {
-        for (int x = 0; x < 104; x++) {
-            for (int y = 0; y < 104; y++) {
-                SceneGraph::objStacks[level][x][y] = nullptr;
-            }
-        }
-    }
+    GroundItems::clear();
     Camera::resetCameraEffects();
     Protocol::verifyId = 0;
     VarpDomain::reset();
@@ -673,42 +668,8 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
     }
     Player::plane = plane;
     PlayerList::self->teleport(localTileX, localTileY, false);
-    int8_t xEnd = (int8_t)104;
-    int8_t xStart = (int8_t)0;
-    int8_t yStart = (int8_t)0;
-    int8_t yStep = (int8_t)1;
-    int8_t yEnd = (int8_t)104;
-    int8_t xStep = (int8_t)1;
-    if (deltaY < 0) {
-        yStep = (int8_t)-1;
-        yEnd = (int8_t)-1;
-        yStart = (int8_t)103;
-    }
-    if (deltaX < 0) {
-        xStep = (int8_t)-1;
-        xStart = (int8_t)103;
-        xEnd = (int8_t)-1;
-    }
-    for (int x = (int)xStart; x != xEnd; x += xStep) {
-        for (int y = (int)yStart; y != yEnd; y += yStep) {
-            int srcX = deltaX + x;
-            int srcY = y + deltaY;
-            for (int level = 0; level < 4; level++) {
-                if (srcX >= 0 && srcY >= 0 && srcX < 104 && srcY < 104) {
-                    SceneGraph::objStacks[level][x][y] = SceneGraph::objStacks[level][srcX][srcY];
-                } else {
-                    SceneGraph::objStacks[level][x][y] = nullptr;
-                }
-            }
-        }
-    }
-    for (Ref<ChangeLocRequest> locRequest = ChangeLocRequest::queue->head(); locRequest != nullptr; locRequest = ChangeLocRequest::queue->next()) {
-        locRequest->y -= deltaY;
-        locRequest->x -= deltaX;
-        if ((locRequest->x < 0) || (locRequest->y < 0) || (locRequest->x >= 104) || (locRequest->y >= 104)) {
-            locRequest->unlink();
-        }
-    }
+    GroundItems::shift(-deltaX, -deltaY);
+    LocChanges::shift(-deltaX, -deltaY);
     if (fromLogin) {
         Camera::renderX -= deltaX * 128;
         Camera::renderY -= deltaY * 128;
@@ -985,11 +946,11 @@ void LoginManager::rebuildMap() {
     if (GlRenderer::enabled) ShadowMap::setGround(SceneGraph::tileHeights[0]);
     for (chunkX = 0; chunkX < 104; chunkX++) {
         for (chunkY = 0; chunkY < 104; chunkY++) {
-            Protocol::spawnGroundObject(chunkY, chunkX);
+            GroundItems::show(chunkX, chunkY);
         }
     }
     Roofs::reset();
-    ChangeLocRequest::flush();
+    LocChanges::redo();
     client::unload();
     if (GameShell::frame != nullptr && Protocol::socket != nullptr && client::gameState == 25) {
         Protocol::outboundBuffer->p1isaac(20);

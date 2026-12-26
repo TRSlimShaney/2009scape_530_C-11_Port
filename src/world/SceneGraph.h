@@ -12,7 +12,6 @@ class Entity;
 class GlTile;
 struct GroundDecor;
 template <typename T> class LinkedList;
-class ObjStackNode;
 struct Scenery;
 class Tile;
 struct Wall;
@@ -40,7 +39,6 @@ public:
     // drawn when only one level is
     static Array<Array<Array<int8_t>>> renderFlags;
 
-    static Array<Array<Array<Ref<LinkedList<ObjStackNode>>>>> objStacks;  // items on the ground
 
     static int visibility;         // in tiles
     static int startLevel;         // the lowest that is drawn

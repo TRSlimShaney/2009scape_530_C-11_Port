@@ -47,10 +47,9 @@
 #include "ui/MiniMap.h"
 #include "ui/Mouse.h"
 #include "world/Camera.h"
+#include "world/GroundItems.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
-#include "world/ObjStack.h"
-#include "world/ObjStackNode.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
@@ -1239,53 +1238,51 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                 addPlayerEntries(entityId, y, player, x);
             }
             if (entityType == 3) {
-                Ref<LinkedList<ObjStackNode>> objStacks = SceneGraph::objStacks[Player::plane][x][y];
-                if (objStacks != nullptr) {
-                    for (Ref<ObjStackNode> node = objStacks->tail(); node != nullptr; node = objStacks->prev()) {
-                        j = node->value->type;
-                        Ref<ObjType> objType = ObjTypeList::get(j);
-                        if (itemTargetMode == 1) {
-                            add(MiniMap::useCursor, (int64_t)j, selectedObjText + ARROW_ORANGE + objType->name, x, (int16_t)33, LocalizedText::USE, y);
-                        } else if (isTargeting) {
-                            Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
-                            if ((targetMask & 0x1) != 0 && ((paramType == nullptr) || (objType->params.getInt(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
-                                add(targetCursorId, (int64_t)j, targetOpBase + ARROW_ORANGE + objType->name, x, (int16_t)39, targetVerb, y);
-                            }
-                        } else {
-                            Array<Text> objOps = objType->ops;
-                            if (DEBUG_OPS) {
-                                objOps = annotateOps(objOps);
-                            }
-                            for (otherFineX = 4; otherFineX >= 0; otherFineX--) {
-                                if (objOps != nullptr && objOps[otherFineX] != nullptr) {
-                                    int8_t actionCode = (int8_t)0;
-                                    if (otherFineX == 0) {
-                                        actionCode = (int8_t)21;
-                                    }
-                                    if (otherFineX == 1) {
-                                        actionCode = (int8_t)34;
-                                    }
-                                    int cursorId = -1;
-                                    if (otherFineX == objType->cursor1Op) {
-                                        cursorId = objType->cursor1;
-                                    }
-                                    if (otherFineX == 2) {
-                                        actionCode = (int8_t)18;
-                                    }
-                                    if (objType->cursor2Op == otherFineX) {
-                                        cursorId = objType->cursor2;
-                                    }
-                                    if (otherFineX == 3) {
-                                        actionCode = (int8_t)20;
-                                    }
-                                    if (otherFineX == 4) {
-                                        actionCode = (int8_t)24;
-                                    }
-                                    add(cursorId, (int64_t)j, COLOR_ITEM_ORANGE + objType->name, x, (int16_t)actionCode, objOps[otherFineX], y);
-                                }
-                            }
-                            add(MiniMap::examineCursor, (int64_t)j, COLOR_ITEM_ORANGE + objType->name, x, (int16_t)1002, LocalizedText::EXAMINE, y);
+                const GroundItems::Items& items = GroundItems::at(Player::plane, x, y);
+                for (auto item = items.rbegin(); item != items.rend(); ++item) {
+                    j = (*item)->obj;
+                    Ref<ObjType> objType = ObjTypeList::get(j);
+                    if (itemTargetMode == 1) {
+                        add(MiniMap::useCursor, (int64_t)j, selectedObjText + ARROW_ORANGE + objType->name, x, (int16_t)33, LocalizedText::USE, y);
+                    } else if (isTargeting) {
+                        Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
+                        if ((targetMask & 0x1) != 0 && ((paramType == nullptr) || (objType->params.getInt(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
+                            add(targetCursorId, (int64_t)j, targetOpBase + ARROW_ORANGE + objType->name, x, (int16_t)39, targetVerb, y);
                         }
+                    } else {
+                        Array<Text> objOps = objType->ops;
+                        if (DEBUG_OPS) {
+                            objOps = annotateOps(objOps);
+                        }
+                        for (otherFineX = 4; otherFineX >= 0; otherFineX--) {
+                            if (objOps != nullptr && objOps[otherFineX] != nullptr) {
+                                int8_t actionCode = (int8_t)0;
+                                if (otherFineX == 0) {
+                                    actionCode = (int8_t)21;
+                                }
+                                if (otherFineX == 1) {
+                                    actionCode = (int8_t)34;
+                                }
+                                int cursorId = -1;
+                                if (otherFineX == objType->cursor1Op) {
+                                    cursorId = objType->cursor1;
+                                }
+                                if (otherFineX == 2) {
+                                    actionCode = (int8_t)18;
+                                }
+                                if (objType->cursor2Op == otherFineX) {
+                                    cursorId = objType->cursor2;
+                                }
+                                if (otherFineX == 3) {
+                                    actionCode = (int8_t)20;
+                                }
+                                if (otherFineX == 4) {
+                                    actionCode = (int8_t)24;
+                                }
+                                add(cursorId, (int64_t)j, COLOR_ITEM_ORANGE + objType->name, x, (int16_t)actionCode, objOps[otherFineX], y);
+                            }
+                        }
+                        add(MiniMap::examineCursor, (int64_t)j, COLOR_ITEM_ORANGE + objType->name, x, (int16_t)1002, LocalizedText::EXAMINE, y);
                     }
                 }
             }

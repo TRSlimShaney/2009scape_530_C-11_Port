@@ -73,7 +73,6 @@ public:
     static void writeRandom(Ref<Buffer> buffer);
     static void handleConnectionLost();
     static void saveSettingsCookie(Text value);
-    static void spawnGroundObject(int tileX, int tileY);
     static Ref<ComponentPointer> openTopLevelInterface(int interfaceId, int parentComponentId, int type);
     static void processDefaultAction();
 

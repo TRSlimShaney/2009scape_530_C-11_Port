@@ -9,14 +9,12 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/GlTile.h"
 #include "world/MapLocs.h"
-#include "world/ObjStackNode.h"
 #include "world/Occlusion.h"
 #include "world/Tile.h"
 
 namespace rt4 {
 
 Array<Array<Array<int8_t>>> SceneGraph::renderFlags = newArray3D<int8_t>(4, SIZE, SIZE);
-Array<Array<Array<Ref<LinkedList<ObjStackNode>>>>> SceneGraph::objStacks = newArray3D<Ref<LinkedList<ObjStackNode>>>(4, SIZE, SIZE);
 Array<Array<Array<Ref<Tile>>>> SceneGraph::tiles;
 Array<Array<Array<int>>> SceneGraph::tileHeights, SceneGraph::surfaceTileHeights, SceneGraph::underwaterTileHeights;
 Array<Array<Ref<GlTile>>> SceneGraph::meshes, SceneGraph::surfaceMeshes;

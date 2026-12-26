@@ -21,7 +21,7 @@
 #include "world/Camera.h"
 #include "world/CharacterShadow.h"
 #include "world/Equipment.h"
-#include "world/HintArrowManager.h"
+#include "world/HintArrows.h"
 #include "world/Loc.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -167,7 +167,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
             const int distance = dx * dx + dy * dy;  // in quarters of a tile, squared
             if (distance < 16 || distance > 360000) return;
             const int angle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
-            const Ref<Model> arrow = HintArrowManager::getModel(angle, yFine, marker.playerModelId, xFine, body, tileHeight);
+            const Ref<Model> arrow = HintArrows::make(marker.playerModelId, angle, xFine, yFine, tileHeight, *body);
             if (arrow != nullptr) drawBelow(*arrow);
         };
         for (int i = MiniMap::hintMapMarkers.length() - 1; i >= 0; i--) {

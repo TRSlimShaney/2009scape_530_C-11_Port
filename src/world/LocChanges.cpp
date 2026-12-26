@@ -1,0 +1,130 @@
+#include "world/LocChanges.h"
+
+#include <algorithm>
+#include <utility>
+
+#include "client/client.h"
+#include "config/LocType.h"
+#include "config/LocTypeList.h"
+#include "world/MapLocs.h"
+#include "world/Npc.h"
+#include "world/NpcList.h"
+#include "world/Player.h"
+#include "world/PlayerList.h"
+#include "world/SceneGraph.h"
+
+namespace rt4 {
+
+std::vector<LocChanges::Change> LocChanges::all;
+
+namespace {
+
+const int SIZE = SceneGraph::SIZE;
+std::vector<LocChanges::Attachment> s_attachments;  // new ones
+
+// If its models are loaded; if not, they will be.
+bool isReady(const LocChanges::Look& look) {
+    if (look.id < 0) return true;
+    const int shape = look.shape == 11 ? 10 : look.shape >= 5 && look.shape <= 8 ? 4 : look.shape;
+    return LocTypeList::get(look.id)->isReady(shape);
+}
+
+void show(const LocChanges::Change& change, const LocChanges::Look& look) {
+    MapLocs::replace(change.level, change.layer, change.x, change.y, look.id, look.shape, look.angle);
+}
+
+// True once there is nothing left to do.
+bool updateOne(LocChanges::Change& change) {
+    if (change.end > 0) change.end--;
+    if (change.end == 0) {
+        if (!isReady(change.from)) return false;
+        show(change, change.from);
+        return true;
+    }
+    if (change.start > 0) change.start--;
+    if (change.start != 0 || change.x < 1 || change.y < 1 || change.x > SIZE - 2 || change.y > SIZE - 2 || !isReady(change.to)) return false;
+    show(change, change.to);
+    change.start = -1;
+    return change.from == change.to;
+}
+
+void attachNow(const LocChanges::Attachment& from) {
+    const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(PlayerList::withServerId(-from.entity - 1)) : Ref<PathingEntity>(NpcList::npcs[from.entity - 1]);
+    if (entity == nullptr) return;
+    const LocSite site(*LocTypeList::get(from.id), Player::plane, from.x, from.y, from.angle);
+    const int layer = MapLocs::layerOf(from.shape);
+    const Ref<Entity>* const found = SceneGraph::getEntity(Player::plane, layer, from.x, from.y);
+    if (found == nullptr || *found == nullptr) return;
+    LocChanges::set(Player::plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
+    PathingEntity::Attachment& to = entity->attachment;
+    to.entity = *found;
+    to.start = client::loop + from.start;
+    to.end = client::loop + from.end;
+    to.xFine = site.fineX;
+    to.yFine = site.fineY;
+    to.height = site.height;
+    to.fromX = from.x + std::min(from.fromX, from.toX);
+    to.fromY = from.y + std::min(from.fromY, from.toY);
+    to.toX = from.x + std::max(from.fromX, from.toX);
+    to.toY = from.y + std::max(from.fromY, from.toY);
+}
+
+} // namespace
+
+void LocChanges::Change::findOriginal() {
+    const int64_t key = SceneGraph::getKey(level, layer, x, y);
+    from = {-1, 0, 0};
+    if (key != 0) from = {(int)(key >> 32) & 0x7FFFFFFF, (int)key >> 14 & 31, (int)key >> 20 & 3};
+}
+
+void LocChanges::set(int level, int layer, int x, int y, const Look& look, int start, int end) {
+    auto change = std::find_if(all.begin(), all.end(), [&](const Change& c) { return c.level == level && c.layer == layer && c.x == x && c.y == y; });
+    if (change == all.end()) {
+        Change made = {level, layer, x, y, look, look, start, end};
+        made.findOriginal();
+        change = all.insert(all.end(), made);
+    }
+    change->to = look;
+    change->start = start;
+    change->end = end;
+}
+
+void LocChanges::attach(const Attachment& attachment) { s_attachments.push_back(attachment); }
+
+void LocChanges::update() {
+    for (size_t i = 0; i < all.size();) {
+        if (updateOne(all[i])) all.erase(all.begin() + i);
+        else i++;
+    }
+    while (!s_attachments.empty()) {
+        const Attachment next = s_attachments.front();
+        s_attachments.erase(s_attachments.begin());
+        attachNow(next);
+    }
+}
+
+void LocChanges::undo(int level, int x, int y, int size) {
+    for (Change& change : all) {
+        if (change.level == level && change.x >= x && change.x < x + size && change.y >= y && change.y < y + size) change.end = 0;
+    }
+}
+
+void LocChanges::shift(int x, int y) {
+    for (Change& change : all) {
+        change.x += x;
+        change.y += y;
+    }
+    all.erase(std::remove_if(all.begin(), all.end(), [](const Change& c) { return c.x < 0 || c.y < 0 || c.x >= SIZE || c.y >= SIZE; }), all.end());
+}
+
+void LocChanges::redo() {
+    all.erase(std::remove_if(all.begin(), all.end(), [](const Change& c) { return c.end != -1; }), all.end());
+    for (Change& change : all) {
+        change.start = 0;
+        change.findOriginal();
+    }
+}
+
+void LocChanges::clear() { all.clear(); }
+
+} // namespace rt4

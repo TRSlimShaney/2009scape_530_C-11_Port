@@ -124,14 +124,15 @@
 #include "ui/TitleScreen.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
-#include "world/ChangeLocRequest.h"
 #include "world/CharacterShadow.h"
 #include "world/CollisionMap.h"
 #include "world/Effects.h"
 #include "world/Equipment.h"
-#include "world/HintArrowManager.h"
+#include "world/GroundItems.h"
+#include "world/HintArrows.h"
 #include "world/Light.h"
 #include "world/Lights.h"
+#include "world/LocChanges.h"
 #include "world/LocEntity.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -357,7 +358,7 @@ void client::clean() {
     CursorTypeList::clean();
     PlayerAppearance::clean();
     Component::clean();
-    HintArrowManager::clean();
+    HintArrows::clean();
     CharacterShadow::clean();
     HitBarList::hitBars.clean(5);
     FontMetricsList::fontMetrics.clean(5);
@@ -443,7 +444,7 @@ void client::unloadSoft() {
     CursorTypeList::removeOld();
     PlayerAppearance::removeOld();
     Component::removeOld();
-    HintArrowManager::removeOld();
+    HintArrows::removeOld();
     CharacterShadow::removeOld();
     HitBarList::hitBars.removeOld();
     FontMetricsList::fontMetrics.removeOld();
@@ -466,7 +467,7 @@ void client::unload() {
     CursorTypeList::clear();
     PlayerAppearance::clear();
     Component::clear();
-    HintArrowManager::clear();
+    HintArrows::clear();
     CharacterShadow::clear();
     FontMetricsList::fontMetrics.clear();
     if (!GlRenderer::enabled) {
@@ -603,16 +604,8 @@ void client::resetGameSessionState() {
     }
     PlayerList::self = PlayerList::players[2047] = makeRef<Player>();
     Effects::clear();
-    if (SceneGraph::objStacks != nullptr) {
-        for (i = 0; i < 4; i++) {
-            for (int x = 0; x < 104; x++) {
-                for (int y = 0; y < 104; y++) {
-                    SceneGraph::objStacks[i][x][y] = nullptr;
-                }
-            }
-        }
-    }
-    ChangeLocRequest::queue = makeRef<LinkedList<ChangeLocRequest>>();
+    GroundItems::clear();
+    LocChanges::clear();
     FriendsList::state = 0;
     FriendsList::size = 0;
     VarpDomain::reset();

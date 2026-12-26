@@ -61,7 +61,9 @@
 #include "world/Crowd.h"
 #include "world/Effects.h"
 #include "world/Equipment.h"
+#include "world/GroundItems.h"
 #include "world/Lights.h"
+#include "world/LocChanges.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/Occlusion.h"
@@ -143,9 +145,6 @@
 #include "ui/StockMarketManager.h"
 #include "config/MapElement.h"
 #include "ui/WorldMap.h"
-#include "world/ChangeLocRequest.h"
-#include "world/ObjStack.h"
-#include "world/ObjStackNode.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/SceneGraph.h"
@@ -731,14 +730,13 @@ void printProtocolState() {
     social += " ge0=" + sbool(StockMarketManager::offers[0] != nullptr);
     check(social);
     std::string world = "  world proj=" + std::to_string(Effects::projectiles.size()) + " spot=" + std::to_string(Effects::spots.size())
-                        + " locreq=" + std::to_string(countList(ChangeLocRequest::queue));
+                        + " locreq=" + std::to_string(LocChanges::all.size());
     for (int x = 16; x < 24; x++) {
         for (int y = 16; y < 24; y++) {
-            Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][x][y];
-            if (stack == nullptr) continue;
+            const GroundItems::Items& items = GroundItems::at(Player::plane, x, y);
+            if (items.empty()) continue;
             world += " obj@" + std::to_string(x) + "," + std::to_string(y);
-            for (Ref<ObjStackNode> node = stack->head(); node != nullptr; node = stack->next())
-                world += ":" + std::to_string(node->value->type) + "x" + std::to_string(node->value->amount);
+            for (const Ref<GroundItem>& item : items) world += ":" + std::to_string(item->obj) + "x" + std::to_string(item->amount);
         }
     }
     // (after LOGOUT every slot is empty)
