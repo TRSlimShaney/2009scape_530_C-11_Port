@@ -1,121 +1,152 @@
 #ifndef RT4_PATHINGENTITY_H
 #define RT4_PATHINGENTITY_H
 
+#include <cstdint>
+
+#include "config/Animation.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "world/Entity.h"
 
 namespace rt4 {
 
 class BasType;
 class Model;
-class ParticleSystem;
-class SlotAnimation;
 
-class PathingEntity : public Entity {  // Java abstract class
+// A player or an NPC. Places are in 128ths of a tile, and angles in 2048ths of a turn: 0 is to the south
+// and 512 to the west.
+class PathingEntity : public Entity {
 public:
-    static Array<int> ANGLES;
-    static int terrainRollAngle;
-    static int terrainPitchAngle;
-    static int terrainYOffset;
-    int spotAnimStart{};
-    int hitpointsBar{};
-    int attachmentY0{};
-    int attachmentXFine{};
-    int forceMoveStartX{};
-    int currentAngle{};
-    int atachmentX0{};
-    int forceMoveCyclesToDest{};
-    Ref<Object> attachment;
-    int forceMoveDestY{};
-    int spotAnimY{};
-    int forceMoveCyclesToStart{};
-    Ref<ParticleSystem> particleSystem;
-    int targetAngle{};
-    int attachmentY{};
-    int attachmentY1{};
-    int attachmentX1{};
-    int xFine{};
-    int forceMoveDestX{};
-    int yFine{};
-    int tileHeight{};
-    int attachmentYFine{};
-    int forceMoveStartY{};
-    int forceMoveDirection{};
-    Array<int> movementQueueY;
-    int movementSpeed = 0;
-    int pitchTarget = 0;
-    Array<int> hitVisibleUntil;
-    Array<int> movementQueueX;
-    int seqDelayClock = 0;
-    int seqId = -1;
-    bool pitchAccelerating = false;
-    bool yawAccelerating = false;
-    int faceX = 0;
-    int seqReplayCount = 0;
-    int faceY = 0;
-    int rollMidpoint = 0;
-    int basTypeId = -1;
-    int standingTurnCounter = 0;
-    int attachmentSetAt = 0;
-    Array<int8_t> movementQueueSpeed;
-    int turnSpeed = 32;
-    int faceEntity = -1;
-    bool rollAccelerating = false;
-    int rollAngle = 0;
-    int yawDistanceTraveled = 0;
-    int preciseYaw = 0;
-    Array<Ref<SlotAnimation>> slotAnimations;
-    int chatLoops = 100;
-    int attachmentResetAt = 0;
-    int hitpointsBarVisibleUntil = -1000;
-    int minY = -32768;
-    int movementQueueSize = 0;
-    int seqDelay = 0;
-    int pitchVelocity = 0;
-    int spotAnimDelayClock = 0;
-    int rollTarget = 0;
-    int rollVelocity = 0;
-    Array<int> hitTypes;
-    int spotAnimFrame = 0;
-    int preciseTargetYaw = 0;
-    int movementCatchupTicks = 0;
-    int chatEffect = 0;
-    int seqNextFrame = -1;
-    bool seqStretches = false;
-    int yawDecelThreshold = 0;
-    int movementSeqNextFrame = -1;
-    int yawVelocity = 0;
-    int movementSeqId = -1;
-    int pitchAngle = 0;
-    int size = 1;
-    int movementSeqFrame = 0;
-    Array<int> hitDamages;
-    int seqMovementSteps = 0;
-    int pitchMidpoint = 0;
-    int movementSeqDelayClock = 0;
-    int chatColor = 0;
-    int lastSeenLoop = 0;
-    int seqFrame = 0;
-    Text chatMessage;
-    int spotAnimId = -1;
-    int spotAnimNextFrame = -1;
+    static const int ANGLES[8];  // for the directions the server sends: from the north-west to the south-east
 
     PathingEntity();
-    virtual ~PathingEntity();
+    ~PathingEntity() override;
 
-    Ref<BasType> getBasType();
-    virtual bool isVisible();
-    void teleport(int sizeOffset, int tileX, int tileY, bool teleporting);
-    void move(int speed, int direction);
-    void alignToTerrain(Ref<Model> model, int yaw);
-    void addHit(int type, int loop, int damage);
-    void applyBodyLean(Ref<Model> model);
-    virtual int getBasId() = 0;
-    void resetMovementQueue();
-    int getModelHeight();
-    void setSize(int size);
-    virtual int getSize();
+    int xFine = 0, yFine = 0;  // of its middle
+    int tileHeight = 0;        // of the ground there
+    int currentAngle = 0, targetAngle = 0;
+    int turnSpeed = 32;
+    int size = 1;  // in tiles
+    int basTypeId = -1;
+    int lastSeenLoop = 0;
+
+    // The way to go. The first step is the last one the server told, where it really is.
+    struct Step {
+        int x = 0, y = 0;
+        int8_t speed = 0;  // SLOW, WALK or RUN
+    };
+    enum { SLOW, WALK, RUN };
+    static const int MAX_STEPS = 10;
+    Step steps[MAX_STEPS];
+    int stepCount = 0;
+
+    // Moved by something else, such as an obstacle that is climbed
+    struct ForcedMove {
+        int fromX = 0, fromY = 0, toX = 0, toY = 0;  // tiles
+        int start = 0, end = 0;                      // cycles
+        int direction = 0;
+    };
+    ForcedMove forced;
+
+    // What it looks at: an NPC, a player (from 32768) or -1; or a place, in half tiles, or 0, 0
+    int faceEntity = -1;
+    int faceX = 0, faceY = 0;
+
+    Animation movement, action;
+    int stepsBeforeAction = 0;  // that were left when the action began
+    Animation parts[BodyPose::PARTS];
+    bool stretches = false;  // over other tiles, for drawing in the right order
+    struct Spot {
+        int id = -1;  // of a SpotAnimType
+        int start = 0, height = 0;
+        int frame = 0, nextFrame = -1, time = 0;
+    };
+    Spot spot;  // an animation around it
+
+    struct Hit {
+        int type = 0, damage = 0, end = 0;
+    };
+    Hit hits[4];
+    int hitpointsBar = 0;  // of 255
+    int hitpointsBarVisibleUntil = -1000;
+
+    Text chatMessage;
+    int chatLoops = 100, chatColor = 0, chatEffect = 0;
+
+    // Part of the map that moves with it
+    struct Attachment {
+        Ref<Entity> entity;
+        int start = 0, end = 0;
+        int xFine = 0, yFine = 0, height = 0;
+        int fromX = 0, fromY = 0, toX = 0, toY = 0;  // the tiles it takes up
+    };
+    Attachment attachment;
+
+    virtual int getBasId() const = 0;
+    virtual int getSize() const { return size; }
+    virtual bool isVisible() const = 0;
+    Ref<BasType> getBasType() const;
+    int getModelHeight() const;
+    int getMinY() override { return minY; }
+    void updateModel(int, int, int, int, int) override {}
+
+    void step(int speed, int direction);
+    void teleport(int x, int y, bool isJump);  // walks there instead if it's near, unless isJump
+    void shift(int x, int y);                  // when the map begins somewhere else
+    void stop();
+    void act(int seq, int delay);  // -1 stops it
+    void act(int partMask, int seq, int delay);
+    void showSpot(int id, int height, int delay);
+    void addHit(int type, int damage);
+
+    // For one cycle
+    void update();
+    void walk();
+    void turn();
+    void animate();
+
+protected:
+    int minY = -32768;  // of the model last drawn
+
+    virtual bool turnsAsItWalks() const { return true; }
+
+    // For drawing it
+    BodyPose getPose(bool isSimple) const;
+    void lean(Model& model);
+    struct Slope {
+        int pitch = 0, roll = 0, height = 0;
+        void apply(Model& model) const;
+    };
+    Slope slopeAt(int yaw) const;
+    Ref<Model> getSpotModel(const Slope& slope) const;
+    static void drawFlat(Model& model, int pitchSin, int pitchCos, int yawSin, int yawCos, int x, int height, int y, int level);
+
+private:
+    // Goes from one angle to another ever faster, and slows down in time
+    struct Swing {
+        int target = 0, angle = 0;
+        int velocity = 0;
+        int middle = 0;  // where it begins to slow down
+        bool isSpeedingUp = false;
+
+        void update(int newTarget, int acceleration, int maxSpeed);
+    };
+    Swing roll_, pitch_;
+    int speed_ = 0;           // for a bas with an acceleration
+    int waiting_ = 0;         // for how many cycles it has fallen behind
+    int turningTime_ = 0;     // while it stands
+    // Turning with an acceleration; angles are in 65536ths
+    int yaw_ = 0, yawTarget_ = 0, yawVelocity_ = 0;
+    int yawTurned_ = 0, yawMiddle_ = 0;
+    bool yawSpeedsUp_ = false;
+
+    bool isSelf() const;
+    void playSound(const Ref<SeqType>& seq, int frame) const;
+    void moveForced();
+    void lookAt(int x, int y);
+    void face();
+    void turnSmoothly(const BasType& bas);
+    void animateMovement();
+    void animateSpot();
 };
 
 } // namespace rt4

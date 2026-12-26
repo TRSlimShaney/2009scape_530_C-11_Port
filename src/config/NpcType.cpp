@@ -2,19 +2,14 @@
 
 #include "cache/Js5.h"
 #include "client/client.h"
+#include "config/Animation.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
 #include "config/NpcTypeList.h"
-#include "config/SeqType.h"
-#include "config/SeqTypeList.h"
-#include "config/SlotAnimation.h"
 #include "config/VarpDomain.h"
 #include "core/Buffer.h"
-#include "core/IntUtils.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "core/MathUtils.h"
-#include "graphics/AnimFrameset.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
@@ -22,14 +17,6 @@
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
-
-Array<int> NpcType::slotCurrentFrames = Array<int>(14);
-Array<Ref<SeqType>> NpcType::slotSeqTypes = Array<Ref<SeqType>>(14);
-Array<Ref<AnimFrameset>> NpcType::slotCurrentFramesets = Array<Ref<AnimFrameset>>(14);
-Array<int> NpcType::slotFrameDelays = Array<int>(14);
-Array<int> NpcType::slotDelayClocks = Array<int>(14);
-Array<Ref<AnimFrameset>> NpcType::slotTweenFramesets = Array<Ref<AnimFrameset>>(14);
-Array<int> NpcType::slotTweenFrames = Array<int>(14);
 
 NpcType::NpcType() {
     name = "null";
@@ -86,318 +73,70 @@ bool NpcType::hasAreaSound() {
     return false;
 }
 
-Ref<Model> NpcType::getBodyModel(Array<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType) {
-    if (multiNpcs != nullptr) {
-        Ref<NpcType> multiNpc = getMultiNpc();
-        return multiNpc == nullptr ? Ref<Model>() : multiNpc->getBodyModel(seqs, tweenFrame1, currentFrame1, tweenFrame2, delayClock2, currentFrame2, primarySeqType, delayClock1, secondarySeqType);
-    }
-    Ref<Model> model = NpcTypeList::models.get((int64_t)id);
-    bool hasSlotAnim = false;
-    int i = 0;
-    int frame = 0;
-    int tweenFrame = 0;
-    int translateZ = 0;
-    int rotateX = 0;
-    int rotateY = 0;
-    int frameGroupId = 0;
-    int frameDelay = 0;
-    int groupId = 0;
-    int slot = 0;
-    int slotMask = 0;
-    if (model == nullptr) {
-        hasSlotAnim = false;
-        for (int j = 0; j < modelIndices.length(); j++) {
-            if (modelIndices[j] != -1 && !NpcTypeList::modelsArchive->isFileReady(0, modelIndices[j])) {
-                hasSlotAnim = true;
-            }
-        }
-        if (hasSlotAnim) {
-            return nullptr;
-        }
-        Array<Ref<RawModel>> rawModels = Array<Ref<RawModel>>(modelIndices.length());
-        for (int j = 0; j < modelIndices.length(); j++) {
-            if (modelIndices[j] != -1) {
-                rawModels[j] = RawModel::create(NpcTypeList::modelsArchive, modelIndices[j]);
-                if (modeloffsets != nullptr && modeloffsets[j] != nullptr && rawModels[j] != nullptr) {
-                    rawModels[j]->translate(modeloffsets[j][0], modeloffsets[j][1], modeloffsets[j][2]);
-                }
-            }
-        }
-        Ref<BasType> basType = nullptr;
-        if (bastypeid != -1) {
-            basType = BasTypeList::get(bastypeid);
-        }
-        if (basType != nullptr && basType->modelRotateTranslate != nullptr) {
-            for (i = 0; i < basType->modelRotateTranslate.length(); i++) {
-                if (basType->modelRotateTranslate[i] != nullptr && rawModels.length() > i && rawModels[i] != nullptr) {
-                    translateZ = basType->modelRotateTranslate[i][2];
-                    rotateX = basType->modelRotateTranslate[i][3];
-                    rotateY = basType->modelRotateTranslate[i][4];
-                    tweenFrame = basType->modelRotateTranslate[i][1];
-                    frameGroupId = basType->modelRotateTranslate[i][5];
-                    frame = basType->modelRotateTranslate[i][0];
-                    if (modelTransformCache == nullptr) {
-                        modelTransformCache = Array<Array<int>>(basType->modelRotateTranslate.length());
-                    }
-                    if (modelTransformCache[i] == nullptr) {
-                        Array<int> matrix = modelTransformCache[i] = Array<int>(15);
-                        if (rotateX == 0 && rotateY == 0 && frameGroupId == 0) {
-                            matrix[13] = -tweenFrame;
-                            matrix[14] = -translateZ;
-                            matrix[0] = matrix[4] = matrix[8] = 32768;
-                            matrix[12] = -frame;
-                        } else {
-                            frameDelay = MathUtils::cos[rotateX] >> 1;
-                            int sinRX = MathUtils::sin[rotateX] >> 1;
-                            int cosRY = MathUtils::cos[rotateY] >> 1;
-                            slot = MathUtils::cos[frameGroupId] >> 1;
-                            groupId = MathUtils::sin[rotateY] >> 1;
-                            slotMask = MathUtils::sin[frameGroupId] >> 1;
-                            matrix[3] = (frameDelay * slotMask + 16384) >> 15;
-                            matrix[8] = (frameDelay * cosRY + 16384) >> 15;
-                            matrix[5] = -sinRX;
-                            int sinRXsinRZ = (sinRX * slotMask + 16384) >> 15;
-                            int cosRZsinRX = (slot * sinRX + 16384) >> 15;
-                            matrix[1] = (-slotMask * cosRY + cosRZsinRX * groupId + 16384) >> 15;
-                            matrix[2] = (groupId * frameDelay + 16384) >> 15;
-                            matrix[6] = (-groupId * slot + sinRXsinRZ * cosRY + 16384) >> 15;
-                            matrix[14] = (matrix[8] * -translateZ + -tweenFrame * matrix[5] + matrix[2] * -frame + 16384) >> 15;
-                            matrix[4] = (frameDelay * slot + 16384) >> 15;
-                            matrix[7] = (-groupId * -slotMask + cosRZsinRX * cosRY + 16384) >> 15;
-                            matrix[0] = (groupId * sinRXsinRZ + cosRY * slot + 16384) >> 15;
-                            matrix[12] = (matrix[6] * -translateZ + matrix[3] * -tweenFrame + -frame * matrix[0] + 16384) >> 15;
-                            matrix[13] = (-translateZ * matrix[7] + -frame * matrix[1] + -tweenFrame * matrix[4] + 16384) >> 15;
-                        }
-                        matrix[10] = tweenFrame;
-                        matrix[9] = frame;
-                        matrix[11] = translateZ;
-                    }
-                    if ((rotateX != 0) || (rotateY != 0) || (frameGroupId != 0)) {
-                        rawModels[i]->rotateZ(frameGroupId);
-                        rawModels[i]->rotateX(rotateX);
-                        rawModels[i]->rotateY(rotateY);
-                    }
-                    if ((frame != 0) || (tweenFrame != 0) || (translateZ != 0)) {
-                        rawModels[i]->translate(frame, tweenFrame, translateZ);
-                    }
-                }
-            }
-        }
-        Ref<RawModel> rawModel;
-        if (rawModels.length() == 1) {
-            rawModel = rawModels[0];
-        } else {
-            rawModel = makeRef<RawModel>(rawModels, rawModels.length());
-        }
-        if (recol_s != nullptr) {
-            for (i = 0; i < recol_s.length(); i++) {
-                if ((recol_p == nullptr) || (recol_p.length() <= i)) {
-                    rawModel->recolor(recol_s[i], recol_d[i]);
-                } else {
-                    rawModel->recolor(recol_s[i], client::npcRecolorPalette[recol_p[i] & 0xFF]);
-                }
-            }
-        }
-        if (retex_s != nullptr) {
-            for (i = 0; i < retex_s.length(); i++) {
-                rawModel->retexture(retex_s[i], retex_d[i]);
-            }
-        }
-        model = rawModel->createModel(ambient + 64, contrast + 850, -30, -50, -30);
-        if (GlRenderer::enabled) {
-            (castRef<GlModel>(model))->release(0, true);
-        }
-        NpcTypeList::models.put(model, (int64_t)id);
-    }
-    hasSlotAnim = false;
-    bool hasAlphaTransform = false;
-    bool hasColorTransform = false;
-    bool hasModelTransform = false;
-    i = seqs == nullptr ? 0 : seqs.length();
-    for (frame = 0; frame < i; frame++) {
-        if (seqs[frame] != nullptr) {
-            Ref<SeqType> slotSeqType = SeqTypeList::get(seqs[frame]->seqId);
-            if (slotSeqType->frames != nullptr) {
-                slotSeqTypes[frame] = slotSeqType;
-                rotateX = seqs[frame]->nextFrame;
-                hasSlotAnim = true;
-                translateZ = seqs[frame]->currentFrame;
-                rotateY = slotSeqType->frames[translateZ];
-                slotCurrentFramesets[frame] = SeqTypeList::getAnimFrameset(ushr(rotateY, 16));
-                rotateY &= 0xFFFF;
-                slotCurrentFrames[frame] = rotateY;
-                if (slotCurrentFramesets[frame] != nullptr) {
-                    hasColorTransform |= slotCurrentFramesets[frame]->isColorTransformed(rotateY);
-                    hasAlphaTransform |= slotCurrentFramesets[frame]->isAlphaTransformed(rotateY);
-                    hasModelTransform |= slotSeqType->hasModelTransforms;
-                }
-                if (slotSeqType->tweens() && rotateX != -1 && slotSeqType->frames.length() > rotateX) {
-                    slotFrameDelays[frame] = slotSeqType->frameDelay[translateZ];
-                    slotDelayClocks[frame] = seqs[frame]->delayClock;
-                    frameGroupId = slotSeqType->frames[rotateX];
-                    slotTweenFramesets[frame] = SeqTypeList::getAnimFrameset(ushr(frameGroupId, 16));
-                    frameGroupId &= 0xFFFF;
-                    slotTweenFrames[frame] = frameGroupId;
-                    if (slotTweenFramesets[frame] != nullptr) {
-                        hasColorTransform |= slotTweenFramesets[frame]->isColorTransformed(frameGroupId);
-                        hasAlphaTransform |= slotTweenFramesets[frame]->isAlphaTransformed(frameGroupId);
-                    }
-                } else {
-                    slotFrameDelays[frame] = 0;
-                    slotDelayClocks[frame] = 0;
-                    slotTweenFramesets[frame] = nullptr;
-                    slotTweenFrames[frame] = -1;
-                }
-            }
-        }
-    }
-    if (!hasSlotAnim && secondarySeqType == nullptr && primarySeqType == nullptr) {
-        Ref<Model> copy = model->copyForEntity(true, true, true);
-        if ((resizeX != 128) || (resizeY != 128)) {
-            copy->resize(resizeX, resizeY, resizeX);
-        }
-        return copy;
-    }
-    tweenFrame = -1;
-    frame = -1;
-    translateZ = 0;
-    Ref<AnimFrameset> secondaryFrameset = nullptr;
-    Ref<AnimFrameset> secondaryTweenFrameset = nullptr;
-    int primaryFrame = 0;
-    if (secondarySeqType != nullptr) {
-        frame = secondarySeqType->frames[currentFrame2];
-        frameGroupId = ushr(frame, 16);
-        frame &= 0xFFFF;
-        secondaryFrameset = SeqTypeList::getAnimFrameset(frameGroupId);
-        if (secondaryFrameset != nullptr) {
-            hasColorTransform |= secondaryFrameset->isColorTransformed(frame);
-            hasAlphaTransform |= secondaryFrameset->isAlphaTransformed(frame);
-            hasModelTransform |= secondarySeqType->hasModelTransforms;
-        }
-        if (secondarySeqType->tweens() && tweenFrame2 != -1 && secondarySeqType->frames.length() > tweenFrame2) {
-            translateZ = secondarySeqType->frameDelay[currentFrame2];
-            tweenFrame = secondarySeqType->frames[tweenFrame2];
-            primaryFrame = ushr(tweenFrame, 16);
-            tweenFrame &= 0xFFFF;
-            if (frameGroupId == primaryFrame) {
-                secondaryTweenFrameset = secondaryFrameset;
-            } else {
-                secondaryTweenFrameset = SeqTypeList::getAnimFrameset(ushr(tweenFrame, 16));
-            }
-            if (secondaryTweenFrameset != nullptr) {
-                hasColorTransform |= secondaryTweenFrameset->isColorTransformed(tweenFrame);
-                hasAlphaTransform |= secondaryTweenFrameset->isAlphaTransformed(tweenFrame);
-            }
-        }
-    }
-    frameGroupId = -1;
-    primaryFrame = -1;
-    Ref<AnimFrameset> primaryFrameset = nullptr;
-    frameDelay = 0;
-    Ref<AnimFrameset> primaryTweenFrameset = nullptr;
-    if (primarySeqType != nullptr) {
-        frameGroupId = primarySeqType->frames[currentFrame1];
-        groupId = ushr(frameGroupId, 16);
-        frameGroupId &= 0xFFFF;
-        primaryFrameset = SeqTypeList::getAnimFrameset(groupId);
-        if (primaryFrameset != nullptr) {
-            hasColorTransform |= primaryFrameset->isColorTransformed(frameGroupId);
-            hasAlphaTransform |= primaryFrameset->isAlphaTransformed(frameGroupId);
-            hasModelTransform |= primarySeqType->hasModelTransforms;
-        }
-        if (primarySeqType->tweens() && tweenFrame1 != -1 && tweenFrame1 < primarySeqType->frames.length()) {
-            frameDelay = primarySeqType->frameDelay[currentFrame1];
-            primaryFrame = primarySeqType->frames[tweenFrame1];
-            slot = ushr(primaryFrame, 16);
-            primaryFrame &= 0xFFFF;
-            if (slot == groupId) {
-                primaryTweenFrameset = primaryFrameset;
-            } else {
-                primaryTweenFrameset = SeqTypeList::getAnimFrameset(ushr(primaryFrame, 16));
-            }
-            if (primaryTweenFrameset != nullptr) {
-                hasColorTransform |= primaryTweenFrameset->isColorTransformed(primaryFrame);
-                hasAlphaTransform |= primaryTweenFrameset->isAlphaTransformed(primaryFrame);
-            }
-        }
-    }
-    Ref<Model> animated = model->copyForEntity(!hasAlphaTransform, !hasColorTransform, !hasModelTransform);
-    slotMask = 1;
-    for (slot = 0; slot < i; slot++) {
-        if (slotCurrentFramesets[slot] != nullptr) {
-            animated->applyMaskedAnimation(slotCurrentFramesets[slot], slotCurrentFrames[slot], slotTweenFramesets[slot], slotTweenFrames[slot], slotDelayClocks[slot] - 1, slotFrameDelays[slot], slotMask, slotSeqTypes[slot]->hasModelTransforms, modelTransformCache[slot]);
-        }
-        slotMask <<= 1;
-    }
-    if (secondaryFrameset != nullptr && primaryFrameset != nullptr) {
-        animated->applyDualAnimation(secondaryFrameset, frame, secondaryTweenFrameset, tweenFrame, delayClock2 - 1, translateZ, primaryFrameset, frameGroupId, primaryTweenFrameset, primaryFrame, delayClock1 - 1, frameDelay, secondarySeqType->framegroup, secondarySeqType->hasModelTransforms | primarySeqType->hasModelTransforms);
-    } else if (secondaryFrameset != nullptr) {
-        animated->applyAnimation(secondaryFrameset, frame, secondaryTweenFrameset, tweenFrame, delayClock2 - 1, translateZ, secondarySeqType->hasModelTransforms);
-    } else if (primaryFrameset != nullptr) {
-        animated->applyAnimation(primaryFrameset, frameGroupId, primaryTweenFrameset, primaryFrame, delayClock1 - 1, frameDelay, primarySeqType->hasModelTransforms);
-    }
-    for (slot = 0; slot < i; slot++) {
-        slotCurrentFramesets[slot] = nullptr;
-        slotTweenFramesets[slot] = nullptr;
-        slotSeqTypes[slot] = nullptr;
-    }
-    if ((resizeX != 128) || (resizeY != 128)) {
-        animated->resize(resizeX, resizeY, resizeX);
-    }
-    return animated;
+// Also starts to load what is missing.
+bool NpcType::areReady(const Array<int>& models) {
+    bool isReady = true;
+    for (const int model : models) isReady &= model == -1 || NpcTypeList::modelsArchive->isFileReady(0, model);
+    return isReady;
 }
 
-Ref<Model> NpcType::getHeadModel(Ref<SeqType> seqType, int tweenFrame, int currentFrame, int delayClock) {
-    if (multiNpcs != nullptr) {
-        Ref<NpcType> multiNpc = getMultiNpc();
-        return multiNpc == nullptr ? Ref<Model>() : multiNpc->getHeadModel(seqType, tweenFrame, currentFrame, delayClock);
-    } else if (headmodels == nullptr) {
-        return nullptr;
-    } else {
-        Ref<Model> model = NpcTypeList::headModels.get((int64_t)id);
-        if (model == nullptr) {
-            bool notReady = false;
-            for (int i = 0; i < headmodels.length(); i++) {
-                if (!NpcTypeList::modelsArchive->isFileReady(0, headmodels[i])) {
-                    notReady = true;
-                }
-            }
-            if (notReady) {
-                return nullptr;
-            }
-            Array<Ref<RawModel>> rawModels = Array<Ref<RawModel>>(headmodels.length());
-            for (int i = 0; i < headmodels.length(); i++) {
-                rawModels[i] = RawModel::create(NpcTypeList::modelsArchive, headmodels[i]);
-            }
-            Ref<RawModel> rawModel;
-            if (rawModels.length() == 1) {
-                rawModel = rawModels[0];
-            } else {
-                rawModel = makeRef<RawModel>(rawModels, rawModels.length());
-            }
-            int i = 0;
-            if (recol_s != nullptr) {
-                for (i = 0; i < recol_s.length(); i++) {
-                    if ((recol_p == nullptr) || (i >= recol_p.length())) {
-                        rawModel->recolor(recol_s[i], recol_d[i]);
-                    } else {
-                        rawModel->recolor(recol_s[i], client::npcRecolorPalette[recol_p[i] & 0xFF]);
-                    }
-                }
-            }
-            if (retex_s != nullptr) {
-                for (i = 0; i < retex_s.length(); i++) {
-                    rawModel->retexture(retex_s[i], retex_d[i]);
-                }
-            }
-            model = rawModel->createModel(64, 768, -50, -10, -50);
-            NpcTypeList::headModels.put(model, (int64_t)id);
-        }
-        if (seqType != nullptr) {
-            model = seqType->animateEntity(model, currentFrame, tweenFrame, delayClock);
-        }
-        return model;
+void NpcType::recolor(RawModel& model) const {
+    for (int i = 0; recol_s != nullptr && i < recol_s.length(); i++) {
+        const bool usesPalette = recol_p != nullptr && i < recol_p.length();
+        model.recolor(recol_s[i], usesPalette ? client::npcRecolorPalette[recol_p[i] & 0xFF] : recol_d[i]);
     }
+    for (int i = 0; retex_s != nullptr && i < retex_s.length(); i++) model.retexture(retex_s[i], retex_d[i]);
+}
+
+Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
+    if (multiNpcs != nullptr) {
+        const Ref<NpcType> now = getMultiNpc();
+        return now == nullptr ? Ref<Model>() : now->getBodyModel(pose);
+    }
+    const Ref<BasType> bas = bastypeid == -1 ? Ref<BasType>() : BasTypeList::get(bastypeid);
+    Ref<Model> model = NpcTypeList::models.get(id);
+    if (model == nullptr) {
+        if (!areReady(modelIndices)) return nullptr;
+        const int count = modelIndices.length();
+        Array<Ref<RawModel>> parts(count);
+        for (int i = 0; i < count; i++) {
+            if (modelIndices[i] == -1) continue;
+            parts[i] = RawModel::create(NpcTypeList::modelsArchive, modelIndices[i]);
+            if (parts[i] == nullptr) continue;
+            if (modeloffsets != nullptr && modeloffsets[i] != nullptr) parts[i]->translate(modeloffsets[i][0], modeloffsets[i][1], modeloffsets[i][2]);
+            if (bas != nullptr && i < BodyPose::PARTS) bas->parts[i].place(*parts[i]);
+        }
+        const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
+        recolor(*whole);
+        model = whole->createModel(ambient + 64, contrast + 850, -30, -50, -30);
+        if (GlRenderer::enabled) castRef<GlModel>(model)->release(0, true);
+        NpcTypeList::models.put(model, id);
+    }
+    static bool s_hasFailed = false;
+    Ref<Model> body = animateBody(model, pose, bas.get(), s_hasFailed);
+    if (body == nullptr) body = model->copyForEntity(true, true, true);
+    if (resizeX != 128 || resizeY != 128) body->resize(resizeX, resizeY, resizeX);
+    return body;
+}
+
+Ref<Model> NpcType::getHeadModel(const AnimationFrame& at) {
+    if (multiNpcs != nullptr) {
+        const Ref<NpcType> now = getMultiNpc();
+        return now == nullptr ? Ref<Model>() : now->getHeadModel(at);
+    }
+    if (headmodels == nullptr) return nullptr;
+    Ref<Model> model = NpcTypeList::headModels.get(id);
+    if (model == nullptr) {
+        if (!areReady(headmodels)) return nullptr;
+        const int count = headmodels.length();
+        Array<Ref<RawModel>> parts(count);
+        for (int i = 0; i < count; i++) parts[i] = RawModel::create(NpcTypeList::modelsArchive, headmodels[i]);
+        const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
+        recolor(*whole);
+        model = whole->createModel(64, 768, -50, -10, -50);
+        NpcTypeList::headModels.put(model, id);
+    }
+    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.nextFrame, at.time, at.frame);
 }
 
 void NpcType::decodeField(int field, Buffer& buffer) {

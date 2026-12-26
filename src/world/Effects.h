@@ -1,0 +1,87 @@
+#ifndef RT4_EFFECTS_H
+#define RT4_EFFECTS_H
+
+#include <list>
+
+#include "config/SeqType.h"
+#include "world/Entity.h"
+
+namespace rt4 {
+
+// Something shown for a moment, a SpotAnimType
+class Effect : public Entity {
+public:
+    Effect(int id, int level, int start);
+
+    int level, start;  // the cycle from which it is there
+
+    int getMinY() override { return minY_; }
+    void updateModel(int, int, int, int, int) override {}
+    void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
+
+protected:
+    int id_;
+    Ref<SeqType> seq_;  // may be null
+    int frame_ = 0, nextFrame_ = -1, time_ = 0;
+    int pitch_ = 0;
+
+private:
+    int minY_ = -32768;
+};
+
+// In one place, once
+class SpotEffect : public Effect {
+public:
+    SpotEffect(int id, int level, int x, int y, int height, int start) : Effect(id, level, start), x(x), y(y), height(height), isOver(seq_ == nullptr) {}
+
+    int x, y, height;
+    bool isOver;
+
+    void advance(int cycles);
+};
+
+// An arrow, a spell
+class Projectile : public Effect {
+public:
+    struct Path {
+        int fromX, fromY, height;
+        int offset;     // begins this far from there
+        int elevation;  // the angle it leaves at, in 256ths of a turn, or -1 to go straight
+        int target;     // follows an NPC (from 1) or a player (from -1 down), or neither (0)
+        int targetHeight;
+    };
+    Projectile(int id, int level, int start, int end, const Path& path) : Effect(id, level, start), end(end), path(path) {}
+
+    int end;
+    Path path;
+    double x = 0.0, y = 0.0, height = 0.0;
+    int yaw = 0;
+
+    // Where it has to be at the end
+    void aimAt(int toX, int toY, int toHeight, int cycle);
+    void advance(int cycles);
+
+private:
+    bool isMoving_ = false;
+    double velocityX_ = 0.0, velocityY_ = 0.0, velocity_ = 0.0;  // on the map
+    double velocityUp_ = 0.0, acceleration_ = 0.0;
+};
+
+class Effects {
+public:
+    static std::list<Ref<Projectile>> projectiles;
+    static std::list<Ref<SpotEffect>> spots;
+
+    static void clear();
+    // On the user's level, in 128ths of a tile. Heights are above the ground, and times from now.
+    static void show(int id, int level, int x, int y, int height, int delay);
+    static void shoot(int id, int delay, int duration, Projectile::Path path, int toX, int toY);
+
+    // To be drawn; what is over goes away.
+    static void addProjectilesToScene(int cycles);
+    static void addSpotsToScene(int cycles);
+};
+
+} // namespace rt4
+
+#endif

@@ -5,7 +5,6 @@
 #include "config/SeqType.h"
 #include "graphics/Model.h"
 #include "world/Entity.h"
-#include "world/ParticleSystem.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -13,10 +12,10 @@ namespace rt4 {
 void ObjStack::updateModel(int x, int z, int y, int yaw, int pitch) {
 }
 
-void ObjStack::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) {
+void ObjStack::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset) {
     Ref<Model> model = ObjTypeList::get(type)->getModel(-1, 0, nullptr, amount, 0);
     if (model != nullptr) {
-        model->render(orientation, sinPitch, cosPitch, sinYaw, cosYaw, x, z, y, key, bitset, particles);
+        model->render(orientation, sinPitch, cosPitch, sinYaw, cosYaw, x, z, y, key, bitset);
         minY = model->getMinY();
     }
 }

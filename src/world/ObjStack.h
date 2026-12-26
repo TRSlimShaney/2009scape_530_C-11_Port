@@ -6,8 +6,6 @@
 
 namespace rt4 {
 
-class ParticleSystem;
-
 class ObjStack : public Entity {
 public:
     int amount{};
@@ -15,7 +13,7 @@ public:
     int minY = -32768;
 
     virtual void updateModel(int x, int z, int y, int yaw, int pitch) override;
-    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) override;
+    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset) override;
     virtual int getMinY() override;
 };
 

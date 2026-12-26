@@ -11,7 +11,6 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
 #include "graphics/Textures.h"
-#include "world/ParticleSystem.h"
 
 namespace rt4 {
 
@@ -328,7 +327,7 @@ void SoftwareModel::finishAnimation() {
     }
 }
 
-void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int, Ref<ParticleSystem>) {
+void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
     View view;
     bool mayPick;
     if (!isVisible(view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, 3500, key > 0)) return;

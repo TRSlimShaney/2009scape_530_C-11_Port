@@ -3,52 +3,30 @@
 #include <cmath>
 
 #include "audio/AreaSoundManager.h"
-#include "audio/SoundPlayer.h"
 #include "client/client.h"
-#include "client/GameShell.h"
 #include "config/BasType.h"
-#include "config/LocType.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/Preferences.h"
-#include "config/SeqType.h"
-#include "config/SeqTypeList.h"
-#include "config/SlotAnimation.h"
-#include "config/SpotAnimType.h"
-#include "config/SpotAnimTypeList.h"
+#include "core/Arithmetic.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
-#include "core/Text.h"
-#include "core/Node.h"
-#include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/Model.h"
 #include "graphics/SoftwareModel.h"
-#include "graphics/Sprite.h"
-#include "graphics/Sprites.h"
-#include "net/LoginManager.h"
 #include "net/PrivilegedRequest.h"
-#include "ui/Cross.h"
 #include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "world/Camera.h"
 #include "world/CharacterShadow.h"
-#include "world/Entity.h"
 #include "world/Equipment.h"
 #include "world/HintArrowManager.h"
 #include "world/Loc.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
-#include "world/ParticleSystem.h"
-#include "world/PathingEntity.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
-#include "world/SceneGraph.h"
-#include "world/Tile.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
@@ -65,467 +43,172 @@ int Player::worldId = -1;
 int Player::rebootTimer = 0;
 int64_t Player::name37;
 Ref<PrivilegedRequest> Player::lastLogAddress;
-int Player::glPaddingCount = 0;
-Array<Array<int8_t>> Player::glPaddingBuffers;
 
 Player::Player() = default;
+Player::~Player() = default;
 
-Player::~Player() {
-    Player::finalize();   // Java ran finalize() when the object became unreachable
-}
-
-void Player::animate(int delay, int seqId, Ref<Player> player) {
-    if (seqId == player->seqId && seqId != -1) {
-        Ref<SeqType> seqType = SeqTypeList::get(seqId);
-        int exactmove = seqType->exactmove;
-        if (exactmove == 1) {
-            player->seqDelay = delay;
-            player->seqDelayClock = 0;
-            player->seqNextFrame = 1;
-            player->seqFrame = 0;
-            player->seqReplayCount = 0;
-            SoundPlayer::playSeqSound(player->yFine, seqType, player->xFine, PlayerList::self == player, player->seqFrame);
-        }
-        if (exactmove == 2) {
-            player->seqReplayCount = 0;
-        }
-    } else if ((seqId == -1) || (player->seqId == -1) || (SeqTypeList::get(seqId)->priority >= SeqTypeList::get(player->seqId)->priority)) {
-        player->seqNextFrame = 1;
-        player->seqFrame = 0;
-        player->seqDelay = delay;
-        player->seqMovementSteps = player->movementQueueSize;
-        player->seqReplayCount = 0;
-        player->seqDelayClock = 0;
-        player->seqId = seqId;
-        if (player->seqId != -1) {
-            SoundPlayer::playSeqSound(player->yFine, SeqTypeList::get(player->seqId), player->xFine, player == PlayerList::self, player->seqFrame);
-        }
-    }
-}
-
-void Player::applySlotAnimations(Array<int> delays, Array<int> seqIds, Ref<Player> player, Array<int> masks) {
-    for (int i = 0; i < seqIds.length(); i++) {
-        int seqId = seqIds[i];
-        int mask = masks[i];
-        int delay = delays[i];
-        int slot = 0;
-        while (mask != 0 && slot < player->slotAnimations.length()) {
-            if ((mask & 0x1) != 0) {
-                if (seqId == -1) {
-                    player->slotAnimations[slot] = nullptr;
-                } else {
-                    Ref<SeqType> seqType = SeqTypeList::get(seqId);
-                    int exactmove = seqType->exactmove;
-                    Ref<SlotAnimation> slotAnim = player->slotAnimations[slot];
-                    if (slotAnim != nullptr) {
-                        if (seqId == slotAnim->seqId) {
-                            if (exactmove == 0) {
-                                slotAnim = player->slotAnimations[slot] = nullptr;
-                            } else if (exactmove == 1) {
-                                slotAnim->replayCount = 0;
-                                slotAnim->nextFrame = 1;
-                                slotAnim->currentFrame = 0;
-                                slotAnim->startDelay = delay;
-                                slotAnim->delayClock = 0;
-                                SoundPlayer::playSeqSound(player->yFine, seqType, player->xFine, player == PlayerList::self, 0);
-                            } else if (exactmove == 2) {
-                                slotAnim->replayCount = 0;
-                            }
-                        } else if (seqType->priority >= SeqTypeList::get(slotAnim->seqId)->priority) {
-                            slotAnim = player->slotAnimations[slot] = nullptr;
-                        }
-                    }
-                    if (slotAnim == nullptr) {
-                        slotAnim = player->slotAnimations[slot] = makeRef<SlotAnimation>();
-                        slotAnim->seqId = seqId;
-                        slotAnim->nextFrame = 1;
-                        slotAnim->delayClock = 0;
-                        slotAnim->startDelay = delay;
-                        slotAnim->currentFrame = 0;
-                        slotAnim->replayCount = 0;
-                        SoundPlayer::playSeqSound(player->yFine, seqType, player->xFine, player == PlayerList::self, 0);
-                    }
-                }
-            }
-            slot++;
-            mask = ushr(mask, 0x1);
-        }
-    }
-}
-
-int Player::getSound(Ref<Player> player) {
-    int sound = player->walkSound;
-    Ref<BasType> basType = player->getBasType();
-    if (basType->idleAnimationId == player->movementSeqId) {
-        sound = player->idleSound;
-    } else if ((basType->runAnimationId == player->movementSeqId) || (player->movementSeqId == basType->runFullTurnAnimationId) || (player->movementSeqId == basType->runCWTurnAnimationId) || (basType->runCCWTurnAnimationId == player->movementSeqId)) {
-        sound = player->runSound;
-    } else if ((player->movementSeqId == basType->slowWalkAnimationId) || (player->movementSeqId == basType->slowWalkFullTurnAnimationId) || (player->movementSeqId == basType->slowWalkCWTurnAnimationId) || (player->movementSeqId == basType->slowWalkCCWTurnAnimationId)) {
-        sound = player->crawlSound;
-    }
-    return sound;
+int Player::getSound() const {
+    const Ref<BasType> bas = getBasType();
+    if (movement.id == bas->idle) return idleSound;
+    if (bas->run.has(movement.id)) return runSound;
+    return bas->crawl.has(movement.id) ? crawlSound : walkSound;
 }
 
 void Player::setTutorialIsland() {
-    inTutorialIsland = 0;
-    int tileX = Camera::originX + (PlayerList::self->xFine >> 7);
-    int tileY = (PlayerList::self->yFine >> 7) + Camera::originY;
-    if (tileX >= 3053 && tileX <= 3156 && tileY >= 3056 && tileY <= 3136) {
-        inTutorialIsland = 1;
-    }
-    if (tileX >= 3072 && tileX <= 3118 && tileY >= 9492 && tileY <= 9535) {
-        inTutorialIsland = 1;
-    }
-    if (inTutorialIsland == 1 && tileX >= 3139 && tileX <= 3199 && tileY >= 3008 && tileY <= 3062) {
-        inTutorialIsland = 0;
-    }
+    const int x = Camera::originX + (PlayerList::self->xFine >> 7), y = Camera::originY + (PlayerList::self->yFine >> 7);
+    const auto isIn = [&](int fromX, int toX, int fromY, int toY) { return x >= fromX && x <= toX && y >= fromY && y <= toY; };
+    inTutorialIsland = (isIn(3053, 3156, 3056, 3136) && !isIn(3139, 3199, 3008, 3062)) || isIn(3072, 3118, 9492, 9535) ? 1 : 0;
 }
 
-void Player::updateAreaSound(Ref<Player> player) {
-    AreaSoundManager::addOrUpdate(player, plane);
-}
+int Player::getSize() const { return appearance == nullptr || appearance->npcId == -1 ? size : NpcTypeList::get(appearance->npcId)->size; }
 
-void Player::invalidateGlModels() {
-    if (!GlRenderer::enabled || LoginManager::glModelsInvalidated) {
-        return;
-    }
-    const auto release = [](const Ref<Entity>& entity, int64_t key) {
-        if (!instanceOf<GlModel>(entity)) return;
-        int parts = GlModel::COLORS | GlModel::NORMALS | GlModel::BONES;
-        if (key < 0) parts |= GlModel::VERTICES | GlModel::TRIANGLES;  // the pointer is not looked for on it
-        castRef<GlModel>(entity)->release(parts, true);
-    };
-    for (const Array<Array<Ref<Tile>>>& plane : SceneGraph::tiles) {
-        for (const Array<Ref<Tile>>& column : plane) {
-            for (const Ref<Tile>& tile : column) {
-                if (tile == nullptr) continue;
-                if (tile->groundDecor != nullptr) release(tile->groundDecor->entity, tile->groundDecor->key);
-                if (tile->wallDecor != nullptr) {
-                    release(tile->wallDecor->primary, tile->wallDecor->key);
-                    release(tile->wallDecor->secondary, tile->wallDecor->key);
-                }
-                if (tile->wall != nullptr) {
-                    release(tile->wall->primary, tile->wall->key);
-                    release(tile->wall->secondary, tile->wall->key);
-                }
-                for (int i = 0; i < tile->sceneryLen; i++) release(tile->scenery[i]->entity, tile->scenery[i]->key);
-            }
-        }
-    }
-    LoginManager::glModelsInvalidated = true;
-}
-
-void Player::renderCross(int unused0, int unused1, int unused2, int unused3) {
-    if (Cross::type == 1) {
-        Sprites::crosses[Cross::milliseconds / 100]->render(Cross::x - 8, Cross::y + -8);
-    }
-    if (Cross::type == 2) {
-        Sprites::crosses[Cross::milliseconds / 100 + 4]->render(Cross::x - 8, Cross::y + -8);
-    }
-    setTutorialIsland();
-}
-
-int Player::getSize() {
-    return (appearance == nullptr) || (appearance->npcId == -1) ? PathingEntity::getSize() : NpcTypeList::get(appearance->npcId)->size;
-}
-
-int Player::getBasId() {
-    return basTypeId;
-}
-
-void Player::decodeAppearance(Ref<Buffer> buf) {
-    buf->offset = 0;
-    int flags = buf->g1();
-    int npcId = -1;
-    int gender = flags & 0x1;
-    bool showSkillLevel = (flags & 0x4) != 0;
-    int prevSize = PathingEntity::getSize();
-    Array<int> identikit = Array<int>(12);
-    setSize(((flags >> 3) & 0x7) + 1);
-    titleIndex = (flags >> 6) & 0x3;
-    xFine += (getSize() - prevSize) * 64;
-    yFine += (getSize() - prevSize) * 64;
-    skullHeadIcon = (int)buf->g1b();
-    prayerHeadIcon = (int)buf->g1b();
-    team = 0;
-    int hi = 0;
-    int lo = 0;
-    int combined = 0;
-    int teamId = 0;
-    for (int i = 0; i < 12; i++) {
-        hi = buf->g1();
-        if (hi == 0) {
-            identikit[i] = 0;
-        } else {
-            lo = buf->g1();
-            combined = (hi << 8) + lo;
-            if (i == 0 && combined == 65535) {
-                npcId = buf->g2();
-                team = buf->g1();
-                break;
-            }
-            if (combined >= 32768) {
-                combined = Equipment::objIds[combined - 32768];
-                identikit[i] = combined | 0x40000000;
-                teamId = ObjTypeList::get(combined)->team;
-                if (teamId != 0) {
-                    team = teamId;
-                }
-            } else {
-                identikit[i] = (combined - 256) | INT32_MIN;
-            }
-        }
-    }
-    Array<int> colors = Array<int>(5);
-    for (hi = 0; hi < 5; hi++) {
-        lo = buf->g1();
-        if ((lo < 0) || (lo >= PlayerAppearance::destinationBodyColors[hi].length())) {
-            lo = 0;
-        }
-        colors[hi] = lo;
-    }
-    basTypeId = buf->g2();
-    int64_t name37 = buf->g8();
-    username = Base37::decode37(name37).toTitleCase();
-    combatLevel = buf->g1();
-    if (showSkillLevel) {
-        skill = buf->g2();
-        combatLevelWithSummoning = combatLevel;
-        combatRange = -1;
-    } else {
-        skill = 0;
-        combatLevelWithSummoning = buf->g1();
-        combatRange = buf->g1();
-        if (combatRange == 255) {
-            combatRange = -1;
-        }
-    }
-    combined = soundRadius;
-    soundRadius = buf->g1();
-    if (soundRadius == 0) {
-        AreaSoundManager::remove(Ref<Player>(this));
-    } else {
-        int oldCrawlSound = crawlSound;
-        int oldWalkSound = walkSound;
-        int oldRunSound = runSound;
-        teamId = idleSound;
-        idleSound = buf->g2();
-        crawlSound = buf->g2();
-        walkSound = buf->g2();
-        runSound = buf->g2();
-        if ((soundRadius != combined) || (idleSound != teamId) || (crawlSound != oldCrawlSound) || (oldWalkSound != walkSound) || (runSound != oldRunSound)) {
-            updateAreaSound(Ref<Player>(this));
-        }
-    }
-    if (appearance == nullptr) {
-        appearance = makeRef<PlayerAppearance>();
-    }
-    teamId = appearance->npcId;
-    appearance->set(colors, npcId, gender == 1, identikit, basTypeId);
-    if (teamId != npcId) {
-        xFine = movementQueueX[0] * 128 + getSize() * 64;
-        yFine = movementQueueY[0] * 128 + getSize() * 64;
-    }
-    if (particleSystem != nullptr) {
-        particleSystem->update();
-    }
-}
-
-void Player::render(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch, int cameraX, int cameraY, int cameraZ, int64_t key, int brightness, Ref<ParticleSystem> particles) {
-    if (appearance == nullptr) {
-        return;
-    }
-    Ref<SeqType> seq = seqId != -1 && seqDelay == 0 ? SeqTypeList::get(seqId) : Ref<SeqType>();
-    Ref<SeqType> movementSeq = (movementSeqId == -1) || lowDetail || (movementSeqId == getBasType()->idleAnimationId && seq != nullptr) ? Ref<SeqType>() : SeqTypeList::get(movementSeqId);
-    Ref<Model> bodyModel = appearance->getBodyModel(slotAnimations, seqNextFrame, movementSeq, seq, movementSeqDelayClock, movementSeqNextFrame, seqDelayClock, seqFrame, movementSeqFrame);
-    int cacheSize = PlayerAppearance::getModelCacheSize();
-    if (GlRenderer::enabled && GameShell::maxMemory < 96 && cacheSize > 50) {
-        invalidateGlModels();
-    }
-    int paddingTarget = 0;
-    if (client::modeWhat != 0 && cacheSize < 50) {
-        paddingTarget = 50 - cacheSize;
-        while (glPaddingCount < paddingTarget) {
-            glPaddingBuffers[glPaddingCount] = Array<int8_t>(102400);
-            glPaddingCount++;
-        }
-        while (glPaddingCount > paddingTarget) {
-            glPaddingCount--;
-            glPaddingBuffers[glPaddingCount] = nullptr;
-        }
-    }
-    if (bodyModel == nullptr) {
-        return;
-    }
-    minY = bodyModel->getMinY();
-    Ref<Model> shadowModel;
-    if (Preferences::characterShadowsOn && ((appearance->npcId == -1) || NpcTypeList::get(appearance->npcId)->hasshadow)) {
-        const bool isMoving = movementSeq != nullptr;
-        shadowModel = CharacterShadow::make({0, 0, 160, 240, 1}, {bodyModel.get(), isMoving ? movementSeq.get() : seq.get(), isMoving ? movementSeqFrame : seqFrame, yaw, seqStretches, xFine, yFine, tileHeight});
-        if (GlRenderer::enabled) {
-            float projDist = GlRenderer::getDepthBiasDistance();
-            float depthBias = GlRenderer::getDepthBias();
-            GlRenderer::disableDepthMask();
-            GlRenderer::setDepthBias(projDist, depthBias - 150.0f);
-            shadowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, nullptr);
-            GlRenderer::enableDepthMask();
-            GlRenderer::setDepthBias(projDist, depthBias);
-        } else {
-            shadowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, nullptr);
-        }
-    }
-    if (static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
-        for (paddingTarget = MiniMap::hintMapMarkers.length() - 1; paddingTarget >= 0; paddingTarget--) {
-            Ref<MapMarker> marker = MiniMap::hintMapMarkers[paddingTarget];
-            if (marker != nullptr && marker->playerModelId != -1) {
-                int dx = 0;
-                int dy = 0;
-                if (marker->type == 1 && marker->actorTargetId >= 0 && NpcList::npcs.length() > marker->actorTargetId) {
-                    Ref<Npc> npc = NpcList::npcs[marker->actorTargetId];
-                    if (npc != nullptr) {
-                        dx = npc->xFine / 32 - PlayerList::self->xFine / 32;
-                        dy = npc->yFine / 32 - PlayerList::self->yFine / 32;
-                        renderHintArrow(nullptr, dy, bodyModel, dx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
-                    }
-                }
-                if (marker->type == 2) {
-                    int targetDx = (marker->targetX - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
-                    dx = (marker->targetY - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
-                    renderHintArrow(nullptr, dx, bodyModel, targetDx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
-                }
-                if (marker->type == 10 && marker->actorTargetId >= 0 && PlayerList::players.length() > marker->actorTargetId) {
-                    Ref<Player> target = PlayerList::players[marker->actorTargetId];
-                    if (target != nullptr) {
-                        dx = target->xFine / 32 - PlayerList::self->xFine / 32;
-                        dy = target->yFine / 32 - PlayerList::self->yFine / 32;
-                        renderHintArrow(nullptr, dy, bodyModel, dx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
-                    }
-                }
-            }
-        }
-    }
-    applyBodyLean(bodyModel);
-    alignToTerrain(bodyModel, yaw);
-    shadowModel = nullptr;
-    if (!lowDetail && spotAnimId != -1 && spotAnimFrame != -1) {
-        Ref<SpotAnimType> spotAnimType = SpotAnimTypeList::get(spotAnimId);
-        shadowModel = spotAnimType->constructModel(spotAnimNextFrame, spotAnimFrame, spotAnimDelayClock);
-        if (shadowModel != nullptr) {
-            shadowModel->translate(0, -spotAnimY, 0);
-            if (spotAnimType->alignToTerrain) {
-                if (PathingEntity::terrainPitchAngle != 0) {
-                    shadowModel->rotateX(PathingEntity::terrainPitchAngle);
-                }
-                if (PathingEntity::terrainRollAngle != 0) {
-                    shadowModel->rotateZ(PathingEntity::terrainRollAngle);
-                }
-                if (PathingEntity::terrainYOffset != 0) {
-                    shadowModel->translate(0, PathingEntity::terrainYOffset, 0);
-                }
-            }
-        }
-    }
-    Ref<Model> attachmentModel = nullptr;
-    if (!lowDetail && attachment != nullptr) {
-        if (client::loop >= attachmentResetAt) {
-            attachment = nullptr;
-        }
-        if (attachmentSetAt <= client::loop && attachmentResetAt > client::loop) {
-            if (instanceOf<Loc>(attachment)) {
-                attachmentModel = castRef<Model>((castRef<Loc>(attachment))->getEntity());
-            } else {
-                attachmentModel = castRef<Model>(attachment);
-            }
-            attachmentModel->translate(attachmentXFine - xFine, attachmentY + -tileHeight, attachmentYFine - yFine);
-            if (targetAngle == 512) {
-                attachmentModel->rotateClockwise();
-            } else if (targetAngle == 1024) {
-                attachmentModel->rotate180();
-            } else if (targetAngle == 1536) {
-                attachmentModel->rotateCounterClockwise();
-            }
-        }
-    }
-    if (GlRenderer::enabled) {
-        bodyModel->pickable = true;
-        bodyModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, particleSystem);
-        if (shadowModel != nullptr) {
-            shadowModel->pickable = true;
-            shadowModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, particleSystem);
-        }
-    } else {
-        if (shadowModel != nullptr) {
-            bodyModel = (castRef<SoftwareModel>(bodyModel))->joinedWith(shadowModel);
-        }
-        if (attachmentModel != nullptr) {
-            bodyModel = (castRef<SoftwareModel>(bodyModel))->joinedWith(attachmentModel);
-        }
-        bodyModel->pickable = true;
-        bodyModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, particleSystem);
-    }
-    if (attachmentModel == nullptr) {
-        return;
-    }
-    if (targetAngle == 512) {
-        attachmentModel->rotateCounterClockwise();
-    } else if (targetAngle == 1024) {
-        attachmentModel->rotate180();
-    } else if (targetAngle == 1536) {
-        attachmentModel->rotateClockwise();
-    }
-    attachmentModel->translate(xFine - attachmentXFine, -attachmentY + tileHeight, yFine - attachmentYFine);
-}
-
-void Player::renderHintArrow(Ref<ParticleSystem> particles, int dy, Ref<Model> bodyModel, int dx, int cameraX, int brightness, int yaw, int cameraZ, int cosPitch, int sinPitch, int sinYaw, int modelId, int cosYaw, int cameraY) {
-    int distSq = dx * dx + dy * dy;
-    if ((distSq < 16) || (distSq > 360000)) {
-        return;
-    }
-    int angle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 0x7FF;
-    Ref<Model> arrowModel = HintArrowManager::getModel(angle, yFine, modelId, xFine, bodyModel, tileHeight);
-    if (arrowModel == nullptr) {
-        return;
-    }
-    if (!GlRenderer::enabled) {
-        arrowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, particles);
-        return;
-    }
-    float projDist = GlRenderer::getDepthBiasDistance();
-    float depthBias = GlRenderer::getDepthBias();
-    GlRenderer::disableDepthMask();
-    GlRenderer::setDepthBias(projDist, depthBias - 150.0f);
-    arrowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, particles);
-    GlRenderer::enableDepthMask();
-    GlRenderer::setDepthBias(projDist, depthBias);
-}
-
-bool Player::isVisible() {
-    return appearance != nullptr;
-}
-
-Text Player::getName() {
+Text Player::getName() const {
     Text name = username;
-    if (PlayerList::playerNames != nullptr) {
-        name = PlayerList::playerNames[titleIndex] + name;
-    }
-    if (PlayerList::playerNames2 != nullptr) {
-        name = name + PlayerList::playerNames2[titleIndex];
-    }
+    if (PlayerList::titlesBefore != nullptr) name = PlayerList::titlesBefore[titleIndex] + name;
+    if (PlayerList::titlesAfter != nullptr) name = name + PlayerList::titlesAfter[titleIndex];
     return name;
 }
 
-void Player::updateModel(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch) {
+void Player::decodeAppearance(Buffer& buffer) {
+    buffer.offset = 0;
+    const int flags = buffer.g1();
+    const bool showsSkill = (flags & 4) != 0;
+    const int moved = -size;
+    size = (flags >> 3 & 7) + 1;
+    xFine += (moved + getSize()) * 64;
+    yFine += (moved + getSize()) * 64;
+    titleIndex = flags >> 6 & 3;
+    skullHeadIcon = buffer.g1b();
+    prayerHeadIcon = buffer.g1b();
+    team = 0;
+
+    int npcId = -1;
+    PlayerAppearance::Parts parts{{}};
+    for (size_t i = 0; i < parts.size(); i++) {
+        const int high = buffer.g1();
+        if (high == 0) continue;
+        const int part = high << 8 | buffer.g1();
+        if (i == 0 && part == 65535) {
+            npcId = buffer.g2();
+            team = buffer.g1();
+            break;
+        }
+        if (part < 32768) {
+            parts[i] = (part - 256) | PlayerAppearance::KIT;
+            continue;
+        }
+        const int obj = Equipment::objIds[part - 32768];
+        parts[i] = obj | PlayerAppearance::OBJ;
+        const int objTeam = ObjTypeList::get(obj)->team;
+        if (objTeam != 0) team = objTeam;
+    }
+    PlayerAppearance::Colors colors;
+    for (size_t i = 0; i < colors.size(); i++) {
+        const int color = buffer.g1();
+        colors[i] = color < PlayerAppearance::colorCount((int)i) ? color : 0;
+    }
+    basTypeId = buffer.g2();
+    username = Base37::decode37(buffer.g8()).toTitleCase();
+    combatLevel = buffer.g1();
+    skill = showsSkill ? buffer.g2() : 0;
+    combatLevelWithSummoning = showsSkill ? combatLevel : buffer.g1();
+    combatRange = showsSkill ? 255 : buffer.g1();
+    if (combatRange == 255) combatRange = -1;
+
+    const int newRadius = buffer.g1();
+    if (newRadius == 0) {
+        AreaSoundManager::remove(Ref<Player>(this));
+    } else {
+        bool isNew = newRadius != soundRadius;
+        for (int* const sound : {&idleSound, &crawlSound, &walkSound, &runSound}) {
+            const int id = buffer.g2();
+            isNew |= id != *sound;
+            *sound = id;
+        }
+        soundRadius = newRadius;
+        if (isNew) AreaSoundManager::addOrUpdate(Ref<Player>(this), plane);
+    }
+    soundRadius = newRadius;
+
+    if (appearance == nullptr) appearance = makeRef<PlayerAppearance>();
+    const bool changesShape = appearance->npcId != npcId;
+    appearance->set(colors, npcId, (flags & 1) != 0, parts, basTypeId);
+    if (changesShape) {
+        xFine = steps[0].x * 128 + getSize() * 64;
+        yFine = steps[0].y * 128 + getSize() * 64;
+    }
 }
 
-void Player::teleport(int tileX, bool teleporting, int tileY) {
-    PathingEntity::teleport(getSize(), tileX, tileY, teleporting);
+// Only while it is time for it. In place, but not turned: that comes with the body.
+Ref<Model> Player::getAttachedModel() {
+    if (lowDetail || attachment.entity == nullptr) return nullptr;
+    if (client::loop >= attachment.end) {
+        attachment.entity = nullptr;
+        return nullptr;
+    }
+    if (client::loop < attachment.start) return nullptr;
+    const Ref<Model> model = castRef<Model>(instanceOf<Loc>(attachment.entity) ? castRef<Loc>(attachment.entity)->getEntity() : attachment.entity);
+    return model;
 }
 
-void Player::finalize() {
-}
-
-int Player::getMinY() {
-    return minY;
+void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
+    if (appearance == nullptr) return;
+    const BodyPose pose = getPose(lowDetail);
+    Ref<Model> body = appearance->getBodyModel(pose);
+    if (body == nullptr) return;
+    minY = body->getMinY();
+    const auto drawBelow = [&](Model& model) { drawFlat(model, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level); };
+    if (Preferences::characterShadowsOn && (appearance->npcId == -1 || NpcTypeList::get(appearance->npcId)->hasshadow)) {
+        drawBelow(*CharacterShadow::make({0, 0, 160, 240, 1}, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight}));
+    }
+    if (static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
+        // Arrows around the user, towards the places that are marked
+        const auto drawArrow = [&](const MapMarker& marker, int dx, int dy) {
+            const int distance = dx * dx + dy * dy;  // in quarters of a tile, squared
+            if (distance < 16 || distance > 360000) return;
+            const int angle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
+            const Ref<Model> arrow = HintArrowManager::getModel(angle, yFine, marker.playerModelId, xFine, body, tileHeight);
+            if (arrow != nullptr) drawBelow(*arrow);
+        };
+        for (int i = MiniMap::hintMapMarkers.length() - 1; i >= 0; i--) {
+            const Ref<MapMarker>& marker = MiniMap::hintMapMarkers[i];
+            if (marker == nullptr || marker->playerModelId == -1) continue;
+            const int target = marker->actorTargetId;
+            Ref<PathingEntity> entity;
+            if (marker->type == 1 && target >= 0 && target < NpcList::npcs.length()) entity = NpcList::npcs[target];
+            if (marker->type == 10 && target >= 0 && target < PlayerList::players.length()) entity = PlayerList::players[target];
+            if (entity != nullptr) drawArrow(*marker, entity->xFine / 32 - xFine / 32, entity->yFine / 32 - yFine / 32);
+            if (marker->type == 2) drawArrow(*marker, (marker->targetX - Camera::originX) * 4 + 2 - xFine / 32, (marker->targetY - Camera::originY) * 4 + 2 - yFine / 32);
+        }
+    }
+    lean(*body);
+    const Slope slope = slopeAt(yaw);
+    slope.apply(*body);
+    Ref<Model> spotModel = lowDetail ? Ref<Model>() : getSpotModel(slope);
+    const Ref<Model> attached = getAttachedModel();
+    if (!GlRenderer::enabled) {
+        if (spotModel != nullptr) body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
+        spotModel = nullptr;
+        if (attached != nullptr) {  // which HD never draws
+            const int dx = attachment.xFine - xFine, dy = attachment.yFine - yFine, up = attachment.height - tileHeight;
+            // Turned back, because the body is turned as it is drawn
+            const auto turn = [&](int angle) {
+                if (angle == 512) attached->rotateClockwise();
+                else if (angle == 1024) attached->rotate180();
+                else if (angle == 1536) attached->rotateCounterClockwise();
+            };
+            attached->translate(dx, up, dy);
+            turn(targetAngle);
+            body = castRef<SoftwareModel>(body)->joinedWith(attached);
+            turn(-targetAngle & 2047);
+            attached->translate(-dx, -up, -dy);
+        }
+    }
+    for (const Ref<Model>& model : {body, spotModel}) {
+        if (model == nullptr) continue;
+        model->pickable = true;
+        model->render(yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
+    }
 }
 
 } // namespace rt4

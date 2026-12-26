@@ -1,16 +1,16 @@
 #ifndef RT4_CROSS_H
 #define RT4_CROSS_H
 
-#include "jvm/jvm.h"
-
 namespace rt4 {
 
+// Shown for a moment where the user clicked
 class Cross {
 public:
-    static int type;
+    static int type;  // 0: none, 1: yellow, to walk, 2: red, to do something
     static int milliseconds;
-    static int y;
-    static int x;
+    static int x, y;
+
+    static void draw();
 };
 
 } // namespace rt4

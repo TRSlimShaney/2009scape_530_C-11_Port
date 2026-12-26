@@ -186,7 +186,7 @@ void open(int64_t door) {
 void walk(double seconds) {
     const Gamepad::Stick s = Gamepad::leftStick();
     const double push = std::sqrt(s.x * s.x + s.y * s.y);
-    const int fromX = PlayerList::self->movementQueueX[0], fromY = PlayerList::self->movementQueueY[0];
+    const int fromX = PlayerList::self->steps[0].x, fromY = PlayerList::self->steps[0].y;
     if (fromX < 0 || fromY < 0 || fromX > 103 || fromY > 103) return;
     s_sinceSent += seconds;
     s_sinceStep += seconds;

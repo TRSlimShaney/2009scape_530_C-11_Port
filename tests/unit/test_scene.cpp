@@ -36,7 +36,6 @@
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
-#include "config/SlotAnimation.h"
 #include "config/SpotAnimType.h"
 #include "core/Buffer.h"
 #include "core/Text.h"
@@ -59,6 +58,8 @@
 #include "world/Camera.h"
 #include "world/CharacterShadow.h"
 #include "world/CollisionMap.h"
+#include "world/Crowd.h"
+#include "world/Effects.h"
 #include "world/Equipment.h"
 #include "world/Lights.h"
 #include "world/Npc.h"
@@ -67,20 +68,15 @@
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
-#include "world/ProjAnim.h"
-#include "world/ProjAnimNode.h"
 #include "world/Roofs.h"
 #include "world/SceneRenderer.h"
 #include "world/ShadowMap.h"
-#include "world/SpotAnim.h"
-#include "world/SpotAnimNode.h"
 #include "platform/Smaa.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Materials.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/Sprites.h"
-#include "world/ParticleSystem.h"
 #include "platform/OpenGL.h"
 
 #define SDL_MAIN_HANDLED
@@ -243,7 +239,7 @@ void setOverheads() {
         e->chatColor = spec[1];
         e->chatEffect = spec[2];
         e->chatLoops = spec[3];
-        if (spec[4] != -1) e->addHit(spec[4], client::loop, spec[5]);
+        if (spec[4] != -1) e->addHit(spec[4], spec[5]);
         if (spec[6] != -1) {
             e->hitpointsBarVisibleUntil = client::loop + 300;
             e->hitpointsBar = spec[6];
@@ -397,7 +393,7 @@ Ref<Buffer> appearance(const int* spec, const std::vector<int>& items) {
             }
             int kit = -1;
             for (int k = 0; k < 7; k++) {
-                if (PlayerAppearance::BASE_PART_MAP[k] == slot) {
+                if (PlayerAppearance::FEATURE_PARTS[k] == slot) {
                     kit = identikit((female ? PlayerAppearance::FEMALE_FEATURES : PlayerAppearance::MALE_FEATURES)[k], spec[5]);
                 }
             }
@@ -477,7 +473,6 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     glClear(GL_COLOR_BUFFER_BIT);
     SoftwareModel::sortsByQuicksort = true;
     ShadowMap::setup();
-    ParticleSystem::load();
     Sprites::init(a8);
     Fonts::load(a13, a8);
     Sprites::load(a8);
@@ -678,17 +673,15 @@ std::string sbool(bool b) { return b ? "true" : "false"; }
 
 // tile, position, queue, angle, animations, facing, last hit, health bar, chat, forced move, slot anims
 std::string entity(const Ref<PathingEntity>& e) {
-    std::string b = std::to_string(e->movementQueueX[0]) + "," + std::to_string(e->movementQueueY[0]) + "," + std::to_string(e->xFine) + ","
-                    + std::to_string(e->yFine) + ",q" + std::to_string(e->movementQueueSize) + ",a" + std::to_string(e->currentAngle) + "/"
-                    + std::to_string(e->targetAngle) + ",s" + std::to_string(e->seqId) + "/" + std::to_string(e->movementSeqId) + "/"
-                    + std::to_string(e->spotAnimId) + ",f" + std::to_string(e->faceEntity) + "/" + std::to_string(e->faceX) + "/"
-                    + std::to_string(e->faceY) + ",h" + std::to_string(e->hitDamages[0]) + "/" + std::to_string(e->hitTypes[0]) + "/"
-                    + std::to_string(e->hitpointsBar) + ",c" + jstr(e->chatMessage) + ",m" + std::to_string(e->forceMoveDestX) + "/"
-                    + std::to_string(e->forceMoveCyclesToDest);
+    std::string b = std::to_string(e->steps[0].x) + "," + std::to_string(e->steps[0].y) + "," + std::to_string(e->xFine) + ","
+                    + std::to_string(e->yFine) + ",q" + std::to_string(e->stepCount) + ",a" + std::to_string(e->currentAngle) + "/"
+                    + std::to_string(e->targetAngle) + ",s" + std::to_string(e->action.id) + "/" + std::to_string(e->movement.id) + "/"
+                    + std::to_string(e->spot.id) + ",f" + std::to_string(e->faceEntity) + "/" + std::to_string(e->faceX) + "/"
+                    + std::to_string(e->faceY) + ",h" + std::to_string(e->hits[0].damage) + "/" + std::to_string(e->hits[0].type) + "/"
+                    + std::to_string(e->hitpointsBar) + ",c" + jstr(e->chatMessage) + ",m" + std::to_string(e->forced.toX) + "/"
+                    + std::to_string(e->forced.end);
     int slots = 0;
-    if (e->slotAnimations != nullptr)
-        for (int i = 0; i < e->slotAnimations.length(); i++)
-            if (e->slotAnimations[i] != nullptr) slots += e->slotAnimations[i]->seqId + 1;
+    for (const Animation& part : e->parts) slots += part.id + 1;
     return b + ",sl" + std::to_string(slots);
 }
 
@@ -737,7 +730,7 @@ void printProtocolState() {
         social += " " + jstr(ClanChat::members[i]->username) + "/" + std::to_string(ClanChat::members[i]->world) + "/" + std::to_string((int)ClanChat::members[i]->rank);
     social += " ge0=" + sbool(StockMarketManager::offers[0] != nullptr);
     check(social);
-    std::string world = "  world proj=" + std::to_string(countList(SceneGraph::projectiles)) + " spot=" + std::to_string(countList(SceneGraph::spotanims))
+    std::string world = "  world proj=" + std::to_string(Effects::projectiles.size()) + " spot=" + std::to_string(Effects::spots.size())
                         + " locreq=" + std::to_string(countList(ChangeLocRequest::queue));
     for (int x = 16; x < 24; x++) {
         for (int y = 16; y < 24; y++) {
@@ -749,10 +742,10 @@ void printProtocolState() {
         }
     }
     // (after LOGOUT every slot is empty)
-    world += " npc1=" + (NpcList::npcs[1] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[1]->seqId)) + " npc2="
-             + (NpcList::npcs[2] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[2]->spotAnimId)) + " p1="
-             + (PlayerList::players[1] == nullptr ? std::string("-") : std::to_string(PlayerList::players[1]->spotAnimId)) + " self=" + std::to_string(PlayerList::self->movementQueueX[0]) + ","
-             + std::to_string(PlayerList::self->movementQueueY[0]) + "," + std::to_string(Player::plane);
+    world += " npc1=" + (NpcList::npcs[1] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[1]->action.id)) + " npc2="
+             + (NpcList::npcs[2] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[2]->spot.id)) + " p1="
+             + (PlayerList::players[1] == nullptr ? std::string("-") : std::to_string(PlayerList::players[1]->spot.id)) + " self=" + std::to_string(PlayerList::self->steps[0].x) + ","
+             + std::to_string(PlayerList::self->steps[0].y) + "," + std::to_string(Player::plane);
     check(world);
     std::string players = "  players size=" + std::to_string(PlayerList::size);
     for (int i = -1; i < PlayerList::size; i++) {
@@ -1576,10 +1569,7 @@ int run(int argc, char** argv) {
     IdkTypeList::init(a[7], a[2]);
     Equipment::init();
     }
-    PlayerAppearance::destinationBodyColors = PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
-    PlayerAppearance::sourceSkinColors = PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
-    PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
-    PlayerAppearance::sourceBodyColors = PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
+    PlayerAppearance::useColorsOf(0);
     for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i] = makeRef<CollisionMap>(104, 104);
     Array<int> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
@@ -1730,22 +1720,20 @@ int run(int argc, char** argv) {
             NpcList::npcs[n] = npc;
             NpcList::ids[NpcList::size++] = n;
             npc->lastSeenLoop = client::loop;
-            npc->setNpcType(NpcTypeList::get(spec[0]));
-            npc->setSize(npc->type->size);
+            npc->setType(NpcTypeList::get(spec[0]));
             npc->targetAngle = npc->currentAngle = PathingEntity::ANGLES[spec[3]];
             npc->turnSpeed = npc->type->rotationspeed;
-            npc->basTypeId = npc->type->bastypeid;
-            npc->teleport(npc->getSize(), spec[1], spec[2], true);
-            int idle = npc->getBasType()->idleAnimationId;
+            npc->teleport(spec[1], spec[2], true);
+            int idle = npc->getBasType()->idle;
             int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(idle);
                 frames = seq->frames == nullptr ? 0 : seq->frames.length();
                 if (frames > 0) {
-                    npc->movementSeqId = idle;
-                    npc->movementSeqFrame = spec[4] % frames;
-                    npc->movementSeqNextFrame = (spec[4] + 1) % frames;
-                    npc->movementSeqDelayClock = 1;
+                    npc->movement.id = idle;
+                    npc->movement.frame = spec[4] % frames;
+                    npc->movement.nextFrame = (spec[4] + 1) % frames;
+                    npc->movement.time = 1;
                 }
             }
             check("npc " + std::to_string(spec[0]) + " " + (npc->type->name == nullptr ? std::string("null") : npc->type->name.toUtf8())
@@ -1762,19 +1750,19 @@ int run(int argc, char** argv) {
             if (spec[0] == 2047) PlayerList::self = player;
             else PlayerList::ids[PlayerList::size++] = spec[0];
             player->lastSeenLoop = client::loop;
-            player->teleport(player->getSize(), spec[1], spec[2], true);
-            player->decodeAppearance(appearance(spec, PLAYER_ITEMS[n]));
+            player->teleport(spec[1], spec[2], true);
+            player->decodeAppearance(*appearance(spec, PLAYER_ITEMS[n]));
             player->targetAngle = player->currentAngle = PathingEntity::ANGLES[spec[3]];
-            int idle = player->getBasType()->idleAnimationId;
+            int idle = player->getBasType()->idle;
             int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(idle);
                 frames = seq->frames == nullptr ? 0 : seq->frames.length();
                 if (frames > 0) {
-                    player->movementSeqId = idle;
-                    player->movementSeqFrame = spec[8] % frames;
-                    player->movementSeqNextFrame = (spec[8] + 1) % frames;
-                    player->movementSeqDelayClock = 1;
+                    player->movement.id = idle;
+                    player->movement.frame = spec[8] % frames;
+                    player->movement.nextFrame = (spec[8] + 1) % frames;
+                    player->movement.time = 1;
                 }
             }
             int actionFrames = 0;
@@ -1782,11 +1770,11 @@ int run(int argc, char** argv) {
                 Ref<SeqType> seq = SeqTypeList::get(spec[7]);
                 actionFrames = seq->frames == nullptr ? 0 : seq->frames.length();
                 if (actionFrames > 0) {
-                    player->seqId = spec[7];
-                    player->seqFrame = spec[8] % actionFrames;
-                    player->seqNextFrame = (spec[8] + 1) % actionFrames;
-                    player->seqDelay = 0;
-                    player->seqDelayClock = 1;
+                    player->action.id = spec[7];
+                    player->action.frame = spec[8] % actionFrames;
+                    player->action.nextFrame = (spec[8] + 1) % actionFrames;
+                    player->action.delay = 0;
+                    player->action.time = 1;
                 }
             }
             check("player " + std::to_string(spec[0]) + " " + (player->username == nullptr ? std::string("null") : player->username.toUtf8())
@@ -1797,33 +1785,27 @@ int run(int argc, char** argv) {
         }
 
         client::loop = 0;
-        SceneGraph::projectiles->clear();
-        SceneGraph::spotanims->clear();
+        Effects::clear();
         for (const auto& spec : PROJECTILES) {
             int srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
-            Ref<ProjAnim> proj = makeRef<ProjAnim>(spec[0], Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - spec[6],
-                                                client::loop + spec[8], spec[9] + client::loop, spec[10], spec[11], spec[5], spec[7]);
-            proj->setTarget(dstY, client::loop + spec[8], -spec[7] + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
+            Effects::shoot(spec[0], spec[8], spec[9], {srcX, srcY, spec[6], spec[11], spec[10], spec[5], spec[7]}, dstX, dstY);
             check("projectile " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
                   + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
         }
         for (const auto& spec : TILE_SPOTANIMS) {
-            int x = spec[1] * 128 + 64, y = spec[2] * 128 + 64;
-            Ref<SpotAnim> spotAnim = makeRef<SpotAnim>(spec[0], Player::plane, x, y, SceneGraph::getTileHeight(Player::plane, x, y) - spec[3], spec[4], client::loop);
-            SceneGraph::spotanims->addTail(makeRef<SpotAnimNode>(spotAnim));
+            Effects::show(spec[0], Player::plane, spec[1] * 128 + 64, spec[2] * 128 + 64, spec[3], spec[4]);
             check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
                   + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
         }
         for (const auto& spec : ENTITY_SPOTANIMS) {
             Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
             int frames = seqFrames(SpotAnimTypeList::get(spec[1])->seqId);
-            e->spotAnimId = spec[1];
-            e->spotAnimStart = client::loop;
-            e->spotAnimFrame = frames == 0 ? 0 : spec[2] % frames;
-            e->spotAnimNextFrame = frames == 0 ? -1 : (spec[2] + 1) % frames;
-            e->spotAnimDelayClock = 1;
-            e->spotAnimY = spec[3];
+            e->spot.id = spec[1];
+            e->spot.start = client::loop;
+            e->spot.frame = frames == 0 ? 0 : spec[2] % frames;
+            e->spot.nextFrame = frames == 0 ? -1 : (spec[2] + 1) % frames;
+            e->spot.time = 1;
+            e->spot.height = spec[3];
             check("entity spotanim " + std::to_string(spec[1]) + " frames=" + std::to_string(frames));
         }
 
@@ -1835,15 +1817,15 @@ int run(int argc, char** argv) {
             const int* view = VIEWS[v];
             int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
             int camZ = SceneGraph::getTileHeight(0, camX, camY) - view[2];
-            ScriptRunner::clearTileEntityCounts();
-            ScriptRunner::addPlayersToScene(true);
-            ScriptRunner::addNpcsToScene(true);
-            ScriptRunner::addPlayersToScene(false);
-            ScriptRunner::addNpcsToScene(false);
+            Crowd::begin();
+            Crowd::addSelf();
+            Crowd::addNpcs(true);
+            Crowd::addPlayers();
+            Crowd::addNpcs(false);
             client::loop += 3;
             Protocol::sceneDelta = 3;
-            ScriptRunner::updateSceneProjectiles();
-            ScriptRunner::updateSceneSpotAnims();
+            Effects::addProjectilesToScene(Protocol::sceneDelta);
+            Effects::addSpotsToScene(Protocol::sceneDelta);
             if (hd) {
                 ScriptRunner::calculateViewportBounds(W, 0, H, 0, true);
                 int left = ScriptRunner::viewportLeft, top = ScriptRunner::viewportTop;
@@ -1854,7 +1836,7 @@ int run(int argc, char** argv) {
                 GlRenderer::restoreLighting();
                 GlRenderer::setDepthTestEnabled(true);
                 GlRenderer::setFogEnabled(true);
-                int fog = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness);
+                int fog = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
                 Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
                 GlRenderer::clearColorAndDepthBuffers(fog);
                 Materials::setCamera(view[3], view[4], camX, camY, camZ);

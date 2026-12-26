@@ -1,0 +1,101 @@
+#include "config/Animation.h"
+
+#include "config/BasType.h"
+#include "config/SeqTypeList.h"
+#include "graphics/AnimFrameset.h"
+#include "graphics/Model.h"
+
+namespace rt4 {
+
+void Animation::start(int seq, int newDelay) {
+    id = seq;
+    frame = 0;
+    nextFrame = 1;
+    time = 0;
+    delay = newDelay;
+    replays = 0;
+}
+
+AnimationFrame Animation::now() const { return id == -1 ? AnimationFrame() : AnimationFrame(SeqTypeList::get(id), frame, nextFrame, time); }
+
+namespace {
+
+struct Changes {
+    bool alpha = false, colors = false, normals = false;
+
+    void add(const Ref<AnimFrameset>& frameset, int frame) {
+        if (frameset == nullptr) return;
+        alpha |= frameset->isAlphaTransformed(frame);
+        colors |= frameset->isColorTransformed(frame);
+    }
+};
+
+// Between two frames
+struct Step {
+    Ref<AnimFrameset> from, to;  // to may be missing
+    int fromFrame = -1, toFrame = -1;
+    int time = 0, duration = 0;
+    bool turnsNormals = false;
+
+    Step() {}
+    Step(const AnimationFrame& at, bool isPart, Changes& changes) {
+        if (at.seq == nullptr) return;
+        const SeqType& seq = *at.seq;
+        const int id = seq.frames[at.frame];
+        from = SeqTypeList::getAnimFrameset(ushr(id, 16));
+        fromFrame = id & 0xFFFF;
+        time = at.time - 1;
+        turnsNormals = seq.hasModelTransforms;
+        changes.add(from, fromFrame);
+        if (from != nullptr) changes.normals |= turnsNormals;
+        if (!seq.tweens() || at.nextFrame == -1 || at.nextFrame >= seq.frames.length()) return;
+        const int nextId = seq.frames[at.nextFrame];
+        duration = seq.frameDelay[at.frame];
+        toFrame = nextId & 0xFFFF;
+        // For a whole body the original looks in frameset 0 when the next frame is from another one.
+        if (ushr(nextId, 16) == ushr(id, 16)) to = from;
+        else to = SeqTypeList::getAnimFrameset(isPart ? ushr(nextId, 16) : 0);
+        changes.add(to, toFrame);
+    }
+};
+
+} // namespace
+
+Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasType* bas, bool& hasFailed) {
+    Changes changes;
+    bool isStill = pose.action.seq == nullptr && pose.movement.seq == nullptr;
+    Step parts[BodyPose::PARTS];
+    for (int i = 0; pose.parts != nullptr && i < BodyPose::PARTS; i++) {
+        const AnimationFrame at = pose.parts[i].now();
+        if (at.seq == nullptr || at.seq->frames == nullptr) continue;
+        parts[i] = Step(at, true, changes);
+        isStill = false;
+        hasFailed |= parts[i].from != nullptr;
+    }
+    if (isStill) return nullptr;
+    const Step action(pose.action, false, changes), movement(pose.movement, false, changes);
+
+    const Ref<Model> animated = model->copyForEntity(!changes.alpha, !changes.colors, !changes.normals);
+    // After the copy, which shows in what is drawn later (they share memory)
+    if (pose.parts != nullptr) {
+        if (hasFailed && (bas == nullptr || !bas->placesParts())) throw CannotDraw();
+        hasFailed = false;
+    }
+    for (int i = 0; i < BodyPose::PARTS; i++) {
+        const Step& part = parts[i];
+        if (part.from == nullptr) continue;
+        const Array<int> matrix = bas == nullptr ? Array<int>() : bas->parts[i].matrix();
+        animated->applyMaskedAnimation(part.from, part.fromFrame, part.to, part.toFrame, part.time, part.duration, 1 << i, part.turnsNormals, matrix);
+    }
+    if (action.from != nullptr && movement.from != nullptr) {
+        animated->applyDualAnimation(action.from, action.fromFrame, action.to, action.toFrame, action.time, action.duration,
+                                     movement.from, movement.fromFrame, movement.to, movement.toFrame, movement.time, movement.duration,
+                                     pose.action.seq->framegroup, action.turnsNormals || movement.turnsNormals);
+    } else {
+        const Step& only = action.from != nullptr ? action : movement;
+        if (only.from != nullptr) animated->applyAnimation(only.from, only.fromFrame, only.to, only.toFrame, only.time, only.duration, only.turnsNormals);
+    }
+    return animated;
+}
+
+} // namespace rt4

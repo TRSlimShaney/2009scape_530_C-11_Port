@@ -92,7 +92,7 @@ public:
 
     // It is only drawn after createModel.
     virtual void updateModel(int, int, int, int, int) override {}
-    virtual void render(int, int, int, int, int, int, int, int, int64_t, int, Ref<ParticleSystem>) override {}
+    virtual void render(int, int, int, int, int, int, int, int, int64_t, int) override {}
 
 private:
     void decode(const Array<int8_t>& bytes);

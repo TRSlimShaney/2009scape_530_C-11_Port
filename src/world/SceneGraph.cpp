@@ -11,16 +11,12 @@
 #include "world/MapLocs.h"
 #include "world/ObjStackNode.h"
 #include "world/Occlusion.h"
-#include "world/ProjAnimNode.h"
-#include "world/SpotAnimNode.h"
 #include "world/Tile.h"
 
 namespace rt4 {
 
 Array<Array<Array<int8_t>>> SceneGraph::renderFlags = newArray3D<int8_t>(4, SIZE, SIZE);
 Array<Array<Array<Ref<LinkedList<ObjStackNode>>>>> SceneGraph::objStacks = newArray3D<Ref<LinkedList<ObjStackNode>>>(4, SIZE, SIZE);
-Ref<LinkedList<ProjAnimNode>> SceneGraph::projectiles = makeRef<LinkedList<ProjAnimNode>>();
-Ref<LinkedList<SpotAnimNode>> SceneGraph::spotanims = makeRef<LinkedList<SpotAnimNode>>();
 Array<Array<Array<Ref<Tile>>>> SceneGraph::tiles;
 Array<Array<Array<int>>> SceneGraph::tileHeights, SceneGraph::surfaceTileHeights, SceneGraph::underwaterTileHeights;
 Array<Array<Ref<GlTile>>> SceneGraph::meshes, SceneGraph::surfaceMeshes;

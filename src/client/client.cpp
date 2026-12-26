@@ -127,6 +127,7 @@
 #include "world/ChangeLocRequest.h"
 #include "world/CharacterShadow.h"
 #include "world/CollisionMap.h"
+#include "world/Effects.h"
 #include "world/Equipment.h"
 #include "world/HintArrowManager.h"
 #include "world/Light.h"
@@ -134,17 +135,14 @@
 #include "world/LocEntity.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
-#include "world/ParticleSystem.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
-#include "world/ProjAnimNode.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
-#include "world/SpotAnimNode.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -468,12 +466,6 @@ void client::unload() {
     CursorTypeList::clear();
     PlayerAppearance::clear();
     Component::clear();
-    if (modeWhat != 0) {
-        for (int i = 0; i < Player::glPaddingBuffers.length(); i++) {
-            Player::glPaddingBuffers[i] = nullptr;
-        }
-        Player::glPaddingCount = 0;
-    }
     HintArrowManager::clear();
     CharacterShadow::clear();
     FontMetricsList::fontMetrics.clear();
@@ -536,12 +528,11 @@ void client::reloadResourcesOnDisplayModeChange() {
     for (int i = 0; i < 2048; i++) {
         Ref<Player> player = PlayerList::players[i];
         if (player != nullptr) {
-            player->attachment = nullptr;
+            player->attachment.entity = nullptr;
         }
     }
     if (GlRenderer::enabled) {
         ShadowMap::setup();
-        ParticleSystem::load();
     }
     Fonts::load(js5Archive13, js5Archive8);
     Sprites::load(js5Archive8);
@@ -611,8 +602,7 @@ void client::resetGameSessionState() {
         NpcList::npcs[i] = nullptr;
     }
     PlayerList::self = PlayerList::players[2047] = makeRef<Player>();
-    SceneGraph::projectiles->clear();
-    SceneGraph::spotanims->clear();
+    Effects::clear();
     if (SceneGraph::objStacks != nullptr) {
         for (i = 0; i < 4; i++) {
             for (int x = 0; x < 104; x++) {
@@ -652,7 +642,7 @@ void client::resetGameSessionState() {
     Cs1ScriptRunner::pleaseWaitComponent = nullptr;
     Cs1ScriptRunner::isMenuOpen = false;
     MiniMenu::size = 0;
-    PlayerAppearance::DEFAULT->set(Array<int>{0, 0, 0, 0, 0}, -1, false, nullptr, -1);
+    PlayerAppearance::DEFAULT->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
     for (i = 0; i < 8; i++) {
         Player::options[i] = nullptr;
         Player::secondaryOptions[i] = false;
@@ -896,9 +886,6 @@ void client::mainInit() {
     GameShell::updateCanvasSize();
     js5CacheQueue = makeRef<Js5CacheQueue>();
     js5NetQueue = makeRef<Js5NetQueue>();
-    if (modeWhat != 0) {
-        Player::glPaddingBuffers = Array<Array<int8_t>>(50);
-    }
     Preferences::read(GameShell::signLink);
     PortMenu::applySaved();  // not in Java
     PadSettings::load();
@@ -925,16 +912,8 @@ void client::mainInit() {
         Cheat::shiftClick = true;
         Environment::defaultLightColor = 16777215;
         Environment::defaultFogColor = 0;
-        PlayerAppearance::destinationBodyColors = PlayerAppearance::GAME1_DESTINATION_BODY_COLORS;
-        PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS;
-        PlayerAppearance::sourceBodyColors = PlayerAppearance::GAME1_SOURCE_BODY_COLORS;
-        PlayerAppearance::sourceSkinColors = PlayerAppearance::GAME1_SOURCE_SKIN_COLORS;
-    } else {
-        PlayerAppearance::destinationBodyColors = PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
-        PlayerAppearance::sourceSkinColors = PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
-        PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
-        PlayerAppearance::sourceBodyColors = PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
     }
+    PlayerAppearance::useColorsOf(game);
     alternatePort = worldListAlternatePort;
     defaultPort = worldListDefaultPort;
     hostname = worldListHostname;
@@ -998,43 +977,7 @@ void client::mainUpdate() {
         InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, InterfaceList::topLevelInterface, 0, GameShell::canvasHeight);
     }
     InterfaceList::transmitTimer++;
-    if (GlRenderer::enabled) {
-        for (int n = 0; n < 32768; n++) {
-            {
-                Ref<Npc> npc = NpcList::npcs[n];
-                if (npc != nullptr) {
-                    int8_t properties = npc->type->loginscreenproperties;
-                    if ((properties & 0x2) > 0 && npc->movementQueueSize == 0 && randomDouble() * 1000.0 < 10.0) {
-                        int dx = (int)jvm::roundD((randomDouble() * 2.0 - 1.0));
-                        int dy = (int)jvm::roundD((randomDouble() * 2.0 - 1.0));
-                        if ((dx != 0) || (dy != 0)) {
-                            npc->movementQueueSpeed[0] = (int8_t)1;
-                            npc->movementQueueX[0] = dx + (npc->xFine >> 7);
-                            npc->movementQueueY[0] = dy + (npc->yFine >> 7);
-                            PathFinder::collisionMaps[Player::plane]->setScenery(npc->xFine >> 7, npc->yFine >> 7, npc->getSize(), npc->getSize(), false, false);
-                            if (npc->movementQueueX[0] >= 0 && npc->movementQueueX[0] <= 104 - npc->getSize() && npc->movementQueueY[0] >= 0 && npc->movementQueueY[0] <= 104 - npc->getSize() && PathFinder::collisionMaps[Player::plane]->isClearLine(npc->xFine >> 7, npc->yFine >> 7, npc->movementQueueX[0], npc->movementQueueY[0])) {
-                                if (npc->getSize() > 1) {
-                                    for (int tileX = npc->movementQueueX[0]; npc->movementQueueX[0] + npc->getSize() > tileX; tileX++) {
-                                        for (int tileY = npc->movementQueueY[0]; npc->movementQueueY[0] + npc->getSize() > tileY; tileY++) {
-                                            if ((PathFinder::collisionMaps[Player::plane]->flags[tileX][tileY] & (CollisionMap::UNKNOWN | CollisionMap::FLOOR | CollisionMap::GROUND_DECOR | CollisionMap::SCENERY | CollisionMap::ANY_WALL)) != 0) {
-                                                goto nextNpc_continue1;
-                                            }
-                                        }
-                                    }
-                                }
-                                npc->movementQueueSize = 1;
-                            }
-                        }
-                    }
-                    NpcList::processMovement(npc);
-                    NpcList::processFacing(npc);
-                    NpcList::processAnimations(npc);
-                    PathFinder::collisionMaps[Player::plane]->setScenery(npc->xFine >> 7, npc->yFine >> 7, npc->getSize(), npc->getSize(), false, true);
-                }
-            }
-            nextNpc_continue1:;
-        }
-    }
+    if (GlRenderer::enabled) NpcList::updateLoginScreen();
     if (!GlRenderer::enabled) {
         Flames::update();
     } else if (LoginManager::step == 0 && CreateManager::step == 0) {

@@ -9,7 +9,6 @@
 #include "graphics/AnimFrame.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/Rasteriser.h"
-#include "world/ParticleSystem.h"
 
 namespace rt4 {
 

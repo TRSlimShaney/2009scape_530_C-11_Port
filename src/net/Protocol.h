@@ -72,8 +72,6 @@ public:
     static void transmitVerifyId();
     static void writeRandom(Ref<Buffer> buffer);
     static void handleConnectionLost();
-    static void updateNpcSlotAnimations(Array<int> seqIds, Ref<Npc> npc, Array<int> delays, Array<int> masks);
-    static void animateNpc(int delay, int animationId, Ref<Npc> npc);
     static void saveSettingsCookie(Text value);
     static void spawnGroundObject(int tileX, int tileY);
     static Ref<ComponentPointer> openTopLevelInterface(int interfaceId, int parentComponentId, int type);

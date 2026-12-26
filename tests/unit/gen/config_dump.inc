@@ -126,7 +126,7 @@ static void dump_NpcType(std::string& s, const rt4::Ref<rt4::NpcType>& o) {
     s += " minimapdisplay="; fmt(s, o->minimapdisplay);
     s += " minimapmarkerobjectentry="; fmt(s, o->minimapmarkerobjectentry);
     s += " modelIndices="; fmt(s, o->modelIndices);
-    s += " modelTransformCache="; fmt(s, o->modelTransformCache);
+    s += " modelTransformCache="; fmt(s, rt4::Array<rt4::Array<int>>());  // is worked out now
     s += " modeloffsets="; fmt(s, o->modeloffsets);
     s += " multiNpcVarbit="; fmt(s, o->multiNpcVarbit);
     s += " multiNpcVarp="; fmt(s, o->multiNpcVarp);
@@ -237,34 +237,45 @@ static void dump_SeqType(std::string& s, const rt4::Ref<rt4::SeqType>& o) {
     s += " updateShadows="; fmt(s, o->updateShadows);
 }
 
+static rt4::Array<rt4::Array<int>> partPlaces(const rt4::BasType& bas) {
+    rt4::Array<rt4::Array<int>> places;
+    for (int i = 0; i < 12; i++) {
+        const rt4::BasType::Part& part = bas.parts[i];
+        if (!part.isPlaced) continue;
+        if (places == nullptr) places = rt4::Array<rt4::Array<int>>(12);
+        places[i] = rt4::Array<int>{part.x, part.y, part.z, part.angleX, part.angleY, part.angleZ};
+    }
+    return places;
+}
+
 static void dump_BasType(std::string& s, const rt4::Ref<rt4::BasType>& o) {
-    s += " idleAnimationId="; fmt(s, o->idleAnimationId);
-    s += " modelRotateTranslate="; fmt(s, o->modelRotateTranslate);
-    s += " movementAcceleration="; fmt(s, o->movementAcceleration);
-    s += " pitchAcceleration="; fmt(s, o->pitchAcceleration);
-    s += " pitchMaxSpeed="; fmt(s, o->pitchMaxSpeed);
-    s += " pitchTargetAngle="; fmt(s, o->pitchTargetAngle);
-    s += " rollAcceleration="; fmt(s, o->rollAcceleration);
-    s += " rollMaxSpeed="; fmt(s, o->rollMaxSpeed);
-    s += " rollTargetAngle="; fmt(s, o->rollTargetAngle);
-    s += " runAnimationId="; fmt(s, o->runAnimationId);
-    s += " runCCWTurnAnimationId="; fmt(s, o->runCCWTurnAnimationId);
-    s += " runCWTurnAnimationId="; fmt(s, o->runCWTurnAnimationId);
-    s += " runFullTurnAnimationId="; fmt(s, o->runFullTurnAnimationId);
-    s += " slowWalkAnimationId="; fmt(s, o->slowWalkAnimationId);
-    s += " slowWalkCCWTurnAnimationId="; fmt(s, o->slowWalkCCWTurnAnimationId);
-    s += " slowWalkCWTurnAnimationId="; fmt(s, o->slowWalkCWTurnAnimationId);
-    s += " slowWalkFullTurnAnimationId="; fmt(s, o->slowWalkFullTurnAnimationId);
-    s += " standingCCWTurn="; fmt(s, o->standingCCWTurn);
-    s += " standingCWTurn="; fmt(s, o->standingCWTurn);
-    s += " terrainAlignDepth="; fmt(s, o->terrainAlignDepth);
-    s += " terrainAlignWidth="; fmt(s, o->terrainAlignWidth);
-    s += " walkAnimation="; fmt(s, o->walkAnimation);
-    s += " walkCCWTurnAnimationId="; fmt(s, o->walkCCWTurnAnimationId);
-    s += " walkCWTurnAnimationId="; fmt(s, o->walkCWTurnAnimationId);
-    s += " walkFullTurnAnimationId="; fmt(s, o->walkFullTurnAnimationId);
-    s += " yawAcceleration="; fmt(s, o->yawAcceleration);
-    s += " yawMaxSpeed="; fmt(s, o->yawMaxSpeed);
+    s += " idleAnimationId="; fmt(s, o->idle);
+    s += " modelRotateTranslate="; fmt(s, partPlaces(*o));
+    s += " movementAcceleration="; fmt(s, o->acceleration);
+    s += " pitchAcceleration="; fmt(s, o->pitch.acceleration);
+    s += " pitchMaxSpeed="; fmt(s, o->pitch.maxSpeed);
+    s += " pitchTargetAngle="; fmt(s, o->pitch.angle);
+    s += " rollAcceleration="; fmt(s, o->roll.acceleration);
+    s += " rollMaxSpeed="; fmt(s, o->roll.maxSpeed);
+    s += " rollTargetAngle="; fmt(s, o->roll.angle);
+    s += " runAnimationId="; fmt(s, o->run.ahead);
+    s += " runCCWTurnAnimationId="; fmt(s, o->run.left);
+    s += " runCWTurnAnimationId="; fmt(s, o->run.right);
+    s += " runFullTurnAnimationId="; fmt(s, o->run.back);
+    s += " slowWalkAnimationId="; fmt(s, o->crawl.ahead);
+    s += " slowWalkCCWTurnAnimationId="; fmt(s, o->crawl.left);
+    s += " slowWalkCWTurnAnimationId="; fmt(s, o->crawl.right);
+    s += " slowWalkFullTurnAnimationId="; fmt(s, o->crawl.back);
+    s += " standingCCWTurn="; fmt(s, o->turnLeft);
+    s += " standingCWTurn="; fmt(s, o->turnRight);
+    s += " terrainAlignDepth="; fmt(s, o->groundLength);
+    s += " terrainAlignWidth="; fmt(s, o->groundWidth);
+    s += " walkAnimation="; fmt(s, o->walk.ahead);
+    s += " walkCCWTurnAnimationId="; fmt(s, o->walk.left);
+    s += " walkCWTurnAnimationId="; fmt(s, o->walk.right);
+    s += " walkFullTurnAnimationId="; fmt(s, o->walk.back);
+    s += " yawAcceleration="; fmt(s, o->yaw.acceleration);
+    s += " yawMaxSpeed="; fmt(s, o->yaw.maxSpeed);
 }
 
 static void dump_SpotAnimType(std::string& s, const rt4::Ref<rt4::SpotAnimType>& o) {

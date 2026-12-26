@@ -1,8 +1,8 @@
 #ifndef RT4_PLAYERLIST_H
 #define RT4_PLAYERLIST_H
 
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
@@ -11,17 +11,17 @@ class Player;
 
 class PlayerList {
 public:
-    static Array<Ref<Buffer>> appearanceCache;
-    static Array<Ref<Player>> players;
-    static Array<int> ids;
-    static Array<int> nameSlotCounts;
+    static Array<Ref<Buffer>> appearanceCache;  // what the server told of each last
+    static Array<Ref<Player>> players;          // the user is at 2047
+    static Array<int> ids;                      // of the others around; the first "size"
     static Ref<Player> self;
-    static int selfId;
+    static int selfId;  // the server's
     static int size;
-    static Array<Text> playerNames;
-    static Array<Text> playerNames2;
+    static Array<Text> titlesBefore, titlesAfter;  // the name; missing if there are none
 
-    static void processAllPlayers();
+    static void update();
+    static Ref<Player> withServerId(int id);  // may be null
+    static void setTitle(Array<Text>& titles, int which, const Text& title);
 };
 
 } // namespace rt4

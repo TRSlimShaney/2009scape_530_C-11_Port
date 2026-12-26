@@ -336,7 +336,6 @@ public:
     static Array<Ref<GoSubFrame>> callStack;
     static Array<int> globalArrayLengths;
     static Array<Array<int>> globalArrays;
-    static Array<Array<int>> tileEntityCounts;
     static Ref<QuickChatPhrase> activePhrase;
     static Ref<Component> staticActiveComponent1;
     static Ref<Component> staticActiveComponent2;
@@ -372,11 +371,6 @@ public:
     static void calculateViewportBounds(int width, int top, int height, int left, bool fillBackground);
     static void renderGameScene(int height, bool minimapOnly, int left, int width, int top);
     static void drawOverheads(int top, int width, int left, int zoomH, int height, int zoomV);
-    static void clearTileEntityCounts();
-    static void addPlayersToScene(bool selfOnly);
-    static void addNpcsToScene(bool topRenderPriority);
-    static void updateSceneProjectiles();
-    static void updateSceneSpotAnims();
     static Ref<SecondaryLinkedList<Map>> findMapsAtCoordinate(int displayX, int displayY);
     static void openUrl(Text targetUrl, bool newWindow);
     static void setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth);

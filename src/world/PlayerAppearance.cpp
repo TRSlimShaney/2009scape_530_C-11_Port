@@ -8,247 +8,24 @@
 #include "config/NpcTypeList.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
-#include "config/SeqType.h"
-#include "config/SeqTypeList.h"
-#include "config/SlotAnimation.h"
-#include "core/Buffer.h"
-#include "core/MathUtils.h"
-#include "graphics/AnimFrameset.h"
+#include "core/ObjectCache.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/Model.h"
 #include "graphics/RawModel.h"
-#include "jvm/JavaExternals.h"
+#include "world/PlayerColors.h"
 
 namespace rt4 {
 
-Array<Array<int16_t>> PlayerAppearance::GAME0_DESTINATION_BODY_COLORS = Array<Array<int16_t>>{Array<int16_t>{
-    6798, 107, 10283, 16, 4797, 7744, 5799, 4634, -31839, 22433, 2983, -11343, 8, 5281, 10438, 3650, -27322, -21845,
-    200, 571, 908, 21830, 28946, -15701, -14010},
-    Array<int16_t>{
-    8741, 12, -1506, -22374, 7735, 8404, 1701, -27106, 24094, 10153, -8915, 4783, 1341, 16578, -30533, 25239, 8, 5281,
-    10438, 3650, -27322, -21845, 200, 571, 908, 21830, 28946, -15701, -14010},
-    Array<int16_t>{
-    25238, 8742, 12, -1506, -22374, 7735, 8404, 1701, -27106, 24094, 10153, -8915, 4783, 1341, 16578, -30533, 8, 5281,
-    10438, 3650, -27322, -21845, 200, 571, 908, 21830, 28946, -15701, -14010},
-    Array<int16_t>{4626, 11146, 6439, 12, 4758, 10270},
-    Array<int16_t>{4550, 4537, 5681, 5673, 5790, 6806, 8076, 4574}};
-Array<Array<int16_t>> PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS = Array<Array<int16_t>>{Array<int16_t>{
-    6554, 115, 10304, 28, 5702, 7756, 5681, 4510, -31835, 22437, 2859, -11339, 16, 5157, 10446, 3658, -27314, -21965,
-    472, 580, 784, 21966, 28950, -15697, -14002},
-    Array<int16_t>{
-    9104, 10275, 7595, 3610, 7975, 8526, 918, -26734, 24466, 10145, -6882, 5027, 1457, 16565, -30545, 25486, 24, 5392,
-    10429, 3673, -27335, -21957, 192, 687, 412, 21821, 28835, -15460, -14019},
-    Array<int16_t>(0), Array<int16_t>(0), Array<int16_t>(0)};
-Array<int16_t> PlayerAppearance::GAME0_SOURCE_SKIN_COLORS = Array<int16_t>{-10304, 9104, -1, -1, -1};
-Array<int16_t> PlayerAppearance::GAME0_SOURCE_BODY_COLORS = Array<int16_t>{6798, 8741, 25238, 4626, 4550};
-Array<int16_t> PlayerAppearance::GAME1_SOURCE_SKIN_COLORS = Array<int16_t>{-4160, -4163, -8256, -8259, 22461};
-Array<int16_t> PlayerAppearance::GAME1_SOURCE_BODY_COLORS = Array<int16_t>{960, 957, -21568, -21571, 22464};
-Array<Array<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = Array<Array<int16_t>>{Array<int16_t>{
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 4, 24, 44, 64, 84, 104, 304, 678, 698, 550, 934, 954, 6448, 6946, 6966, 2352, 2726, 2746, 10544, 10918,
-    10938, 10304, 10550, 10570, 14640, 15014, 15034, 19760, 20134, 20154, -29392, -29018, -28998, 31024, 31270, 31290,
-    -24272, -23898, -23878, -19152, -18778, -18758, -14032, -13658, -13638, -6864, -6490, -6470, 516, 536, 6788, 6808,
-    11012, 11032, 14980, 15000, 21124, 21144, -28924, -28904, -22012, -21992, -12924, -12904},
-    Array<int16_t>{
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 10339, 10574, 10425, 10398, 10345, 7512, 8507, 7378, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    Array<int16_t>{
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 4, 24, 44, 64, 84, 104, 304, 678, 698, 550, 934, 954, 6448, 6946, 6966, 2352, 2726, 2746, 10544, 10918,
-    10938, 10304, 10550, 10570, 14640, 15014, 15034, 19760, 20134, 20154, -29392, -29018, -28998, 31024, 31270, 31290,
-    -24272, -23898, -23878, -19152, -18778, -18758, -14032, -13658, -13638, -6864, -6490, -6470, 516, 536, 6788, 6808,
-    11012, 11032, 14980, 15000, 21124, 21144, -28924, -28904, -22012, -21992, -12924, -12904},
-    Array<int16_t>{
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 13753, 13737, 13719, 13883, 13863, 13974, 19643, 18601, 16532, 23993, 25121, 24980, 26944, 26921, 24854,
-    27191, 27171, 26130, 26941, 28696, 30100, 12477, 10407, 10388, 10685, 10665, 10646, 6711, 6693, 6674, 6965, 7073,
-    7056, 2361, 4387, 3346, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    Array<int16_t>{
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 4, 24, 44, 64, 84, 104, 304, 678, 698, 550, 934, 954, 6448, 6946, 6966, 2352, 2726, 2746, 10544, 10918,
-    10938, 10304, 10550, 10570, 14640, 15014, 15034, 19760, 20134, 20154, -29392, -29018, -28998, 31024, 31270, 31290,
-    -24272, -23898, -23878, -19152, -18778, -18758, -14032, -13658, -13638, -6864, -6490, -6470, 516, 536, 6788, 6808,
-    11012, 11032, 14980, 15000, 21124, 21144, -28924, -28904, -22012, -21992, -12924, -12904}};
-Array<Array<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = Array<Array<int16_t>>{Array<int16_t>{
-    10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
-    10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
-    -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
-    11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110,
-    310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646,
-    15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146,
-    -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006,
-    21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940,
-    960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766,
-    20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026,
-    -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918,
-    -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972,
-    2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386,
-    -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632,
-    -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006,
-    -21986, -12918, -12898},
-    Array<int16_t>{
-    10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
-    10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
-    -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
-    11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110,
-    310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646,
-    15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146,
-    -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006,
-    21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940,
-    960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766,
-    20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026,
-    -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918,
-    -28898, -22006, -21986, -12918, -12898, 10347, 10582, 10429, 10407, 10359, 8414, 9540, 10456, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    Array<int16_t>{
-    10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
-    10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
-    -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
-    11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110,
-    310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646,
-    15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146,
-    -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006,
-    21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940,
-    960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766,
-    20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026,
-    -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918,
-    -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972,
-    2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386,
-    -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632,
-    -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006,
-    -21986, -12918, -12898},
-    Array<int16_t>{
-    4300, 3294, 3303, 3264, 4506, 4382, 4387, 5293, 7622, 7384, 8412, 7496, 86, 123, 111, 99, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924,
-    10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
-    -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
-    11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110,
-    310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646,
-    15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146,
-    -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006,
-    21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 13766, 13745, 13726, 13890, 13743, 13852, 17602,
-    18605, 21660, 24000, 24997, 24088, 27972, 25903, 26904, 27193, 27175, 27156, 30020, 28975, 29976, 12482, 13485,
-    10392, 10692, 10669, 10776, 6717, 6695, 7830, 6971, 6951, 5910, 3389, 3369, 3356, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    Array<int16_t>{
-    10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
-    10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
-    -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
-    11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110,
-    310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646,
-    15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146,
-    -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006,
-    21130, 21150, -28918, -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940,
-    960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766,
-    20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026,
-    -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918,
-    -28898, -22006, -21986, -12918, -12898, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972,
-    2358, 2732, 2752, 10550, 10924, 10944, 10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386,
-    -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632,
-    -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006,
-    -21986, -12918, -12898}};
-Array<int> PlayerAppearance::BASE_PART_MAP = Array<int>{8, 11, 4, 6, 9, 7, 10, 0};
-Array<Ref<SeqType>> PlayerAppearance::slotSeqTypes = Array<Ref<SeqType>>(14);
-Array<int> PlayerAppearance::slotTweenFrames = Array<int>(14);
-ObjectCache<Ref<Model>> PlayerAppearance::bodyModels(260);
-ObjectCache<Ref<Model>> PlayerAppearance::headModels(5);
-Array<int> PlayerAppearance::MALE_FEATURES = Array<int>{0, 1, 2, 3, 4, 5, 6, 14};
-Ref<PlayerAppearance> PlayerAppearance::DEFAULT;
-Array<int> PlayerAppearance::FEMALE_FEATURES = Array<int>{7, 8, 9, 10, 11, 12, 13, 15};
-Array<Ref<AnimFrameset>> PlayerAppearance::slotCurrentFramesets = Array<Ref<AnimFrameset>>(14);
-Array<int> PlayerAppearance::slotFrameDelays = Array<int>(14);
-Array<Ref<AnimFrameset>> PlayerAppearance::slotTweenFramesets = Array<Ref<AnimFrameset>>(14);
-Array<int> PlayerAppearance::slotDelayClocks = Array<int>(14);
-Array<int> PlayerAppearance::slotCurrentFrames = Array<int>(14);
-Array<Array<int16_t>> PlayerAppearance::destinationBodyColors;
-Array<Array<int16_t>> PlayerAppearance::destinationSkinColors;
-Array<int16_t> PlayerAppearance::sourceBodyColors;
-Array<int16_t> PlayerAppearance::sourceSkinColors;
-
-void PlayerAppearance::clean() {
-    bodyModels.clean(5);
-    headModels.clean(5);
-}
-
-void PlayerAppearance::removeOld() {
-    bodyModels.removeOld();
-    headModels.removeOld();
-}
-
-void PlayerAppearance::clear() {
-    bodyModels.clear();
-    headModels.clear();
-}
-
-int PlayerAppearance::getModelCacheSize() {
-    return bodyModels.size();
-}
-
-Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int jawId, int nextFrame, Ref<SeqType> seqType, int delayDelta, int beardId) {
-    int64_t cacheKey = (int64_t)jawId | ((int64_t)beardId << 16) | ((int64_t)hairId << 32);
-    Ref<Model> model = headModels.get(cacheKey);
-    if (model == nullptr) {
-        Array<Ref<RawModel>> models = Array<Ref<RawModel>>(3);
-        int modelCount = 0;
-        if (!IdkTypeList::get(jawId)->isHeadModelReady() || !IdkTypeList::get(beardId)->isHeadModelReady() || !IdkTypeList::get(hairId)->isHeadModelReady()) {
-            return nullptr;
-        }
-        Ref<RawModel> rawModel = IdkTypeList::get(jawId)->getHeadModel();
-        if (rawModel != nullptr) {
-            modelCount++;
-            models[0] = rawModel;
-        }
-        rawModel = IdkTypeList::get(beardId)->getHeadModel();
-        if (rawModel != nullptr) {
-            models[modelCount++] = rawModel;
-        }
-        rawModel = IdkTypeList::get(hairId)->getHeadModel();
-        if (rawModel != nullptr) {
-            models[modelCount++] = rawModel;
-        }
-        rawModel = makeRef<RawModel>(models, modelCount);
-        for (int i = 0; i < 5; i++) {
-            if (colors[i] < destinationBodyColors[i].length()) {
-                rawModel->recolor(sourceBodyColors[i], destinationBodyColors[i][colors[i]]);
-            }
-            if (destinationSkinColors[i].length() > colors[i]) {
-                rawModel->recolor(sourceSkinColors[i], destinationSkinColors[i][colors[i]]);
-            }
-        }
-        model = rawModel->createModel(64, 768, -50, -10, -50);
-        headModels.put(model, cacheKey);
-    }
-    if (seqType != nullptr) {
-        model = seqType->animateEntity(model, animFrame, nextFrame, delayDelta);
-    }
-    return model;
-}
+const int PlayerAppearance::MALE_FEATURES[FEATURES] = {0, 1, 2, 3, 4, 5, 6, 14};
+const int PlayerAppearance::FEMALE_FEATURES[FEATURES] = {7, 8, 9, 10, 11, 12, 13, 15};
+const int PlayerAppearance::FEATURE_PARTS[FEATURES] = {8, 11, 4, 6, 9, 7, 10, 0};
+Ref<PlayerAppearance> PlayerAppearance::DEFAULT = makeRef<PlayerAppearance>();
 
 namespace {
+
+ObjectCache<Ref<Model>> s_bodies(260);
+ObjectCache<Ref<Model>> s_heads(5);
+int s_game = 0;
 
 class Crc64 {
 public:
@@ -262,22 +39,89 @@ private:
     uint64_t value_ = ~(uint64_t)0;
 };
 
+// Both also start to load what is missing.
+bool isBodyReady(const PlayerAppearance::Parts& parts, bool female) {
+    bool isReady = true;
+    for (const int part : parts) {
+        const int id = part & PlayerAppearance::ID;
+        if ((part & PlayerAppearance::OBJ) != 0) isReady &= ObjTypeList::get(id)->isWearModelReady(female);
+        else if ((part & PlayerAppearance::KIT) != 0) isReady &= IdkTypeList::get(id)->isBodyModelReady();
+    }
+    return isReady;
+}
+
+bool isHeadReady(const PlayerAppearance::Parts& parts, bool female) {
+    bool isReady = true;
+    for (const int part : parts) {
+        const int id = part & PlayerAppearance::ID;
+        if ((part & PlayerAppearance::OBJ) != 0) isReady &= ObjTypeList::get(id)->isHeadModelReady(female);
+        else if ((part & PlayerAppearance::KIT) != 0) isReady &= IdkTypeList::get(id)->isHeadModelReady();
+    }
+    return isReady;
+}
+
+Ref<Model> animateHead(const Ref<Model>& model, const AnimationFrame& at) {
+    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.nextFrame, at.time, at.frame);
+}
+
 } // namespace
 
+void PlayerAppearance::useColorsOf(int game) { s_game = game; }
+
+int PlayerAppearance::colorCount(int part) { return (int)PlayerColors::of(s_game).to[part].size(); }
+
+void PlayerAppearance::clean() {
+    s_bodies.clean(5);
+    s_heads.clean(5);
+}
+
+void PlayerAppearance::removeOld() {
+    s_bodies.removeOld();
+    s_heads.removeOld();
+}
+
+void PlayerAppearance::clear() {
+    s_bodies.clear();
+    s_heads.clear();
+}
+
+int PlayerAppearance::getModelCacheSize() { return s_bodies.size(); }
+
 void PlayerAppearance::updateChecksum() {
-    const int64_t previousChecksum = checksum;
+    const int64_t previous = checksum;
     Crc64 crc;
-    crc.add(basId >> 8);
-    crc.add(basId);
-    for (int body = 0; body < 12; body++) {
-        for (int shift = 24; shift >= 0; shift -= 8) crc.add(identikit[body] >> shift);
+    crc.add(basId_ >> 8);
+    crc.add(basId_);
+    for (const int part : parts_) {
+        for (int shift = 24; shift >= 0; shift -= 8) crc.add(part >> shift);
     }
-    for (int color = 0; color < 5; color++) crc.add(colors[color]);
+    for (const int color : colors) crc.add(color);
     crc.add(gender ? 1 : 0);
     checksum = crc.value();
-    if (previousChecksum != INT64_C(0) && checksum != previousChecksum) {
-        bodyModels.remove(previousChecksum);
+    if (previous != 0 && checksum != previous) s_bodies.remove(previous);
+}
+
+// The first kit there is for each feature
+PlayerAppearance::Parts PlayerAppearance::usualParts(bool female) {
+    Parts parts{{}};
+    for (int i = 0; i < FEATURES; i++) {
+        for (int id = 0; id < IdkTypeList::count; id++) {
+            const Ref<IdkType> type = IdkTypeList::get(id);
+            if (type == nullptr || type->disable || type->feature != (female ? FEMALE_FEATURES : MALE_FEATURES)[i]) continue;
+            parts[FEATURE_PARTS[i]] = KIT | id;
+            break;
+        }
     }
+    return parts;
+}
+
+void PlayerAppearance::set(const Colors& newColors, int newNpcId, bool female, const Parts& newParts, int newBasId) {
+    basId_ = newBasId;
+    npcId = newNpcId;
+    gender = female;
+    colors = newColors;
+    parts_ = newParts;
+    updateChecksum();
 }
 
 void PlayerAppearance::setGender(bool female) {
@@ -285,398 +129,118 @@ void PlayerAppearance::setGender(bool female) {
     updateChecksum();
 }
 
-void PlayerAppearance::set(Array<int> colors, int npcId, bool female, Array<int> identikit, int basId) {
-    if (basId != this->basId) {
-        this->basId = basId;
-        modelTransformCache = nullptr;
-    }
-    if (identikit == nullptr) {
-        identikit = Array<int>(12);
-        for (int i = 0; i < 8; i++) {
-            for (int id = 0; id < IdkTypeList::count; id++) {
-                Ref<IdkType> type = IdkTypeList::get(id);
-                if (type != nullptr && !type->disable && type->feature == (female ? FEMALE_FEATURES[i] : MALE_FEATURES[i])) {
-                    identikit[BASE_PART_MAP[i]] = INT32_MIN | id;
-                    break;
-                }
-            }
-        }
-    }
-    this->npcId = npcId;
-    gender = female;
-    this->colors = colors;
-    this->identikit = identikit;
+void PlayerAppearance::setColor(int part, int color) {
+    colors[part] = color;
     updateChecksum();
 }
 
-void PlayerAppearance::setColor(int i, int color) {
-    colors[i] = color;
-    updateChecksum();
-}
-
-int PlayerAppearance::getAppearanceHash() {
-    return npcId == -1 ? (identikit[8] << 10) + ((colors[0] << 25) + (colors[4] << 20)) + (identikit[0] << 15) + (identikit[11] << 5) + identikit[1] : NpcTypeList::get(npcId)->id + 305419896;
-}
-
-void PlayerAppearance::setIdentikit(int featureIndex, int identikit) {
-    int part = BASE_PART_MAP[featureIndex];
-    if (0 != this->identikit[part] && IdkTypeList::get(identikit) != nullptr) {
-        this->identikit[part] = identikit | INT32_MIN;
+void PlayerAppearance::setKit(int feature, int kit) {
+    for (int i = 0; i < FEATURES; i++) {
+        if (feature != MALE_FEATURES[i] && feature != FEMALE_FEATURES[i]) continue;
+        int& part = parts_[FEATURE_PARTS[i]];
+        if (part == 0 || IdkTypeList::get(kit) == nullptr) return;
+        part = KIT | kit;
         updateChecksum();
+        return;
     }
 }
 
-Ref<Model> PlayerAppearance::getBodyModel(Array<Ref<SlotAnimation>> slotAnims, int seqNextFrame, Ref<SeqType> movementSeq, Ref<SeqType> seq, int movementDelayClock, int seqTweenFrame, int seqDelayClock, int seqFrame, int movementFrame) {
-    if (npcId != -1) {
-        return NpcTypeList::get(npcId)->getBodyModel(slotAnims, seqTweenFrame, movementFrame, seqNextFrame, seqDelayClock, seqFrame, movementSeq, movementDelayClock, seq);
-    }
-    Array<int> activeIdentikit = identikit;
-    int64_t cacheKey = checksum;
-    if (seq != nullptr && ((seq->mainhand >= 0) || (seq->offhand >= 0))) {
-        activeIdentikit = Array<int>(12);
-        for (int i = 0; i < 12; i++) {
-            activeIdentikit[i] = identikit[i];
-        }
-        if (seq->mainhand >= 0) {
-            if (seq->mainhand == 65535) {
-                cacheKey ^= INT64_C(-4294967296);
-                activeIdentikit[5] = 0;
-            } else {
-                activeIdentikit[5] = seq->mainhand | 0x40000000;
-                cacheKey ^= (int64_t)activeIdentikit[5] << 32;
-            }
-        }
-        if (seq->offhand >= 0) {
-            if (seq->offhand == 65535) {
-                activeIdentikit[3] = 0;
-                cacheKey ^= INT64_C(4294967295);
-            } else {
-                activeIdentikit[3] = seq->offhand | 0x40000000;
-                cacheKey ^= activeIdentikit[3];
-            }
-        }
-    }
-    Ref<Model> model = bodyModels.get(cacheKey);
-    bool notReady = false;
-    int translateY = 0;
-    int translateZ = 0;
-    int rotateY = 0;
-    int rotateX = 0;
-    int rotateZ = 0;
-    int cosRotY = 0;
-    int sinRotY = 0;
-    int cosRotZ = 0;
-    int sinRotZ = 0;
-    int intermediate = 0;
-    int translateX = 0;
-    if (model == nullptr) {
-        notReady = false;
-        int slot = 0;
-        for (int i = 0; i < 12; i++) {
-            slot = activeIdentikit[i];
-            if ((slot & 0x40000000) == 0) {
-                if ((slot & INT32_MIN) != 0 && !IdkTypeList::get(slot & 0x3FFFFFFF)->isBodyModelReady()) {
-                    notReady = true;
-                }
-            } else if (!ObjTypeList::get(slot & 0x3FFFFFFF)->isWearModelReady(gender)) {
-                notReady = true;
-            }
-        }
-        if (notReady) {
-            if (prevChecksum != INT64_C(-1)) {
-                model = bodyModels.get(prevChecksum);
-            }
-            if (model == nullptr) {
-                return nullptr;
-            }
-        }
-        if (model == nullptr) {
-            Array<Ref<RawModel>> models = Array<Ref<RawModel>>(12);
-            int slotIndex = 0;
-            for (slot = 0; slot < 12; slot++) {
-                slotIndex = activeIdentikit[slot];
-                Ref<RawModel> rawModel;
-                if ((slotIndex & 0x40000000) != 0) {
-                    rawModel = ObjTypeList::get(slotIndex & 0x3FFFFFFF)->getBodyModel(gender);
-                    if (rawModel != nullptr) {
-                        models[slot] = rawModel;
-                    }
-                } else if ((INT32_MIN & slotIndex) != 0) {
-                    rawModel = IdkTypeList::get(slotIndex & 0x3FFFFFFF)->getBodyModel();
-                    if (rawModel != nullptr) {
-                        models[slot] = rawModel;
-                    }
-                }
-            }
-            Ref<BasType> basType = nullptr;
-            if (basId != -1) {
-                basType = BasTypeList::get(basId);
-            }
-            if (basType != nullptr && basType->modelRotateTranslate != nullptr) {
-                for (slotIndex = 0; slotIndex < basType->modelRotateTranslate.length(); slotIndex++) {
-                    if (basType->modelRotateTranslate[slotIndex] != nullptr && models[slotIndex] != nullptr) {
-                        translateX = basType->modelRotateTranslate[slotIndex][0];
-                        translateY = basType->modelRotateTranslate[slotIndex][1];
-                        translateZ = basType->modelRotateTranslate[slotIndex][2];
-                        rotateX = basType->modelRotateTranslate[slotIndex][4];
-                        rotateY = basType->modelRotateTranslate[slotIndex][3];
-                        rotateZ = basType->modelRotateTranslate[slotIndex][5];
-                        if (modelTransformCache == nullptr) {
-                            modelTransformCache = Array<Array<int>>(basType->modelRotateTranslate.length());
-                        }
-                        if (modelTransformCache[slotIndex] == nullptr) {
-                            Array<int> matrix = modelTransformCache[slotIndex] = Array<int>(15);
-                            if (rotateY == 0 && rotateX == 0 && rotateZ == 0) {
-                                matrix[12] = -translateX;
-                                matrix[13] = -translateY;
-                                matrix[0] = matrix[4] = matrix[8] = 32768;
-                                matrix[14] = -translateZ;
-                            } else {
-                                cosRotY = MathUtils::cos[rotateY] >> 1;
-                                sinRotY = MathUtils::sin[rotateY] >> 1;
-                                int cosRotX = MathUtils::cos[rotateX] >> 1;
-                                int sinRotX = MathUtils::sin[rotateX] >> 1;
-                                cosRotZ = MathUtils::cos[rotateZ] >> 1;
-                                sinRotZ = MathUtils::sin[rotateZ] >> 1;
-                                matrix[4] = (cosRotY * cosRotZ + 16384) >> 15;
-                                matrix[5] = -sinRotY;
-                                matrix[3] = (sinRotZ * cosRotY + 16384) >> 15;
-                                matrix[2] = (cosRotY * sinRotX + 16384) >> 15;
-                                matrix[8] = (cosRotX * cosRotY + 16384) >> 15;
-                                int sinZsinY = (sinRotZ * sinRotY + 16384) >> 15;
-                                matrix[0] = (sinRotX * sinZsinY + cosRotZ * cosRotX + 16384) >> 15;
-                                matrix[14] = (matrix[8] * -translateZ + -translateY * matrix[5] + matrix[2] * -translateX + 16384) >> 15;
-                                matrix[6] = (cosRotX * sinZsinY + cosRotZ * -sinRotX + 16384) >> 15;
-                                intermediate = (cosRotZ * sinRotY + 16384) >> 15;
-                                matrix[7] = (-sinRotZ * -sinRotX + intermediate * cosRotX + 16384) >> 15;
-                                matrix[1] = (sinRotX * intermediate + cosRotX * -sinRotZ + 16384) >> 15;
-                                matrix[12] = (-translateY * matrix[3] + matrix[0] * -translateX + -translateZ * matrix[6] + 16384) >> 15;
-                                matrix[13] = (-translateY * matrix[4] + matrix[1] * -translateX + -translateZ * matrix[7] + 16384) >> 15;
-                            }
-                            matrix[9] = translateX;
-                            matrix[11] = translateZ;
-                            matrix[10] = translateY;
-                        }
-                        if ((rotateY != 0) || (rotateX != 0) || (rotateZ != 0)) {
-                            models[slotIndex]->rotateZ(rotateZ);
-                            models[slotIndex]->rotateX(rotateY);
-                            models[slotIndex]->rotateY(rotateX);
-                        }
-                        if ((translateX != 0) || (translateY != 0) || (translateZ != 0)) {
-                            models[slotIndex]->translate(translateX, translateY, translateZ);
-                        }
-                    }
-                }
-            }
-            Ref<RawModel> combined = makeRef<RawModel>(models, models.length());
-            for (translateX = 0; translateX < 5; translateX++) {
-                if (destinationBodyColors[translateX].length() > colors[translateX]) {
-                    combined->recolor(sourceBodyColors[translateX], destinationBodyColors[translateX][colors[translateX]]);
-                }
-                if (destinationSkinColors[translateX].length() > colors[translateX]) {
-                    combined->recolor(sourceSkinColors[translateX], destinationSkinColors[translateX][colors[translateX]]);
-                }
-            }
-            model = combined->createModel(64, 850, -30, -50, -30);
-            if (GlRenderer::enabled) {
-                (castRef<GlModel>(model))->release(GlModel::NORMALS, true);
-            }
-            bodyModels.put(model, cacheKey);
-            prevChecksum = cacheKey;
-        }
-    }
-    notReady = false;
-    bool hasAlphaTransform = false;
-    translateX = slotAnims == nullptr ? 0 : slotAnims.length();
-    bool hasColorTransform = false;
-    bool hasModelTransform = false;
-    int packed = 0;
-    for (translateY = 0; translateY < translateX; translateY++) {
-        if (slotAnims[translateY] != nullptr) {
-            Ref<SeqType> slotSeqType = SeqTypeList::get(slotAnims[translateY]->seqId);
-            if (slotSeqType->frames != nullptr) {
-                notReady = true;
-                slotSeqTypes[translateY] = slotSeqType;
-                rotateY = slotAnims[translateY]->currentFrame;
-                rotateX = slotAnims[translateY]->nextFrame;
-                rotateZ = slotSeqType->frames[rotateY];
-                slotCurrentFramesets[translateY] = SeqTypeList::getAnimFrameset(ushr(rotateZ, 16));
-                rotateZ &= 0xFFFF;
-                slotCurrentFrames[translateY] = rotateZ;
-                if (slotCurrentFramesets[translateY] != nullptr) {
-                    hasColorTransform |= slotCurrentFramesets[translateY]->isColorTransformed(rotateZ);
-                    hasAlphaTransform |= slotCurrentFramesets[translateY]->isAlphaTransformed(rotateZ);
-                    hasModelTransform |= slotSeqType->hasModelTransforms;
-                }
-                if (slotSeqType->tweens() && rotateX != -1 && rotateX < slotSeqType->frames.length()) {
-                    slotFrameDelays[translateY] = slotSeqType->frameDelay[rotateY];
-                    slotDelayClocks[translateY] = slotAnims[translateY]->delayClock;
-                    packed = slotSeqType->frames[rotateX];
-                    slotTweenFramesets[translateY] = SeqTypeList::getAnimFrameset(ushr(packed, 16));
-                    int tweenFrame = packed & 0xFFFF;
-                    slotTweenFrames[translateY] = tweenFrame;
-                    if (slotTweenFramesets[translateY] != nullptr) {
-                        hasColorTransform |= slotTweenFramesets[translateY]->isColorTransformed(tweenFrame);
-                        hasAlphaTransform |= slotTweenFramesets[translateY]->isAlphaTransformed(tweenFrame);
-                    }
-                } else {
-                    slotFrameDelays[translateY] = 0;
-                    slotDelayClocks[translateY] = 0;
-                    slotTweenFramesets[translateY] = nullptr;
-                    slotTweenFrames[translateY] = -1;
-                }
-            }
-        }
-    }
-    if (!notReady && seq == nullptr && movementSeq == nullptr) {
-        return model;
-    }
-    translateY = -1;
-    translateZ = -1;
-    rotateY = 0;
-    Ref<AnimFrameset> seqTweenFrameset = nullptr;
-    Ref<AnimFrameset> seqFrameset = nullptr;
-    if (seq != nullptr) {
-        translateY = seq->frames[seqFrame];
-        packed = ushr(translateY, 16);
-        seqFrameset = SeqTypeList::getAnimFrameset(packed);
-        translateY &= 0xFFFF;
-        if (seqFrameset != nullptr) {
-            hasColorTransform |= seqFrameset->isColorTransformed(translateY);
-            hasAlphaTransform |= seqFrameset->isAlphaTransformed(translateY);
-            hasModelTransform |= seq->hasModelTransforms;
-        }
-        if (seq->tweens() && seqNextFrame != -1 && seq->frames.length() > seqNextFrame) {
-            translateZ = seq->frames[seqNextFrame];
-            cosRotY = ushr(translateZ, 16);
-            translateZ &= 0xFFFF;
-            rotateY = seq->frameDelay[seqFrame];
-            if (packed == cosRotY) {
-                seqTweenFrameset = seqFrameset;
-            } else {
-                seqTweenFrameset = SeqTypeList::getAnimFrameset(ushr(translateZ, 16));
-            }
-            if (seqTweenFrameset != nullptr) {
-                hasColorTransform |= seqTweenFrameset->isColorTransformed(translateZ);
-                hasAlphaTransform |= seqTweenFrameset->isAlphaTransformed(translateZ);
-            }
-        }
-    }
-    packed = -1;
-    cosRotY = -1;
-    Ref<AnimFrameset> movementFrameset = nullptr;
-    Ref<AnimFrameset> movementTweenFrameset = nullptr;
-    sinRotY = 0;
-    if (movementSeq != nullptr) {
-        packed = movementSeq->frames[movementFrame];
-        cosRotZ = ushr(packed, 16);
-        packed &= 0xFFFF;
-        movementFrameset = SeqTypeList::getAnimFrameset(cosRotZ);
-        if (movementFrameset != nullptr) {
-            hasColorTransform |= movementFrameset->isColorTransformed(packed);
-            hasAlphaTransform |= movementFrameset->isAlphaTransformed(packed);
-            hasModelTransform |= movementSeq->hasModelTransforms;
-        }
-        if (movementSeq->tweens() && seqTweenFrame != -1 && movementSeq->frames.length() > seqTweenFrame) {
-            sinRotY = movementSeq->frameDelay[movementFrame];
-            cosRotY = movementSeq->frames[seqTweenFrame];
-            sinRotZ = ushr(cosRotY, 16);
-            cosRotY &= 0xFFFF;
-            if (cosRotZ == sinRotZ) {
-                movementTweenFrameset = movementFrameset;
-            } else {
-                movementTweenFrameset = SeqTypeList::getAnimFrameset(ushr(cosRotY, 16));
-            }
-            if (movementTweenFrameset != nullptr) {
-                hasColorTransform |= movementTweenFrameset->isColorTransformed(cosRotY);
-                hasAlphaTransform |= movementTweenFrameset->isAlphaTransformed(cosRotY);
-            }
-        }
-    }
-    Ref<Model> animatedModel = model->copyForEntity(!hasAlphaTransform, !hasColorTransform, !hasModelTransform);
-    sinRotZ = 0;
-    intermediate = 1;
-    while (sinRotZ < translateX) {
-        if (slotCurrentFramesets[sinRotZ] != nullptr) {
-            animatedModel->applyMaskedAnimation(slotCurrentFramesets[sinRotZ], slotCurrentFrames[sinRotZ], slotTweenFramesets[sinRotZ], slotTweenFrames[sinRotZ], slotDelayClocks[sinRotZ] - 1, slotFrameDelays[sinRotZ], intermediate, slotSeqTypes[sinRotZ]->hasModelTransforms, modelTransformCache[sinRotZ]);
-        }
-        sinRotZ++;
-        intermediate <<= 1;
-    }
-    if (seqFrameset != nullptr && movementFrameset != nullptr) {
-        animatedModel->applyDualAnimation(seqFrameset, translateY, seqTweenFrameset, translateZ, seqDelayClock - 1, rotateY, movementFrameset, packed, movementTweenFrameset, cosRotY, movementDelayClock - 1, sinRotY, seq->framegroup, seq->hasModelTransforms | movementSeq->hasModelTransforms);
-    } else if (seqFrameset != nullptr) {
-        animatedModel->applyAnimation(seqFrameset, translateY, seqTweenFrameset, translateZ, seqDelayClock - 1, rotateY, seq->hasModelTransforms);
-    } else if (movementFrameset != nullptr) {
-        animatedModel->applyAnimation(movementFrameset, packed, movementTweenFrameset, cosRotY, movementDelayClock - 1, sinRotY, movementSeq->hasModelTransforms);
-    }
-    for (sinRotZ = 0; sinRotZ < translateX; sinRotZ++) {
-        slotCurrentFramesets[sinRotZ] = nullptr;
-        slotTweenFramesets[sinRotZ] = nullptr;
-        slotSeqTypes[sinRotZ] = nullptr;
-    }
-    return animatedModel;
+int PlayerAppearance::getAppearanceHash() const {
+    if (npcId != -1) return NpcTypeList::get(npcId)->id + 305419896;
+    return (colors[0] << 25) + (colors[4] << 20) + (parts_[0] << 15) + (parts_[8] << 10) + (parts_[11] << 5) + parts_[1];
 }
 
-Ref<Model> PlayerAppearance::getHeadModel(int frame, Ref<SeqType> seqType, int nextFrame, int delayDelta) {
-    if (npcId != -1) {
-        return NpcTypeList::get(npcId)->getHeadModel(seqType, frame, delayDelta, nextFrame);
+void PlayerAppearance::recolor(RawModel& model) const {
+    const PlayerColors& all = PlayerColors::of(s_game);
+    for (size_t i = 0; i < colors.size(); i++) {
+        const int color = colors[i];
+        if (color < (int)all.to[i].size()) model.recolor(all.from[i], all.to[i][color]);
+        if (color < (int)all.to2[i].size()) model.recolor(all.from2[i], all.to2[i][color]);
     }
-    Ref<Model> model = headModels.get(checksum);
-    if (model == nullptr) {
-        bool notReady = false;
-        int slotId = 0;
-        for (int i = 0; i < 12; i++) {
-            slotId = identikit[i];
-            if ((slotId & 0x40000000) == 0) {
-                if ((slotId & INT32_MIN) != 0 && !IdkTypeList::get(slotId & 0x3FFFFFFF)->isHeadModelReady()) {
-                    notReady = true;
-                }
-            } else if (!ObjTypeList::get(slotId & 0x3FFFFFFF)->isHeadModelReady(gender)) {
-                notReady = true;
-            }
-        }
-        if (notReady) {
-            return nullptr;
-        }
-        Array<Ref<RawModel>> models = Array<Ref<RawModel>>(12);
-        slotId = 0;
-        int slot = 0;
-        for (int i = 0; i < 12; i++) {
-            slot = identikit[i];
-            Ref<RawModel> rawModel;
-            if ((slot & 0x40000000) != 0) {
-                rawModel = ObjTypeList::get(slot & 0x3FFFFFFF)->getHeadModel(gender);
-                if (rawModel != nullptr) {
-                    models[slotId++] = rawModel;
-                }
-            } else if ((INT32_MIN & slot) != 0) {
-                rawModel = IdkTypeList::get(slot & 0x3FFFFFFF)->getHeadModel();
-                if (rawModel != nullptr) {
-                    models[slotId++] = rawModel;
-                }
-            }
-        }
-        Ref<RawModel> combined = makeRef<RawModel>(models, slotId);
-        for (slot = 0; slot < 5; slot++) {
-            if (destinationBodyColors[slot].length() > colors[slot]) {
-                combined->recolor(sourceBodyColors[slot], destinationBodyColors[slot][colors[slot]]);
-            }
-            if (destinationSkinColors[slot].length() > colors[slot]) {
-                combined->recolor(sourceSkinColors[slot], destinationSkinColors[slot][colors[slot]]);
-            }
-        }
-        model = combined->createModel(64, 768, -50, -10, -50);
-        headModels.put(model, checksum);
+}
+
+Ref<Model> PlayerAppearance::makeBody(const Parts& parts) const {
+    const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : BasTypeList::get(basId_);
+    Array<Ref<RawModel>> models((int)parts.size());
+    for (int i = 0; i < models.length(); i++) {
+        const int id = parts[i] & ID;
+        if ((parts[i] & OBJ) != 0) models[i] = ObjTypeList::get(id)->getBodyModel(gender);
+        else if ((parts[i] & KIT) != 0) models[i] = IdkTypeList::get(id)->getBodyModel();
+        if (bas != nullptr && models[i] != nullptr) bas->parts[i].place(*models[i]);
     }
-    if (seqType != nullptr) {
-        model = seqType->animateEntity(model, delayDelta, frame, nextFrame);
-    }
+    const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
+    recolor(*whole);
+    const Ref<Model> model = whole->createModel(64, 850, -30, -50, -30);
+    if (GlRenderer::enabled) castRef<GlModel>(model)->release(GlModel::NORMALS, true);
     return model;
 }
 
-void PlayerAppearance::clinit() {
-    DEFAULT = makeRef<PlayerAppearance>();
+Ref<Model> PlayerAppearance::getBodyModel(const BodyPose& pose) {
+    if (npcId != -1) return NpcTypeList::get(npcId)->getBodyModel(pose);
+    Parts parts = parts_;
+    int64_t key = checksum;
+    // Some animations put something in the hands, or nothing.
+    const auto hold = [&](int part, int obj, int shift) {
+        if (obj < 0) return;
+        parts[part] = obj == 65535 ? 0 : OBJ | obj;
+        key ^= (int64_t)((uint64_t)(obj == 65535 ? 0xFFFFFFFFu : (uint32_t)parts[part]) << shift);
+    };
+    if (pose.action.seq != nullptr) {
+        hold(5, pose.action.seq->mainhand, 32);
+        hold(3, pose.action.seq->offhand, 0);
+    }
+    Ref<Model> model = s_bodies.get(key);
+    if (model == nullptr && !isBodyReady(parts, gender)) {
+        if (lastKey_ != -1) model = s_bodies.get(lastKey_);
+        if (model == nullptr) return nullptr;
+    }
+    if (model == nullptr) {
+        model = makeBody(parts);
+        s_bodies.put(model, key);
+        lastKey_ = key;
+    }
+    const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : BasTypeList::get(basId_);
+    static bool s_hasFailed = false;
+    const Ref<Model> animated = animateBody(model, pose, bas.get(), s_hasFailed);
+    return animated == nullptr ? model : animated;
+}
+
+Ref<Model> PlayerAppearance::getHeadModel(const AnimationFrame& at) {
+    if (npcId != -1) return NpcTypeList::get(npcId)->getHeadModel(at);
+    Ref<Model> model = s_heads.get(checksum);
+    if (model == nullptr) {
+        if (!isHeadReady(parts_, gender)) return nullptr;
+        Array<Ref<RawModel>> models((int)parts_.size());
+        for (int i = 0; i < models.length(); i++) {
+            const int id = parts_[i] & ID;
+            if ((parts_[i] & OBJ) != 0) models[i] = ObjTypeList::get(id)->getHeadModel(gender);
+            else if ((parts_[i] & KIT) != 0) models[i] = IdkTypeList::get(id)->getHeadModel();
+        }
+        const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
+        recolor(*whole);
+        model = whole->createModel(64, 768, -50, -10, -50);
+        s_heads.put(model, checksum);
+    }
+    return animateHead(model, at);
+}
+
+Ref<Model> PlayerAppearance::getHeadModel(int jaw, int beard, int hair, const AnimationFrame& at) const {
+    const int64_t key = (int64_t)jaw | (int64_t)beard << 16 | (int64_t)hair << 32;
+    Ref<Model> model = s_heads.get(key);
+    if (model == nullptr) {
+        Parts parts{{}};
+        parts[0] = KIT | jaw;
+        parts[1] = KIT | beard;
+        parts[2] = KIT | hair;
+        if (!isHeadReady(parts, gender)) return nullptr;
+        Array<Ref<RawModel>> models(3);
+        for (int i = 0; i < models.length(); i++) models[i] = IdkTypeList::get(parts[i] & ID)->getHeadModel();
+        const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
+        recolor(*whole);
+        model = whole->createModel(64, 768, -50, -10, -50);
+        s_heads.put(model, key);
+    }
+    return animateHead(model, at);
 }
 
 } // namespace rt4

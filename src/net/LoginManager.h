@@ -58,7 +58,6 @@ public:
     static int ticksSinceLastPacket;
     static int mapFilesMissingCount;
     static int loadingScreenState;
-    static bool glModelsInvalidated;
     static int decodedNpcRegionCount;
     static int loginScreenId;
     static Ref<Sprite> menuSideFillSprite;

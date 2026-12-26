@@ -11,6 +11,7 @@
 #include "client/GameShell.h"
 #include "config/AbstractWorld.h"
 #include "config/BasType.h"
+#include "ui/Cross.h"
 #include "ui/DelayedStateChange.h"
 #include "config/EnumType.h"
 #include "config/EnumTypeList.h"
@@ -115,6 +116,8 @@
 #include "ui/StockMarketOffer.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
+#include "world/Crowd.h"
+#include "world/Effects.h"
 #include "world/Entity.h"
 #include "world/Lights.h"
 #include "world/Npc.h"
@@ -123,13 +126,9 @@
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
-#include "world/ProjAnim.h"
-#include "world/ProjAnimNode.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/SceneRenderer.h"
-#include "world/SpotAnim.h"
-#include "world/SpotAnimNode.h"
 #include "world/Tile.h"
 #include "jvm/JavaExternals.h"
 
@@ -140,7 +139,6 @@ Array<int> ScriptRunner::intStack = Array<int>(1000);
 Array<Ref<GoSubFrame>> ScriptRunner::callStack = Array<Ref<GoSubFrame>>(50);
 Array<int> ScriptRunner::globalArrayLengths = Array<int>(5);
 Array<Array<int>> ScriptRunner::globalArrays = newArray2D<int>(5, 5000);
-Array<Array<int>> ScriptRunner::tileEntityCounts = newArray2D<int>(104, 104);
 Ref<QuickChatPhrase> ScriptRunner::activePhrase;
 Ref<Component> ScriptRunner::staticActiveComponent1;
 Ref<Component> ScriptRunner::staticActiveComponent2;
@@ -238,17 +236,17 @@ void ScriptRunner::calculateViewportBounds(int width, int top, int height, int l
 
 void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int width, int top) {
     renderCycle++;
-    clearTileEntityCounts();
+    Crowd::begin();
     if (!minimapOnly) {
-        addPlayersToScene(true);
-        addNpcsToScene(true);
-        addPlayersToScene(false);
+        Crowd::addSelf();
+        Crowd::addNpcs(true);
+        Crowd::addPlayers();
     }
-    addNpcsToScene(false);
+    Crowd::addNpcs(false);
     if (!minimapOnly) {
-        updateSceneProjectiles();
+        Effects::addProjectilesToScene(Protocol::sceneDelta);
     }
-    updateSceneSpotAnims();
+    Effects::addSpotsToScene(Protocol::sceneDelta);
     if (GlRenderer::enabled) {
         calculateViewportBounds(width, top, height, left, true);
         left = viewportLeft;
@@ -337,7 +335,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         if (client::gameState == 10) {
             shakeOffset = Atmosphere::update(Protocol::sceneDelta, Camera::renderX >> 10, Camera::renderY >> 10, Preferences::brightness);
         } else {
-            shakeOffset = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness);
+            shakeOffset = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
         }
         Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
         GlRenderer::clearColorAndDepthBuffers(shakeOffset);
@@ -360,7 +358,8 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         MiniMap::renderHeadHints(width, left, height, 256, 256, top);
     }
     Rasteriser::textures->scroll(Protocol::sceneDelta);
-    Player::renderCross(width, top, height, left);
+    Cross::draw();
+    Player::setTutorialIsland();
     Camera::cameraPitch = savedCameraPitch;
     Camera::renderY = savedRenderY;
     Camera::renderZ = savedRenderZ;
@@ -526,7 +525,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                 }
             }
             for (yOffset = 0; yOffset < 4; yOffset++) {
-                if (entity->hitVisibleUntil[yOffset] > client::loop) {
+                if (entity->hits[yOffset].end > client::loop) {
                     if (instanceOf<Npc>(entity)) {
                         Ref<Npc> hitNpc = castRef<Npc>(entity);
                         Ref<NpcType> hitNpcType = hitNpc->type;
@@ -551,8 +550,8 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                             screenY -= 10;
                             screenX += 15;
                         }
-                        Sprites::hitmarks[entity->hitTypes[yOffset]]->render(left + screenX - 12, top + screenY - 12);
-                        Fonts::p11Full->renderCenter(Text::number(entity->hitDamages[yOffset]), screenX + left - 1, screenY + 3 + top, 16777215, 0);
+                        Sprites::hitmarks[entity->hits[yOffset].type]->render(left + screenX - 12, top + screenY - 12);
+                        Fonts::p11Full->renderCenter(Text::number(entity->hits[yOffset].damage), screenX + left - 1, screenY + 3 + top, 16777215, 0);
                     }
                 }
             }
@@ -652,315 +651,6 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
             }
         } else {
             Fonts::b12Full->renderCenter(chatMessage, left + screenX, top + screenY, 16776960, 0);
-        }
-    }
-}
-
-void ScriptRunner::clearTileEntityCounts() {
-    for (int x = 0; x < 104; x++) {
-        for (int y = 0; y < 104; y++) {
-            tileEntityCounts[x][y] = 0;
-        }
-    }
-}
-
-void ScriptRunner::addPlayersToScene(bool selfOnly) {
-    int count = PlayerList::size;
-    if (LoginManager::mapFlagX == PlayerList::self->xFine >> 7 && PlayerList::self->yFine >> 7 == LoginManager::mapFlagY) {
-        LoginManager::mapFlagX = 0;
-    }
-    if (selfOnly) {
-        count = 1;
-    }
-    int i = 0;
-    Ref<Player> player;
-    int entitySize = 0;
-    int maxTileX = 0;
-    int maxTileY = 0;
-    int endTileX = 0;
-    int endTileY = 0;
-    int prevCount = 0;
-    for (i = 0; i < count; i++) {
-        if (selfOnly) {
-            player = PlayerList::self;
-        } else {
-            player = PlayerList::players[PlayerList::ids[i]];
-        }
-        if (player != nullptr && player->isVisible()) {
-            int size = player->getSize();
-            int tileX = 0;
-            if (size == 1) {
-                if ((player->xFine & 0x7F) == 64 && (player->yFine & 0x7F) == 64) {
-                    tileX = player->xFine >> 7;
-                    entitySize = player->yFine >> 7;
-                    if (tileX >= 0 && tileX < 104 && entitySize >= 0 && entitySize < 104) {
-                        prevCount = tileEntityCounts[tileX][entitySize]++;
-                    }
-                }
-            } else if ((((size & 0x1) != 0) || ((player->xFine & 0x7F) == 0 && (player->yFine & 0x7F) == 0)) && (((size & 0x1) != 1) || ((player->xFine & 0x7F) == 64 && (player->yFine & 0x7F) == 64))) {
-                tileX = (player->xFine - size * 64) >> 7;
-                entitySize = (player->yFine - size * 64) >> 7;
-                maxTileX = player->getSize() + tileX;
-                if (maxTileX > 104) {
-                    maxTileX = 104;
-                }
-                if (tileX < 0) {
-                    tileX = 0;
-                }
-                maxTileY = entitySize + player->getSize();
-                if (entitySize < 0) {
-                    entitySize = 0;
-                }
-                if (maxTileY > 104) {
-                    maxTileY = 104;
-                }
-                for (endTileX = tileX; endTileX < maxTileX; endTileX++) {
-                    for (endTileY = entitySize; endTileY < maxTileY; endTileY++) {
-                        prevCount = tileEntityCounts[endTileX][endTileY]++;
-                    }
-                }
-            }
-        }
-    }
-    for (i = 0; i < count; i++) {
-        {
-            int64_t sceneKey = 0;
-            if (selfOnly) {
-                player = PlayerList::self;
-                sceneKey = INT64_C(8791798054912);
-            } else {
-                player = PlayerList::players[PlayerList::ids[i]];
-                sceneKey = (int64_t)PlayerList::ids[i] << 32;
-            }
-            if (player != nullptr && player->isVisible()) {
-                player->lowDetail = ((Preferences::manyIdleAnimations && PlayerList::size > 200) || (PlayerList::size > 50)) && !selfOnly && player->movementSeqId == player->getBasType()->idleAnimationId;
-                entitySize = player->getSize();
-                if (entitySize == 1) {
-                    if ((player->xFine & 0x7F) == 64 && (player->yFine & 0x7F) == 64) {
-                        maxTileX = player->xFine >> 7;
-                        maxTileY = player->yFine >> 7;
-                        if ((maxTileX < 0) || (maxTileX >= 104) || (maxTileY < 0) || (maxTileY >= 104)) {
-                            continue;
-                        }
-                        if (tileEntityCounts[maxTileX][maxTileY] > 1) {
-                            prevCount = tileEntityCounts[maxTileX][maxTileY]--;
-                            continue;
-                        }
-                    }
-                } else if (((entitySize & 0x1) == 0 && (player->xFine & 0x7F) == 0 && (player->yFine & 0x7F) == 0) || ((entitySize & 0x1) == 1 && (player->xFine & 0x7F) == 64 && (player->yFine & 0x7F) == 0)) {
-                    maxTileX = (player->xFine - entitySize * 64) >> 7;
-                    endTileX = entitySize + maxTileX;
-                    maxTileY = (player->yFine - entitySize * 64) >> 7;
-                    if (endTileX > 104) {
-                        endTileX = 104;
-                    }
-                    if (maxTileX < 0) {
-                        maxTileX = 0;
-                    }
-                    endTileY = entitySize + maxTileY;
-                    if (maxTileY < 0) {
-                        maxTileY = 0;
-                    }
-                    bool allCrowded = true;
-                    if (endTileY > 104) {
-                        endTileY = 104;
-                    }
-                    int tx = 0;
-                    int ty = 0;
-                    for (tx = maxTileX; tx < endTileX; tx++) {
-                        for (ty = maxTileY; ty < endTileY; ty++) {
-                            if (tileEntityCounts[tx][ty] <= 1) {
-                                allCrowded = false;
-                                break;
-                            }
-                        }
-                    }
-                    if (allCrowded) {
-                        tx = maxTileX;
-                        while (true) {
-                            if (tx >= endTileX) {
-                                goto nextPlayer_continue1;
-                            }
-                            for (ty = maxTileY; ty < endTileY; ty++) {
-                                prevCount = tileEntityCounts[tx][ty]--;
-                            }
-                            tx++;
-                        }
-                    }
-                }
-                if ((player->attachment == nullptr) || (client::loop < player->attachmentSetAt) || (player->attachmentResetAt <= client::loop)) {
-                    player->tileHeight = SceneGraph::getTileHeight(Player::plane, player->xFine, player->yFine);
-                    SceneGraph::addMoving(Player::plane, player->xFine, player->yFine, player->tileHeight, (entitySize - 1) * 64 + 60, player, player->currentAngle, sceneKey, player->seqStretches);
-                } else {
-                    player->lowDetail = false;
-                    player->tileHeight = SceneGraph::getTileHeight(Player::plane, player->xFine, player->yFine);
-                    SceneGraph::addMovingOn(Player::plane, player->xFine, player->yFine, player->tileHeight, player, player->currentAngle, sceneKey, player->atachmentX0, player->attachmentY0, player->attachmentX1, player->attachmentY1);
-                }
-            }
-        }
-        nextPlayer_continue1:;
-    }
-}
-
-void ScriptRunner::addNpcsToScene(bool topRenderPriority) {
-    int i = 0;
-    Ref<Npc> npc;
-    int entitySize = 0;
-    int tileX = 0;
-    int tileY = 0;
-    int maxTileX = 0;
-    int maxTileY = 0;
-    int prevCount = 0;
-    for (i = 0; i < NpcList::size; i++) {
-        npc = NpcList::npcs[NpcList::ids[i]];
-        if (npc != nullptr && npc->isVisible() && npc->type->toprenderpriority == topRenderPriority && npc->type->isMultiNpcValid()) {
-            int size = npc->getSize();
-            int minTileX = 0;
-            if (size == 1) {
-                if ((npc->xFine & 0x7F) == 64 && (npc->yFine & 0x7F) == 64) {
-                    minTileX = npc->xFine >> 7;
-                    entitySize = npc->yFine >> 7;
-                    if (minTileX >= 0 && minTileX < 104 && entitySize >= 0 && entitySize < 104) {
-                        prevCount = tileEntityCounts[minTileX][entitySize]++;
-                    }
-                }
-            } else if ((((size & 0x1) != 0) || ((npc->xFine & 0x7F) == 0 && (npc->yFine & 0x7F) == 0)) && (((size & 0x1) != 1) || ((npc->xFine & 0x7F) == 64 && (npc->yFine & 0x7F) == 64))) {
-                minTileX = (npc->xFine - size * 64) >> 7;
-                entitySize = (npc->yFine - size * 64) >> 7;
-                tileX = npc->getSize() + minTileX;
-                if (minTileX < 0) {
-                    minTileX = 0;
-                }
-                if (tileX > 104) {
-                    tileX = 104;
-                }
-                tileY = entitySize + npc->getSize();
-                if (entitySize < 0) {
-                    entitySize = 0;
-                }
-                if (tileY > 104) {
-                    tileY = 104;
-                }
-                for (maxTileX = minTileX; maxTileX < tileX; maxTileX++) {
-                    for (maxTileY = entitySize; maxTileY < tileY; maxTileY++) {
-                        prevCount = tileEntityCounts[maxTileX][maxTileY]++;
-                    }
-                }
-            }
-        }
-    }
-    for (i = 0; i < NpcList::size; i++) {
-        {
-            npc = NpcList::npcs[NpcList::ids[i]];
-            int64_t sceneKey = ((int64_t)NpcList::ids[i] << 32) | INT64_C(536870912);
-            if (npc != nullptr && npc->isVisible() && npc->type->toprenderpriority == topRenderPriority && npc->type->isMultiNpcValid()) {
-                entitySize = npc->getSize();
-                if (entitySize == 1) {
-                    if ((npc->xFine & 0x7F) == 64 && (npc->yFine & 0x7F) == 64) {
-                        tileX = npc->xFine >> 7;
-                        tileY = npc->yFine >> 7;
-                        if ((tileX < 0) || (tileX >= 104) || (tileY < 0) || (tileY >= 104)) {
-                            continue;
-                        }
-                        if (tileEntityCounts[tileX][tileY] > 1) {
-                            prevCount = tileEntityCounts[tileX][tileY]--;
-                            continue;
-                        }
-                    }
-                } else if (((entitySize & 0x1) == 0 && (npc->xFine & 0x7F) == 0 && (npc->yFine & 0x7F) == 0) || ((entitySize & 0x1) == 1 && (npc->xFine & 0x7F) == 64 && (npc->yFine & 0x7F) == 64)) {
-                    tileX = (npc->xFine - entitySize * 64) >> 7;
-                    tileY = (npc->yFine - entitySize * 64) >> 7;
-                    maxTileY = tileY + entitySize;
-                    if (tileY < 0) {
-                        tileY = 0;
-                    }
-                    bool allCrowded = true;
-                    maxTileX = tileX + entitySize;
-                    if (maxTileY > 104) {
-                        maxTileY = 104;
-                    }
-                    if (tileX < 0) {
-                        tileX = 0;
-                    }
-                    if (maxTileX > 104) {
-                        maxTileX = 104;
-                    }
-                    int tx = 0;
-                    int ty = 0;
-                    for (tx = tileX; tx < maxTileX; tx++) {
-                        for (ty = tileY; ty < maxTileY; ty++) {
-                            if (tileEntityCounts[tx][ty] <= 1) {
-                                allCrowded = false;
-                                break;
-                            }
-                        }
-                    }
-                    if (allCrowded) {
-                        tx = tileX;
-                        while (true) {
-                            if (tx >= maxTileX) {
-                                goto nextNpc_continue1;
-                            }
-                            for (ty = tileY; ty < maxTileY; ty++) {
-                                prevCount = tileEntityCounts[tx][ty]--;
-                            }
-                            tx++;
-                        }
-                    }
-                }
-                if (!npc->type->interactive) {
-                    sceneKey |= INT64_MIN;
-                }
-                npc->tileHeight = SceneGraph::getTileHeight(Player::plane, npc->xFine, npc->yFine);
-                SceneGraph::addMoving(Player::plane, npc->xFine, npc->yFine, npc->tileHeight, entitySize * 64 + 60 - 64, npc, npc->currentAngle, sceneKey, npc->seqStretches);
-            }
-        }
-        nextNpc_continue1:;
-    }
-}
-
-void ScriptRunner::updateSceneProjectiles() {
-    for (Ref<ProjAnimNode> node = SceneGraph::projectiles->head(); node != nullptr; node = SceneGraph::projectiles->next()) {
-        Ref<ProjAnim> projAnim = node->value;
-        if ((Player::plane != projAnim->currentPlane) || (projAnim->lastCycle < client::loop)) {
-            node->unlink();
-        } else if (client::loop >= projAnim->firstCycle) {
-            if (projAnim->targetIndex > 0) {
-                Ref<Npc> targetNpc = NpcList::npcs[projAnim->targetIndex - 1];
-                if (targetNpc != nullptr && targetNpc->xFine >= 0 && targetNpc->xFine < 13312 && targetNpc->yFine >= 0 && targetNpc->yFine < 13312) {
-                    projAnim->setTarget(targetNpc->yFine, client::loop, SceneGraph::getTileHeight(projAnim->currentPlane, targetNpc->xFine, targetNpc->yFine) - projAnim->baseZ, targetNpc->xFine);
-                }
-            }
-            if (projAnim->targetIndex < 0) {
-                int targetIndex = -projAnim->targetIndex - 1;
-                Ref<Player> targetPlayer;
-                if (PlayerList::selfId == targetIndex) {
-                    targetPlayer = PlayerList::self;
-                } else {
-                    targetPlayer = PlayerList::players[targetIndex];
-                }
-                if (targetPlayer != nullptr && targetPlayer->xFine >= 0 && targetPlayer->xFine < 13312 && targetPlayer->yFine >= 0 && targetPlayer->yFine < 13312) {
-                    projAnim->setTarget(targetPlayer->yFine, client::loop, SceneGraph::getTileHeight(projAnim->currentPlane, targetPlayer->xFine, targetPlayer->yFine) - projAnim->baseZ, targetPlayer->xFine);
-                }
-            }
-            projAnim->update(Protocol::sceneDelta);
-            SceneGraph::addMoving(Player::plane, truncToInt(projAnim->x), truncToInt(projAnim->y), truncToInt(projAnim->z), 60, projAnim, projAnim->yaw, INT64_C(-1), false);
-        }
-    }
-}
-
-void ScriptRunner::updateSceneSpotAnims() {
-    for (Ref<SpotAnimNode> node = SceneGraph::spotanims->head(); node != nullptr; node = SceneGraph::spotanims->next()) {
-        Ref<SpotAnim> spotAnim = node->spotAnim;
-        if ((spotAnim->plane != Player::plane) || spotAnim->finished) {
-            node->unlink();
-        } else if (spotAnim->endLoop <= client::loop) {
-            spotAnim->advanceAnimation(Protocol::sceneDelta);
-            if (spotAnim->finished) {
-                node->unlink();
-            } else {
-                SceneGraph::addMoving(spotAnim->plane, spotAnim->posX, spotAnim->posY, spotAnim->z, 60, spotAnim, 0, INT64_C(-1), false);
-            }
         }
     }
 }
@@ -1522,23 +1212,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                             isp -= 2;
                             int3 = intStack[isp + 1];
                             int1 = intStack[isp];
-                            for (int2 = 0; int2 < PlayerAppearance::MALE_FEATURES.length(); int2++) {
-                                if (int1 == PlayerAppearance::MALE_FEATURES[int2]) {
-                                    PlayerList::self->appearance->setIdentikit(int2, int3);
-                                    goto nextOp_continue1;
-                                }
-                            }
-                            int2 = 0;
-                            while (true) {
-                                if (int2 >= PlayerAppearance::FEMALE_FEATURES.length()) {
-                                    goto nextOp_continue1;
-                                }
-                                if (int1 == PlayerAppearance::FEMALE_FEATURES[int2]) {
-                                    PlayerList::self->appearance->setIdentikit(int2, int3);
-                                    goto nextOp_continue1;
-                                }
-                                int2++;
-                            }
+                            PlayerList::self->appearance->setKit(int1, int3);
+                            continue;
                         }
                         if (opcode == ScriptRunner::Cs2Opcodes::setBaseColor) {
                             isp -= 2;
@@ -2320,7 +1995,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::animateSelf) {
                                         isp -= 2;
-                                        Player::animate(intStack[isp + 1], intStack[isp], PlayerList::self);
+                                        PlayerList::self->act(intStack[isp], intStack[isp + 1]);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::sendCloseWidgetPacket) {
@@ -4080,16 +3755,10 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         str1 = stringStack[ssp + 1];
                                                         string = stringStack[ssp];
                                                         if (string.length() > 0) {
-                                                            if (PlayerList::playerNames == nullptr) {
-                                                                PlayerList::playerNames = Array<Text>(PlayerList::nameSlotCounts[client::game]);
-                                                            }
-                                                            PlayerList::playerNames[int2] = string;
+                                                            PlayerList::setTitle(PlayerList::titlesBefore, int2, string);
                                                         }
                                                         if (str1.length() > 0) {
-                                                            if (PlayerList::playerNames2 == nullptr) {
-                                                                PlayerList::playerNames2 = Array<Text>(PlayerList::nameSlotCounts[client::game]);
-                                                            }
-                                                            PlayerList::playerNames2[int2] = str1;
+                                                            PlayerList::setTitle(PlayerList::titlesAfter, int2, str1);
                                                         }
                                                         continue;
                                                     }

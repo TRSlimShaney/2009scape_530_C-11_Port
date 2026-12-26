@@ -2,22 +2,21 @@
 #define RT4_PLAYER_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 #include "world/PathingEntity.h"
 
 namespace rt4 {
 
 class Buffer;
-class Model;
-class ParticleSystem;
 class PlayerAppearance;
 class PrivilegedRequest;
 
 class Player : public PathingEntity {
 public:
+    // What to do with other players, as the server told
     static Array<Text> options;
     static Array<int> cursors;
     static Array<bool> secondaryOptions;
+    // Of the user
     static Text password;
     static Text usernameInput;
     static int inTutorialIsland;
@@ -28,47 +27,35 @@ public:
     static int rebootTimer;
     static int64_t name37;
     static Ref<PrivilegedRequest> lastLogAddress;
-    static int glPaddingCount;
-    static Array<Array<int8_t>> glPaddingBuffers;
-    Ref<PlayerAppearance> appearance;
+
+    Ref<PlayerAppearance> appearance;  // null until it is known
     Text username;
-    int prayerHeadIcon = -1;
+    int prayerHeadIcon = -1, skullHeadIcon = -1;
     int titleIndex = 0;
     int team = 0;
-    int combatLevel = 0;
-    int combatLevelWithSummoning = 0;
-    int walkSound = -1;
-    int idleSound = -1;
-    int soundRadius = 0;
-    int crawlSound = -1;
+    int combatLevel = 0, combatLevelWithSummoning = 0;
     int combatRange = -1;
-    bool lowDetail = false;
     int skill = 0;
-    int skullHeadIcon = -1;
-    int runSound = -1;
+    int idleSound = -1, crawlSound = -1, walkSound = -1, runSound = -1;
+    int soundRadius = 0;
+    bool lowDetail = false;  // stands still, in a crowd
 
     Player();
-    virtual ~Player();
+    ~Player() override;
 
-    using PathingEntity::teleport;
-    static void animate(int delay, int seqId, Ref<Player> player);
-    static void applySlotAnimations(Array<int> delays, Array<int> seqIds, Ref<Player> player, Array<int> masks);
-    static int getSound(Ref<Player> player);
     static void setTutorialIsland();
-    static void updateAreaSound(Ref<Player> player);
-    static void invalidateGlModels();
-    static void renderCross(int unused0, int unused1, int unused2, int unused3);
-    virtual int getSize() override;
-    virtual int getBasId() override;
-    void decodeAppearance(Ref<Buffer> buf);
-    virtual void render(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch, int cameraX, int cameraY, int cameraZ, int64_t key, int brightness, Ref<ParticleSystem> particles) override;
-    void renderHintArrow(Ref<ParticleSystem> particles, int dy, Ref<Model> bodyModel, int dx, int cameraX, int brightness, int yaw, int cameraZ, int cosPitch, int sinPitch, int sinYaw, int modelId, int cosYaw, int cameraY);
-    virtual bool isVisible() override;
-    Text getName();
-    virtual void updateModel(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch) override;
-    void teleport(int tileX, bool teleporting, int tileY);
-    void finalize();
-    virtual int getMinY() override;
+
+    void decodeAppearance(Buffer& buffer);
+    Text getName() const;   // with the title
+    int getSound() const;  // for the way they move, or -1
+
+    int getSize() const override;
+    int getBasId() const override { return basTypeId; }
+    bool isVisible() const override { return appearance != nullptr; }
+    void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
+
+private:
+    Ref<Model> getAttachedModel();
 };
 
 } // namespace rt4

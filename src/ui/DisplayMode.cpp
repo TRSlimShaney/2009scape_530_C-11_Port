@@ -27,7 +27,6 @@
 #include "ui/LoadingBar.h"
 #include "ui/Mouse.h"
 #include "ui/MouseWheel.h"
-#include "world/ParticleSystem.h"
 #include "world/SceneGraph.h"
 #include "jvm/JavaExternals.h"
 
@@ -208,7 +207,6 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
             SoftwareRaster::frameBuffer = FrameBuffer::create(765, 503);
         }
         SoftwareModel::sortsByQuicksort = false;
-        ParticleSystem::quit();
         Rasteriser::textures->setCapacity(20);
         if (Preferences::highDetailLighting) {
             if (Preferences::brightness == 1) {

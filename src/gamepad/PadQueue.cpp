@@ -39,7 +39,7 @@ Text s_note;
 double s_noteFor = 0.0;
 int s_playerX = 0, s_playerY = 0, s_plane = -1;
 
-bool acting() { return PlayerList::self->movementQueueSize > 0 || PlayerList::self->seqId != -1; }
+bool acting() { return PlayerList::self->stepCount > 0 || PlayerList::self->action.id != -1; }
 
 // Between two blows the player only faces the other.
 bool fighting() {
@@ -131,7 +131,7 @@ void PadQueue::frame(double seconds) {
     }
     s_noteFor = std::max(0.0, s_noteFor - seconds);
     // died, or taken elsewhere: what was planned here is over
-    const int x = Camera::originX + PlayerList::self->movementQueueX[0], y = Camera::originY + PlayerList::self->movementQueueY[0];
+    const int x = Camera::originX + PlayerList::self->steps[0].x, y = Camera::originY + PlayerList::self->steps[0].y;
     if (std::max(std::abs(x - s_playerX), std::abs(y - s_playerY)) > 8 || Player::plane != s_plane) clear();
     s_playerX = x;
     s_playerY = y;

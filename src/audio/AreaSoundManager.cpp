@@ -121,11 +121,10 @@ void AreaSound::hear(int cycles, int xFine, int yFine, int atLevel) {
 int gaitOf(PathingEntity& entity) {
     enum { STANDING, WALKING, RUNNING, SLOW };
     const Ref<BasType> bas = entity.getBasType();
-    const int seq = entity.movementSeqId;
-    if (seq == bas->idleAnimationId) return STANDING;
-    if (seq == bas->runAnimationId || seq == bas->runFullTurnAnimationId || seq == bas->runCWTurnAnimationId || seq == bas->runCCWTurnAnimationId) return RUNNING;
-    if (seq == bas->slowWalkAnimationId || seq == bas->slowWalkFullTurnAnimationId || seq == bas->slowWalkCWTurnAnimationId || seq == bas->slowWalkCCWTurnAnimationId) return SLOW;
-    return WALKING;
+    const int seq = entity.movement.id;
+    if (seq == bas->idle) return STANDING;
+    if (bas->run.has(seq)) return RUNNING;
+    return bas->crawl.has(seq) ? SLOW : WALKING;
 }
 
 // Follows the entity, and changes the sound with the way it walks.
@@ -133,7 +132,7 @@ template <typename Entity>
 void follow(EntitySound<Entity>& sound) {
     Entity& entity = *sound.entity;
     const int gait = gaitOf(entity);
-    if (sound.gait != gait) sound.setSound(Entity::getSound(sound.entity));
+    if (sound.gait != gait) sound.setSound(entity.getSound());
     sound.gait = gait;
     sound.minX = entity.xFine;
     sound.minY = entity.yFine;
@@ -183,7 +182,7 @@ void AreaSoundManager::add(const Ref<Npc>& npc, int level) {
     sound.isMulti = npc->type->multiNpcs != nullptr;
     const Ref<NpcType> type = sound.isMulti ? npc->type->getMultiNpc() : npc->type;
     if (type == nullptr) return;
-    sound.sound = Npc::getSound(npc);
+    sound.sound = npc->getSound();
     sound.radius = type->soundRadius * 128;
 }
 
@@ -194,7 +193,7 @@ void AreaSoundManager::addOrUpdate(const Ref<Player>& player, int level) {
         found->entity = player;
         found->level = level;
     }
-    found->setSound(Player::getSound(player));
+    found->setSound(player->getSound());
     found->radius = player->soundRadius * 128;
 }
 
@@ -223,7 +222,7 @@ void AreaSoundManager::updateMulti() {
     }
     for (NpcSound& sound : npcSounds) {
         if (!sound.isMulti) continue;
-        const int id = Npc::getSound(sound.entity);
+        const int id = sound.entity->getSound();
         if (id == sound.sound) continue;
         sound.setSound(id);
         const Ref<NpcType> type = sound.entity->type->getMultiNpc();

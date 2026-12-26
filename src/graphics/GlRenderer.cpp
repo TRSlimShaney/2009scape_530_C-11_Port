@@ -203,6 +203,15 @@ void GlRenderer::initState() {
     normalArray_ = true;
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
+    // Nothing is drawn as points, but on some cards this changes the rounding of the water's colours.
+    if (platform::OpenGl::hasExtension("GL_ARB_point_parameters")) {
+        const float smallerFarAway[] = {1.0f, 0.0f, 5.0E-4f};
+        glPointParameterfv(GL_POINT_DISTANCE_ATTENUATION, smallerFarAway);
+        float largest = 0.0f;
+        glGetFloatv(GL_POINT_SIZE_MAX, &largest);
+        glPointParameterf(GL_POINT_SIZE_MIN, 1.0f);
+        glPointParameterf(GL_POINT_SIZE_MAX, std::min(largest, 1024.0f));
+    }
     Atmosphere::setup();
     Lights::setup();
 }

@@ -402,7 +402,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_FOLLOW_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::type = 2;
             Cross::milliseconds = 0;
             Cross::x = Mouse::clickX;
@@ -434,7 +434,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_4) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
+            PathFinder::walkNextTo(npc->steps[0].x, npc->steps[0].y);
             Cross::x = Mouse::clickX;
             Cross::type = 2;
             Cross::milliseconds = 0;
@@ -446,7 +446,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_1) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
+            PathFinder::walkNextTo(npc->steps[0].x, npc->steps[0].y);
             Cross::x = Mouse::clickX;
             Cross::milliseconds = 0;
             Cross::type = 2;
@@ -458,7 +458,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == UNKNOWN_44) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::x = Mouse::clickX;
             Cross::type = 2;
             Cross::y = Mouse::clickY;
@@ -489,7 +489,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == COMPONENT_NPC_ACTION) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
+            PathFinder::walkNextTo(npc->steps[0].x, npc->steps[0].y);
             Cross::x = Mouse::clickX;
             Cross::type = 2;
             Cross::milliseconds = 0;
@@ -608,7 +608,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == UNKNOWN_10) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::type = 2;
             Cross::y = Mouse::clickY;
             Cross::x = Mouse::clickX;
@@ -650,7 +650,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_REQ_ASSIST_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::milliseconds = 0;
             Cross::type = 2;
             Cross::y = Mouse::clickY;
@@ -689,7 +689,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_3) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
+            PathFinder::walkNextTo(npc->steps[0].x, npc->steps[0].y);
             Cross::type = 2;
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;
@@ -720,7 +720,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_ACTION_TRADE) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::y = Mouse::clickY;
             Cross::milliseconds = 0;
             Cross::type = 2;
@@ -741,7 +741,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == COMPONENT_PLAYER_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::milliseconds = 0;
             Cross::type = 2;
             Cross::x = Mouse::clickX;
@@ -779,7 +779,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_5) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
+            PathFinder::walkNextTo(npc->steps[0].x, npc->steps[0].y);
             Cross::y = Mouse::clickY;
             Cross::type = 2;
             Cross::x = Mouse::clickX;
@@ -804,7 +804,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == OBJ_NPC_ACTION) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
+            PathFinder::walkNextTo(npc->steps[0].x, npc->steps[0].y);
             Cross::type = 2;
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;
@@ -874,7 +874,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == OBJ_PLAYER_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;
             Cross::type = 2;
@@ -930,7 +930,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_ACTION_5) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::type = 2;
             Cross::y = Mouse::clickY;
             Cross::x = Mouse::clickX;
@@ -972,7 +972,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_ACTION_1) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::milliseconds = 0;
             Cross::x = Mouse::clickX;
             Cross::y = Mouse::clickY;
@@ -1025,7 +1025,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == UNKNOWN_6) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             Cross::y = Mouse::clickY;
             Cross::milliseconds = 0;
             Cross::type = 2;
@@ -1052,7 +1052,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_2) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
+            PathFinder::walkNextTo(npc->steps[0].x, npc->steps[0].y);
             Cross::x = Mouse::clickX;
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;

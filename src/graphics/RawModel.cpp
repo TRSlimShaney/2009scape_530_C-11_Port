@@ -10,7 +10,6 @@
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareModel.h"
-#include "world/ParticleSystem.h"
 
 namespace rt4 {
 

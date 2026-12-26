@@ -1,6 +1,5 @@
 #include "world/Entity.h"
 
-#include "world/ParticleSystem.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {

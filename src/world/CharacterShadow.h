@@ -1,6 +1,7 @@
 #ifndef RT4_CHARACTERSHADOW_H
 #define RT4_CHARACTERSHADOW_H
 
+#include "config/Animation.h"
 #include "core/Object.h"
 
 namespace rt4 {
@@ -18,8 +19,7 @@ public:
     };
     struct Pose {
         Model* body;
-        SeqType* seq;    // may be null
-        int frame;       // of it
+        AnimationFrame at;  // what it does; the way it moves if it does
         int angle;
         bool isLong;     // reaches over the tile behind it
         int fineX, fineY, height;

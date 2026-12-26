@@ -56,6 +56,7 @@
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
+#include "world/Effects.h"
 #include "world/Lights.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
@@ -64,11 +65,9 @@
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
-#include "world/ProjAnimNode.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
-#include "world/SpotAnimNode.h"
 #include "world/Terrain.h"
 #include "jvm/JavaExternals.h"
 
@@ -115,7 +114,6 @@ int LoginManager::mapFlagY = 0;
 int LoginManager::ticksSinceLastPacket = 0;
 int LoginManager::mapFilesMissingCount = 0;
 int LoginManager::loadingScreenState = 0;
-bool LoginManager::glModelsInvalidated = false;
 int LoginManager::decodedNpcRegionCount = 0;
 int LoginManager::loginScreenId;
 Ref<Sprite> LoginManager::menuSideFillSprite;
@@ -657,54 +655,24 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
     int deltaY = Camera::originY - prevOriginY;
     int deltaX = Camera::originX - prevOriginX;
     mapElementList = nullptr;
-    int i = 0;
-    Ref<Npc> npc;
-    int j = 0;
-    if (fromLogin) {
-        NpcList::size = 0;
-        for (i = 0; i < 32768; i++) {
-            npc = NpcList::npcs[i];
-            if (npc != nullptr) {
-                npc->xFine -= deltaX * 128;
-                npc->yFine -= deltaY * 128;
-                if (npc->xFine >= 0 && npc->xFine <= 13184 && npc->yFine >= 0 && npc->yFine <= 13184) {
-                    for (j = 0; j < 10; j++) {
-                        npc->movementQueueX[j] -= deltaX;
-                        npc->movementQueueY[j] -= deltaY;
-                    }
-                    NpcList::ids[NpcList::size++] = i;
-                } else {
-                    NpcList::npcs[i]->setNpcType(nullptr);
-                    NpcList::npcs[i] = nullptr;
-                }
-            }
-        }
-    } else {
-        for (i = 0; i < 32768; i++) {
-            npc = NpcList::npcs[i];
-            if (npc != nullptr) {
-                for (j = 0; j < 10; j++) {
-                    npc->movementQueueX[j] -= deltaX;
-                    npc->movementQueueY[j] -= deltaY;
-                }
-                npc->xFine -= deltaX * 128;
-                npc->yFine -= deltaY * 128;
-            }
+    if (fromLogin) NpcList::size = 0;
+    for (int i = 0; i < NpcList::npcs.length(); i++) {
+        const Ref<Npc> npc = NpcList::npcs[i];
+        if (npc == nullptr) continue;
+        npc->shift(-deltaX, -deltaY);
+        if (!fromLogin) continue;
+        if (npc->xFine >= 0 && npc->xFine <= 13184 && npc->yFine >= 0 && npc->yFine <= 13184) {
+            NpcList::ids[NpcList::size++] = i;
+        } else {
+            npc->type = nullptr;
+            NpcList::npcs[i] = nullptr;
         }
     }
-    for (i = 0; i < 2048; i++) {
-        Ref<Player> player = PlayerList::players[i];
-        if (player != nullptr) {
-            for (j = 0; j < 10; j++) {
-                player->movementQueueX[j] -= deltaX;
-                player->movementQueueY[j] -= deltaY;
-            }
-            player->xFine -= deltaX * 128;
-            player->yFine -= deltaY * 128;
-        }
+    for (const Ref<Player>& player : PlayerList::players) {
+        if (player != nullptr) player->shift(-deltaX, -deltaY);
     }
     Player::plane = plane;
-    PlayerList::self->teleport(localTileX, false, localTileY);
+    PlayerList::self->teleport(localTileX, localTileY, false);
     int8_t xEnd = (int8_t)104;
     int8_t xStart = (int8_t)0;
     int8_t yStart = (int8_t)0;
@@ -760,8 +728,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
         Atmosphere::finishFade();
     }
     MiniMap::renderedLevel = -1;
-    SceneGraph::spotanims->clear();
-    SceneGraph::projectiles->clear();
+    Effects::clear();
 }
 
 void LoginManager::reconnect() {
@@ -860,7 +827,7 @@ void LoginManager::readLocs(Terrain& terrain) {
 
 void LoginManager::checkPlaneChange() {
     if (!SceneGraph::allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
-        loadRegion(Player::plane, SceneGraph::centralZoneY, SceneGraph::centralZoneX, PlayerList::self->movementQueueY[0], false, PlayerList::self->movementQueueX[0]);
+        loadRegion(Player::plane, SceneGraph::centralZoneY, SceneGraph::centralZoneX, PlayerList::self->steps[0].y, false, PlayerList::self->steps[0].x);
     } else if (Player::plane != MiniMap::renderedLevel && MiniMap::renderMap(Player::plane)) {
         MiniMap::renderedLevel = Player::plane;
         Roofs::reset();
@@ -993,7 +960,7 @@ void LoginManager::rebuildMap() {
         Terrain terrain(false);
         readTerrain(terrain);
         ClientProt::ping(true);
-        if (GlRenderer::enabled) Atmosphere::setLightPosition(PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3);
+        if (GlRenderer::enabled) Atmosphere::setLightPosition(PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3);
         readLocs(terrain);
         if (!SceneGraph::dynamicMapRegion && npcSpawnsFilesBuffer != nullptr) decodeNpcFiles();
         client::unload();
@@ -1024,7 +991,6 @@ void LoginManager::rebuildMap() {
     Roofs::reset();
     ChangeLocRequest::flush();
     client::unload();
-    glModelsInvalidated = false;
     if (GameShell::frame != nullptr && Protocol::socket != nullptr && client::gameState == 25) {
         Protocol::outboundBuffer->p1isaac(20);
         Protocol::outboundBuffer->p4(1057001181);
@@ -1144,15 +1110,13 @@ void LoginManager::decodeNpcFiles() {
                     Ref<Npc> npc = NpcList::npcs[npcSlot];
                     NpcList::ids[NpcList::size++] = npcSlot;
                     npc->lastSeenLoop = client::loop;
-                    npc->setNpcType(npcType);
-                    npc->setSize(npc->type->size);
+                    npc->setType(npcType);
                     npc->targetAngle = npc->currentAngle = PathingEntity::ANGLES[npc->type->spawndirection];
                     npc->turnSpeed = npc->type->rotationspeed;
                     if (npc->turnSpeed == 0) {
                         npc->currentAngle = 0;
                     }
-                    npc->basTypeId = npc->type->bastypeid;
-                    npc->teleport(npc->getSize(), tileX, tileY, true);
+                    npc->teleport(tileX, tileY, true);
                 }
             }
         }

@@ -856,7 +856,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                             }
                                         } else if (component->modelType == 5) {
                                             if (component->modelId == -1) {
-                                                model = PlayerAppearance::DEFAULT->getBodyModel(nullptr, -1, nullptr, nullptr, 0, -1, 0, -1, -1);
+                                                model = PlayerAppearance::DEFAULT->getBodyModel(BodyPose());
                                             } else {
                                                 color = component->modelId & 0x7FF;
                                                 if (color == PlayerList::selfId) {
@@ -865,17 +865,19 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 Ref<Player> player = PlayerList::players[color];
                                                 Ref<SeqType> playerSeqType = temp2 == -1 ? Ref<SeqType>() : SeqTypeList::get(temp2);
                                                 if (player != nullptr && (int)player->username.toBase37() << 11 == (component->modelId & -2048)) {
-                                                    model = player->appearance->getBodyModel(nullptr, -1, nullptr, playerSeqType, 0, -1, 0, component->seqFrame, 0);
+                                                    BodyPose pose;
+                                                    pose.action = AnimationFrame(playerSeqType, component->seqFrame, -1, 0);
+                                                    model = player->appearance->getBodyModel(pose);
                                                 }
                                             }
                                         } else if (temp2 == -1) {
-                                            model = component->getModel(-1, nullptr, -1, 0, active, PlayerList::self->appearance);
+                                            model = component->getModel(AnimationFrame(), active, PlayerList::self->appearance);
                                             if (model == nullptr && Component::loadFailed) {
                                                 InterfaceList::redraw(component);
                                             }
                                         } else {
                                             Ref<SeqType> seqType = SeqTypeList::get(temp2);
-                                            model = component->getModel(component->seqNextFrame, seqType, component->seqFrame, component->seqCycle, active, PlayerList::self->appearance);
+                                            model = component->getModel(AnimationFrame(seqType, component->seqFrame, component->seqNextFrame, component->seqCycle), active, PlayerList::self->appearance);
                                             if (model == nullptr && Component::loadFailed) {
                                                 InterfaceList::redraw(component);
                                             }
@@ -1161,10 +1163,10 @@ void Cs1ScriptRunner::applyClientCode(Ref<Component> component) {
             component->modelYAngle = truncToInt(std::sin((double)client::loop / 40.0) * 256.0) & 0x7FF;
             component->modelType = 5;
             component->modelId = ((int)PlayerList::self->username.toBase37() << 11) + 2047;
-            component->seqNextFrame = PlayerList::self->movementSeqNextFrame;
+            component->seqNextFrame = PlayerList::self->movement.nextFrame;
             component->seqCycle = 0;
-            component->modelSeqId = PlayerList::self->movementSeqId;
-            component->seqFrame = PlayerList::self->movementSeqFrame;
+            component->modelSeqId = PlayerList::self->movement.id;
+            component->seqFrame = PlayerList::self->movement.frame;
         }
     }
 }

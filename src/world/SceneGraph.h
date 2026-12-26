@@ -13,9 +13,7 @@ class GlTile;
 struct GroundDecor;
 template <typename T> class LinkedList;
 class ObjStackNode;
-class ProjAnimNode;
 struct Scenery;
-class SpotAnimNode;
 class Tile;
 struct Wall;
 struct WallDecor;
@@ -43,8 +41,6 @@ public:
     static Array<Array<Array<int8_t>>> renderFlags;
 
     static Array<Array<Array<Ref<LinkedList<ObjStackNode>>>>> objStacks;  // items on the ground
-    static Ref<LinkedList<ProjAnimNode>> projectiles;
-    static Ref<LinkedList<SpotAnimNode>> spotanims;
 
     static int visibility;         // in tiles
     static int startLevel;         // the lowest that is drawn

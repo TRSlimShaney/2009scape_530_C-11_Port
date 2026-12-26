@@ -173,7 +173,7 @@ void ClientProt::clickPlayerOption(int option, Text playerName) {
         Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
         if (player != nullptr && player->username != nullptr && player->username.equalsIgnoreCase(formattedName)) {
             found = true;
-            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
+            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
             if (option == 1) {
                 Protocol::outboundBuffer->p1isaac(68);
                 Protocol::outboundBuffer->ip2add(PlayerList::ids[i]);

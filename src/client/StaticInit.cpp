@@ -21,8 +21,6 @@
 #include "ui/Mouse.h"
 #include "ui/WorldMap.h"
 #include "ui/WorldMapFont.h"
-#include "world/ParticleSystem.h"
-#include "world/PlayerAppearance.h"
 #include "world/SceneGraph.h"
 
 namespace rt4 {
@@ -35,8 +33,6 @@ void clinitAll() {
     LocalizedText::setLanguage(0);
     LoginManager::clinit();
     Mouse::clinit();
-    ParticleSystem::clinit();
-    PlayerAppearance::clinit();
     Protocol::clinit();
     SceneGraph::clinit();
     ScriptRunner::clinit();

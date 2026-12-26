@@ -64,13 +64,13 @@ void AttachLocRequest::loop() {
             const Ref<Entity> attachment = found == nullptr ? Ref<Entity>() : *found;
             if (attachment != nullptr) {
                 ChangeLocRequest::push(Player::plane, request->y, 0, request->x, request->resetLoops + 1, -1, layer, 0, request->setLoops + 1);
-                entity->attachmentResetAt = request->resetLoops + client::loop;
-                entity->attachmentYFine = length * 64 + request->y * 128;
-                entity->attachmentXFine = width * 64 + request->x * 128;
-                entity->attachment = attachment;
+                entity->attachment.end = request->resetLoops + client::loop;
+                entity->attachment.yFine = length * 64 + request->y * 128;
+                entity->attachment.xFine = width * 64 + request->x * 128;
+                entity->attachment.entity = attachment;
                 int x0Delta = request->x0Delta;
-                entity->attachmentY = y;
-                entity->attachmentSetAt = client::loop + request->setLoops;
+                entity->attachment.height = y;
+                entity->attachment.start = client::loop + request->setLoops;
                 int x1Delta = request->x1Delta;
                 int y0Delta = request->y0Delta;
                 int y1Delta = request->y1Delta;
@@ -80,15 +80,15 @@ void AttachLocRequest::loop() {
                     x0Delta = x1Delta;
                     x1Delta = temp;
                 }
-                entity->attachmentX1 = request->x + x1Delta;
+                entity->attachment.toX = request->x + x1Delta;
                 if (y0Delta > y1Delta) {
                     temp = y0Delta;
                     y0Delta = y1Delta;
                     y1Delta = temp;
                 }
-                entity->attachmentY0 = request->y + y0Delta;
-                entity->attachmentY1 = y1Delta + request->y;
-                entity->atachmentX0 = request->x + x0Delta;
+                entity->attachment.fromY = request->y + y0Delta;
+                entity->attachment.toY = y1Delta + request->y;
+                entity->attachment.fromX = request->x + x0Delta;
             }
         }
     }

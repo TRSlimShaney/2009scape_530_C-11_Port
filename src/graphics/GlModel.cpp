@@ -21,7 +21,6 @@
 #include "graphics/TextureCoordinates.h"
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
-#include "world/ParticleSystem.h"
 
 namespace rt4 {
 
@@ -720,7 +719,7 @@ void GlModel::pickTriangles(const View& view, int64_t key) const {
     }
 }
 
-void GlModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int, Ref<ParticleSystem>) {
+void GlModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
     if (cornerCount_ == 0) return;
     View view;
     bool mayPick;

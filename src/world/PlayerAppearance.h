@@ -1,67 +1,62 @@
 #ifndef RT4_PLAYERAPPEARANCE_H
 #define RT4_PLAYERAPPEARANCE_H
 
-#include "jvm/jvm.h"
-#include "core/ObjectCache.h"
+#include <array>
+#include <cstdint>
+
+#include "config/Animation.h"
 
 namespace rt4 {
 
-class AnimFrameset;
-class Model;
-class SeqType;
-class SlotAnimation;
+class RawModel;
 
+// What a player looks like
 class PlayerAppearance : public Object {
 public:
-    static Array<Array<int16_t>> GAME0_DESTINATION_BODY_COLORS;
-    static Array<Array<int16_t>> GAME0_DESTINATION_SKIN_COLORS;
-    static Array<int16_t> GAME0_SOURCE_SKIN_COLORS;
-    static Array<int16_t> GAME0_SOURCE_BODY_COLORS;
-    static Array<int16_t> GAME1_SOURCE_SKIN_COLORS;
-    static Array<int16_t> GAME1_SOURCE_BODY_COLORS;
-    static Array<Array<int16_t>> GAME1_DESTINATION_SKIN_COLORS;
-    static Array<Array<int16_t>> GAME1_DESTINATION_BODY_COLORS;
-    static Array<int> BASE_PART_MAP;
-    static Array<Ref<SeqType>> slotSeqTypes;
-    static Array<int> slotTweenFrames;
-    static ObjectCache<Ref<Model>> bodyModels;
-    static ObjectCache<Ref<Model>> headModels;
-    static Array<int> MALE_FEATURES;
+    // Each part of the body is an item (OBJ and its id), a kind of hair, beard, clothes and so on (KIT and
+    // its id), or nothing (0).
+    enum : int { OBJ = 0x40000000, KIT = INT32_MIN, ID = 0x3FFFFFFF };
+    typedef std::array<int, BodyPose::PARTS> Parts;
+    typedef std::array<int, 5> Colors;  // of the hair, body, legs, feet and skin
+
+    // The features to choose from, as IdkType has them, and the part of the body each is
+    static const int FEATURES = 8;
+    static const int MALE_FEATURES[FEATURES], FEMALE_FEATURES[FEATURES], FEATURE_PARTS[FEATURES];
+
     static Ref<PlayerAppearance> DEFAULT;
-    static Array<int> FEMALE_FEATURES;
-    static Array<Ref<AnimFrameset>> slotCurrentFramesets;
-    static Array<int> slotFrameDelays;
-    static Array<Ref<AnimFrameset>> slotTweenFramesets;
-    static Array<int> slotDelayClocks;
-    static Array<int> slotCurrentFrames;
-    static Array<Array<int16_t>> destinationBodyColors;
-    static Array<Array<int16_t>> destinationSkinColors;
-    static Array<int16_t> sourceBodyColors;
-    static Array<int16_t> sourceSkinColors;
-    int npcId{};
-    int64_t prevChecksum{};
-    Array<int> identikit;
-    int basId{};
-    int64_t checksum{};
-    Array<int> colors;
-    Array<Array<int>> modelTransformCache;
-    bool gender{};
+
+    int npcId = 0;  // what the player looks like instead, or -1
+    int64_t checksum = 0;
+    Colors colors{{}};
+    bool gender = false;  // true for a woman
+
+    static void useColorsOf(int game);
+    static int colorCount(int part);  // that can be chosen
+    static Parts usualParts(bool female);
+    void set(const Colors& newColors, int newNpcId, bool female, const Parts& newParts, int newBasId);
+    void setGender(bool female);
+    void setColor(int part, int color);
+    void setKit(int feature, int kit);
+
+    // Null as long as something isn't loaded
+    Ref<Model> getBodyModel(const BodyPose& pose);
+    Ref<Model> getHeadModel(const AnimationFrame& at);
+    Ref<Model> getHeadModel(int jaw, int beard, int hair, const AnimationFrame& at) const;  // of these kits
+    int getAppearanceHash() const;
 
     static void clean();
     static void removeOld();
     static void clear();
     static int getModelCacheSize();
-    Ref<Model> getPartialHeadModel(int animFrame, int hairId, int jawId, int nextFrame, Ref<SeqType> seqType, int delayDelta, int beardId);
-    void updateChecksum();
-    void setGender(bool female);
-    void set(Array<int> colors, int npcId, bool female, Array<int> identikit, int basId);
-    void setColor(int i, int color);
-    int getAppearanceHash();
-    void setIdentikit(int featureIndex, int identikit);
-    Ref<Model> getBodyModel(Array<Ref<SlotAnimation>> slotAnims, int seqNextFrame, Ref<SeqType> movementSeq, Ref<SeqType> seq, int movementDelayClock, int seqTweenFrame, int seqDelayClock, int seqFrame, int movementFrame);
-    Ref<Model> getHeadModel(int frame, Ref<SeqType> seqType, int nextFrame, int delayDelta);
 
-    static void clinit();
+private:
+    Parts parts_{{}};
+    int basId_ = 0;
+    int64_t lastKey_ = 0;  // of the last body model made
+
+    void updateChecksum();
+    void recolor(RawModel& model) const;
+    Ref<Model> makeBody(const Parts& parts) const;
 };
 
 } // namespace rt4

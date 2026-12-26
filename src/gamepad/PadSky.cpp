@@ -72,7 +72,7 @@ void PadSky::frame(double seconds, bool stick) {
     }
     s_time += seconds;
     // taken elsewhere: the marker comes along
-    const int px = Camera::originX + PlayerList::self->movementQueueX[0], py = Camera::originY + PlayerList::self->movementQueueY[0];
+    const int px = Camera::originX + PlayerList::self->steps[0].x, py = Camera::originY + PlayerList::self->steps[0].y;
     if (std::max(std::abs(px - s_playerX), std::abs(py - s_playerY)) > 8 || Player::plane != s_plane) s_away = false;
     s_playerX = px;
     s_playerY = py;

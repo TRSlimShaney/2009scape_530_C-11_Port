@@ -406,7 +406,7 @@ void Component::swapObjs(int oldIndex, int newIndex) {
     objCounts[oldIndex] = tmpCount;
 }
 
-Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int tweenDelta, bool active, Ref<PlayerAppearance> appearance) {
+Ref<Model> Component::getModel(const AnimationFrame& at, bool active, const Ref<PlayerAppearance>& appearance) {
     loadFailed = false;
     int mType = 0;
     int mId = 0;
@@ -434,12 +434,12 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
                 model = rawModel->createModel(64, 768, -50, -10, -50);
                 models.put(model, (int64_t)(mId + (mType << 16)));
             }
-            if (seq != nullptr) {
-                model = seq->animateEntity(model, frame, tweenDelta, nextFrame);
+            if (at.seq != nullptr) {
+                model = at.seq->animateEntity(model, at.nextFrame, at.time, at.frame);
             }
             return model;
         } else if (mType == 2) {
-            model = NpcTypeList::get(mId)->getHeadModel(seq, tweenDelta, frame, nextFrame);
+            model = NpcTypeList::get(mId)->getHeadModel(at);
             if (model == nullptr) {
                 loadFailed = true;
                 return nullptr;
@@ -450,7 +450,7 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
             if (appearance == nullptr) {
                 return nullptr;
             }
-            model = appearance->getHeadModel(tweenDelta, seq, nextFrame, frame);
+            model = appearance->getHeadModel(at);
             if (model == nullptr) {
                 loadFailed = true;
                 return nullptr;
@@ -459,7 +459,7 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
             }
         } else if (mType == 4) {
             Ref<ObjType> objType = ObjTypeList::get(mId);
-            Ref<Model> objModel = objType->getModel(frame, tweenDelta, seq, 10, nextFrame);
+            Ref<Model> objModel = objType->getModel(at.nextFrame, at.time, at.seq, 10, at.frame);
             if (objModel == nullptr) {
                 loadFailed = true;
                 return nullptr;
@@ -467,7 +467,9 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
                 return objModel;
             }
         } else if (mType == 6) {
-            model = NpcTypeList::get(mId)->getBodyModel(nullptr, 0, 0, frame, tweenDelta, nextFrame, nullptr, 0, seq);
+            BodyPose pose;
+            pose.action = at;
+            model = NpcTypeList::get(mId)->getBodyModel(pose);
             if (model == nullptr) {
                 loadFailed = true;
                 return nullptr;
@@ -481,8 +483,7 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
         } else {
             int upper = ushr(modelId, 16);
             int lower = modelId & 0xFFFF;
-            int frameCycle = modelFrameCycle;
-            Ref<Model> partialModel = appearance->getPartialHeadModel(frame, frameCycle, upper, tweenDelta, seq, nextFrame, lower);
+            Ref<Model> partialModel = appearance->getHeadModel(upper, lower, modelFrameCycle, at);
             if (partialModel == nullptr) {
                 loadFailed = true;
                 return nullptr;

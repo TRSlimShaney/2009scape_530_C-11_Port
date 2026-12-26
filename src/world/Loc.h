@@ -16,7 +16,7 @@ public:
     Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bool startsAnywhere, const Ref<Entity>& previous);
 
     virtual void updateModel(int pitch, int yaw, int roll, int fineX, int fineY) override;
-    virtual void render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t key, int level, Ref<ParticleSystem> particles) override;
+    virtual void render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t key, int level) override;
     virtual int getMinY() override { return -32768; }
 
     Ref<Entity> getEntity() { return build(false); }  // as it is now; null when there is nothing to see

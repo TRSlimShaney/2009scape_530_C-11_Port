@@ -71,7 +71,6 @@ void Cheat::execute(Text command) {
         }
         memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024));
         Chat::add(nullptr, 0, "Memory before cleanup=" + Text::number(memory) + " MB");
-        Player::invalidateGlModels();
         client::unloadSoft();
         for (j = 0; j < 10; j++) {
         }

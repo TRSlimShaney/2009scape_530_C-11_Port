@@ -70,7 +70,7 @@ public:
     // Its shadow on the ground, from the light of the area, in eighths; in this sprite if it is large
     // enough.
     Ref<SoftwareIndexedSprite> createShadow(const Ref<SoftwareIndexedSprite>& reusable);
-    virtual void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane, Ref<ParticleSystem> particles) override;
+    virtual void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane) override;
     virtual void draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
 
 private:

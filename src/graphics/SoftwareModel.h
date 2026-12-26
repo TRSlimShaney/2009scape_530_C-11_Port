@@ -25,7 +25,7 @@ public:
     // Changed for the slope at x, y, z: a copy, or this one itself if that is allowed or it is flat there.
     Ref<SoftwareModel> onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap& above, int x, int y, int z, bool mayChange);
 
-    virtual void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane, Ref<ParticleSystem> particles) override;
+    virtual void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane) override;
     virtual void draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
     void drawWithoutPerspective(int yaw, int roll, int pitch, int x, int y, int z, int zoom);
 

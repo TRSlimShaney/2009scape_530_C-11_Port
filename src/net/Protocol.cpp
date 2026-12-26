@@ -24,7 +24,6 @@
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "config/ServerActiveProperties.h"
-#include "config/SlotAnimation.h"
 #include "config/SpotAnimType.h"
 #include "config/SpotAnimTypeList.h"
 #include "config/VarcDomain.h"
@@ -84,6 +83,7 @@
 #include "world/AttachLocRequest.h"
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
+#include "world/Effects.h"
 #include "world/Entity.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
@@ -95,11 +95,7 @@
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
-#include "world/ProjAnim.h"
-#include "world/ProjAnimNode.h"
 #include "world/SceneGraph.h"
-#include "world/SpotAnim.h"
-#include "world/SpotAnimNode.h"
 #include "jvm/JavaExternals.h"
 #include "world/Tile.h"
 
@@ -194,13 +190,8 @@ void Protocol::readZonePacket() {
         }
         int arc = inboundBuffer->g1();
         if (srcX >= 0 && srcY >= 0 && srcX < 208 && srcY < 208 && dstX >= 0 && dstY >= 0 && dstX < 208 && dstY < 208 && spotAnimId != 65535) {
-            dstY *= 64;
-            dstX = dstX * 64;
-            srcY = srcY * 64;
-            srcX = srcX * 64;
-            Ref<ProjAnim> proj = makeRef<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, client::loop + startDelay, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
-            proj->setTarget(dstY, client::loop + startDelay, -dstHeight + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
+            Projectile::Path path = {srcX * 64, srcY * 64, srcHeight, arc, startAngle, targetId, dstHeight};
+            Effects::shoot(spotAnimId, startDelay, endDelay, path, dstX * 64, dstY * 64);
         }
     } else if (opcode == ServerProt::SPOTANIM_SPECIFIC) {
         int coords = inboundBuffer->g1();
@@ -210,10 +201,7 @@ void Protocol::readZonePacket() {
         int height = inboundBuffer->g1();
         int delay = inboundBuffer->g2();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            tileX = tileX * 128 + 64;
-            tileY = tileY * 128 + 64;
-            Ref<SpotAnim> spotAnim = makeRef<SpotAnim>(spotAnimId, Player::plane, tileX, tileY, SceneGraph::getTileHeight(Player::plane, tileX, tileY) - height, delay, client::loop);
-            SceneGraph::spotanims->addTail(makeRef<SpotAnimNode>(spotAnim));
+            Effects::show(spotAnimId, Player::plane, tileX * 128 + 64, tileY * 128 + 64, height, delay);
         }
     } else if (opcode == ServerProt::LOC_ADD) {
         int packed = inboundBuffer->g1add();
@@ -313,13 +301,8 @@ void Protocol::readZonePacket() {
             startAngle = -1;
         }
         if (srcX >= 0 && srcY >= 0 && srcX < 104 && srcY < 104 && dstX >= 0 && dstY >= 0 && dstX < 104 && dstY < 104 && spotAnimId != 65535) {
-            dstY = dstY * 128 + 64;
-            srcY = srcY * 128 + 64;
-            srcX = srcX * 128 + 64;
-            dstX = dstX * 128 + 64;
-            Ref<ProjAnim> proj = makeRef<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
-            proj->setTarget(dstY, client::loop + startDelay, SceneGraph::getTileHeight(Player::plane, dstX, dstY) - dstHeight, dstX);
-            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
+            Projectile::Path path = {srcX * 128 + 64, srcY * 128 + 64, srcHeight, arc, startAngle, targetId, dstHeight};
+            Effects::shoot(spotAnimId, startDelay, endDelay, path, dstX * 128 + 64, dstY * 128 + 64);
         }
     } else if (opcode == ServerProt::MAP_PROJANIM) {
         int coords = inboundBuffer->g1();
@@ -345,43 +328,23 @@ void Protocol::readZonePacket() {
             dstY *= 64;
             srcY *= 64;
             if (targetId != 0) {
-                int slotIdx = 0;
+                // It leaves from a part of the body.
+                const int source = std::abs(targetId) - 1, part = source >> 11 & 0xF;
                 Ref<PathingEntity> entity;
-                int entityData = 0;
-                int entityIdx = 0;
-                if (targetId >= 0) {
-                    entityData = targetId - 1;
-                    entityIdx = entityData & 0x7FF;
-                    slotIdx = (entityData >> 11) & 0xF;
-                    entity = NpcList::npcs[entityIdx];
-                } else {
-                    entityData = -targetId - 1;
-                    slotIdx = (entityData >> 11) & 0xF;
-                    entityIdx = entityData & 0x7FF;
-                    if (PlayerList::selfId == entityIdx) {
-                        entity = PlayerList::self;
-                    } else {
-                        entity = PlayerList::players[entityIdx];
-                    }
-                }
+                if (targetId > 0) entity = NpcList::npcs[source & 0x7FF];
+                else entity = PlayerList::withServerId(source & 0x7FF);
                 if (entity != nullptr) {
-                    Ref<BasType> basType = entity->getBasType();
-                    if (basType->modelRotateTranslate != nullptr && basType->modelRotateTranslate[slotIdx] != nullptr) {
-                        entityIdx = basType->modelRotateTranslate[slotIdx][0];
-                        srcHeight -= basType->modelRotateTranslate[slotIdx][1];
-                        int zOffset = basType->modelRotateTranslate[slotIdx][2];
-                        int sinAngle = MathUtils::sin[entity->currentAngle];
-                        int cosAngle = MathUtils::cos[entity->currentAngle];
-                        int rotatedX = (entityIdx * cosAngle + zOffset * sinAngle) >> 16;
-                        int rotatedZ = (cosAngle * zOffset - entityIdx * sinAngle) >> 16;
-                        srcY += rotatedZ;
-                        srcX += rotatedX;
+                    const BasType::Part& from = entity->getBasType()->parts[part];
+                    if (from.isPlaced) {
+                        const int sin = MathUtils::sin[entity->currentAngle], cos = MathUtils::cos[entity->currentAngle];
+                        srcX += (from.x * cos + from.z * sin) >> 16;
+                        srcY += (from.z * cos - from.x * sin) >> 16;
+                        srcHeight -= from.y;
                     }
                 }
             }
-            Ref<ProjAnim> proj = makeRef<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, srcTargetId, dstHeight);
-            proj->setTarget(dstY, startDelay + client::loop, -dstHeight + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
+            Projectile::Path path = {srcX, srcY, srcHeight, arc, startAngle, srcTargetId, dstHeight};
+            Effects::shoot(spotAnimId, startDelay, endDelay, path, dstX, dstY);
         }
     } else if (opcode == ServerProt::SOUND_AREA) {
         int coords = inboundBuffer->g1();
@@ -397,7 +360,7 @@ void Protocol::readZonePacket() {
         int loops = packed & 0x7;
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
             int range = radius + 1;
-            if (PlayerList::self->movementQueueX[0] >= tileX - range && range + tileX >= PlayerList::self->movementQueueX[0] && PlayerList::self->movementQueueY[0] >= tileY - range && PlayerList::self->movementQueueY[0] <= range + tileY && Preferences::ambientSoundsVolume != 0 && loops > 0) {
+            if (PlayerList::self->steps[0].x >= tileX - range && range + tileX >= PlayerList::self->steps[0].x && PlayerList::self->steps[0].y >= tileY - range && PlayerList::self->steps[0].y <= range + tileY && Preferences::ambientSoundsVolume != 0 && loops > 0) {
                 SoundPlayer::playAt(tileX, tileY, radius, loops, soundId, delay);
             }
         }
@@ -614,7 +577,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
     if ((flags & 0x1) != 0) {
         int1 = inboundBuffer->gsmarts();
         int2 = inboundBuffer->g1add();
-        player->addHit(int2, client::loop, int1);
+        player->addHit(int2, int1);
         if (player == PlayerList::self) PadControls::hurt(int1);  // not in Java
         player->hitpointsBarVisibleUntil = client::loop + 300;
         player->hitpointsBar = inboundBuffer->g1sub();
@@ -625,7 +588,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
             int1 = -1;
         }
         int2 = inboundBuffer->g1();
-        Player::animate(int2, int1, player);
+        player->act(int1, int2);
     }
     if ((flags & 0x4) != 0) {
         int1 = inboundBuffer->g1add();
@@ -633,7 +596,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
         Ref<Buffer> buffer = makeRef<Buffer>(bytes);
         inboundBuffer->gdata(int1, bytes);
         PlayerList::appearanceCache[id] = buffer;
-        player->decodeAppearance(buffer);
+        player->decodeAppearance(*buffer);
     }
     if ((flags & 0x2) != 0) {
         player->faceEntity = inboundBuffer->g2add();
@@ -642,15 +605,15 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
         }
     }
     if ((flags & 0x400) != 0) {
-        player->forceMoveStartX = inboundBuffer->g1neg();
-        player->forceMoveStartY = inboundBuffer->g1();
-        player->forceMoveDestX = inboundBuffer->g1add();
-        player->forceMoveDestY = inboundBuffer->g1();
-        player->forceMoveCyclesToStart = inboundBuffer->ig2() + client::loop;
-        player->forceMoveCyclesToDest = inboundBuffer->ig2() + client::loop;
-        player->forceMoveDirection = inboundBuffer->g1neg();
-        player->movementQueueSize = 1;
-        player->seqMovementSteps = 0;
+        player->forced.fromX = inboundBuffer->g1neg();
+        player->forced.fromY = inboundBuffer->g1();
+        player->forced.toX = inboundBuffer->g1add();
+        player->forced.toY = inboundBuffer->g1();
+        player->forced.start = inboundBuffer->ig2() + client::loop;
+        player->forced.end = inboundBuffer->ig2() + client::loop;
+        player->forced.direction = inboundBuffer->g1neg();
+        player->stepCount = 1;
+        player->stepsBeforeAction = 0;
     }
     if ((flags & 0x20) != 0) {
         player->chatMessage = inboundBuffer->gjstr();
@@ -667,24 +630,15 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
     if ((flags & 0x200) != 0) {
         int1 = inboundBuffer->gsmarts();
         int2 = inboundBuffer->g1sub();
-        player->addHit(int2, client::loop, int1);
+        player->addHit(int2, int1);
         if (player == PlayerList::self) PadControls::hurt(int1);  // not in Java
     }
     if ((flags & 0x800) != 0) {
         int1 = inboundBuffer->g1neg();
-        Array<int> seqIds = Array<int>(int1);
-        Array<int> delays = Array<int>(int1);
-        Array<int> slotMasks = Array<int>(int1);
         for (int i = 0; i < int1; i++) {
-            int seqId = inboundBuffer->ig2();
-            if (seqId == 65535) {
-                seqId = -1;
-            }
-            seqIds[i] = seqId;
-            delays[i] = inboundBuffer->g1add();
-            slotMasks[i] = inboundBuffer->g2();
+            const int seq = inboundBuffer->ig2(), delay = inboundBuffer->g1add(), parts = inboundBuffer->g2();
+            player->act(parts, seq == 65535 ? -1 : seq, delay);
         }
-        Player::applySlotAnimations(delays, seqIds, player, slotMasks);
     }
     if ((flags & 0x100) != 0) {
         int1 = inboundBuffer->ig2();
@@ -692,27 +646,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
             int1 = -1;
         }
         int2 = inboundBuffer->mg4();
-        bool shouldApply = (int1 == -1) || (player->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(int1)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(player->spotAnimId)->seqId)->priority);
-        if (shouldApply) {
-            player->spotAnimStart = (int2 & 0xFFFF) + client::loop;
-            player->spotAnimDelayClock = 0;
-            player->spotAnimFrame = 0;
-            player->spotAnimId = int1;
-            if (player->spotAnimStart > client::loop) {
-                player->spotAnimFrame = -1;
-            }
-            player->spotAnimY = int2 >> 16;
-            player->spotAnimNextFrame = 1;
-            if (player->spotAnimId != -1 && client::loop == player->spotAnimStart) {
-                savedOffset = SpotAnimTypeList::get(player->spotAnimId)->seqId;
-                if (savedOffset != -1) {
-                    Ref<SeqType> seq = SeqTypeList::get(savedOffset);
-                    if (seq != nullptr && seq->frames != nullptr) {
-                        SoundPlayer::playSeqSound(player->yFine, seq, player->xFine, player == PlayerList::self, 0);
-                    }
-                }
-            }
-        }
+        player->showSpot(int1, int2 >> 16, int2 & 0xFFFF);
     }
     if ((flags & 0x40) != 0) {
         player->faceX = inboundBuffer->g2();
@@ -762,7 +696,7 @@ void Protocol::readSelfPlayerInfo() {
     int hasExtended = 0;
     if (type == 1) {
         dir = inboundBuffer->gBits(3);
-        PlayerList::self->move(1, dir);
+        PlayerList::self->step(1, dir);
         hasExtended = inboundBuffer->gBits(1);
         if (hasExtended == 1) {
             extendedIds[extendedCount++] = 2047;
@@ -770,12 +704,12 @@ void Protocol::readSelfPlayerInfo() {
     } else if (type == 2) {
         if (inboundBuffer->gBits(1) == 1) {
             dir = inboundBuffer->gBits(3);
-            PlayerList::self->move(2, dir);
+            PlayerList::self->step(2, dir);
             hasExtended = inboundBuffer->gBits(3);
-            PlayerList::self->move(2, hasExtended);
+            PlayerList::self->step(2, hasExtended);
         } else {
             dir = inboundBuffer->gBits(3);
-            PlayerList::self->move(0, dir);
+            PlayerList::self->step(0, dir);
         }
         dir = inboundBuffer->gBits(1);
         if (dir == 1) {
@@ -790,7 +724,7 @@ void Protocol::readSelfPlayerInfo() {
             extendedIds[extendedCount++] = 2047;
         }
         int x = inboundBuffer->gBits(7);
-        PlayerList::self->teleport(x, hasExtended == 1, dir);
+        PlayerList::self->teleport(x, dir, hasExtended == 1);
     }
 }
 
@@ -826,7 +760,7 @@ void Protocol::readPlayerInfo() {
                     PlayerList::ids[PlayerList::size++] = playerId;
                     player->lastSeenLoop = client::loop;
                     dir = inboundBuffer->gBits(3);
-                    player->move(1, dir);
+                    player->step(1, dir);
                     hasExtended = inboundBuffer->gBits(1);
                     if (hasExtended == 1) {
                         extendedIds[extendedCount++] = playerId;
@@ -836,12 +770,12 @@ void Protocol::readPlayerInfo() {
                     player->lastSeenLoop = client::loop;
                     if (inboundBuffer->gBits(1) == 1) {
                         dir = inboundBuffer->gBits(3);
-                        player->move(2, dir);
+                        player->step(2, dir);
                         hasExtended = inboundBuffer->gBits(3);
-                        player->move(2, hasExtended);
+                        player->step(2, hasExtended);
                     } else {
                         dir = inboundBuffer->gBits(3);
-                        player->move(0, dir);
+                        player->step(0, dir);
                     }
                     dir = inboundBuffer->gBits(1);
                     if (dir == 1) {
@@ -865,7 +799,7 @@ void Protocol::readNewPlayerInfo() {
                     PlayerList::players[playerId] = makeRef<Player>();
                     isNew = true;
                     if (PlayerList::appearanceCache[playerId] != nullptr) {
-                        PlayerList::players[playerId]->decodeAppearance(PlayerList::appearanceCache[playerId]);
+                        PlayerList::players[playerId]->decodeAppearance(*PlayerList::appearanceCache[playerId]);
                     }
                 }
                 PlayerList::ids[PlayerList::size++] = playerId;
@@ -888,7 +822,7 @@ void Protocol::readNewPlayerInfo() {
                 if (dx > 15) {
                     dx -= 32;
                 }
-                player->teleport(dy + PlayerList::self->movementQueueX[0], discardWalk == 1, PlayerList::self->movementQueueY[0] + dx);
+                player->teleport(PlayerList::self->steps[0].x + dy, PlayerList::self->steps[0].y + dx, discardWalk == 1);
                 continue;
             }
         }
@@ -1364,80 +1298,16 @@ bool Protocol::readPacketInternal() {
         int target = inboundBuffer->img4();
         int gfxId = inboundBuffer->ig2add();
         if (target >> 30 == 0) {
-            Ref<SeqType> seq;
-            if (target >> 29 != 0) {
-                int npcId = target & 0xFFFF;
-                Ref<Npc> npc = NpcList::npcs[npcId];
-                if (npc != nullptr) {
-                    if (gfxId == 65535) {
-                        gfxId = -1;
-                    }
-                    bool animated = (gfxId == -1) || (npc->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority);
-                    if (animated) {
-                        npc->spotAnimDelayClock = 0;
-                        npc->spotAnimId = gfxId;
-                        npc->spotAnimStart = client::loop + delay;
-                        npc->spotAnimFrame = 0;
-                        if (npc->spotAnimStart > client::loop) {
-                            npc->spotAnimFrame = -1;
-                        }
-                        npc->spotAnimY = height;
-                        npc->spotAnimNextFrame = 1;
-                        if (npc->spotAnimId != -1 && client::loop == npc->spotAnimStart) {
-                            int seqId = SpotAnimTypeList::get(npc->spotAnimId)->seqId;
-                            if (seqId != -1) {
-                                seq = SeqTypeList::get(seqId);
-                                if (seq->frames != nullptr) {
-                                    SoundPlayer::playSeqSound(npc->yFine, seq, npc->xFine, false, 0);
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (target >> 28 != 0) {
-                int playerId = target & 0xFFFF;
-                Ref<Player> player;
-                if (PlayerList::selfId == playerId) {
-                    player = PlayerList::self;
-                } else {
-                    player = PlayerList::players[playerId];
-                }
-                if (player != nullptr) {
-                    if (gfxId == 65535) {
-                        gfxId = -1;
-                    }
-                    bool animated = (gfxId == -1) || (player->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(player->spotAnimId)->seqId)->priority);
-                    if (animated) {
-                        player->spotAnimStart = delay + client::loop;
-                        player->spotAnimY = height;
-                        player->spotAnimId = gfxId;
-                        player->spotAnimNextFrame = 1;
-                        player->spotAnimDelayClock = 0;
-                        player->spotAnimFrame = 0;
-                        if (player->spotAnimStart > client::loop) {
-                            player->spotAnimFrame = -1;
-                        }
-                        if (player->spotAnimId != -1 && player->spotAnimStart == client::loop) {
-                            int seqId = SpotAnimTypeList::get(player->spotAnimId)->seqId;
-                            if (seqId != -1) {
-                                seq = SeqTypeList::get(seqId);
-                                if (seq->frames != nullptr) {
-                                    SoundPlayer::playSeqSound(player->yFine, seq, player->xFine, player == PlayerList::self, 0);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            Ref<PathingEntity> entity;
+            if (target >> 29 != 0) entity = NpcList::npcs[target & 0xFFFF];
+            else if (target >> 28 != 0) entity = PlayerList::withServerId(target & 0xFFFF);
+            if (entity != nullptr) entity->showSpot(gfxId == 65535 ? -1 : gfxId, height, delay);
         } else {
             int plane = (target >> 28) & 0x3;
             int posX = ((target >> 14) & 0x3FFF) - Camera::originX;
             int posY = (target & 0x3FFF) - Camera::originY;
             if (posX >= 0 && posY >= 0 && posX < 104 && posY < 104) {
-                posY = posY * 128 + 64;
-                posX = posX * 128 + 64;
-                Ref<SpotAnim> spotAnim = makeRef<SpotAnim>(gfxId, plane, posX, posY, SceneGraph::getTileHeight(plane, posX, posY) - height, delay, client::loop);
-                SceneGraph::spotanims->addTail(makeRef<SpotAnimNode>(spotAnim));
+                Effects::show(gfxId, plane, posX * 128 + 64, posY * 128 + 64, height, delay);
             }
         }
         opcode = -1;
@@ -1552,7 +1422,7 @@ bool Protocol::readPacketInternal() {
         int flags = inboundBuffer->g1add();
         int pos2 = inboundBuffer->g1();
         Player::plane = flags >> 1;
-        PlayerList::self->teleport(pos1, (flags & 0x1) == 1, pos2);
+        PlayerList::self->teleport(pos1, pos2, (flags & 0x1) == 1);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_FRIENDLIST) {
@@ -1788,7 +1658,7 @@ bool Protocol::readPacketInternal() {
         int seqId = inboundBuffer->g2();
         Ref<Npc> npc = NpcList::npcs[npcId];
         if (npc != nullptr) {
-            animateNpc(value, seqId, npc);
+            npc->act(seqId, value);
         }
         opcode = -1;
         return true;
@@ -1852,12 +1722,12 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::RESET_ANIMS) {
         for (int i = 0; i < PlayerList::players.length(); i++) {
             if (PlayerList::players[i] != nullptr) {
-                PlayerList::players[i]->seqId = -1;
+                PlayerList::players[i]->action.id = -1;
             }
         }
         for (int i = 0; i < NpcList::npcs.length(); i++) {
             if (NpcList::npcs[i] != nullptr) {
-                NpcList::npcs[i]->seqId = -1;
+                NpcList::npcs[i]->action.id = -1;
             }
         }
         opcode = -1;
@@ -2361,7 +2231,7 @@ bool Protocol::readPacket() {
         return true;
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);
-        jvm::String errorMsg = jvm::String("T2 - ") + jvm::str(opcode) + jvm::String(",") + jvm::str(opcode3) + jvm::String(",") + jvm::str(opcode4) + jvm::String(" - ") + jvm::str(length) + jvm::String(",") + jvm::str((Camera::originX + PlayerList::self->movementQueueX[0])) + jvm::String(",") + jvm::str((PlayerList::self->movementQueueY[0] + Camera::originY)) + jvm::String(" - ");
+        jvm::String errorMsg = jvm::String("T2 - ") + jvm::str(opcode) + jvm::String(",") + jvm::str(opcode3) + jvm::String(",") + jvm::str(opcode4) + jvm::String(" - ") + jvm::str(length) + jvm::String(",") + jvm::str((Camera::originX + PlayerList::self->steps[0].x)) + jvm::String(",") + jvm::str((PlayerList::self->steps[0].y + Camera::originY)) + jvm::String(" - ");
         for (int i = 0; i < length && i < 50; i++) {
             errorMsg = errorMsg + jvm::str(inboundBuffer->data[i]) + jvm::String(",");
         }
@@ -2552,8 +2422,8 @@ void Protocol::loop() {
         handleConnectionLost();
         return;
     }
-    PlayerList::processAllPlayers();
-    NpcList::processAllNpcs();
+    PlayerList::update();
+    NpcList::update();
     OverheadChat::loop();
     if (WorldMap::component != nullptr) {
         WorldMap::updateZoomAndScroll();
@@ -2676,7 +2546,7 @@ void Protocol::loop() {
                                             } else if (y > 3) {
                                                 y = 3;
                                             }
-                                            Cheat::teleport(PlayerList::self->movementQueueX[0] + Camera::originX, PlayerList::self->movementQueueY[0] + Camera::originY, y);
+                                            Cheat::teleport(PlayerList::self->steps[0].x + Camera::originX, PlayerList::self->steps[0].y + Camera::originY, y);
                                         }
                                         if (LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT]) {
                                             if (MiniMenu::clickTileX != -1) {
@@ -2886,7 +2756,7 @@ void Protocol::npcCombat() {
         if (hasHitsplat) {
             val1 = inboundBuffer->g1();
             val2 = inboundBuffer->g1neg();
-            npc->addHit(val2, client::loop, val1);
+            npc->addHit(val2, val1);
             npc->hitpointsBarVisibleUntil = client::loop + 300;
             npc->hitpointsBar = inboundBuffer->g1sub();
         }
@@ -2894,7 +2764,7 @@ void Protocol::npcCombat() {
         if (hasSecondaryHitsplat) {
             val1 = inboundBuffer->g1neg();
             val2 = inboundBuffer->g1sub();
-            npc->addHit(val2, client::loop, val1);
+            npc->addHit(val2, val1);
         }
         bool hasAnimation = (flags & 0x10) != 0;
         if (hasAnimation) {
@@ -2903,7 +2773,7 @@ void Protocol::npcCombat() {
             if (val1 == 65535) {
                 val1 = -1;
             }
-            animateNpc(val2, val1, npc);
+            npc->act(val1, val2);
         }
         bool hasFaceEntity = (flags & 0x4) != 0;
         if (hasFaceEntity) {
@@ -2919,36 +2789,14 @@ void Protocol::npcCombat() {
                 val1 = -1;
             }
             val2 = inboundBuffer->ig4();
-            bool shouldApply = (val1 == -1) || (npc->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(val1)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority);
-            if (shouldApply) {
-                npc->spotAnimId = val1;
-                npc->spotAnimStart = (val2 & 0xFFFF) + client::loop;
-                npc->spotAnimDelayClock = 0;
-                npc->spotAnimFrame = 0;
-                npc->spotAnimY = val2 >> 16;
-                npc->spotAnimNextFrame = 1;
-                if (npc->spotAnimStart > client::loop) {
-                    npc->spotAnimFrame = -1;
-                }
-                if (npc->spotAnimId != -1 && npc->spotAnimStart == client::loop) {
-                    int seqId = SpotAnimTypeList::get(npc->spotAnimId)->seqId;
-                    if (seqId != -1) {
-                        Ref<SeqType> seqType = SeqTypeList::get(seqId);
-                        if (seqType->frames != nullptr) {
-                            SoundPlayer::playSeqSound(npc->yFine, seqType, npc->xFine, false, 0);
-                        }
-                    }
-                }
-            }
+            npc->showSpot(val1, val2 >> 16, val2 & 0xFFFF);
         }
         bool hasSound = (flags & 0x1) != 0;
         if (hasSound) {
             if (npc->type->hasAreaSound()) {
                 AreaSoundManager::remove(npc);
             }
-            npc->setNpcType(NpcTypeList::get(inboundBuffer->ig2()));
-            npc->setSize(npc->type->size);
-            npc->basTypeId = npc->type->bastypeid;
+            npc->setType(NpcTypeList::get(inboundBuffer->ig2()));
             if (npc->type->hasAreaSound()) {
                 AreaSoundManager::add(npc, Player::plane);
             }
@@ -2960,19 +2808,10 @@ void Protocol::npcCombat() {
         }
         if ((flags & 0x100) != 0) {
             val1 = inboundBuffer->g1neg();
-            Array<int> seqIds = Array<int>(val1);
-            Array<int> delays = Array<int>(val1);
-            Array<int> slotMasks = Array<int>(val1);
-            for (int i1 = 0; i1 < val1; i1++) {
-                int seqId = inboundBuffer->ig2();
-                if (seqId == 65535) {
-                    seqId = -1;
-                }
-                seqIds[i1] = seqId;
-                delays[i1] = inboundBuffer->g1sub();
-                slotMasks[i1] = inboundBuffer->g2();
+            for (int i = 0; i < val1; i++) {
+                const int seq = inboundBuffer->ig2(), delay = inboundBuffer->g1sub(), parts = inboundBuffer->g2();
+                npc->act(parts, seq == 65535 ? -1 : seq, delay);
             }
-            updateNpcSlotAnimations(slotMasks, npc, delays, seqIds);
         }
         bool hasFaceLocation = (flags & 0x200) != 0;
         if (hasFaceLocation) {
@@ -2995,7 +2834,7 @@ void Protocol::readNpcPacket() {
             if (NpcList::npcs[removedId]->type->hasAreaSound()) {
                 AreaSoundManager::remove(NpcList::npcs[removedId]);
             }
-            NpcList::npcs[removedId]->setNpcType(nullptr);
+            NpcList::npcs[removedId]->type = nullptr;
             NpcList::npcs[removedId] = nullptr;
         }
     }
@@ -3042,7 +2881,7 @@ void Protocol::clearAreaNPCs() {
                     NpcList::ids[NpcList::size++] = id;
                     npc->lastSeenLoop = client::loop;
                     dir = inboundBuffer->gBits(3);
-                    npc->move(1, dir);
+                    npc->step(1, dir);
                     hasExtended = inboundBuffer->gBits(1);
                     if (hasExtended == 1) {
                         extendedIds[extendedCount++] = id;
@@ -3052,12 +2891,12 @@ void Protocol::clearAreaNPCs() {
                     npc->lastSeenLoop = client::loop;
                     if (inboundBuffer->gBits(1) == 1) {
                         dir = inboundBuffer->gBits(3);
-                        npc->move(2, dir);
+                        npc->step(2, dir);
                         hasExtended = inboundBuffer->gBits(3);
-                        npc->move(2, hasExtended);
+                        npc->step(2, hasExtended);
                     } else {
                         dir = inboundBuffer->gBits(3);
-                        npc->move(0, dir);
+                        npc->step(0, dir);
                     }
                     dir = inboundBuffer->gBits(1);
                     if (dir == 1) {
@@ -3097,7 +2936,7 @@ void Protocol::loadAreaNPCs() {
                     extendedIds[extendedCount++] = npcIndex;
                 }
                 int dy = inboundBuffer->gBits(5);
-                npc->setNpcType(NpcTypeList::get(inboundBuffer->gBits(14)));
+                npc->setType(NpcTypeList::get(inboundBuffer->gBits(14)));
                 if (dy > 15) {
                     dy -= 32;
                 }
@@ -3105,13 +2944,11 @@ void Protocol::loadAreaNPCs() {
                 if (dx > 15) {
                     dx -= 32;
                 }
-                npc->setSize(npc->type->size);
-                npc->basTypeId = npc->type->bastypeid;
                 npc->turnSpeed = npc->type->rotationspeed;
                 if (npc->turnSpeed == 0) {
                     npc->currentAngle = 0;
                 }
-                npc->teleport(npc->getSize(), PlayerList::self->movementQueueX[0] + dx, dy + PlayerList::self->movementQueueY[0], discardWalk == 1);
+                npc->teleport(PlayerList::self->steps[0].x + dx, PlayerList::self->steps[0].y + dy, discardWalk == 1);
                 if (npc->type->hasAreaSound()) {
                     AreaSoundManager::add(npc, Player::plane);
                 }
@@ -3151,83 +2988,6 @@ void Protocol::handleConnectionLost() {
         previousSocket = socket;
         socket = nullptr;
         client::setGameState(40);
-    }
-}
-
-void Protocol::updateNpcSlotAnimations(Array<int> seqIds, Ref<Npc> npc, Array<int> delays, Array<int> masks) {
-    for (int i = 0; i < masks.length(); i++) {
-        int seqId = masks[i];
-        int mask = seqIds[i];
-        int delay = delays[i];
-        for (int slot = 0; mask != 0 && npc->slotAnimations.length() > slot; slot++) {
-            if ((mask & 0x1) != 0) {
-                if (seqId == -1) {
-                    npc->slotAnimations[slot] = nullptr;
-                } else {
-                    Ref<SeqType> seq = SeqTypeList::get(seqId);
-                    Ref<SlotAnimation> slotAnim = npc->slotAnimations[slot];
-                    int exactMove = seq->exactmove;
-                    if (slotAnim != nullptr) {
-                        if (seqId == slotAnim->seqId) {
-                            if (exactMove == 0) {
-                                slotAnim = npc->slotAnimations[slot] = nullptr;
-                            } else if (exactMove == 1) {
-                                slotAnim->currentFrame = 0;
-                                slotAnim->replayCount = 0;
-                                slotAnim->nextFrame = 1;
-                                slotAnim->delayClock = 0;
-                                slotAnim->startDelay = delay;
-                                SoundPlayer::playSeqSound(npc->yFine, seq, npc->xFine, false, 0);
-                            } else if (exactMove == 2) {
-                                slotAnim->replayCount = 0;
-                            }
-                        } else if (seq->priority >= SeqTypeList::get(slotAnim->seqId)->priority) {
-                            slotAnim = npc->slotAnimations[slot] = nullptr;
-                        }
-                    }
-                    if (slotAnim == nullptr) {
-                        slotAnim = npc->slotAnimations[slot] = makeRef<SlotAnimation>();
-                        slotAnim->nextFrame = 1;
-                        slotAnim->delayClock = 0;
-                        slotAnim->startDelay = delay;
-                        slotAnim->seqId = seqId;
-                        slotAnim->replayCount = 0;
-                        slotAnim->currentFrame = 0;
-                        SoundPlayer::playSeqSound(npc->yFine, seq, npc->xFine, false, 0);
-                    }
-                }
-            }
-            mask = ushr(mask, 0x1);
-        }
-    }
-}
-
-void Protocol::animateNpc(int delay, int animationId, Ref<Npc> npc) {
-    if (npc->seqId == animationId && animationId != -1) {
-        Ref<SeqType> seqType = SeqTypeList::get(animationId);
-        int exactMove = seqType->exactmove;
-        if (exactMove == 1) {
-            npc->seqNextFrame = 1;
-            npc->seqFrame = 0;
-            npc->seqDelayClock = 0;
-            npc->seqReplayCount = 0;
-            npc->seqDelay = delay;
-            SoundPlayer::playSeqSound(npc->yFine, seqType, npc->xFine, false, npc->seqFrame);
-        }
-        if (exactMove == 2) {
-            npc->seqReplayCount = 0;
-        }
-    } else if ((animationId == -1) || (npc->seqId == -1) || (SeqTypeList::get(animationId)->priority >= SeqTypeList::get(npc->seqId)->priority)) {
-        npc->seqDelayClock = 0;
-        npc->seqId = animationId;
-        npc->seqNextFrame = 1;
-        npc->seqReplayCount = 0;
-        npc->seqDelay = delay;
-        npc->seqMovementSteps = npc->movementQueueSize;
-        npc->seqFrame = 0;
-        if (npc->seqId != -1) {
-            SoundPlayer::playSeqSound(npc->yFine, SeqTypeList::get(npc->seqId), npc->xFine, false, npc->seqFrame);
-        }
     }
 }
 

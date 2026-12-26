@@ -1,37 +1,32 @@
 #include "world/PlayerList.h"
 
+#include "client/client.h"
 #include "core/Buffer.h"
-#include "core/Text.h"
-#include "world/NpcList.h"
-#include "world/PathingEntity.h"
 #include "world/Player.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 Array<Ref<Buffer>> PlayerList::appearanceCache = Array<Ref<Buffer>>(2048);
 Array<Ref<Player>> PlayerList::players = Array<Ref<Player>>(2048);
 Array<int> PlayerList::ids = Array<int>(2048);
-Array<int> PlayerList::nameSlotCounts = Array<int>{1, 4};
 Ref<Player> PlayerList::self;
 int PlayerList::selfId = -1;
 int PlayerList::size = 0;
-Array<Text> PlayerList::playerNames;
-Array<Text> PlayerList::playerNames2;
+Array<Text> PlayerList::titlesBefore;
+Array<Text> PlayerList::titlesAfter;
 
-void PlayerList::processAllPlayers() {
+void PlayerList::update() {
     for (int i = -1; i < size; i++) {
-        int playerId = 0;
-        if (i == -1) {
-            playerId = 2047;
-        } else {
-            playerId = ids[i];
-        }
-        Ref<Player> player = players[playerId];
-        if (player != nullptr) {
-            NpcList::processEntity(player->getSize(), player);
-        }
+        const Ref<Player> player = players[i == -1 ? 2047 : ids[i]];
+        if (player != nullptr) player->update();
     }
+}
+
+Ref<Player> PlayerList::withServerId(int id) { return id == selfId ? self : players[id]; }
+
+void PlayerList::setTitle(Array<Text>& titles, int which, const Text& title) {
+    if (titles == nullptr) titles = Array<Text>(client::game == 1 ? 4 : 1);
+    titles[which] = title;
 }
 
 } // namespace rt4

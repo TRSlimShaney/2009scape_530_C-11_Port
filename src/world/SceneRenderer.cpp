@@ -22,7 +22,6 @@
 #include "ui/MiniMenu.h"
 #include "world/Lights.h"
 #include "world/Occlusion.h"
-#include "world/ParticleSystem.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
@@ -167,7 +166,7 @@ void lightWall(const Tile& tile, int side) {
 template <typename Thing>
 void drawEntity(const Tile& tile, const Thing& thing, const Ref<Entity>& entity, int angle = 0, int offsetX = 0, int offsetY = 0, int above = 0) {
     entity->render(angle, s_sinPitch, s_cosPitch, s_sinYaw, s_cosYaw, thing.xFine + offsetX - s_camera.x, thing.zFine - above - s_camera.height,
-                   thing.yFine + offsetY - s_camera.y, thing.key, tile.drawLevel, nullptr);
+                   thing.yFine + offsetY - s_camera.y, thing.key, tile.drawLevel);
 }
 
 // A corner of the ground, seen from the camera
@@ -519,6 +518,8 @@ void drawTile(const Ref<Tile>& first, bool isForced) {
         if (tile.sceneryPending) {
             try {
                 drawReadyScenery(tile);
+            } catch (const CannotDraw&) {
+                tile.sceneryPending = false;
             } catch (const jvm::Exception&) {
                 tile.sceneryPending = false;  // the rest of the map is drawn without it
             }

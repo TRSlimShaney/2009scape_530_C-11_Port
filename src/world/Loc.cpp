@@ -13,7 +13,6 @@
 #include "graphics/SoftwareIndexedSprite.h"
 #include "world/LocEntity.h"
 #include "world/MapLocs.h"
-#include "world/ParticleSystem.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
 
@@ -75,8 +74,8 @@ void Loc::updateModel(int, int, int, int fineX, int fineY) {
     else advance(fineX, fineY);
 }
 
-void Loc::render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t key, int level, Ref<ParticleSystem>) {
-    if (const Ref<Entity> entity = getEntity()) entity->render(pitch, yaw, roll, cameraX, cameraY, cameraZ, sinPitch, cosPitch, key, level, nullptr);
+void Loc::render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t key, int level) {
+    if (const Ref<Entity> entity = getEntity()) entity->render(pitch, yaw, roll, cameraX, cameraY, cameraZ, sinPitch, cosPitch, key, level);
 }
 
 int Loc::frameAfter(int frame) const {

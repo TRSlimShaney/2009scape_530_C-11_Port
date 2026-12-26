@@ -1,413 +1,526 @@
 #include "world/PathingEntity.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
+#include "audio/SoundPlayer.h"
+#include "client/client.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
-#include "config/SeqType.h"
 #include "config/SeqTypeList.h"
-#include "config/SlotAnimation.h"
-#include "core/Text.h"
+#include "config/SpotAnimType.h"
+#include "config/SpotAnimTypeList.h"
+#include "core/Arithmetic.h"
 #include "core/MathUtils.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
-#include "world/Entity.h"
-#include "world/ParticleSystem.h"
+#include "world/Camera.h"
+#include "world/Npc.h"
+#include "world/NpcList.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int> PathingEntity::ANGLES = Array<int>{768, 1024, 1280, 512, 1536, 256, 0, 1792};
-int PathingEntity::terrainRollAngle = 0;
-int PathingEntity::terrainPitchAngle = 0;
-int PathingEntity::terrainYOffset = 0;
+const int PathingEntity::ANGLES[8] = {768, 1024, 1280, 512, 1536, 256, 0, 1792};
 
-PathingEntity::PathingEntity() {
-    movementQueueY = Array<int>(10);
-    hitVisibleUntil = Array<int>(4);
-    movementQueueX = Array<int>(10);
-    movementQueueSpeed = Array<int8_t>(10);
-    slotAnimations = Array<Ref<SlotAnimation>>(12);
-    hitTypes = Array<int>(4);
-    hitDamages = Array<int>(4);
+PathingEntity::PathingEntity() = default;
+PathingEntity::~PathingEntity() = default;
+
+bool PathingEntity::isSelf() const { return static_cast<const Object*>(this) == static_cast<const Object*>(PlayerList::self.get()); }
+
+Ref<BasType> PathingEntity::getBasType() const {
+    const int id = getBasId();
+    return id == -1 ? BasType::DEFAULT : BasTypeList::get(id);
 }
 
-PathingEntity::~PathingEntity() {
+int PathingEntity::getModelHeight() const { return minY == -32768 ? 200 : -minY; }
+
+void PathingEntity::playSound(const Ref<SeqType>& seq, int frame) const { SoundPlayer::playSeqSound(yFine, seq, xFine, isSelf(), frame); }
+
+// ---- What the server tells ------------------------------------------------------------------
+
+void PathingEntity::step(int speed, int direction) {
+    static const int X[] = {-1, 0, 1, -1, 1, -1, 0, 1}, Y[] = {1, 1, 1, 0, 0, -1, -1, -1};
+    if (action.id != -1 && SeqTypeList::get(action.id)->movetype == 1) action.id = -1;
+    if (stepCount < MAX_STEPS - 1) stepCount++;
+    for (int i = stepCount; i > 0; i--) steps[i] = steps[i - 1];
+    steps[0].x += X[direction];
+    steps[0].y += Y[direction];
+    steps[0].speed = (int8_t)speed;
 }
 
-Ref<BasType> PathingEntity::getBasType() {
-    int basId = getBasId();
-    return basId == -1 ? BasType::DEFAULT : BasTypeList::get(basId);
-}
-
-bool PathingEntity::isVisible() {
-    return false;
-}
-
-void PathingEntity::teleport(int sizeOffset, int tileX, int tileY, bool teleporting) {
-    if (seqId != -1 && SeqTypeList::get(seqId)->movetype == 1) {
-        seqId = -1;
+void PathingEntity::teleport(int x, int y, bool isJump) {
+    if (action.id != -1 && SeqTypeList::get(action.id)->movetype == 1) action.id = -1;
+    if (!isJump && std::abs(x - steps[0].x) <= 8 && std::abs(y - steps[0].y) <= 8) {
+        if (stepCount < MAX_STEPS - 1) stepCount++;
+        for (int i = stepCount; i > 0; i--) steps[i] = steps[i - 1];
+        steps[0].x = x;
+        steps[0].y = y;
+        steps[0].speed = WALK;
+        return;
     }
-    if (!teleporting) {
-        int dx = tileX - movementQueueX[0];
-        int dy = tileY - movementQueueY[0];
-        if (dx >= -8 && dx <= 8 && dy >= -8 && dy <= 8) {
-            if (movementQueueSize < 9) {
-                movementQueueSize++;
-            }
-            for (int i = movementQueueSize; i > 0; i--) {
-                movementQueueX[i] = movementQueueX[i - 1];
-                movementQueueY[i] = movementQueueY[i - 1];
-                movementQueueSpeed[i] = movementQueueSpeed[i - 1];
-            }
-            movementQueueSpeed[0] = (int8_t)1;
-            movementQueueX[0] = tileX;
-            movementQueueY[0] = tileY;
+    waiting_ = 0;
+    steps[0].x = x;
+    steps[0].y = y;
+    stop();
+    if (GlRenderer::enabled && isSelf()) Atmosphere::finishFade();
+}
+
+// Puts it where it really is.
+void PathingEntity::stop() {
+    xFine = steps[0].x * 128 + getSize() * 64;
+    yFine = steps[0].y * 128 + getSize() * 64;
+    stepCount = 0;
+    stepsBeforeAction = 0;
+}
+
+void PathingEntity::shift(int x, int y) {
+    for (Step& step : steps) {
+        step.x += x;
+        step.y += y;
+    }
+    xFine += x * 128;
+    yFine += y * 128;
+}
+
+void PathingEntity::act(int seq, int delay) {
+    if (seq != -1 && seq == action.id) {
+        const Ref<SeqType> type = SeqTypeList::get(seq);
+        if (type->exactmove == 1) {
+            action.start(seq, delay);
+            playSound(type, 0);
+        } else if (type->exactmove == 2) {
+            action.replays = 0;
+        }
+        return;
+    }
+    if (seq != -1 && action.id != -1 && SeqTypeList::get(seq)->priority < SeqTypeList::get(action.id)->priority) return;
+    action.start(seq, delay);
+    stepsBeforeAction = stepCount;
+    if (seq != -1) playSound(SeqTypeList::get(seq), 0);
+}
+
+void PathingEntity::act(int partMask, int seq, int delay) {
+    for (int i = 0; i < BodyPose::PARTS; i++) {
+        if ((partMask >> i & 1) == 0) continue;
+        Animation& part = parts[i];
+        if (seq == -1) {
+            part.id = -1;
+            continue;
+        }
+        const Ref<SeqType> type = SeqTypeList::get(seq);
+        if (part.id == seq && type->exactmove != 0 && type->exactmove != 1) {
+            if (type->exactmove == 2) part.replays = 0;
+            continue;
+        }
+        if (part.id != -1 && part.id != seq && type->priority < SeqTypeList::get(part.id)->priority) continue;
+        part.start(seq, delay);
+        playSound(type, 0);
+    }
+}
+
+void PathingEntity::showSpot(int id, int height, int delay) {
+    const auto priorityOf = [](int spotId) { return SeqTypeList::get(SpotAnimTypeList::get(spotId)->seqId)->priority; };
+    if (id != -1 && spot.id != -1 && priorityOf(id) < priorityOf(spot.id)) return;
+    spot.id = id;
+    spot.start = client::loop + delay;
+    spot.height = height;
+    spot.frame = delay > 0 ? -1 : 0;
+    spot.nextFrame = 1;
+    spot.time = 0;
+    if (id == -1 || delay != 0) return;
+    const int seq = SpotAnimTypeList::get(id)->seqId;
+    if (seq == -1) return;
+    const Ref<SeqType> type = SeqTypeList::get(seq);
+    if (type->frames != nullptr) playSound(type, 0);
+}
+
+void PathingEntity::addHit(int type, int damage) {
+    for (Hit& hit : hits) {
+        if (client::loop < hit.end) continue;
+        hit.type = type;
+        hit.damage = damage;
+        hit.end = client::loop + 70;
+        return;
+    }
+}
+
+// ---- Moving ---------------------------------------------------------------------------------
+
+void PathingEntity::update() {
+    if (client::loop <= forced.end || client::loop < forced.start) moveForced();
+    else walk();
+    // The player stays away from the edges, where there is no map to see.
+    const int edge = isSelf() ? 12 * 128 : 128, end = 104 * 128 - edge;
+    if (xFine < edge || yFine < edge || xFine >= end || yFine >= end) {
+        action.id = -1;
+        spot.id = -1;
+        forced.start = forced.end = 0;
+        stop();
+    }
+    turn();
+    animate();
+}
+
+void PathingEntity::moveForced() {
+    static const int TARGETS[] = {1024, 1536, 0, 512};
+    const int half = getSize() * 64;
+    const int fromX = forced.fromX * 128 + half, fromY = forced.fromY * 128 + half;
+    const bool isUnderWay = client::loop >= forced.start;
+    if (!isUnderWay) {
+        const int left = forced.start - client::loop;
+        xFine += divide(fromX - xFine, left);
+        yFine += divide(fromY - yFine, left);
+    } else if (client::loop == forced.end || action.id == -1 || action.delay != 0 || action.time + 1 > SeqTypeList::get(action.id)->frameDelay[action.frame]) {
+        const int duration = forced.end - forced.start, passed = client::loop - forced.start;
+        xFine = divide((forced.toX * 128 + half) * passed + fromX * (duration - passed), duration);
+        yFine = divide((forced.toY * 128 + half) * passed + fromY * (duration - passed), duration);
+    }
+    waiting_ = 0;
+    if (forced.direction >= 0 && forced.direction < 4) targetAngle = TARGETS[forced.direction];
+    if (isUnderWay) currentAngle = targetAngle;
+}
+
+void PathingEntity::walk() {
+    const Ref<BasType> bas = getBasType();
+    movement.id = bas->idle;
+    if (stepCount == 0) {
+        waiting_ = 0;
+        return;
+    }
+    if (action.id != -1 && action.delay == 0) {
+        const Ref<SeqType> seq = SeqTypeList::get(action.id);
+        if (stepsBeforeAction > 0 ? seq->looptype == 0 : seq->movetype == 0) {
+            waiting_++;
             return;
         }
     }
-    movementCatchupTicks = 0;
-    movementQueueX[0] = tileX;
-    movementQueueY[0] = tileY;
-    movementQueueSize = 0;
-    seqMovementSteps = 0;
-    yFine = sizeOffset * 64 + movementQueueY[0] * 128;
-    xFine = sizeOffset * 64 + movementQueueX[0] * 128;
-    if (GlRenderer::enabled && static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
-        Atmosphere::finishFade();
-    }
-}
-
-void PathingEntity::move(int speed, int direction) {
-    int tileX = movementQueueX[0];
-    int tileY = movementQueueY[0];
-    if (direction == 0) {
-        tileX--;
-        tileY++;
-    }
-    if (seqId != -1 && SeqTypeList::get(seqId)->movetype == 1) {
-        seqId = -1;
-    }
-    if (movementQueueSize < 9) {
-        movementQueueSize++;
-    }
-    for (int i = movementQueueSize; i > 0; i--) {
-        movementQueueX[i] = movementQueueX[i - 1];
-        movementQueueY[i] = movementQueueY[i - 1];
-        movementQueueSpeed[i] = movementQueueSpeed[i - 1];
-    }
-    if (direction == 1) {
-        tileY++;
-    }
-    movementQueueSpeed[0] = (int8_t)speed;
-    if (direction == 2) {
-        tileY++;
-        tileX++;
-    }
-    if (direction == 3) {
-        tileX--;
-    }
-    if (direction == 4) {
-        tileX++;
-    }
-    if (direction == 5) {
-        tileY--;
-        tileX--;
-    }
-    if (direction == 6) {
-        tileY--;
-    }
-    if (direction == 7) {
-        tileY--;
-        tileX++;
-    }
-    movementQueueX[0] = tileX;
-    movementQueueY[0] = tileY;
-}
-
-void PathingEntity::alignToTerrain(Ref<Model> model, int yaw) {
-    terrainRollAngle = 0;
-    terrainPitchAngle = 0;
-    terrainYOffset = 0;
-    Ref<BasType> type = getBasType();
-    int alignWidth = type->terrainAlignWidth;
-    int alignDepth = type->terrainAlignDepth;
-    if ((alignWidth == 0) || (alignDepth == 0)) {
+    const Step next = steps[stepCount - 1];
+    const int toX = next.x * 128 + getSize() * 64, toY = next.y * 128 + getSize() * 64;
+    const int left = toX - xFine, up = toY - yFine;
+    if (left > 256 || left < -256 || up > 256 || up < -256) {
+        xFine = toX;
+        yFine = toY;
         return;
     }
-    int sin = MathUtils::sin[yaw];
-    int cos = MathUtils::cos[yaw];
-    int halfWidthNeg = -alignWidth / 2;
-    int halfDepthNeg = -alignDepth / 2;
-    int dy0 = (halfDepthNeg * cos - halfWidthNeg * sin) >> 16;
-    int dx0 = (sin * halfDepthNeg + cos * halfWidthNeg) >> 16;
-    int h0 = SceneGraph::getTileHeight(Player::plane, dx0 + xFine, yFine + dy0);
-    int halfWidth = alignWidth / 2;
-    int halfDepthNeg2 = -alignDepth / 2;
-    int dx1 = (halfWidth * cos + halfDepthNeg2 * sin) >> 16;
-    int halfDepth = alignDepth / 2;
-    int dy1 = (halfDepthNeg2 * cos - halfWidth * sin) >> 16;
-    int h1 = SceneGraph::getTileHeight(Player::plane, dx1 + xFine, yFine - -dy1);
-    int halfWidthNeg2 = -alignWidth / 2;
-    int dy2 = (halfDepth * cos - sin * halfWidthNeg2) >> 16;
-    int halfDepth2 = alignDepth / 2;
-    int halfWidth2 = alignWidth / 2;
-    int dx2 = (sin * halfDepth + cos * halfWidthNeg2) >> 16;
-    int dy3 = (halfDepth2 * cos - sin * halfWidth2) >> 16;
-    int dx3 = (sin * halfDepth2 + cos * halfWidth2) >> 16;
-    int h2 = SceneGraph::getTileHeight(Player::plane, xFine + dx2, dy2 + yFine);
-    int minFront = h1 > h0 ? h0 : h1;
-    int h3 = SceneGraph::getTileHeight(Player::plane, dx3 + xFine, dy3 + yFine);
-    int minBack = h3 > h2 ? h2 : h3;
-    int minRight = h3 > h1 ? h1 : h3;
-    int minLeft = h2 <= h0 ? h2 : h0;
-    terrainPitchAngle = truncToInt(std::atan2((double)(minFront - minBack), (double)alignDepth) * 325.95) & 0x7FF;
-    if (terrainPitchAngle != 0) {
-        model->rotateX(terrainPitchAngle);
+    if (left != 0 || up != 0) {
+        static const int TARGETS[3][3] = {{256, 512, 768}, {0, 0, 1024}, {1792, 1536, 1280}};
+        targetAngle = TARGETS[(left > 0) - (left < 0) + 1][(up > 0) - (up < 0) + 1];
     }
-    terrainRollAngle = truncToInt(std::atan2((double)(minLeft - minRight), (double)alignWidth) * 325.95) & 0x7FF;
-    if (terrainRollAngle != 0) {
-        model->rotateZ(terrainRollAngle);
+
+    // The animation, for the way it goes from the way it looks
+    int off = (targetAngle - currentAngle) & 2047;
+    if (off > 1024) off -= 2048;
+    int seq = bas->walk.back;
+    if (off >= -256 && off <= 256) seq = bas->walk.ahead;
+    else if (off >= 256 && off < 768) seq = bas->walk.right;
+    else if (off >= -768 && off <= -256) seq = bas->walk.left;
+    movement.id = seq == -1 ? bas->walk.ahead : seq;
+
+    // The more steps are waiting, the faster it goes.
+    const bool turns = turnsAsItWalks();
+    const int behind = turns ? stepCount - 1 : stepCount;
+    int speed = turns && currentAngle != targetAngle && faceEntity == -1 && turnSpeed != 0 ? 2 : 4;
+    if (behind > 1) speed = 6;
+    if (behind > 2) speed = 8;
+    if (waiting_ > 0 && stepCount > 1) {
+        speed = 8;
+        waiting_--;
     }
-    terrainYOffset = h3 + h0;
-    if (h2 + h1 < terrainYOffset) {
-        terrainYOffset = h2 + h1;
+    if (next.speed == RUN) speed *= 2;
+    else if (next.speed == SLOW) speed /= 2;
+    if (speed >= 8 && bas->run.ahead != -1) movement.id = bas->run.like(bas->walk, movement.id);
+    else if (next.speed == SLOW && bas->crawl.ahead != -1) movement.id = bas->crawl.like(bas->walk, movement.id);
+
+    if (bas->acceleration != -1) {
+        const int most = speed * 128;
+        const int distance = std::max(std::abs(left), std::abs(up)) * 128, square = speed_ * speed_;
+        const bool isLast = stepCount == 1;
+        if (isLast && bas->acceleration * 2 * distance < square) speed_ /= 2;
+        else if (isLast ? distance < square / 2 : speed_ >= most) speed_ = std::max(speed_ - bas->acceleration, 0);
+        else if (speed_ < most) speed_ = std::min(speed_ + bas->acceleration, most);
+        speed = std::max(speed_ >> 7, 1);
     }
-    terrainYOffset = (terrainYOffset >> 1) - tileHeight;
-    if (terrainYOffset != 0) {
-        model->translate(0, terrainYOffset, 0);
-    }
+    xFine += std::max(std::min(left, speed), -speed);
+    yFine += std::max(std::min(up, speed), -speed);
+    if (xFine != toX || yFine != toY) return;
+    stepCount--;
+    if (stepsBeforeAction > 0) stepsBeforeAction--;
 }
 
-void PathingEntity::addHit(int type, int loop, int damage) {
-    for (int i = 0; i < 4; i++) {
-        if (loop >= hitVisibleUntil[i]) {
-            hitDamages[i] = damage;
-            hitTypes[i] = type;
-            hitVisibleUntil[i] = loop + 70;
-            return;
-        }
-    }
+// ---- Turning --------------------------------------------------------------------------------
+
+void PathingEntity::lookAt(int x, int y) {
+    const int dx = xFine - x, dy = yFine - y;
+    if (dx != 0 || dy != 0) targetAngle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
 }
 
-void PathingEntity::applyBodyLean(Ref<Model> model) {
-    Ref<BasType> basType = getBasType();
-    if (basType->rollTargetAngle == 0 && basType->pitchTargetAngle == 0) {
+void PathingEntity::turn() {
+    if (turnSpeed == 0) return;
+    if (faceEntity >= 32768) {
+        const int id = faceEntity - 32768;
+        const Ref<Player>& player = PlayerList::players[id == PlayerList::selfId ? 2047 : id];
+        if (player != nullptr) lookAt(player->xFine, player->yFine);
+    } else if (faceEntity != -1) {
+        const Ref<Npc>& npc = NpcList::npcs[faceEntity];
+        if (npc != nullptr) lookAt(npc->xFine, npc->yFine);
+    }
+    if ((faceX != 0 || faceY != 0) && (stepCount == 0 || waiting_ > 0)) {
+        lookAt((faceX - Camera::originX * 2) * 64, (faceY - Camera::originY * 2) * 64);
+        faceX = faceY = 0;
+    }
+
+    const int off = (targetAngle - currentAngle) & 2047;
+    if (off == 0) {
+        turningTime_ = 0;
+        yawVelocity_ = 0;
         return;
     }
-    int targetRoll = 0;
-    int targetPitch = 0;
-    if (yawAccelerating && yawVelocity != 0) {
-        targetPitch = basType->pitchTargetAngle;
-        if (yawVelocity >= 0) {
-            targetRoll = basType->rollTargetAngle;
-        } else {
-            targetRoll = -basType->rollTargetAngle;
-        }
+    const Ref<BasType> bas = getBasType();
+    const bool isStanding = movement.id == bas->idle;
+    const int turnLeft = bas->turnLeft == -1 ? bas->walk.ahead : bas->turnLeft, turnRight = bas->turnRight == -1 ? bas->walk.ahead : bas->turnRight;
+    if (bas->yaw.acceleration != 0) {
+        if (isStanding && turningTime_ > 25) movement.id = turnRight;
+        turnSmoothly(*bas);
+        return;
     }
-    int stoppingDist = 0;
-    int delta = 0;
-    int maxSpeedDist = 0;
-    int limit = 0;
-    if (rollTarget != targetRoll) {
-        rollTarget = targetRoll;
-        if (rollVelocity > 0 && rollAngle < targetRoll) {
-            stoppingDist = divide(rollVelocity * rollVelocity, basType->rollAcceleration * 2);
-            delta = targetRoll - rollAngle;
-            if (stoppingDist <= delta) {
-                rollAccelerating = true;
-                rollMidpoint = (targetRoll + rollAngle - stoppingDist) / 2;
-                maxSpeedDist = divide(basType->rollMaxSpeed * basType->rollMaxSpeed, basType->rollAcceleration * 2);
-                limit = targetRoll - maxSpeedDist;
-                if (rollMidpoint < limit) {
-                    rollMidpoint = limit;
-                }
-            } else {
-                rollAccelerating = false;
-            }
-        } else if (rollVelocity < 0 && rollAngle > targetRoll) {
-            stoppingDist = divide(rollVelocity * rollVelocity, basType->rollAcceleration * 2);
-            delta = targetRoll - rollAngle;
-            if (delta >= stoppingDist) {
-                rollAccelerating = true;
-                rollMidpoint = (rollAngle + stoppingDist + targetRoll) / 2;
-                maxSpeedDist = divide(basType->rollMaxSpeed * basType->rollMaxSpeed, basType->rollAcceleration * 2);
-                limit = maxSpeedDist + targetRoll;
-                if (rollMidpoint > limit) {
-                    rollMidpoint = limit;
-                }
-            } else {
-                rollAccelerating = false;
-            }
-        } else {
-            rollAccelerating = false;
-        }
+    turningTime_++;
+    const bool isLeft = off > 1024, isDone = off < turnSpeed || off > 2048 - turnSpeed;
+    if (isDone) currentAngle = targetAngle;
+    else currentAngle += isLeft ? -turnSpeed : turnSpeed;
+    if (isStanding && (turningTime_ > 25 || !isDone)) movement.id = isLeft ? turnLeft : turnRight;
+    currentAngle &= 2047;
+}
+
+void PathingEntity::turnSmoothly(const BasType& bas) {
+    const int acceleration = bas.yaw.acceleration, maxSpeed = bas.yaw.maxSpeed;
+    const auto speedUpFor = [&](int distance) {
+        const int slowing = std::min(divide(maxSpeed * maxSpeed, acceleration * 2), 32767);
+        yawSpeedsUp_ = true;
+        yawMiddle_ = distance / 2;
+        if (slowing < yawMiddle_) yawMiddle_ = distance - slowing;
+    };
+    const int newTarget = targetAngle << 5;
+    if (newTarget != yawTarget_) {
+        yawTarget_ = newTarget;
+        yawTurned_ = 0;
+        // Goes on speeding up if it already turns the right way, and still has time to slow down
+        const int right = (newTarget - yaw_) & 0xFFFF, distance = yawVelocity_ > 0 ? right : 65536 - right;
+        const int slowing = divide(yawVelocity_ * yawVelocity_, acceleration * 2);
+        if (yawVelocity_ != 0 && distance >= slowing && distance - slowing < 32768) speedUpFor(distance);
+        else yawSpeedsUp_ = false;
     }
-    if (rollVelocity == 0) {
-        stoppingDist = rollTarget - rollAngle;
-        if (-basType->rollAcceleration < stoppingDist && basType->rollAcceleration > stoppingDist) {
-            rollAngle = rollTarget;
+    if (yawVelocity_ == 0) {
+        const int right = (yawTarget_ - yaw_) & 0xFFFF;
+        if (right < acceleration) {
+            yaw_ = yawTarget_;
         } else {
-            rollAccelerating = true;
-            delta = divide(basType->rollMaxSpeed * basType->rollMaxSpeed, basType->rollAcceleration * 2);
-            rollMidpoint = (rollTarget + rollAngle) / 2;
-            if (stoppingDist >= 0) {
-                maxSpeedDist = rollTarget - delta;
-                rollVelocity = basType->rollAcceleration;
-                if (maxSpeedDist > rollMidpoint) {
-                    rollMidpoint = maxSpeedDist;
-                }
-            } else {
-                rollVelocity = -basType->rollAcceleration;
-                maxSpeedDist = delta + rollTarget;
-                if (rollMidpoint > maxSpeedDist) {
-                    rollMidpoint = maxSpeedDist;
-                }
-            }
-        }
-    } else if (rollVelocity > 0) {
-        if (rollAngle >= rollMidpoint) {
-            rollAccelerating = false;
-        }
-        if (!rollAccelerating) {
-            rollVelocity -= basType->rollAcceleration;
-            if (rollVelocity < 0) {
-                rollVelocity = 0;
-            }
-        } else if (basType->rollMaxSpeed > rollVelocity) {
-            rollVelocity += basType->rollAcceleration;
+            yawTurned_ = 0;
+            speedUpFor(right >= 32768 ? 65536 - right : right);
+            yawVelocity_ = right >= 32768 ? -acceleration : acceleration;
         }
     } else {
-        if (rollMidpoint >= rollAngle) {
-            rollAccelerating = false;
-        }
-        if (!rollAccelerating) {
-            rollVelocity += basType->rollAcceleration;
-            if (rollVelocity > 0) {
-                rollVelocity = 0;
-            }
-        } else if (rollVelocity > -basType->rollMaxSpeed) {
-            rollVelocity -= basType->rollAcceleration;
+        const int sign = yawVelocity_ > 0 ? 1 : -1;
+        int speed = yawVelocity_ * sign;
+        if (yawTurned_ >= yawMiddle_) yawSpeedsUp_ = false;
+        if (!yawSpeedsUp_) speed = std::max(speed - acceleration, 0);
+        else if (speed < maxSpeed) speed += acceleration;
+        yawVelocity_ = speed * sign;
+    }
+    yaw_ = (yaw_ + yawVelocity_) & 0xFFFF;
+    yawTurned_ += std::abs(yawVelocity_);
+    currentAngle = yaw_ >> 5;
+}
+
+void PathingEntity::Swing::update(int newTarget, int acceleration, int maxSpeed) {
+    const auto slowingFrom = [acceleration](int speed) { return divide(speed * speed, acceleration * 2); };
+    if (target != newTarget) {
+        target = newTarget;
+        isSpeedingUp = false;
+        // The original means to do this for the other way too, but compares the distance with the wrong sign.
+        if (velocity > 0 && angle < target) {
+            const int slowing = slowingFrom(velocity);
+            isSpeedingUp = slowing <= target - angle;
+            if (isSpeedingUp) middle = std::max((target + angle - slowing) / 2, target - slowingFrom(maxSpeed));
         }
     }
-    rollAngle += rollVelocity;
-    if (rollAngle != 0) {
-        stoppingDist = (rollAngle >> 5) & 0x7FF;
-        delta = model->getMinY() / 2;
-        model->translate(0, -delta, 0);
-        model->rotateZ(stoppingDist);
-        model->translate(0, delta, 0);
-    }
-    if (targetPitch != pitchTarget) {
-        pitchTarget = targetPitch;
-        if (pitchVelocity > 0 && pitchAngle < targetPitch) {
-            stoppingDist = divide(pitchVelocity * pitchVelocity, basType->pitchAcceleration * 2);
-            delta = targetPitch - pitchAngle;
-            if (stoppingDist > delta) {
-                pitchAccelerating = false;
-            } else {
-                pitchMidpoint = (pitchAngle + targetPitch - stoppingDist) / 2;
-                pitchAccelerating = true;
-                maxSpeedDist = divide(basType->pitchMaxSpeed * basType->pitchMaxSpeed, basType->pitchAcceleration * 2);
-                limit = targetPitch - maxSpeedDist;
-                if (pitchMidpoint < limit) {
-                    pitchMidpoint = limit;
-                }
-            }
-        } else if (pitchVelocity < 0 && pitchAngle > targetPitch) {
-            delta = targetPitch - pitchAngle;
-            stoppingDist = divide(pitchVelocity * pitchVelocity, basType->pitchAcceleration * 2);
-            if (delta >= stoppingDist) {
-                pitchMidpoint = (stoppingDist + pitchAngle + targetPitch) / 2;
-                pitchAccelerating = true;
-                maxSpeedDist = divide(basType->pitchMaxSpeed * basType->pitchMaxSpeed, basType->pitchAcceleration * 2);
-                limit = maxSpeedDist + targetPitch;
-                if (limit < pitchMidpoint) {
-                    pitchMidpoint = limit;
-                }
-            } else {
-                pitchAccelerating = false;
-            }
+    if (velocity == 0) {
+        const int left = target - angle;
+        if (left > -acceleration && left < acceleration) {
+            angle = target;
         } else {
-            pitchAccelerating = false;
-        }
-    }
-    if (pitchVelocity == 0) {
-        stoppingDist = pitchTarget - pitchAngle;
-        if (stoppingDist > -basType->pitchAcceleration && basType->pitchAcceleration > stoppingDist) {
-            pitchAngle = pitchTarget;
-        } else {
-            pitchMidpoint = (pitchTarget + pitchAngle) / 2;
-            pitchAccelerating = true;
-            delta = divide(basType->pitchMaxSpeed * basType->pitchMaxSpeed, basType->pitchAcceleration * 2);
-            if (stoppingDist < 0) {
-                pitchVelocity = -basType->pitchAcceleration;
-                maxSpeedDist = delta + pitchTarget;
-                if (pitchMidpoint > maxSpeedDist) {
-                    pitchMidpoint = maxSpeedDist;
-                }
-            } else {
-                pitchVelocity = basType->pitchAcceleration;
-                maxSpeedDist = pitchTarget - delta;
-                if (pitchMidpoint < maxSpeedDist) {
-                    pitchMidpoint = maxSpeedDist;
-                }
-            }
-        }
-    } else if (pitchVelocity > 0) {
-        if (pitchAngle >= pitchMidpoint) {
-            pitchAccelerating = false;
-        }
-        if (!pitchAccelerating) {
-            pitchVelocity -= basType->pitchAcceleration;
-            if (pitchVelocity < 0) {
-                pitchVelocity = 0;
-            }
-        } else if (pitchVelocity < basType->pitchMaxSpeed) {
-            pitchVelocity += basType->pitchAcceleration;
+            isSpeedingUp = true;
+            middle = (target + angle) / 2;
+            const int slowing = slowingFrom(maxSpeed);
+            middle = left >= 0 ? std::max(middle, target - slowing) : std::min(middle, target + slowing);
+            velocity = left >= 0 ? acceleration : -acceleration;
         }
     } else {
-        if (pitchMidpoint >= pitchAngle) {
-            pitchAccelerating = false;
-        }
-        if (!pitchAccelerating) {
-            pitchVelocity += basType->pitchAcceleration;
-            if (pitchVelocity > 0) {
-                pitchVelocity = 0;
-            }
-        } else if (-basType->pitchMaxSpeed < pitchVelocity) {
-            pitchVelocity -= basType->pitchAcceleration;
+        const int sign = velocity > 0 ? 1 : -1;
+        int speed = velocity * sign;
+        if ((angle - middle) * sign >= 0) isSpeedingUp = false;
+        if (!isSpeedingUp) speed = std::max(speed - acceleration, 0);
+        else if (speed < maxSpeed) speed += acceleration;
+        velocity = speed * sign;
+    }
+    angle += velocity;
+}
+
+// ---- Animations -----------------------------------------------------------------------------
+
+void PathingEntity::animate() {
+    stretches = false;
+    animateMovement();
+    animateSpot();
+    if (action.id != -1 && action.delay <= 1 && stepsBeforeAction > 0 && client::loop >= forced.start && client::loop > forced.end && SeqTypeList::get(action.id)->looptype == 1) {
+        action.delay = 1;  // it waits until the steps before it are done
+        return;
+    }
+    if (action.id != -1 && action.delay == 0) {
+        const Ref<SeqType> seq = SeqTypeList::get(action.id);
+        if (seq == nullptr || seq->frames == nullptr) {
+            action.id = -1;
+        } else {
+            action.advance(*seq, [&](int frame) { playSound(seq, frame); });
+            stretches = seq->stretches;
         }
     }
-    pitchAngle += pitchVelocity;
-    if (pitchAngle != 0) {
-        stoppingDist = (pitchAngle >> 5) & 0x7FF;
-        delta = model->getMinY() / 2;
-        model->translate(0, -delta, 0);
-        model->rotateX(stoppingDist);
-        model->translate(0, delta, 0);
+    if (action.delay > 0) action.delay--;
+    for (Animation& part : parts) {
+        if (part.id == -1) continue;
+        if (part.delay > 0) {
+            part.delay--;
+            continue;
+        }
+        const Ref<SeqType> seq = SeqTypeList::get(part.id);
+        if (seq == nullptr || seq->frames == nullptr) part.id = -1;
+        else part.advance(*seq, [&](int frame) { playSound(seq, frame); });
     }
 }
 
-void PathingEntity::resetMovementQueue() {
-    movementQueueSize = 0;
-    seqMovementSteps = 0;
+void PathingEntity::animateMovement() {
+    if (movement.id == -1) return;
+    const Ref<SeqType> seq = SeqTypeList::get(movement.id);
+    if (seq == nullptr || seq->frames == nullptr) {
+        movement.id = -1;
+        return;
+    }
+    const int count = seq->frames.length();
+    movement.time++;
+    if (movement.frame < count && movement.time > seq->frameDelay[movement.frame]) {
+        movement.time = 1;
+        movement.frame++;
+        playSound(seq, movement.frame);
+    }
+    if (movement.frame >= count) {
+        movement.frame = 0;
+        movement.time = 0;
+        playSound(seq, 0);
+    }
+    movement.nextFrame = movement.frame + 1 < count ? movement.frame + 1 : 0;
 }
 
-int PathingEntity::getModelHeight() {
-    return minY == -32768 ? 200 : -minY;
+void PathingEntity::animateSpot() {
+    if (spot.id == -1 || client::loop < spot.start) return;
+    const int id = SpotAnimTypeList::get(spot.id)->seqId;
+    const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : SeqTypeList::get(id);
+    if (seq == nullptr || seq->frames == nullptr) {
+        spot.id = -1;
+        return;
+    }
+    const int count = seq->frames.length();
+    if (spot.frame < 0) {
+        spot.frame = 0;
+        playSound(seq, 0);
+    }
+    spot.time++;
+    if (spot.frame < count && spot.time > seq->frameDelay[spot.frame]) {
+        spot.time = 1;
+        spot.frame++;
+        playSound(seq, spot.frame);
+    }
+    if (spot.frame >= count) spot.id = -1;
+    spot.nextFrame = spot.frame + 1 < count ? spot.frame + 1 : -1;
 }
 
-void PathingEntity::setSize(int size) {
-    this->size = size;
+// ---- Drawing --------------------------------------------------------------------------------
+
+BodyPose PathingEntity::getPose(bool isSimple) const {
+    BodyPose pose;
+    if (action.delay == 0) pose.action = action.now();
+    const bool standsStill = movement.id == getBasType()->idle && pose.action.seq != nullptr;
+    if (!isSimple && !standsStill) pose.movement = movement.now();
+    pose.parts = parts;
+    return pose;
 }
 
-int PathingEntity::getSize() {
-    return size;
+void PathingEntity::lean(Model& model) {
+    const Ref<BasType> bas = getBasType();
+    if (bas->roll.angle == 0 && bas->pitch.angle == 0) return;
+    const bool leans = yawSpeedsUp_ && yawVelocity_ != 0;
+    const auto turn = [&model](int angle, void (Model::*rotate)(int)) {
+        if (angle == 0) return;
+        const int middle = model.getMinY() / 2;
+        model.translate(0, -middle, 0);
+        (model.*rotate)((angle >> 5) & 2047);
+        model.translate(0, middle, 0);
+    };
+    roll_.update(!leans ? 0 : yawVelocity_ > 0 ? bas->roll.angle : -bas->roll.angle, bas->roll.acceleration, bas->roll.maxSpeed);
+    turn(roll_.angle, &Model::rotateZ);
+    pitch_.update(leans ? bas->pitch.angle : 0, bas->pitch.acceleration, bas->pitch.maxSpeed);
+    turn(pitch_.angle, &Model::rotateX);
+}
+
+PathingEntity::Slope PathingEntity::slopeAt(int yaw) const {
+    Slope slope;
+    const Ref<BasType> bas = getBasType();
+    const int width = bas->groundWidth, length = bas->groundLength;
+    if (width == 0 || length == 0) return slope;
+    const int sin = MathUtils::sin[yaw], cos = MathUtils::cos[yaw];
+    const auto heightAt = [&](int x, int y) {
+        return SceneGraph::getTileHeight(Player::plane, xFine + ((x * cos + y * sin) >> 16), yFine + ((y * cos - x * sin) >> 16));
+    };
+    const int w = width / 2, l = length / 2;
+    const int corners[] = {heightAt(-w, -l), heightAt(w, -l), heightAt(-w, l), heightAt(w, l)};
+    const auto angle = [](int from, int to, int distance) { return truncToInt(std::atan2((double)(from - to), (double)distance) * 325.95) & 2047; };
+    slope.pitch = angle(std::min(corners[0], corners[1]), std::min(corners[2], corners[3]), length);
+    slope.roll = angle(std::min(corners[0], corners[2]), std::min(corners[1], corners[3]), width);
+    slope.height = (std::min(corners[0] + corners[3], corners[1] + corners[2]) >> 1) - tileHeight;
+    return slope;
+}
+
+void PathingEntity::Slope::apply(Model& model) const {
+    if (pitch != 0) model.rotateX(pitch);
+    if (roll != 0) model.rotateZ(roll);
+    if (height != 0) model.translate(0, height, 0);
+}
+
+Ref<Model> PathingEntity::getSpotModel(const Slope& slope) const {
+    if (spot.id == -1 || spot.frame == -1) return nullptr;
+    const Ref<SpotAnimType> type = SpotAnimTypeList::get(spot.id);
+    const Ref<Model> model = type->constructModel(spot.nextFrame, spot.frame, spot.time);
+    if (model == nullptr) return nullptr;
+    model->translate(0, -spot.height, 0);
+    if (type->alignToTerrain) slope.apply(*model);
+    return model;
+}
+
+// On the ground, under everything else
+void PathingEntity::drawFlat(Model& model, int pitchSin, int pitchCos, int yawSin, int yawCos, int x, int height, int y, int level) {
+    if (!GlRenderer::enabled) {
+        model.render(0, pitchSin, pitchCos, yawSin, yawCos, x, height, y, -1, level);
+        return;
+    }
+    const float distance = GlRenderer::getDepthBiasDistance(), bias = GlRenderer::getDepthBias();
+    GlRenderer::disableDepthMask();
+    GlRenderer::setDepthBias(distance, bias - 150.0f);
+    model.render(0, pitchSin, pitchCos, yawSin, yawCos, x, height, y, -1, level);
+    GlRenderer::enableDepthMask();
+    GlRenderer::setDepthBias(distance, bias);
 }
 
 } // namespace rt4

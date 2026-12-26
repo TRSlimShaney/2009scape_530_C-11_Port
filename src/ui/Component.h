@@ -13,6 +13,7 @@ class Font;
 class IndexedSprite;
 class Model;
 class PlayerAppearance;
+struct AnimationFrame;
 class SeqType;
 class ServerActiveProperties;
 class Sprite;
@@ -196,7 +197,7 @@ public:
     ScriptCall decodeEventHandler(Ref<Buffer> buffer);
     Array<int> decodeTriggers(Ref<Buffer> buffer);
     void swapObjs(int oldIndex, int newIndex);
-    Ref<Model> getModel(int frame, Ref<SeqType> seq, int nextFrame, int tweenDelta, bool active, Ref<PlayerAppearance> appearance);
+    Ref<Model> getModel(const AnimationFrame& at, bool active, const Ref<PlayerAppearance>& appearance);
     Ref<Sprite> getSprite(bool active);
     void decodeIf3(Ref<Buffer> buffer);
     Ref<Font> getFont(Array<Ref<IndexedSprite>> nameIcons);
