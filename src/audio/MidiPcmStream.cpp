@@ -105,7 +105,7 @@ void MidiPcmStream::setVolume(int volume) {
 
 // Without a buffer, it goes on silently.
 void MidiPcmStream::play(ArrayView<int> buffer, int offset, int frames) {
-    const int64_t frameTime = decoder_.division * 1000000 / SAMPLE_RATE;
+    const int64_t frameTime = (int)(Wrapping(decoder_.division) * 1000000) / SAMPLE_RATE;
     while (decoder_.isOpen()) {
         const int64_t endTime = time_ + frames * frameTime;
         if (eventTime_ >= endTime) {
@@ -348,7 +348,7 @@ int MidiPcmStream::volumeOf(const Note& note) const {
     const MidiEnvelope& envelope = *note.sample->envelope;
     int volume = (channel.volume * channel.expression + 4096) >> 13;
     volume = (volume * volume + 16384) >> 15;
-    volume = (note.gain * volume + 16384) >> 15;
+    volume = (Wrapping(note.gain) * volume + 16384) >> 15;
     volume = (volume * volume_ + 128) >> 8;
     if (envelope.decay > 0) volume = truncToInt(std::pow(0.5, (double)note.decayTime * 1.953125E-5 * (double)envelope.decay) * (double)volume + 0.5);
     if (!envelope.attack.empty()) volume = (valueAt(envelope.attack, note.attackTime, note.attackPoint) * volume + 32) >> 6;

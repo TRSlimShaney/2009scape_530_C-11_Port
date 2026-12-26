@@ -392,8 +392,8 @@ void drawModel(const Placed& p) {
     const int centerX = p.x + c.width / 2 + ((scaleX * c.modelOriginX) >> 8);
     const int centerY = p.y + c.height / 2 + ((scaleY * c.modelOriginY) >> 8);
     int roll = 0, x = 0;
-    int y = (MathUtils::sin[c.modelXAngle] * c.modelZoom) >> 16;
-    int z = (MathUtils::cos[c.modelXAngle] * c.modelZoom) >> 16;
+    int y = (Wrapping(MathUtils::sin[c.modelXAngle]) * c.modelZoom) >> 16;
+    int z = (Wrapping(MathUtils::cos[c.modelXAngle]) * c.modelZoom) >> 16;
     if (c.isNewer) {
         roll = c.modelYOffset;
         x = c.modelXOffset;
