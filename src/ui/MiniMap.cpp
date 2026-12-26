@@ -32,7 +32,6 @@
 #include "script/ScriptRunner.h"
 #include "ui/Cheat.h"
 #include "ui/ClanChat.h"
-#include "ui/ClanMember.h"
 #include "ui/Component.h"
 #include "ui/FriendsList.h"
 #include "ui/InterfaceList.h"
@@ -330,20 +329,9 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
                 cosAngle = player->yFine / 32 - PlayerList::self->yFine / 32;
                 sinAngle = player->xFine / 32 - PlayerList::self->xFine / 32;
                 int64_t encodedName = player->username.toBase37();
-                bool isFriend = false;
-                for (labelWidth = 0; labelWidth < FriendsList::size; labelWidth++) {
-                    if (encodedName == FriendsList::encodedUsernames[labelWidth] && FriendsList::worlds[labelWidth] != 0) {
-                        isFriend = true;
-                        break;
-                    }
-                }
-                bool isClanMember = false;
-                for (labelColor = 0; labelColor < ClanChat::size; labelColor++) {
-                    if (encodedName == ClanChat::members[labelColor]->key) {
-                        isClanMember = true;
-                        break;
-                    }
-                }
+                const FriendsList::Friend* const asFriend = FriendsList::find(encodedName);
+                const bool isFriend = asFriend != nullptr && asFriend->world != 0;
+                const bool isClanMember = ClanChat::find(encodedName) != nullptr;
                 bool isTeammate = PlayerList::self->team != 0 && player->team != 0 && player->team == PlayerList::self->team;
                 if (isFriend) {
                     renderMapIcon(component, Sprites::mapdots[3], cosAngle, sinAngle, y, x);

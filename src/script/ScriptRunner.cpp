@@ -94,7 +94,6 @@
 #include "ui/Chat.h"
 #include "ui/Cheat.h"
 #include "ui/ClanChat.h"
-#include "ui/ClanMember.h"
 #include "ui/Component.h"
 #include "ui/ComponentPointer.h"
 #include "ui/DisplayMode.h"
@@ -2297,38 +2296,29 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         } else if (FriendsList::state == 1) {
                                             intStack[isp++] = -1;
                                         } else {
-                                            intStack[isp++] = FriendsList::size;
+                                            intStack[isp++] = (int)FriendsList::all.size();
                                         }
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getFriendName) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (FriendsList::state == 2 && int1 < FriendsList::size) {
-                                            stringStack[ssp++] = FriendsList::usernames[int1];
-                                            continue;
-                                        }
-                                        stringStack[ssp++] = "";
+                                        const FriendsList::Friend* const one = FriendsList::at(int1);
+                                        stringStack[ssp++] = one == nullptr ? Text("") : one->name;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getFriendWorld) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (FriendsList::state == 2 && FriendsList::size > int1) {
-                                            intStack[isp++] = FriendsList::worlds[int1];
-                                            continue;
-                                        }
-                                        intStack[isp++] = 0;
+                                        const FriendsList::Friend* const one = FriendsList::at(int1);
+                                        intStack[isp++] = one == nullptr ? 0 : one->world;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getFriendRank) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (FriendsList::state == 2 && FriendsList::size > int1) {
-                                            intStack[isp++] = FriendsList::ranks[int1];
-                                            continue;
-                                        }
-                                        intStack[isp++] = 0;
+                                        const FriendsList::Friend* const one = FriendsList::at(int1);
+                                        intStack[isp++] = one == nullptr ? 0 : one->rank;
                                         continue;
                                     }
                                     if (opcode == 3604) {
@@ -2375,11 +2365,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::getFriendWorldName) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (FriendsList::state == 2 && FriendsList::size > int1) {
-                                            stringStack[ssp++] = FriendsList::worldNames[int1];
-                                            continue;
-                                        }
-                                        stringStack[ssp++] = "";
+                                        const FriendsList::Friend* const one = FriendsList::at(int1);
+                                        stringStack[ssp++] = one == nullptr ? Text("") : one->worldName;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::clanChatDisplayName) {
@@ -2394,38 +2381,29 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (ClanChat::name == nullptr) {
                                             intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = ClanChat::size;
+                                            intStack[isp++] = (int)ClanChat::members.size();
                                         }
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::clanChatUsername) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (ClanChat::name != nullptr && ClanChat::size > int1) {
-                                            stringStack[ssp++] = ClanChat::members[int1]->username.toTitleCase();
-                                            continue;
-                                        }
-                                        stringStack[ssp++] = "";
+                                        const ClanChat::Member* const member = ClanChat::at(int1);
+                                        stringStack[ssp++] = member == nullptr ? Text("") : member->name.toTitleCase();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::clanChatUserWorld) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (ClanChat::name != nullptr && int1 < ClanChat::size) {
-                                            intStack[isp++] = ClanChat::members[int1]->world;
-                                            continue;
-                                        }
-                                        intStack[isp++] = 0;
+                                        const ClanChat::Member* const member = ClanChat::at(int1);
+                                        intStack[isp++] = member == nullptr ? 0 : member->world;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::clanChatUserRank) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (ClanChat::name != nullptr && ClanChat::size > int1) {
-                                            intStack[isp++] = (int)ClanChat::members[int1]->rank;
-                                            continue;
-                                        }
-                                        intStack[isp++] = 0;
+                                        const ClanChat::Member* const member = ClanChat::at(int1);
+                                        intStack[isp++] = member == nullptr ? 0 : member->rank;
                                         continue;
                                     }
                                     if (opcode == 3616) {
@@ -2456,18 +2434,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (FriendsList::state == 0) {
                                             intStack[isp++] = -1;
                                         } else {
-                                            intStack[isp++] = IgnoreList::size;
+                                            intStack[isp++] = (int)IgnoreList::all.size();
                                         }
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getIgnoreName) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (FriendsList::state != 0 && IgnoreList::size > int1) {
-                                            stringStack[ssp++] = Base37::decode37(IgnoreList::encodedUsernames[int1]).toTitleCase();
-                                            continue;
-                                        }
-                                        stringStack[ssp++] = "";
+                                        stringStack[ssp++] = FriendsList::state != 0 && int1 >= 0 && int1 < (int)IgnoreList::all.size() ? IgnoreList::all[int1].name.toTitleCase() : Text("");
                                         continue;
                                     }
                                     if (opcode == 3623) {
@@ -2482,11 +2456,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == 3624) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (ClanChat::members != nullptr && ClanChat::size > int1 && ClanChat::members[int1]->username.equalsIgnoreCase(PlayerList::self->username)) {
-                                            intStack[isp++] = 1;
-                                            continue;
-                                        }
-                                        intStack[isp++] = 0;
+                                        const ClanChat::Member* const member = ClanChat::at(int1);
+                                        intStack[isp++] = member != nullptr && member->name.equalsIgnoreCase(PlayerList::self->username) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == 3625) {
@@ -2500,21 +2471,15 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == 3626) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (ClanChat::name != nullptr && ClanChat::size > int1) {
-                                            stringStack[ssp++] = ClanChat::members[int1]->worldName;
-                                            continue;
-                                        }
-                                        stringStack[ssp++] = "";
+                                        const ClanChat::Member* const member = ClanChat::at(int1);
+                                        stringStack[ssp++] = member == nullptr ? Text("") : member->worldName;
                                         continue;
                                     }
                                     if (opcode == 3627) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (FriendsList::state == 2 && int1 >= 0 && int1 < FriendsList::size) {
-                                            intStack[isp++] = FriendsList::sameGame[int1] ? 1 : 0;
-                                            continue;
-                                        }
-                                        intStack[isp++] = 0;
+                                        const FriendsList::Friend* const one = FriendsList::at(int1);
+                                        intStack[isp++] = one != nullptr && one->sameGame ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == 3628) {

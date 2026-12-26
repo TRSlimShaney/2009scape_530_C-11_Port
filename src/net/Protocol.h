@@ -19,7 +19,6 @@ class Protocol {
 public:
     static Ref<Packet> inboundBuffer;
     static Ref<Packet> outboundBuffer;
-    static Array<int> PACKET_LENGTHS;
     static Ref<BufferedSocket> socket;
     static Ref<PrivilegedRequest> socketRequest;
     static int verifyId;
@@ -46,12 +45,9 @@ public:
     static bool readPacketInternal();
     static bool readPacket();
     static void loop();
-    static bool setVerifyId(int id);
+    static void setVerifyId(int id);  // tells the server that it has done what came with this number
     static void transmitVerifyId();
-    static void writeRandom(Ref<Buffer> buffer);
     static void handleConnectionLost();
-    static void saveSettingsCookie(Text value);
-    static Ref<ComponentPointer> openTopLevelInterface(int interfaceId, int parentComponentId, int type);
     static void processDefaultAction();
 
     static void clinit();

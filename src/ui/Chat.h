@@ -1,29 +1,35 @@
 #ifndef RT4_CHAT_H
 #define RT4_CHAT_H
 
+#include <cstdint>
+
+#include "core/Array.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
 class Chat {
 public:
+    // The last 100 messages, the newest first
     static Array<int> types;
     static Array<Text> clans;
     static Array<Text> messages;
-    static Array<int> phraseIds;
+    static Array<int> phraseIds;  // of a quick chat message, or -1
     static Array<Text> names;
-    static Array<int64_t> recentMessages;
+    static int size;  // of all there ever were
     static int transmitAt;
-    static int size;
-    static int tradeFilter;
-    static int privateFilter;
-    static int publicFilter;
-    static int messageCounter;
+    static int publicFilter, privateFilter, tradeFilter;
 
-    static void add(int phraseId, int type, Text message, Text clan, Text name);
-    static void add(Text name, int type, Text message);
-    static void addClanChannelMessage(Text message, Text name, Text clan);
+    static void add(int phraseId, int type, const Text& message, const Text& clan, const Text& name);
+    static void add(const Text& name, int type, const Text& message);
+
+    // Messages from others have numbers, to know those that come again.
+    static bool isRepeated(int64_t number);
+    static void remember(int64_t number);
+
+    // Of a sender. Rank: 1 for a player moderator, 2 or 3 for one of Jagex
+    static bool isHidden(int64_t key, int rank, bool isQuickChat);  // the user doesn't want or may not read it
+    static Text crownOf(int rank);
 };
 
 } // namespace rt4

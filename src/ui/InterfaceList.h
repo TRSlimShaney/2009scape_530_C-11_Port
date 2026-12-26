@@ -89,6 +89,8 @@ public:
     static void layoutComponents(int overlayerId, bool forceResize, int width, int height, Array<Ref<Component>> children);
     static void runOnLoadScripts(int interfaceId);
     static void closeInterface(bool shouldUnload, Ref<ComponentPointer> pointer);
+    static Ref<ComponentPointer> openSub(int interfaceId, int parentId, int type);  // in a component of another
+    static void endPleaseWait();  // of a button that was waiting for the server
     static void calculatePosition(Ref<Component> component, int parentH, int parentW);
     static void update(Ref<Component> component);
     static void calculateSize(int parentH, int parentW, Ref<Component> component, bool triggerResize);

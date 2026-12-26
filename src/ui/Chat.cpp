@@ -1,47 +1,64 @@
 #include "ui/Chat.h"
 
-#include "core/Text.h"
+#include <algorithm>
+
+#include "net/LoginManager.h"
+#include "ui/IgnoreList.h"
 #include "ui/InterfaceList.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int> Chat::types = Array<int>(100);
-Array<Text> Chat::clans = Array<Text>(100);
-Array<Text> Chat::messages = Array<Text>(100);
-Array<int> Chat::phraseIds = Array<int>(100);
-Array<Text> Chat::names = Array<Text>(100);
-Array<int64_t> Chat::recentMessages = Array<int64_t>(100);
-int Chat::transmitAt = 0;
+namespace {
+
+const int MAX_SIZE = 100;
+
+int64_t s_numbers[100] = {};
+int s_nextNumber = 0;
+
+template <typename T>
+void push(const Array<T>& values, const T& value) {
+    std::copy_backward(values.begin(), values.end() - 1, values.end());
+    values[0] = value;
+}
+
+} // namespace
+
+Array<int> Chat::types = Array<int>(MAX_SIZE);
+Array<Text> Chat::clans = Array<Text>(MAX_SIZE);
+Array<Text> Chat::messages = Array<Text>(MAX_SIZE);
+Array<int> Chat::phraseIds = Array<int>(MAX_SIZE);
+Array<Text> Chat::names = Array<Text>(MAX_SIZE);
 int Chat::size = 0;
-int Chat::tradeFilter = 0;
-int Chat::privateFilter = 0;
+int Chat::transmitAt = 0;
 int Chat::publicFilter = 0;
-int Chat::messageCounter = 0;
+int Chat::privateFilter = 0;
+int Chat::tradeFilter = 0;
 
-void Chat::add(int phraseId, int type, Text message, Text clan, Text name) {
-    for (int i = 99; i > 0; i--) {
-        types[i] = types[i - 1];
-        names[i] = names[i - 1];
-        messages[i] = messages[i - 1];
-        clans[i] = clans[i - 1];
-        phraseIds[i] = phraseIds[i - 1];
-    }
+void Chat::add(int phraseId, int type, const Text& message, const Text& clan, const Text& name) {
+    push(types, type);
+    push(names, name);
+    push(messages, message);
+    push(clans, clan);
+    push(phraseIds, phraseId);
     size++;
-    types[0] = type;
-    names[0] = name;
     transmitAt = InterfaceList::transmitTimer;
-    phraseIds[0] = phraseId;
-    messages[0] = message;
-    clans[0] = clan;
 }
 
-void Chat::add(Text name, int type, Text message) {
-    add(-1, type, message, nullptr, name);
+void Chat::add(const Text& name, int type, const Text& message) { add(-1, type, message, nullptr, name); }
+
+bool Chat::isRepeated(int64_t number) { return std::find(std::begin(s_numbers), std::end(s_numbers), number) != std::end(s_numbers); }
+
+void Chat::remember(int64_t number) {
+    s_numbers[s_nextNumber] = number;
+    s_nextNumber = (s_nextNumber + 1) % 100;
 }
 
-void Chat::addClanChannelMessage(Text message, Text name, Text clan) {
-    add(-1, 9, message, clan, name);
+bool Chat::isHidden(int64_t key, int rank, bool isQuickChat) {
+    if (rank > 1) return false;
+    const bool mayOnlyQuickChat = (LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat;
+    return (!isQuickChat && mayOnlyQuickChat) || IgnoreList::contains(key);
 }
+
+Text Chat::crownOf(int rank) { return rank == 2 || rank == 3 ? "<img=1>" : rank == 1 ? "<img=0>" : ""; }
 
 } // namespace rt4

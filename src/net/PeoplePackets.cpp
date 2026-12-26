@@ -1,7 +1,3 @@
-#include "net/PeoplePackets.h"
-
-#include <vector>
-
 #include "audio/AreaSoundManager.h"
 #include "client/client.h"
 #include "config/NpcType.h"
@@ -12,22 +8,22 @@
 #include "core/Packet.h"
 #include "gamepad/PadControls.h"
 #include "graphics/Font.h"
-#include "net/LoginManager.h"
+#include "net/ServerPackets.h"
 #include "ui/Chat.h"
-#include "ui/IgnoreList.h"
+#include "world/Camera.h"
+#include "world/Effects.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
+#include "world/SceneGraph.h"
 
 namespace rt4 {
 
 namespace {
 
 const int SELF = 2047;
-
-int orNone(int id) { return id == 65535 ? -1 : id; }
 
 struct Lists {
     std::vector<int> withDetails;  // more about them follows, in this order
@@ -127,20 +123,11 @@ void readNewPlayers(Packet& in, int length, Lists& lists) {
     }
 }
 
-bool isIgnored(const Player& player, bool isQuickChat) {
-    if (!isQuickChat && ((LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat)) return true;
-    const int64_t name = player.username.toBase37();
-    for (int i = 0; i < IgnoreList::size; i++) {
-        if (IgnoreList::encodedUsernames[i] == name) return true;
-    }
-    return false;
-}
-
 void readChat(Packet& in, Player& player) {
     const int style = in.ig2(), rank = in.g1(), size = in.g1();  // rank: 1 is a player moderator, 2 a Jagex one
     const int end = in.offset + size;
     const bool isQuickChat = (style & 0x8000) != 0;
-    if (player.username != nullptr && player.appearance != nullptr && (rank > 1 || !isIgnored(player, isQuickChat)) && Player::inTutorialIsland == 0) {
+    if (player.username != nullptr && player.appearance != nullptr && !Chat::isHidden(player.username.toBase37(), rank, isQuickChat) && Player::inTutorialIsland == 0) {
         const Ref<Buffer> text = makeRef<Buffer>(5000);
         in.igdata(size, text->data);
         int phrase = -1;
@@ -157,8 +144,7 @@ void readChat(Packet& in, Player& player) {
         player.chatColor = (isQuickChat ? style & 0x7FFF : style) >> 8;
         player.chatLoops = 150;
         const bool isModerator = rank == 1 || rank == 2;
-        const Text crown = rank == 2 ? "<img=1>" : rank == 1 ? "<img=0>" : "";
-        Chat::add(phrase, isQuickChat ? 17 : isModerator ? 1 : 2, message, nullptr, crown + player.getName());
+        Chat::add(phrase, isQuickChat ? 17 : isModerator ? 1 : 2, message, nullptr, (isModerator ? Chat::crownOf(rank) : Text("")) + player.getName());
     }
     in.offset = end;
 }
@@ -177,7 +163,7 @@ void readPlayerDetails(Packet& in, int id) {
     }
     if ((flags & 0x8) != 0) {
         const int seq = in.g2(), delay = in.g1();
-        player->act(orNone(seq), delay);
+        player->act(idOrNone(seq), delay);
     }
     if ((flags & 0x4) != 0) {
         const int size = in.g1add();
@@ -186,7 +172,7 @@ void readPlayerDetails(Packet& in, int id) {
         PlayerList::appearanceCache[id] = appearance;
         player->decodeAppearance(*appearance);
     }
-    if ((flags & 0x2) != 0) player->faceEntity = orNone(in.g2add());
+    if ((flags & 0x2) != 0) player->faceEntity = idOrNone(in.g2add());
     if ((flags & 0x400) != 0) {
         PathingEntity::ForcedMove& forced = player->forced;
         forced.fromX = in.g1neg();
@@ -216,12 +202,12 @@ void readPlayerDetails(Packet& in, int id) {
     if ((flags & 0x800) != 0) {
         for (int left = in.g1neg(); left > 0; left--) {
             const int seq = in.ig2(), delay = in.g1add(), parts = in.g2();
-            player->act(parts, orNone(seq), delay);
+            player->act(parts, idOrNone(seq), delay);
         }
     }
     if ((flags & 0x100) != 0) {
         const int spot = in.ig2(), place = in.mg4();
-        player->showSpot(orNone(spot), place >> 16, place & 0xFFFF);
+        player->showSpot(idOrNone(spot), place >> 16, place & 0xFFFF);
     }
     if ((flags & 0x40) != 0) {
         player->faceX = in.g2();
@@ -268,12 +254,12 @@ void readNpcDetails(Packet& in, const Ref<Npc>& npc) {
     }
     if ((flags & 0x10) != 0) {
         const int seq = in.g2(), delay = in.g1();
-        npc->act(orNone(seq), delay);
+        npc->act(idOrNone(seq), delay);
     }
-    if ((flags & 0x4) != 0) npc->faceEntity = orNone(in.g2add());
+    if ((flags & 0x4) != 0) npc->faceEntity = idOrNone(in.g2add());
     if ((flags & 0x80) != 0) {
         const int spot = in.g2add(), place = in.ig4();
-        npc->showSpot(orNone(spot), place >> 16, place & 0xFFFF);
+        npc->showSpot(idOrNone(spot), place >> 16, place & 0xFFFF);
     }
     if ((flags & 0x1) != 0) {
         if (npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
@@ -287,7 +273,7 @@ void readNpcDetails(Packet& in, const Ref<Npc>& npc) {
     if ((flags & 0x100) != 0) {
         for (int left = in.g1neg(); left > 0; left--) {
             const int seq = in.ig2(), delay = in.g1sub(), parts = in.g2();
-            npc->act(parts, orNone(seq), delay);
+            npc->act(parts, idOrNone(seq), delay);
         }
     }
     if ((flags & 0x200) != 0) {
@@ -296,9 +282,7 @@ void readNpcDetails(Packet& in, const Ref<Npc>& npc) {
     }
 }
 
-} // namespace
-
-void PeoplePackets::readPlayers(Packet& in, int length) {
+void readPlayers(Packet& in, int length) {
     Lists lists;
     in.accessBits();
     readSelf(in, lists);
@@ -315,7 +299,7 @@ void PeoplePackets::readPlayers(Packet& in, int length) {
     checkAll(in, length, PlayerList::players, PlayerList::ids, PlayerList::size, "gpp");
 }
 
-void PeoplePackets::readNpcs(Packet& in, int length) {
+void readNpcs(Packet& in, int length) {
     Lists lists;
     in.accessBits();
     readKnown(in, NpcList::npcs, NpcList::ids, NpcList::size, lists, "gnpov1");
@@ -331,5 +315,53 @@ void PeoplePackets::readNpcs(Packet& in, int length) {
     }
     checkAll(in, length, NpcList::npcs, NpcList::ids, NpcList::size, "gnp");
 }
+
+// Something that one of them does, without the rest
+
+void moveSelf(Packet& in, int) {
+    const int x = in.g1sub(), packed = in.g1add(), y = in.g1();
+    Player::plane = packed >> 1;
+    PlayerList::self->teleport(x, y, (packed & 1) == 1);
+}
+
+void animateNpc(Packet& in, int) {
+    const Ref<Npc> npc = NpcList::npcs[in.ig2()];
+    const int delay = in.g1sub(), seq = in.g2();
+    if (npc != nullptr) npc->act(seq, delay);
+}
+
+void stopActions(Packet&, int) {
+    for (const Ref<Player>& player : PlayerList::players) {
+        if (player != nullptr) player->action.id = -1;
+    }
+    for (const Ref<Npc>& npc : NpcList::npcs) {
+        if (npc != nullptr) npc->action.id = -1;
+    }
+}
+
+// Around someone, or on a tile of the world
+void showSpot(Packet& in, int) {
+    const int delay = in.g2(), height = in.ig2(), target = in.img4(), spot = in.ig2add();
+    if (target >> 30 != 0) {
+        const int x = (target >> 14 & 0x3FFF) - Camera::originX, y = (target & 0x3FFF) - Camera::originY;
+        if (x >= 0 && y >= 0 && x < SceneGraph::SIZE && y < SceneGraph::SIZE) Effects::show(spot, target >> 28 & 3, x * 128 + 64, y * 128 + 64, height, delay);
+        return;
+    }
+    Ref<PathingEntity> entity;
+    if (target >> 29 != 0) entity = NpcList::npcs[target & 0xFFFF];
+    else if (target >> 28 != 0) entity = PlayerList::withServerId(target & 0xFFFF);
+    if (entity != nullptr) entity->showSpot(idOrNone(spot), height, delay);
+}
+
+} // namespace
+
+const std::vector<ServerPacket> PeoplePackets::all = {
+    {225, ServerPacket::SHORT, readPlayers},
+    {32, ServerPacket::SHORT, readNpcs},
+    {13, 3, moveSelf},
+    {102, 5, animateNpc},
+    {131, 0, stopActions},
+    {56, 10, showSpot},
+};
 
 } // namespace rt4

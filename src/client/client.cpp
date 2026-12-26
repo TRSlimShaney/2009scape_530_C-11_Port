@@ -101,7 +101,6 @@
 #include "ui/Chat.h"
 #include "ui/Cheat.h"
 #include "ui/ClanChat.h"
-#include "ui/ClanMember.h"
 #include "ui/Component.h"
 #include "ui/ComponentPointer.h"
 #include "ui/DisplayMode.h"
@@ -591,7 +590,7 @@ void client::resetGameSessionState() {
     GroundItems::clear();
     LocChanges::clear();
     FriendsList::state = 0;
-    FriendsList::size = 0;
+    FriendsList::all.clear();
     VarpDomain::reset();
     DelayedStateChange::clear();
     for (i = 0; i < VarcDomain::varcs.length(); i++) {
@@ -620,9 +619,7 @@ void client::resetGameSessionState() {
     for (i = 0; i < 100; i++) {
         InterfaceList::rectangleDirty[i] = true;
     }
-    ClanChat::size = 0;
-    ClanChat::members = nullptr;
-    ClanChat::name = nullptr;
+    ClanChat::clear();
     for (i = 0; i < 6; i++) {
         StockMarketManager::offers[i] = makeRef<StockMarketOffer>();
     }

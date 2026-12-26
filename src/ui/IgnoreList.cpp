@@ -1,8 +1,8 @@
 #include "ui/IgnoreList.h"
 
+#include <algorithm>
+
 #include "core/Base37.h"
-#include "core/Buffer.h"
-#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
@@ -12,76 +12,46 @@
 #include "ui/InterfaceList.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int64_t> IgnoreList::encodedUsernames = Array<int64_t>(100);
-Array<Text> IgnoreList::usernames = Array<Text>(100);
-int IgnoreList::size = 0;
+std::vector<IgnoreList::Ignored> IgnoreList::all;
 
-bool IgnoreList::contains(Text username) {
-    if (username == nullptr) {
-        return false;
-    }
-    for (int i = 0; i < size; i++) {
-        if (username.equalsIgnoreCase(usernames[i])) {
-            return true;
-        }
-    }
-    return false;
+namespace {
+
+const size_t MAX_SIZE = 100;
+
+void say(const Text& message) { Chat::add("", 0, message); }
+
+} // namespace
+
+bool IgnoreList::contains(const Text& name) {
+    return name != nullptr && std::any_of(all.begin(), all.end(), [&](const Ignored& one) { return name.equalsIgnoreCase(one.name); });
 }
 
-void IgnoreList::add(int64_t encodedUsername) {
-    if (encodedUsername == INT64_C(0)) {
-        return;
-    }
-    if (size >= 100) {
-        Chat::add("", 0, LocalizedText::IGNORELISTFULL);
-        return;
-    }
-    Text name = Base37::decode37(encodedUsername).toTitleCase();
-    int i = 0;
-    for (i = 0; i < size; i++) {
-        if (encodedUsernames[i] == encodedUsername) {
-            Chat::add("", 0, name + LocalizedText::IGNORELISTDUPE);
-            return;
-        }
-    }
-    for (i = 0; i < FriendsList::size; i++) {
-        if (FriendsList::encodedUsernames[i] == encodedUsername) {
-            Chat::add("", 0, LocalizedText::REMOVESOCIAL2 + name + LocalizedText::REMOVEFRIEND);
-            return;
-        }
-    }
-    if (name == PlayerList::self->username) {
-        Chat::add("", 0, LocalizedText::IGNORECANTADDSELF);
-        return;
-    }
-    encodedUsernames[size] = encodedUsername;
-    usernames[size++] = Base37::decode37(encodedUsername);
+bool IgnoreList::contains(int64_t key) {
+    return std::any_of(all.begin(), all.end(), [=](const Ignored& one) { return one.key == key; });
+}
+
+void IgnoreList::add(int64_t key) {
+    if (key == 0) return;
+    const Text name = Base37::decode37(key).toTitleCase();
+    if (all.size() >= MAX_SIZE) return say(LocalizedText::IGNORELISTFULL);
+    if (contains(key)) return say(name + LocalizedText::IGNORELISTDUPE);
+    if (FriendsList::find(key) != nullptr) return say(LocalizedText::REMOVESOCIAL2 + name + LocalizedText::REMOVEFRIEND);
+    if (name == PlayerList::self->username) return say(LocalizedText::IGNORECANTADDSELF);
+    all.push_back({key, Base37::decode37(key)});
     FriendsList::transmitAt = InterfaceList::transmitTimer;
     Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_ADD);
-    Protocol::outboundBuffer->p8(encodedUsername);
+    Protocol::outboundBuffer->p8(key);
 }
 
-void IgnoreList::remove(int64_t encodedUsername) {
-    if (encodedUsername == INT64_C(0)) {
-        return;
-    }
-    for (int i = 0; i < size; i++) {
-        if (encodedUsernames[i] == encodedUsername) {
-            size--;
-            for (int j = i; j < size; j++) {
-                encodedUsernames[j] = encodedUsernames[j + 1];
-                usernames[j] = usernames[j + 1];
-            }
-            FriendsList::transmitAt = InterfaceList::transmitTimer;
-            Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_DEL);
-            Protocol::outboundBuffer->p8(encodedUsername);
-            break;
-        }
-    }
+void IgnoreList::remove(int64_t key) {
+    if (key == 0 || !contains(key)) return;
+    all.erase(std::find_if(all.begin(), all.end(), [=](const Ignored& one) { return one.key == key; }));
+    FriendsList::transmitAt = InterfaceList::transmitTimer;
+    Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_DEL);
+    Protocol::outboundBuffer->p8(key);
 }
 
 } // namespace rt4

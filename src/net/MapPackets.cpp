@@ -1,5 +1,3 @@
-#include "net/MapPackets.h"
-
 #include <cstdlib>
 
 #include "audio/SoundPlayer.h"
@@ -8,7 +6,8 @@
 #include "core/MathUtils.h"
 #include "core/Packet.h"
 #include "graphics/GlRenderer.h"
-#include "net/ServerProt.h"
+#include "net/ServerPackets.h"
+#include "world/Camera.h"
 #include "world/Effects.h"
 #include "world/GroundItems.h"
 #include "world/LocChanges.h"
@@ -59,7 +58,7 @@ void moveToBody(Projectile::Path& path, int target) {
     path.height -= from.y;
 }
 
-void readProjectile(Packet& in, const Place& from, bool leavesBody) {
+void shoot(Packet& in, const Place& from, bool leavesBody) {
     Place to = from;
     to.x += in.g1b();
     to.y += in.g1b();
@@ -73,12 +72,39 @@ void readProjectile(Packet& in, const Place& from, bool leavesBody) {
     Effects::shoot(spot, start, end, path, to.x * unit + middle, to.y * unit + middle);
 }
 
+void shootFromTile(Packet& in, int) { shoot(in, tileOf(in.g1()), false); }
+void shootFromHalfTile(Packet& in, int) { shoot(in, halfTileOf(in.g1()), false); }
+void shootFromBody(Packet& in, int) { shoot(in, halfTileOf(in.g1()), true); }
+
+void showSpot(Packet& in, int) {
+    const Place at = tileOf(in.g1());
+    const int spot = in.g2(), height = in.g1(), delay = in.g2();
+    if (at.isOnMap()) Effects::show(spot, Player::plane, at.x * 128 + 64, at.y * 128 + 64, height, delay);
+}
+
 void changeLoc(const Place& at, int id, int packed) {
     const int shape = packed >> 2;
     if (at.isOnMap()) LocChanges::set(Player::plane, MapLocs::layerOf(shape), at.x, at.y, {id, shape, packed & 3});
 }
 
-void readAttachment(Packet& in) {
+void addLoc(Packet& in, int) {
+    const int packed = in.g1add();
+    const Place at = tileOf(in.g1());
+    changeLoc(at, in.g2add(), packed);
+}
+
+void removeLoc(Packet& in, int) {
+    const int packed = in.g1neg();
+    changeLoc(tileOf(in.g1()), -1, packed);
+}
+
+void animateLoc(Packet& in, int) {
+    const Place at = tileOf(in.g1sub());
+    const int packed = in.g1sub(), seq = in.ig2(), shape = packed >> 2;
+    MapLocs::animate(Player::plane, MapLocs::layerOf(shape), at.x, at.y, shape, packed & 3, idOrNone(seq));
+}
+
+void attachLoc(Packet& in, int) {
     LocChanges::Attachment attachment;
     const int packed = in.g1();
     const Place at = tileOf(in.g1());
@@ -97,28 +123,89 @@ void readAttachment(Packet& in) {
     if (!GlRenderer::enabled) LocChanges::attach(attachment);
 }
 
-void readSound(Packet& in) {
+void playSound(Packet& in, int) {
     const Place at = tileOf(in.g1());
     const int sound = in.g2(), packed = in.g1(), delay = in.g1();
     const int radius = packed >> 4 & 15, loops = packed & 7;
     if (!at.isOnMap() || Preferences::ambientSoundsVolume == 0 || loops == 0) return;
     const PathingEntity::Step& self = PlayerList::self->steps[0];
     if (std::abs(self.x - at.x) > radius + 1 || std::abs(self.y - at.y) > radius + 1) return;
-    SoundPlayer::playAt(at.x, at.y, radius, loops, sound == 65535 ? -1 : sound, delay);
+    SoundPlayer::playAt(at.x, at.y, radius, loops, idOrNone(sound), delay);
 }
 
-} // namespace
-
-void MapPackets::readMap(Packet& in, int length) {
-    SceneGraph::dynamicMapRegion = false;
-    const int x = in.g2add();
-    const Array<Array<int>> keys = readKeys(in, length);
-    const int level = in.g1sub(), zoneX = in.g2(), zoneY = in.g2add(), y = in.g2add();
-    MapLoader::useRegionsAround(zoneX, zoneY, keys);
-    MapLoader::moveTo(level, zoneX, zoneY, x, y);
+void addItem(Packet& in, int) {
+    const int owner = in.ig2add();
+    const Place at = tileOf(in.g1neg());
+    const int amount = in.ig2(), obj = in.ig2();
+    if (owner != PlayerList::selfId) GroundItems::add(at.x, at.y, obj, amount);
 }
 
-void MapPackets::readMapOfParts(Packet& in, int length) {
+void revealItem(Packet& in, int) {
+    const int obj = in.ig2();
+    const Place at = tileOf(in.g1());
+    GroundItems::add(at.x, at.y, obj, in.g2add());
+}
+
+void setItemAmount(Packet& in, int) {
+    const Place at = tileOf(in.g1());
+    const int obj = in.g2(), from = in.g2(), to = in.g2();
+    GroundItems::setAmount(at.x, at.y, obj & 0x7FFF, from, to);
+}
+
+void removeItem(Packet& in, int) {
+    const Place at = tileOf(in.g1sub());
+    GroundItems::remove(at.x, at.y, in.g2() & 0x7FFF);
+}
+
+// Changes in the zone of 8x8 tiles that was named last
+const std::vector<ServerPacket> ZONE_CHANGES = {
+    {179, 4, addLoc},
+    {195, 2, removeLoc},
+    {20, 4, animateLoc},
+    {202, 14, attachLoc},
+    {135, 7, addItem},
+    {33, 5, revealItem},
+    {14, 7, setItemAmount},
+    {240, 3, removeItem},
+    {16, 15, shootFromTile},
+    {121, 15, shootFromHalfTile},
+    {104, 0, shootFromBody},  // only comes in a list
+    {17, 6, showSpot},
+    {97, 5, playSound},
+};
+
+void useZone(Packet& in, int) {
+    SceneGraph::currentChunkX = in.g1neg();
+    SceneGraph::currentChunkY = in.g1();
+}
+
+void clearZone(Packet& in, int) {
+    SceneGraph::currentChunkX = in.g1();
+    SceneGraph::currentChunkY = in.g1neg();
+    for (int x = 0; x < 8; x++) {
+        for (int y = 0; y < 8; y++) GroundItems::clear(SceneGraph::currentChunkX + x, SceneGraph::currentChunkY + y);
+    }
+    LocChanges::undo(Player::plane, SceneGraph::currentChunkX, SceneGraph::currentChunkY, 8);
+}
+
+void readZoneChanges(Packet& in, int length) {
+    SceneGraph::currentChunkY = in.g1add();
+    SceneGraph::currentChunkX = in.g1sub();
+    while (in.offset < length) {
+        const int opcode = in.g1();
+        for (const ServerPacket& change : ZONE_CHANGES) {
+            if (change.opcode == opcode) change.read(in, change.length);
+        }
+    }
+}
+
+// Anywhere
+void animateLocAt(Packet& in, int) {
+    const int packed = in.g1sub(), seq = in.g2(), place = in.g4(), shape = packed >> 2;
+    MapLocs::animate(place >> 28 & 3, MapLocs::layerOf(shape), (place >> 14 & 0x3FFF) - Camera::originX, (place & 0x3FFF) - Camera::originY, shape, packed & 3, idOrNone(seq));
+}
+
+void readMapOfParts(Packet& in, int length) {
     SceneGraph::dynamicMapRegion = true;
     const int x = in.ig2add(), zoneX = in.ig2add(), level = in.g1sub(), y = in.ig2add();
     in.accessBits();
@@ -134,64 +221,28 @@ void MapPackets::readMapOfParts(Packet& in, int length) {
     MapLoader::moveTo(level, zoneX, zoneY, x, y);
 }
 
-void MapPackets::readZoneChange(int opcode, Packet& in) {
-    switch (opcode) {
-        case ServerProt::LOC_ADD: {
-            const int packed = in.g1add();
-            const Place at = tileOf(in.g1());
-            changeLoc(at, in.g2add(), packed);
-            break;
-        }
-        case ServerProt::LOC_DEL: {
-            const int packed = in.g1neg();
-            changeLoc(tileOf(in.g1()), -1, packed);
-            break;
-        }
-        case ServerProt::LOC_ANIM: {
-            const Place at = tileOf(in.g1sub());
-            const int packed = in.g1sub(), seq = in.ig2(), shape = packed >> 2;
-            MapLocs::animate(Player::plane, MapLocs::layerOf(shape), at.x, at.y, shape, packed & 3, seq == 65535 ? -1 : seq);
-            break;
-        }
-        case ServerProt::LOC_ADD_CHANGE: readAttachment(in); break;
+} // namespace
 
-        case ServerProt::OBJ_ADD: {
-            const int owner = in.ig2add();
-            const Place at = tileOf(in.g1neg());
-            const int amount = in.ig2(), obj = in.ig2();
-            if (owner != PlayerList::selfId) GroundItems::add(at.x, at.y, obj, amount);
-            break;
-        }
-        case ServerProt::OBJ_REVEAL: {
-            const int obj = in.ig2();
-            const Place at = tileOf(in.g1());
-            GroundItems::add(at.x, at.y, obj, in.g2add());
-            break;
-        }
-        case ServerProt::OBJ_COUNT: {
-            const Place at = tileOf(in.g1());
-            const int obj = in.g2(), from = in.g2(), to = in.g2();
-            GroundItems::setAmount(at.x, at.y, obj & 0x7FFF, from, to);
-            break;
-        }
-        case ServerProt::OBJ_DEL: {
-            const Place at = tileOf(in.g1sub());
-            GroundItems::remove(at.x, at.y, in.g2() & 0x7FFF);
-            break;
-        }
-
-        case ServerProt::SPOTANIM_SPECIFIC: {
-            const Place at = tileOf(in.g1());
-            const int spot = in.g2(), height = in.g1(), delay = in.g2();
-            if (at.isOnMap()) Effects::show(spot, Player::plane, at.x * 128 + 64, at.y * 128 + 64, height, delay);
-            break;
-        }
-        case ServerProt::MAP_PROJANIM_2: readProjectile(in, tileOf(in.g1()), false); break;
-        case ServerProt::MAP_PROJANIM_3: readProjectile(in, halfTileOf(in.g1()), false); break;
-        case ServerProt::MAP_PROJANIM: readProjectile(in, halfTileOf(in.g1()), true); break;
-        case ServerProt::SOUND_AREA: readSound(in); break;
-        default: break;
-    }
+void MapPackets::readMap(Packet& in, int length) {
+    SceneGraph::dynamicMapRegion = false;
+    const int x = in.g2add();
+    const Array<Array<int>> keys = readKeys(in, length);
+    const int level = in.g1sub(), zoneX = in.g2(), zoneY = in.g2add(), y = in.g2add();
+    MapLoader::useRegionsAround(zoneX, zoneY, keys);
+    MapLoader::moveTo(level, zoneX, zoneY, x, y);
 }
+
+const std::vector<ServerPacket> MapPackets::all = [] {
+    std::vector<ServerPacket> packets = {
+        {162, ServerPacket::SHORT, MapPackets::readMap},
+        {214, ServerPacket::SHORT, readMapOfParts},
+        {26, 2, useZone},
+        {112, 2, clearZone},
+        {230, ServerPacket::SHORT, readZoneChanges},
+        {235, 7, animateLocAt},
+    };
+    packets.insert(packets.end(), ZONE_CHANGES.begin(), ZONE_CHANGES.end());
+    return packets;
+}();
 
 } // namespace rt4

@@ -161,10 +161,7 @@ void ClientProt::closeWidget() {
             InterfaceList::closeInterface(true, pointer);
         }
     }
-    if (Cs1ScriptRunner::pleaseWaitComponent != nullptr) {
-        InterfaceList::redraw(Cs1ScriptRunner::pleaseWaitComponent);
-        Cs1ScriptRunner::pleaseWaitComponent = nullptr;
-    }
+    InterfaceList::endPleaseWait();
 }
 
 void ClientProt::clickPlayerOption(int option, Text playerName) {

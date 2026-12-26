@@ -48,6 +48,7 @@
 #include "graphics/Textures.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
+#include "net/ServerPackets.h"
 #include "net/World.h"
 #include "net/WorldList.h"
 #include "ui/Cheat.h"
@@ -132,7 +133,6 @@
 #include "script/ScriptRunner.h"
 #include "ui/Chat.h"
 #include "ui/ClanChat.h"
-#include "ui/ClanMember.h"
 #include "ui/Component.h"
 #include "ui/ComponentPointer.h"
 #include "ui/FriendsList.h"
@@ -551,8 +551,8 @@ void setUpFrame(int iface) {
     ScriptRunner::forceRedrawAllRectangles();
     InterfaceList::runOnLoadScripts(iface);
     const int* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
-    for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) Protocol::openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
-    Protocol::openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
+    for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) InterfaceList::openSub(GAME_SUBS[i], iface << 16 | slots[i], 1);
+    InterfaceList::openSub(CHAT, 752 << 16 | CHAT_SLOT, 1);
     fillInventory();
 }
 
@@ -719,15 +719,13 @@ void printProtocolState() {
     check(ui);
     check("  camera type=" + std::to_string((int)Camera::mode) + " yaw=" + std::to_string((int)Camera::yaw) + " pitch="
           + std::to_string((int)Camera::pitch) + " shake=" + sbool(Camera::shakes[1].isOn) + "," + std::to_string(Camera::shakes[1].random));
-    std::string social = "  social state=" + std::to_string(FriendsList::state) + " friends=" + std::to_string(FriendsList::size);
-    for (int i = 0; i < FriendsList::size; i++)
-        social += " " + jstr(FriendsList::usernames[i]) + "/" + std::to_string(FriendsList::worlds[i]) + "/" + std::to_string(FriendsList::ranks[i]) + "/"
-                  + sbool(FriendsList::sameGame[i]);
-    social += " ignores=" + std::to_string(IgnoreList::size);
-    for (int i = 0; i < IgnoreList::size; i++) social += " " + jstr(IgnoreList::usernames[i]);
-    social += " clan=" + jstr(ClanChat::name) + "/" + jstr(ClanChat::owner) + "/" + std::to_string(ClanChat::size);
-    for (int i = 0; i < ClanChat::size; i++)
-        social += " " + jstr(ClanChat::members[i]->username) + "/" + std::to_string(ClanChat::members[i]->world) + "/" + std::to_string((int)ClanChat::members[i]->rank);
+    std::string social = "  social state=" + std::to_string(FriendsList::state) + " friends=" + std::to_string(FriendsList::all.size());
+    for (const FriendsList::Friend& one : FriendsList::all)
+        social += " " + jstr(one.name) + "/" + std::to_string(one.world) + "/" + std::to_string(one.rank) + "/" + sbool(one.sameGame);
+    social += " ignores=" + std::to_string(IgnoreList::all.size());
+    for (const IgnoreList::Ignored& one : IgnoreList::all) social += " " + jstr(one.name);
+    social += " clan=" + jstr(ClanChat::name) + "/" + jstr(ClanChat::owner) + "/" + std::to_string(ClanChat::members.size());
+    for (const ClanChat::Member& one : ClanChat::members) social += " " + jstr(one.name) + "/" + std::to_string(one.world) + "/" + std::to_string((int)one.rank);
     social += " ge0=" + sbool(StockMarketManager::offers[0] != nullptr);
     check(social);
     std::string world = "  world proj=" + std::to_string(Effects::projectiles.size()) + " spot=" + std::to_string(Effects::spots.size())
@@ -923,7 +921,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
         if (parts[0] == "packet") {
             int opcode = std::stoi(parts[1]);
             std::vector<int8_t> payload = parts.size() > 2 ? hexBytes(parts[2]) : std::vector<int8_t>();
-            int length = Protocol::PACKET_LENGTHS[opcode];
+            const ServerPacket* const packet = ServerPackets::find(opcode);
+            const int length = packet == nullptr ? 0 : packet->length;
             int n = (int)payload.size();
             pending.push_back((int8_t)opcode);
             if (length == -1) pending.push_back((int8_t)n);

@@ -1154,4 +1154,38 @@ void InterfaceList::setCursor(int cursorId) {
     }
 }
 
+Ref<ComponentPointer> InterfaceList::openSub(int interfaceId, int parentId, int type) {
+    const Ref<ComponentPointer> opened = makeRef<ComponentPointer>();
+    opened->type = type;
+    opened->interfaceId = interfaceId;
+    openInterfaces->put(opened, parentId);
+    resetAnimations(interfaceId);
+    const Ref<Component> parent = getComponent(parentId);
+    if (parent != nullptr) redraw(parent);
+    endPleaseWait();
+
+    // What was in the menu may not be there any more.
+    for (int i = 0, size = MiniMenu::size; i < size; i++) {
+        if (isInterfaceAction(MiniMenu::actions[i])) MiniMenu::remove(i);
+    }
+    redrawScreen(menuX, menuWidth, menuY, menuHeight);
+    if (MiniMenu::size == 1) {
+        Cs1ScriptRunner::isMenuOpen = false;
+    } else {
+        int width = Fonts::b12Full->getStringWidth(LocalizedText::CHOOSE_OPTION);
+        for (int i = 0; i < MiniMenu::size; i++) width = std::max(width, Fonts::b12Full->getStringWidth(MiniMenu::getOp(i)));
+        menuWidth = width + 8;
+        menuHeight = MiniMenu::size * 15 + (useStyledMenu ? 26 : 22);
+    }
+    if (parent != nullptr) layoutComponent(parent, false);
+    runOnLoadScripts(interfaceId);
+    if (topLevelInterface != -1) runScripts(1, topLevelInterface);
+    return opened;
+}
+
+void InterfaceList::endPleaseWait() {
+    if (Cs1ScriptRunner::pleaseWaitComponent != nullptr) redraw(Cs1ScriptRunner::pleaseWaitComponent);
+    Cs1ScriptRunner::pleaseWaitComponent = nullptr;
+}
+
 } // namespace rt4
