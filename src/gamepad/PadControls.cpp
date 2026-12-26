@@ -114,8 +114,7 @@ void camera(double seconds) {
 int s_option = 0;  // from the top
 
 void point(int x, int y) {
-    Mouse::currentMouseX = x;
-    Mouse::currentMouseY = y;
+    Mouse::moveTo(x, y);
 }
 
 void moveOption(int way) {
@@ -275,10 +274,7 @@ void viewHeld(double seconds, bool playing) {
 } // namespace
 
 void PadControls::click(int button) {
-    Mouse::pendingClickX = Mouse::currentMouseX.load();
-    Mouse::pendingClickY = Mouse::currentMouseY.load();
-    Mouse::pendingClickTime = MonotonicClock::currentTimeMillis();
-    Mouse::pendingClickButton = button;
+    Mouse::click(button);
 }
 
 bool PadControls::cancelUse() {
@@ -358,14 +354,14 @@ void PadControls::frame(double seconds) {
             else PadWalk::frame(seconds);
         }
         // the pointer isn't over anything while it isn't used
-        if (inWorld() && Mouse::instance != nullptr) point(-1, -1);
+        if (inWorld()) point(-1, -1);
         if (!PadControls::playing()) PadTargets::forget();
     }
     PadQueue::frame(seconds);
     if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !MiniMenu::isOpen && !PadFocus::active() && !PadKeys::active() && !PadWheel::active());
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;
-    if (used && Mouse::instance != nullptr) Mouse::setIdleLoops(0);  // or the server logs the player out
+    if (used) Mouse::idleLoops = 0;  // or the server logs the player out
 }
 
 } // namespace rt4

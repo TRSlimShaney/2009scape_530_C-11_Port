@@ -7,7 +7,7 @@
 #include "net/Protocol.h"
 #include "ui/Cheat.h"
 #include "ui/Cross.h"
-#include "ui/MouseWheel.h"
+#include "ui/Mouse.h"
 #include "ui/Selection.h"
 #include "world/Camera.h"
 #include "world/PathFinder.h"
@@ -73,9 +73,9 @@ void TilePick::stop() { isPending = false; }
 
 void TilePick::update() {
     // Staff go up and down with the wheel.
-    if (MouseWheel::wheelRotation != 0 && Cheat::isTeleportKeyDown()) {
+    if (Mouse::wheelRotation != 0 && Cheat::isTeleportKeyDown()) {
         const PathingEntity::Step& at = PlayerList::self->steps[0];
-        Cheat::teleport(at.x + Camera::originX, at.y + Camera::originY, std::max(0, std::min(Player::plane - MouseWheel::wheelRotation, 3)));
+        Cheat::teleport(at.x + Camera::originX, at.y + Camera::originY, std::max(0, std::min(Player::plane - Mouse::wheelRotation, 3)));
     }
     if (!s_isFound) return;
     s_isFound = false;

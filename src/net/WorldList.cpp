@@ -11,6 +11,7 @@
 #include "net/Connection.h"
 #include "net/Protocol.h"
 #include "world/Player.h"
+#include "jvm/jdk.h"
 
 namespace rt4 {
 

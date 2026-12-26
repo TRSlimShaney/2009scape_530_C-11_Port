@@ -844,8 +844,6 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     // and the music player (MidiPlayer over a MidiPcmStream)
     client::musicStream = makeRef<MidiPcmStream>();
     MidiPlayer::init(client::musicStream, client::js5Archive15, client::js5Archive14, client::js5Archive4);
-    // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
-    GameShell::canvas = makeRef<jext::java_awt_Canvas>();
     // client.mainLoad's chat codec (public chat is Huffman coded)
     HuffmanCodec::chat = makeRef<HuffmanCodec>(client::js5Archive10->fetchFile("", "huffman"));
     QuickChatPhraseTypeList::init(client::js5Archive25, client::js5Archive24, makeRef<Js5QuickChatCommandDecoder>());
@@ -978,9 +976,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 if (!typed.empty()) {
                     // Keyboard.keyTyped for each character, Keyboard.keyPressed's typed entry for Enter
                     for (int8_t b : typed) {
-                        Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = b == '\n' ? Keyboard::KEY_ENTER : -1;
-                        Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = b == '\n' ? -1 : b & 0xFF;
-                        Keyboard::typedQueueWriterIndex = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
+                        if (b == '\n') Keyboard::type(Keyboard::KEY_ENTER, -1);
+                        else Keyboard::type(-1, b & 0xFF);
                     }
                     typed.clear();
                 }

@@ -13,7 +13,7 @@
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

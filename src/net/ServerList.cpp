@@ -5,7 +5,7 @@
 #include "config/GlobalConfig.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/PortFile.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

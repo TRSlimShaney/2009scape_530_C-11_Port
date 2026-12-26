@@ -7,7 +7,7 @@
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

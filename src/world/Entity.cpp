@@ -1,6 +1,6 @@
 #include "world/Entity.h"
 
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

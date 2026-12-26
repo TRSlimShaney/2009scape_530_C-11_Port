@@ -6,7 +6,8 @@
 #include "client/GameShell.h"
 #include "core/Buffer.h"
 #include "world/SceneGraph.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jdk.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 
@@ -81,11 +82,7 @@ void Preferences::read() {
     highDetailTextures = true;
     antiAliasingMode = 0;
     soundEffectVolume = 127;
-    if (GameShell::maxMemory >= 96) {
-        setParticles(2);
-    } else {
-        setParticles(0);
-    }
+    setParticles(2);
     lastWorldId = 0;
     buildArea = 0;
     keyboardCameraEnabled = false;
@@ -202,11 +199,7 @@ void Preferences::decode(Ref<Buffer> buffer) {
         buffer->g1();
     }
     if (version >= 4) {
-        int particles = buffer->g1();
-        if (GameShell::maxMemory < 96) {
-            particles = 0;
-        }
-        setParticles(particles);
+        setParticles(buffer->g1());
     }
     if (version >= 5) {
         lastWorldId = buffer->g4();

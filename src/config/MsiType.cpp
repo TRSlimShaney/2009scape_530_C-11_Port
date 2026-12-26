@@ -6,7 +6,7 @@
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SpriteFile.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

@@ -1,308 +1,91 @@
 #include "ui/Keyboard.h"
 
-#include "jvm/JavaExternals.h"
+#include <algorithm>
+#include <deque>
+#include <mutex>
+#include <vector>
 
 namespace rt4 {
 
-constexpr int Keyboard::KEY_SHIFT;
-constexpr int Keyboard::KEY_CTRL;
-constexpr int Keyboard::KEY_ENTER;
-constexpr int Keyboard::KEY_BACK_SPACE;
-constexpr int Keyboard::KEY_ALT;
-constexpr int Keyboard::KEY_LEFT;
-constexpr int Keyboard::KEY_RIGHT;
-constexpr int Keyboard::KEY_UP;
-constexpr int Keyboard::KEY_DOWN;
-Array<int> Keyboard::eventQueue = Array<int>(128);
-Array<int> Keyboard::CODE_MAP = Array<int>(521);
-Array<int> Keyboard::typedCodeQueue = Array<int>(128);
-Array<int> Keyboard::typedCharQueue = Array<int>(128);
-Array<bool> Keyboard::pressedKeys = Array<bool>(112);
-int Keyboard::eventQueueWriterIndex = 0;
-int Keyboard::eventQueueReaderIndex = 0;
-int Keyboard::typedQueueWriterIndex = 0;
-int Keyboard::typedQueueReaderIndex = 0;
-Ref<Keyboard> Keyboard::instance;
+Array<bool> Keyboard::pressedKeys(112);
+int Keyboard::keyCode = 0;
+int Keyboard::keyChar = 0;
 std::atomic<int> Keyboard::idleLoops(0);
-int Keyboard::prevTypedQueueWriterIndex = 0;
-int Keyboard::keyCode;
-int Keyboard::keyChar;
 
-void Keyboard::stop(Ref<jext::java_awt_Component> component) {
-    component->removeKeyListener(Ref<jext::java_awt_event_KeyListener>(instance));
-    component->removeFocusListener(Ref<jext::java_awt_event_FocusListener>(instance));
-    eventQueueWriterIndex = -1;
+namespace {
+
+struct Typed { int code, c; };
+struct Change {
+    int key;
+    bool isPressed;
+};
+const size_t MOST = 127;  // that wait
+
+std::mutex s_lock;
+std::vector<Change> s_changes;
+bool s_isReleased = false;  // all of them; the next changes count again after loop
+std::deque<Typed> s_coming, s_typed;  // for the next cycle, and in this one
+
+void change(int key, bool isPressed) {
+    if (key < 0 || s_isReleased) return;
+    s_changes.push_back(Change{key, isPressed});
+    s_isReleased = s_changes.size() > MOST;
 }
+
+void add(int code, int c) {
+    if (s_coming.size() + s_typed.size() < MOST) s_coming.push_back(Typed{code, c});
+}
+
+} // namespace
 
 void Keyboard::loop() {
-    Ref<Keyboard> keyboard = instance;
-    {
-        JSYNCHRONIZED(instance->monitor);
-        typedQueueReaderIndex = prevTypedQueueWriterIndex;
-        idleLoops++;
-        int key = 0;
-        if (eventQueueWriterIndex < 0) {
-            for (key = 0; key < 112; key++) {
-                pressedKeys[key] = false;
-            }
-            eventQueueWriterIndex = eventQueueReaderIndex;
-        } else {
-            while (eventQueueWriterIndex != eventQueueReaderIndex) {
-                key = eventQueue[eventQueueReaderIndex];
-                eventQueueReaderIndex = (eventQueueReaderIndex + 1) & 0x7F;
-                if (key >= 0) {
-                    pressedKeys[key] = true;
-                } else {
-                    pressedKeys[~key] = false;
-                }
-            }
-        }
-        prevTypedQueueWriterIndex = typedQueueWriterIndex;
-    }
-}
-
-void Keyboard::type(int code, int c) {
-    if (instance == nullptr) return;
-    JSYNCHRONIZED(instance->monitor);
-    idleLoops = 0;
-    const int index = (typedQueueWriterIndex + 1) & 0x7F;
-    if (index == typedQueueReaderIndex) return;
-    typedCodeQueue[typedQueueWriterIndex] = code;
-    typedCharQueue[typedQueueWriterIndex] = c;
-    typedQueueWriterIndex = index;
+    std::lock_guard<std::mutex> lock(s_lock);
+    idleLoops++;
+    if (s_isReleased) std::fill(pressedKeys.begin(), pressedKeys.end(), false);
+    else for (const Change& one : s_changes) pressedKeys[one.key] = one.isPressed;
+    s_changes.clear();
+    s_isReleased = false;
+    s_typed.swap(s_coming);
+    s_coming.clear();
 }
 
 bool Keyboard::nextKey() {
-    Ref<Keyboard> keyboard = instance;
-    {
-        JSYNCHRONIZED(instance->monitor);
-        if (prevTypedQueueWriterIndex == typedQueueReaderIndex) {
-            return false;
-        } else {
-            keyCode = typedCodeQueue[typedQueueReaderIndex];
-            keyChar = typedCharQueue[typedQueueReaderIndex];
-            typedQueueReaderIndex = (typedQueueReaderIndex + 1) & 0x7F;
-            return true;
-        }
-    }
+    std::lock_guard<std::mutex> lock(s_lock);
+    if (s_typed.empty()) return false;
+    keyCode = s_typed.front().code;
+    keyChar = s_typed.front().c;
+    s_typed.pop_front();
+    return true;
 }
 
-int Keyboard::getKeyChar(Ref<jext::java_awt_event_KeyEvent> event) {
-    int c = (int)event->getKeyChar();
-    if (c == 8364) {
-        return 128;
-    } else {
-        if ((c <= 0) || (c >= 256)) {
-            c = -1;
-        }
-        return c;
-    }
-}
-
-void Keyboard::init() {
-    CODE_MAP[222] = 58;
-    CODE_MAP[192] = 28;
-    CODE_MAP[520] = 59;
-    CODE_MAP[45] = 26;
-    CODE_MAP[61] = 27;
-    CODE_MAP[91] = 42;
-    CODE_MAP[59] = 57;
-    CODE_MAP[93] = 43;
-    CODE_MAP[44] = 71;
-    CODE_MAP[92] = 74;
-    CODE_MAP[46] = 72;
-    CODE_MAP[47] = 73;
-}
-
-void Keyboard::start(Ref<jext::java_awt_Component> component) {
-    component->setFocusTraversalKeysEnabled(false);
-    component->addKeyListener(instance);
-    component->addFocusListener(instance);
-}
-
-void Keyboard::quit() {
-    if (instance != nullptr) {
-        Ref<Keyboard> keyboard = instance;
-        {
-            JSYNCHRONIZED(instance->monitor);
-            instance = nullptr;
-        }
-    }
-}
-
-int Keyboard::getIdleLoops() {
-    return idleLoops;
-}
-
-void Keyboard::keyPressed(Ref<jext::java_awt_event_KeyEvent> event) {
-    JSYNCHRONIZED(monitor);
-    if (instance == nullptr) {
-        return;
-    }
+void Keyboard::press(int key) {
+    std::lock_guard<std::mutex> lock(s_lock);
     idleLoops = 0;
-    int code = event->getKeyCode();
-    if (code >= 0 && Keyboard::CODE_MAP.length() > code) {
-        code = CODE_MAP[code];
-        if ((code & 0x80) != 0) {
-            code = -1;
-        }
-    } else {
-        code = -1;
-    }
-    if (eventQueueWriterIndex >= 0 && code >= 0) {
-        eventQueue[eventQueueWriterIndex] = code;
-        eventQueueWriterIndex = (eventQueueWriterIndex + 1) & 0x7F;
-        if (eventQueueWriterIndex == eventQueueReaderIndex) {
-            eventQueueWriterIndex = -1;
-        }
-    }
-    if (code >= 0) {
-        int index = (typedQueueWriterIndex + 1) & 0x7F;
-        if (index != typedQueueReaderIndex) {
-            typedCodeQueue[typedQueueWriterIndex] = code;
-            typedCharQueue[typedQueueWriterIndex] = -1;
-            typedQueueWriterIndex = index;
-        }
-    }
-    int modifiers = event->getModifiersEx();
-    if (((modifiers & 0xA) != 0) || (code == KEY_BACK_SPACE) || (code == KEY_ENTER)) {
-        event->consume();
-    }
+    change(key, true);
+    if (key >= 0) add(key, -1);
 }
 
-void Keyboard::keyTyped(Ref<jext::java_awt_event_KeyEvent> event) {
-    if (instance != nullptr) {
-        int c = getKeyChar(event);
-        if (c >= 0) {
-            int index = (typedQueueWriterIndex + 1) & 0x7F;
-            if (typedQueueReaderIndex != index) {
-                typedCodeQueue[typedQueueWriterIndex] = -1;
-                typedCharQueue[typedQueueWriterIndex] = c;
-                typedQueueWriterIndex = index;
-            }
-        }
-    }
-    event->consume();
+void Keyboard::release(int key) {
+    std::lock_guard<std::mutex> lock(s_lock);
+    idleLoops = 0;
+    change(key, false);
 }
 
-void Keyboard::focusLost(Ref<jext::java_awt_event_FocusEvent> event) {
-    JSYNCHRONIZED(monitor);
-    if (instance != nullptr) {
-        eventQueueWriterIndex = -1;
-    }
+void Keyboard::releaseAll() {
+    std::lock_guard<std::mutex> lock(s_lock);
+    s_isReleased = true;
 }
 
-void Keyboard::keyReleased(Ref<jext::java_awt_event_KeyEvent> event) {
-    JSYNCHRONIZED(monitor);
-    if (instance != nullptr) {
-        idleLoops = 0;
-        int c = event->getKeyCode();
-        if (c >= 0 && Keyboard::CODE_MAP.length() > c) {
-            c = CODE_MAP[c] & -129;
-        } else {
-            c = -1;
-        }
-        if (eventQueueWriterIndex >= 0 && c >= 0) {
-            eventQueue[eventQueueWriterIndex] = ~c;
-            eventQueueWriterIndex = (eventQueueWriterIndex + 1) & 0x7F;
-            if (eventQueueReaderIndex == eventQueueWriterIndex) {
-                eventQueueWriterIndex = -1;
-            }
-        }
-    }
-    event->consume();
+void Keyboard::typeLetter(int c) {
+    if (c == 0x20AC) c = 128;  // the euro sign, where Windows-1252 has it
+    std::lock_guard<std::mutex> lock(s_lock);
+    if (c > 0 && c < 256) add(-1, c);
 }
 
-void Keyboard::focusGained(Ref<jext::java_awt_event_FocusEvent> event) {
-}
-
-void Keyboard::clinit() {
-    {
-        std::fill(CODE_MAP.begin(), CODE_MAP.end(), -1);
-        Keyboard::CODE_MAP[8] = 85;
-        Keyboard::CODE_MAP[9] = 80;
-        Keyboard::CODE_MAP[10] = 84;
-        Keyboard::CODE_MAP[12] = 91;
-        Keyboard::CODE_MAP[16] = 81;
-        Keyboard::CODE_MAP[17] = 82;
-        Keyboard::CODE_MAP[18] = 86;
-        Keyboard::CODE_MAP[27] = 13;
-        Keyboard::CODE_MAP[32] = 83;
-        Keyboard::CODE_MAP[33] = 104;
-        Keyboard::CODE_MAP[34] = 105;
-        Keyboard::CODE_MAP[35] = 103;
-        Keyboard::CODE_MAP[36] = 102;
-        Keyboard::CODE_MAP[37] = 96;
-        Keyboard::CODE_MAP[38] = 98;
-        Keyboard::CODE_MAP[39] = 97;
-        Keyboard::CODE_MAP[40] = 99;
-        Keyboard::CODE_MAP[48] = 25;
-        Keyboard::CODE_MAP[49] = 16;
-        Keyboard::CODE_MAP[50] = 17;
-        Keyboard::CODE_MAP[51] = 18;
-        Keyboard::CODE_MAP[52] = 19;
-        Keyboard::CODE_MAP[53] = 20;
-        Keyboard::CODE_MAP[54] = 21;
-        Keyboard::CODE_MAP[55] = 22;
-        Keyboard::CODE_MAP[56] = 23;
-        Keyboard::CODE_MAP[57] = 24;
-        Keyboard::CODE_MAP[65] = 48;
-        Keyboard::CODE_MAP[66] = 68;
-        Keyboard::CODE_MAP[67] = 66;
-        Keyboard::CODE_MAP[68] = 50;
-        Keyboard::CODE_MAP[69] = 34;
-        Keyboard::CODE_MAP[70] = 51;
-        Keyboard::CODE_MAP[71] = 52;
-        Keyboard::CODE_MAP[72] = 53;
-        Keyboard::CODE_MAP[73] = 39;
-        Keyboard::CODE_MAP[74] = 54;
-        Keyboard::CODE_MAP[75] = 55;
-        Keyboard::CODE_MAP[76] = 56;
-        Keyboard::CODE_MAP[77] = 70;
-        Keyboard::CODE_MAP[78] = 69;
-        Keyboard::CODE_MAP[79] = 40;
-        Keyboard::CODE_MAP[80] = 41;
-        Keyboard::CODE_MAP[81] = 32;
-        Keyboard::CODE_MAP[82] = 35;
-        Keyboard::CODE_MAP[83] = 49;
-        Keyboard::CODE_MAP[84] = 36;
-        Keyboard::CODE_MAP[85] = 38;
-        Keyboard::CODE_MAP[86] = 67;
-        Keyboard::CODE_MAP[87] = 33;
-        Keyboard::CODE_MAP[88] = 65;
-        Keyboard::CODE_MAP[89] = 37;
-        Keyboard::CODE_MAP[90] = 64;
-        Keyboard::CODE_MAP[96] = 228;
-        Keyboard::CODE_MAP[97] = 231;
-        Keyboard::CODE_MAP[98] = 227;
-        Keyboard::CODE_MAP[99] = 233;
-        Keyboard::CODE_MAP[100] = 224;
-        Keyboard::CODE_MAP[101] = 219;
-        Keyboard::CODE_MAP[102] = 225;
-        Keyboard::CODE_MAP[103] = 230;
-        Keyboard::CODE_MAP[104] = 226;
-        Keyboard::CODE_MAP[105] = 232;
-        Keyboard::CODE_MAP[106] = 89;
-        Keyboard::CODE_MAP[107] = 87;
-        Keyboard::CODE_MAP[109] = 88;
-        Keyboard::CODE_MAP[110] = 229;
-        Keyboard::CODE_MAP[111] = 90;
-        Keyboard::CODE_MAP[112] = 1;
-        Keyboard::CODE_MAP[113] = 2;
-        Keyboard::CODE_MAP[114] = 3;
-        Keyboard::CODE_MAP[115] = 4;
-        Keyboard::CODE_MAP[116] = 5;
-        Keyboard::CODE_MAP[117] = 6;
-        Keyboard::CODE_MAP[118] = 7;
-        Keyboard::CODE_MAP[119] = 8;
-        Keyboard::CODE_MAP[120] = 9;
-        Keyboard::CODE_MAP[121] = 10;
-        Keyboard::CODE_MAP[122] = 11;
-        Keyboard::CODE_MAP[123] = 12;
-        Keyboard::CODE_MAP[127] = 101;
-        Keyboard::CODE_MAP[155] = 100;
-    }
-    instance = makeRef<Keyboard>();
+void Keyboard::type(int code, int c) {
+    std::lock_guard<std::mutex> lock(s_lock);
+    idleLoops = 0;
+    add(code, c);
 }
 
 } // namespace rt4

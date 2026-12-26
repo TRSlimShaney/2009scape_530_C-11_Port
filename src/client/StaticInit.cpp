@@ -21,10 +21,7 @@
 namespace rt4 {
 
 void clinitAll() {
-    GameShell::clinit();
-    Keyboard::clinit();
     LocalizedText::setLanguage(0);
-    Mouse::clinit();
     Protocol::clinit();
     SceneGraph::clinit();
     WorldMapTiles::pickTint();

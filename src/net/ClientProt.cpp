@@ -29,7 +29,7 @@
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

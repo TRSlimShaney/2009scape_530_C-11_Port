@@ -12,7 +12,7 @@
 #include "graphics/Sprites.h"
 #include "ui/InterfaceList.h"
 #include "ui/ScreenAreas.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 
@@ -71,12 +71,7 @@ void Fonts::drawTextOnScreen(bool swapBuffers, Text text) {
     } else if (GlRenderer::enabled) {
         GlRenderer::swapBuffers();
     } else {
-        try {
-            Ref<jext::java_awt_Graphics> graphics = GameShell::canvas->getGraphics();
-            SoftwareRaster::frameBuffer->draw(graphics);
-        } catch (const jvm::Exception&) {
-            GameShell::canvas->repaint();
-        }
+        SoftwareRaster::frameBuffer->show();
     }
 }
 

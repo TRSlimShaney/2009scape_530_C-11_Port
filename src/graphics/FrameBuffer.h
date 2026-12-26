@@ -3,7 +3,6 @@
 
 #include "core/Array.h"
 #include "core/Object.h"
-#include "platform/jext.h"
 
 namespace rt4 {
 
@@ -15,8 +14,8 @@ public:
     static Ref<FrameBuffer> create(int width, int height);  // a new one that is drawn to from now on
 
     void makeTarget();
-    void draw(const Ref<jext::java_awt_Graphics>& graphics);
-    void drawPart(const Ref<jext::java_awt_Graphics>& graphics, int x, int y, int width, int height);
+    void show() const;  // on the canvas
+    void show(int x, int y, int width, int height) const;  // a part of it
 
     const Array<int> pixels;
     const int width, height;

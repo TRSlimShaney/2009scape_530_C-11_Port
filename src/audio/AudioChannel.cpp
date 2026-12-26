@@ -7,7 +7,6 @@
 #include "config/GlobalConfig.h"
 #include "core/ErrorLog.h"
 #include "core/MonotonicClock.h"
-#include "core/ThreadUtils.h"
 #include "platform/Platform.h"
 
 namespace rt4 {
@@ -49,7 +48,7 @@ private:
             }
             for (const Ref<AudioChannel>& channel : channels) channel->update();
             channels.clear();
-            ThreadUtils::sleep(10);
+            platform::sleep(10);
         }
     }
 
@@ -83,20 +82,19 @@ AudioChannel::~AudioChannel() { closeLine(); }
 
 bool AudioChannel::openLine() {
     closeLine();
-    line_ = platform::audioOpen(SAMPLE_RATE, mixed_.length() / BLOCK, capacity_);
+    line_ = platform::SoundOutput::open(SAMPLE_RATE, mixed_.length() / BLOCK, capacity_);
     ignoreGap_ = true;
-    return line_ != 0;
+    return line_ != nullptr;
 }
 
 void AudioChannel::closeLine() {
-    if (line_ != 0) platform::audioClose(line_);
-    line_ = 0;
+    line_.reset();
 }
 
 void AudioChannel::discardQueued() {
     std::lock_guard<std::mutex> lock(mutex_);
     ignoreGap_ = true;
-    if (line_ != 0) platform::audioFlush(line_);
+    if (line_ != nullptr) line_->clear();
 }
 
 void AudioChannel::ignoreGap() {
@@ -137,8 +135,7 @@ void AudioChannel::update() {
 
 // Mixes ahead as much as is missing. Returns false if the line has stopped taking anything.
 bool AudioChannel::fill(int64_t now) {
-    const int bytesPerFrame = mixed_.length() / BLOCK * 2;
-    int queued = platform::audioQueuedBytes(line_) / bytesPerFrame;
+    int queued = line_->queuedFrames();
     consumed_ = std::max(consumed_, queuedBefore_ - queued);
     int target = std::min(framesAhead_ + extraFrames_, MAX_CAPACITY - BLOCK);
     if (capacity_ < target + BLOCK) {
@@ -156,7 +153,7 @@ bool AudioChannel::fill(int64_t now) {
         for (size_t i = 0; i < output_.size(); i++) {
             output_[i] = (int16_t)(std::max(-0x800000, std::min(mixed_[(int)i], 0x7FFFFF)) >> 8);
         }
-        platform::audioWrite(line_, output_.data(), (int)output_.size() * 2);
+        line_->write(output_.data(), BLOCK);
     }
     if (now > periodEnd_) {
         if (ignoreGap_) {

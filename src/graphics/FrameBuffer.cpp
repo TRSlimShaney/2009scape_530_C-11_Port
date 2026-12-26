@@ -1,6 +1,8 @@
 #include "graphics/FrameBuffer.h"
 
+#include "client/GameShell.h"
 #include "graphics/SoftwareRaster.h"
+#include "platform/Window.h"
 
 namespace rt4 {
 
@@ -15,19 +17,11 @@ void FrameBuffer::makeTarget() {
     SoftwareRaster::setSize(pixels, width, height);
 }
 
-void FrameBuffer::draw(const Ref<jext::java_awt_Graphics>& graphics) {
-    graphics->drawPixels(pixels.data(), width, height, 0, 0);
-}
+void FrameBuffer::show() const { show(0, 0, width, height); }
 
-void FrameBuffer::drawPart(const Ref<jext::java_awt_Graphics>& graphics, int x, int y, int width, int height) {
-    const Ref<jext::java_awt_Rectangle> clip = graphics->getClipBounds();
-    graphics->clipRect(x, y, width, height);
-    draw(graphics);
-    if (clip == nullptr) {
-        graphics->clearClip();
-    } else {
-        graphics->setClip(clip->x, clip->y, clip->width, clip->height);
-    }
+void FrameBuffer::show(int x, int y, int partWidth, int partHeight) const {
+    platform::Window* const window = GameShell::window();
+    if (window != nullptr) window->drawOnCanvas(pixels.data(), width, height, {x, y, partWidth, partHeight});
 }
 
 } // namespace rt4

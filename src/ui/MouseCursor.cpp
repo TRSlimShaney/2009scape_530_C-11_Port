@@ -1,11 +1,10 @@
 #include "ui/MouseCursor.h"
 
-#include "client/GameShell.h"
 #include "config/CursorType.h"
 #include "config/CursorTypeList.h"
 #include "config/Preferences.h"
 #include "graphics/SoftwareSprite.h"
-#include "jvm/JavaExternals.h"
+#include "platform/Window.h"
 
 namespace rt4 {
 
@@ -18,10 +17,10 @@ void MouseCursor::show(int id) {
     const Ref<CursorType> type = id == -1 ? Ref<CursorType>() : CursorTypeList::get(id);
     const Ref<SoftwareSprite> sprite = type == nullptr ? Ref<SoftwareSprite>() : type->getSprite();
     if (sprite != nullptr) {
-        GameShell::canvas->setCursor(sprite->toFullImage(), sprite->innerWidth, sprite->innerHeight, type->hotSpotX, type->hotSpotY);
+        platform::setCursor(sprite->toFullImage().data(), sprite->innerWidth, sprite->innerHeight, type->hotSpotX, type->hotSpotY);
         shown = id;
     } else if (shown != -1) {
-        GameShell::canvas->setCursor(nullptr);
+        platform::setUsualCursor();
         shown = -1;
     }
 }

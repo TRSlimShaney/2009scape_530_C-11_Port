@@ -33,7 +33,6 @@
 #include "world/TilePick.h"
 #include "ui/Mouse.h"
 #include "ui/MouseRecorder.h"
-#include "ui/MouseWheel.h"
 #include "ui/Overheads.h"
 #include "ui/WorldMap.h"
 #include "ui/InterfaceInput.h"
@@ -165,9 +164,9 @@ void GameLoop::update() {
     InterfaceInput::end();
 
     Camera::update();
-    if (Mouse::getIdleLoops() > IDLE_LIMIT && Keyboard::getIdleLoops() > IDLE_LIMIT) {
+    if (Mouse::idleLoops > IDLE_LIMIT && Keyboard::idleLoops > IDLE_LIMIT) {
         Protocol::logoutTimer = 250;
-        Mouse::setIdleLoops(IDLE_LIMIT - 500);
+        Mouse::idleLoops = IDLE_LIMIT - 500;
         out->p1isaac(ClientProt::IDLE);
     }
     MiniMap::drift();

@@ -4,7 +4,7 @@
 #include "core/Object.h"
 #include "platform/OpenGL.h"
 
-namespace jext { class java_awt_Canvas; }
+namespace platform { class Window; }
 
 namespace rt4 {
 
@@ -26,8 +26,8 @@ public:
     static bool arbVboSupported, arbMultisampleSupported, arbTextureCubeMapSupported, arbVertexProgramSupported, extTexture3dSupported;
 
     // enabled says whether it worked.
-    static void init(const Ref<jext::java_awt_Canvas>& canvas, int samples);
-    static void tryContext(const Ref<jext::java_awt_Canvas>& canvas);  // makes a context and drops it
+    static void init(platform::Window& window, int samples);
+    static void tryContext(platform::Window& window);  // makes a context and drops it
     static void quit();
     // The parts of init, for a context made elsewhere
     static bool checkContext();  // false if it can't do what is needed

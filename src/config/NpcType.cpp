@@ -14,7 +14,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

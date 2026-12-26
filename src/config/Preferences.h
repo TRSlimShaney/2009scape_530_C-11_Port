@@ -45,7 +45,7 @@ public:
     static int windowWidth;  // not in Java: the window's size, 0 until one is chosen
     static int windowHeight;
     static int tweening;  // not in Java: SeqType::Tweening
-    static int hudScale;  // not in Java: HD's interfaces, in percent (GameShell::fitCanvas)
+    static int hudScale;  // not in Java: HD's interfaces, in percent (GameShell::placeCanvas)
     static bool sdScaling;  // not in Java: the SD picture enlarged to the window (platform/Scaling.h)
     static int textureDetail;  // not in Java: how many times larger, 1 for the textures as they are
 

@@ -1,55 +1,31 @@
 #ifndef RT4_KEYBOARD_H
 #define RT4_KEYBOARD_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include <atomic>
+
+#include "core/Array.h"
 
 namespace rt4 {
 
-class Keyboard : public jext::java_awt_event_KeyListener, public jext::java_awt_event_FocusListener {
+class Keyboard {
 public:
-    static constexpr int KEY_SHIFT = 81;
-    static constexpr int KEY_CTRL = 82;
-    static constexpr int KEY_ENTER = 84;
-    static constexpr int KEY_BACK_SPACE = 85;
-    static constexpr int KEY_ALT = 86;
-    static constexpr int KEY_LEFT = 96;
-    static constexpr int KEY_RIGHT = 97;
-    static constexpr int KEY_UP = 98;
-    static constexpr int KEY_DOWN = 99;
-    static Array<int> eventQueue;
-    static Array<int> CODE_MAP;
-    static Array<int> typedCodeQueue;
-    static Array<int> typedCharQueue;
-    static Array<bool> pressedKeys;
-    static int eventQueueWriterIndex;
-    static int eventQueueReaderIndex;
-    static int typedQueueWriterIndex;
-    static int typedQueueReaderIndex;
-    static Ref<Keyboard> instance;
-    static std::atomic<int> idleLoops;
-    static int prevTypedQueueWriterIndex;
-    static int keyCode;
-    static int keyChar;
+    // The game's numbers of some keys (platform/Keys.h has them all)
+    enum Key { KEY_SHIFT = 81, KEY_CTRL = 82, KEY_ENTER = 84, KEY_BACK_SPACE = 85, KEY_ALT = 86, KEY_LEFT = 96, KEY_RIGHT = 97, KEY_UP = 98, KEY_DOWN = 99 };
 
-    static void stop(Ref<jext::java_awt_Component> component);
+    // For the game, which takes what has come in once each cycle, with loop
     static void loop();
-    static bool nextKey();
-    static int getKeyChar(Ref<jext::java_awt_event_KeyEvent> event);
-    // Not in Java: as if a key was pressed, by its code here, or a character typed. -1 for the other.
-    static void type(int code, int c);
-    static void init();
-    static void start(Ref<jext::java_awt_Component> component);
-    static void quit();
-    static int getIdleLoops();
-    void keyPressed(Ref<jext::java_awt_event_KeyEvent> event);  // synchronized
-    void keyTyped(Ref<jext::java_awt_event_KeyEvent> event);
-    void focusLost(Ref<jext::java_awt_event_FocusEvent> event);  // synchronized
-    void keyReleased(Ref<jext::java_awt_event_KeyEvent> event);  // synchronized
-    void focusGained(Ref<jext::java_awt_event_FocusEvent> event);
+    static Array<bool> pressedKeys;  // by number
+    static bool nextKey();  // to the next that was typed this cycle; false if there is no more
+    static int keyCode;  // its number, or -1 for a letter
+    static int keyChar;  // the letter, or -1
+    static std::atomic<int> idleLoops;  // since a key was used
 
-    static void clinit();
-    jvm::Monitor monitor;       // synchronized methods
+    // For the window
+    static void press(int key);  // -1 for one the game doesn't know
+    static void release(int key);
+    static void releaseAll();
+    static void typeLetter(int c);  // in UTF-16
+    static void type(int code, int c);  // as they come out of nextKey
 };
 
 } // namespace rt4

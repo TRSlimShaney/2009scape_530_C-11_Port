@@ -2,8 +2,6 @@
 
 #include <cstdlib>
 
-#include "core/ThreadUtils.h"
-
 namespace rt4 {
 
 namespace {
@@ -30,7 +28,7 @@ bool chooseMode(int width, int height, platform::DisplayModeInfo& chosen) {
 
 // The display gets its previous mode back with that. False if it hasn't yet.
 bool giveBack() {
-    platform::setFullScreenWindow(nullptr);
+    platform::endFullScreen();
     platform::DisplayModeInfo now;
     if (s_isOn && (!platform::currentDisplayMode(now) || !isEqual(now, s_previous))) return false;
     s_isOn = false;
@@ -39,31 +37,18 @@ bool giveBack() {
 
 } // namespace
 
-std::vector<platform::DisplayModeInfo> FullScreen::modes() {
-    return platform::hasDisplay() ? platform::displayModes() : std::vector<platform::DisplayModeInfo>();
-}
-
-Ref<jext::java_awt_Frame> FullScreen::enter(int width, int height) {
+std::unique_ptr<platform::Window> FullScreen::enter(int width, int height) {
     platform::DisplayModeInfo mode;
-    if (!platform::hasDisplay() || !platform::currentDisplayMode(s_previous) || !chooseMode(width, height, mode)) return nullptr;
-    const Ref<jext::java_awt_Frame> frame = makeRef<jext::java_awt_Frame>();
+    if (!platform::currentDisplayMode(s_previous) || !chooseMode(width, height, mode)) return nullptr;
+    std::unique_ptr<platform::Window> window(new platform::Window());
     s_isOn = true;
-    try {
-        frame->setResizable(false);
-        frame->setUndecorated(true);
-        platform::setFullScreenWindow(frame.get());
-        platform::setDisplayMode(mode);
-        return frame;
-    } catch (const jvm::Exception&) {
-        leave(frame);
-        return nullptr;
-    }
+    if (!window->fillDisplay(mode)) leave(window);
+    return window;
 }
 
-void FullScreen::leave(const Ref<jext::java_awt_Frame>& frame) {
-    while (!giveBack()) ThreadUtils::sleep(100);
-    frame->setVisible(false);
-    frame->dispose();
+void FullScreen::leave(std::unique_ptr<platform::Window>& window) {
+    while (!giveBack()) platform::sleep(100);
+    window.reset();
 }
 
 bool FullScreen::isOn() { return s_isOn; }

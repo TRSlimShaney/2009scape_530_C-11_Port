@@ -61,5 +61,5 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());
         return 1;
     }
-    return platform::runEventLoop();
+    platform::runEventLoop();
 }

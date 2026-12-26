@@ -2,7 +2,7 @@
 
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

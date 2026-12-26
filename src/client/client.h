@@ -3,7 +3,6 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 #include "client/GameShell.h"
 
 namespace rt4 {
@@ -20,7 +19,6 @@ class Js5MasterIndex;
 class Js5NetQueue;
 class MidiPcmStream;
 class MixerPcmStream;
-class MouseWheel;
 
 class client : public GameShell {
 public:
@@ -41,7 +39,6 @@ public:
     static Text settings;
     static Ref<client> instance;
     static Ref<AudioChannel> musicChannel;
-    static Ref<MouseWheel> mouseWheel;
     static Ref<AudioChannel> soundChannel;
     static Ref<Js5NetQueue> js5NetQueue;
     static Ref<Js5CacheQueue> js5CacheQueue;
@@ -123,7 +120,6 @@ public:
     virtual void mainRedraw() override;
     virtual void mainQuit() override;
     virtual void mainInit() override;
-    virtual void reset() override;
     static void switchPort();           // to the other of the two
     static void switchWorldListPort();
     void setJs5Response(int response);

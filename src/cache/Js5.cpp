@@ -7,7 +7,7 @@
 #include "core/Buffer.h"
 #include "core/IntHashTable.h"
 #include "core/Text.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 #include <cstdio>
 
 namespace rt4 {

@@ -189,7 +189,7 @@ void draw() {
 } // namespace
 
 void PortMenu::frame() {
-    if (GameShell::frame == nullptr) return;
+    if (GameShell::mainWindow == nullptr) return;
     const bool isOpen = Overlay::isOpen();
     if (isOpen && !s_wasOpen) {
         Pages::open(Pages::SETTINGS);
@@ -213,10 +213,10 @@ void PortMenu::applySaved() {
     platform::Scaling::enable(Preferences::sdScaling);
     if (Preferences::tweening != 0) SeqType::setTweening(Preferences::tweening);
     if (Preferences::frameLimit != 0) GameShell::instance->configureTargetFPS();
-    if (Preferences::windowWidth == 0 || GameShell::frame == nullptr) return;
+    if (Preferences::windowWidth == 0 || GameShell::mainWindow == nullptr) return;
     int width = 0, height = 0;
     platform::displayArea(width, height);
-    if (Preferences::windowWidth <= width && Preferences::windowHeight <= height) GameShell::frame->setSize(Preferences::windowWidth, Preferences::windowHeight);
+    if (Preferences::windowWidth <= width && Preferences::windowHeight <= height) GameShell::mainWindow->setSize(Preferences::windowWidth, Preferences::windowHeight);
 }
 
 } // namespace rt4

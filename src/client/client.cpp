@@ -108,7 +108,6 @@
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/LoadingBar.h"
-#include "ui/LoadingBarAwt.h"
 #include "ui/MapList.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMapPicture.h"
@@ -116,9 +115,9 @@
 #include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "ui/MouseRecorder.h"
-#include "ui/MouseWheel.h"
 #include "ui/PortMenu.h"
 #include "ui/SmaaMenu.h"
+#include "ui/StartupBar.h"
 #include "ui/StockMarketManager.h"
 #include "ui/TitleScreen.h"
 #include "ui/WorldMap.h"
@@ -143,7 +142,8 @@
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jdk.h"
+#include "jvm/jvm.h"
 #include "ui/GameView.h"
 #include "ui/InterfaceInput.h"
 #include "ui/ScreenAreas.h"
@@ -167,7 +167,6 @@ int client::affiliate = 0;
 Text client::settings;
 Ref<client> client::instance;
 Ref<AudioChannel> client::musicChannel;
-Ref<MouseWheel> client::mouseWheel;
 Ref<AudioChannel> client::soundChannel;
 Ref<Js5NetQueue> client::js5NetQueue;
 Ref<Js5CacheQueue> client::js5CacheQueue;
@@ -323,8 +322,6 @@ void client::main_(Array<jvm::String> args) {
         Ref<client> c = makeRef<client>();
         instance = c;
         c->startApplication();
-        GameShell::frame->setLocationRelativeTo(nullptr);
-        GameShell::frame->setSize(1024, 768); // set a reasonable size by default
     } catch (const jvm::Exception& ex) {
         reportError(ex);
     }
@@ -361,9 +358,6 @@ void client::clean() {
 void client::setGameState(int state) {
     if (gameState == state) {
         return;
-    }
-    if (gameState == 0) {
-        LoadingBarAwt::clear();
     }
     if (state == 40) {
         LoginManager::clear();
@@ -556,7 +550,7 @@ void client::resetGameSessionState() {
     MiniMap::arrows.fill(HintArrow());
     MiniMenu::truncate(0);
     MiniMenu::isOpen = false;
-    Mouse::setIdleLoops(0);
+    Mouse::idleLoops = 0;
     for (i = 0; i < 100; i++) {
         Chat::messages[i] = nullptr;
     }
@@ -642,10 +636,6 @@ void client::clearScene() {
 }
 
 void client::mainRedraw() {
-    if (DisplayMode::resizableSD && !GlRenderer::enabled) {
-        GameShell::fullRedraw = true;
-        ScreenAreas::redrawAll();
-    }
     if (gameState == 1000) {
         return;
     }
@@ -656,23 +646,13 @@ void client::mainRedraw() {
     if (((gameState == 30) || (gameState == 10)) && (GameShell::replaceCanvas || (DisplayMode::canvasReplaceTime != INT64_C(0) && DisplayMode::canvasReplaceTime < MonotonicClock::currentTimeMillis()))) {
         DisplayMode::setWindowMode(GameShell::replaceCanvas, DisplayMode::getWindowMode(), Preferences::fullScreenWidth, Preferences::fullScreenHeight);
     }
-    int w = 0;
-    int h = 0;
-    if (GameShell::fullScreenFrame == nullptr) {
-        const Ref<jext::java_awt_Container> container = GameShell::frame;
-        w = container->getSize()->width;
-        h = container->getSize()->height;
-        if (static_cast<const Object*>(container.get()) == static_cast<const Object*>(GameShell::frame.get())) {
-            Ref<jext::java_awt_Insets> insets = GameShell::frame->getInsets();
-            w -= insets->right + insets->left;
-            h -= insets->top + insets->bottom;
-        }
-        if ((w != GameShell::frameWidth) || (h != GameShell::frameHeight)) {
+    if (GameShell::fullScreenWindow == nullptr) {
+        const platform::Window::Size size = GameShell::mainWindow->size();
+        if (size.width != GameShell::frameWidth || size.height != GameShell::frameHeight) {
             GameShell::updateCanvasSize();
-            DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + INT64_C(500);
+            DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;
         }
-    }
-    if (GameShell::fullScreenFrame != nullptr && !GameShell::focus && ((gameState == 30) || (gameState == 10))) {
+    } else if (!GameShell::focus && (gameState == 30 || gameState == 10)) {
         DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
     }
     bool fullRedraw = false;
@@ -687,7 +667,7 @@ void client::mainRedraw() {
         ScreenAreas::redrawAll();
     }
     if (gameState == 0) {
-        LoadingBarAwt::render(nullptr, fullRedraw, mainLoadSecondaryText, mainLoadPercentage);
+        StartupBar::draw(fullRedraw, mainLoadPrimaryText, mainLoadSecondaryText, mainLoadPercentage);
     } else if (gameState == 5) {
         LoadingBar::render(false, Fonts::b12Full);
     } else if (gameState == 10) {
@@ -703,28 +683,15 @@ void client::mainRedraw() {
     if (GlRenderer::enabled && client::gameState != 0) {
         GlRenderer::swapBuffers();
         ScreenAreas::showAll();
-    } else {
-        Ref<jext::java_awt_Graphics> graphics;
-        if (((gameState == 30) || (gameState == 10)) && Cheat::rectDebug == 0 && !fullRedraw) {
-            try {
-                graphics = GameShell::canvas->getGraphics();
-                for (int i = 0; i < ScreenAreas::count; i++) {
-                    ScreenAreas::Area& area = ScreenAreas::all[i];
-                    if (area.isChanged) SoftwareRaster::frameBuffer->drawPart(graphics, area.x, area.y, area.width, area.height);
-                    area.isChanged = false;
-                }
-            } catch (const jvm::Exception&) {
-                GameShell::canvas->repaint();
-            }
-        } else if (gameState != 0) {
-            try {
-                graphics = GameShell::canvas->getGraphics();
-                SoftwareRaster::frameBuffer->draw(graphics);
-                ScreenAreas::showAll();
-            } catch (const jvm::Exception&) {
-                GameShell::canvas->repaint();
-            }
+    } else if ((gameState == 30 || gameState == 10) && Cheat::rectDebug == 0 && !fullRedraw) {
+        for (int i = 0; i < ScreenAreas::count; i++) {
+            ScreenAreas::Area& area = ScreenAreas::all[i];
+            if (area.isChanged) SoftwareRaster::frameBuffer->show(area.x, area.y, area.width, area.height);
+            area.isChanged = false;
         }
+    } else if (gameState != 0) {
+        SoftwareRaster::frameBuffer->show();
+        ScreenAreas::showAll();
     }
     if (clean_) {
         clean();
@@ -739,23 +706,12 @@ void client::mainQuit() {
     if (GlRenderer::enabled) {
         GlRenderer::quit();
     }
-    if (GameShell::fullScreenFrame != nullptr) {
-        FullScreen::leave(GameShell::fullScreenFrame);
-        GameShell::fullScreenFrame = nullptr;
-    }
+    if (GameShell::fullScreenWindow != nullptr) FullScreen::leave(GameShell::fullScreenWindow);
     MouseRecorder::stop();
     if (Protocol::socket != nullptr) {
         Protocol::socket->close();
         Protocol::socket = nullptr;
     }
-    Keyboard::stop(Ref<jext::java_awt_Component>(GameShell::canvas));
-    Mouse::stop(Ref<jext::java_awt_Component>(GameShell::canvas));
-    if (mouseWheel != nullptr) {
-        mouseWheel->stop(Ref<jext::java_awt_Component>(GameShell::canvas));
-    }
-    Keyboard::quit();
-    Mouse::quit();
-    mouseWheel = nullptr;
     if (musicChannel != nullptr) {
         musicChannel->quit();
     }
@@ -824,13 +780,6 @@ void client::mainInit() {
     scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = Array<int16_t>(256);
     port = worldListPort;
     Player::worldId = worldListId;
-    Keyboard::init();
-    Keyboard::start(GameShell::canvas);
-    Mouse::start(GameShell::canvas);
-    mouseWheel = MouseWheel::create();
-    if (mouseWheel != nullptr) {
-        mouseWheel->start(GameShell::canvas);
-    }
     const int cacheId = modeWhat + 32;
     uid = UserFolder::openCacheFile(cacheId, "", "random.dat", 25);
     cacheData = UserFolder::openCacheFile(cacheId, "runescape", "main_file_cache.dat2", 104857600);
@@ -842,9 +791,6 @@ void client::mainInit() {
     mainLoadPrimaryText = LocalizedText::GAME0_LOADING;
     if (modeWhere != 0) {
     }
-}
-
-void client::reset() {
 }
 
 void client::switchPort() { port = port == defaultPort ? alternatePort : defaultPort; }
@@ -1300,10 +1246,7 @@ void client::mainLoop() {
     if (GlRenderer::enabled) {
         GlCleaner::process();
     }
-    if (mouseWheel != nullptr) {
-        int wheelRotation = mouseWheel->getRotation();
-        MouseWheel::wheelRotation = wheelRotation + PadFocus::takeWheel();  // not in Java: the controller's
-    }
+    Mouse::wheelRotation += PadFocus::takeWheel();  // not in Java: the controller's
     if (gameState == 0) {
         mainLoad();
         GameShell::resetTimer();

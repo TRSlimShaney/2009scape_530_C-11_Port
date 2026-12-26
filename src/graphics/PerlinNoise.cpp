@@ -1,7 +1,7 @@
 #include "graphics/PerlinNoise.h"
 
 #include "core/MathUtils.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

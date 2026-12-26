@@ -1,7 +1,7 @@
 #include "config/QuickChatPhrase.h"
 
 #include "config/QuickChatPhraseType.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

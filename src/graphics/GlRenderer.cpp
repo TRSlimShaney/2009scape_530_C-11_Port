@@ -10,14 +10,14 @@
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
-#include "core/ThreadUtils.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlModel.h"
 #include "graphics/Materials.h"
 #include "graphics/Rasteriser.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 #include "platform/GlWindow.h"
+#include "platform/Platform.h"
 #include "platform/Smaa.h"
 #include "world/Lights.h"
 
@@ -83,19 +83,18 @@ void setPerspective(float left, float right, float bottom, float top, float near
 
 // ---- the window ----------------------------------------------------------------------------
 
-void GlRenderer::init(const Ref<jext::java_awt_Canvas>& canvas, int samples) {
+void GlRenderer::init(platform::Window& window, int samples) {
     try {
-        if (!canvas->isDisplayable()) return;
         s_window.reset();
-        s_window.reset(new platform::GlWindow(canvas, samples > 0 ? samples * 4 : 0));
+        s_window.reset(new platform::GlWindow(window, samples > 0 ? samples * 4 : 0));
         for (int attempt = 0; !s_window->makeCurrent(); attempt++) {
             if (attempt > 5) return;
-            ThreadUtils::sleep(1000);
+            platform::sleep(1000);
         }
         glLineWidth((float)GameShell::canvasScale);
         enabled = true;
-        canvasWidth = canvas->getSize()->width;
-        canvasHeight = canvas->getSize()->height;
+        canvasWidth = GameShell::canvasWidth;
+        canvasHeight = GameShell::canvasHeight;
         if (!checkContext()) {
             quit();
             return;
@@ -105,16 +104,15 @@ void GlRenderer::init(const Ref<jext::java_awt_Canvas>& canvas, int samples) {
         glClear(GL_COLOR_BUFFER_BIT);
         s_window->swapBuffers();
         glClear(GL_COLOR_BUFFER_BIT);
-    } catch (const jvm::Throwable&) {
+    } catch (const std::exception&) {
         quit();
     }
 }
 
-void GlRenderer::tryContext(const Ref<jext::java_awt_Canvas>& canvas) {
-    if (!canvas->isDisplayable()) return;
+void GlRenderer::tryContext(platform::Window& window) {
     try {
-        platform::GlWindow(canvas, -1).makeCurrent();
-    } catch (const jvm::Throwable&) {
+        platform::GlWindow(window, -1).makeCurrent();
+    } catch (const std::exception&) {
     }
 }
 

@@ -206,7 +206,7 @@ void setUserId(Packet& in, int) {
 void setSettings(Packet& in, int) { client::settings = in.gjstr(); }
 
 void openUrl(Packet& in, int length) {
-    if (GameShell::fullScreenFrame != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
     const Array<int8_t> bytes(length);
     in.gBytesIsaac(bytes, length);
     WebPage::open(Text::fromBytes(bytes, 0, length));

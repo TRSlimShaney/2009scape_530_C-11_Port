@@ -1,111 +1,96 @@
 #ifndef RT4_GAMESHELL_H
 #define RT4_GAMESHELL_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <string>
+
+#include "core/Object.h"
+#include "platform/Window.h"
 
 namespace rt4 {
 
 class Timer;
 
-class GameShell : public jext::java_applet_Applet, public jext::java_lang_Runnable, public jext::java_awt_event_FocusListener, public jext::java_awt_event_WindowListener {  // Java abstract class
+// The program around the game: its windows, the canvas in them, and the loop that runs it all on a thread of
+// its own.
+class GameShell : public Object, public platform::WindowListener {
 public:
-    static Array<int64_t> logicTimes;
-    static Array<int64_t> redrawTimes;
-    static Ref<jext::java_awt_Frame> frame;
-    static std::atomic<bool> focusIn;
-    static std::atomic<bool> fullRedraw;
-    static Ref<jext::java_awt_Canvas> canvas;
-    static Ref<jext::java_awt_Frame> fullScreenFrame;
-    static int canvasWidth;
-    static int canvasHeight;
-    static int leftMargin;
-    static int topMargin;
-    static bool focus;
-    static std::atomic<bool> replaceCanvas;
-    static std::atomic<int64_t> lastCanvasReplace;
     static Ref<GameShell> instance;
-    static bool shutdown_;
-    static int frameHeight;
-    static int clientBuild;
-    static int frameWidth;
-    static double VARIABLE_RENDER_RATE;
-    static int64_t VARIABLE_RENDER_RATE_NS;  // initializer not ported
-    static constexpr double FIXED_UPDATE_RATE = 20.0;
-    static constexpr int64_t FIXED_UPDATE_RATE_NS = INT64_C(20000000);
-    static Ref<jext::java_lang_Thread> thread;
-    static int64_t killTime;
-    static Ref<Timer> timer;
-    static int logicCycles;
-    static int partialRedraws;
-    static double framesPerSecond;
-    static int maxMemory;
-    bool error_ = false;
+
+    // ---- the windows ----
+    static std::unique_ptr<platform::Window> mainWindow, fullScreenWindow;
+    static platform::Window* window();  // the one the game is in now; null before there is one
+    static int frameWidth, frameHeight;  // its size
+    static int canvasWidth, canvasHeight;
+    static int leftMargin, topMargin;  // where the canvas is
+    static bool focus;  // whether it has the keyboard, in this cycle
+    static std::atomic<bool> fullRedraw;     // everything has to be drawn again
+    static std::atomic<bool> replaceCanvas;  // the canvas has to be made anew
+
+    // Lays the canvas out in the window, for one of DisplayMode's modes.
+    static void placeCanvas(int mode);
+    static void updateCanvasSize();  // after the window's has changed
+    void renewCanvas();  // the keys and buttons that were held on the old one are not on this one
+    static void paintFrameLetterbox();
+
+    // ---- the HUD's scale. Not in Java ----
+    static void fitCanvas(int mode);  // placeCanvas's part of it
+    // HD's canvas is made smaller than the window by it, and drawn over all of it. The 3D scene still has
+    // every pixel of the window.
     static double canvasScale;
-    static double subpixelX;
-    static double subpixelY;
-    // Not in Java: HD's canvas made smaller than the window by the HUD's scale, and drawn over all of it.
-    // The 3D scene still has every pixel of the window. mode is DisplayMode's.
-    static void fitCanvas(int mode);
     // How large a scale the window has room for: the game needs 765 x 503.
     static double hudScaleLimit(int width, int height);
-    static bool hudScaled() { return canvasScaleX != 1.0 || canvasScaleY != 1.0; }
+    static bool hudScaled();
     // A length on the canvas from a place on it, and that place, in the window's pixels.
     static int windowX(int x);
     static int windowY(int y);
     static int windowWidth(int x, int width);
     static int windowHeight(int y, int height);
-    static double canvasScaleX, canvasScaleY;  // canvasScale, exactly: the canvas is a whole number of pixels
-    static int64_t updateDelta;
-    static int64_t renderDelta;
-    int64_t lastFpsUpdate = INT64_C(0);
-    Array<double> lastFps;
-    int lastFpsIndex = 0;
 
-    GameShell();
-    virtual ~GameShell();
-
-    static void getMaxMemory();
-    static void resetTimer();
-    static void setFpsTarget(int fps);
-    static Ref<jext::java_awt_Window> window();  // the one the game is in now
-    static void updateCanvasSize();
-    static void paintFrameLetterbox();
-    void focusLost(Ref<jext::java_awt_event_FocusEvent> event);
-    virtual void mainLoop() = 0;
-    void windowClosing(Ref<jext::java_awt_event_WindowEvent> event);
-    void windowIconified(Ref<jext::java_awt_event_WindowEvent> event);
-    void windowDeactivated(Ref<jext::java_awt_event_WindowEvent> event);
-    void focusGained(Ref<jext::java_awt_event_FocusEvent> event);
-    void windowClosed(Ref<jext::java_awt_event_WindowEvent> event);
-    void addCanvas();  // synchronized
-    void destroy();
-    void update(Ref<jext::java_awt_Graphics> graphics);
-    void error(jvm::String error);
-    virtual void mainQuit() = 0;
-    virtual void reset() = 0;
-    void paint(Ref<jext::java_awt_Graphics> graphics);  // synchronized
-    void windowDeiconified(Ref<jext::java_awt_event_WindowEvent> event);
-    void shutdown(bool clean);
-    void windowActivated(Ref<jext::java_awt_event_WindowEvent> event);
-    void mainLoopWrapper();
-    void mainRedrawWrapper();
-    virtual void mainRedraw() = 0;
-    virtual double calcUpdateDelta(double value);
-    virtual double calcRenderDelta(double value);
-    virtual void mainInputLoop();
-    void run();
-    virtual void mainInit() = 0;
-    void stop();
+    // ---- the loop ----
     void startApplication();
-    void setWindowTitle();
-    void configureTargetFPS();
+    static void setFpsTarget(int fps);
+    static void configureTargetFPS();  // as the settings say
     static int displayFps();  // not in Java: the display's refresh rate
-    void windowOpened(Ref<jext::java_awt_event_WindowEvent> event);
-    void start();
+    static double framesPerSecond;
+    static int64_t renderDelta;  // the time since the last frame, in nanoseconds
+    static double calcRenderDelta(double value);  // what goes on by value * value each second, since the last frame
+    static Ref<Timer> timer;
+    static void resetTimer();  // the game's steps that were missed aren't made up for
+    static void leave();  // as closing the window does
+    void error(const std::string& name);  // tells of the first
 
-    static void clinit();
-    jvm::Monitor monitor;       // synchronized methods
+    // The game's own part
+    virtual void mainInit() = 0;
+    virtual void mainLoop() = 0;  // 50 times a second
+    virtual void mainRedraw() = 0;
+    virtual void mainQuit() = 0;
+
+    // ---- what the window tells ----
+    void closing() override;
+    void focusChanged(bool hasFocus) override;
+    void uncovered() override;
+    void keyPressed(int key) override;
+    void keyReleased(int key) override;
+    void typed(int c) override;
+    void mouseMoved(int x, int y) override;
+    void mouseLeft() override;
+    void mousePressed(int x, int y, bool isRight) override;
+    void mouseReleased() override;
+    void wheelTurned(int by) override;
+
+private:
+    void run();
+    void loop();
+    void shutdown();
+    void updateGame();
+    void redraw();
+    static void turnCamera();
+    static void setWindowTitle();
+
+    bool hasError_ = false;
 };
 
 } // namespace rt4

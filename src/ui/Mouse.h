@@ -1,49 +1,31 @@
 #ifndef RT4_MOUSE_H
 #define RT4_MOUSE_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include <atomic>
+#include <cstdint>
 
 namespace rt4 {
 
-class Mouse : public jext::java_awt_event_MouseListener, public jext::java_awt_event_MouseMotionListener, public jext::java_awt_event_FocusListener {
+// Places are on the canvas, and -1, -1 when the mouse isn't there. Buttons: 0 for none, 1 left, 2 right.
+class Mouse {
 public:
-    static int clickX;
-    static int clickY;
-    static int lastMouseY;
-    static int lastMouseX;
-    static Ref<Mouse> instance;
-    static std::atomic<int> idleLoops;
-    static int clickButton;
-    static int pressedButton;
-    static std::atomic<int64_t> pendingClickTime;
-    static std::atomic<int> pendingClickX;
-    static std::atomic<int> pendingPressedButton;
-    static int64_t clickTime;
-    static std::atomic<int> pendingClickButton;
-    static std::atomic<int> currentMouseY;
-    static std::atomic<int> currentMouseX;
-    static std::atomic<int> pendingClickY;
-    static int64_t prevClickTime;
-
-    static void stop(Ref<jext::java_awt_Component> component);
-    static void quit();
+    // For the game, which takes what has come in once each cycle, with loop
     static void loop();
-    static void start(Ref<jext::java_awt_Component> component);
-    static int getIdleLoops();
-    static void setIdleLoops(int value);
-    void mouseMoved(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void focusLost(Ref<jext::java_awt_event_FocusEvent> event);  // synchronized
-    void mouseDragged(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseReleased(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseClicked(Ref<jext::java_awt_event_MouseEvent> event);
-    void focusGained(Ref<jext::java_awt_event_FocusEvent> event);
-    void mousePressed(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseExited(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseEntered(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
+    static int lastMouseX, lastMouseY;
+    static int pressedButton;  // that is held
+    static int clickButton, clickX, clickY;  // the click since the last cycle
+    static int64_t clickTime;
+    static int64_t prevClickTime;  // for the server
+    static int wheelRotation;  // in this cycle, down positive
+    static std::atomic<int> idleLoops;  // since it was used
 
-    static void clinit();
-    jvm::Monitor monitor;       // synchronized methods
+    // For the window and the controller
+    static std::atomic<int> currentMouseX, currentMouseY;
+    static void moveTo(int x, int y);
+    static void click(int button);  // where it is
+    static void hold(int button);
+    static void letGo();
+    static void turnWheel(int by);
 };
 
 } // namespace rt4

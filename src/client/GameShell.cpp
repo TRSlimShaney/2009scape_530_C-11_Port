@@ -1,538 +1,330 @@
 #include "client/GameShell.h"
-#include "core/UserFolder.h"
-#include "platform/Scaling.h"
 
 #include <algorithm>
 #include <cmath>
-#include "platform/Platform.h"
-#include "world/Player.h"
+#include <thread>
 
-#include "client/GameCanvas.h"
 #include "client/Icon.h"
 #include "config/GlobalJsonConfig.h"
 #include "config/Preferences.h"
-#include "core/Text.h"
-#include "core/MonotonicClock.h"
-#include "core/ThreadUtils.h"
-#include "core/Timer.h"
+#include "core/Arithmetic.h"
 #include "core/ErrorLog.h"
+#include "core/MonotonicClock.h"
+#include "core/Text.h"
+#include "core/Timer.h"
+#include "core/UserFolder.h"
 #include "gamepad/PadControls.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/TextureDetail.h"
+#include "jvm/jdk.h"
+#include "platform/Platform.h"
+#include "platform/Scaling.h"
 #include "ui/DisplayMode.h"
+#include "ui/InterfaceLayout.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
+#include "ui/Mouse.h"
 #include "ui/PortMenu.h"
-#include "ui/InterfaceLayout.h"
 #include "world/Camera.h"
+#include "world/Player.h"
 #include "world/PlayerList.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int64_t> GameShell::logicTimes = Array<int64_t>(32);
-Array<int64_t> GameShell::redrawTimes = Array<int64_t>(32);
-Ref<jext::java_awt_Frame> GameShell::frame;
-std::atomic<bool> GameShell::focusIn(true);
-std::atomic<bool> GameShell::fullRedraw(true);
-Ref<jext::java_awt_Canvas> GameShell::canvas;
-Ref<jext::java_awt_Frame> GameShell::fullScreenFrame;
-int GameShell::canvasWidth;
-int GameShell::canvasHeight;
+Ref<GameShell> GameShell::instance;
+std::unique_ptr<platform::Window> GameShell::mainWindow, GameShell::fullScreenWindow;
+int GameShell::frameWidth = 0;
+int GameShell::frameHeight = 0;
+int GameShell::canvasWidth = 0;
+int GameShell::canvasHeight = 0;
 int GameShell::leftMargin = 0;
 int GameShell::topMargin = 0;
-bool GameShell::focus;
+bool GameShell::focus = false;
+std::atomic<bool> GameShell::fullRedraw(true);
 std::atomic<bool> GameShell::replaceCanvas(false);
-std::atomic<int64_t> GameShell::lastCanvasReplace(INT64_C(0));
-Ref<GameShell> GameShell::instance;
-bool GameShell::shutdown_ = false;
-int GameShell::frameHeight;
-int GameShell::clientBuild;
-int GameShell::frameWidth;
-double GameShell::VARIABLE_RENDER_RATE = 20.0;
-int64_t GameShell::VARIABLE_RENDER_RATE_NS;
-constexpr double GameShell::FIXED_UPDATE_RATE;
-constexpr int64_t GameShell::FIXED_UPDATE_RATE_NS;
-Ref<jext::java_lang_Thread> GameShell::thread;
-int64_t GameShell::killTime = INT64_C(0);
-Ref<Timer> GameShell::timer;
-int GameShell::logicCycles;
-int GameShell::partialRedraws = 500;
-double GameShell::framesPerSecond = 0.0;
-int GameShell::maxMemory = 64;
 double GameShell::canvasScale = 1.0;
-double GameShell::subpixelX = 0.5;
-double GameShell::subpixelY = 0.5;
-double GameShell::canvasScaleX = 1.0;
-double GameShell::canvasScaleY = 1.0;
-int64_t GameShell::updateDelta = INT64_C(0);
-int64_t GameShell::renderDelta = INT64_C(0);
+double GameShell::framesPerSecond = 0.0;
+int64_t GameShell::renderDelta = 0;
+Ref<Timer> GameShell::timer;
 
-GameShell::GameShell() {
-    lastFps = Array<double>(5);
-}
+namespace {
 
-GameShell::~GameShell() {
-}
+const int64_t SECOND = 1000000000;  // nanoseconds
+const int STEP = 20;                // milliseconds, of the game
 
-void GameShell::getMaxMemory() {
-    maxMemory = (int)(jvm::runtimeMaxMemory() / INT64_C(1048576)) + 1;
-}
+std::atomic<bool> s_hasFocus(true);
+std::atomic<int64_t> s_canvasTime(0);  // when the canvas was made
+double s_scaleX = 1.0, s_scaleY = 1.0;  // canvasScale, exactly: the canvas is a whole number of pixels
+int64_t s_frameTime = STEP * 1000000;   // nanoseconds, from one to the next
+std::atomic<bool> s_isLeaving(false), s_isShutDown(false);
 
-void GameShell::resetTimer() {
-    timer->reset();
-    int i = 0;
-    for (i = 0; i < 32; i++) {
-        redrawTimes[i] = INT64_C(0);
-    }
-    for (i = 0; i < 32; i++) {
-        logicTimes[i] = INT64_C(0);
-    }
-    logicCycles = 0;
-}
+} // namespace
 
-void GameShell::setFpsTarget(int fps) {
-    VARIABLE_RENDER_RATE = 1000.0 / (double)fps;
-    VARIABLE_RENDER_RATE_NS = (int64_t)truncToInt(VARIABLE_RENDER_RATE * 1000000.0);
-}
+// ---- the windows -------------------------------------------------------------------------------
+
+platform::Window* GameShell::window() { return fullScreenWindow != nullptr ? fullScreenWindow.get() : mainWindow.get(); }
 
 double GameShell::hudScaleLimit(int width, int height) { return std::min(width / 765.0, height / 503.0); }
 
 void GameShell::fitCanvas(int mode) {
-    const double scale = mode >= 2 && !DisplayMode::resizableSD ? std::min(Preferences::hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
-    canvasScale = canvasScaleX = canvasScaleY = 1.0;
+    const double scale = mode >= 2 ? std::min(Preferences::hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
+    canvasScale = s_scaleX = s_scaleY = 1.0;
     if (scale > 1.0) {
         canvasWidth = std::max((int)(frameWidth / scale + 0.5), 765);
         canvasHeight = std::max((int)(frameHeight / scale + 0.5), 503);
         canvasScale = scale;
-        canvasScaleX = (double)frameWidth / canvasWidth;
-        canvasScaleY = (double)frameHeight / canvasHeight;
+        s_scaleX = (double)frameWidth / canvasWidth;
+        s_scaleY = (double)frameHeight / canvasHeight;
     }
     platform::Scaling::fillWindow(hudScaled());
 }
 
-// The edges are rounded, not the length, so that what meets on the canvas meets in the window.
-int GameShell::windowX(int x) { return hudScaled() ? (int)std::floor(x * canvasScaleX + 0.5) : truncToInt(x * canvasScale + subpixelX); }
+bool GameShell::hudScaled() { return s_scaleX != 1.0 || s_scaleY != 1.0; }
 
-int GameShell::windowY(int y) { return hudScaled() ? (int)std::floor(y * canvasScaleY + 0.5) : truncToInt(y * canvasScale + subpixelY); }
-
+// At its own size the original's rounding, for which a negative place is one further. Otherwise the edges are
+// rounded, not the length, so that what meets on the canvas meets in the window.
+int GameShell::windowX(int x) { return hudScaled() ? (int)std::floor(x * s_scaleX + 0.5) : truncToInt(x + 0.5); }
+int GameShell::windowY(int y) { return hudScaled() ? (int)std::floor(y * s_scaleY + 0.5) : truncToInt(y + 0.5); }
 int GameShell::windowWidth(int x, int width) { return hudScaled() ? windowX(x + width) - windowX(x) : windowX(width); }
-
 int GameShell::windowHeight(int y, int height) { return hudScaled() ? windowY(y + height) - windowY(y) : windowY(height); }
 
-Ref<jext::java_awt_Window> GameShell::window() {
-    if (fullScreenFrame != nullptr) return fullScreenFrame;
-    return frame;
+void GameShell::placeCanvas(int mode) {
+    const platform::Window::Size size = window()->size();
+    frameWidth = size.width;
+    frameHeight = size.height;
+    const bool isFixed = mode < 2;
+    canvasWidth = isFixed ? 765 : frameWidth;
+    canvasHeight = isFixed ? 503 : frameHeight;
+    leftMargin = isFixed ? (frameWidth - 765) / 2 : 0;
+    topMargin = 0;
+    fitCanvas(mode);
+    if (GlRenderer::enabled) GlRenderer::setCanvasSize(canvasWidth, canvasHeight);
+    window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
 }
 
 void GameShell::updateCanvasSize() {
-    const Ref<jext::java_awt_Container> container = window();
-    frameWidth = container->getSize()->width;
-    frameHeight = container->getSize()->height;
-    Ref<jext::java_awt_Insets> insets;
-    if (static_cast<const Object*>(container.get()) == static_cast<const Object*>(frame.get())) {
-        insets = frame->getInsets();
-        frameHeight -= insets->bottom + insets->top;
-        frameWidth -= insets->right + insets->left;
-    }
-    if (DisplayMode::getWindowMode() >= 2) {
-        canvasWidth = frameWidth;
-        leftMargin = 0;
-        topMargin = 0;
-        canvasHeight = frameHeight;
-    } else {
-        topMargin = 0;
-        leftMargin = (frameWidth - 765) / 2;
-        canvasHeight = 503;
-        canvasWidth = 765;
-    }
-    fitCanvas(DisplayMode::getWindowMode());
-    if (GlRenderer::enabled) {
-        GlRenderer::setCanvasSize(canvasWidth, canvasHeight);
-    }
-    canvas->setSize(canvasWidth, canvasHeight);
-    if (static_cast<const Object*>(container.get()) == static_cast<const Object*>(frame.get())) {
-        insets = frame->getInsets();
-        canvas->setLocation(insets->left + leftMargin, topMargin + insets->top);
-    } else {
-        canvas->setLocation(leftMargin, topMargin);
-    }
-    if (InterfaceList::topLevelInterface != -1) {
-        InterfaceLayout::fitAll(true);
-    }
+    placeCanvas(DisplayMode::getWindowMode());
+    if (InterfaceList::topLevelInterface != -1) InterfaceLayout::fitAll(true);
     paintFrameLetterbox();
 }
 
-void GameShell::paintFrameLetterbox() {
-    int top = topMargin;
-    int left = leftMargin;
-    int bottom = frameHeight - canvasHeight - top;
-    int right = frameWidth - left - canvasWidth;
-    if (left <= 0 && right <= 0 && top <= 0 && bottom <= 0) {
-        return;
-    }
-    try {
-        const Ref<jext::java_awt_Container> container = window();
-        int insetsTop = 0;
-        int insetsLeft = 0;
-        if (container == frame.get()) {
-            Ref<jext::java_awt_Insets> insets = frame->getInsets();
-            insetsLeft = insets->left;
-            insetsTop = insets->top;
-        }
-        Ref<jext::java_awt_Graphics> g = container->getGraphics();
-        // g.setColor(Color.black): fillRect paints black
-        if (left > 0) {
-            g->fillRect(insetsLeft, insetsTop, left, frameHeight);
-        }
-        if (top > 0) {
-            g->fillRect(insetsLeft, insetsTop, frameWidth, top);
-        }
-        if (right > 0) {
-            g->fillRect(insetsLeft + frameWidth - right, insetsTop, right, frameHeight);
-        }
-        if (bottom > 0) {
-            g->fillRect(insetsLeft, insetsTop + frameHeight - bottom, frameWidth, bottom);
-        }
-    } catch (const jvm::Exception& ex) {
-    }
-}
-
-void GameShell::focusLost(Ref<jext::java_awt_event_FocusEvent> event) {
-    focusIn = false;
-}
-
-void GameShell::windowClosing(Ref<jext::java_awt_event_WindowEvent> event) {
-    destroy();
-}
-
-void GameShell::windowIconified(Ref<jext::java_awt_event_WindowEvent> event) {
-}
-
-void GameShell::windowDeactivated(Ref<jext::java_awt_event_WindowEvent> event) {
-}
-
-void GameShell::focusGained(Ref<jext::java_awt_event_FocusEvent> event) {
-    focusIn = true;
-    fullRedraw = true;
-}
-
-void GameShell::windowClosed(Ref<jext::java_awt_event_WindowEvent> event) {
-}
-
-void GameShell::addCanvas() {
-    JSYNCHRONIZED(monitor);
-    if (canvas != nullptr) {
-        canvas->removeFocusListener(Ref<jext::java_awt_event_FocusListener>(this));
-        canvas->getParent()->remove(canvas);
-    }
-    const Ref<jext::java_awt_Container> container = window();
-    container->setLayout(nullptr);
-    canvas = makeRef<GameCanvas>(Ref<jext::java_awt_Component>(this));
-    container->add(canvas);
-    canvas->setSize(canvasWidth, canvasHeight);
-    canvas->setVisible(true);
-    if (container == frame.get()) {
-        Ref<jext::java_awt_Insets> insets = frame->getInsets();
-        canvas->setLocation(leftMargin + insets->left, insets->top + topMargin);
-    } else {
-        canvas->setLocation(leftMargin, topMargin);
-    }
-    canvas->addFocusListener(Ref<jext::java_awt_event_FocusListener>(this));
-    canvas->requestFocus();
-    focusIn = true;
-    fullRedraw = true;
+void GameShell::renewCanvas() {
+    if (mainWindow != nullptr) mainWindow->removeCanvas();
+    window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
+    Keyboard::releaseAll();
+    Mouse::letGo();
+    s_hasFocus = true;
     focus = true;
-    replaceCanvas = false;
-    lastCanvasReplace = MonotonicClock::currentTimeMillis();
-}
-
-void GameShell::destroy() {
-    if (static_cast<const Object*>(instance.get()) == static_cast<const Object*>(this) && !shutdown_) {
-        killTime = MonotonicClock::currentTimeMillis();
-        ThreadUtils::sleep(INT64_C(5000));
-        shutdown(false);
-    }
-}
-
-void GameShell::update(Ref<jext::java_awt_Graphics> graphics) {
-    paint(graphics);
-}
-
-void GameShell::error(jvm::String error) {
-    if (error_) {
-        return;
-    }
-    error_ = true;
-    jvm::println("error_game_" + error);
-    // Java then shows error_game_<error>.ws through the applet context; the application has none.
-}
-
-void GameShell::paint(Ref<jext::java_awt_Graphics> graphics) {
-    JSYNCHRONIZED(monitor);
-    if ((static_cast<const Object*>(instance.get()) != static_cast<const Object*>(this)) || shutdown_) {
-        return;
-    }
     fullRedraw = true;
-    if (!GlRenderer::enabled && MonotonicClock::currentTimeMillis() - lastCanvasReplace > INT64_C(1000)) {
-        Ref<jext::java_awt_Rectangle> clipBounds = graphics->getClipBounds();
-        if ((clipBounds == nullptr) || (clipBounds->width >= frameWidth && GameShell::frameHeight <= clipBounds->height)) {
-            replaceCanvas = true;
-        }
-    }
+    replaceCanvas = false;
+    s_canvasTime = MonotonicClock::currentTimeMillis();
 }
 
-void GameShell::windowDeiconified(Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::paintFrameLetterbox() {
+    const int right = frameWidth - leftMargin - canvasWidth, bottom = frameHeight - topMargin - canvasHeight;
+    platform::Window& in = *window();
+    if (leftMargin > 0) in.fill({0, 0, leftMargin, frameHeight}, 0);
+    if (topMargin > 0) in.fill({0, 0, frameWidth, topMargin}, 0);
+    if (right > 0) in.fill({frameWidth - right, 0, right, frameHeight}, 0);
+    if (bottom > 0) in.fill({0, frameHeight - bottom, frameWidth, bottom}, 0);
 }
 
-void GameShell::shutdown(bool clean) {
-    {
-        JSYNCHRONIZED(monitor);
-        if (shutdown_) {
-            return;
-        }
-        shutdown_ = true;
+void GameShell::setWindowTitle() {
+    std::string title = "2009Scape [Test]";
+    if (GlobalJsonConfig::instance != nullptr) {
+        const std::string& address = GlobalJsonConfig::instance->ip_management;
+        if (address == "play.2009scape.org") title = "2009Scape [Live]";
+        else if (address != "test.2009scape.org") title = "2009Scape [Local]";
     }
-    try {
-        mainQuit();
-    } catch (const jvm::Exception& ex) {
-    }
-    if (canvas != nullptr) {
-        try {
-            canvas->removeFocusListener(Ref<jext::java_awt_event_FocusListener>(this));
-            canvas->getParent()->remove(canvas);
-        } catch (const jvm::Exception& ex) {
-        }
-    }
-    reset();
-    if (frame != nullptr) {
-        platform::exit(0);
-    }
-    jvm::println("Shutdown complete - clean:" + jvm::str(clean));
+    if (PlayerList::self != nullptr) title += PlayerList::self->username.isMissing() ? " - At Login" : " - " + PlayerList::self->username.toUtf8();
+    if (mainWindow != nullptr) mainWindow->setTitle(title);
 }
 
-void GameShell::windowActivated(Ref<jext::java_awt_event_WindowEvent> event) {
+// ---- what the window tells ---------------------------------------------------------------------
+
+void GameShell::leave() { s_isLeaving = true; }
+
+void GameShell::closing() {
+    if (s_isLeaving.exchange(true)) return;
+    // The game leaves by itself, unless it hangs.
+    std::thread([this] {
+        platform::sleep(5000);
+        shutdown();
+    }).detach();
 }
 
-void GameShell::mainLoopWrapper() {
-    {
-        JSYNCHRONIZED(monitor);
-        focus = focusIn;
-    }
-    setWindowTitle();
-    mainLoop();
-}
-
-void GameShell::mainRedrawWrapper() {
-    PortMenu::frame();  // not in Java
-    TextureDetail::frame();
-    int64_t now = jvm::currentTimeMillis();
-    if (now - lastFpsUpdate > INT64_C(1000)) {
-        lastFps[lastFpsIndex++] = 1000000000.0 / (double)renderDelta;
-        double total = 0.0;
-        for (int i = 0; i < lastFps.length(); ++i) {
-            total += lastFps[i];
-        }
-        if (lastFpsIndex >= 5) {
-            lastFpsIndex = 0;
-        }
-        framesPerSecond = std::ceil(total / 5);
-        lastFpsUpdate = now;
-    }
-    if (partialRedraws++ > 50) {
+void GameShell::focusChanged(bool hasFocus) {
+    s_hasFocus = hasFocus;
+    if (hasFocus) {
         fullRedraw = true;
-        partialRedraws -= 50;
-        canvas->setSize(canvasWidth, canvasHeight);
-        canvas->setVisible(true);
-        // Java: canvasScale = the device's default transform scale (HiDPI). Here it is the HUD's (fitCanvas).
-        if (frame != nullptr && fullScreenFrame == nullptr) {
-            Ref<jext::java_awt_Insets> insets = frame->getInsets();
-            canvas->setLocation(insets->left + leftMargin, topMargin + insets->top);
-        } else {
-            canvas->setLocation(leftMargin, topMargin);
-        }
+    } else {
+        Keyboard::releaseAll();
+        Mouse::letGo();
     }
-    mainRedraw();
 }
 
-double GameShell::calcUpdateDelta(double value) {
-    return value / 1.0E9 * (double)updateDelta * value;
+void GameShell::uncovered() {
+    fullRedraw = true;
+    if (!GlRenderer::enabled && MonotonicClock::currentTimeMillis() - s_canvasTime > 1000) replaceCanvas = true;
 }
 
-double GameShell::calcRenderDelta(double value) {
-    return value / 1.0E9 * (double)renderDelta * value;
+void GameShell::keyPressed(int key) { Keyboard::press(key); }
+void GameShell::keyReleased(int key) { Keyboard::release(key); }
+void GameShell::typed(int c) { Keyboard::typeLetter(c); }
+
+void GameShell::mouseMoved(int x, int y) {
+    Mouse::idleLoops = 0;
+    Mouse::moveTo(x, y);
 }
 
-void GameShell::mainInputLoop() {
-    PadControls::frame((double)renderDelta / 1.0E9);  // not in Java
-    if (Keyboard::pressedKeys[Keyboard::KEY_UP] || Keyboard::pressedKeys[Keyboard::KEY_DOWN] || Keyboard::pressedKeys[Keyboard::KEY_LEFT] || Keyboard::pressedKeys[Keyboard::KEY_RIGHT]) {
-        double vertical = calcRenderDelta(18.0);
-        if (Keyboard::pressedKeys[Keyboard::KEY_UP]) {
-            Camera::pitch += vertical;
-        } else if (Keyboard::pressedKeys[Keyboard::KEY_DOWN]) {
-            Camera::pitch -= vertical;
-        }
-        double horizontal = calcRenderDelta(24.0);
-        if (Keyboard::pressedKeys[Keyboard::KEY_LEFT]) {
-            Camera::yaw -= horizontal;
-        } else if (Keyboard::pressedKeys[Keyboard::KEY_RIGHT]) {
-            Camera::yaw += horizontal;
-        }
-        Camera::limitAngles();
-    }
+void GameShell::mouseLeft() { mouseMoved(-1, -1); }
+
+void GameShell::mousePressed(int x, int y, bool isRight) {
+    mouseMoved(x, y);
+    Mouse::click(isRight ? 2 : 1);
+    Mouse::hold(isRight ? 2 : 1);
+}
+
+void GameShell::mouseReleased() {
+    Mouse::idleLoops = 0;
+    Mouse::letGo();
+}
+
+void GameShell::wheelTurned(int by) { Mouse::turnWheel(by); }
+
+// ---- the loop ----------------------------------------------------------------------------------
+
+void GameShell::setFpsTarget(int fps) { s_frameTime = SECOND / std::max(fps, 1); }
+
+void GameShell::configureTargetFPS() {
+    int fps = 0;
+    std::string option;
+    if (platform::getProperty("clientFps", option)) fps = jvm::parseInt(option);
+    if (fps == 0) fps = Preferences::frameLimit;  // not in Java: the port menu's
+    setFpsTarget(fps == 0 ? displayFps() : fps);
+}
+
+int GameShell::displayFps() {
+    const int rate = platform::displayRefreshRate();
+    return rate == 0 ? 60 : rate;
+}
+
+double GameShell::calcRenderDelta(double value) { return value * value * (double)renderDelta / SECOND; }
+
+void GameShell::resetTimer() { timer->reset(); }
+
+void GameShell::error(const std::string& name) {
+    if (hasError_) return;
+    hasError_ = true;
+    jvm::println("error_game_" + name);
+}
+
+void GameShell::startApplication() {
+    instance = Ref<GameShell>(this);
+    canvasWidth = frameWidth = 1024;
+    canvasHeight = frameHeight = 768;
+    mainWindow.reset(new platform::Window());
+    platform::setWindowListener(this);
+    mainWindow->setSize(frameWidth, frameHeight);
+    mainWindow->show();
+    mainWindow->toFront();
+    mainWindow->setIcon(ICON, ICON_WIDTH, ICON_HEIGHT);
+    mainWindow->center();
+    configureTargetFPS();
+    UserFolder::find();
+    std::thread([this] { run(); }).detach();
 }
 
 void GameShell::run() {
     try {
-        getMaxMemory();
-        addCanvas();
+        renewCanvas();
         SoftwareRaster::frameBuffer = FrameBuffer::create(canvasWidth, canvasHeight);
         mainInit();
         timer = makeRef<Timer>();
-
-        int64_t lastUpdateTime = 0;
-        int64_t lastDrawTime = 0;
-        int64_t nextUpdate = 0;
-        while (killTime == INT64_C(0)) {
-            if (GameShell::killTime > MonotonicClock::currentTimeMillis()) {
-                break;
-            }
-
-            int64_t currentTime = jvm::nanoTime();
-
-            updateDelta = currentTime - lastUpdateTime;
-            renderDelta = currentTime - lastDrawTime;
-
-            nextUpdate = std::min<int64_t>(FIXED_UPDATE_RATE_NS - updateDelta, VARIABLE_RENDER_RATE_NS - renderDelta);
-            // Convert from ns to ms
-            nextUpdate /= 1000000;
-            ThreadUtils::sleep(nextUpdate);
-
-            // Game update
-            if (updateDelta >= FIXED_UPDATE_RATE_NS) {
-                logicCycles = timer->count((int)FIXED_UPDATE_RATE);
-                for (int cycle = 0; cycle < logicCycles; ++cycle) {
-                    mainLoopWrapper();
-                }
-                lastUpdateTime = currentTime;
-            }
-
-            // Render update
-            if (renderDelta >= VARIABLE_RENDER_RATE_NS) {
-                const int64_t sinceDue = renderDelta;
-                // Not in Java, where the two are the same: what moves with the frame's time needs the real
-                // one, since the last frame was drawn rather than since it was due (see below).
-                static int64_t lastFrameTime = lastDrawTime;
-                renderDelta = currentTime - lastFrameTime;
-                lastFrameTime = currentTime;
-                mainInputLoop();
-                mainRedrawWrapper();
-                // Java: lastDrawTime = currentTime, which starts each frame's wait from however late the
-                // last one was, so the rate fell short of the limit and wandered. A late frame now
-                // shortens the next wait, unless it is so late that there is nothing to catch up with.
-                lastDrawTime = sinceDue < 2 * VARIABLE_RENDER_RATE_NS ? lastDrawTime + VARIABLE_RENDER_RATE_NS : currentTime;
-                jext::java_lang_Thread::yield_();
-            }
-        }
-    } catch (const jvm::Exception& ex) {
-        reportError(ex);
+        loop();
+    } catch (const std::exception& e) {
+        reportError(e);
         error("crash");
     }
-    shutdown(true);
+    shutdown();
 }
 
-void GameShell::stop() {
-    if (static_cast<const Object*>(instance.get()) == static_cast<const Object*>(this) && !shutdown_) {
-        killTime = MonotonicClock::currentTimeMillis() + INT64_C(4000);
-    }
-}
-
-void GameShell::startApplication() {
-    try {
-        leftMargin = 0;
-        clientBuild = 530;
-        frameWidth = 1024;
-        frameHeight = 768;
-        canvasWidth = frameWidth;
-        canvasHeight = frameHeight;
-        topMargin = 0;
-        instance = Ref<GameShell>(this);
-        frame = makeRef<jext::java_awt_Frame>();
-        frame->setTitle("Jagex");
-        frame->setResizable(true);
-        frame->addWindowListener(Ref<jext::java_awt_event_WindowListener>(this));
-        frame->setVisible(true);
-        // frame.setBackground(Color.black): the window starts black
-        frame->toFront();
-        frame->setIconImage(ICON, ICON_WIDTH, ICON_HEIGHT);  // saradomin.png
-        Ref<jext::java_awt_Insets> insets = frame->getInsets();
-        frame->setSize(insets->left + frameWidth + insets->right, insets->top + frameHeight + insets->bottom);
-        configureTargetFPS();
-        UserFolder::find();
-        thread = makeRef<jext::java_lang_Thread>(Ref<jext::java_lang_Runnable>(this));
-        thread->setDaemon(true);
-        thread->start();
-    } catch (const jvm::Exception& ex) {
-        reportError(ex);
-    }
-}
-
-void GameShell::setWindowTitle() {
-    jvm::String modeString = "2009Scape [Test]";
-    if (GlobalJsonConfig::instance != nullptr) {
-        const jvm::String& ipManagement = GlobalJsonConfig::instance->ip_management;
-        if (ipManagement == "play.2009scape.org") {
-            modeString = "2009Scape [Live]";
-        } else if (ipManagement == "test.2009scape.org") {
-            modeString = "2009Scape [Test]";
-        } else {
-            modeString = "2009Scape [Local]";
+void GameShell::loop() {
+    int64_t lastUpdate = 0, lastDraw = 0;  // the last one was due then
+    int64_t lastFrame = 0;                 // and really was then
+    while (!s_isLeaving) {
+        const int64_t now = jvm::nanoTime(), sinceUpdate = now - lastUpdate, sinceDraw = now - lastDraw;
+        platform::sleep(std::min(STEP * 1000000 - sinceUpdate, s_frameTime - sinceDraw) / 1000000);
+        if (sinceUpdate >= STEP * 1000000) {
+            for (int steps = timer->count(STEP); steps > 0; steps--) updateGame();
+            lastUpdate = now;
         }
-    }
-    if (PlayerList::self != nullptr) {
-        Text name = PlayerList::self->username;
-        if (name != nullptr)
-            modeString += " - " + name.toUtf8();
-        else modeString += " - At Login";
-    }
-    if (frame != nullptr)
-        frame->setTitle(modeString);
-}
-
-void GameShell::configureTargetFPS() {
-    int targetFps = 0;
-    jvm::String clientFps;
-    if (jvm::getProperty("clientFps", clientFps)) {
-        targetFps = jvm::parseInt(clientFps); // if invalid number, we're happy to get the exception
-    }
-    if (targetFps == 0) {
-        targetFps = Preferences::frameLimit;  // not in Java: the port menu's
-    }
-    if (targetFps == 0) {
-        targetFps = displayFps();
-    }
-    setFpsTarget(targetFps);
-}
-
-int GameShell::displayFps() {
-    int rate = platform::displayRefreshRate();
-    // java.awt.DisplayMode.REFRESH_RATE_UNKNOWN: just assume 60hz and call it a day.
-    return rate == 0 ? 60 : rate;
-}
-
-void GameShell::windowOpened(Ref<jext::java_awt_event_WindowEvent> event) {
-}
-
-void GameShell::start() {
-    if (static_cast<const Object*>(instance.get()) == static_cast<const Object*>(this) && !shutdown_) {
-        killTime = INT64_C(0);
+        if (sinceDraw < s_frameTime) continue;
+        const int64_t due = s_frameTime;  // it can change on the way
+        renderDelta = now - lastFrame;
+        lastFrame = now;
+        PadControls::frame((double)renderDelta / SECOND);  // not in Java
+        turnCamera();
+        redraw();
+        // Java waited a whole frame from however late the last one was, so the rate fell short of the limit and
+        // wandered. A late frame now shortens the next wait, unless it is so late that there is nothing to
+        // catch up with.
+        lastDraw = sinceDraw < 2 * due ? lastDraw + due : now;
+        std::this_thread::yield();
     }
 }
 
-void GameShell::clinit() {
-    VARIABLE_RENDER_RATE_NS = (int64_t)(VARIABLE_RENDER_RATE * 1000000.0);
+void GameShell::updateGame() {
+    focus = s_hasFocus;
+    setWindowTitle();
+    mainLoop();
+}
+
+void GameShell::redraw() {
+    PortMenu::frame();  // not in Java
+    TextureDetail::frame();
+
+    // The rate, as an average of what it was at five moments
+    static double rates[5] = {};
+    static int next = 0;
+    static int64_t nextTime = 0;
+    const int64_t now = jvm::nanoTime();
+    if (now > nextTime) {
+        rates[next] = (double)SECOND / (double)renderDelta;
+        next = (next + 1) % 5;
+        double total = 0.0;
+        for (double rate : rates) total += rate;
+        framesPerSecond = std::ceil(total / 5);
+        nextTime = now + SECOND;
+    }
+
+    static int frames = 0;
+    if (++frames > 50) {
+        frames = 0;
+        fullRedraw = true;
+    }
+    mainRedraw();
+}
+
+void GameShell::turnCamera() {
+    const auto isDown = [](Keyboard::Key key) { return (bool)Keyboard::pressedKeys[key]; };
+    const bool up = isDown(Keyboard::KEY_UP), down = isDown(Keyboard::KEY_DOWN), left = isDown(Keyboard::KEY_LEFT), right = isDown(Keyboard::KEY_RIGHT);
+    if (!up && !down && !left && !right) return;
+    if (up || down) Camera::pitch += up ? calcRenderDelta(18.0) : -calcRenderDelta(18.0);
+    if (left || right) Camera::yaw += left ? -calcRenderDelta(24.0) : calcRenderDelta(24.0);
+    Camera::limitAngles();
+}
+
+void GameShell::shutdown() {
+    if (s_isShutDown.exchange(true)) return;
+    try {
+        mainQuit();
+    } catch (const std::exception& e) {
+        reportError(e);
+    }
+    platform::exit(0);
 }
 
 } // namespace rt4

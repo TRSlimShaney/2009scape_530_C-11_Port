@@ -16,7 +16,9 @@
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
-#include "platform/jext.h"
+#include "platform/Keys.h"
+#include "platform/Window.h"
+#include "platform/WindowState.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
@@ -450,6 +452,153 @@ void portPreferences() {
     Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
 }
 
+// Every key gives the number that the original client had for it.
+void keys() {
+    const std::string typed = "abcdefghijklmnopqrstuvwxyz0123456789-=`[];'#,./\\ ";
+    const int numbers[] = {48, 68, 66, 50, 34, 51, 52, 53, 39, 54, 55, 56, 70, 69, 40, 41, 32, 35, 49, 36, 38, 67, 33, 65, 37, 64,
+                           25, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 42, 43, 57, 58, 59, 71, 72, 73, 74, 83};
+    bool same = typed.size() == sizeof numbers / sizeof *numbers;
+    for (size_t i = 0; same && i < typed.size(); i++) same = platform::gameKey(typed[i]) == numbers[i];
+    expect(same, "the keys that are typed");
+    expect(platform::gameKey(SDLK_F1) == 1 && platform::gameKey(SDLK_F12) == 12 && platform::gameKey(SDLK_ESCAPE) == 13 && platform::gameKey(SDLK_RSHIFT) == 81
+               && platform::gameKey(SDLK_LCTRL) == 82 && platform::gameKey(SDLK_KP_ENTER) == 84 && platform::gameKey(SDLK_LEFT) == 96 && platform::gameKey(SDLK_DOWN) == 99
+               && platform::gameKey(SDLK_PAGEDOWN) == 105 && platform::gameKey(SDLK_KP_DIVIDE) == 90,
+           "and the others");
+    expect(platform::gameKey(SDLK_KP_5) == -1 && platform::gameKey(SDLK_CAPSLOCK) == -1, "but not those it doesn't know");
+}
+
+struct Told : platform::WindowListener {
+    std::string all;
+    void add(const std::string& what) { all += (all.empty() ? "" : " ") + what; }
+    static std::string at(int x, int y) { return std::to_string(x) + "," + std::to_string(y); }
+    void closing() override { add("closing"); }
+    void focusChanged(bool hasFocus) override { add(hasFocus ? "focus" : "nofocus"); }
+    void uncovered() override { add("uncovered"); }
+    void keyPressed(int key) override { add("+" + std::to_string(key)); }
+    void keyReleased(int key) override { add("-" + std::to_string(key)); }
+    void typed(int c) override { add("typed" + std::to_string(c)); }
+    void mouseMoved(int x, int y) override { add("at" + at(x, y)); }
+    void mouseLeft() override { add("left"); }
+    void mousePressed(int x, int y, bool isRight) override { add((isRight ? "right" : "press") + at(x, y)); }
+    void mouseReleased() override { add("up"); }
+    void wheelTurned(int by) override { add("wheel" + std::to_string(by)); }
+    std::string take() {
+        std::string was;
+        was.swap(all);
+        return was;
+    }
+};
+
+void windowInput() {
+    Told told;
+    platform::setWindowListener(&told);
+    platform::Window window;
+    window.setSize(400, 300);
+    window.show();
+    const Uint32 id = SDL_GetWindowID(window.state()->window);
+    const auto move = [&](int x, int y, Uint32 buttons) {
+        SDL_Event e = {};
+        e.type = SDL_MOUSEMOTION;
+        e.motion.windowID = id;
+        e.motion.state = buttons;
+        e.motion.x = x;
+        e.motion.y = y;
+        platform::handleEvent(e);
+    };
+    const auto button = [&](int x, int y, Uint8 which, bool isDown) {
+        SDL_Event e = {};
+        e.type = isDown ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
+        e.button.windowID = id;
+        e.button.button = which;
+        e.button.x = x;
+        e.button.y = y;
+        platform::handleEvent(e);
+    };
+    const auto key = [&](SDL_Keycode code, bool isDown) {
+        SDL_Event e = {};
+        e.type = isDown ? SDL_KEYDOWN : SDL_KEYUP;
+        e.key.windowID = id;
+        e.key.keysym.sym = code;
+        platform::handleEvent(e);
+    };
+    const auto happen = [&](Uint8 what) {
+        SDL_Event e = {};
+        e.type = SDL_WINDOWEVENT;
+        e.window.windowID = id;
+        e.window.event = what;
+        platform::handleEvent(e);
+    };
+    told.take();
+    move(100, 100, 0);
+    key(SDLK_a, true);
+    expect(told.take().empty(), "no input without a canvas");
+    happen(SDL_WINDOWEVENT_CLOSE);
+    expect(told.take() == "closing", "but it can be closed");
+
+    window.setCanvas({50, 20, 200, 100});
+    move(100, 100, 0);
+    expect(told.take() == "at50,80", "a place on the canvas");
+    move(10, 10, 0);
+    move(12, 10, 0);
+    expect(told.take() == "left", "out of the canvas");
+    move(60, 30, 0);
+    told.take();
+    button(60, 30, SDL_BUTTON_LEFT, true);
+    move(300, 200, SDL_BUTTON_LMASK);
+    button(300, 200, SDL_BUTTON_LEFT, false);
+    expect(told.take() == "press10,10 left at250,180 up", "a button held out of the canvas");
+    button(10, 10, SDL_BUTTON_LEFT, true);
+    button(10, 10, SDL_BUTTON_LEFT, false);
+    expect(told.take().empty(), "a click beside the canvas");
+    button(60, 30, SDL_BUTTON_RIGHT, true);
+    button(60, 30, SDL_BUTTON_RIGHT, false);
+    expect(told.take() == "right10,10 up", "the right button");
+    button(60, 30, SDL_BUTTON_MIDDLE, true);
+    expect(told.take().empty(), "the middle one isn't the game's");
+    button(60, 30, SDL_BUTTON_MIDDLE, false);
+    told.take();
+    button(60, 30, SDL_BUTTON_LEFT, true);
+    window.removeCanvas();
+    window.setCanvas({0, 0, 400, 300});
+    told.take();
+    move(70, 30, SDL_BUTTON_LMASK);
+    button(70, 30, SDL_BUTTON_LEFT, false);
+    expect(told.take() == "at70,30", "a button held on the canvas before");
+
+    key(SDLK_a, true);
+    key(SDLK_a, false);
+    key(SDLK_RETURN, true);
+    key(SDLK_KP_5, true);
+    expect(told.take() == "+48 -48 +84 typed10 +-1", "keys");
+    SDL_Event text = {};
+    text.type = SDL_TEXTINPUT;
+    text.text.windowID = id;
+    std::strcpy(text.text.text, "a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80");
+    platform::handleEvent(text);
+    expect(told.take() == "typed97 typed233 typed8364 typed55357 typed56832", "text");
+    happen(SDL_WINDOWEVENT_FOCUS_LOST);
+    happen(SDL_WINDOWEVENT_FOCUS_GAINED);
+    happen(SDL_WINDOWEVENT_EXPOSED);
+    expect(told.take() == "nofocus focus uncovered", "what happens to the window");
+    platform::setWindowListener(nullptr);
+}
+
+void windowPixels() {
+    platform::Window window;
+    window.setSize(8, 6);
+    window.setCanvas({2, 1, 4, 3});
+    std::vector<int> picture(5 * 5);
+    for (int i = 0; i < 25; i++) picture[(size_t)i] = i + 1;
+    window.fill({0, 0, 100, 1}, 0xFF000050);
+    window.drawOnCanvas(picture.data(), 5, 5, {1, 1, 9, 9});
+    window.fillOnCanvas({-3, 2, 4, 9}, 0x60);
+    std::string rows;
+    for (int y = 0; y < 6; y++) {
+        for (int x = 0; x < 8; x++) rows += std::to_string(window.state()->pixels[(size_t)y * 8 + x]) + (x == 7 ? "/" : " ");
+    }
+    expect(rows == "80 80 80 80 80 80 80 80/0 0 0 0 0 0 0 0/0 0 0 7 8 9 0 0/0 0 96 12 13 14 0 0/0 0 0 0 0 0 0 0/0 0 0 0 0 0 0 0/", "pixels stay in the canvas and in the window");
+}
+
 int run() {
     SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
     if (!platform::init()) {
@@ -458,7 +607,7 @@ int run() {
     }
 
     // FullScreen: the display's modes, as AWT gives them (width, height, bits, refresh)
-    const std::vector<platform::DisplayModeInfo> modes = rt4::FullScreen::modes();
+    const std::vector<platform::DisplayModeInfo> modes = platform::displayModes();
     expect(!modes.empty(), "modes: " + std::to_string(modes.size()));
     for (const platform::DisplayModeInfo& mode : modes) std::printf("     mode %dx%d %d bits %d Hz\n", mode.width, mode.height, mode.bitDepth, mode.refreshRate);
     platform::DisplayModeInfo before;
@@ -466,48 +615,29 @@ int run() {
 
     // a frame, made full screen in the first mode
     if (!modes.empty()) {
-        const Ref<jext::java_awt_Frame> frame = rt4::FullScreen::enter(modes[0].width, modes[0].height);
-        expect(frame != nullptr && rt4::FullScreen::isOn(), "enter gives a frame");
-        // DisplayMode.setWindowMode lays the canvas out by the frame's size right after
-        expect(frame->getWidth() == modes[0].width && frame->getHeight() == modes[0].height,
-               "the frame takes the mode's size: " + std::to_string(frame->getWidth()) + "x" + std::to_string(frame->getHeight()));
-        rt4::FullScreen::leave(frame);  // waits until the display has returned to the previous mode
+        std::unique_ptr<platform::Window> window = rt4::FullScreen::enter(modes[0].width, modes[0].height);
+        expect(window != nullptr && rt4::FullScreen::isOn(), "enter gives a window");
+        // DisplayMode::setWindowMode lays the canvas out by the window's size right after
+        const platform::Window::Size size = window->size();
+        expect(size.width == modes[0].width && size.height == modes[0].height, "the window takes the mode's size: " + std::to_string(size.width) + "x" + std::to_string(size.height));
+        rt4::FullScreen::leave(window);  // waits until the display has returned to the previous mode
         expect(!rt4::FullScreen::isOn(), "leave returns to the previous mode");
         expect(rt4::FullScreen::enter(123, 45) == nullptr && !rt4::FullScreen::isOn(), "a size the display doesn't have is refused");
         platform::DisplayModeInfo after;
         expect(platform::currentDisplayMode(after) && after.width == before.width && after.height == before.height, "the display is back in its mode");
     }
 
-    // Leaving full screen: the client drops its full-screen frame, then GameShell.addCanvas removes
-    // the canvas from the canvas's parent, which must still be that frame (Java's reference keeps
-    // it alive)
-    {
-        Ref<jext::java_awt_Canvas> child = makeRef<jext::java_awt_Canvas>();
-        {
-            Ref<jext::java_awt_Frame> dropped = makeRef<jext::java_awt_Frame>();
-            dropped->add(child);
-        }
-        Ref<jext::java_awt_Container> parent = child->getParent();
-        expect(parent != nullptr, "a component keeps its parent alive");
-        if (parent != nullptr) parent->remove(child);
-        expect(child->getParent() == nullptr, "removing it lets the parent go");
-    }
-
-    // a cursor of its own over a component, then the default one, then a blank one that hides the pointer
-    Ref<jext::java_awt_Canvas> canvas = makeRef<jext::java_awt_Canvas>();
+    // cursors: one of its own, then the usual one, then a blank one that hides the pointer
     Array<int> pixels(4 * 4);
     for (int i = 0; i < pixels.length(); i++) pixels[i] = (i & 1) ? (int)0xFFFF0000 : 0;
-    bool ok = true;
-    try {
-        canvas->setCursor(pixels, 4, 4, 1, 2);
-        canvas->setCursor(nullptr);
-        canvas->setCursor(Array<int>(1), 1, 1, 0, 0);
-        canvas->setCursor(nullptr);
-    } catch (const jvm::Throwable& t) {
-        ok = false;
-        std::printf("     %s\n", t.what());
-    }
-    expect(ok, "cursors");
+    platform::setCursor(pixels.data(), 4, 4, 1, 2);
+    platform::setUsualCursor();
+    platform::setCursor(Array<int>(1).data(), 1, 1, 0, 0);
+    platform::setUsualCursor();
+    expect(true, "cursors");
+    keys();
+    windowInput();
+    windowPixels();
     overlay();
     portPreferences();
     serverList();

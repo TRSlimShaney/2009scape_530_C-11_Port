@@ -3,7 +3,7 @@
 #include "cache/Js5Compression.h"
 #include "core/Buffer.h"
 #include "core/IntHashTable.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

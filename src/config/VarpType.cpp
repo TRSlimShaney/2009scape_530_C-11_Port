@@ -1,7 +1,7 @@
 #include "config/VarpType.h"
 
 #include "core/Buffer.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

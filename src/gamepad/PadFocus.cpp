@@ -80,12 +80,11 @@ bool armed() { return Selection::kind != Selection::NONE; }
 bool watching() { return Gamepad::inUse() && (login() || client::gameState == 30); }
 
 void point(int x, int y) {
-    Mouse::currentMouseX = x;
-    Mouse::currentMouseY = y;
+    Mouse::moveTo(x, y);
 }
 
 void release() {
-    if (s_pressed) Mouse::pendingPressedButton = 0;
+    if (s_pressed) Mouse::letGo();
     s_pressed = false;
 }
 
@@ -129,7 +128,7 @@ void press(int button, const Spot& at) {
     point(at.x(), at.y());
     PadControls::click(button);
     if (button != 1) return;
-    Mouse::pendingPressedButton = 1;
+    Mouse::hold(1);
     s_pressed = true;
     s_pressedFor = 0.0;
 }

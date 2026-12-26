@@ -1,21 +1,17 @@
 #ifndef RT4_PLATFORM_GLWINDOW_H
 #define RT4_PLATFORM_GLWINDOW_H
 
-#include "core/Object.h"
-
-namespace jext { class java_awt_Canvas; }
-
 namespace platform {
 
+class Window;
 struct WindowState;
 
-// The window that a canvas is in, drawn in with OpenGL while this exists; until then, and after, it
-// shows the canvas's own pixels.
+// A window that is drawn in with OpenGL while this exists; before and after, it shows its own pixels.
 class GlWindow {
 public:
     // samples: for multisampling, 0 for none. The window is made anew if it has another count; -1 for
-    // the one it has. Throws if the canvas isn't in a window, or that can't have OpenGL.
-    GlWindow(const rt4::Ref<jext::java_awt_Canvas>& canvas, int samples);
+    // the one it has. Throws if it can't have OpenGL. The window has to last longer than this.
+    GlWindow(Window& window, int samples);
     ~GlWindow();  // on the thread it was made current on, if it was
     GlWindow(const GlWindow&) = delete;
     GlWindow& operator=(const GlWindow&) = delete;
@@ -27,10 +23,9 @@ public:
     void getCanvasOrigin(int& x, int& y) const;
 
 private:
-    rt4::Ref<jext::java_awt_Canvas> canvas_;
-    WindowState* window_;
+    WindowState& state_;
     void* context_ = nullptr;
-    bool current_ = false;
+    bool isCurrent_ = false;
 };
 
 } // namespace platform

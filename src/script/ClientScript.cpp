@@ -3,7 +3,7 @@
 #include "core/HashTable.h"
 #include "core/Text.h"
 #include "core/SecondaryNode.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

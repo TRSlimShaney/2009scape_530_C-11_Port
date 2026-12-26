@@ -10,7 +10,7 @@
 #include "graphics/IndexedSprite.h"
 #include "graphics/Sprite.h"
 #include "ui/TitleScreen.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

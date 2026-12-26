@@ -6,7 +6,7 @@
 #include "config/ObjTypeList.h"
 #include "config/QuickChatCommandDecoder.h"
 #include "core/Text.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

@@ -386,7 +386,7 @@ void MapLoader::update() {
     if (models > 0) return;
     if (s_files.waited || s_models.waited) Fonts::drawTextOnScreen(true, LocalizedText::LOADING + "<br>(100%)");
     makeMap();
-    if (GameShell::frame != nullptr && Protocol::socket != nullptr && client::gameState == 25) {
+    if (GameShell::mainWindow != nullptr && Protocol::socket != nullptr && client::gameState == 25) {
         Protocol::outboundBuffer->p1isaac(20);
         Protocol::outboundBuffer->p4(1057001181);
     }

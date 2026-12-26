@@ -2,10 +2,12 @@
 #define RT4_AUDIOCHANNEL_H
 
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <vector>
 
 #include "audio/PcmStream.h"
+#include "platform/SoundOutput.h"
 
 namespace rt4 {
 
@@ -40,7 +42,7 @@ private:
 
     std::mutex mutex_;
     const Ref<PcmStream> stream_;
-    intptr_t line_ = 0;
+    std::unique_ptr<platform::SoundOutput> line_;
     bool closed_ = false;
     int64_t reopenAt_ = 0;  // while the line is closed for a moment
     int64_t mixedAt_;

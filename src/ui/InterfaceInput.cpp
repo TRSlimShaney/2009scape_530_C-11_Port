@@ -30,7 +30,6 @@
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
-#include "ui/MouseWheel.h"
 #include "ui/StockMarketManager.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
@@ -241,7 +240,7 @@ bool updateNewer(const Ref<Component>& component, const Box& box, int x, int y) 
     }
     if (component == Dragging::area) Dragging::foundArea(x, y);
     if (!c.hasScripts && c.clientCode == 0) return true;
-    if (mouse.isOver && MouseWheel::wheelRotation != 0) addOfMouse(s_others, component, c.onScroll, 0, MouseWheel::wheelRotation);
+    if (mouse.isOver && Mouse::wheelRotation != 0) addOfMouse(s_others, component, c.onScroll, 0, Mouse::wheelRotation);
     const bool isMouseBusy = Dragging::component != nullptr || HeldItem::inventory != nullptr || MiniMenu::isOpen || (c.clientCode != Component::WORLD_MAP && InterfaceInput::worldMapDrag != InterfaceInput::NOT_DRAGGED);
     if (isMouseBusy) mouse = MouseState{false, false, false};
     if (updateContents(component, x, y, mouse)) return false;
@@ -274,8 +273,8 @@ void scroll(Component& c, int barX, int barY) {
             s_isScrolling = true;
         }
     }
-    if (MouseWheel::wheelRotation != 0 && mouseX >= barX - c.width && mouseX < barX + WIDTH && mouseY >= barY && mouseY <= end) {
-        c.scrollY += MouseWheel::wheelRotation * PER_TURN;
+    if (Mouse::wheelRotation != 0 && mouseX >= barX - c.width && mouseX < barX + WIDTH && mouseY >= barY && mouseY <= end) {
+        c.scrollY += Mouse::wheelRotation * PER_TURN;
         InterfaceList::redraw(c);
     }
 }

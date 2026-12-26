@@ -38,6 +38,7 @@
 #include "world/PlayerList.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
+#include "jvm/jdk.h"
 
 namespace rt4 {
 
@@ -162,11 +163,9 @@ const ScriptInstruction SETTING[] = {
         Roofs::reset();
     }},
     {6023, [](ScriptRun& s) {  // pushes whether there is the memory for it
-        const int particles = clamp(s.number(), 0, 2);
-        const bool isEnough = GameShell::maxMemory >= 96;
-        Preferences::setParticles(isEnough ? particles : 0);
+        Preferences::setParticles(clamp(s.number(), 0, 2));
         save();
-        s.pushFlag(isEnough);
+        s.pushFlag(true);
     }},
     {6024, [](ScriptRun& s) {
         Preferences::windowMode = choice(s.number());
@@ -217,7 +216,7 @@ const ScriptInstruction SETTING[] = {
 typedef std::vector<platform::DisplayModeInfo> Modes;
 
 void leaveFullScreen() {
-    if (GameShell::fullScreenFrame != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
 }
 
 Text settingsPage() {
@@ -238,7 +237,7 @@ const ScriptInstruction WINDOW[] = {
     {5300, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
         DisplayMode::setWindowMode(false, 3, n[0], n[1]);
-        s.pushFlag(GameShell::fullScreenFrame != nullptr);
+        s.pushFlag(GameShell::fullScreenWindow != nullptr);
     }},
     {5301, [](ScriptRun&) { leaveFullScreen(); }},
     {5302, [](ScriptRun& s) { s.push((int)DisplayMode::fullScreenModes().size()); }},
@@ -274,7 +273,7 @@ const ScriptInstruction WINDOW[] = {
     }},
     {5411, [](ScriptRun&) {
         leaveFullScreen();
-        if (GameShell::frame != nullptr) std::exit(0);
+        if (GameShell::mainWindow != nullptr) std::exit(0);
     }},
     {5419, [](ScriptRun& s) { s.push(Player::lastLogin == nullptr ? Text("") : Player::lastLogin->text()); }},
     {5420, [](ScriptRun& s) { s.push(0); }},

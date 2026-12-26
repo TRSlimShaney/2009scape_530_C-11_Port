@@ -1,7 +1,7 @@
 #include "core/HashTable.h"
 
 #include "core/Node.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 

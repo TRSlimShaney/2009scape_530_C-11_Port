@@ -180,7 +180,7 @@ Rows sizeRows() {
         rows.back().choose = [size] {
             Preferences::windowWidth = size.width;
             Preferences::windowHeight = size.height;
-            GameShell::frame->setSize(size.width, size.height);
+            GameShell::mainWindow->setSize(size.width, size.height);
             Preferences::write();
         };
     }
@@ -227,7 +227,7 @@ Rows serverRows() {
         rows.back().choose = [] {
             platform::restartOnExit();
             platform::Overlay::close();
-            GameShell::killTime = 1;  // leaves as closing the window does
+            GameShell::leave();
         };
     }
     addBack(rows, "Back", "* is the server in use");
@@ -362,11 +362,11 @@ void PortMenuPages::back() {
     row = s_leftAt[page];
 }
 
-bool PortMenuPages::isFullScreen() { return GameShell::fullScreenFrame != nullptr; }
+bool PortMenuPages::isFullScreen() { return GameShell::fullScreenWindow != nullptr; }
 
 PortMenuPages::Size PortMenuPages::windowSize() {
-    const Ref<jext::java_awt_Dimension> size = isFullScreen() ? GameShell::fullScreenFrame->getSize() : GameShell::frame->getSize();
-    return Size{size->width, size->height};
+    const platform::Window::Size size = GameShell::window()->size();
+    return Size{size.width, size.height};
 }
 
 } // namespace rt4
