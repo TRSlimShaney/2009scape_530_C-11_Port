@@ -18,6 +18,8 @@
 #include "jvm/jdk.h"
 #include "platform/jext.h"
 #include "platform/Gamepad.h"
+#include "platform/GlWindow.h"
+#include "platform/OpenGL.h"
 #include "platform/Overlay.h"
 #include "platform/Scaling.h"
 #include "platform/Text.h"
@@ -41,13 +43,13 @@ struct WindowState {
     bool dirty = false;
     std::string title = "Jagex";
     bool resizable = true;
-    // A realized GLDrawable owns the window's pixels: the presenter (renderer, texture) is shut down.
+    // While there is a GlWindow it owns the window's pixels: the presenter (renderer, texture) is shut down.
     std::atomic<bool> gl{false};
     // Multisample count of the window's pixel format (fixed when the SDL window is created), and
     // the count last asked for (the driver may give fewer).
     int samples = 0;
     int requestedSamples = 0;
-    // -Drt4.screenshot: the next presentWindow or GLDrawable.swapBuffers writes this PNG.
+    // -Drt4.screenshot: the next presentWindow or GlWindow::swapBuffers writes this PNG.
     std::mutex captureLock;
     std::string capturePath;
 };
@@ -91,7 +93,7 @@ void callOnPlatform(const std::function<void()>& fn) {
 }
 
 // The SD presenter. It prefers SDL's OpenGL driver, so that the window's only kind of context is GL
-// when the HD renderer takes the window over (jogl.h).
+// when the HD renderer takes the window over (GlWindow.h).
 void createRenderer(WindowState* ws) {
     int gl = -1;
     for (int i = 0, n = SDL_GetNumRenderDrivers(); i < n; ++i) {
@@ -1694,207 +1696,145 @@ int java_awt_FontMetrics::getAscent() const { return platform::textAscent(font_-
 int java_awt_FontMetrics::getDescent() const { return platform::textDescent(font_->name, font_->style, font_->size); }
 int java_awt_FontMetrics::getLeading() const { return platform::textLeading(font_->name, font_->style, font_->size); }
 
-// com.jogamp.opengl.GLDrawable / GLContext (platform/jogl.h)
+} // namespace jext
 
-#if defined(_WIN32) && !defined(_WIN64)
-#define JGL_SDL_APIENTRY __stdcall
-#else
-#define JGL_SDL_APIENTRY
-#endif
+// ---- GlWindow --------------------------------------------------------------------------------
 
-rt4::Ref<com_jogamp_opengl_GLDrawable> com_jogamp_opengl_GLDrawable::create(const rt4::Ref<java_awt_Canvas>& canvas, int numSamples) {
-    java_awt_Window* w = nullptr;
-    int ox, oy;
-    if (!canvas || !originOf(canvas.get(), w, ox, oy)) throw jvm::RuntimeException("GLException: the canvas is not in a window");
-    rt4::Ref<com_jogamp_opengl_GLDrawable> d = rt4::makeRef<com_jogamp_opengl_GLDrawable>();
-    d->canvas_ = canvas;
-    d->ws_ = w->state();
-    d->samples_ = numSamples;
-    return d;
+namespace platform {
+
+GlWindow::GlWindow(const rt4::Ref<jext::java_awt_Canvas>& canvas, int samples) : canvas_(canvas) {
+    jext::java_awt_Window* owner = nullptr;
+    int x, y;
+    if (!canvas || !jext::originOf(canvas.get(), owner, x, y)) throw jvm::RuntimeException("OpenGL: the canvas is not in a window");
+    WindowState* const ws = window_ = owner->state();
+    bool ok = false;
+    callOnPlatform([ws, samples, &ok]() {
+        ensureWindow(ws);
+        if (ws->window && samples >= 0 && ws->requestedSamples != samples) recreateWindow(ws, samples);
+        if (!ws->window || !(SDL_GetWindowFlags(ws->window) & SDL_WINDOW_OPENGL)) return;
+        destroyRenderer(ws);
+        ws->gl = true;
+        ok = true;
+    });
+    if (!ok) throw jvm::RuntimeException("OpenGL: the window has no pixel format for it");
 }
 
-com_jogamp_opengl_GLDrawable::~com_jogamp_opengl_GLDrawable() {
-    if (realized_) setRealized(false);
-}
-
-void com_jogamp_opengl_GLDrawable::setRealized(bool realized) {
-    if (realized == realized_) return;
-    platform::WindowState* ws = ws_;
-    if (realized) {
-        bool ok = false;
-        int samples = samples_;
-        platform::callOnPlatform([ws, samples, &ok]() {
-            platform::ensureWindow(ws);
-            if (ws->window && samples >= 0 && ws->requestedSamples != samples) platform::recreateWindow(ws, samples);
-            if (!ws->window || !(SDL_GetWindowFlags(ws->window) & SDL_WINDOW_OPENGL)) return;
-            platform::destroyRenderer(ws);
-            ws->gl = true;
-            ok = true;
-        });
-        if (!ok) throw jvm::RuntimeException("GLException: the window has no OpenGL pixel format");
-    } else {
-        platform::callOnPlatform([ws]() {
-            ws->gl = false;
-            std::lock_guard<std::mutex> l(ws->lock);
-            ws->dirty = true;
-        });
+GlWindow::~GlWindow() {
+    if (current_) {
+        OpenGl::unload();
+        SDL_GL_MakeCurrent(window_->window, nullptr);
     }
-    realized_ = realized;
-}
-
-rt4::Ref<com_jogamp_opengl_GLContext> com_jogamp_opengl_GLDrawable::createContext(std::nullptr_t) {
-    return rt4::makeRef<com_jogamp_opengl_GLContext>(rt4::Ref<com_jogamp_opengl_GLDrawable>(this));
-}
-
-void com_jogamp_opengl_GLDrawable::swapBuffers() {
-    if (!realized_ || !ws_->window) throw jvm::RuntimeException("GLException: drawable not realized");
-    if (platform::Overlay::isOpen()) {
-        int w = 0, h = 0;
-        SDL_GL_GetDrawableSize(ws_->window, &w, &h);
-        platform::Overlay::drawGl(w, h);
-    }
-    std::string capture;
-    {
-        std::lock_guard<std::mutex> cl(ws_->captureLock);
-        capture.swap(ws_->capturePath);
-    }
-    if (!capture.empty()) {
-        // the whole window's back buffer, bottom-up, as 0x00RRGGBB rows top-down
-        int w = 0, h = 0;
-        SDL_GL_GetDrawableSize(ws_->window, &w, &h);
-        typedef void (JGL_SDL_APIENTRY* ReadPixels)(int32_t, int32_t, int32_t, int32_t, uint32_t, uint32_t, void*);
-        typedef void (JGL_SDL_APIENTRY* ReadBuffer)(uint32_t);
-        typedef void (JGL_SDL_APIENTRY* PixelStorei)(uint32_t, int32_t);
-        ReadPixels readPixels = (ReadPixels)SDL_GL_GetProcAddress("glReadPixels");
-        ReadBuffer readBuffer = (ReadBuffer)SDL_GL_GetProcAddress("glReadBuffer");
-        PixelStorei pixelStorei = (PixelStorei)SDL_GL_GetProcAddress("glPixelStorei");
-        if (readPixels && readBuffer && pixelStorei && w > 0 && h > 0) {
-            std::vector<uint32_t> px((size_t)w * h), rows((size_t)w * h);
-            readBuffer(0x0405);       // GL_BACK
-            pixelStorei(0x0D05, 4);   // GL_PACK_ALIGNMENT
-            readPixels(0, 0, w, h, 0x80E1, 0x8367, px.data());  // GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV
-            for (int y = 0; y < h; ++y) {
-                for (int x = 0; x < w; ++x) rows[(size_t)y * w + x] = px[(size_t)(h - 1 - y) * w + x] & 0xFFFFFF;
-            }
-            platform::writePng(capture.c_str(), rows.data(), w, h);
-            std::printf("platform: screenshot %s (%dx%d, GL)\n", capture.c_str(), w, h);
-            std::fflush(stdout);
-        }
-    }
-    SDL_GL_SwapWindow(ws_->window);
-}
-
-// GL's window coordinates start at the bottom left; the canvas sits at its AWT location in the window.
-void com_jogamp_opengl_GLDrawable::canvasOrigin(int32_t& x, int32_t& y) const {
-    java_awt_Window* w = nullptr;
-    int ox = 0, oy = 0;
-    x = y = 0;
-    if (platform::Scaling::fillsWindow()) return;
-    if (!originOf(canvas_.get(), w, ox, oy)) return;
-    int winH;
-    {
-        std::lock_guard<std::mutex> l(ws_->lock);
-        winH = ws_->height;
-    }
-    x = ox;
-    y = winH - (oy + canvas_->getHeight());
+    if (context_) SDL_GL_DeleteContext(static_cast<SDL_GLContext>(context_));
+    WindowState* const ws = window_;
+    callOnPlatform([ws]() {
+        ws->gl = false;
+        std::lock_guard<std::mutex> l(ws->lock);
+        ws->dirty = true;
+    });
 }
 
 namespace {
-thread_local com_jogamp_opengl_GLContext* t_currentContext = nullptr;
+
+SDL_GLContext createContext(WindowState* ws) {
+    // A compatibility context: SDL then asks for a legacy context, which drivers give at their highest
+    // compatibility-profile version.
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
+    SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
+    for (;;) {
+        const SDL_GLContext context = SDL_GL_CreateContext(ws->window);
+        if (!context) {
+            std::fprintf(stderr, "platform: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
+            return nullptr;
+        }
+        if (ws->samples == 0) return context;
+        // A window can be created with a sample count the driver has no pixel format for; the format is
+        // then not multisampled at all. Fewer may do.
+        int buffers = 0, got = 0;
+        SDL_GL_GetAttribute(SDL_GL_MULTISAMPLEBUFFERS, &buffers);
+        SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES, &got);
+        if (buffers && got > 0) {
+            std::printf("platform: GL context with %d samples\n", got);
+            std::fflush(stdout);
+            return context;
+        }
+        SDL_GL_MakeCurrent(ws->window, nullptr);
+        SDL_GL_DeleteContext(context);
+        const int requested = ws->requestedSamples;
+        const int fewer = ws->samples > 2 ? ws->samples / 2 : 0;
+        std::fprintf(stderr, "platform: no %d-sample pixel format; trying %d\n", ws->samples, fewer);
+        recreateWindow(ws, fewer);
+        ws->requestedSamples = requested;  // what the client asked for, so it is not retried
+    }
 }
 
-constexpr int com_jogamp_opengl_GLContext::CONTEXT_NOT_CURRENT;
-constexpr int com_jogamp_opengl_GLContext::CONTEXT_CURRENT;
-constexpr int com_jogamp_opengl_GLContext::CONTEXT_CURRENT_NEW;
+} // namespace
 
-com_jogamp_opengl_GLContext::com_jogamp_opengl_GLContext(const rt4::Ref<com_jogamp_opengl_GLDrawable>& drawable)
-    : drawable_(drawable), native_(nullptr) {}
-
-com_jogamp_opengl_GLContext::~com_jogamp_opengl_GLContext() {
-    destroy();
-}
-
-int com_jogamp_opengl_GLContext::makeCurrent() {
-    platform::WindowState* ws = drawable_->state();
-    if (!drawable_->isRealized() || !ws->window) return CONTEXT_NOT_CURRENT;
-    int result = CONTEXT_CURRENT;
-    if (!native_) {
+bool GlWindow::makeCurrent() {
+    WindowState* const ws = window_;
+    if (!ws->window) return false;
+    if (!context_) {
         // Created on the platform thread (SDL's GL attributes are global state), then released there
         // so the calling thread can take it.
-        SDL_GLContext ctx = nullptr;
-        platform::callOnPlatform([ws, &ctx]() {
-            // A compatibility context: SDL then asks for a legacy context, which drivers give at
-            // their highest compatibility-profile version (what JOGL's GL3bc/GL2 profile gets).
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, 0);
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
-            SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
-            for (;;) {
-                ctx = SDL_GL_CreateContext(ws->window);
-                if (!ctx) {
-                    std::fprintf(stderr, "platform: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
-                    return;
-                }
-                if (ws->samples == 0) break;
-                // A window can be created with a sample count the driver has no pixel format for;
-                // the format is then not multisampled at all. Step down as JOGL's chooser would.
-                int buffers = 0, got = 0;
-                SDL_GL_GetAttribute(SDL_GL_MULTISAMPLEBUFFERS, &buffers);
-                SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES, &got);
-                if (buffers && got > 0) {
-                    std::printf("platform: GL context with %d samples\n", got);
-                    std::fflush(stdout);
-                    break;
-                }
-                SDL_GL_MakeCurrent(ws->window, nullptr);
-                SDL_GL_DeleteContext(ctx);
-                ctx = nullptr;
-                int requested = ws->requestedSamples;
-                int fewer = ws->samples > 2 ? ws->samples / 2 : 0;
-                std::fprintf(stderr, "platform: no %d-sample pixel format; trying %d\n", ws->samples, fewer);
-                platform::recreateWindow(ws, fewer);
-                ws->requestedSamples = requested;  // what the client asked for, so it is not retried
-            }
-            SDL_GL_MakeCurrent(ws->window, nullptr);
+        SDL_GLContext context = nullptr;
+        callOnPlatform([ws, &context]() {
+            context = createContext(ws);
+            if (context) SDL_GL_MakeCurrent(ws->window, nullptr);
         });
-        if (!ctx) return CONTEXT_NOT_CURRENT;
-        native_ = ctx;
-        result = CONTEXT_CURRENT_NEW;
+        context_ = context;
+        if (!context_) return false;
     }
-    if (SDL_GL_MakeCurrent(ws->window, static_cast<SDL_GLContext>(native_)) != 0) {
+    if (SDL_GL_MakeCurrent(ws->window, static_cast<SDL_GLContext>(context_)) != 0) {
         std::fprintf(stderr, "platform: SDL_GL_MakeCurrent failed: %s\n", SDL_GetError());
-        return CONTEXT_NOT_CURRENT;
+        return false;
     }
-    t_currentContext = this;
-    if (!gl_) {
-        gl_ = rt4::makeRef<com_jogamp_opengl_GL2>();
-        gl_->load();
-        com_jogamp_opengl_GLDrawable* d = drawable_.get();
-        gl_->origin = [d](int32_t& x, int32_t& y) { d->canvasOrigin(x, y); };
+    if (!current_) OpenGl::load();
+    current_ = true;
+    return true;
+}
+
+namespace {
+
+// Writes the window's back buffer to a PNG.
+void capture(const std::string& path, int w, int h) {
+    if (w <= 0 || h <= 0) return;
+    std::vector<uint32_t> upsideDown((size_t)w * h), rows;
+    glReadBuffer(GL_BACK);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, w, h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, upsideDown.data());
+    for (int y = h - 1; y >= 0; y--) rows.insert(rows.end(), upsideDown.begin() + (size_t)y * w, upsideDown.begin() + (size_t)(y + 1) * w);
+    for (uint32_t& color : rows) color &= 0xFFFFFF;
+    writePng(path.c_str(), rows.data(), w, h);
+    std::printf("platform: screenshot %s (%dx%d, GL)\n", path.c_str(), w, h);
+    std::fflush(stdout);
+}
+
+} // namespace
+
+void GlWindow::swapBuffers() {
+    if (!window_->window) throw jvm::RuntimeException("OpenGL: the window is gone");
+    int w = 0, h = 0;
+    SDL_GL_GetDrawableSize(window_->window, &w, &h);
+    if (Overlay::isOpen()) Overlay::drawGl(w, h);
+    std::string path;
+    {
+        std::lock_guard<std::mutex> l(window_->captureLock);
+        path.swap(window_->capturePath);
     }
-    return result;
+    if (!path.empty()) capture(path, w, h);
+    SDL_GL_SwapWindow(window_->window);
 }
 
-void com_jogamp_opengl_GLContext::release() {
-    if (t_currentContext != this) throw jvm::RuntimeException("GLException: context not current on this thread");
-    SDL_GL_MakeCurrent(drawable_->state()->window, nullptr);
-    t_currentContext = nullptr;
+void GlWindow::getCanvasOrigin(int& x, int& y) const {
+    x = y = 0;
+    jext::java_awt_Window* owner = nullptr;
+    int left = 0, top = 0;
+    if (Scaling::fillsWindow() || !jext::originOf(canvas_.get(), owner, left, top)) return;
+    std::lock_guard<std::mutex> l(window_->lock);
+    x = left;
+    y = window_->height - (top + canvas_->getHeight());
 }
 
-void com_jogamp_opengl_GLContext::destroy() {
-    if (!native_) return;
-    if (t_currentContext == this) release();
-    SDL_GL_DeleteContext(static_cast<SDL_GLContext>(native_));
-    native_ = nullptr;
-    if (gl_) gl_->origin = nullptr;
-}
-
-com_jogamp_opengl_GLContext* com_jogamp_opengl_GLContext::getCurrent() { return t_currentContext; }
-
-rt4::Ref<com_jogamp_opengl_GL2> com_jogamp_opengl_GLContext::getCurrentGL() {
-    return t_currentContext ? t_currentContext->gl_ : rt4::Ref<com_jogamp_opengl_GL2>();
-}
-
-} // namespace jext
+} // namespace platform

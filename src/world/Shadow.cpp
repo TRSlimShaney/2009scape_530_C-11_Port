@@ -3,26 +3,23 @@
 #include "core/Buffer.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/GlVertexBufferObject.h"
+#include "graphics/GlBuffer.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
 Array<int8_t> Shadow::pixels = Array<int8_t>(16384);
 
 Shadow::Shadow() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    Array<int> texIds = Array<int>(1);
-    gl->glGenTextures(1, texIds, 0);
-    textureId = texIds[0];
+    textureId = platform::OpenGl::newTexture();
     GlCleaner::onCardTexture += 16384;
     GlRenderer::setTextureId(textureId);
-    gl->glTexParameteri(3553, 10241, 9729);
-    gl->glTexParameteri(3553, 10240, 9729);
-    gl->glTexParameteri(3553, 10242, 33071);
-    gl->glTexParameteri(3553, 10243, 33071);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
 Shadow::~Shadow() = default;
@@ -32,59 +29,28 @@ void Shadow::buildShadowMesh(Array<Array<int>> heightmap, int tileX, int tileY) 
     int x = 0;
     for (int y = 0; y <= 8; y++) {
         for (x = 0; x <= 8; x++) {
-            if (GlRenderer::bigEndian) {
-                vtxBuf->pFloat((float)x / 8.0f);
-                vtxBuf->pFloat((float)y / 8.0f);
-                vtxBuf->pFloat((float)(x * 128));
-                vtxBuf->pFloat((float)heightmap[x + tileX][y + tileY]);
-                vtxBuf->pFloat((float)(y * 128));
-            } else {
-                vtxBuf->ipFloat((float)x / 8.0f);
-                vtxBuf->ipFloat((float)y / 8.0f);
-                vtxBuf->ipFloat((float)(x * 128));
-                vtxBuf->ipFloat((float)heightmap[x + tileX][y + tileY]);
-                vtxBuf->ipFloat((float)(y * 128));
-            }
+            vtxBuf->ipFloat((float)x / 8.0f);
+            vtxBuf->ipFloat((float)y / 8.0f);
+            vtxBuf->ipFloat((float)(x * 128));
+            vtxBuf->ipFloat((float)heightmap[x + tileX][y + tileY]);
+            vtxBuf->ipFloat((float)(y * 128));
         }
     }
-    if (GlRenderer::arbVboSupported) {
-        Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data, 0, vtxBuf->offset);
-        vertexVbo = makeRef<GlVertexBufferObject>();
-        vertexVbo->setArrayBuffer(vtxData);
-    } else {
-        vertexBuffer = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
-        vertexBuffer->put(vtxBuf->data, 0, vtxBuf->offset);
-        vertexBuffer->flip();
-    }
+    vertexBuffer = makeRef<GlBuffer>();
+    vertexBuffer->upload(vtxBuf->data, vtxBuf->offset);
     Ref<Buffer> idxBuf = makeRef<Buffer>(1536);
     for (x = 0; x < 8; x++) {
         for (int col = 0; col < 8; col++) {
-            if (GlRenderer::bigEndian) {
-                idxBuf->p4(col + (x + 1) * 9);
-                idxBuf->p4(col + x * 9);
-                idxBuf->p4(col + x * 9 + 1);
-                idxBuf->p4(col + (x + 1) * 9);
-                idxBuf->p4(col + x * 9 + 1);
-                idxBuf->p4(col + (x + 1) * 9 + 1);
-            } else {
-                idxBuf->ip4(col + (x + 1) * 9);
-                idxBuf->ip4(col + x * 9);
-                idxBuf->ip4(col + x * 9 + 1);
-                idxBuf->ip4(col + (x + 1) * 9);
-                idxBuf->ip4(col + x * 9 + 1);
-                idxBuf->ip4(col + (x + 1) * 9 + 1);
-            }
+            idxBuf->ip4(col + (x + 1) * 9);
+            idxBuf->ip4(col + x * 9);
+            idxBuf->ip4(col + x * 9 + 1);
+            idxBuf->ip4(col + (x + 1) * 9);
+            idxBuf->ip4(col + x * 9 + 1);
+            idxBuf->ip4(col + (x + 1) * 9 + 1);
         }
     }
-    if (GlRenderer::arbVboSupported) {
-        Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data, 0, idxBuf->offset);
-        indexVbo = makeRef<GlVertexBufferObject>();
-        indexVbo->setElementArrayBuffer(idxData);
-    } else {
-        indexBuffer = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
-        indexBuffer->put(idxBuf->data, 0, idxBuf->offset);
-        indexBuffer->flip();
-    }
+    indexBuffer = makeRef<GlBuffer>();
+    indexBuffer->upload(idxBuf->data, idxBuf->offset);
 }
 
 bool Shadow::updateShadowTexture(Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY) {
@@ -133,37 +99,18 @@ bool Shadow::updateShadowTexture(Ref<SoftwareIndexedSprite> sprite, int offsetX,
         }
         idx += stride - 128;
     }
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    Ref<jext::java_nio_ByteBuffer> texData = jext::java_nio_ByteBuffer::wrap(pixels);
-    texData->limit(16384);
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6406, 128, 128, 0, 6406, 5121, Ref<jext::java_nio_Buffer>(texData));
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, 128, 128, 0, GL_ALPHA, GL_UNSIGNED_BYTE, pixels.data());
     return true;
 }
 
 void Shadow::renderShadow() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
-    if (vertexVbo == nullptr) {
-        if (GlRenderer::arbVboSupported) {
-            gl->glBindBuffer(34962, 0);
-        }
-        gl->glInterleavedArrays(10791, 20, Ref<jext::java_nio_Buffer>(vertexBuffer));
-        GlRenderer::normalArrayEnabled = false;
-    } else {
-        vertexVbo->bindArray();
-        gl->glInterleavedArrays(10791, 20, INT64_C(0));
-        GlRenderer::normalArrayEnabled = false;
-    }
-    if (indexVbo == nullptr) {
-        if (GlRenderer::arbVboSupported) {
-            gl->glBindBuffer(34963, 0);
-        }
-        gl->glDrawElements(4, 384, 5125, Ref<jext::java_nio_Buffer>(indexBuffer));
-    } else {
-        indexVbo->bindElementArray();
-        gl->glDrawElements(4, 384, 5125, INT64_C(0));
-    }
+    vertexBuffer->bindArray();
+    glInterleavedArrays(GL_T2F_V3F, 20, vertexBuffer->at(0));
+    GlRenderer::normalArrayEnabled = false;
+    indexBuffer->bindElementArray();
+    glDrawElements(GL_TRIANGLES, 384, GL_UNSIGNED_INT, indexBuffer->at(0));
 }
 
 } // namespace rt4

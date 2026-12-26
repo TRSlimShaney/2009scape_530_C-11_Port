@@ -8,6 +8,7 @@
 #include "graphics/Sprites.h"
 #include "world/Shadow.h"
 #include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -112,13 +113,12 @@ void ShadowManager::addFloorShadow(int shape, int orientation, bool flag1, bool 
 }
 
 void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int unused, Array<Array<bool>> visibility, Array<Array<int>> heightmap) {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureCombineRgbMode(1);
     GlRenderer::setTextureCombineAlphaMode(1);
     GlRenderer::resetTextureMatrix();
     GlRenderer::setLightingEnabled(false);
     MaterialManager::setMaterial(0, 0);
-    gl->glDepthMask(false);
+    glDepthMask(false);
     for (int col = 0; col < gridColumns; col++) {
         for (int row = 0; row < gridRows; row++) {
             {
@@ -131,10 +131,10 @@ void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int 
                                     shadow->updateShadowTexture(shadowMapImage, col, row);
                                     shadow->outputToSprite = false;
                                 }
-                                gl->glPushMatrix();
-                                gl->glTranslatef((float)(col * 1024), 0.0f, (float)(row * 1024));
+                                glPushMatrix();
+                                glTranslatef((float)(col * 1024), 0.0f, (float)(row * 1024));
                                 shadow->renderShadow();
-                                gl->glPopMatrix();
+                                glPopMatrix();
                                 goto nextRow_continue1;
                             }
                         }
@@ -144,8 +144,8 @@ void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int 
             nextRow_continue1:;
         }
     }
-    gl->glEnableClientState(32886);
-    gl->glDepthMask(true);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glDepthMask(true);
     GlRenderer::restoreLighting();
 }
 

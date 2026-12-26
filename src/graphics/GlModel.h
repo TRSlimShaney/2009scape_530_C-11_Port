@@ -32,7 +32,7 @@ public:
     static bool originValid;
     static float sphericalU;
     static Array<int64_t> aLongArray10;
-    static Ref<jext::java_nio_ByteBuffer> aByteBuffer9;
+    static Array<int8_t> streamBytes;
     static float planarV;
     static int originX;
     static float sphericalV;

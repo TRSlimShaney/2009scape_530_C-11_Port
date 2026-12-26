@@ -9,7 +9,7 @@
 #include "graphics/Texture.h"
 #include "graphics/TextureDetail.h"
 #include "graphics/TextureProvider.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -134,7 +134,6 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
     if (!texture->isReady(provider, archive)) {
         return false;
     }
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     int size = lowDetail ? 64 : 128;
     int flags = MaterialManager::getFlags();
     if ((flags & 0x1) == 0) {
@@ -144,10 +143,8 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
             textureId = -1;
         }
         if (textureId == -1) {
-            Array<int> temp = Array<int>(1);
-            gl->glGenTextures(1, temp, 0);
             contextId = GlCleaner::contextId;
-            textureId = temp[0];
+            textureId = platform::OpenGl::newTexture();
             GlRenderer::setTextureId(textureId);
             // Not in Java: the texture detail setting, which makes the image larger
             Array<int8_t> rgba;
@@ -155,44 +152,43 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
             if (scale == 1 && rgba == nullptr) {
                 rgba = texture->drawRgba(size, mirrored, 0.7, provider, archive);
             }
-            Ref<jext::java_nio_ByteBuffer> pixels = scale == 1 ? jext::java_nio_ByteBuffer::wrap(rgba) : nullptr;
             if (mipmapMode == 2) {
                 int num_mipmaps = 4;
                 if (scale == 1) {
-                    gl->glTexStorage2D(3553, num_mipmaps, 32856, size, size);
-                    gl->glTexSubImage2D(3553, 0, 0, 0, size, size, 6408, 5121, Ref<jext::java_nio_Buffer>(pixels));
-                    gl->glGenerateMipmap(3553);
+                    glTexStorage2D(GL_TEXTURE_2D, num_mipmaps, GL_RGBA8, size, size);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+                    glGenerateMipmap(GL_TEXTURE_2D);
                 }
-                gl->glTexParameteri(3553, 10242, 10497);
-                gl->glTexParameteri(3553, 10243, 10497);
-                gl->glTexParameteri(3553, 10240, 9729);
-                gl->glTexParameteri(3553, 10241, 9987);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
                 int bytes = size * size * 4 * scale * scale;
                 GlCleaner::onCardTexture += bytes * 4 / 3 - textureSize;
                 textureSize = bytes * 4 / 3;
             } else if (mipmapMode == 1) {
                 int level = 0;
                 while (true) {
-                    gl->glTexImage2D(3553, level++, 6408, size, size, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(pixels));
+                    glTexImage2D(GL_TEXTURE_2D, level++, GL_RGBA, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
                     size >>= 1;
                     if (size == 0) {
-                        gl->glTexParameteri(3553, 10241, 9987);
-                        gl->glTexParameteri(3553, 10240, 9729);
-                        GlCleaner::onCardTexture += pixels->limit() * 4 / 3 - textureSize;
-                        textureSize = pixels->limit() * 4 / 3;
+                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                        GlCleaner::onCardTexture += rgba.length() * 4 / 3 - textureSize;
+                        textureSize = rgba.length() * 4 / 3;
                         break;
                     }
-                    pixels = jext::java_nio_ByteBuffer::wrap(texture->drawRgba(size, mirrored, 0.7, provider, archive));
+                    rgba = texture->drawRgba(size, mirrored, 0.7, provider, archive);
                 }
             } else {
-                gl->glTexImage2D(3553, 0, 6408, size, size, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(pixels));
-                gl->glTexParameteri(3553, 10241, 9729);
-                gl->glTexParameteri(3553, 10240, 9729);
-                GlCleaner::onCardTexture += pixels->limit() - textureSize;
-                textureSize = pixels->limit();
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                GlCleaner::onCardTexture += rgba.length() - textureSize;
+                textureSize = rgba.length();
             }
-            gl->glTexParameteri(3553, 10242, wrapS ? 10497 : 33071);
-            gl->glTexParameteri(3553, 10243, wrapT ? 10497 : 33071);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapS ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapT ? GL_REPEAT : GL_CLAMP_TO_EDGE);
         } else {
             GlRenderer::setTextureId(textureId);
         }

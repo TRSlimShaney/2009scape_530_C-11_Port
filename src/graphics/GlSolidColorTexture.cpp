@@ -5,25 +5,21 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/MaterialManager.h"
 #include "graphics/Rasteriser.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
 GlSolidColorTexture::GlSolidColorTexture(int hsl) {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    Array<int> temp = Array<int>(1);
-    gl->glGenTextures(1, temp, 0);
-    textureId = temp[0];
+    textureId = platform::OpenGl::newTexture();
     contextId = GlCleaner::contextId;
     GlRenderer::setTextureId(textureId);
     int rgb = Rasteriser::palette[hsl];
-    Array<int8_t> bytes = Array<int8_t>{(int8_t)(rgb >> 16), (int8_t)(rgb >> 8), (int8_t)rgb, (int8_t)-1};
-    Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(bytes);
-    gl->glTexImage2D(3553, 0, 6408, 1, 1, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(buffer));
-    gl->glTexParameteri(3553, 10241, 9729);
-    gl->glTexParameteri(3553, 10240, 9729);
-    GlCleaner::onCardTexture += buffer->limit() - textureSize;
-    textureSize = buffer->limit();
+    const uint8_t rgba[4] = {(uint8_t)(rgb >> 16), (uint8_t)(rgb >> 8), (uint8_t)rgb, 255};
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    GlCleaner::onCardTexture += (int)sizeof rgba - textureSize;
+    textureSize = (int)sizeof rgba;
 }
 
 GlSolidColorTexture::~GlSolidColorTexture() {

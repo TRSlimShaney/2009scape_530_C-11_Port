@@ -1,28 +1,26 @@
 #ifndef RT4_GLVERTEXBUFFEROBJECT_H
 #define RT4_GLVERTEXBUFFEROBJECT_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
+// A buffer in the graphics card's memory, for vertices or for the indices of them.
 class GlVertexBufferObject : public Object {
 public:
-    int id{};
-    int contextId{};
-    int size{};
-    bool stream{};
-
-    GlVertexBufferObject();
-    explicit GlVertexBufferObject(bool stream);
+    explicit GlVertexBufferObject(bool stream = false);  // stream: rewritten for almost every use
     virtual ~GlVertexBufferObject();
 
-    void updateArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer);
-    void finalize();
-    void bindArray();
-    void setElementArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer);
-    void bindElementArray();
-    void setArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer);
+    void set(const void* data, int size);
+    void update(const void* data, int size);  // the same, for a buffer that may be in use
+    void bindArray() const;
+    void bindElementArray() const;
+
+private:
+    int id_;
+    int contextId_;
+    int size_ = 0;
+    bool stream_;
 };
 
 } // namespace rt4

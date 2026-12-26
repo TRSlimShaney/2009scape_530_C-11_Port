@@ -8,9 +8,9 @@
 #include "core/IntUtils.h"
 #include "core/Node.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/GlVertexBufferObject.h"
+#include "graphics/GlBuffer.h"
 #include "world/Light.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -74,48 +74,22 @@ void LightMesh::upload() {
     Ref<Buffer> idxBuf = makeRef<Buffer>(indexCount * 4);
     Ref<Buffer> vtxBuf = makeRef<Buffer>(vertexCount * 16);
     int i = 0;
-    if (GlRenderer::bigEndian) {
-        for (i = 0; i < vertexCount; i++) {
-            vtxBuf->p1((int)colorR[i]);
-            vtxBuf->p1((int)colorG[i]);
-            vtxBuf->p1((int)colorB[i]);
-            vtxBuf->p1(255);
-            vtxBuf->pFloat((float)vertexX[i]);
-            vtxBuf->pFloat((float)vertexY[i]);
-            vtxBuf->pFloat((float)vertexZ[i]);
-        }
-        for (i = 0; i < indexCount; i++) {
-            idxBuf->p4(indices[i]);
-        }
-    } else {
-        for (i = 0; i < vertexCount; i++) {
-            vtxBuf->p1((int)colorR[i]);
-            vtxBuf->p1((int)colorG[i]);
-            vtxBuf->p1((int)colorB[i]);
-            vtxBuf->p1(255);
-            vtxBuf->ipFloat((float)vertexX[i]);
-            vtxBuf->ipFloat((float)vertexY[i]);
-            vtxBuf->ipFloat((float)vertexZ[i]);
-        }
-        for (i = 0; i < indexCount; i++) {
-            idxBuf->ip4(indices[i]);
-        }
+    for (i = 0; i < vertexCount; i++) {
+        vtxBuf->p1((int)colorR[i]);
+        vtxBuf->p1((int)colorG[i]);
+        vtxBuf->p1((int)colorB[i]);
+        vtxBuf->p1(255);
+        vtxBuf->ipFloat((float)vertexX[i]);
+        vtxBuf->ipFloat((float)vertexY[i]);
+        vtxBuf->ipFloat((float)vertexZ[i]);
     }
-    if (GlRenderer::arbVboSupported) {
-        vertexVbo = makeRef<GlVertexBufferObject>();
-        Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data);
-        vertexVbo->setArrayBuffer(vtxData);
-        indexVbo = makeRef<GlVertexBufferObject>();
-        Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data);
-        indexVbo->setElementArrayBuffer(idxData);
-    } else {
-        vertexBuffer = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset);
-        vertexBuffer->put(vtxBuf->data);
-        vertexBuffer->flip();
-        indexBuffer = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset);
-        indexBuffer->put(idxBuf->data);
-        indexBuffer->flip();
+    for (i = 0; i < indexCount; i++) {
+        idxBuf->ip4(indices[i]);
     }
+    vertexBuffer = makeRef<GlBuffer>();
+    vertexBuffer->upload(vtxBuf->data, vtxBuf->offset);
+    indexBuffer = makeRef<GlBuffer>();
+    indexBuffer->upload(idxBuf->data, idxBuf->offset);
     vertexX = nullptr;
     vertexY = nullptr;
     vertexZ = nullptr;
@@ -138,22 +112,11 @@ void LightMesh::allocate() {
 }
 
 void LightMesh::draw() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    if (GlRenderer::arbVboSupported) {
-        vertexVbo->bindArray();
-        gl->glInterleavedArrays(10787, 16, INT64_C(0));
-        GlRenderer::normalArrayEnabled = false;
-        indexVbo->bindElementArray();
-        gl->glDrawElements(4, indexCount, 5125, INT64_C(0));
-        return;
-    }
-    if (GlRenderer::arbVboSupported) {
-        gl->glBindBuffer(34962, 0);
-        gl->glBindBuffer(34963, 0);
-    }
-    gl->glInterleavedArrays(10787, 16, Ref<jext::java_nio_Buffer>(vertexBuffer));
+    vertexBuffer->bindArray();
+    glInterleavedArrays(GL_C4UB_V3F, 16, vertexBuffer->at(0));
     GlRenderer::normalArrayEnabled = false;
-    gl->glDrawElements(4, indexCount, 5125, Ref<jext::java_nio_Buffer>(indexBuffer));
+    indexBuffer->bindElementArray();
+    glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, indexBuffer->at(0));
 }
 
 void LightMesh::addFan(Array<int> fan) {

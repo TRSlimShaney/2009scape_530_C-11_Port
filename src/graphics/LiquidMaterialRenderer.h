@@ -1,29 +1,25 @@
 #ifndef RT4_LIQUIDMATERIALRENDERER_H
 #define RT4_LIQUIDMATERIALRENDERER_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include <vector>
+
 #include "graphics/MaterialRenderer.h"
 
 namespace rt4 {
 
 class LiquidMaterialRenderer : public MaterialRenderer {
 public:
-    static Array<float> ambientLightTemp;
     int lastNoiseUpdateClock = -1;
     int displayListId = -1;
     int vertexProgramId{};
-    Ref<jext::java_nio_FloatBuffer> noiseBuffer;
+    std::vector<float> noise;  // for each of 256 moments, 64 vectors
 
     LiquidMaterialRenderer();
-    virtual ~LiquidMaterialRenderer();
 
-    static Array<Array<int>> generateNoiseTable(float persistence);
     virtual void unbind() override;
     virtual int getFlags() override;
     virtual void bind() override;
     void initDisplayLists();
-    void uploadVertexProgram();
     virtual void setArgument(int flags) override;
 };
 

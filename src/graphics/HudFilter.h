@@ -5,7 +5,6 @@
 
 #include "platform/SharpTexture.h"
 #include "client/GameShell.h"
-#include "graphics/GlRenderer.h"
 
 namespace rt4 {
 
@@ -14,7 +13,7 @@ public:
     typedef platform::SharpTexture Sharp;
     // The part of the texture drawn, in its pixels.
     HudFilter(int left, int top, int width, int height, int flags)
-        : on_(GameShell::hudScaled() && Sharp::begin(GlRenderer::gl, left, top, width, height, flags)) {}
+        : on_(GameShell::hudScaled() && Sharp::begin(left, top, width, height, flags)) {}
     ~HudFilter() {
         if (on_) Sharp::end();
     }

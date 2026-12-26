@@ -1,6 +1,6 @@
 #include "platform/Fsr.h"
+#include "platform/OpenGL.h"
 
-#include <SDL_opengl.h>
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -140,17 +140,16 @@ rt4::Array<int8_t> Fsr::enlarge(const rt4::Array<int8_t>& rgba, int size, int sc
     return out;
 }
 
-void Fsr::upload(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, const rt4::Array<int8_t>& rgba, int size, int levels,
+void Fsr::upload(const rt4::Array<int8_t>& rgba, int size, int levels,
                  const rt4::Array<int8_t>& large, int scale) {
-    auto pixels = [](const rt4::Array<int8_t>& a) { return rt4::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(a)); };
     const int own = scale == 4 ? 2 : 1;
-    gl->glTexStorage2D(GL_TEXTURE_2D, own + levels, GL_RGBA8, size * scale, size * scale);
-    gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size * scale, size * scale, GL_RGBA, GL_UNSIGNED_BYTE, pixels(large));
-    gl->glGenerateMipmap(GL_TEXTURE_2D);
-    gl->glTexSubImage2D(GL_TEXTURE_2D, own, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, pixels(rgba));
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, own);
-    gl->glGenerateMipmap(GL_TEXTURE_2D);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+    glTexStorage2D(GL_TEXTURE_2D, own + levels, GL_RGBA8, size * scale, size * scale);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size * scale, size * scale, GL_RGBA, GL_UNSIGNED_BYTE, large.data());
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexSubImage2D(GL_TEXTURE_2D, own, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, own);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
 }
 
 } // namespace platform

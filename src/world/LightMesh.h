@@ -2,28 +2,25 @@
 #define RT4_LIGHTMESH_H
 
 #include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 class IntNode;
-class GlVertexBufferObject;
+class GlBuffer;
 template <typename T> class HashTable;
 class Light;
 
 class LightMesh : public Object {
 public:
-    Ref<GlVertexBufferObject> vertexVbo;
     Array<int> indices;
     Array<int8_t> colorG;
     Array<int> vertexX;
-    Ref<GlVertexBufferObject> indexVbo;
-    Ref<jext::java_nio_ByteBuffer> vertexBuffer;
+    Ref<GlBuffer> vertexBuffer;
     Array<int> vertexZ;
     Array<int> vertexY;
     Array<int8_t> colorB;
     int indexCapacity{};
-    Ref<jext::java_nio_ByteBuffer> indexBuffer;
+    Ref<GlBuffer> indexBuffer;
     int vertexCount{};
     Array<int8_t> colorR;
     int indexCount{};

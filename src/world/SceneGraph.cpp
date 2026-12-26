@@ -64,6 +64,7 @@
 #include "world/Wall.h"
 #include "world/WallDecor.h"
 #include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -2972,9 +2973,8 @@ void SceneGraph::setShapedTile(int camX, int camZ, int camY, Array<Array<Array<i
     }
     bool isUnderwater = tileHeights == underwaterTileHeights;
     if (GlRenderer::enabled) {
-        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-        gl->glPushMatrix();
-        gl->glTranslatef((float)(-camX), (float)(-camZ), (float)(-camY));
+        glPushMatrix();
+        glTranslatef((float)(-camX), (float)(-camZ), (float)(-camY));
         if (isUnderwater) {
             UnderwaterMaterialRenderer::applyFogFade();
             MaterialManager::setMaterial(-1, 3);
@@ -3015,7 +3015,7 @@ void SceneGraph::setShapedTile(int camX, int camZ, int camY, Array<Array<Array<i
                 x++;
             }
         }
-        gl->glPopMatrix();
+        glPopMatrix();
     }
     int nearY = 0;
     int farY = 0;

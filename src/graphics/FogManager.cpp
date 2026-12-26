@@ -5,6 +5,7 @@
 #include "graphics/GlRenderer.h"
 #include "world/Environment.h"
 #include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -47,9 +48,8 @@ int FogManager::fogOffset = -1;
 int FogManager::fogColorRGB = -1;
 
 void FogManager::applyLightPosition() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glLightfv(16384, 4611, light0Position, 0);
-    gl->glLightfv(16385, 4611, light1Position, 0);
+    glLightfv(GL_LIGHT0, GL_POSITION, light0Position.data());
+    glLightfv(GL_LIGHT1, GL_POSITION, light1Position.data());
 }
 
 float FogManager::getLight0Diffuse() {
@@ -64,16 +64,15 @@ void FogManager::setLightParams(int color, float ambientMod, float l0Diffuse, fl
     lightModelAmbient = ambientMod;
     light0Diffuse = l0Diffuse;
     light1Diffuse = l1Diffuse;
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     float red = (float)((color >> 16) & 0xFF) / 255.0f;
     float green = (float)((color >> 8) & 0xFF) / 255.0f;
     float blue = (float)(color & 0xFF) / 255.0f;
     Array<float> lightModelAmbientParams = Array<float>{ambientMod * red, ambientMod * green, ambientMod * blue, 1.0f};
-    gl->glLightModelfv(2899, lightModelAmbientParams, 0);
+    glLightModelfv(GL_LIGHT_MODEL_AMBIENT, lightModelAmbientParams.data());
     Array<float> light0Params = Array<float>{l0Diffuse * red, l0Diffuse * green, l0Diffuse * blue, 1.0f};
-    gl->glLightfv(16384, 4609, light0Params, 0);
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0Params.data());
     Array<float> light1Params = Array<float>{-l1Diffuse * red, -l1Diffuse * green, -l1Diffuse * blue, 1.0f};
-    gl->glLightfv(16385, 4609, light1Params, 0);
+    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1Params.data());
 }
 
 void FogManager::setFogParams(int color, int offset) {
@@ -82,21 +81,20 @@ void FogManager::setFogParams(int color, int offset) {
     }
     fogColorRGB = color;
     fogOffset = offset;
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     fogColor[0] = (float)((color >> 16) & 0xFF) / 255.0f;
     fogColor[1] = (float)((color >> 8) & 0xFF) / 255.0f;
     fogColor[2] = (float)(color & 0xFF) / 255.0f;
-    gl->glFogi(2917, 9729);
-    gl->glFogf(2914, 0.95f);
-    gl->glHint(3156, 4353);
+    glFogi(GL_FOG_MODE, GL_LINEAR);
+    glFogf(GL_FOG_DENSITY, 0.95f);
+    glHint(GL_FOG_HINT, GL_FASTEST);
     int fogEnd = GlobalConfig::VIEW_DISTANCE;
     int fogStart = fogEnd - truncToInt(GlobalConfig::VIEW_FADE_DISTANCE * 2.0f) - offset;
     if (fogStart < 50) {
         fogStart = 50;
     }
-    gl->glFogf(2915, (float)fogStart);
-    gl->glFogf(2916, (float)fogEnd - GlobalConfig::VIEW_FADE_DISTANCE);
-    gl->glFogfv(2918, fogColor, 0);
+    glFogf(GL_FOG_START, (float)fogStart);
+    glFogf(GL_FOG_END, (float)fogEnd - GlobalConfig::VIEW_FADE_DISTANCE);
+    glFogfv(GL_FOG_COLOR, fogColor.data());
 }
 
 void FogManager::setLightPosition(float x, float y, float z) {
@@ -118,15 +116,14 @@ int FogManager::getLightColor() {
 }
 
 void FogManager::setup() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glColorMaterial(1028, 5634);
-    gl->glEnable(2903);
+    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
+    glEnable(GL_COLOR_MATERIAL);
     Array<float> light0Params = Array<float>{0.0f, 0.0f, 0.0f, 1.0f};
-    gl->glLightfv(16384, 4608, light0Params, 0);
-    gl->glEnable(16384);
+    glLightfv(GL_LIGHT0, GL_AMBIENT, light0Params.data());
+    glEnable(GL_LIGHT0);
     Array<float> light1Params = Array<float>{0.0f, 0.0f, 0.0f, 1.0f};
-    gl->glLightfv(16385, 4608, light1Params, 0);
-    gl->glEnable(16385);
+    glLightfv(GL_LIGHT1, GL_AMBIENT, light1Params.data());
+    glEnable(GL_LIGHT1);
     lightColor = -1;
     fogColorRGB = -1;
     initDefaults();
@@ -136,8 +133,7 @@ void FogManager::setFogColor(Array<float> params) {
     if (params == nullptr) {
         params = fogColor;
     }
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glFogfv(2918, params, 0);
+    glFogfv(GL_FOG_COLOR, params.data());
 }
 
 void FogManager::initDefaults() {

@@ -1,23 +1,32 @@
 #ifndef RT4_GLBUFFER_H
 #define RT4_GLBUFFER_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include "core/Array.h"
 
 namespace rt4 {
 
 class GlVertexBufferObject;
 
+// What OpenGL reads vertices, or the indices of them, from: a place in a buffer on the graphics card,
+// or in bytes of this program's.
 class GlBuffer : public Object {
 public:
-    Ref<GlVertexBufferObject> vbo;
-    Ref<jext::java_nio_ByteBuffer> buffer;
-    bool valid = false;
-    int pointer = 0;
-    int stride = 0;
-
     GlBuffer();
     virtual ~GlBuffer();
+
+    Ref<GlVertexBufferObject> vbo;
+    Array<int8_t> bytes;  // used if there is no vbo
+    bool valid = false;
+    int pointer = 0;  // the offset of the first value
+    int stride = 0;
+
+    void set(const Ref<GlVertexBufferObject>& newVbo, const Array<int8_t>& newBytes, int newStride);
+    // To the card, or if it has no such buffers these bytes are kept; don't change them afterwards.
+    void upload(const Array<int8_t>& data, int size);
+    void bindArray() const;
+    void bindElementArray() const;
+    // For glVertexPointer and the like, once it's bound
+    const void* at(int offset) const;
 };
 
 } // namespace rt4

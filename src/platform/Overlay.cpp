@@ -1,8 +1,8 @@
 // See Overlay.h.
 #include "platform/Overlay.h"
+#include "platform/OpenGL.h"
 
 #include <SDL.h>
-#include <SDL_opengl.h>
 
 #include <atomic>
 #include <deque>
@@ -56,66 +56,13 @@ int keyOf(SDL_Keycode code) {
     }
 }
 
-#define OVERLAY_GL(X)                                                                                              \
-    X(void, PushAttrib, (GLbitfield))                                                                              \
-    X(void, PopAttrib, ())                                                                                         \
-    X(void, PushClientAttrib, (GLbitfield))                                                                        \
-    X(void, PopClientAttrib, ())                                                                                   \
-    X(void, GetIntegerv, (GLenum, GLint*))                                                                         \
-    X(void, Enable, (GLenum))                                                                                      \
-    X(void, Disable, (GLenum))                                                                                     \
-    X(void, MatrixMode, (GLenum))                                                                                  \
-    X(void, PushMatrix, ())                                                                                        \
-    X(void, PopMatrix, ())                                                                                         \
-    X(void, LoadIdentity, ())                                                                                      \
-    X(void, Ortho, (GLdouble, GLdouble, GLdouble, GLdouble, GLdouble, GLdouble))                                   \
-    X(void, Viewport, (GLint, GLint, GLsizei, GLsizei))                                                            \
-    X(void, ColorMask, (GLboolean, GLboolean, GLboolean, GLboolean))                                               \
-    X(void, PolygonMode, (GLenum, GLenum))                                                                         \
-    X(void, BlendFunc, (GLenum, GLenum))                                                                           \
-    X(void, TexEnvi, (GLenum, GLenum, GLint))                                                                      \
-    X(void, GenTextures, (GLsizei, GLuint*))                                                                       \
-    X(void, DeleteTextures, (GLsizei, const GLuint*))                                                              \
-    X(void, BindTexture, (GLenum, GLuint))                                                                         \
-    X(void, TexParameteri, (GLenum, GLenum, GLint))                                                                \
-    X(void, PixelStorei, (GLenum, GLint))                                                                          \
-    X(void, TexImage2D, (GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void*))              \
-    X(void, Begin, (GLenum))                                                                                       \
-    X(void, End, ())                                                                                               \
-    X(void, Color4ub, (GLubyte, GLubyte, GLubyte, GLubyte))                                                        \
-    X(void, TexCoord2f, (GLfloat, GLfloat))                                                                        \
-    X(void, Vertex2f, (GLfloat, GLfloat))
-
-struct Entries {
-#define OVERLAY_GL_MEMBER(ret, name, args) ret(APIENTRY* name) args;
-    OVERLAY_GL(OVERLAY_GL_MEMBER)
-#undef OVERLAY_GL_MEMBER
-    // null where the context has no such thing
-    void(APIENTRY* ActiveTexture)(GLenum);
-    void(APIENTRY* UseProgram)(GLuint);
-    void(APIENTRY* BindBuffer)(GLenum, GLuint);
-} g;
-
-bool loadEntries() {
-    bool ok = true;
-#define OVERLAY_GL_LOAD(ret, name, args)                                               \
-    g.name = reinterpret_cast<ret(APIENTRY*) args>(SDL_GL_GetProcAddress("gl" #name)); \
-    if (!g.name) ok = false;
-    OVERLAY_GL(OVERLAY_GL_LOAD)
-#undef OVERLAY_GL_LOAD
-    g.ActiveTexture = reinterpret_cast<void(APIENTRY*)(GLenum)>(SDL_GL_GetProcAddress("glActiveTexture"));
-    g.UseProgram = reinterpret_cast<void(APIENTRY*)(GLuint)>(SDL_GL_GetProcAddress("glUseProgram"));
-    g.BindBuffer = reinterpret_cast<void(APIENTRY*)(GLenum, GLuint)>(SDL_GL_GetProcAddress("glBindBuffer"));
-    return ok;
-}
-
 void quad(float x, float y, float width, float height) {
-    g.Begin(GL_QUADS);
-    g.TexCoord2f(0, 0); g.Vertex2f(x, y);
-    g.TexCoord2f(1, 0); g.Vertex2f(x + width, y);
-    g.TexCoord2f(1, 1); g.Vertex2f(x + width, y + height);
-    g.TexCoord2f(0, 1); g.Vertex2f(x, y + height);
-    g.End();
+    glBegin(GL_QUADS);
+    glTexCoord2f(0, 0); glVertex2f(x, y);
+    glTexCoord2f(1, 0); glVertex2f(x + width, y);
+    glTexCoord2f(1, 1); glVertex2f(x + width, y + height);
+    glTexCoord2f(0, 1); glVertex2f(x, y + height);
+    glEnd();
 }
 
 } // namespace
@@ -200,77 +147,78 @@ bool Overlay::capture(const SDL_Event& e) {
 
 void Overlay::drawGl(int windowWidth, int windowHeight) {
     Picture p;
-    if (windowWidth <= 0 || windowHeight <= 0 || !current(p) || !loadEntries()) return;
+    if (windowWidth <= 0 || windowHeight <= 0 || !current(p)) return;
     GLint program = 0, unpack = 0, matrixMode = 0, units = 1;
-    if (g.UseProgram) {
-        g.GetIntegerv(GL_CURRENT_PROGRAM, &program);
-        g.UseProgram(0);
+    const bool programs = OpenGl::version() >= 20, pixelBuffers = OpenGl::version() >= 21;
+    if (programs) {
+        glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+        glUseProgram(0);
     }
-    if (g.BindBuffer) {
-        g.GetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &unpack);
-        g.BindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    if (pixelBuffers) {
+        glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &unpack);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
     }
-    g.GetIntegerv(GL_MATRIX_MODE, &matrixMode);
-    g.PushAttrib(GL_ALL_ATTRIB_BITS);  // with every unit's texture bindings
-    g.PushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+    glGetIntegerv(GL_MATRIX_MODE, &matrixMode);
+    glPushAttrib(GL_ALL_ATTRIB_BITS);  // with every unit's texture bindings
+    glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
     static const GLenum off[] = {GL_ALPHA_TEST, GL_CULL_FACE, GL_DEPTH_TEST, GL_FOG, GL_LIGHTING, GL_SCISSOR_TEST, GL_STENCIL_TEST,
                                  GL_COLOR_LOGIC_OP, GL_POLYGON_STIPPLE, GL_VERTEX_PROGRAM_ARB, GL_FRAGMENT_PROGRAM_ARB};
-    for (GLenum cap : off) g.Disable(cap);
-    for (int i = 0; i < 6; i++) g.Disable(GL_CLIP_PLANE0 + i);
-    if (g.ActiveTexture) g.GetIntegerv(GL_MAX_TEXTURE_UNITS, &units);
+    for (GLenum cap : off) glDisable(cap);
+    for (int i = 0; i < 6; i++) glDisable(GL_CLIP_PLANE0 + i);
+    glGetIntegerv(GL_MAX_TEXTURE_UNITS, &units);
     for (int i = units - 1; i >= 0; i--) {  // ends on unit 0
-        if (g.ActiveTexture) g.ActiveTexture(GL_TEXTURE0 + i);
+        glActiveTexture(GL_TEXTURE0 + i);
         static const GLenum texturing[] = {GL_TEXTURE_1D, GL_TEXTURE_2D, GL_TEXTURE_3D, GL_TEXTURE_CUBE_MAP,
                                            GL_TEXTURE_GEN_S, GL_TEXTURE_GEN_T, GL_TEXTURE_GEN_R, GL_TEXTURE_GEN_Q};
-        for (GLenum cap : texturing) g.Disable(cap);
+        for (GLenum cap : texturing) glDisable(cap);
     }
-    g.MatrixMode(GL_TEXTURE);
-    g.PushMatrix();
-    g.LoadIdentity();
-    g.MatrixMode(GL_PROJECTION);
-    g.PushMatrix();
-    g.LoadIdentity();
-    g.Ortho(0, windowWidth, windowHeight, 0, -1, 1);
-    g.MatrixMode(GL_MODELVIEW);
-    g.PushMatrix();
-    g.LoadIdentity();
-    g.Viewport(0, 0, windowWidth, windowHeight);
-    g.ColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    g.PolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    g.Enable(GL_BLEND);
-    g.BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glMatrixMode(GL_TEXTURE);
+    glPushMatrix();
+    glLoadIdentity();
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+    glOrtho(0, windowWidth, windowHeight, 0, -1, 1);
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+    glViewport(0, 0, windowWidth, windowHeight);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    g.Color4ub(0, 0, 0, (GLubyte)(DIM >> 24));
+    glColor4ub(0, 0, 0, (GLubyte)(DIM >> 24));
     quad(0, 0, (float)windowWidth, (float)windowHeight);
 
     // A texture for this frame only: it is small, and one kept would have to follow the contexts.
     GLuint texture = 0;
-    g.GenTextures(1, &texture);
-    g.BindTexture(GL_TEXTURE_2D, texture);
-    g.PixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    g.PixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    g.PixelStorei(GL_UNPACK_SKIP_ROWS, 0);
-    g.PixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-    g.PixelStorei(GL_UNPACK_SWAP_BYTES, GL_FALSE);
-    g.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    g.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    g.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, p.width, p.height, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, p.pixels.data());
-    g.TexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-    g.Enable(GL_TEXTURE_2D);
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+    glPixelStorei(GL_UNPACK_SWAP_BYTES, GL_FALSE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, p.width, p.height, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, p.pixels.data());
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+    glEnable(GL_TEXTURE_2D);
     quad((float)p.x, (float)p.y, (float)p.width, (float)p.height);
-    g.DeleteTextures(1, &texture);
+    glDeleteTextures(1, &texture);
 
-    g.MatrixMode(GL_MODELVIEW);
-    g.PopMatrix();
-    g.MatrixMode(GL_PROJECTION);
-    g.PopMatrix();
-    g.MatrixMode(GL_TEXTURE);
-    g.PopMatrix();
-    g.PopClientAttrib();
-    g.PopAttrib();
-    g.MatrixMode((GLenum)matrixMode);
-    if (g.BindBuffer) g.BindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)unpack);
-    if (g.UseProgram) g.UseProgram((GLuint)program);
+    glMatrixMode(GL_MODELVIEW);
+    glPopMatrix();
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+    glMatrixMode(GL_TEXTURE);
+    glPopMatrix();
+    glPopClientAttrib();
+    glPopAttrib();
+    glMatrixMode((GLenum)matrixMode);
+    if (pixelBuffers) glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)unpack);
+    if (programs) glUseProgram((GLuint)program);
 }
 
 } // namespace platform

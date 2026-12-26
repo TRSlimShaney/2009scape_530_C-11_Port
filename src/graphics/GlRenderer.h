@@ -1,7 +1,6 @@
 #ifndef RT4_GLRENDERER_H
 #define RT4_GLRENDERER_H
 
-#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "jvm/JavaExternals.h"
 
@@ -9,28 +8,22 @@ namespace rt4 {
 
 class GlRenderer {
 public:
-    static jvm::String vendor;
-    static jvm::String renderer;
+    // A part of the canvas as glViewport takes it: in the window's pixels, y up.
+    struct WindowArea { int x, y, width, height; };
+    static WindowArea windowArea(int x, int y, int width, int height);
+
     static float vFOV;
     static float hFOV;
-    static Ref<jext::java_nio_ByteBuffer> pixelByteBuffer;
-    static Ref<jext::java_nio_IntBuffer> pixelIntBuffer;
-    static Array<int> pixelData;
     static float projectionZScale;
     static int maxTextureUnits;
-    static bool bigEndian;
     static float projectionZOffset;
-    static Ref<jext::com_jogamp_opengl_GLContext> context;
     static bool extTexture3dSupported;
-    static Ref<jext::com_jogamp_opengl_GL2> gl;
     static int maxTextureImageUnits;
     static bool arbMultisampleSupported;
     static int defaultTextureId;
     static int canvasHeight;
-    static int version;
     static bool arbVboSupported;
     static int maxTextureCoords;
-    static Ref<jext::com_jogamp_opengl_GLDrawable> drawable;
     static bool arbVertexProgramSupported;
     static int canvasWidth;
     static bool arbTextureCubeMapSupported;
@@ -49,13 +42,11 @@ public:
     static bool enabled;
     static Array<float> matrix;
     static bool fogEnabled;
-    static Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> window;
     static int leftMargin;
     static int topMargin;
     static int viewportWidth;
     static int viewportHeight;
 
-    static Text toText(jvm::String str);
     static void setFullscreenCamera(int nearClip, int farClip, int viewportWidth, int viewportHeight);
     static void begin2DReplace();
     static void resetTextureMatrix();
@@ -63,7 +54,6 @@ public:
     static void setDepthBias(float distance, float bias);
     static void antiAliasViewport();  // not in Java: SMAA over the viewport (platform/Smaa.h)
     static void swapBuffers();
-    static void initializePixelBuffer(int width, int height);
     static void setFogEnabled(bool enabled);
     static void begin2DModulateAlt();
     static void initGlState();

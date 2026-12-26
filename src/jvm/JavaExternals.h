@@ -8,7 +8,6 @@
 
 namespace jext {
 
-class com_jogamp_nativewindow_awt_JAWTWindow : public virtual rt4::Object {};
 class java_applet_AppletContext : public virtual rt4::Object {};
 class java_awt_DisplayMode : public virtual rt4::Object {};
 class java_awt_EventQueue : public virtual rt4::Object {};

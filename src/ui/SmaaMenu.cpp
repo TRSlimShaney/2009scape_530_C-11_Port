@@ -171,7 +171,7 @@ void SmaaMenu::set(platform::Smaa::Preset preset) {
     Preferences::write(GameShell::signLink);
 }
 
-bool SmaaMenu::supported() { return GlRenderer::enabled && platform::Smaa::supported(GlRenderer::gl); }
+bool SmaaMenu::supported() { return GlRenderer::enabled && platform::Smaa::supported(); }
 
 void SmaaMenu::addComponents(int interfaceId) {
     if (!enabled) return;

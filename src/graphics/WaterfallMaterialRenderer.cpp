@@ -3,7 +3,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/MaterialManager.h"
 #include "graphics/MaterialRenderer.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -17,7 +17,6 @@ int WaterfallMaterialRenderer::getFlags() {
 }
 
 void WaterfallMaterialRenderer::setArgument(int flags) {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     float animSpeed = (float)(((flags >> 3) & 0x3) + 1) * 0.01f;
     float scrollSpeed = -0.01f * (float)((flags & 0x3) + 1);
     float texScale = (flags & 0x40) == 0 ? 4.8828125E-4f : 9.765625E-4f;
@@ -33,75 +32,72 @@ void WaterfallMaterialRenderer::setArgument(int flags) {
         texGenParams[3] = 0.0f;
         texGenParams[0] = 0.0f;
     }
-    gl->glActiveTexture(33985);
-    gl->glMatrixMode(5888);
-    gl->glPushMatrix();
-    gl->glLoadIdentity();
-    gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
-    gl->glRotatef((float)MaterialManager::cameraPitch * 360.0f / 2048.0f, 1.0f, 0.0f, 0.0f);
-    gl->glRotatef((float)MaterialManager::cameraYaw * 360.0f / 2048.0f, 0.0f, 1.0f, 0.0f);
-    gl->glTranslatef((float)(-MaterialManager::cameraRenderX), (float)(-MaterialManager::cameraRenderZ), (float)(-MaterialManager::cameraRenderY));
-    gl->glTexGenfv(8192, 9474, texGenParams, 0);
+    glActiveTexture(GL_TEXTURE1);
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+    glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
+    glRotatef((float)MaterialManager::cameraPitch * 360.0f / 2048.0f, 1.0f, 0.0f, 0.0f);
+    glRotatef((float)MaterialManager::cameraYaw * 360.0f / 2048.0f, 0.0f, 1.0f, 0.0f);
+    glTranslatef((float)(-MaterialManager::cameraRenderX), (float)(-MaterialManager::cameraRenderZ), (float)(-MaterialManager::cameraRenderY));
+    glTexGenfv(GL_S, GL_EYE_PLANE, texGenParams.data());
     texGenParams[3] = scrollSpeed * (float)GlRenderer::animationClock;
     texGenParams[0] = 0.0f;
     texGenParams[2] = 0.0f;
     texGenParams[1] = texScale;
-    gl->glTexGenfv(8193, 9474, texGenParams, 0);
-    gl->glPopMatrix();
+    glTexGenfv(GL_T, GL_EYE_PLANE, texGenParams.data());
+    glPopMatrix();
     if (MaterialManager::allows3DTextureMapping) {
         texGenParams[3] = (float)GlRenderer::animationClock * animSpeed;
         texGenParams[1] = 0.0f;
         texGenParams[0] = 0.0f;
         texGenParams[2] = 0.0f;
-        gl->glTexGenfv(8194, 9473, texGenParams, 0);
+        glTexGenfv(GL_R, GL_OBJECT_PLANE, texGenParams.data());
     } else {
         int frameIndex = truncToInt((float)GlRenderer::animationClock * animSpeed * 64.0f);
-        gl->glBindTexture(3553, MaterialManager::waterfallTextures[frameIndex % 64]);
+        glBindTexture(GL_TEXTURE_2D, MaterialManager::waterfallTextures[frameIndex % 64]);
     }
-    gl->glActiveTexture(33984);
+    glActiveTexture(GL_TEXTURE0);
 }
 
 void WaterfallMaterialRenderer::unbind() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glCallList(displayListId + 1);
+    glCallList(displayListId + 1);
 }
 
 void WaterfallMaterialRenderer::bind() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glCallList(displayListId);
+    glCallList(displayListId);
 }
 
 void WaterfallMaterialRenderer::initDisplayLists() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    displayListId = gl->glGenLists(2);
-    gl->glNewList(displayListId, 4864);
-    gl->glActiveTexture(33985);
+    displayListId = glGenLists(2);
+    glNewList(displayListId, GL_COMPILE);
+    glActiveTexture(GL_TEXTURE1);
     if (MaterialManager::allows3DTextureMapping) {
-        gl->glBindTexture(32879, MaterialManager::waterfallTextureId);
-        gl->glTexGeni(8194, 9472, 9217);
-        gl->glEnable(3170);
-        gl->glEnable(32879);
+        glBindTexture(GL_TEXTURE_3D, MaterialManager::waterfallTextureId);
+        glTexGeni(GL_R, GL_TEXTURE_GEN_MODE, GL_OBJECT_LINEAR);
+        glEnable(GL_TEXTURE_GEN_R);
+        glEnable(GL_TEXTURE_3D);
     } else {
-        gl->glEnable(3553);
+        glEnable(GL_TEXTURE_2D);
     }
-    gl->glTexGeni(8192, 9472, 9216);
-    gl->glTexGeni(8193, 9472, 9216);
-    gl->glEnable(3168);
-    gl->glEnable(3169);
-    gl->glActiveTexture(33984);
-    gl->glEndList();
-    gl->glNewList(displayListId + 1, 4864);
-    gl->glActiveTexture(33985);
+    glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_EYE_LINEAR);
+    glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_EYE_LINEAR);
+    glEnable(GL_TEXTURE_GEN_S);
+    glEnable(GL_TEXTURE_GEN_T);
+    glActiveTexture(GL_TEXTURE0);
+    glEndList();
+    glNewList(displayListId + 1, GL_COMPILE);
+    glActiveTexture(GL_TEXTURE1);
     if (MaterialManager::allows3DTextureMapping) {
-        gl->glDisable(32879);
-        gl->glDisable(3170);
+        glDisable(GL_TEXTURE_3D);
+        glDisable(GL_TEXTURE_GEN_R);
     } else {
-        gl->glDisable(3553);
+        glDisable(GL_TEXTURE_2D);
     }
-    gl->glDisable(3168);
-    gl->glDisable(3169);
-    gl->glActiveTexture(33984);
-    gl->glEndList();
+    glDisable(GL_TEXTURE_GEN_S);
+    glDisable(GL_TEXTURE_GEN_T);
+    glActiveTexture(GL_TEXTURE0);
+    glEndList();
 }
 
 } // namespace rt4

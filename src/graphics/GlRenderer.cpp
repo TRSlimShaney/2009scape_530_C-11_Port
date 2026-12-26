@@ -1,8 +1,8 @@
 #include "graphics/GlRenderer.h"
-#include "platform/Smaa.h"
 
 #include <cmath>
-#include <vector>
+#include <memory>
+#include <string>
 
 #include "client/GameShell.h"
 #include "config/GlobalConfig.h"
@@ -16,31 +16,24 @@
 #include "graphics/Rasteriser.h"
 #include "world/LightingManager.h"
 #include "jvm/JavaExternals.h"
+#include "platform/GlWindow.h"
+#include "platform/OpenGL.h"
+#include "platform/Smaa.h"
 
 namespace rt4 {
 
-jvm::String GlRenderer::vendor;
-jvm::String GlRenderer::renderer;
 float GlRenderer::vFOV = 0.0f;
 float GlRenderer::hFOV = 0.0f;
-Ref<jext::java_nio_ByteBuffer> GlRenderer::pixelByteBuffer;
-Ref<jext::java_nio_IntBuffer> GlRenderer::pixelIntBuffer;
-Array<int> GlRenderer::pixelData;
 float GlRenderer::projectionZScale;
 int GlRenderer::maxTextureUnits;
-bool GlRenderer::bigEndian;
 float GlRenderer::projectionZOffset;
-Ref<jext::com_jogamp_opengl_GLContext> GlRenderer::context;
 bool GlRenderer::extTexture3dSupported;
-Ref<jext::com_jogamp_opengl_GL2> GlRenderer::gl;
 int GlRenderer::maxTextureImageUnits;
 bool GlRenderer::arbMultisampleSupported;
 int GlRenderer::defaultTextureId;
 int GlRenderer::canvasHeight;
-int GlRenderer::version;
 bool GlRenderer::arbVboSupported;
 int GlRenderer::maxTextureCoords;
-Ref<jext::com_jogamp_opengl_GLDrawable> GlRenderer::drawable;
 bool GlRenderer::arbVertexProgramSupported;
 int GlRenderer::canvasWidth;
 bool GlRenderer::arbTextureCubeMapSupported;
@@ -59,16 +52,19 @@ bool GlRenderer::depthTestEnabled = true;
 bool GlRenderer::enabled = false;
 Array<float> GlRenderer::matrix = Array<float>(16);
 bool GlRenderer::fogEnabled = true;
-Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> GlRenderer::window;
 int GlRenderer::leftMargin;
 int GlRenderer::topMargin;
 int GlRenderer::viewportWidth;
 int GlRenderer::viewportHeight;
 
-Text GlRenderer::toText(jvm::String str) {
-    Array<int8_t> bytes;
-    bytes = jvm::getBytesLatin1(str);
-    return Text::fromBytes(bytes, 0, bytes.length());
+namespace {
+std::unique_ptr<platform::GlWindow> s_window;
+}
+
+GlRenderer::WindowArea GlRenderer::windowArea(int x, int y, int width, int height) {
+    int left = 0, bottom = 0;
+    if (s_window) s_window->getCanvasOrigin(left, bottom);
+    return {left + GameShell::windowX(x), bottom + GameShell::windowY(y), GameShell::windowWidth(x, width), GameShell::windowHeight(y, height)};
 }
 
 void GlRenderer::setFullscreenCamera(int nearClip, int farClip, int viewportWidth, int viewportHeight) {
@@ -88,9 +84,9 @@ void GlRenderer::begin2DReplace() {
 
 void GlRenderer::resetTextureMatrix() {
     if (textureMatrixModified) {
-        gl->glMatrixMode(5890);
-        gl->glLoadIdentity();
-        gl->glMatrixMode(5888);
+        glMatrixMode(GL_TEXTURE);
+        glLoadIdentity();
+        glMatrixMode(GL_MODELVIEW);
         textureMatrixModified = false;
     }
 }
@@ -122,24 +118,17 @@ void GlRenderer::setDepthBias(float distance, float bias) {
         matrix[10] = projectionZScale + zAdjust;
         matrix[14] = projectionZOffset * scaleSq;
     }
-    gl->glMatrixMode(5889);
-    gl->glLoadMatrixf(matrix, 0);
-    gl->glMatrixMode(5888);
+    glMatrixMode(GL_PROJECTION);
+    glLoadMatrixf(matrix.data());
+    glMatrixMode(GL_MODELVIEW);
 }
 
 void GlRenderer::swapBuffers() {
+    if (!s_window) return;
     try {
-        drawable->swapBuffers();
-        // Java also copies the finished frame back here (readPixels) for its plugins. This port has no
-        // plugins and nothing else reads it, and the copy took 5 ms of every frame.
+        s_window->swapBuffers();
     } catch (const jvm::Exception&) {
     }
-}
-
-void GlRenderer::initializePixelBuffer(int width, int height) {
-    pixelByteBuffer = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4)->order(jext::java_nio_ByteOrder::nativeOrder());
-    pixelIntBuffer = pixelByteBuffer->asIntBuffer();
-    pixelData = Array<int>(width * height);
 }
 
 void GlRenderer::setFogEnabled(bool enabled) {
@@ -147,9 +136,9 @@ void GlRenderer::setFogEnabled(bool enabled) {
         return;
     }
     if (enabled) {
-        gl->glEnable(2912);
+        glEnable(GL_FOG);
     } else {
-        gl->glDisable(2912);
+        glDisable(GL_FOG);
     }
     fogEnabled = enabled;
 }
@@ -167,53 +156,53 @@ void GlRenderer::begin2DModulateAlt() {
 
 void GlRenderer::initGlState() {
     orthographicActive = false;
-    gl->glDisable(3553);
+    glDisable(GL_TEXTURE_2D);
     textureId = -1;
-    gl->glTexEnvi(8960, 8704, 34160);
-    gl->glTexEnvi(8960, 34161, 8448);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_MODULATE);
     textureCombineRgbMode = 0;
-    gl->glTexEnvi(8960, 34162, 8448);
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA, GL_MODULATE);
     textureCombineAlphaMode = 0;
-    gl->glEnable(2896);
-    gl->glEnable(2912);
-    gl->glEnable(2929);
+    glEnable(GL_LIGHTING);
+    glEnable(GL_FOG);
+    glEnable(GL_DEPTH_TEST);
     lightingEnabled = true;
     depthTestEnabled = true;
     fogEnabled = true;
     resetMaterial();
-    gl->glActiveTexture(33985);
-    gl->glTexEnvi(8960, 8704, 34160);
-    gl->glTexEnvi(8960, 34161, 8448);
-    gl->glTexEnvi(8960, 34162, 8448);
-    gl->glActiveTexture(33984);
-    gl->setSwapInterval(0);
-    gl->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    gl->glShadeModel(7425);
-    gl->glClearDepth(1.0);
-    gl->glDepthFunc(515);
+    glActiveTexture(GL_TEXTURE1);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_MODULATE);
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA, GL_MODULATE);
+    glActiveTexture(GL_TEXTURE0);
+    platform::OpenGl::setSwapInterval(0);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glShadeModel(GL_SMOOTH);
+    glClearDepth(1.0);
+    glDepthFunc(GL_LEQUAL);
     enableDepthMask();
-    gl->glMatrixMode(5890);
-    gl->glLoadIdentity();
-    gl->glPolygonMode(1028, 6914);
-    gl->glEnable(2884);
-    gl->glCullFace(1029);
-    gl->glEnable(3042);
-    gl->glBlendFunc(770, 771);
-    gl->glEnable(3008);
-    gl->glAlphaFunc(516, 0.0f);
-    gl->glEnableClientState(32884);
-    gl->glEnableClientState(32885);
+    glMatrixMode(GL_TEXTURE);
+    glLoadIdentity();
+    glPolygonMode(GL_FRONT, GL_FILL);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_ALPHA_TEST);
+    glAlphaFunc(GL_GREATER, 0.0f);
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_NORMAL_ARRAY);
     normalArrayEnabled = true;
-    gl->glEnableClientState(32886);
-    gl->glEnableClientState(32888);
-    gl->glMatrixMode(5888);
-    gl->glLoadIdentity();
+    glEnableClientState(GL_COLOR_ARRAY);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
     FogManager::setup();
     LightingManager::initGlLightParameters();
 }
 
 void GlRenderer::enableDepthMask() {
-    gl->glDepthMask(true);
+    glDepthMask(true);
 }
 
 void GlRenderer::setDepthTestEnabled(bool enabled) {
@@ -221,9 +210,9 @@ void GlRenderer::setDepthTestEnabled(bool enabled) {
         return;
     }
     if (enabled) {
-        gl->glEnable(2929);
+        glEnable(GL_DEPTH_TEST);
     } else {
-        gl->glDisable(2929);
+        glDisable(GL_DEPTH_TEST);
     }
     depthTestEnabled = enabled;
 }
@@ -233,40 +222,29 @@ void GlRenderer::setDepthLayer(float layer) {
 }
 
 void GlRenderer::draw() {
-    Array<int> buffers = Array<int>(2);
-    gl->glGetIntegerv(3073, buffers, 0);
-    gl->glGetIntegerv(3074, buffers, 1);
-    gl->glDrawBuffer(1026);
-    gl->glReadBuffer(1024);
+    GLint drawBuffer, readBuffer;
+    glGetIntegerv(GL_DRAW_BUFFER, &drawBuffer);
+    glGetIntegerv(GL_READ_BUFFER, &readBuffer);
+    glDrawBuffer(GL_BACK_LEFT);
+    glReadBuffer(GL_FRONT_LEFT);
     setTextureId(-1);
-    gl->glPushAttrib(8192);
-    gl->glDisable(2912);
-    gl->glDisable(3042);
-    gl->glDisable(2929);
-    gl->glDisable(3008);
-    gl->glRasterPos2i(0, 0);
-    gl->glCopyPixels(0, 0, GameShell::windowX(canvasWidth), GameShell::windowY(canvasHeight), 6144);
-    gl->glPopAttrib();
-    gl->glDrawBuffer(buffers[0]);
-    gl->glReadBuffer(buffers[1]);
+    glPushAttrib(GL_ENABLE_BIT);
+    glDisable(GL_FOG);
+    glDisable(GL_BLEND);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_ALPHA_TEST);
+    glRasterPos2i(0, 0);
+    const WindowArea canvas = windowArea(0, 0, canvasWidth, canvasHeight);
+    glCopyPixels(canvas.x, canvas.y, GameShell::windowX(canvasWidth), GameShell::windowY(canvasHeight), GL_COLOR);
+    glPopAttrib();
+    glDrawBuffer(drawBuffer);
+    glReadBuffer(readBuffer);
 }
 
 void GlRenderer::createAndDestroyContext(Ref<jext::java_awt_Canvas> canvas) {
-    // JOGL: GLProfile.getDefault(), GLCapabilities, AWTGraphicsConfiguration, NewtFactoryAWT and the
-    // drawable factory collapse into GLDrawable::create (platform/jogl.h). Java asks for the default
-    // capabilities; -1 keeps the window's pixel format instead, since a different sample count
-    // would mean recreating the window only to make this throwaway context.
+    if (!canvas->isDisplayable()) return;
     try {
-        if (!canvas->isDisplayable()) {
-            return;
-        }
-        Ref<jext::com_jogamp_opengl_GLDrawable> glDrawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, -1);
-        glDrawable->setRealized(true);
-        Ref<jext::com_jogamp_opengl_GLContext> glContext = glDrawable->createContext(nullptr);
-        glContext->makeCurrent();
-        glContext->release();
-        glContext->destroy();
-        glDrawable->setRealized(false);
+        platform::GlWindow(canvas, -1).makeCurrent();
     } catch (const jvm::Throwable&) {
     }
 }
@@ -285,12 +263,12 @@ void GlRenderer::setupOrthographic() {
     if (orthographicActive) {
         return;
     }
-    gl->glMatrixMode(5889);
-    gl->glLoadIdentity();
-    gl->glOrtho((double)0, (double)canvasWidth, (double)0, (double)canvasHeight, -1.0, 1.0);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho((double)0, (double)canvasWidth, (double)0, (double)canvasHeight, -1.0, 1.0);
     setViewportBounds(0, 0, canvasWidth, canvasHeight);
-    gl->glMatrixMode(5888);
-    gl->glLoadIdentity();
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
     orthographicActive = true;
 }
 
@@ -299,9 +277,9 @@ void GlRenderer::setLightingEnabled(bool enabled) {
         return;
     }
     if (enabled) {
-        gl->glEnable(2896);
+        glEnable(GL_LIGHTING);
     } else {
-        gl->glDisable(2896);
+        glDisable(GL_LIGHTING);
     }
     lightingEnabled = enabled;
 }
@@ -312,72 +290,34 @@ float GlRenderer::getDepthBias() {
 
 int GlRenderer::checkContext() {
     int result = 0;
-    GlRenderer::vendor = gl->glGetString(7936);
-    GlRenderer::renderer = gl->glGetString(7937);
-    jvm::String vendor = jvm::toLowerCase(GlRenderer::vendor);
-    if (vendor.find("microsoft") != jvm::String::npos) {
-        result = 1;
-    }
-    if (vendor.find("brian paul") != jvm::String::npos || vendor.find("mesa") != jvm::String::npos) {
-        result |= 0x1;
-    }
-    jvm::String version = gl->glGetString(7938);
-    // version.split("[. ]"): Java drops trailing empty strings
-    std::vector<jvm::String> versionParts;
-    {
-        jvm::String part;
-        for (size_t i = 0; i <= version.size(); i++) {
-            if (i == version.size() || version[i] == '.' || version[i] == ' ') {
-                versionParts.push_back(part);
-                part.clear();
-            } else {
-                part += version[i];
-            }
-        }
-        while (!versionParts.empty() && versionParts.back().empty()) {
-            versionParts.pop_back();
-        }
-    }
-    if (versionParts.size() >= 2) {
-        try {
-            int major = jvm::parseInt(versionParts[0]);
-            int minor = jvm::parseInt(versionParts[1]);
-            GlRenderer::version = major * 10 + minor;
-        } catch (const jvm::NumberFormatException&) {
-            result |= 0x4;
-        }
-    } else {
-        result |= 0x4;
-    }
-    if (GlRenderer::version < 12) {
-        result |= 0x2;
-    }
-    if (!gl->isExtensionAvailable("GL_ARB_multitexture")) {
+    const std::string vendor = jvm::toLowerCase(platform::OpenGl::describe(GL_VENDOR));
+    // Windows' own, and one that draws without the graphics card
+    for (const char* slow : {"microsoft", "brian paul", "mesa"})
+        if (vendor.find(slow) != std::string::npos) result |= 0x1;
+    const int version = platform::OpenGl::version();
+    if (version == 0) result |= 0x4;
+    if (version < 12) result |= 0x2;
+    if (!platform::OpenGl::hasExtension("GL_ARB_multitexture")) {
         result |= 0x8;
     }
-    if (!gl->isExtensionAvailable("GL_ARB_texture_env_combine")) {
+    if (!platform::OpenGl::hasExtension("GL_ARB_texture_env_combine")) {
         result |= 0x20;
     }
-    Array<int> data(1);
-    gl->glGetIntegerv(34018, data, 0);
-    maxTextureUnits = data[0];
-    gl->glGetIntegerv(34929, data, 0);
-    maxTextureCoords = data[0];
-    gl->glGetIntegerv(34930, data, 0);
-    maxTextureImageUnits = data[0];
+    glGetIntegerv(GL_MAX_TEXTURE_UNITS, &maxTextureUnits);
+    glGetIntegerv(GL_MAX_TEXTURE_COORDS, &maxTextureCoords);
+    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxTextureImageUnits);
     if (maxTextureUnits < 2 || maxTextureCoords < 2 || maxTextureImageUnits < 2) {
         result |= 0x10;
     }
     if (result != 0) {
         return result;
     }
-    bigEndian = jext::java_nio_ByteOrder::nativeOrder().get() == jext::java_nio_ByteOrder::bigEndian().get();
-    arbVboSupported = gl->isExtensionAvailable("GL_ARB_vertex_buffer_object");
-    arbMultisampleSupported = gl->isExtensionAvailable("GL_ARB_multisample");
-    arbTextureCubeMapSupported = gl->isExtensionAvailable("GL_ARB_texture_cube_map");
-    arbVertexProgramSupported = gl->isExtensionAvailable("GL_ARB_vertex_program");
-    extTexture3dSupported = gl->isExtensionAvailable("GL_EXT_texture3D");
-    Text renderer = toText(GlRenderer::renderer).toLowerCase();
+    arbVboSupported = platform::OpenGl::hasExtension("GL_ARB_vertex_buffer_object");
+    arbMultisampleSupported = platform::OpenGl::hasExtension("GL_ARB_multisample");
+    arbTextureCubeMapSupported = platform::OpenGl::hasExtension("GL_ARB_texture_cube_map");
+    arbVertexProgramSupported = platform::OpenGl::hasExtension("GL_ARB_vertex_program");
+    extTexture3dSupported = platform::OpenGl::hasExtension("GL_EXT_texture3D");
+    const Text renderer = Text(platform::OpenGl::describe(GL_RENDERER).c_str()).toLowerCase();
     if (renderer.indexOf("radeon") != -1) {
         int v = 0;
         Array<Text> rendererParts = renderer.replaceAll("/", " ").split(32);
@@ -396,65 +336,35 @@ int GlRenderer::checkContext() {
         }
         GlModel::arbVboSupported = arbVboSupported;
     }
-    if (arbVboSupported) {
-        try {
-            Array<int> temp(1);
-            gl->glGenBuffers(1, temp, 0);
-        } catch (const jvm::Throwable&) {
-            return -4;
-        }
-    }
     return 0;
 }
 
 void GlRenderer::clearDepthBuffer() {
-    gl->glClear(256);
+    glClear(GL_DEPTH_BUFFER_BIT);
 }
 
 void GlRenderer::quit() {
-    if (gl != nullptr) {
+    if (platform::OpenGl::isLoaded()) {
         try {
             MaterialManager::quit();
         } catch (const jvm::Throwable&) {
         }
     }
-    // JAWTWindow.lockSurface/unlockSurface have nothing to lock here.
-    if (window != nullptr) {
-        if (context != nullptr) {
-            GlCleaner::clear();
-            try {
-                if (jext::com_jogamp_opengl_GLContext::getCurrent() == context.get()) {
-                    context->release();
-                }
-            } catch (const jvm::Throwable&) {
-            }
-            try {
-                context->destroy();
-            } catch (const jvm::Throwable&) {
-            }
-        }
+    if (s_window) {
+        GlCleaner::clear();
+        s_window.reset();
     }
-    if (drawable != nullptr) {
-        try {
-            drawable->setRealized(false);
-        } catch (const jvm::Throwable&) {
-        }
-    }
-    window = nullptr;
-    gl = nullptr;
-    context = nullptr;
-    drawable = nullptr;
     LightingManager::destroy();
     enabled = false;
 }
 
 void GlRenderer::translateTextureMatrix(float x, float y, float z) {
-    gl->glMatrixMode(5890);
+    glMatrixMode(GL_TEXTURE);
     if (textureMatrixModified) {
-        gl->glLoadIdentity();
+        glLoadIdentity();
     }
-    gl->glTranslatef(x, y, z);
-    gl->glMatrixMode(5888);
+    glTranslatef(x, y, z);
+    glMatrixMode(GL_MODELVIEW);
     textureMatrixModified = true;
 }
 
@@ -463,18 +373,18 @@ void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int c
     int screenRight = divide((x + width - centerX) << 8, scaleX);
     int screenTop = divide((y - centerY) << 8, scaleY);
     int screenBottom = divide((y + height - centerY) << 8, scaleY);
-    gl->glMatrixMode(5889);
-    gl->glLoadIdentity();
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
     setPerspectiveFrustum((float)screenLeft * NEAR_PLANE_SCALE, (float)screenRight * NEAR_PLANE_SCALE, (float)(-screenBottom) * NEAR_PLANE_SCALE, (float)(-screenTop) * NEAR_PLANE_SCALE, 50.0f, (float)GlobalConfig::VIEW_DISTANCE);
     setViewportBounds(x, canvasHeight - y - height, width, height);
-    gl->glMatrixMode(5888);
-    gl->glLoadIdentity();
-    gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
     if (pitchRotation != 0.0f) {
-        gl->glRotatef(pitchRotation, 1.0f, 0.0f, 0.0f);
+        glRotatef(pitchRotation, 1.0f, 0.0f, 0.0f);
     }
     if (yawRotation != 0.0f) {
-        gl->glRotatef(yawRotation, 0.0f, 1.0f, 0.0f);
+        glRotatef(yawRotation, 0.0f, 1.0f, 0.0f);
     }
     orthographicActive = false;
     Rasteriser::screenLowerX = screenLeft;
@@ -488,9 +398,9 @@ void GlRenderer::setNormalArrayEnabled(bool enabled) {
         return;
     }
     if (enabled) {
-        gl->glEnableClientState(32885);
+        glEnableClientState(GL_NORMAL_ARRAY);
     } else {
-        gl->glDisableClientState(32885);
+        glDisableClientState(GL_NORMAL_ARRAY);
     }
     normalArrayEnabled = enabled;
 }
@@ -510,13 +420,13 @@ void GlRenderer::setTextureCombineAlphaMode(int mode) {
         return;
     }
     if (mode == 0) {
-        gl->glTexEnvi(8960, 34162, 8448);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA, GL_MODULATE);
     }
     if (mode == 1) {
-        gl->glTexEnvi(8960, 34162, 7681);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA, GL_REPLACE);
     }
     if (mode == 2) {
-        gl->glTexEnvi(8960, 34162, 260);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA, GL_ADD);
     }
     textureCombineAlphaMode = mode;
 }
@@ -545,15 +455,15 @@ void GlRenderer::setPerspectiveFrustum(float xMin, float xMax, float yMin, float
     matrix[13] = 0.0f;
     matrix[14] = projectionZOffset = -(nearClip2 * farClip) / (farClip - nearClip);
     matrix[15] = 0.0f;
-    gl->glLoadMatrixf(matrix, 0);
+    glLoadMatrixf(matrix.data());
     projectionDistance = 0.0f;
     depthBias = 0.0f;
 }
 
 void GlRenderer::clearColorAndDepthBuffers(int rgb) {
-    gl->glClearColor((float)((rgb >> 16) & 0xFF) / 255.0f, (float)((rgb >> 8) & 0xFF) / 255.0f, (float)(rgb & 0xFF) / 255.0f, 0.0f);
-    gl->glClear(256 | 16384);
-    gl->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClearColor((float)((rgb >> 16) & 0xFF) / 255.0f, (float)((rgb >> 8) & 0xFF) / 255.0f, (float)(rgb & 0xFF) / 255.0f, 0.0f);
+    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 void GlRenderer::setTextureId(int id) {
@@ -561,18 +471,18 @@ void GlRenderer::setTextureId(int id) {
         return;
     }
     if (id == -1) {
-        gl->glDisable(3553);
+        glDisable(GL_TEXTURE_2D);
     } else {
         if (textureId == -1) {
-            gl->glEnable(3553);
+            glEnable(GL_TEXTURE_2D);
         }
-        gl->glBindTexture(3553, id);
+        glBindTexture(GL_TEXTURE_2D, id);
     }
     textureId = id;
 }
 
 void GlRenderer::disableDepthMask() {
-    gl->glDepthMask(false);
+    glDepthMask(false);
 }
 
 float GlRenderer::getProjectionDistance() {
@@ -580,59 +490,32 @@ float GlRenderer::getProjectionDistance() {
 }
 
 int GlRenderer::init(Ref<jext::java_awt_Canvas> canvas, int numSamples) {
-    // JOGL's GLProfile(GL3bc)/GLCapabilities/AWTGraphicsConfiguration/NewtFactoryAWT/drawable factory
-    // chain is GLDrawable::create (platform/jogl.h); the JAWTWindow has no surface lock to take, so
-    // window is only a marker that a drawable exists.
     try {
         if (!canvas->isDisplayable()) {
             return -1;
         }
-        window = makeRef<jext::com_jogamp_nativewindow_awt_JAWTWindow>();
-        drawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, numSamples > 0 ? numSamples * 4 : 0);
-        drawable->setRealized(true);
-        int swapBuffersAttempts = 0;
-        int result;
-        while (true) {
-            context = drawable->createContext(nullptr);
-            try {
-                result = context->makeCurrent();
-                if (result != 0) {
-                    break;
-                }
-            } catch (const jvm::Exception&) {
-            }
-            if (swapBuffersAttempts++ > 5) {
+        s_window.reset();
+        s_window.reset(new platform::GlWindow(canvas, numSamples > 0 ? numSamples * 4 : 0));
+        for (int attempt = 0; !s_window->makeCurrent(); attempt++) {
+            if (attempt > 5) {
                 return -2;
             }
             ThreadUtils::sleep(1000LL);
         }
-        gl = jext::com_jogamp_opengl_GLContext::getCurrentGL();
-        gl->glLineWidth((float)GameShell::canvasScale);
+        glLineWidth((float)GameShell::canvasScale);
         enabled = true;
         canvasWidth = canvas->getSize()->width;
         canvasHeight = canvas->getSize()->height;
-        result = checkContext();
+        const int result = checkContext();
         if (result != 0) {
             quit();
             return result;
         }
         initDefaultTexture();
         initGlState();
-        gl->glClear(16384);
-        swapBuffersAttempts = 0;
-        while (true) {
-            try {
-                drawable->swapBuffers();
-                break;
-            } catch (const jvm::Exception&) {
-                if (swapBuffersAttempts++ > 5) {
-                    quit();
-                    return -3;
-                }
-                ThreadUtils::sleep(100LL);
-            }
-        }
-        gl->glClear(16384);
+        glClear(GL_COLOR_BUFFER_BIT);
+        s_window->swapBuffers();
+        glClear(GL_COLOR_BUFFER_BIT);
         return 0;
     } catch (const jvm::Throwable&) {
         quit();
@@ -644,8 +527,8 @@ void GlRenderer::setCanvasSize(int width, int height) {
     canvasWidth = width;
     canvasHeight = height;
     orthographicActive = false;
-    if (gl != nullptr) {
-        gl->glLineWidth((float)GameShell::canvasScale);  // not in Java: it can change
+    if (platform::OpenGl::isLoaded()) {
+        glLineWidth((float)GameShell::canvasScale);  // not in Java: it can change
     }
 }
 
@@ -658,12 +541,13 @@ void GlRenderer::setViewportBounds(int x, int y, int width, int height) {
 }
 
 void GlRenderer::antiAliasViewport() {
-    // resizeViewport's rectangle
-    platform::Smaa::apply(gl, GameShell::windowX(leftMargin), GameShell::windowY(topMargin), GameShell::windowWidth(leftMargin, viewportWidth), GameShell::windowHeight(topMargin, viewportHeight));
+    const WindowArea area = windowArea(leftMargin, topMargin, viewportWidth, viewportHeight);
+    platform::Smaa::apply(area.x, area.y, area.width, area.height);
 }
 
 void GlRenderer::resizeViewport() {
-    gl->glViewport(GameShell::windowX(leftMargin), GameShell::windowY(topMargin), GameShell::windowWidth(leftMargin, viewportWidth), GameShell::windowHeight(topMargin, viewportHeight));
+    const WindowArea area = windowArea(leftMargin, topMargin, viewportWidth, viewportHeight);
+    glViewport(area.x, area.y, area.width, area.height);
 }
 
 void GlRenderer::setupModelPreview(int centerX, int centerY, int zoom, int depthOffset, int scaleX, int scaleY) {
@@ -671,16 +555,16 @@ void GlRenderer::setupModelPreview(int centerX, int centerY, int zoom, int depth
     int right = canvasWidth - centerX;
     int top = -centerY;
     int bottom = canvasHeight - centerY;
-    gl->glMatrixMode(5889);
-    gl->glLoadIdentity();
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
     float scale = (float)zoom / 512.0f;
     float orthoScaleX = scale * (256.0f / (float)scaleX);
     float orthoScaleY = scale * (256.0f / (float)scaleY);
-    gl->glOrtho((double)((float)left * orthoScaleX), (double)((float)right * orthoScaleX), (double)((float)(-bottom) * orthoScaleY), (double)((float)(-top) * orthoScaleY), (double)(50 - depthOffset), (double)(GlobalConfig::VIEW_DISTANCE - depthOffset));
+    glOrtho((double)((float)left * orthoScaleX), (double)((float)right * orthoScaleX), (double)((float)(-bottom) * orthoScaleY), (double)((float)(-top) * orthoScaleY), (double)(50 - depthOffset), (double)(GlobalConfig::VIEW_DISTANCE - depthOffset));
     setViewportBounds(0, 0, canvasWidth, canvasHeight);
-    gl->glMatrixMode(5888);
-    gl->glLoadIdentity();
-    gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
     orthographicActive = false;
 }
 
@@ -689,32 +573,31 @@ void GlRenderer::setTextureCombineRgbMode(int mode) {
         return;
     }
     if (mode == 0) {
-        gl->glTexEnvi(8960, 34161, 8448);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_MODULATE);
     }
     if (mode == 1) {
-        gl->glTexEnvi(8960, 34161, 7681);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_REPLACE);
     }
     if (mode == 2) {
-        gl->glTexEnvi(8960, 34161, 260);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_ADD);
     }
     if (mode == 3) {
-        gl->glTexEnvi(8960, 34161, 34023);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_SUBTRACT);
     }
     if (mode == 4) {
-        gl->glTexEnvi(8960, 34161, 34164);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_ADD_SIGNED);
     }
     if (mode == 5) {
-        gl->glTexEnvi(8960, 34161, 34165);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_INTERPOLATE);
     }
     textureCombineRgbMode = mode;
 }
 
 void GlRenderer::initDefaultTexture() {
-    Array<int> texId = Array<int>(1);
-    gl->glGenTextures(1, texId, 0);
-    defaultTextureId = texId[0];
-    gl->glBindTexture(3553, defaultTextureId);
-    gl->glTexImage2D(3553, 0, 4, 1, 1, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(Array<int>{-1})));
+    defaultTextureId = platform::OpenGl::newTexture();
+    const uint32_t white = 0xFFFFFFFF;
+    glBindTexture(GL_TEXTURE_2D, defaultTextureId);
+    glTexImage2D(GL_TEXTURE_2D, 0, 4, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &white);
     LightingManager::allocateLightArrays();
     MaterialManager::init();
 }

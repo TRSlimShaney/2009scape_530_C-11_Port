@@ -78,14 +78,11 @@
 #include "world/Shadow.h"
 #include "world/ShadowManager.h"
 #include "world/ShadowModelList.h"
-#include "platform/jogl.h"
+#include "platform/OpenGL.h"
 
-// after the port's headers: SDL_opengl.h brings in windows.h, whose macros (VK_TAB, MOUSE_MOVED, ...)
-// would clash with jext.h's names
 #define SDL_MAIN_HANDLED
 #define NOMINMAX
 #include <SDL.h>
-#include <SDL_opengl.h>
 #include "audio/AudioChannel.h"
 #include "audio/MidiPcmStream.h"
 #include "audio/MidiPlayer.h"
@@ -443,34 +440,22 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     if (!window) throw jvm::RuntimeException(std::string("SDL_CreateWindow: ") + SDL_GetError());
     SDL_GLContext context = SDL_GL_CreateContext(window);
     if (!context || SDL_GL_MakeCurrent(window, context) != 0) throw jvm::RuntimeException(std::string("GL context: ") + SDL_GetError());
+    platform::OpenGl::load();
 
-    auto genFramebuffers = (PFNGLGENFRAMEBUFFERSPROC)SDL_GL_GetProcAddress("glGenFramebuffers");
-    auto bindFramebuffer = (PFNGLBINDFRAMEBUFFERPROC)SDL_GL_GetProcAddress("glBindFramebuffer");
-    auto genRenderbuffers = (PFNGLGENRENDERBUFFERSPROC)SDL_GL_GetProcAddress("glGenRenderbuffers");
-    auto bindRenderbuffer = (PFNGLBINDRENDERBUFFERPROC)SDL_GL_GetProcAddress("glBindRenderbuffer");
-    auto renderbufferStorage = (PFNGLRENDERBUFFERSTORAGEPROC)SDL_GL_GetProcAddress("glRenderbufferStorage");
-    auto framebufferRenderbuffer = (PFNGLFRAMEBUFFERRENDERBUFFERPROC)SDL_GL_GetProcAddress("glFramebufferRenderbuffer");
-    auto checkFramebufferStatus = (PFNGLCHECKFRAMEBUFFERSTATUSPROC)SDL_GL_GetProcAddress("glCheckFramebufferStatus");
-    if (!genFramebuffers || !bindFramebuffer || !genRenderbuffers || !bindRenderbuffer || !renderbufferStorage || !framebufferRenderbuffer
-        || !checkFramebufferStatus) {
-        throw jvm::RuntimeException("no framebuffer objects");
-    }
     GLuint fbo, color, depth;
-    genFramebuffers(1, &fbo);
-    bindFramebuffer(GL_FRAMEBUFFER, fbo);
-    genRenderbuffers(1, &color);
-    bindRenderbuffer(GL_RENDERBUFFER, color);
-    renderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, W, H);
-    framebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color);
-    genRenderbuffers(1, &depth);
-    bindRenderbuffer(GL_RENDERBUFFER, depth);
-    renderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, W, H);
-    framebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
-    if (checkFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glGenRenderbuffers(1, &color);
+    glBindRenderbuffer(GL_RENDERBUFFER, color);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, W, H);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color);
+    glGenRenderbuffers(1, &depth);
+    glBindRenderbuffer(GL_RENDERBUFFER, depth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, W, H);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
 
-    GlRenderer::gl = makeRef<jext::com_jogamp_opengl_GL2>();
-    GlRenderer::gl->load();
-    GlRenderer::gl->glLineWidth(1.0f);
+    glLineWidth(1.0f);
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
@@ -478,7 +463,7 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
     GlRenderer::initDefaultTexture();
     GlRenderer::initGlState();
-    GlRenderer::gl->glClear(GL_COLOR_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT);
     SoftwareModel::enableDepthSortMode();
     ShadowManager::init();
     ParticleSystem::load();
@@ -490,13 +475,9 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
 }
 
 void readPixels(Array<int>& pixels) {
-    typedef void(APIENTRY * Finish)();
-    typedef void(APIENTRY * ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*);
-    static Finish finish = (Finish)SDL_GL_GetProcAddress("glFinish");
-    static ReadPixels readPixels = (ReadPixels)SDL_GL_GetProcAddress("glReadPixels");
-    finish();
+    glFinish();
     std::vector<uint32_t> buf((size_t)W * H);
-    readPixels(0, 0, W, H, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, buf.data());
+    glReadPixels(0, 0, W, H, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, buf.data());
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) pixels[y * W + x] = (int)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
 }

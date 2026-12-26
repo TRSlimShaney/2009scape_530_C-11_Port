@@ -1,36 +1,13 @@
 // See SharpTexture.h.
 #include "platform/SharpTexture.h"
+#include "platform/OpenGL.h"
 
 #include <SDL.h>
-#include <SDL_opengl.h>
 #include <cstdio>
 
 namespace platform {
 
 namespace {
-
-#define SHARP_GL(X)                                                              \
-    X(void, AttachShader, (GLuint, GLuint))                                      \
-    X(void, CompileShader, (GLuint))                                             \
-    X(GLuint, CreateProgram, (void))                                             \
-    X(GLuint, CreateShader, (GLenum))                                            \
-    X(void, DeleteShader, (GLuint))                                              \
-    X(void, GetProgramInfoLog, (GLuint, GLsizei, GLsizei*, GLchar*))             \
-    X(void, GetProgramiv, (GLuint, GLenum, GLint*))                              \
-    X(void, GetShaderInfoLog, (GLuint, GLsizei, GLsizei*, GLchar*))              \
-    X(void, GetShaderiv, (GLuint, GLenum, GLint*))                               \
-    X(GLint, GetUniformLocation, (GLuint, const GLchar*))                        \
-    X(void, LinkProgram, (GLuint))                                               \
-    X(void, ShaderSource, (GLuint, GLsizei, const GLchar* const*, const GLint*)) \
-    X(void, Uniform1i, (GLint, GLint))                                           \
-    X(void, Uniform4i, (GLint, GLint, GLint, GLint, GLint))                      \
-    X(void, UseProgram, (GLuint))
-
-struct Entries {
-#define SHARP_GL_MEMBER(ret, name, args) ret(APIENTRY* name) args;
-    SHARP_GL(SHARP_GL_MEMBER)
-#undef SHARP_GL_MEMBER
-} g;
 
 // sharp(): the four texels around the place, weighed by how much of a window pixel each covers. Their
 // colours count by their alpha, as a clear texel's is black.
@@ -65,72 +42,62 @@ const char* const kFragment =
     "}\n";
 
 struct Program {
-    rt4::Ref<jext::com_jogamp_opengl_GL2> gl;  // its context's
+    int context = 0;  // OpenGl::contextNumber when it was made
     GLuint id = 0;
     GLint part = -1, flags = -1;
 } s;
 
-bool load() {
-    bool ok = true;
-#define SHARP_GL_LOAD(ret, name, args)                                                 \
-    g.name = reinterpret_cast<ret(APIENTRY*) args>(SDL_GL_GetProcAddress("gl" #name)); \
-    if (!g.name) ok = false;
-    SHARP_GL(SHARP_GL_LOAD)
-#undef SHARP_GL_LOAD
-    return ok;
-}
-
 void build() {
-    if (!load()) {
+    if (OpenGl::version() < 30) {
         std::fprintf(stderr, "platform: no filter for the enlarged HUD: it needs OpenGL 3.0\n");
         return;
     }
     char log[1024] = "";
     GLint ok = 0;
-    const GLuint sh = g.CreateShader(GL_FRAGMENT_SHADER);
-    g.ShaderSource(sh, 1, &kFragment, nullptr);
-    g.CompileShader(sh);
-    g.GetShaderiv(sh, GL_COMPILE_STATUS, &ok);
+    const GLuint sh = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(sh, 1, &kFragment, nullptr);
+    glCompileShader(sh);
+    glGetShaderiv(sh, GL_COMPILE_STATUS, &ok);
     if (!ok) {
-        g.GetShaderInfoLog(sh, sizeof log, nullptr, log);
+        glGetShaderInfoLog(sh, sizeof log, nullptr, log);
         std::fprintf(stderr, "platform: HUD shader: %s\n", log);
-        g.DeleteShader(sh);
+        glDeleteShader(sh);
         return;
     }
-    const GLuint p = g.CreateProgram();
-    g.AttachShader(p, sh);
-    g.LinkProgram(p);
-    g.DeleteShader(sh);
-    g.GetProgramiv(p, GL_LINK_STATUS, &ok);
+    const GLuint p = glCreateProgram();
+    glAttachShader(p, sh);
+    glLinkProgram(p);
+    glDeleteShader(sh);
+    glGetProgramiv(p, GL_LINK_STATUS, &ok);
     if (!ok) {
-        g.GetProgramInfoLog(p, sizeof log, nullptr, log);
+        glGetProgramInfoLog(p, sizeof log, nullptr, log);
         std::fprintf(stderr, "platform: HUD program: %s\n", log);
         return;
     }
     s.id = p;
-    s.part = g.GetUniformLocation(p, "u_part");
-    s.flags = g.GetUniformLocation(p, "u_flags");
-    g.UseProgram(p);
-    g.Uniform1i(g.GetUniformLocation(p, "u_image"), 0);
-    g.Uniform1i(g.GetUniformLocation(p, "u_mask"), 1);
-    g.UseProgram(0);
+    s.part = glGetUniformLocation(p, "u_part");
+    s.flags = glGetUniformLocation(p, "u_flags");
+    glUseProgram(p);
+    glUniform1i(glGetUniformLocation(p, "u_image"), 0);
+    glUniform1i(glGetUniformLocation(p, "u_mask"), 1);
+    glUseProgram(0);
 }
 
 } // namespace
 
-bool SharpTexture::begin(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, int left, int top, int width, int height, int flags) {
-    if (s.gl != gl) {
+bool SharpTexture::begin(int left, int top, int width, int height, int flags) {
+    if (s.context != OpenGl::contextNumber()) {
         s = Program();
-        s.gl = gl;
+        s.context = OpenGl::contextNumber();
         build();
     }
     if (!s.id || width <= 0 || height <= 0) return false;
-    g.UseProgram(s.id);
-    g.Uniform4i(s.part, left, top, width, height);
-    g.Uniform1i(s.flags, flags);
+    glUseProgram(s.id);
+    glUniform4i(s.part, left, top, width, height);
+    glUniform1i(s.flags, flags);
     return true;
 }
 
-void SharpTexture::end() { g.UseProgram(0); }
+void SharpTexture::end() { glUseProgram(0); }
 
 } // namespace platform

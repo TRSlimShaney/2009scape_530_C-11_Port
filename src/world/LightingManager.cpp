@@ -8,6 +8,7 @@
 #include "world/LightMesh.h"
 #include "world/Tile.h"
 #include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -285,8 +286,7 @@ void LightingManager::disableLight(int i) {
     if (enabledLights[i]) {
         enabledLights[i] = false;
         int light = i + 16384 + 4;
-        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-        gl->glDisable(light);
+        glDisable(light);
     }
 }
 
@@ -332,13 +332,12 @@ void LightingManager::destroy() {
 }
 
 void LightingManager::initGlLightParameters() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     int i = 0;
     for (i = 0; i < 4; i++) {
         int glLightId = i + 16388;
-        gl->glLightfv(glLightId, 4608, Array<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
-        gl->glLightf(glLightId, 4616, 0.0f);
-        gl->glLightf(glLightId, 4615, 0.0f);
+        glLightfv(glLightId, GL_AMBIENT, Array<float>{0.0f, 0.0f, 0.0f, 1.0f}.data());
+        glLightf(glLightId, GL_LINEAR_ATTENUATION, 0.0f);
+        glLightf(glLightId, GL_CONSTANT_ATTENUATION, 0.0f);
     }
     for (i = 0; i < 4; i++) {
         activeLightIndices[i] = -1;
@@ -359,17 +358,16 @@ void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<
     if (!Preferences::highDetailLighting) {
         return;
     }
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     MaterialManager::setMaterial(0, 0);
     GlRenderer::setTextureCombineRgbMode(0);
     GlRenderer::resetTextureMatrix();
     GlRenderer::setTextureId(GlRenderer::defaultTextureId);
-    gl->glDepthMask(false);
+    glDepthMask(false);
     GlRenderer::setLightingEnabled(false);
-    gl->glBlendFunc(774, 1);
-    gl->glFogfv(2918, Array<float>{0.0f, 0.0f, 0.0f, 0.0f}, 0);
-    gl->glTexEnvi(8960, 34176, 34166);
-    gl->glTexEnvi(8960, 34192, 770);
+    glBlendFunc(GL_DST_COLOR, GL_ONE);
+    glFogfv(GL_FOG_COLOR, Array<float>{0.0f, 0.0f, 0.0f, 0.0f}.data());
+    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_CONSTANT);
+    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_ALPHA);
     for (int i = 0; i < lightCount; i++) {
         {
             Ref<Light> light = lights[i];
@@ -405,7 +403,7 @@ void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<
                         }
                         if ((effectiveLevel < 0) || (tile != nullptr && tile->visible)) {
                             GlRenderer::setDepthLayer(201.5f - (float)light->level * 50.0f - 1.5f);
-                            gl->glTexEnvfv(8960, 8705, Array<float>{0.0f, 0.0f, 0.0f, light->alpha}, 0);
+                            glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, Array<float>{0.0f, 0.0f, 0.0f, light->alpha}.data());
                             light->mesh->draw();
                             goto nextLight_continue1;
                         }
@@ -415,28 +413,27 @@ void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<
         }
         nextLight_continue1:;
     }
-    gl->glTexEnvi(8960, 34176, 5890);
-    gl->glTexEnvi(8960, 34192, 768);
-    gl->glBlendFunc(770, 771);
-    gl->glDepthMask(true);
-    gl->glFogfv(2918, FogManager::fogColor, 0);
-    gl->glEnableClientState(32888);
+    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
+    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(true);
+    glFogfv(GL_FOG_COLOR, FogManager::fogColor.data());
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     GlRenderer::restoreLighting();
 }
 
 void LightingManager::enableGlLight(int slot, Ref<Light> light, int cameraX, int cameraY, int cameraZ) {
     int glLightId = slot + 16384 + 4;
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (!enabledLights[slot]) {
-        gl->glEnable(glLightId);
+        glEnable(glLightId);
         enabledLights[slot] = true;
     }
-    gl->glLightf(glLightId, 4617, light->quadraticAttenuation);
-    gl->glLightfv(glLightId, 4609, light->diffuse, 0);
+    glLightf(glLightId, GL_QUADRATIC_ATTENUATION, light->quadraticAttenuation);
+    glLightfv(glLightId, GL_DIFFUSE, light->diffuse.data());
     lightPositionTemp[0] = (float)(light->x - cameraX);
     lightPositionTemp[1] = (float)(light->z - cameraY);
     lightPositionTemp[2] = (float)(light->y - cameraZ);
-    gl->glLightfv(glLightId, 4611, lightPositionTemp, 0);
+    glLightfv(glLightId, GL_POSITION, lightPositionTemp.data());
 }
 
 void LightingManager::clearLightGrid() {

@@ -5,7 +5,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/GlSprite.h"
 #include "graphics/SoftwareSprite.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -40,17 +40,13 @@ void GlAlphaSprite::uploadPixels(Array<int> pixels) {
         }
         destIdx += rowPad;
     }
-    Ref<jext::java_nio_ByteBuffer> buf = jext::java_nio_ByteBuffer::wrap(rgba);
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        Array<int> texId = Array<int>(1);
-        gl->glGenTextures(1, texId, 0);
-        textureId = texId[0];
+        textureId = platform::OpenGl::newTexture();
     }
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6408, powerOfTwoWidth, powerOfTwoHeight, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(buf));
-    GlCleaner::onCard2d += buf->limit() - textureDataSize;
-    textureDataSize = buf->limit();
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, powerOfTwoWidth, powerOfTwoHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    GlCleaner::onCard2d += rgba.length() - textureDataSize;
+    textureDataSize = rgba.length();
 }
 
 } // namespace rt4

@@ -2,7 +2,6 @@
 #define RT4_MATERIALMANAGER_H
 
 #include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
@@ -25,8 +24,6 @@ public:
     static Array<int> noise2DTextures;
     static int texture3D;
     static int waterfallTextureId;
-    static Ref<jext::java_nio_ByteBuffer> waterfallNoiseBuffer;
-    static Ref<jext::java_nio_ByteBuffer> textureBuffer;
 
     static void setMaterial(int arg, int type);
     static void resetArgument(int type);
@@ -37,8 +34,6 @@ public:
     static void initNoiseTextures();
     static void deleteNoiseTextures();
     static void createNoiseTextures();
-    static void uploadNoiseTexture();
-    static void uploadWaterfallNoiseTexture();
     static void setUnderwaterFogRange(int range);
 };
 

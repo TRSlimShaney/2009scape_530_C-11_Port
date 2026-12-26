@@ -2,24 +2,20 @@
 #define RT4_GLTILE_H
 
 #include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 #include "core/Node.h"
 
 namespace rt4 {
 
 class IntNode;
 class Buffer;
-class GlVertexBufferObject;
+class GlBuffer;
 template <typename T> class HashTable;
 class Tile;
 
 class GlTile : public Node {
 public:
-    static Ref<jext::java_nio_ByteBuffer> blendByteBuffer;
     static Ref<Buffer> opaqueIndexBuffer;
     static Ref<Buffer> blendIndexBuffer;
-    static Ref<jext::java_nio_ByteBuffer> opaqueByteBuffer;
-    Ref<jext::java_nio_ByteBuffer> vertexByteBuffer;
     Array<float> vertexUnderwaterCoord;
     Array<int> vertexColor;
     Array<int> faceTileY;
@@ -30,7 +26,7 @@ public:
     Array<Array<int>> faceVertexIndices;
     Array<int> vertexY;
     Array<Array<int>> faceBlendIndices;
-    Ref<GlVertexBufferObject> vertexVbo;
+    Ref<GlBuffer> vertexBuffer;
     Array<float> vertexNormalY;
     Array<int> facePlane;
     Array<float> vertexNormalX;

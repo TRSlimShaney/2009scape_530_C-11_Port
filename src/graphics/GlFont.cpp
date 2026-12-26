@@ -8,7 +8,7 @@
 #include "graphics/GlSprite.h"
 #include "graphics/HudFilter.h"
 #include "graphics/Sprite.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -49,23 +49,20 @@ void GlFont::finalize() {
 }
 
 void GlFont::renderGlyph(int glyph, int x, int y, int width, int height, int color) {
-    Ref<jext::com_jogamp_opengl_GL2> gl;
     if (masked == nullptr) {
         GlRenderer::begin2DModulate();
-        gl = GlRenderer::gl;
         GlRenderer::setTextureId(textureId);
         const int cell = powerOfTwoSize / 16;
         const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
-        gl->glColor3ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color);
-        gl->glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
-        gl->glCallList(listIds[glyph]);
-        gl->glLoadIdentity();
+        glColor3ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color);
+        glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
+        glCallList(listIds[glyph]);
+        glLoadIdentity();
         return;
     }
     GlRenderer::begin2DModulate();
-    gl = GlRenderer::gl;
-    gl->glColor3ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color);
-    gl->glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
+    glColor3ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color);
+    glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
     float s0 = (float)(glyph % 16) / 16.0f;
     float t0 = (float)(glyph / 16) / 16.0f;
     float s1 = s0 + (float)spriteInnerWidths[glyph] / (float)powerOfTwoSize;
@@ -74,46 +71,45 @@ void GlFont::renderGlyph(int glyph, int x, int y, int width, int height, int col
     const int cell = powerOfTwoSize / 16;
     const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT | HudFilter::Sharp::MASK);
     Ref<GlSprite> mask = masked;
-    gl->glActiveTexture(33985);
-    gl->glEnable(3553);
-    gl->glBindTexture(3553, mask->textureId);
-    gl->glTexEnvi(8960, 34161, 7681);
-    gl->glTexEnvi(8960, 34176, 34168);
+    glActiveTexture(GL_TEXTURE1);
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, mask->textureId);
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_REPLACE);
+    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_PREVIOUS);
     float maskX0 = (float)(x - GlRaster::clipLeft) / (float)mask->powerOfTwoWidth;
     float maskY0 = (float)(y - GlRaster::clipTop) / (float)mask->powerOfTwoHeight;
     float maskX1 = (float)(x + width - GlRaster::clipLeft) / (float)mask->powerOfTwoWidth;
     float maskY1 = (float)(y + height - GlRaster::clipTop) / (float)mask->powerOfTwoHeight;
-    gl->glBegin(6);
-    gl->glMultiTexCoord2f(33985, maskX1, maskY0);
-    gl->glTexCoord2f(s1, t0);
-    gl->glVertex2f((float)spriteInnerWidths[glyph], 0.0f);
-    gl->glMultiTexCoord2f(33985, maskX0, maskY0);
-    gl->glTexCoord2f(s0, t0);
-    gl->glVertex2f(0.0f, 0.0f);
-    gl->glMultiTexCoord2f(33985, maskX0, maskY1);
-    gl->glTexCoord2f(s0, t1);
-    gl->glVertex2f(0.0f, (float)(-spriteInnerHeights[glyph]));
-    gl->glMultiTexCoord2f(33985, maskX1, maskY1);
-    gl->glTexCoord2f(s1, t1);
-    gl->glVertex2f((float)spriteInnerWidths[glyph], (float)(-spriteInnerHeights[glyph]));
-    gl->glEnd();
-    gl->glTexEnvi(8960, 34161, 8448);
-    gl->glTexEnvi(8960, 34176, 5890);
-    gl->glDisable(3553);
-    gl->glActiveTexture(33984);
-    gl->glLoadIdentity();
+    glBegin(GL_TRIANGLE_FAN);
+    glMultiTexCoord2f(33985, maskX1, maskY0);
+    glTexCoord2f(s1, t0);
+    glVertex2f((float)spriteInnerWidths[glyph], 0.0f);
+    glMultiTexCoord2f(33985, maskX0, maskY0);
+    glTexCoord2f(s0, t0);
+    glVertex2f(0.0f, 0.0f);
+    glMultiTexCoord2f(33985, maskX0, maskY1);
+    glTexCoord2f(s0, t1);
+    glVertex2f(0.0f, (float)(-spriteInnerHeights[glyph]));
+    glMultiTexCoord2f(33985, maskX1, maskY1);
+    glTexCoord2f(s1, t1);
+    glVertex2f((float)spriteInnerWidths[glyph], (float)(-spriteInnerHeights[glyph]));
+    glEnd();
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_MODULATE);
+    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
+    glDisable(GL_TEXTURE_2D);
+    glActiveTexture(GL_TEXTURE0);
+    glLoadIdentity();
 }
 
 void GlFont::renderGlyphTransparent(int glyph, int x, int y, int width, int height, int color, int alpha) {
     GlRenderer::begin2DModulate();
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     const int cell = powerOfTwoSize / 16;
     const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
-    gl->glColor4ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color, alpha > 255 ? (int8_t)-1 : (int8_t)alpha);
-    gl->glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
-    gl->glCallList(listIds[glyph]);
-    gl->glLoadIdentity();
+    glColor4ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color, alpha > 255 ? (int8_t)-1 : (int8_t)alpha);
+    glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
+    glCallList(listIds[glyph]);
+    glLoadIdentity();
 }
 
 void GlFont::createLists() {
@@ -121,25 +117,24 @@ void GlFont::createLists() {
         return;
     }
     listIds = Array<int>(256);
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     for (int i = 0; i < 256; i++) {
         float s0 = (float)(i % 16) / 16.0f;
         float t0 = (float)(i / 16) / 16.0f;
         float s1 = s0 + (float)spriteInnerWidths[i] / (float)powerOfTwoSize;
         float t1 = t0 + (float)spriteInnerHeights[i] / (float)powerOfTwoSize;
-        listIds[i] = gl->glGenLists(1);
-        gl->glNewList(listIds[i], 4864);
-        gl->glBegin(6);
-        gl->glTexCoord2f(s1, t0);
-        gl->glVertex2f((float)spriteInnerWidths[i], 0.0f);
-        gl->glTexCoord2f(s0, t0);
-        gl->glVertex2f(0.0f, 0.0f);
-        gl->glTexCoord2f(s0, t1);
-        gl->glVertex2f(0.0f, (float)(-spriteInnerHeights[i]));
-        gl->glTexCoord2f(s1, t1);
-        gl->glVertex2f((float)spriteInnerWidths[i], (float)(-spriteInnerHeights[i]));
-        gl->glEnd();
-        gl->glEndList();
+        listIds[i] = glGenLists(1);
+        glNewList(listIds[i], GL_COMPILE);
+        glBegin(GL_TRIANGLE_FAN);
+        glTexCoord2f(s1, t0);
+        glVertex2f((float)spriteInnerWidths[i], 0.0f);
+        glTexCoord2f(s0, t0);
+        glVertex2f(0.0f, 0.0f);
+        glTexCoord2f(s0, t1);
+        glVertex2f(0.0f, (float)(-spriteInnerHeights[i]));
+        glTexCoord2f(s1, t1);
+        glVertex2f((float)spriteInnerWidths[i], (float)(-spriteInnerHeights[i]));
+        glEnd();
+        glEndList();
     }
     contextId = GlCleaner::contextId;
 }
@@ -181,20 +176,16 @@ void GlFont::createTexture(Array<Array<int8_t>> pixels) {
             destIndex += (powerOfTwoSize - width) * 2;
         }
     }
-    Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(dest);
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        Array<int> temp = Array<int>(1);
-        gl->glGenTextures(1, temp, 0);
-        textureId = temp[0];
+        textureId = platform::OpenGl::newTexture();
         contextId = GlCleaner::contextId;
     }
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6410, powerOfTwoSize, powerOfTwoSize, 0, 6410, 5121, Ref<jext::java_nio_Buffer>(buffer));
-    GlCleaner::onCard2d += buffer->limit() - size;
-    size = buffer->limit();
-    gl->glTexParameteri(3553, 10241, 9728);
-    gl->glTexParameteri(3553, 10240, 9728);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, powerOfTwoSize, powerOfTwoSize, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, dest.data());
+    GlCleaner::onCard2d += dest.length() - size;
+    size = dest.length();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
 } // namespace rt4

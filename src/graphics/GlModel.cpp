@@ -27,6 +27,7 @@
 #include "world/Entity.h"
 #include "world/ParticleSystem.h"
 #include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -43,7 +44,7 @@ Array<int> GlModel::pickVertexScreenX = Array<int>(1);
 bool GlModel::originValid = false;
 float GlModel::sphericalU;
 Array<int64_t> GlModel::aLongArray10;
-Ref<jext::java_nio_ByteBuffer> GlModel::aByteBuffer9;
+Array<int8_t> GlModel::streamBytes;
 float GlModel::planarV;
 int GlModel::originX;
 float GlModel::sphericalV;
@@ -965,14 +966,13 @@ void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCam
             }
         }
     }
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glPushMatrix();
-    gl->glTranslatef((float)sceneX, (float)sceneY, (float)sceneZ);
-    gl->glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
+    glPushMatrix();
+    glTranslatef((float)sceneX, (float)sceneY, (float)sceneZ);
+    glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
     ensureBuffersAndDraw();
-    gl->glRotatef((float)(-yaw) * 0.17578125f, 0.0f, 1.0f, 0.0f);
-    gl->glTranslatef((float)(-sceneX), (float)(-sceneY), (float)(-sceneZ));
-    gl->glPopMatrix();
+    glRotatef((float)(-yaw) * 0.17578125f, 0.0f, 1.0f, 0.0f);
+    glTranslatef((float)(-sceneX), (float)(-sceneY), (float)(-sceneZ));
+    glPopMatrix();
 }
 
 void GlModel::rotateClockwiseAll() {
@@ -1203,20 +1203,19 @@ void GlModel::setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, 
     if (uniqueVertexCount == 0) {
         return;
     }
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glPushMatrix();
+    glPushMatrix();
     if (pitch != 0) {
-        gl->glRotatef((float)pitch * 0.17578125f, 1.0f, 0.0f, 0.0f);
+        glRotatef((float)pitch * 0.17578125f, 1.0f, 0.0f, 0.0f);
     }
-    gl->glTranslatef((float)offsetX, (float)offsetY, (float)offsetZ);
+    glTranslatef((float)offsetX, (float)offsetY, (float)offsetZ);
     if (yaw != 0) {
-        gl->glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
+        glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
     }
     if (roll != 0) {
-        gl->glRotatef((float)(-roll) * 0.17578125f, 0.0f, 0.0f, 1.0f);
+        glRotatef((float)(-roll) * 0.17578125f, 0.0f, 0.0f, 1.0f);
     }
     ensureBuffersAndDraw();
-    gl->glPopMatrix();
+    glPopMatrix();
 }
 
 int16_t GlModel::findOrCreateVertex(Ref<RawModel> model, int vertexIndex, int64_t key, int normalX, int normalY, int normalZ, int normalMagnitude, float u, float v) {
@@ -1804,34 +1803,13 @@ void GlModel::buildIndexBuffer() {
         tempBuffer->offset = 0;
     }
     int i = 0;
-    if (GlRenderer::bigEndian) {
-        for (i = 0; i < triangleCount; i++) {
-            tempBuffer->p4((int)triangleVertexA[i]);
-            tempBuffer->p4((int)triangleVertexB[i]);
-            tempBuffer->p4((int)triangleVertexC[i]);
-        }
-    } else {
-        for (i = 0; i < triangleCount; i++) {
-            tempBuffer->ip4((int)triangleVertexA[i]);
-            tempBuffer->ip4((int)triangleVertexB[i]);
-            tempBuffer->ip4((int)triangleVertexC[i]);
-        }
+    for (i = 0; i < triangleCount; i++) {
+        tempBuffer->ip4((int)triangleVertexA[i]);
+        tempBuffer->ip4((int)triangleVertexB[i]);
+        tempBuffer->ip4((int)triangleVertexC[i]);
     }
-    if (!GlRenderer::arbVboSupported) {
-        Ref<jext::java_nio_ByteBuffer> directBuffer = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset);
-        directBuffer->put(tempBuffer->data, 0, tempBuffer->offset);
-        directBuffer->flip();
-        indexBuffer->valid = true;
-        indexBuffer->buffer = directBuffer;
-        indexBuffer->vbo = nullptr;
-        return;
-    }
-    Ref<GlVertexBufferObject> vbo = makeRef<GlVertexBufferObject>();
-    Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
-    vbo->setArrayBuffer(buffer);
-    indexBuffer->valid = true;
-    indexBuffer->buffer = nullptr;
-    indexBuffer->vbo = vbo;
+    // tempBuffer is used again, so without a card's buffer to copy it to it needs a copy
+    indexBuffer->upload(GlRenderer::arbVboSupported ? tempBuffer->data : tempBuffer->data.clone(), tempBuffer->offset);
 }
 
 void GlModel::setAmbientIntensity(int value) {
@@ -2152,41 +2130,21 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
     int oi = 0;
     if (packVertices) {
         int uniqueIdx = 0;
-        if (GlRenderer::bigEndian) {
-            for (i = 0; i < vertexCount; i++) {
-                bitsX = bitsOf((float)vertexX[i]);
-                bitsY = bitsOf((float)vertexY[i]);
-                bitsZ = bitsOf((float)vertexZ[i]);
-                startOff = vertexOffsets[i];
-                endOff = vertexOffsets[i + 1];
-                for (oi = startOff; oi < endOff; oi++) {
-                    uniqueIdx = vertexLookup[oi] - 1;
-                    if (uniqueIdx == -1) {
-                        break;
-                    }
-                    tempBuffer->offset = uniqueIdx * stride;
-                    tempBuffer->p4(bitsX);
-                    tempBuffer->p4(bitsY);
-                    tempBuffer->p4(bitsZ);
+        for (i = 0; i < vertexCount; i++) {
+            bitsX = bitsOf((float)vertexX[i]);
+            bitsY = bitsOf((float)vertexY[i]);
+            bitsZ = bitsOf((float)vertexZ[i]);
+            startOff = vertexOffsets[i];
+            endOff = vertexOffsets[i + 1];
+            for (oi = startOff; oi < endOff; oi++) {
+                uniqueIdx = vertexLookup[oi] - 1;
+                if (uniqueIdx == -1) {
+                    break;
                 }
-            }
-        } else {
-            for (i = 0; i < vertexCount; i++) {
-                bitsX = bitsOf((float)vertexX[i]);
-                bitsY = bitsOf((float)vertexY[i]);
-                bitsZ = bitsOf((float)vertexZ[i]);
-                startOff = vertexOffsets[i];
-                endOff = vertexOffsets[i + 1];
-                for (oi = startOff; oi < endOff; oi++) {
-                    uniqueIdx = vertexLookup[oi] - 1;
-                    if (uniqueIdx == -1) {
-                        break;
-                    }
-                    tempBuffer->offset = uniqueIdx * stride;
-                    tempBuffer->ip4(bitsX);
-                    tempBuffer->ip4(bitsY);
-                    tempBuffer->ip4(bitsZ);
-                }
+                tempBuffer->offset = uniqueIdx * stride;
+                tempBuffer->ip4(bitsX);
+                tempBuffer->ip4(bitsY);
+                tempBuffer->ip4(bitsZ);
             }
         }
     }
@@ -2284,179 +2242,52 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
         tempBuffer->offset = normalsBuffer->pointer;
         int16_t magnitude = 0;
         float adjustedScale = 0;
-        if (GlRenderer::bigEndian) {
-            for (bitsY = 0; bitsY < uniqueVertexCount; bitsY++) {
-                magnitude = normalMagnitude[bitsY];
-                if (magnitude == 0) {
-                    tempBuffer->pFloat((float)normalX[bitsY] * normalScaleZero);
-                    tempBuffer->pFloat((float)normalY[bitsY] * normalScaleZero);
-                    tempBuffer->pFloat((float)normalZ[bitsY] * normalScaleZero);
-                } else {
-                    adjustedScale = normalScale / (float)magnitude;
-                    tempBuffer->pFloat((float)normalX[bitsY] * adjustedScale);
-                    tempBuffer->pFloat((float)normalY[bitsY] * adjustedScale);
-                    tempBuffer->pFloat((float)normalZ[bitsY] * adjustedScale);
-                }
-                tempBuffer->offset += stride - 12;
+        for (bitsY = 0; bitsY < uniqueVertexCount; bitsY++) {
+            magnitude = normalMagnitude[bitsY];
+            if (magnitude == 0) {
+                tempBuffer->ipFloat((float)normalX[bitsY] * normalScaleZero);
+                tempBuffer->ipFloat((float)normalY[bitsY] * normalScaleZero);
+                tempBuffer->ipFloat((float)normalZ[bitsY] * normalScaleZero);
+            } else {
+                adjustedScale = normalScale / (float)magnitude;
+                tempBuffer->ipFloat((float)normalX[bitsY] * adjustedScale);
+                tempBuffer->ipFloat((float)normalY[bitsY] * adjustedScale);
+                tempBuffer->ipFloat((float)normalZ[bitsY] * adjustedScale);
             }
-        } else {
-            for (bitsY = 0; bitsY < uniqueVertexCount; bitsY++) {
-                magnitude = normalMagnitude[bitsY];
-                if (magnitude == 0) {
-                    tempBuffer->ipFloat((float)normalX[bitsY] * normalScaleZero);
-                    tempBuffer->ipFloat((float)normalY[bitsY] * normalScaleZero);
-                    tempBuffer->ipFloat((float)normalZ[bitsY] * normalScaleZero);
-                } else {
-                    adjustedScale = normalScale / (float)magnitude;
-                    tempBuffer->ipFloat((float)normalX[bitsY] * adjustedScale);
-                    tempBuffer->ipFloat((float)normalY[bitsY] * adjustedScale);
-                    tempBuffer->ipFloat((float)normalZ[bitsY] * adjustedScale);
-                }
-                tempBuffer->offset += stride - 12;
-            }
+            tempBuffer->offset += stride - 12;
         }
     }
     if (packTexCoords) {
         tempBuffer->offset = texCoordBuffer->pointer;
-        if (GlRenderer::bigEndian) {
-            for (i = 0; i < uniqueVertexCount; i++) {
-                tempBuffer->pFloat(vertexS[i]);
-                tempBuffer->pFloat(vertexT[i]);
-                tempBuffer->offset += stride - 8;
-            }
-        } else {
-            for (i = 0; i < uniqueVertexCount; i++) {
-                tempBuffer->ipFloat(vertexS[i]);
-                tempBuffer->ipFloat(vertexT[i]);
-                tempBuffer->offset += stride - 8;
-            }
+        for (i = 0; i < uniqueVertexCount; i++) {
+            tempBuffer->ipFloat(vertexS[i]);
+            tempBuffer->ipFloat(vertexT[i]);
+            tempBuffer->offset += stride - 8;
         }
     }
     tempBuffer->offset = stride * uniqueVertexCount;
-    Ref<jext::java_nio_ByteBuffer> byteBuffer;
-    if (useVbo) {
-        if (arbVboSupported) {
-            byteBuffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
-            if (interleavedVbo == nullptr) {
-                interleavedVbo = makeRef<GlVertexBufferObject>(true);
-                interleavedVbo->setArrayBuffer(byteBuffer);
-            } else {
-                interleavedVbo->updateArrayBuffer(byteBuffer);
-            }
-            if (packVertices) {
-                vertexBuffer->valid = true;
-                vertexBuffer->buffer = nullptr;
-                vertexBuffer->vbo = interleavedVbo;
-                vertexBuffer->stride = stride;
-            }
-            if (packColors) {
-                colorBuffer->valid = true;
-                colorBuffer->buffer = nullptr;
-                colorBuffer->vbo = interleavedVbo;
-                colorBuffer->stride = stride;
-            }
-            if (packNormals) {
-                normalsBuffer->valid = true;
-                normalsBuffer->buffer = nullptr;
-                normalsBuffer->vbo = interleavedVbo;
-                normalsBuffer->stride = stride;
-            }
-            if (packTexCoords) {
-                texCoordBuffer->valid = true;
-                texCoordBuffer->buffer = nullptr;
-                texCoordBuffer->vbo = interleavedVbo;
-                texCoordBuffer->stride = stride;
-            }
-        } else {
-            if ((aByteBuffer9 == nullptr) || (aByteBuffer9->capacity() < tempBuffer->offset)) {
-                aByteBuffer9 = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset + stride * 100);
-            } else {
-                aByteBuffer9->clear();
-            }
-            aByteBuffer9->put(tempBuffer->data, 0, tempBuffer->offset);
-            aByteBuffer9->flip();
-            if (packVertices) {
-                vertexBuffer->valid = true;
-                vertexBuffer->buffer = aByteBuffer9;
-                vertexBuffer->vbo = nullptr;
-                vertexBuffer->stride = stride;
-            }
-            if (packColors) {
-                colorBuffer->valid = true;
-                colorBuffer->buffer = aByteBuffer9;
-                vertexBuffer->vbo = nullptr;
-                colorBuffer->stride = stride;
-            }
-            if (packNormals) {
-                normalsBuffer->valid = true;
-                normalsBuffer->buffer = aByteBuffer9;
-                normalsBuffer->vbo = nullptr;
-                normalsBuffer->stride = stride;
-            }
-            if (packTexCoords) {
-                texCoordBuffer->valid = true;
-                texCoordBuffer->buffer = aByteBuffer9;
-                texCoordBuffer->vbo = nullptr;
-                texCoordBuffer->stride = stride;
-            }
-        }
+    const int size = tempBuffer->offset;
+    Ref<GlVertexBufferObject> vbo;
+    Array<int8_t> bytes;
+    if (useVbo && arbVboSupported) {
+        if (interleavedVbo == nullptr) interleavedVbo = makeRef<GlVertexBufferObject>(true);
+        interleavedVbo->update(tempBuffer->data.data(), size);
+        vbo = interleavedVbo;
+    } else if (useVbo) {
+        if (streamBytes == nullptr || streamBytes.length() < size) streamBytes = Array<int8_t>(size + stride * 100);
+        copyElements(tempBuffer->data, 0, streamBytes, 0, size);
+        bytes = streamBytes;
     } else if (GlRenderer::arbVboSupported) {
-        Ref<GlVertexBufferObject> vbo = makeRef<GlVertexBufferObject>();
-        Ref<jext::java_nio_ByteBuffer> wrappedBuffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
-        vbo->setArrayBuffer(wrappedBuffer);
-        if (packVertices) {
-            vertexBuffer->valid = true;
-            vertexBuffer->buffer = nullptr;
-            vertexBuffer->vbo = vbo;
-            vertexBuffer->stride = stride;
-        }
-        if (packColors) {
-            colorBuffer->valid = true;
-            colorBuffer->buffer = nullptr;
-            colorBuffer->vbo = vbo;
-            colorBuffer->stride = stride;
-        }
-        if (packNormals) {
-            normalsBuffer->valid = true;
-            normalsBuffer->buffer = nullptr;
-            normalsBuffer->vbo = vbo;
-            normalsBuffer->stride = stride;
-        }
-        if (packTexCoords) {
-            texCoordBuffer->valid = true;
-            texCoordBuffer->buffer = nullptr;
-            texCoordBuffer->vbo = vbo;
-            texCoordBuffer->stride = stride;
-        }
+        vbo = makeRef<GlVertexBufferObject>();
+        vbo->set(tempBuffer->data.data(), size);
     } else {
-        byteBuffer = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset);
-        byteBuffer->put(tempBuffer->data, 0, tempBuffer->offset);
-        byteBuffer->flip();
-        if (packVertices) {
-            vertexBuffer->valid = true;
-            vertexBuffer->buffer = byteBuffer;
-            vertexBuffer->vbo = nullptr;
-            vertexBuffer->stride = stride;
-        }
-        if (packColors) {
-            colorBuffer->valid = true;
-            colorBuffer->buffer = byteBuffer;
-            vertexBuffer->vbo = nullptr;
-            colorBuffer->stride = stride;
-        }
-        if (packNormals) {
-            normalsBuffer->valid = true;
-            normalsBuffer->buffer = byteBuffer;
-            normalsBuffer->vbo = nullptr;
-            normalsBuffer->stride = stride;
-        }
-        if (packTexCoords) {
-            texCoordBuffer->valid = true;
-            texCoordBuffer->buffer = byteBuffer;
-            texCoordBuffer->vbo = nullptr;
-            texCoordBuffer->stride = stride;
-        }
+        bytes = Array<int8_t>(size);
+        copyElements(tempBuffer->data, 0, bytes, 0, size);
     }
+    if (packVertices) vertexBuffer->set(vbo, bytes, stride);
+    if (packColors) colorBuffer->set(vbo, bytes, stride);
+    if (packNormals) normalsBuffer->set(vbo, bytes, stride);
+    if (packTexCoords) texCoordBuffer->set(vbo, bytes, stride);
 }
 
 Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool shareNormals, Ref<GlModel> target, Ref<GlModel> scratch) {
@@ -3065,7 +2896,6 @@ int GlModel::getMinX() {
 }
 
 void GlModel::ensureBuffersAndDraw() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (triangleCount == 0) {
         return;
     }
@@ -3105,60 +2935,23 @@ void GlModel::ensureBuffersAndDraw() {
         }
         deferredReleaseFlags = (int8_t)0;
     }
-    Ref<GlVertexBufferObject> lastVbo = nullptr;
-    if (vertexBuffer->vbo != nullptr) {
-        vertexBuffer->vbo->bindArray();
-        lastVbo = vertexBuffer->vbo;
-        gl->glVertexPointer(3, 5126, vertexBuffer->stride, (int64_t)vertexBuffer->pointer);
+    // Most often several are in the same buffer.
+    const GlBuffer* bound = nullptr;
+    const auto bind = [&bound](const GlBuffer& buffer) {
+        if (bound == nullptr || bound->vbo != buffer.vbo) buffer.bindArray();
+        bound = &buffer;
+    };
+    bind(*vertexBuffer);
+    glVertexPointer(3, GL_FLOAT, vertexBuffer->stride, vertexBuffer->at(0));
+    bind(*colorBuffer);
+    glColorPointer(4, GL_UNSIGNED_BYTE, colorBuffer->stride, colorBuffer->at(0));
+    if (Preferences::highDetailLighting) {
+        bind(*normalsBuffer);
+        glNormalPointer(GL_FLOAT, normalsBuffer->stride, normalsBuffer->at(0));
     }
-    if (colorBuffer->vbo != nullptr) {
-        if (lastVbo != colorBuffer->vbo) {
-            colorBuffer->vbo->bindArray();
-            lastVbo = colorBuffer->vbo;
-        }
-        gl->glColorPointer(4, 5121, colorBuffer->stride, (int64_t)colorBuffer->pointer);
-    }
-    if (Preferences::highDetailLighting && normalsBuffer->vbo != nullptr) {
-        if (lastVbo != normalsBuffer->vbo) {
-            normalsBuffer->vbo->bindArray();
-            lastVbo = normalsBuffer->vbo;
-        }
-        gl->glNormalPointer(5126, normalsBuffer->stride, (int64_t)normalsBuffer->pointer);
-    }
-    if (texCoordBuffer->vbo != nullptr) {
-        if (lastVbo != texCoordBuffer->vbo) {
-            texCoordBuffer->vbo->bindArray();
-            lastVbo = texCoordBuffer->vbo;
-        }
-        gl->glTexCoordPointer(2, 5126, texCoordBuffer->stride, (int64_t)texCoordBuffer->pointer);
-    }
-    if (indexBuffer->vbo != nullptr) {
-        indexBuffer->vbo->bindElementArray();
-    }
-    if ((vertexBuffer->vbo == nullptr) || (colorBuffer->vbo == nullptr) || (Preferences::highDetailLighting && normalsBuffer->vbo == nullptr) || (texCoordBuffer->vbo == nullptr)) {
-        if (GlRenderer::arbVboSupported) {
-            gl->glBindBuffer(34962, 0);
-        }
-        if (vertexBuffer->vbo == nullptr) {
-            vertexBuffer->buffer->position(vertexBuffer->pointer);
-            gl->glVertexPointer(3, 5126, vertexBuffer->stride, Ref<jext::java_nio_Buffer>(vertexBuffer->buffer));
-        }
-        if (colorBuffer->vbo == nullptr) {
-            colorBuffer->buffer->position(colorBuffer->pointer);
-            gl->glColorPointer(4, 5121, colorBuffer->stride, Ref<jext::java_nio_Buffer>(colorBuffer->buffer));
-        }
-        if (Preferences::highDetailLighting && normalsBuffer->vbo == nullptr) {
-            normalsBuffer->buffer->position(normalsBuffer->pointer);
-            gl->glNormalPointer(5126, normalsBuffer->stride, Ref<jext::java_nio_Buffer>(normalsBuffer->buffer));
-        }
-        if (texCoordBuffer->vbo == nullptr) {
-            texCoordBuffer->buffer->position(texCoordBuffer->pointer);
-            gl->glTexCoordPointer(2, 5126, texCoordBuffer->stride, Ref<jext::java_nio_Buffer>(texCoordBuffer->buffer));
-        }
-    }
-    if (indexBuffer->vbo == nullptr && GlRenderer::arbVboSupported) {
-        gl->glBindBuffer(34963, 0);
-    }
+    bind(*texCoordBuffer);
+    glTexCoordPointer(2, GL_FLOAT, texCoordBuffer->stride, texCoordBuffer->at(0));
+    indexBuffer->bindElementArray();
     int groupCount = textureGroupOffsets.length() - 1;
     for (int i = 0; i < groupCount; i++) {
         int startOffset = textureGroupOffsets[i];
@@ -3170,12 +2963,7 @@ void GlModel::ensureBuffersAndDraw() {
         } else {
             Rasteriser::textureProvider->bindTexture(texture & 0xFFFF);
         }
-        if (indexBuffer->vbo == nullptr) {
-            indexBuffer->buffer->position(startOffset * 12);
-            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, Ref<jext::java_nio_Buffer>(indexBuffer->buffer));
-        } else {
-            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, startOffset * INT64_C(12));
-        }
+        glDrawElements(GL_TRIANGLES, (endOffset - startOffset) * 3, GL_UNSIGNED_INT, indexBuffer->at(startOffset * 12));
     }
 }
 

@@ -5,7 +5,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/HudFilter.h"
 #include "graphics/IndexedSprite.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
@@ -47,40 +47,34 @@ void GlIndexedSprite::uploadPixels(Array<int8_t> pixels, Array<int> palette) {
         }
         destIdx += (powerOfTwoWidth - width) * 4;
     }
-    Ref<jext::java_nio_ByteBuffer> buf = jext::java_nio_ByteBuffer::wrap(rgba);
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        Array<int> texIds = Array<int>(1);
-        gl->glGenTextures(1, texIds, 0);
-        textureId = texIds[0];
+        textureId = platform::OpenGl::newTexture();
         contextId = GlCleaner::contextId;
     }
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6408, powerOfTwoWidth, powerOfTwoHeight, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(buf));
-    GlCleaner::onCard2d += buf->limit() - textureDataSize;
-    textureDataSize = buf->limit();
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, powerOfTwoWidth, powerOfTwoHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    GlCleaner::onCard2d += rgba.length() - textureDataSize;
+    textureDataSize = rgba.length();
 }
 
 void GlIndexedSprite::renderAlpha(int x, int y, int alpha) {
     GlRenderer::begin2DModulateAlt();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setNearestFilter();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
-    gl->glColor4f(1.0f, 1.0f, 1.0f, (float)alpha / 256.0f);
-    gl->glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
-    gl->glCallList(displayListId);
-    gl->glLoadIdentity();
+    glColor4f(1.0f, 1.0f, 1.0f, (float)alpha / 256.0f);
+    glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
+    glCallList(displayListId);
+    glLoadIdentity();
 }
 
 void GlIndexedSprite::setNearestFilter() {
     if (filterMode != 1) {
         filterMode = 1;
-        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-        gl->glTexParameteri(3553, 10241, 9728);
-        gl->glTexParameteri(3553, 10240, 9728);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     }
 }
 
@@ -88,13 +82,12 @@ void GlIndexedSprite::renderTransparent(int x, int y) {
     GlRenderer::begin2DReplace();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setNearestFilter();
     const HudFilter filter(0, 0, width, height, 0);
-    gl->glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
-    gl->glCallList(displayListId);
-    gl->glLoadIdentity();
+    glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
+    glCallList(displayListId);
+    glLoadIdentity();
 }
 
 void GlIndexedSprite::finalize() {
@@ -112,23 +105,22 @@ void GlIndexedSprite::finalize() {
 void GlIndexedSprite::compileDisplayList() {
     float maxU = (float)width / (float)powerOfTwoWidth;
     float maxV = (float)height / (float)powerOfTwoHeight;
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (displayListId == -1) {
-        displayListId = gl->glGenLists(1);
+        displayListId = glGenLists(1);
         contextId = GlCleaner::contextId;
     }
-    gl->glNewList(displayListId, 4864);
-    gl->glBegin(6);
-    gl->glTexCoord2f(maxU, 0.0f);
-    gl->glVertex2f((float)width, 0.0f);
-    gl->glTexCoord2f(0.0f, 0.0f);
-    gl->glVertex2f(0.0f, 0.0f);
-    gl->glTexCoord2f(0.0f, maxV);
-    gl->glVertex2f(0.0f, (float)(-height));
-    gl->glTexCoord2f(maxU, maxV);
-    gl->glVertex2f((float)width, (float)(-height));
-    gl->glEnd();
-    gl->glEndList();
+    glNewList(displayListId, GL_COMPILE);
+    glBegin(GL_TRIANGLE_FAN);
+    glTexCoord2f(maxU, 0.0f);
+    glVertex2f((float)width, 0.0f);
+    glTexCoord2f(0.0f, 0.0f);
+    glVertex2f(0.0f, 0.0f);
+    glTexCoord2f(0.0f, maxV);
+    glVertex2f(0.0f, (float)(-height));
+    glTexCoord2f(maxU, maxV);
+    glVertex2f((float)width, (float)(-height));
+    glEnd();
+    glEndList();
 }
 
 } // namespace rt4

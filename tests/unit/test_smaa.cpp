@@ -2,12 +2,12 @@
 // else, rebuilds for a new size, preset and context, and leaves the GL state as it was. Skipped
 // (exit 77) without OpenGL 3.3.
 #include <SDL.h>
-#include <SDL_opengl.h>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
 #include "platform/Smaa.h"
+#include "platform/OpenGL.h"
 
 using platform::Smaa;
 
@@ -22,37 +22,33 @@ void check(bool ok, const char* what) {
     std::printf("FAIL: %s\n", what);
 }
 
-template <class F>
-F entry(const char* name) { return reinterpret_cast<F>(SDL_GL_GetProcAddress(name)); }
-
 typedef std::vector<uint32_t> Pixels;
 
 Pixels read() {
-    static auto readPixels = entry<void(APIENTRY*)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*)>("glReadPixels");
     Pixels p((size_t)W * H);
-    readPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, p.data());
+    glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, p.data());
     return p;
 }
 
 // A white triangle with slanted edges on black, drawn as the client draws, over the whole frame.
-void drawTriangle(jext::com_jogamp_opengl_GL2& gl) {
-    gl.glViewport(0, 0, W, H);
-    gl.glDisable(GL_SCISSOR_TEST);
-    gl.glClearColor(0, 0, 0, 0);
-    gl.glClear(GL_COLOR_BUFFER_BIT);
-    gl.glColor4f(1, 1, 1, 1);
-    gl.glBegin(GL_TRIANGLES);
-    gl.glVertex2f(-0.95f, -0.9f);
-    gl.glVertex2f(0.9f, -0.55f);
-    gl.glVertex2f(-0.2f, 0.93f);
-    gl.glEnd();
+void drawTriangle() {
+    glViewport(0, 0, W, H);
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(0, 0, 0, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glColor4f(1, 1, 1, 1);
+    glBegin(GL_TRIANGLES);
+    glVertex2f(-0.95f, -0.9f);
+    glVertex2f(0.9f, -0.55f);
+    glVertex2f(-0.2f, 0.93f);
+    glEnd();
 }
 
-void testRectangle(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, Smaa::Preset preset, int x, int y, int w, int h) {
-    drawTriangle(*gl);
+void testRectangle(Smaa::Preset preset, int x, int y, int w, int h) {
+    drawTriangle();
     Pixels before = read();
     Smaa::setPreset(preset);
-    Smaa::apply(gl, x, y, w, h);
+    Smaa::apply(x, y, w, h);
     Pixels after = read();
     int grey = 0, outside = 0, flat = 0;
     for (int py = 0; py < H; py++) {
@@ -80,9 +76,7 @@ void testRectangle(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, Smaa::Preset
     check(flat == 0, "nothing away from an edge changes");
 }
 
-void testState(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl) {
-    static auto getError = entry<GLenum(APIENTRY*)()>("glGetError");
-    static auto isEnabled = entry<GLboolean(APIENTRY*)(GLenum)>("glIsEnabled");
+void testState() {
     static const GLenum values[] = {GL_ACTIVE_TEXTURE, GL_TEXTURE_BINDING_2D, GL_VIEWPORT, GL_SCISSOR_BOX, GL_CURRENT_PROGRAM, GL_BLEND_SRC,
                                     GL_VERTEX_ARRAY_BINDING, GL_DRAW_FRAMEBUFFER_BINDING, GL_READ_FRAMEBUFFER_BINDING, GL_UNPACK_ALIGNMENT,
                                     GL_ALPHA_TEST_FUNC, GL_MATRIX_MODE, GL_DEPTH_WRITEMASK, GL_POLYGON_MODE, GL_ARRAY_BUFFER_BINDING};
@@ -91,54 +85,54 @@ void testState(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     const int nv = sizeof values / sizeof *values, nc = sizeof caps / sizeof *caps;
     auto snapshot = [&](std::vector<int>& out) {
         for (int i = 0; i < nv; i++) {
-            rt4::Array<int> v(16);
-            gl->glGetIntegerv((int)values[i], v, 0);
+            GLint v[16] = {};
+            glGetIntegerv(values[i], v);
             for (int k = 0; k < 4; k++) out.push_back(v[k]);
         }
         for (int unit = 0; unit < 3; unit++) {
-            gl->glActiveTexture(GL_TEXTURE0 + unit);
-            rt4::Array<int> v(16);
-            gl->glGetIntegerv(GL_TEXTURE_BINDING_2D, v, 0);
+            glActiveTexture(GL_TEXTURE0 + unit);
+            GLint v[16] = {};
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, v);
             out.push_back(v[0]);
-            out.push_back(isEnabled(GL_TEXTURE_2D));
+            out.push_back(glIsEnabled(GL_TEXTURE_2D));
         }
-        gl->glActiveTexture(GL_TEXTURE1);
-        for (int i = 0; i < nc; i++) out.push_back(isEnabled(caps[i]));
+        glActiveTexture(GL_TEXTURE1);
+        for (int i = 0; i < nc; i++) out.push_back(glIsEnabled(caps[i]));
     };
-    drawTriangle(*gl);
+    drawTriangle();
     Pixels plain = read();
     // the kind of state the scene leaves, and some that would stop the passes drawing
-    rt4::Array<int> tex(3);
-    gl->glGenTextures(3, tex, 0);
+    GLuint tex[3];
+    glGenTextures(3, tex);
     for (int unit = 0; unit < 3; unit++) {
-        gl->glActiveTexture(GL_TEXTURE0 + unit);
-        gl->glBindTexture(GL_TEXTURE_2D, tex[unit]);
-        gl->glEnable(GL_TEXTURE_2D);
+        glActiveTexture(GL_TEXTURE0 + unit);
+        glBindTexture(GL_TEXTURE_2D, tex[unit]);
+        glEnable(GL_TEXTURE_2D);
     }
-    gl->glActiveTexture(GL_TEXTURE1);
+    glActiveTexture(GL_TEXTURE1);
     static const GLenum on[] = {GL_ALPHA_TEST, GL_BLEND, GL_CULL_FACE, GL_DEPTH_TEST, GL_SCISSOR_TEST, GL_FOG, GL_LIGHTING};
-    for (GLenum cap : on) gl->glEnable((int)cap);
-    gl->glAlphaFunc(GL_GREATER, 0.9f);
-    gl->glBlendFunc(GL_ZERO, GL_ONE);
-    gl->glCullFace(GL_FRONT_AND_BACK);
-    gl->glDepthMask(false);
-    gl->glScissor(3, 4, 5, 6);
-    gl->glEnableClientState(GL_VERTEX_ARRAY);
+    for (GLenum cap : on) glEnable(cap);
+    glAlphaFunc(GL_GREATER, 0.9f);
+    glBlendFunc(GL_ZERO, GL_ONE);
+    glCullFace(GL_FRONT_AND_BACK);
+    glDepthMask(false);
+    glScissor(3, 4, 5, 6);
+    glEnableClientState(GL_VERTEX_ARRAY);
     std::vector<int> before, after;
     snapshot(before);
     Smaa::setPreset(Smaa::HIGH);
-    Smaa::apply(gl, 0, 0, W, H);
+    Smaa::apply(0, 0, W, H);
     snapshot(after);
     check(before == after, "the GL state is left as it was");
     check(plain != read(), "it draws whatever the state was");
-    check(getError() == GL_NO_ERROR, "no GL error");
-    for (GLenum cap : on) gl->glDisable((int)cap);
+    check(glGetError() == GL_NO_ERROR, "no GL error");
+    for (GLenum cap : on) glDisable(cap);
     for (int unit = 2; unit >= 0; unit--) {
-        gl->glActiveTexture(GL_TEXTURE0 + unit);
-        gl->glDisable(GL_TEXTURE_2D);
+        glActiveTexture(GL_TEXTURE0 + unit);
+        glDisable(GL_TEXTURE_2D);
     }
-    gl->glDepthMask(true);
-    gl->glDisableClientState(GL_VERTEX_ARRAY);
+    glDepthMask(true);
+    glDisableClientState(GL_VERTEX_ARRAY);
 }
 
 // Runs in a context of its own; false if it can't.
@@ -157,33 +151,32 @@ bool runContext(int samples) {
         if (window) SDL_DestroyWindow(window);
         return false;
     }
-    rt4::Ref<jext::com_jogamp_opengl_GL2> gl = rt4::makeRef<jext::com_jogamp_opengl_GL2>();
-    gl->load();
-    bool usable = SDL_GL_GetProcAddress("glGenVertexArrays") != nullptr;
+    platform::OpenGl::load();
+    bool usable = platform::OpenGl::version() >= 30;
     if (usable && samples == 0) {
         // a framebuffer of our own: a hidden window's pixels needn't be kept
         GLuint fbo = 0, buffers[2] = {0, 0};
-        entry<PFNGLGENFRAMEBUFFERSPROC>("glGenFramebuffers")(1, &fbo);
-        entry<PFNGLBINDFRAMEBUFFERPROC>("glBindFramebuffer")(GL_FRAMEBUFFER, fbo);
-        entry<PFNGLGENRENDERBUFFERSPROC>("glGenRenderbuffers")(2, buffers);
+        glGenFramebuffers(1, &fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glGenRenderbuffers(2, buffers);
         for (int i = 0; i < 2; i++) {
-            entry<PFNGLBINDRENDERBUFFERPROC>("glBindRenderbuffer")(GL_RENDERBUFFER, buffers[i]);
-            entry<PFNGLRENDERBUFFERSTORAGEPROC>("glRenderbufferStorage")(GL_RENDERBUFFER, i ? GL_DEPTH_COMPONENT24 : GL_RGBA8, W, H);
-            entry<PFNGLFRAMEBUFFERRENDERBUFFERPROC>("glFramebufferRenderbuffer")(GL_FRAMEBUFFER, i ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0,
+            glBindRenderbuffer(GL_RENDERBUFFER, buffers[i]);
+            glRenderbufferStorage(GL_RENDERBUFFER, i ? GL_DEPTH_COMPONENT24 : GL_RGBA8, W, H);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, i ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0,
                                                                                 GL_RENDERBUFFER, buffers[i]);
         }
-        testRectangle(gl, Smaa::OFF, 0, 0, W, H);
-        testRectangle(gl, Smaa::HIGH, 0, 0, W, H);
-        testRectangle(gl, Smaa::HIGH, 31, 17, 120, 95);
-        testRectangle(gl, Smaa::LOW, 31, 17, 120, 95);
-        testRectangle(gl, Smaa::MEDIUM, 0, 0, W, H);
-        testRectangle(gl, Smaa::ULTRA, 0, 0, W, H);
-        testState(gl);
+        testRectangle(Smaa::OFF, 0, 0, W, H);
+        testRectangle(Smaa::HIGH, 0, 0, W, H);
+        testRectangle(Smaa::HIGH, 31, 17, 120, 95);
+        testRectangle(Smaa::LOW, 31, 17, 120, 95);
+        testRectangle(Smaa::MEDIUM, 0, 0, W, H);
+        testRectangle(Smaa::ULTRA, 0, 0, W, H);
+        testState();
     } else if (usable) {
-        drawTriangle(*gl);
+        drawTriangle();
         Smaa::setPreset(Smaa::HIGH);
-        Smaa::apply(gl, 10, 10, 100, 100);
-        check(entry<GLenum(APIENTRY*)()>("glGetError")() == GL_NO_ERROR, "no GL error in a multisampled window");
+        Smaa::apply(10, 10, 100, 100);
+        check(glGetError() == GL_NO_ERROR, "no GL error in a multisampled window");
     }
     SDL_GL_DeleteContext(context);
     SDL_DestroyWindow(window);

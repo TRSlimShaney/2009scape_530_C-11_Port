@@ -2,13 +2,13 @@
 // image with the same picture and, below it, exactly the images it has without; what is kept on disk
 // is what was made. The upload is left out where there is no OpenGL.
 #include <SDL.h>
-#include <SDL_opengl.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
 #include "platform/Fsr.h"
 #include "platform/TextureCache.h"
+#include "platform/OpenGL.h"
 
 using platform::Fsr;
 
@@ -22,30 +22,25 @@ void check(bool ok, const char* what) {
     std::printf("FAIL: %s\n", what);
 }
 
-template <class F>
-F entry(const char* name) { return reinterpret_cast<F>(SDL_GL_GetProcAddress(name)); }
-
 typedef std::vector<unsigned char> Image;
 
 Image level(int at, int size) {
-    static auto getImage = entry<void(APIENTRY*)(GLenum, GLint, GLenum, GLenum, void*)>("glGetTexImage");
     Image r((size_t)size * size * 4);
-    getImage(GL_TEXTURE_2D, at, GL_RGBA, GL_UNSIGNED_BYTE, r.data());
+    glGetTexImage(GL_TEXTURE_2D, at, GL_RGBA, GL_UNSIGNED_BYTE, r.data());
     return r;
 }
 
 int parameter(GLenum what) {
-    static auto get = entry<void(APIENTRY*)(GLenum, GLenum, GLint*)>("glGetTexParameteriv");
     GLint v = -1;
-    get(GL_TEXTURE_2D, what, &v);
+    glGetTexParameteriv(GL_TEXTURE_2D, what, &v);
     return v;
 }
 
-GLuint newTexture(jext::com_jogamp_opengl_GL2& gl) {
-    rt4::Array<int> t(1);
-    gl.glGenTextures(1, t, 0);
-    gl.glBindTexture(GL_TEXTURE_2D, t[0]);
-    return (GLuint)t[0];
+GLuint newTexture() {
+    GLuint t;
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    return t;
 }
 
 // A slanted light band on dark, brighter to the right, whose alpha is a gradient.
@@ -65,25 +60,24 @@ rt4::Array<int8_t> picture(int size) {
 }
 
 // The texture as uploaded.
-void testUpload(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, int scale, int size) {
-    static auto getError = entry<GLenum(APIENTRY*)()>("glGetError");
+void testUpload(int scale, int size) {
     const rt4::Array<int8_t> rgba = picture(size);
     // as GlTexture::bind does without it
-    newTexture(*gl);
-    gl->glTexStorage2D(GL_TEXTURE_2D, 4, GL_RGBA8, size, size);
-    gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, rt4::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(rgba)));
-    gl->glGenerateMipmap(GL_TEXTURE_2D);
+    newTexture();
+    glTexStorage2D(GL_TEXTURE_2D, 4, GL_RGBA8, size, size);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    glGenerateMipmap(GL_TEXTURE_2D);
     Image plain[4];
     for (int i = 0; i < 4; i++) plain[i] = level(i, size >> i);
 
     const rt4::Array<int8_t> made = Fsr::enlarge(rgba, size, scale, true, true);
     const int own = scale == 4 ? 2 : 1;
-    newTexture(*gl);
-    Fsr::upload(gl, rgba, size, 4, made, scale);
+    newTexture();
+    Fsr::upload(rgba, size, 4, made, scale);
     for (int i = 0; i < 4; i++) check(level(own + i, size >> i) == plain[i], "the texture's own images are the same");
     check(std::memcmp(level(0, size * scale).data(), &made[0], made.length()) == 0, "the larger image is the one made");
     check(parameter(GL_TEXTURE_BASE_LEVEL) == 0, "and in use");
-    check(getError() == GL_NO_ERROR, "no GL error");
+    check(glGetError() == GL_NO_ERROR, "no GL error");
 }
 
 void testImage(int scale, int size, bool wrap) {
@@ -194,12 +188,11 @@ bool runContext() {
         if (window) SDL_DestroyWindow(window);
         return false;
     }
-    rt4::Ref<jext::com_jogamp_opengl_GL2> gl = rt4::makeRef<jext::com_jogamp_opengl_GL2>();
-    gl->load();
-    const bool usable = SDL_GL_GetProcAddress("glTexStorage2D") != nullptr;
+    platform::OpenGl::load();
+    const bool usable = platform::OpenGl::version() >= 42;
     if (usable) {
         for (int scale = 2; scale <= 4; scale += 2)
-            for (int size = 64; size <= 128; size += 64) testUpload(gl, scale, size);
+            for (int size = 64; size <= 128; size += 64) testUpload(scale, size);
     }
     SDL_GL_DeleteContext(context);
     SDL_DestroyWindow(window);

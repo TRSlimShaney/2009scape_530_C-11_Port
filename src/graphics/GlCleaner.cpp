@@ -1,129 +1,64 @@
 #include "graphics/GlCleaner.h"
 
-#include "core/IntNode.h"
-#include "core/LinkedList.h"
-#include "core/MonotonicClock.h"
-#include "core/Node.h"
-#include "graphics/GlRenderer.h"
-#include "jvm/JavaExternals.h"
+#include <mutex>
+#include <vector>
+
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
-int GlCleaner::onCardTexture = 0;
-Ref<LinkedList<IntNode>> GlCleaner::pendingBufferDeletes = makeRef<LinkedList<IntNode>>();
 int GlCleaner::contextId = 0;
-int64_t GlCleaner::lastGcTime = INT64_C(0);
+int GlCleaner::onCardTexture = 0;
 int GlCleaner::onCard2d = 0;
 int GlCleaner::onCardGeometry = 0;
-Ref<LinkedList<IntNode>> GlCleaner::pendingTexture2dDeletes = makeRef<LinkedList<IntNode>>();
-Ref<LinkedList<IntNode>> GlCleaner::pendingTextureDeletes = makeRef<LinkedList<IntNode>>();
-Ref<LinkedList<IntNode>> GlCleaner::pendingListDeletes = makeRef<LinkedList<IntNode>>();
-Array<int> GlCleaner::deleteIdBatch = Array<int>(1000);
-jvm::Monitor GlCleaner::classMonitor;
 
-void GlCleaner::deleteTexture(int id, int size, int context) {
-    JSYNCHRONIZED(classMonitor);
-    if (context == contextId) {
-        Ref<IntNode> node = makeRef<IntNode>(size);
-        node->key = (int64_t)id;
-        pendingTextureDeletes->addTail(node);
-    }
-}
+namespace {
 
-void GlCleaner::deleteList(int id, int context) {
-    JSYNCHRONIZED(classMonitor);
-    if (context == contextId) {
-        Ref<IntNode> node = makeRef<IntNode>();
-        node->key = (int64_t)id;
-        pendingListDeletes->addTail(node);
+std::mutex s_lock;
+
+struct Waiting {
+    std::vector<GLuint> names;
+    int size = 0;
+
+    void add(int name, int bytes, int context) {
+        std::lock_guard<std::mutex> lock(s_lock);
+        if (context != GlCleaner::contextId) return;
+        names.push_back((GLuint)name);
+        size += bytes;
     }
+    void clear() {
+        names.clear();
+        size = 0;
+    }
+};
+Waiting s_textures, s_textures2d, s_buffers, s_lists;
+
+} // namespace
+
+void GlCleaner::deleteTexture(int id, int size, int context) { s_textures.add(id, size, context); }
+void GlCleaner::deleteTexture2d(int id, int size, int context) { s_textures2d.add(id, size, context); }
+void GlCleaner::deleteBuffer(int id, int size, int context) { s_buffers.add(id, size, context); }
+void GlCleaner::deleteList(int id, int context) { s_lists.add(id, 0, context); }
+
+void GlCleaner::process() {
+    std::lock_guard<std::mutex> lock(s_lock);
+    onCardGeometry -= s_buffers.size;
+    onCard2d -= s_textures2d.size;
+    onCardTexture -= s_textures.size;
+    if (!s_buffers.names.empty()) glDeleteBuffers((GLsizei)s_buffers.names.size(), s_buffers.names.data());
+    for (Waiting* textures : {&s_textures2d, &s_textures})
+        if (!textures->names.empty()) glDeleteTextures((GLsizei)textures->names.size(), textures->names.data());
+    for (GLuint list : s_lists.names) glDeleteLists(list, 1);
+    for (Waiting* waiting : {&s_buffers, &s_textures2d, &s_textures, &s_lists}) waiting->clear();
 }
 
 void GlCleaner::clear() {
-    JSYNCHRONIZED(classMonitor);
+    std::lock_guard<std::mutex> lock(s_lock);
     contextId++;
-    pendingBufferDeletes->clear();
-    pendingTexture2dDeletes->clear();
-    pendingTextureDeletes->clear();
-    pendingListDeletes->clear();
+    for (Waiting* waiting : {&s_buffers, &s_textures2d, &s_textures, &s_lists}) waiting->clear();
     onCardGeometry = 0;
     onCard2d = 0;
     onCardTexture = 0;
-}
-
-void GlCleaner::deleteBuffer(int id, int size, int context) {
-    JSYNCHRONIZED(classMonitor);
-    if (context == contextId) {
-        Ref<IntNode> node = makeRef<IntNode>(size);
-        node->key = (int64_t)id;
-        pendingBufferDeletes->addTail(node);
-    }
-}
-
-void GlCleaner::process() {
-    JSYNCHRONIZED(classMonitor);
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    int count = 0;
-    while (true) {
-        Ref<IntNode> node = pendingBufferDeletes->removeHead();
-        if (node == nullptr) {
-            if (count > 0) {
-                gl->glDeleteBuffers(count, deleteIdBatch, 0);
-                count = 0;
-            }
-            while (true) {
-                node = pendingTexture2dDeletes->removeHead();
-                if (node == nullptr) {
-                    while (true) {
-                        node = pendingTextureDeletes->removeHead();
-                        if (node == nullptr) {
-                            if (count > 0) {
-                                gl->glDeleteTextures(count, deleteIdBatch, 0);
-                            }
-                            while (true) {
-                                node = pendingListDeletes->removeHead();
-                                if (node == nullptr) {
-                                    if (onCardGeometry + onCard2d + onCardTexture > 100663296 && MonotonicClock::currentTimeMillis() > lastGcTime + INT64_C(60000)) {
-                                        lastGcTime = MonotonicClock::currentTimeMillis();
-                                    }
-                                    return;
-                                }
-                                int listId = (int)node->key;
-                                gl->glDeleteLists(listId, 1);
-                            }
-                        }
-                        deleteIdBatch[count++] = (int)node->key;
-                        onCardTexture -= node->value;
-                        if (count == 1000) {
-                            gl->glDeleteTextures(count, deleteIdBatch, 0);
-                            count = 0;
-                        }
-                    }
-                }
-                deleteIdBatch[count++] = (int)node->key;
-                onCard2d -= node->value;
-                if (count == 1000) {
-                    gl->glDeleteTextures(count, deleteIdBatch, 0);
-                    count = 0;
-                }
-            }
-        }
-        deleteIdBatch[count++] = (int)node->key;
-        onCardGeometry -= node->value;
-        if (count == 1000) {
-            gl->glDeleteBuffers(count, deleteIdBatch, 0);
-            count = 0;
-        }
-    }
-}
-
-void GlCleaner::deleteTexture2d(int id, int size, int context) {
-    JSYNCHRONIZED(classMonitor);
-    if (context == contextId) {
-        Ref<IntNode> node = makeRef<IntNode>(size);
-        node->key = (int64_t)id;
-        pendingTexture2dDeletes->addTail(node);
-    }
 }
 
 } // namespace rt4

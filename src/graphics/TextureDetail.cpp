@@ -90,7 +90,7 @@ int TextureDetail::create(GlTexture& texture, int size, const Ref<TextureProvide
         texture.enlarging = TextureCache::make(k, rgba, texture.wrapS, texture.wrapT, true);
         return 1;
     }
-    Fsr::upload(GlRenderer::gl, images.own, size, levels, images.large, scale);
+    Fsr::upload(images.own, size, levels, images.large, scale);
     return scale;
 }
 

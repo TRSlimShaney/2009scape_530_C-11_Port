@@ -1,77 +1,36 @@
 #include "graphics/GlVertexBufferObject.h"
 
 #include "graphics/GlCleaner.h"
-#include "graphics/GlRenderer.h"
-#include "jvm/JavaExternals.h"
+#include "platform/OpenGL.h"
 
 namespace rt4 {
 
-GlVertexBufferObject::GlVertexBufferObject() : GlVertexBufferObject(false) {
+GlVertexBufferObject::GlVertexBufferObject(bool stream)
+    : id_(platform::OpenGl::newBuffer()), contextId_(GlCleaner::contextId), stream_(stream) {}
+
+GlVertexBufferObject::~GlVertexBufferObject() { GlCleaner::deleteBuffer(id_, size_, contextId_); }
+
+void GlVertexBufferObject::set(const void* data, int size) {
+    glBindBuffer(GL_ARRAY_BUFFER, id_);
+    glBufferData(GL_ARRAY_BUFFER, size, data, stream_ ? GL_STREAM_DRAW : GL_STATIC_DRAW);
+    GlCleaner::onCardGeometry += size - size_;
+    size_ = size;
 }
 
-GlVertexBufferObject::GlVertexBufferObject(bool stream) {
-    id = -1;
-    size = 0;
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    Array<int> temp = Array<int>(1);
-    gl->glGenBuffers(1, temp, 0);
-    this->stream = stream;
-    id = temp[0];
-    contextId = GlCleaner::contextId;
-}
-
-GlVertexBufferObject::~GlVertexBufferObject() {
-    GlVertexBufferObject::finalize();   // Java ran finalize() when the object became unreachable
-}
-
-void GlVertexBufferObject::updateArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer) {
-    if (buffer->limit() <= size) {
-        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-        gl->glBindBuffer(34962, id);
-        // Not in Java: orphan the store (same size, no data) before rewriting it. Every animated
-        // model is drawn through one stream VBO that is rewritten for each model. Without the
-        // orphan, the NVIDIA driver here sometimes let the rewrite reach a draw still in flight
-        // (game530-hd: some black dragon faces came out in the fog colour, depending on timing).
-        // The new store holds exactly what Java's buffer holds after the sub-data call.
-        gl->glBufferData(34962, (int64_t)size, nullptr, stream ? 35040 : 35044);
-        gl->glBufferSubData(34962, (int64_t)0, (int64_t)buffer->limit(), Ref<jext::java_nio_Buffer>(buffer));
-    } else {
-        setArrayBuffer(buffer);
+void GlVertexBufferObject::update(const void* data, int size) {
+    if (size > size_) {
+        set(data, size);
+        return;
     }
+    glBindBuffer(GL_ARRAY_BUFFER, id_);
+    // A new store of the same size first: without it, NVIDIA's driver sometimes let the rewrite reach a
+    // draw still in flight, and faces of a model came out in the wrong colour.
+    glBufferData(GL_ARRAY_BUFFER, size_, nullptr, stream_ ? GL_STREAM_DRAW : GL_STATIC_DRAW);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
 }
 
-void GlVertexBufferObject::finalize() {
-    if (id != -1) {
-        GlCleaner::deleteBuffer(id, size, contextId);
-        id = -1;
-        size = 0;
-    }
-}
+void GlVertexBufferObject::bindArray() const { glBindBuffer(GL_ARRAY_BUFFER, id_); }
 
-void GlVertexBufferObject::bindArray() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glBindBuffer(34962, id);
-}
-
-void GlVertexBufferObject::setElementArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer) {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glBindBuffer(34963, id);
-    gl->glBufferData(34963, (int64_t)buffer->limit(), Ref<jext::java_nio_Buffer>(buffer), stream ? 35040 : 35044);
-    GlCleaner::onCardGeometry += buffer->limit() - size;
-    size = buffer->limit();
-}
-
-void GlVertexBufferObject::bindElementArray() {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glBindBuffer(34963, id);
-}
-
-void GlVertexBufferObject::setArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer) {
-    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glBindBuffer(34962, id);
-    gl->glBufferData(34962, (int64_t)buffer->limit(), Ref<jext::java_nio_Buffer>(buffer), stream ? 35040 : 35044);
-    GlCleaner::onCardGeometry += buffer->limit() - size;
-    size = buffer->limit();
-}
+void GlVertexBufferObject::bindElementArray() const { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, id_); }
 
 } // namespace rt4

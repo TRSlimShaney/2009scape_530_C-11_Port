@@ -4,8 +4,7 @@
 #ifndef RT4_PLATFORM_FSR_H
 #define RT4_PLATFORM_FSR_H
 
-#include "jvm/jvm.h"
-#include "platform/jgl.h"
+#include "core/Array.h"
 
 namespace platform {
 
@@ -17,7 +16,7 @@ public:
     // Gives the bound, still empty 2D texture its storage and images: the larger one, and below it
     // rgba itself with its mipmaps, levels of them, as Java has. A texture seen from further away than
     // its own size thus looks the same as without this.
-    static void upload(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, const rt4::Array<int8_t>& rgba, int size, int levels,
+    static void upload(const rt4::Array<int8_t>& rgba, int size, int levels,
                        const rt4::Array<int8_t>& large, int scale);
 };
 

@@ -7,9 +7,6 @@
 #ifndef RT4_PLATFORM_SHARPTEXTURE_H
 #define RT4_PLATFORM_SHARPTEXTURE_H
 
-#include "jvm/jvm.h"
-#include "platform/jgl.h"
-
 namespace platform {
 
 class SharpTexture {
@@ -20,7 +17,7 @@ public:
         TILE = 4,  // the part repeats
     };
     // The part of the texture drawn, in texels: those beside it stay out of its edges.
-    static bool begin(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, int left, int top, int width, int height, int flags);
+    static bool begin(int left, int top, int width, int height, int flags);
     static void end();
 };
 
