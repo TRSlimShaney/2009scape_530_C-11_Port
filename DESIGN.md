@@ -59,8 +59,9 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
 ## Rules the code depends on
 
 - **C++11**, without compiler extensions.
-- **Whole numbers wrap around.** Hashes, random numbers and drawing rely on it, so the build has `-fwrapv`.
-  Shifts by more than the width, division by zero and conversion of large fractions go through
+- **An `int` must not overflow.** What may wrap around, as hashes, noise, and drawing far off the picture do, is
+  a `Wrapping` or a `uint32_t`; `-DRT4_FIND_OVERFLOWS=ON` finds what was missed. Shifts to the left may push
+  bits out, which the compilers used here define. Shifts by more than the width, division by zero and conversion of large fractions go through
   `core/Arithmetic.h`. `-ffp-contract=off` keeps fractions the same on every processor.
 - **Everything has one owner**, unless "Who owns what" says otherwise. The owner has it as a plain value, a
   standard container, an `Owned` (a `std::unique_ptr` that checks for null), a `UniqueArray`, `FixedArray` or
@@ -140,6 +141,8 @@ Beside those:
 
 - `tools/smoke.py <build>` starts the real client and waits for the login screen; `--empty` starts without a
   cache, so that all is downloaded.
+- `-DRT4_FIND_OVERFLOWS=ON` reports every `int` that overflows, once for each place, and fails the test it happens
+  in. `RT4_OVERFLOW_LOG=<file>` collects them, as when playing with it.
 - `-DRT4_CHECKED_HEAP=ON` finds memory used after it was freed, freed twice or overrun.
 - `tools/measure.py <build>` measures time and memory, and compares two builds.
 - `test_scene <cache> <results> [--hd] --time <frames>` measures how long each view of the scenes takes to draw.

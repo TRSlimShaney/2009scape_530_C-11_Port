@@ -7,14 +7,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(RT4_CHECKED "Bounds/null checks on Array and Ref (an Error instead of undefined behaviour)" ON)
-option(RT4_FIND_OVERFLOWS "Report whole numbers that overflow, instead of letting them wrap around" OFF)
+option(RT4_FIND_OVERFLOWS "Report whole numbers that overflow, and fail the tests it happens in" OFF)
 option(RT4_WERROR "Treat warnings as errors" OFF)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-  # The game relies on whole numbers wrapping around (DESIGN.md).
-  if(NOT RT4_FIND_OVERFLOWS)
-    add_compile_options(-fwrapv)
-  endif()
   add_compile_options(-fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-unused-parameter)
   if(RT4_WERROR)
     add_compile_options(-Werror)
