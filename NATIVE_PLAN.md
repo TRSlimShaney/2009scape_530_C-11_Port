@@ -1,6 +1,6 @@
 # Refactoring the client into native C++
 
-*Finished on 2026-12-26. What follows is the plan as it was carried out.*
+*Steps 1 to 10 were finished on 2026-12-26; they are described as they were carried out. Part two, at the end, is planned and not started.*
 
 **Goal:** code that reads as if it had been written in C++, with no Java runtime layer (`src/jvm`), and a client that plays, looks and sounds the same as now. No new features along the way.
 
@@ -68,3 +68,37 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 ## Decided
 - The code stays on C++11.
 - Start now; gamepad fixes from trying the controller are made in the new code as they come.
+
+# Part two: what the refactor left over
+
+*Not started. The steps carry on from the ten above.*
+
+**Goal:** clear owners instead of shared references, flat map grids, less global state, and no reliance on `-fwrapv` or on caught null and bounds errors. The client plays, looks and sounds the same.
+
+**Where it stands:** `Ref` 1,738 uses, `Array` 1,146 (88 of them arrays of arrays, 56 in `world`), about 560 lines of changeable state in headers. Most of it is in `graphics`, `world`, `ui` and `config`.
+
+### Steps, each tested and committed separately
+11. **Measure.** Find what reference counting, array checks and nested grids cost per frame, in SD and HD. This sets the order inside steps 12 to 14, not whether they happen.
+12. **Map grids.** Heights, tiles, collision flags and the like become one flat block with `at(level, x, y)`. `world` first, then the 32 elsewhere.
+13. **Arrays.** `std::vector` or `std::array` where there is one owner, a plain view where code only looks. `graphics` first (418 uses), then `world`, `config`, and the rest. Models that share their vertices on purpose keep doing so, but say so.
+14. **References.** Write down who owns what in each folder, then convert it: `graphics`, `world`, `ui`, `config`, `audio`, `cache`, then the small ones. `Ref` stays only where lifetime is truly shared, such as caches and work handed to other threads, with the reason noted.
+15. **Global state.** Group it into objects owned by one `Client` and passed in: `world`, `ui`, `net`, `graphics`, then settings. Fixed text (107 lines in `LocalizedText`) becomes one table that is loaded once.
+16. **Overflow.** Build with a detector that reports every overflow, run all tests and a live session, and mark each place that needs wrapping with helpers in `core/Arithmetic.h`. Read the hash, random, cipher, sound and drawing code by hand, too.
+17. **Checks.** Go through the 19 files that catch these errors. Bad cache and network data gets rejected where it is read, so nothing further in depends on catching a null or a bad index.
+18. **Finish.** Update `DESIGN.md`, count again, and compare speed with step 11.
+
+### Staying safe
+- Expected results are never regenerated. Every commit passes the 30 tests and the start-up check.
+- The memory-error build runs after each folder, and each step gets a live session in SD and HD on the server copy.
+- Rewritten drawing, movement and sound code is compared with the code before it on random cases, as in part one.
+- A step that makes frames slower isn't finished.
+
+### Risks
+- **Use after free** is the biggest: steps 13 and 14 remove what prevents it today. Hence one folder at a time, owners first.
+- **A missed overflow** could show up as a rare, odd bug. I suggest keeping `-fwrapv` on as a safety net even after step 16.
+- **Leaving the checks out** gains little and turns a bug into memory damage. I suggest `RT4_CHECKED` stays on in what you play, even after step 17.
+- It is large, with little to see in the game. It can stop after any step.
+
+### Questions for you
+- **Keep `-fwrapv` and the checks on as safety nets?** I suggest yes. The code would no longer need them.
+- **Is building with Microsoft's compiler a goal?** If so, I'd add that build to step 16; it isn't installed here.
