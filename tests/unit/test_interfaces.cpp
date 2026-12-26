@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "client/Archives.h"
 #include "core/Array.h"
 #include "core/QuickExit.h"
 #include "../support/OriginalNames.h"
@@ -20,7 +21,7 @@
 #include "DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "client/GameShell.h"
 #include "config/BasTypeList.h"
 #include "config/CursorTypeList.h"
@@ -74,7 +75,6 @@
 #define NOMINMAX
 #include <SDL.h>
 
-namespace rt4 { void clinitAll(); }
 
 using namespace rt4;
 
@@ -240,17 +240,11 @@ int run(int argc, char** argv) {
         else images = argv[i];
     }
 
-    rt4::clinitAll();
+    rt4::Client::setUp();
     diskCache.open(argv[1]);
     Ref<Js5> a[29];
     for (int i = 0; i <= 28; i++) a[i] = js5(i);
-    client::js5Archive0 = a[0]; client::js5Archive1 = a[1]; client::js5Archive2 = a[2]; client::js5Archive3 = a[3];
-    client::js5Archive4 = a[4]; client::js5Archive5 = a[5]; client::js5Archive6 = a[6]; client::js5Archive7 = a[7];
-    client::js5Archive8 = a[8]; client::js5Archive9 = a[9]; client::js5Archive10 = a[10]; client::js5Archive11 = a[11];
-    client::js5Archive12 = a[12]; client::js5Archive13 = a[13]; client::js5Archive14 = a[14]; client::js5Archive15 = a[15];
-    client::js5Archive16 = a[16]; client::js5Archive17 = a[17]; client::js5Archive18 = a[18]; client::js5Archive19 = a[19];
-    client::js5Archive20 = a[20]; client::js5Archive21 = a[21]; client::js5Archive22 = a[22]; client::js5Archive23 = a[23];
-    client::js5Archive24 = a[24]; client::js5Archive25 = a[25]; client::js5Archive26 = a[26]; client::js5Archive27 = a[27];
+    for (int i = 0; i < Archives::COUNT; i++) Archives::all[i] = a[i];
 
     GameShell::canvasWidth = W;
     GameShell::canvasHeight = H;
@@ -294,7 +288,7 @@ int run(int argc, char** argv) {
     for (int id : INTERFACES) ids.push_back(id);
     for (int id : ids) {
         rt4::seedRandomDouble(id);
-        client::loop = 0;
+        Client::cycle = 0;
         InterfaceList::topLevelInterface = -1;
         InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
         InterfaceList::reset();
@@ -313,7 +307,7 @@ int run(int argc, char** argv) {
             std::string r = "ok";
             try {
                 for (int c = 0; c < (f == 0 ? 0 : CYCLES_PER_FRAME); c++) {
-                    client::loop++;
+                    Client::cycle++;
                     InterfaceAnimation::update(id);
                 }
                 renderFrame();

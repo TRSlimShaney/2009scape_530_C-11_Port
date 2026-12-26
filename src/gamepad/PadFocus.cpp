@@ -7,7 +7,7 @@
 #include <string>
 #include "core/Object.h"
 #include "platform/Overlay.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "client/GameShell.h"
 #include "core/Text.h"
 #include "gamepad/PadControls.h"
@@ -76,9 +76,9 @@ double s_aimFor = 0.0;                    // the pointer is over one of them, fo
 int s_afterScroll = -1;
 PadFocus::Rect s_drawn = {0, 0, 0, 0};  // where the ring and the label were
 
-bool login() { return client::gameState == 10; }
+bool login() { return Client::state == Client::TITLE; }
 bool armed() { return Selection::kind != Selection::NONE; }
-bool watching() { return Gamepad::inUse() && (login() || client::gameState == 30); }
+bool watching() { return Gamepad::inUse() && (login() || Client::state == Client::PLAYING); }
 
 void point(int x, int y) {
     Mouse::moveTo(x, y);

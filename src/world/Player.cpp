@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include "audio/AreaSoundManager.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
@@ -143,11 +143,11 @@ void Player::decodeAppearance(Buffer& buffer) {
 // Only while it is time for it. In place, but not turned: that comes with the body.
 Ref<Model> Player::getAttachedModel() {
     if (lowDetail || attachment.entity == nullptr) return nullptr;
-    if (client::loop >= attachment.end) {
+    if (Client::cycle >= attachment.end) {
         attachment.entity = nullptr;
         return nullptr;
     }
-    if (client::loop < attachment.start) return nullptr;
+    if (Client::cycle < attachment.start) return nullptr;
     const Ref<Model> model = castRef<Model>(instanceOf<Loc>(attachment.entity) ? castRef<Loc>(attachment.entity)->getEntity() : attachment.entity);
     return model;
 }

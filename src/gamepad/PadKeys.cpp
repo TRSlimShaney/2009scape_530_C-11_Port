@@ -5,7 +5,7 @@
 #include <string>
 
 #include "platform/Overlay.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "client/GameShell.h"
 #include "core/Text.h"
 #include "gamepad/PadDraw.h"
@@ -33,7 +33,7 @@ int s_row = 1, s_column = 0;
 
 char PadKeys::key(int row, int column, bool upper, bool symbols) { return (symbols ? SYMBOLS : upper ? UPPER : LOWER)[row][column]; }
 
-bool PadKeys::active() { return s_open && Gamepad::inUse() && (client::gameState == 30 || client::gameState == 10); }
+bool PadKeys::active() { return s_open && Gamepad::inUse() && (Client::state == Client::PLAYING || Client::state == Client::TITLE); }
 
 void PadKeys::open() {
     s_open = true;
@@ -80,7 +80,7 @@ void PadKeys::button(Gamepad::Button button) {
 void PadKeys::draw() {
     if (!active()) return;
     const int width = COLUMNS * (KEY + GAP) - GAP + PAD * 2, height = ROWS * (KEY + GAP) + PAD * 2 + PadDraw::HEIGHT * 2 + 6;
-    const int left = (GameShell::canvasWidth - width) / 2, top = GameShell::canvasHeight - height - (client::gameState == 30 ? 168 : 8);  // above the chat
+    const int left = (GameShell::canvasWidth - width) / 2, top = GameShell::canvasHeight - height - (Client::state == Client::PLAYING ? 168 : 8);  // above the chat
     PadDraw::fill(left, top, width, height, 0x14181C, 235);
     PadDraw::frame(left, top, width, height, 0x606468);
     for (int row = 0; row < ROWS; row++) {

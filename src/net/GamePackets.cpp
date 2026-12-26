@@ -5,7 +5,8 @@
 #include "audio/MusicPlayer.h"
 #include "audio/SoundPlayer.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Archives.h"
+#include "client/Client.h"
 #include "config/Inv.h"
 #include "config/PlayerSkillXpTable.h"
 #include "config/Preferences.h"
@@ -201,14 +202,13 @@ void setRebootTimer(Packet& in, int) {
 void checkReflection(Packet& in, int) { ReflectionCheck::read(in); }
 
 void setUserId(Packet& in, int) {
-    if (client::uid == nullptr) return;
     try {
-        client::uid->write(0, in.data.data(), 24);
+        Archives::keepComputerId(in.data.data());
     } catch (const Error&) {
     }
 }
 
-void setSettings(Packet& in, int) { client::settings = in.gjstr(); }
+void setSettings(Packet& in, int) { Client::settings = in.gjstr(); }
 
 void openUrl(Packet& in, int length) {
     if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);

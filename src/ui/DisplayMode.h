@@ -13,6 +13,7 @@ public:
     // As the server and the scripts know them
     enum Mode { SD, HD_FIXED, HD_RESIZABLE, FULL_SCREEN };
 
+    static void useBrightness();  // that the settings ask for
     static int getWindowMode();
     // width, height: for full screen. Falls back to another mode when it can't be done.
     static void setWindowMode(bool replaceCanvas, int newMode, int width, int height);

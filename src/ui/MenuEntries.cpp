@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
@@ -75,7 +75,7 @@ int cursorOf(const Type& type, int option) {
     return option == type.cursor1Op ? type.cursor1 : -1;
 }
 
-bool isAttack(const Text& option) { return client::game == 0 && option.equalsIgnoreCase(LocalizedText::ATTACK); }
+bool isAttack(const Text& option) { return Client::game == 0 && option.equalsIgnoreCase(LocalizedText::ATTACK); }
 
 // ---- In the world ----
 
@@ -92,7 +92,7 @@ const char* colorOfLevel(int level) {
     return above < 0 ? "<col=c0ff00>" : "<col=ffff00>";
 }
 
-const Text& levelLabel() { return client::game == 1 ? LocalizedText::RATING : LocalizedText::LEVEL; }
+const Text& levelLabel() { return Client::game == 1 ? LocalizedText::RATING : LocalizedText::LEVEL; }
 
 void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
     if (MiniMenu::size() >= 400) return;
@@ -246,7 +246,7 @@ void addGround(int x, int y) {
         else MiniMenu::add(Entry(Selection::verb, " ->", A::COMPONENT_ON_TILE, 0, x, y, Selection::cursor));
         return;
     }
-    if (client::game == 1) MiniMenu::add(Entry(LocalizedText::FACEHERE, "", A::FACE_TILE, 0, x, y));
+    if (Client::game == 1) MiniMenu::add(Entry(LocalizedText::FACEHERE, "", A::FACE_TILE, 0, x, y));
     MiniMenu::add(Entry(MiniMenu::walkText, "", A::WALK, 0, x, y));
 }
 

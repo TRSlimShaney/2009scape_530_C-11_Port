@@ -95,8 +95,8 @@ void addLight(Light& light) {
 
 // How the colours of this visit to the map differ from what they should be
 int varied(int hsl) {
-    const int lightness = ints::clamp((hsl & 0x7F) + (SceneGraph::hueJitter >> 1), 0, 127);
-    return ((hsl + ((SceneGraph::lightnessJitter >> 2) << 10)) & 0xFC00) + (hsl & 0x380) + lightness;
+    const int lightness = ints::clamp((hsl & 0x7F) + (SceneGraph::lightnessJitter >> 1), 0, 127);
+    return ((hsl + ((SceneGraph::hueJitter >> 2) << 10)) & 0xFC00) + (hsl & 0x380) + lightness;
 }
 
 struct ColorSum {
@@ -312,8 +312,8 @@ void Terrain::build() {
                 }
             }
         }
-        SceneGraph::hueJitter = ints::clamp(SceneGraph::hueJitter + truncToInt(randomDouble() * 5.0) - 2, -16, 16);
-        SceneGraph::lightnessJitter = ints::clamp(SceneGraph::lightnessJitter + truncToInt(randomDouble() * 5.0) - 2, -8, 8);
+        SceneGraph::lightnessJitter = ints::clamp(SceneGraph::lightnessJitter + truncToInt(randomDouble() * 5.0) - 2, -16, 16);
+        SceneGraph::hueJitter = ints::clamp(SceneGraph::hueJitter + truncToInt(randomDouble() * 5.0) - 2, -8, 8);
     }
     for (int level = 0; level < (int)levels.size(); level++) buildLevel(level);
     SceneGraph::mergeNormals();

@@ -14,7 +14,7 @@
 #include "core/Object.h"
 #include "core/QuickExit.h"
 #include "core/Errors.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "core/Base37.h"
 #include "core/MonotonicClock.h"
 #include "core/Packet.h"
@@ -27,9 +27,6 @@
 #include "platform/Net.h"
 #include "world/Player.h"
 
-namespace rt4 {
-void clinitAll();
-}
 using namespace rt4;
 
 namespace {
@@ -123,8 +120,8 @@ void run(int cycles) {
 }
 
 void account() {
-    client::port = client::defaultPort = 43594;
-    client::alternatePort = 443;
+    Client::gameServer.port = Client::gameServer.defaultPort = 43594;
+    Client::gameServer.alternatePort = 443;
     network.refusedPorts.clear();
     network.answer = {2};
     CreateManager::checkInfo(1990, 77, 5, 11);
@@ -177,8 +174,8 @@ std::string order() {
 }
 
 void worlds() {
-    client::worldListPort = client::worldListDefaultPort = 43595;
-    client::worldListAlternatePort = 43596;
+    Client::worldListServer.port = Client::worldListServer.defaultPort = 43595;
+    Client::worldListServer.alternatePort = 43596;
     Buffer list(1000);
     const auto text = [&](const char* s) {
         list.p1(0);
@@ -225,7 +222,7 @@ void worlds() {
     expect(sorted(WorldList::BY_ACTIVITY, true, WorldList::BY_ID, false) == "6 2 3 1 4 ", "and the other way, those without still last: " + order());
     expect(sorted(WorldList::BY_MEMBERS, true, WorldList::BY_PLAYERS, false) == "4 1 6 3 2 ", "those for members first: " + order());
     expect(sorted(WorldList::BY_ID, false, -1, false) == "1 2 3 4 6 ", "by number again");
-    expect(WorldList::hopWorld(3) && Player::worldId == 3 && client::hostname == "host" && !WorldList::hopWorld(5), "one is chosen");
+    expect(WorldList::hopWorld(3) && Player::worldId == 3 && Client::gameServer.host == "host" && !WorldList::hopWorld(5), "one is chosen");
 
     expect(WorldList::fetch() == 0, "it isn't fetched again at once");
     MonotonicClock::leapMillis += 6000;
@@ -242,7 +239,7 @@ void worlds() {
 } // namespace
 
 int main() {
-    clinitAll();
+    Client::setUp();
     platform::network = &network;
     try {
         connections();

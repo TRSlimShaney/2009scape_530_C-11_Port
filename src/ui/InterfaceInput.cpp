@@ -5,7 +5,7 @@
 #include <deque>
 
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Inv.h"
 #include "config/PlayerSkillXpTable.h"
 #include "config/ServerActiveProperties.h"
@@ -136,11 +136,11 @@ void pressKeys(Component& c) {
             if (c.keyRepeatTimers != nullptr) c.keyRepeatTimers[i] = 0;
             continue;
         }
-        if ((c.keyRepeatTimers != nullptr && client::loop < c.keyRepeatTimers[i]) || !areModifiersDown(c.keyModifiers[i])) continue;
+        if ((c.keyRepeatTimers != nullptr && Client::cycle < c.keyRepeatTimers[i]) || !areModifiersDown(c.keyModifiers[i])) continue;
         ClientProt::sendButtonClick("", -1, i + 1, c.id);
         const int delay = c.keyRepeatDelays[i];
         if (c.keyRepeatTimers == nullptr) c.keyRepeatTimers = Array<int>(c.keyCodes.length());
-        c.keyRepeatTimers[i] = delay == 0 ? INT_MAX : client::loop + delay;
+        c.keyRepeatTimers[i] = delay == 0 ? INT_MAX : Client::cycle + delay;
     }
 }
 

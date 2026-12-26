@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "core/Buffer.h"
 #include "world/Player.h"
 
@@ -33,7 +33,7 @@ void PlayerList::update() {
 Ref<Player> PlayerList::withServerId(int id) { return id == selfId ? self : players[id]; }
 
 void PlayerList::setTitle(Array<Text>& titles, int which, const Text& title) {
-    if (titles == nullptr) titles = Array<Text>(client::game == 1 ? 4 : 1);
+    if (titles == nullptr) titles = Array<Text>(Client::game == 1 ? 4 : 1);
     titles[which] = title;
 }
 

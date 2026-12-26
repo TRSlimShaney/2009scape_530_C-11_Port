@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "audio/SoundPlayer.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Animation.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
@@ -39,7 +39,7 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
         const int count = seq_->frames.length();
         nextFrame_ = count <= 1 ? 0 : 1;
         frameTime_ = 1;
-        frameStart_ = client::loop - 1;
+        frameStart_ = Client::cycle - 1;
         if (seq_->exactmove == 0 && previousLoc != nullptr && previousLoc->seq_ == seq_) {
             frame_ = previousLoc->frame_;
             nextFrame_ = previousLoc->nextFrame_;
@@ -51,7 +51,7 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
             frame_ = truncToInt(randomDouble() * count);
             nextFrame_ = frameAfter(frame_);
             frameTime_ = truncToInt(randomDouble() * seq_->frameDelay[frame_]) + 1;
-            frameStart_ = client::loop - frameTime_;
+            frameStart_ = Client::cycle - frameTime_;
         }
     }
     if (previous == nullptr) {
@@ -92,7 +92,7 @@ int Loc::frameAfter(int frame) const {
 void Loc::advance(int soundX, int soundY) {
     if (seq_ == nullptr) return;
     const Array<int>& times = seq_->frameDelay;
-    int elapsed = client::loop - frameStart_;
+    int elapsed = Client::cycle - frameStart_;
     if (elapsed > 100 && seq_->replayoff > 0) {
         // It wasn't on the screen for a while: without the sounds, and not every repeat.
         const int count = seq_->frames.length(), repeatFrom = count - seq_->replayoff;
@@ -115,7 +115,7 @@ void Loc::advance(int soundX, int soundY) {
         nextFrame_ = frameAfter(frame_);
     }
     frameTime_ = elapsed;
-    frameStart_ = client::loop - elapsed;
+    frameStart_ = Client::cycle - elapsed;
 }
 
 void Loc::startSeqOf(const LocType& type, int originalSeqId) {
@@ -127,7 +127,7 @@ void Loc::startSeqOf(const LocType& type, int originalSeqId) {
         frameStart_ -= truncToInt(randomDouble() * seq_->frameDelay[frame_]);
     } else {
         frame_ = 0;
-        frameStart_ = client::loop - 1;
+        frameStart_ = Client::cycle - 1;
     }
 }
 
@@ -140,7 +140,7 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
         if (GlRenderer::enabled && !isUnderwater) removeShadow();
         return nullptr;
     }
-    if (client::game != 0 && changesType_ && (seq_ == nullptr || seq_->id != type->anim)) startSeqOf(*type, originalSeqId);
+    if (Client::game != 0 && changesType_ && (seq_ == nullptr || seq_->id != type->anim)) startSeqOf(*type, originalSeqId);
 
     const LocSite site(*type, level_, x_, y_, rotation_);
     advance((x_ + site.width / 2) * 128, (y_ + site.length / 2) * 128);

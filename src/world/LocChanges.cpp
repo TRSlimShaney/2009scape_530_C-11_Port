@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <utility>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "core/Object.h"
@@ -60,8 +60,8 @@ void attachNow(const LocChanges::Attachment& from) {
     LocChanges::set(Player::plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
     PathingEntity::Attachment& to = entity->attachment;
     to.entity = *found;
-    to.start = client::loop + from.start;
-    to.end = client::loop + from.end;
+    to.start = Client::cycle + from.start;
+    to.end = Client::cycle + from.end;
     to.xFine = site.fineX;
     to.yFine = site.fineY;
     to.height = site.height;

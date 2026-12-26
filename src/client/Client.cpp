@@ -1,0 +1,514 @@
+#include "client/Client.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <ctime>
+
+#include "audio/AudioChannel.h"
+#include "audio/MidiPcmStream.h"
+#include "audio/MidiPlayer.h"
+#include "audio/MixerPcmStream.h"
+#include "audio/MusicPlayer.h"
+#include "audio/SoundPlayer.h"
+#include "cache/Js5.h"
+#include "cache/Js5NetQueue.h"
+#include "client/Archives.h"
+#include "client/Caches.h"
+#include "client/GameLoop.h"
+#include "client/Loading.h"
+#include "config/GlobalConfig.h"
+#include "config/GlobalJsonConfig.h"
+#include "config/Inv.h"
+#include "config/PlayerSkillXpTable.h"
+#include "config/Preferences.h"
+#include "config/VarcDomain.h"
+#include "config/VarpDomain.h"
+#include "core/ErrorLog.h"
+#include "core/Errors.h"
+#include "core/LocalizedText.h"
+#include "core/MonotonicClock.h"
+#include "core/Options.h"
+#include "core/Packet.h"
+#include "gamepad/PadFocus.h"
+#include "gamepad/PadSettings.h"
+#include "graphics/Atmosphere.h"
+#include "graphics/Flames.h"
+#include "graphics/Font.h"
+#include "graphics/Fonts.h"
+#include "graphics/FrameBuffer.h"
+#include "graphics/GlCleaner.h"
+#include "graphics/GlModel.h"
+#include "graphics/GlRenderer.h"
+#include "graphics/Rasteriser.h"
+#include "graphics/SoftwareRaster.h"
+#include "graphics/Sprites.h"
+#include "graphics/Textures.h"
+#include "net/ClientProt.h"
+#include "net/Connection.h"
+#include "net/CreateManager.h"
+#include "net/LoginManager.h"
+#include "net/Protocol.h"
+#include "net/ReflectionCheck.h"
+#include "net/ServerList.h"
+#include "platform/Platform.h"
+#include "platform/Smaa.h"
+#include "ui/Chat.h"
+#include "ui/Cheat.h"
+#include "ui/ClanChat.h"
+#include "ui/Component.h"
+#include "ui/DelayedStateChange.h"
+#include "ui/DisplayMode.h"
+#include "ui/Dragging.h"
+#include "ui/FriendsList.h"
+#include "ui/FullScreen.h"
+#include "ui/GameView.h"
+#include "ui/InterfaceInput.h"
+#include "ui/InterfaceList.h"
+#include "ui/Keyboard.h"
+#include "ui/LoadingBar.h"
+#include "ui/MiniMap.h"
+#include "ui/MiniMapPicture.h"
+#include "ui/MiniMenu.h"
+#include "ui/Mouse.h"
+#include "ui/MouseRecorder.h"
+#include "ui/PortMenu.h"
+#include "ui/ScreenAreas.h"
+#include "ui/Selection.h"
+#include "ui/SmaaMenu.h"
+#include "ui/StartupBar.h"
+#include "ui/StockMarketManager.h"
+#include "ui/TitleScreen.h"
+#include "ui/WorldMap.h"
+#include "ui/WorldMapTiles.h"
+#include "world/Camera.h"
+#include "world/CollisionMap.h"
+#include "world/Effects.h"
+#include "world/Environment.h"
+#include "world/GroundItems.h"
+#include "world/Lights.h"
+#include "world/LocChanges.h"
+#include "world/MapLoader.h"
+#include "world/Npc.h"
+#include "world/NpcList.h"
+#include "world/PathFinder.h"
+#include "world/Player.h"
+#include "world/PlayerAppearance.h"
+#include "world/PlayerList.h"
+#include "world/Roofs.h"
+#include "world/SceneGraph.h"
+#include "world/ShadowMap.h"
+
+namespace rt4 {
+
+Ref<Client> Client::instance;
+int Client::worldListId = 1;
+ServerAddress Client::gameServer = {"", 0, 0, 0};
+ServerAddress Client::worldListServer = {"", 0, 0, 0};
+int Client::modeWhere = 0;
+int Client::modeWhat = 0;
+int Client::game = 0;
+int Client::language = 0;
+int Client::country = 0;
+int Client::affiliate = 0;
+bool Client::advertSuppressed = false;
+Text Client::settings;
+Client::State Client::state = STARTING;
+int Client::cycle = 0;
+Array<int16_t> Client::recolorPalette(256);
+Ref<MidiPcmStream> Client::musicStream;
+Ref<MixerPcmStream> Client::soundStream;
+
+namespace {
+
+Ref<AudioChannel> s_musicChannel, s_soundChannel;
+
+const char* const HELP =
+    "Usage: rt4 [-Dname=value ...] [--config <path>] [--help] [worldListId modeWhat language game]\n"
+    "Custom Options:\n"
+    "  --config <path>  Path to the configuration file.\n"
+    "  --help               Display this help message.\n"
+    "\n"
+    "Default Arguments:\n"
+    "  worldListId: Identifier for the world list, usually an integer.\n"
+    "  modeWhat: Operational mode, where 'live' is normal operation, 'rc' for release candidate, and 'wip' for work-in-progress.\n"
+    "  language: Language setting, like 'english' or 'german'.\n"
+    "  game: Game version identifier, e.g., 'game0' or 'game1'.\n"
+    "\n"
+    "These arguments are kept for authentic purposes, reflecting original application parameters.";
+
+void configure(const std::vector<std::string>& arguments) {
+    std::string path = GlobalConfig::EXTENDED_CONFIG_PATH;
+    for (size_t i = 0; i < arguments.size(); i++) {
+        if (arguments[i] == "--config" && i + 1 < arguments.size()) {
+            path = arguments[++i];
+        } else if (arguments[i] == "--help") {
+            printLine(HELP);
+            platform::exit(0);
+        }
+    }
+    printLine("Loading config path " + path);
+    GlobalJsonConfig::load(path);
+    // This port's own: "smaa" in config.json, or -Drt4.smaa=<preset> over it.
+    std::string smaa = options::get("rt4.smaa");
+    if (smaa.empty() && GlobalJsonConfig::instance != nullptr) smaa = GlobalJsonConfig::instance->smaa;
+    platform::Smaa::Preset preset = platform::Smaa::OFF;
+    if (!smaa.empty() && !platform::Smaa::parse(smaa, preset)) std::fprintf(stderr, "smaa: expected off, low, medium, high or ultra, not %s\n", smaa.c_str());
+    platform::Smaa::setPreset(preset);  // until Preferences.read finds a saved choice
+    SmaaMenu::enabled = true;
+}
+
+// The place of an argument's value among those it can have; leaves the program if it isn't there.
+int choice(const std::string& value, const char* name, const std::vector<std::string>& values) {
+    const auto found = std::find(values.begin(), values.end(), value);
+    if (found != values.end()) return (int)(found - values.begin());
+    printLine(std::string("Bad ") + name + ", Usage: worldid, <live/rc/wip>, <english/german>, <game0/game1>");
+    platform::exit(1);
+}
+
+void openAudio() {
+    AudioChannel::stereo = Preferences::stereo;
+    s_musicChannel = AudioChannel::open(GlobalConfig::AUDIO_SAMPLE_RATE, Client::musicStream);  // (a second ahead)
+    s_soundChannel = AudioChannel::open(2048, Client::soundStream);
+}
+
+void closeAudio() {
+    if (s_musicChannel != nullptr) s_musicChannel->quit();
+    if (s_soundChannel != nullptr) s_soundChannel->quit();
+}
+
+bool isTitle(Client::State state) { return state == Client::LOADING || state == Client::TITLE || state == Client::LOADING_TITLE_MAP; }
+
+void updateTitle() {
+    InterfaceInput::begin();
+    GameLoop::undrawnCycles++;
+    InterfaceInput::update();
+    if (!GlRenderer::enabled) {
+        Flames::update();
+    } else {
+        NpcList::updateLoginScreen();
+        if (LoginManager::step == 0 && CreateManager::step == 0) {
+            Camera::updateForLogin();
+            const int x = Camera::view.x >> 7, y = Camera::view.y >> 7;
+            if (x < 14 || x >= 90 || y < 14 || y >= 90) MapLoader::loadLoginScreen();
+        }
+    }
+    InterfaceInput::runScripts();
+    Dragging::update();
+    CreateManager::loop();
+    LoginManager::loopAuto();
+    LoginManager::loop();
+}
+
+void updateReconnecting() {
+    LoginManager::loop();
+    const int reply = LoginManager::reply;
+    if (reply == 15) LoginManager::reconnect();
+    else if (reply != -3 && reply != 2) LoginManager::processLogout();
+}
+
+void seedTooltips() {
+    const std::time_t now = std::time(nullptr);
+    const std::tm at = *std::localtime(&now);
+    MiniMenu::tooltipSeed = at.tm_hour * 600 + at.tm_min * 10 + at.tm_sec / 6;
+    MiniMenu::random->setSeed((int64_t)MiniMenu::tooltipSeed);
+}
+
+// The canvas after a change of the window, once that is over
+void followWindow() {
+    const bool isShown = Client::state == Client::PLAYING || Client::state == Client::TITLE;
+    const bool isDue = DisplayMode::canvasReplaceTime != 0 && DisplayMode::canvasReplaceTime < MonotonicClock::currentTimeMillis();
+    if (isShown && (GameShell::replaceCanvas || isDue))
+        DisplayMode::setWindowMode(GameShell::replaceCanvas, DisplayMode::getWindowMode(), Preferences::fullScreenWidth, Preferences::fullScreenHeight);
+    if (GameShell::fullScreenWindow == nullptr) {
+        const platform::Window::Size size = GameShell::mainWindow->size();
+        if (size.width == GameShell::frameWidth && size.height == GameShell::frameHeight) return;
+        GameShell::updateCanvasSize();
+        DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;
+    } else if (!GameShell::focus && isShown) {
+        DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    }
+}
+
+void draw(bool isEverything) {
+    switch (Client::state) {
+        case Client::STARTING: StartupBar::draw(isEverything, LocalizedText::GAME0_LOADING, Loading::text, Loading::percentage); break;
+        case Client::LOADING: LoadingBar::render(false, Fonts::b12Full); break;
+        case Client::TITLE: TitleScreen::draw(); break;
+        case Client::LOADING_MAP:
+        case Client::LOADING_TITLE_MAP: {
+            const int percent = MapLoader::getPercent();
+            Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::LOADING : LocalizedText::LOADING + "<br>(" + Text::number(percent) + "%)");
+            break;
+        }
+        case Client::PLAYING: GameLoop::draw(); break;
+        case Client::RECONNECTING: Fonts::drawTextOnScreen(false, LocalizedText::CONLOST + "<br>" + LocalizedText::ATTEMPT_TO_REESTABLISH); break;
+        case Client::FAILED: break;
+    }
+}
+
+// Puts what was drawn into the window
+void show(bool isEverything) {
+    if (GlRenderer::enabled) {
+        GlRenderer::swapBuffers();
+        ScreenAreas::showAll();
+    } else if ((Client::state == Client::PLAYING || Client::state == Client::TITLE) && Cheat::rectDebug == 0 && !isEverything) {
+        for (int i = 0; i < ScreenAreas::count; i++) {
+            ScreenAreas::Area& area = ScreenAreas::all[i];
+            if (area.isChanged) SoftwareRaster::frameBuffer->show(area.x, area.y, area.width, area.height);
+            area.isChanged = false;
+        }
+    } else {
+        SoftwareRaster::frameBuffer->show();
+        ScreenAreas::showAll();
+    }
+}
+
+} // namespace
+
+// ---- the start ---------------------------------------------------------------------------------
+
+void Client::setUp() {
+    LocalizedText::setLanguage(0);
+    SceneGraph::pickTint();
+    WorldMapTiles::pickTint();
+}
+
+void Client::start(std::vector<std::string> arguments) {
+    try {
+        configure(arguments);
+    } catch (const Error& error) {
+        reportError(error);
+    }
+    try {
+        if (arguments.size() != 4) arguments = {"1", "live", "english", "game0"};
+        worldListId = Text(arguments[0]).toNumber();
+        if (GlobalJsonConfig::instance != nullptr) worldListId = GlobalJsonConfig::instance->world;
+        modeWhere = 2;
+        modeWhat = choice(arguments[1], "modewhat", {"live", "rc", "wip"});
+        const int code = LocalizedText::languageId(Text(arguments[2]));
+        language = code != -1 ? code : choice(arguments[2], "language", {"english", "german"});
+        LocalizedText::setLanguage(language);
+        game = choice(arguments[3], "game", {"game0", "game1"});
+        settings = "";
+        instance = makeRef<Client>();
+        instance->startApplication();
+    } catch (const Error& error) {
+        reportError(error);
+    }
+}
+
+void Client::mainInit() {
+    updateCanvasSize();
+    Preferences::read();
+    PortMenu::applySaved();  // not in Java
+    PadSettings::load();
+    ServerList::apply();
+
+    const Ref<GlobalJsonConfig>& config = GlobalJsonConfig::instance;
+    const std::string host = config != nullptr ? config->ip_address : GlobalConfig::DEFAULT_HOSTNAME;
+    const int port = config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT + worldListId;
+    const int alternatePort = (config != nullptr ? config->server_port : GlobalConfig::ALTERNATE_PORT) + worldListId;
+    gameServer = worldListServer = {host, port, port, alternatePort};
+    Player::worldId = worldListId;
+
+    if (game == 1) {
+        Cheat::shiftClick = true;
+        Environment::defaultLightColor = 0xFFFFFF;
+        Environment::defaultFogColor = 0;
+    }
+    PlayerAppearance::useColorsOf(game);
+    Archives::openFiles(modeWhat + 32);
+}
+
+// ---- what it is doing --------------------------------------------------------------------------
+
+void Client::setState(State next) {
+    if (state == next) return;
+    if (next == RECONNECTING) {
+        LoginManager::clear();
+    } else if (Protocol::previousSocket != nullptr) {
+        Protocol::previousSocket->close();
+        Protocol::previousSocket = nullptr;
+    }
+    if (next == LOADING_MAP || next == LOADING_TITLE_MAP) {
+        MapLoader::begin();
+        WorldMap::clear(true);
+    }
+    if (next == LOADING) TitleScreen::load(Archives::all[Archives::SPRITES]);
+    else TitleScreen::clear();
+    if (isTitle(state) != isTitle(next)) {
+        if (isTitle(next)) {
+            MusicPlayer::groupId = MusicPlayer::titleSong;
+            if (Preferences::musicVolume == 0) MidiPlayer::fadeOut();
+            else MidiPlayer::fadeTo(Archives::all[Archives::MUSIC], MusicPlayer::titleSong, Preferences::musicVolume);
+        } else {
+            MidiPlayer::fadeOut();
+        }
+        Archives::netQueue->writeLoggedIn(!isTitle(next));
+    }
+    if (GlRenderer::enabled && (next == LOADING_MAP || next == LOADING_TITLE_MAP || next == RECONNECTING)) GlRenderer::copyFrontToBack();
+    state = next;
+}
+
+void Client::fail(const std::string& name) {
+    instance->error(name);
+    state = FAILED;
+}
+
+void Client::startSession() {
+    GameLoop::reset();
+    GameShell::focus = true;
+    Mouse::prevClickTime = 0;
+    Mouse::idleLoops = 0;
+    MouseRecorder::reset();
+
+    Protocol::opcode = Protocol::opcode2 = Protocol::opcode3 = Protocol::opcode4 = -1;
+    Protocol::logoutTimer = 0;
+    Protocol::verifyId = 0;
+    Protocol::outboundBuffer->offset = 0;
+    Protocol::inboundBuffer->offset = 0;
+    LoginManager::ticksSinceLastPacket = 0;
+    ReflectionCheck::all.clear();
+    Player::rebootTimer = 0;
+
+    std::fill(PlayerList::players.begin(), PlayerList::players.end(), nullptr);
+    std::fill(PlayerList::appearanceCache.begin(), PlayerList::appearanceCache.end(), nullptr);
+    PlayerList::size = 0;
+    PlayerList::self = PlayerList::players[2047] = makeRef<Player>();
+    std::fill(NpcList::npcs.begin(), NpcList::npcs.end(), nullptr);
+    NpcList::size = 0;
+    Effects::clear();
+    GroundItems::clear();
+    LocChanges::clear();
+    SoundPlayer::clear();
+    Camera::reset();  // and the map
+    MiniMap::arrows.fill(HintArrow());
+    Roofs::neverRemove = false;
+    if (GlRenderer::enabled) Atmosphere::finishFade();
+
+    std::fill(Chat::messages.begin(), Chat::messages.end(), nullptr);
+    Chat::size = 0;
+    FriendsList::state = 0;
+    FriendsList::all.clear();
+    ClanChat::clear();
+    for (Ref<StockMarketOffer>& offer : StockMarketManager::offers) offer = makeRef<StockMarketOffer>();
+    Inv::clear();
+    VarpDomain::reset();
+    DelayedStateChange::clear();
+    std::fill(VarcDomain::varcs.begin(), VarcDomain::varcs.end(), -1);
+    for (int i = 0; i < 25; i++) PlayerSkillXpTable::boostedLevels[i] = PlayerSkillXpTable::baseLevels[i] = PlayerSkillXpTable::experience[i] = 0;
+    PlayerAppearance::DEFAULT->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
+    for (int i = 0; i < 8; i++) {
+        Player::options[i] = nullptr;
+        Player::secondaryOptions[i] = false;
+        Player::cursors[i] = -1;
+    }
+
+    Selection::clear();
+    InterfaceList::closeAll();
+    InterfaceList::waitingComponent = nullptr;
+    MiniMenu::isOpen = false;
+    MiniMenu::truncate(0);
+    MiniMenu::walkText = LocalizedText::WALKHERE;
+    MiniMenu::clearSprites();
+    MiniMenu::isStyled = false;
+    recolorPalette = Array<int16_t>(256);
+    GameView::isLoading = true;
+    ScreenAreas::redrawAll();
+    ClientProt::sendWindowDetails();
+}
+
+void Client::clearScene() {
+    SceneGraph::clear();
+    for (const Ref<CollisionMap>& map : PathFinder::collisionMaps) map->clear();
+}
+
+void Client::reloadForRenderer() {
+    SceneGraph::clear();
+    MiniMapPicture::clear();
+    Caches::clear();
+    Rasteriser::textures->clear();
+    Lights::clear();
+    GlModel::resetCopyTargets();
+    ShadowMap::destroy();
+    Sprites::clear();
+    WorldMap::clear(false);
+    TitleScreen::clear();
+    for (const Ref<Player>& player : PlayerList::players) if (player != nullptr) player->attachment.entity = nullptr;
+    if (GlRenderer::enabled) ShadowMap::setup();
+    const Ref<Js5>& sprites = Archives::all[Archives::SPRITES];
+    Fonts::load(Archives::all[Archives::FONTS], sprites);
+    Sprites::load(sprites);
+    MiniMenu::clearSprites();
+    if (state == LOADING) TitleScreen::load(sprites);
+    if (state == TITLE) TitleScreen::start();
+    if (state == PLAYING) setState(LOADING_MAP);
+}
+
+void Client::mainLoop() {
+    if (state == FAILED) return;
+    if (++cycle % 1000 == 1) seedTooltips();
+    const char* const problem = Archives::update();
+    if (problem != nullptr) fail(problem);
+    MidiPlayer::update();
+    Keyboard::loop();
+    Mouse::loop();
+    Mouse::wheelRotation += PadFocus::takeWheel();  // not in Java: the controller's
+    if (GlRenderer::enabled) GlCleaner::process();
+
+    if (state == STARTING || state == LOADING) {
+        Loading::update();
+        resetTimer();
+    } else if (state == LOADING_MAP || state == LOADING_TITLE_MAP) {
+        MapLoader::update();
+    }
+    if (state == TITLE) updateTitle();
+    else if (state == PLAYING) GameLoop::update();
+    else if (state == RECONNECTING) updateReconnecting();
+}
+
+void Client::mainRedraw() {
+    if (state == FAILED) return;
+    if (MidiPlayer::startIfLoaded() && MidiPlayer::jingle && s_musicChannel != nullptr) s_musicChannel->discardQueued();
+    followWindow();
+    const bool isEverything = fullRedraw.exchange(false);
+    if (isEverything) paintFrameLetterbox();
+    if (GlRenderer::enabled) ScreenAreas::redrawAll();
+    draw(isEverything);
+    if (state != STARTING) show(isEverything);
+    if (Loading::isDone) Caches::age();
+    if (Preferences::safeMode && state == TITLE && InterfaceList::topLevelInterface != -1) {
+        Preferences::safeMode = false;
+        Preferences::write();
+    }
+}
+
+void Client::mainQuit() {
+    if (GlRenderer::enabled) GlRenderer::quit();
+    if (fullScreenWindow != nullptr) FullScreen::leave(fullScreenWindow);
+    MouseRecorder::stop();
+    if (Protocol::socket != nullptr) Protocol::socket->close();
+    Protocol::socket = nullptr;
+    closeAudio();
+    Archives::close();
+}
+
+// ---- sound -------------------------------------------------------------------------------------
+
+void Client::startAudio() {
+    musicStream = makeRef<MidiPcmStream>();
+    soundStream = makeRef<MixerPcmStream>();
+    openAudio();
+}
+
+void Client::reopenAudio() {
+    closeAudio();
+    openAudio();
+}
+
+void Client::ignoreAudioGap() {
+    if (s_soundChannel != nullptr) s_soundChannel->ignoreGap();
+    if (s_musicChannel != nullptr) s_musicChannel->ignoreGap();
+}
+
+} // namespace rt4

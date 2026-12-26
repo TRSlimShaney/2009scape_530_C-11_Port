@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdint>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
@@ -184,7 +184,7 @@ void drawDots(const Dial& dial) {
 }
 
 void drawArrows(const Dial& dial) {
-    if (client::loop % 20 >= 10) return;
+    if (Client::cycle % 20 >= 10) return;
     for (const HintArrow& arrow : MiniMap::arrows) {
         const PathingEntity* target = nullptr;
         if (arrow.kind == HintArrow::NPC && arrow.target >= 0 && arrow.target < NpcList::npcs.length()) target = NpcList::npcs[arrow.target].get();
@@ -264,7 +264,7 @@ void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY)
         else MiniMenu::add(MiniMenu::Entry(Selection::verb, " ->", MenuActions::COMPONENT_ON_TILE, 1, x, y, Selection::cursor));
         return;
     }
-    if (client::game == 1) MiniMenu::add(MiniMenu::Entry(LocalizedText::FACEHERE, "", MenuActions::FACE_TILE, 1, x, y));
+    if (Client::game == 1) MiniMenu::add(MiniMenu::Entry(LocalizedText::FACEHERE, "", MenuActions::FACE_TILE, 1, x, y));
     MiniMenu::add(MiniMenu::Entry(MiniMenu::walkText, "", MenuActions::WALK, 1, x, y));
 }
 

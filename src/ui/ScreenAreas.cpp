@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "client/client.h"
+#include "client/Client.h"
 
 namespace rt4 {
 
@@ -20,7 +20,7 @@ int ScreenAreas::count = 0;
 int ScreenAreas::cycle = -2;
 
 void ScreenAreas::beginFrame() {
-    cycle = client::loop;
+    cycle = Client::cycle;
     for (int i = 0; i < count; i++) {
         Area& area = all[i];
         area.isChanged = area.isChanged || area.isStale;

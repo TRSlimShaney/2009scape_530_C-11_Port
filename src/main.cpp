@@ -13,7 +13,7 @@
 #include "core/Errors.h"
 #include "platform/Platform.h"
 #include "core/Options.h"
-#include "client/client.h"
+#include "client/Client.h"
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -21,7 +21,6 @@
 #include <windows.h>
 #endif
 
-namespace rt4 { void clinitAll(); }
 
 int main(int argc, char** argv) {
     platform::keepArguments(argv);
@@ -51,8 +50,8 @@ int main(int argc, char** argv) {
 #endif
     if (!platform::init()) return 1;
     try {
-        rt4::clinitAll();
-        rt4::client::main_(rest);
+        rt4::Client::setUp();
+        rt4::Client::start(rest);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());
         return 1;

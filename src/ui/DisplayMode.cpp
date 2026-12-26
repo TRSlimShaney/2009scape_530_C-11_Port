@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
 #include "core/LocalizedText.h"
@@ -33,12 +33,6 @@ namespace {
 bool s_isResizable = false;
 bool s_wasHd = false;  // since the client started
 
-void useBrightness() {
-    static const float BRIGHTNESS[] = {0.9f, 0.8f, 0.7f, 0.6f};
-    const int setting = Preferences::brightness;
-    if (setting >= 1 && setting <= 4) Rasteriser::setBrightness(BRIGHTNESS[setting - 1]);
-}
-
 void useFullScreen(int newMode, int width, int height) {
     if (GameShell::fullScreenWindow != nullptr && (newMode != DisplayMode::FULL_SCREEN || width != Preferences::fullScreenWidth || height != Preferences::fullScreenHeight))
         FullScreen::leave(GameShell::fullScreenWindow);
@@ -55,7 +49,7 @@ void tellLoading() {
     SceneGraph::clear();
     SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasWidth, GameShell::canvasHeight);
     SoftwareRaster::clear();
-    if (client::gameState == 5) LoadingBar::render(true, Fonts::b12Full);
+    if (Client::state == Client::LOADING) LoadingBar::render(true, Fonts::b12Full);
     else Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
     SoftwareRaster::frameBuffer->show();
     GameShell::paintFrameLetterbox();
@@ -65,7 +59,7 @@ void useHdResources() {
     SoftwareRaster::frameBuffer = nullptr;
     SoftwareModel::sortsByQuicksort = true;
     Rasteriser::textures->setCapacity(200);
-    if (Preferences::highDetailLighting) Rasteriser::setBrightness(0.7f);
+    if (Preferences::highDetailLighting) DisplayMode::useBrightness();
     MiniMenu::clearSprites();
 }
 
@@ -73,11 +67,18 @@ void useSdResources() {
     SoftwareRaster::frameBuffer = FrameBuffer::create(765, 503);
     SoftwareModel::sortsByQuicksort = false;
     Rasteriser::textures->setCapacity(20);
-    if (Preferences::highDetailLighting) useBrightness();
+    if (Preferences::highDetailLighting) DisplayMode::useBrightness();
     MiniMenu::clearSprites();
 }
 
 } // namespace
+
+void DisplayMode::useBrightness() {
+    static const float EXPONENTS[] = {0.9f, 0.8f, 0.7f, 0.6f};
+    const int brightness = Preferences::brightness;
+    if (GlRenderer::enabled && Preferences::highDetailLighting) Rasteriser::setBrightness(0.7f);
+    else if (brightness >= 1 && brightness <= 4) Rasteriser::setBrightness(EXPONENTS[brightness - 1]);
+}
 
 int DisplayMode::getWindowMode() {
     if (GameShell::fullScreenWindow != nullptr) return FULL_SCREEN;
@@ -98,7 +99,7 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
     useFullScreen(newMode, width, height);
     if (newMode == FULL_SCREEN && GameShell::fullScreenWindow == nullptr) return change(true, Preferences::favoriteWorlds, true, oldMode, -1, -1);
     GameShell::placeCanvas(newMode);
-    if (replaceCanvas) client::instance->renewCanvas();
+    if (replaceCanvas) Client::instance->renewCanvas();
 
     if (newMode == SD && oldMode != SD) GlRenderer::tryContext(*GameShell::window());
     if (isRendererNew && newMode != SD) {
@@ -114,10 +115,10 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
     if (newMode != SD && oldMode == SD) useHdResources();
     else if (newMode == SD && oldMode != SD) useSdResources();
     SceneGraph::levelsHidden = !SceneGraph::allLevelsAreVisible();
-    if (isRendererNew) client::reloadResourcesOnDisplayModeChange();
+    if (isRendererNew) Client::reloadForRenderer();
     s_isResizable = newMode == HD_RESIZABLE;
     if (InterfaceList::topLevelInterface != -1) InterfaceLayout::fitAll(true);
-    if (Protocol::socket != nullptr && (client::gameState == 30 || client::gameState == 25)) ClientProt::sendWindowDetails();
+    if (Protocol::socket != nullptr && (Client::state == Client::PLAYING || Client::state == Client::LOADING_MAP)) ClientProt::sendWindowDetails();
     ScreenAreas::redrawAll();
     GameShell::fullRedraw = true;
 }

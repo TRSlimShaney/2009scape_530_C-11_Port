@@ -6,8 +6,10 @@
 #include "audio/MidiPlayer.h"
 #include "audio/MusicPlayer.h"
 #include "cache/Js5.h"
+#include "client/Archives.h"
+#include "client/Caches.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/GlobalConfig.h"
 #include "config/GlobalJsonConfig.h"
 #include "config/Inv.h"
@@ -19,6 +21,7 @@
 #include "core/Array.h"
 #include "core/Errors.h"
 #include "core/Packet.h"
+#include "core/Random.h"
 #include "net/ClientProt.h"
 #include "net/Connection.h"
 #include "net/Protocol.h"
@@ -97,7 +100,7 @@ bool retry(int failure) {
     LoginManager::errors++;
     LoginManager::loops = 0;
     LoginManager::step = CONNECT;
-    client::switchPort();
+    Client::gameServer.switchPort();
     return true;
 }
 
@@ -114,10 +117,10 @@ void greet() {
 
 void writeArchiveChecksums(Buffer& out) {
     const Ref<Js5> archives[] = {
-        client::js5Archive0,  client::js5Archive1,  client::js5Archive2,  client::js5Archive3,  client::js5Archive4,  client::js5Archive5,  client::js5Archive6,
-        client::js5Archive7,  client::js5Archive8,  client::js5Archive9,  client::js5Archive10, client::js5Archive11, client::js5Archive12, client::js5Archive13,
-        client::js5Archive14, client::js5Archive15, client::js5Archive16, client::js5Archive17, client::js5Archive18, client::js5Archive19, client::js5Archive20,
-        client::js5Archive21, client::js5Archive22, client::js5Archive23, client::js5Archive24, client::js5Archive25, client::js5Archive26, client::js5Archive27,
+        Archives::all[Archives::SKELETONS],  Archives::all[Archives::BASES],  Archives::all[Archives::CONFIG],  Archives::all[Archives::INTERFACES],  Archives::all[Archives::SOUNDS],  Archives::all[Archives::MAPS],  Archives::all[Archives::MUSIC],
+        Archives::all[Archives::MODELS],  Archives::all[Archives::SPRITES],  Archives::all[Archives::TEXTURE_OPS],  Archives::all[Archives::BINARY], Archives::all[Archives::JINGLES], Archives::all[Archives::SCRIPTS], Archives::all[Archives::FONTS],
+        Archives::all[Archives::SAMPLES], Archives::all[Archives::INSTRUMENTS], Archives::all[Archives::LOCS], Archives::all[Archives::ENUMS], Archives::all[Archives::NPCS], Archives::all[Archives::ITEMS], Archives::all[Archives::SEQUENCES],
+        Archives::all[Archives::SPOT_ANIMS], Archives::all[Archives::VARBITS], Archives::all[Archives::WORLD_MAPS], Archives::all[Archives::PHRASES], Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::MATERIALS], Archives::all[Archives::PARTICLES],
     };
     for (const Ref<Js5>& archive : archives) out.p4(archive->getChecksum());
     if (GlobalConfig::LOGIN_FAKE_IDX28) out.p4(0);
@@ -142,19 +145,19 @@ void sendLogin() {
     secret.rsaenc(GlobalConfig::rsaKey());
 
     const Ref<Buffer> out = makeRef<Buffer>(5000);
-    out->p1(client::gameState == 40 ? 18 : 16);  // again after a lost connection, or new
-    out->p2(secret.offset + Buffer::gjstrlen(client::settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
+    out->p1(Client::state == Client::RECONNECTING ? 18 : 16);  // again after a lost connection, or new
+    out->p2(secret.offset + Buffer::gjstrlen(Client::settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
     out->p4(REVISION);
     out->p1(LoginManager::loginType);
-    out->p1(client::advertSuppressed ? 1 : 0);
+    out->p1(Client::advertSuppressed ? 1 : 0);
     out->p1(1);
     out->p1(DisplayMode::getWindowMode());
     out->p2(GameShell::canvasWidth);
     out->p2(GameShell::canvasHeight);
     out->p1(Preferences::antiAliasingMode);
-    client::writeUid(out);
-    out->pjstr(client::settings);
-    out->p4(client::affiliate);
+    Archives::writeComputerId(*out);
+    out->pjstr(Client::settings);
+    out->p4(Client::affiliate);
     out->p4(Preferences::toInt());
     Preferences::sentToServer = true;
     out->p2(Protocol::verifyId);
@@ -227,7 +230,7 @@ void readMap() {
     Protocol::socket->read(Protocol::inboundBuffer->data.data(), Protocol::length);
     LoginManager::reply = OK;
     LoginManager::step = IDLE;
-    client::resetGameSessionState();
+    Client::startSession();
     SceneGraph::centralZoneX = -1;
     MapPackets::readMap(*Protocol::inboundBuffer, Protocol::length);
     Protocol::opcode = -1;
@@ -239,10 +242,10 @@ bool advance() {
     switch (LoginManager::step) {
         case CONNECT:
             if (GlobalJsonConfig::instance != nullptr) {
-                client::hostname = GlobalJsonConfig::instance->ip_management;
-                client::port = GlobalJsonConfig::instance->server_port + client::worldListId;
+                Client::gameServer.host = GlobalJsonConfig::instance->ip_management;
+                Client::gameServer.port = GlobalJsonConfig::instance->server_port + Client::worldListId;
             }
-            Protocol::socket = Connection::open(client::hostname, client::port);
+            Protocol::socket = Connection::open(Client::gameServer.host, Client::gameServer.port);
             LoginManager::step = GREET;
             return true;
         case GREET:
@@ -303,13 +306,13 @@ bool retryHop(int failure) {
     LoginManager::hopErrors++;
     LoginManager::hopLoops = 0;
     LoginManager::hopStep = HOP_CONNECT;
-    client::switchWorldListPort();
+    Client::worldListServer.switchPort();
     return true;
 }
 
 bool advanceHop() {
     if (LoginManager::hopStep == HOP_CONNECT) {
-        Protocol::socket = Connection::open(client::worldListHostname, client::worldListPort);
+        Protocol::socket = Connection::open(Client::worldListServer.host, Client::worldListServer.port);
         LoginManager::hopStep = HOP_ASK;
         return true;
     }
@@ -401,7 +404,7 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
 
 void LoginManager::processLogout() {
     Protocol::close();
-    client::unload();
+    Caches::clear();
     SceneGraph::clear();
     for (const auto& map : PathFinder::collisionMaps) map->clear();
     WorldMap::clear(false);
@@ -437,7 +440,7 @@ void LoginManager::reconnect() {
     }
     Inv::clear();
     Camera::mode = Camera::FOLLOW;
-    client::setGameState(30);
+    Client::setState(Client::PLAYING);
     ScreenAreas::redrawAll();
     ClientProt::sendWindowDetails();
 }

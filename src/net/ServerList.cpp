@@ -1,7 +1,7 @@
 // See ServerList.h.
 #include "net/ServerList.h"
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/GlobalConfig.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/Object.h"
@@ -43,7 +43,7 @@ void ServerList::apply() {
     const Ref<GlobalJsonConfig> config = GlobalJsonConfig::instance;
     s_default.name = "Default";
     s_default.address = config != nullptr ? config->ip_management : GlobalConfig::DEFAULT_HOSTNAME;
-    s_default.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + client::worldListId;
+    s_default.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + Client::worldListId;
     load();
     s_running = current();
     if (s_chosen == DEFAULT) return;
@@ -55,7 +55,7 @@ void ServerList::apply() {
     c.world = world >= 1 && world <= 255 ? world : 1;
     c.server_port = server.port - c.world;  // the client adds the world to it
     c.wl_port = c.js5_port = server.port;
-    client::worldListId = c.world;
+    Client::worldListId = c.world;
 }
 
 const std::vector<ServerList::Server>& ServerList::servers() { return s_servers; }

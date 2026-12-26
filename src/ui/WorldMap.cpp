@@ -2,7 +2,7 @@
 
 #include "cache/Js5.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
@@ -91,7 +91,7 @@ void WorldMap::comeBack() {
 
 void WorldMap::reset() {
     clear(false);
-    client::setGameState(25);
+    Client::setState(Client::LOADING_MAP);
 }
 
 // The percentages are also the steps.
@@ -103,7 +103,7 @@ void WorldMap::load() {
             loadPercentage = MapList::archive->getPercentageComplete(current->group) / 10;
             return;
         }
-        client::clearScene();
+        Client::clearScene();
         loadPercentage = FETCHED;
     }
     bool isLong = false;
@@ -331,7 +331,7 @@ void WorldMap::drawOverview(int x, int y, int width, int height) {
     // The part that is shown large
     const int left = x + divide(width * shownX, WorldMap::width), top = y + divide(height * shownY, length);
     const int boxWidth = divide(width * shownWidth, WorldMap::width), boxHeight = divide(height * shownHeight, length);
-    const int color = client::game == 1 ? 0xFFFFFF : 0xFF0000;
+    const int color = Client::game == 1 ? 0xFFFFFF : 0xFF0000;
     Raster::fillRectAlpha(left, top, boxWidth, boxHeight, color, 128);
     Raster::drawRect(left, top, boxWidth, boxHeight, color);
 

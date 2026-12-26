@@ -23,8 +23,8 @@ Array<Array<int>> SceneGraph::tileWaterData;
 int SceneGraph::visibility = 0;
 int SceneGraph::startLevel = 0;
 int SceneGraph::firstVisibleLevel = 99;
-int SceneGraph::hueJitter = 0;
 int SceneGraph::lightnessJitter = 0;
+int SceneGraph::hueJitter = 0;
 int SceneGraph::currentChunkX = 0;
 int SceneGraph::currentChunkY = 0;
 bool SceneGraph::levelsHidden = false;
@@ -475,9 +475,9 @@ void SceneGraph::removeMoving() {
 
 int SceneGraph::movingCount() { return (int)s_moving.size(); }
 
-void SceneGraph::clinit() {
-    lightnessJitter = truncToInt(randomDouble() * 17.0) - 8;
-    hueJitter = truncToInt(randomDouble() * 33.0) - 16;
+void SceneGraph::pickTint() {
+    hueJitter = truncToInt(randomDouble() * 17.0) - 8;
+    lightnessJitter = truncToInt(randomDouble() * 33.0) - 16;
 }
 
 } // namespace rt4

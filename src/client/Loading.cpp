@@ -1,0 +1,295 @@
+#include "client/Loading.h"
+
+#include <initializer_list>
+#include <string>
+
+#include "audio/MidiPlayer.h"
+#include "audio/MusicPlayer.h"
+#include "cache/Js5.h"
+#include "client/Archives.h"
+#include "client/Client.h"
+#include "config/BasTypeList.h"
+#include "config/CursorTypeList.h"
+#include "config/EnumTypeList.h"
+#include "config/FloTypeList.h"
+#include "config/FluTypeList.h"
+#include "config/IdkTypeList.h"
+#include "config/InvTypeList.h"
+#include "config/Js5QuickChatCommandDecoder.h"
+#include "config/LightTypeList.h"
+#include "config/LocTypeList.h"
+#include "config/MsiTypeList.h"
+#include "config/NpcTypeList.h"
+#include "config/ObjTypeList.h"
+#include "config/ParamTypeList.h"
+#include "config/Preferences.h"
+#include "config/QuickChatCatTypeList.h"
+#include "config/QuickChatPhraseTypeList.h"
+#include "config/SeqTypeList.h"
+#include "config/SpotAnimTypeList.h"
+#include "config/StructTypeList.h"
+#include "config/VarbitTypeList.h"
+#include "config/VarpTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/HuffmanCodec.h"
+#include "core/LocalizedText.h"
+#include "graphics/Flames.h"
+#include "graphics/Fonts.h"
+#include "graphics/Materials.h"
+#include "graphics/Rasteriser.h"
+#include "graphics/SoftwareFont.h"
+#include "graphics/Sprites.h"
+#include "graphics/TextureDetail.h"
+#include "graphics/Textures.h"
+#include "net/LoginManager.h"
+#include "net/WorldList.h"
+#include "ui/DisplayMode.h"
+#include "ui/InterfaceList.h"
+#include "ui/Keyboard.h"
+#include "ui/MapList.h"
+#include "ui/MouseRecorder.h"
+#include "ui/TitleScreen.h"
+#include "world/CollisionMap.h"
+#include "world/Equipment.h"
+#include "world/PathFinder.h"
+
+namespace rt4 {
+
+int Loading::percentage = 10;
+Text Loading::text = "";
+bool Loading::isDone = false;
+
+namespace {
+
+using T = LocalizedText;
+
+const Ref<Js5>& archive(Archives::Id id) { return Archives::all[id]; }
+
+Text percent(int part, int whole) { return Text::number(divide(part * 100, whole)) + "%"; }
+
+// ---- the steps: each is done again every cycle until it gives true; text is what to show until then ----
+
+bool start(Text&) { return true; }
+
+bool makeCollisionMaps(Text&) {
+    for (Ref<CollisionMap>& map : PathFinder::collisionMaps) map = makeRef<CollisionMap>(104, 104);
+    return true;
+}
+
+bool openArchives(Text& text) {
+    if (Archives::open()) return true;
+    text = T::MAINLOAD30;
+    return false;
+}
+
+bool loadIndexes(Text& text) {
+    const int done = Archives::indexPercentage();
+    if (done != 100) {
+        if (done != 0) text = T::CHECKING_FOR_UPDATES + Text::number(done) + "%";
+        return false;
+    }
+    Sprites::init(archive(Archives::SPRITES));
+    TitleScreen::init(archive(Archives::SPRITES));
+    Flames::init(archive(Archives::SPRITES));
+    return true;
+}
+
+bool startAudio(Text&) {
+    Client::startAudio();
+    MidiPlayer::init(Client::musicStream, archive(Archives::INSTRUMENTS), archive(Archives::SAMPLES), archive(Archives::SOUNDS));
+    MusicPlayer::titleSong = archive(Archives::MUSIC)->getGroupId("scape main");
+    return true;
+}
+
+bool fetchFonts(Text& text) {
+    const int ready = Fonts::getReady(archive(Archives::SPRITES), archive(Archives::FONTS)), all = Fonts::getTotal();
+    if (ready >= all) return true;
+    text = T::MAINLOAD50 + percent(ready, all);
+    return false;
+}
+
+bool fetchTitleScreen(Text& text) {
+    const int ready = TitleScreen::getReady(archive(Archives::SPRITES)), all = TitleScreen::getTotal();
+    if (ready >= all) return true;
+    text = T::MAINLOAD60 + percent(ready, all);
+    return false;
+}
+
+bool showTitleScreen(Text&) {
+    Fonts::load(archive(Archives::FONTS), archive(Archives::SPRITES));
+    Client::setState(Client::LOADING);
+    return true;
+}
+
+bool loadTypes(Text& text) {
+    using A = Archives;
+    int total = 0;
+    for (A::Id id : {A::CONFIG, A::LOCS, A::ENUMS, A::NPCS, A::ITEMS, A::SEQUENCES, A::SPOT_ANIMS, A::VARBITS, A::PHRASES, A::GLOBAL_PHRASES, A::PARTICLES}) {
+        archive(id)->fetchAll();
+        total += archive(id)->getPercentageComplete();
+    }
+    if (total < 1100) {
+        text = T::MAINLOAD70 + Text::number(total / 11) + "%";
+        return false;
+    }
+    const Ref<Js5>&config = archive(A::CONFIG), &models = archive(A::MODELS), &sprites = archive(A::SPRITES);
+    ParamTypeList::init(config);
+    FloTypeList::init(config);
+    FluTypeList::init(config);
+    IdkTypeList::init(models, config);
+    LocTypeList::init(archive(A::LOCS), models);
+    NpcTypeList::init(models, archive(A::NPCS));
+    ObjTypeList::init(archive(A::ITEMS), Fonts::p11FullSoftware, models);
+    StructTypeList::init(config);
+    SeqTypeList::init(archive(A::BASES), archive(A::SEQUENCES), archive(A::SKELETONS));
+    BasTypeList::init(config);
+    SpotAnimTypeList::init(models, archive(A::SPOT_ANIMS));
+    VarbitTypeList::init(archive(A::VARBITS));
+    VarpTypeList::init(config);
+    InterfaceList::init(archive(A::FONTS), sprites, archive(A::INTERFACES), models);
+    InvTypeList::init(config);
+    EnumTypeList::init(archive(A::ENUMS));
+    QuickChatPhraseTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES), makeRef<Js5QuickChatCommandDecoder>());
+    QuickChatCatTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
+    LightTypeList::init(config);
+    CursorTypeList::init(config, sprites);
+    MsiTypeList::init(config, sprites);
+    Equipment::init();
+    return true;
+}
+
+bool loadSprites(Text& text) {
+    const int ready = Sprites::getReady(archive(Archives::SPRITES)), all = Sprites::total();
+    if (ready < all) {
+        text = T::MAINLOAD80 + percent(ready, all);
+        return false;
+    }
+    Sprites::load(archive(Archives::SPRITES));
+    return true;
+}
+
+bool loadMaterials(Text& text) {
+    const Ref<Js5>& materials = archive(Archives::MATERIALS);
+    if (!materials->fetchAll()) {
+        text = T::MAINLOAD90 + Text::number(materials->getPercentageComplete()) + "%";
+        return false;
+    }
+    Rasteriser::textures = makeRef<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !Preferences::highDetailTextures);
+    DisplayMode::useBrightness();
+    return true;
+}
+
+bool prepareTextures(Text& text) {
+    if (TextureDetail::prepare(30)) {  // not in Java
+        text = Text("Preparing textures - ") + Text::number(TextureDetail::percentage()) + "%";
+        return false;
+    }
+    return Flames::isReady(archive(Archives::SPRITES));
+}
+
+bool startRecorder(Text&) {
+    MouseRecorder::start();
+    return true;
+}
+
+bool loadChatCodes(Text& text) {
+    const Ref<Js5>& binary = archive(Archives::BINARY);
+    if (!binary->isFileReady("", "huffman")) {
+        text = T::MAINLOAD120 + "0%";
+        return false;
+    }
+    HuffmanCodec::chat = makeRef<HuffmanCodec>(binary->fetchFile("", "huffman"));
+    return true;
+}
+
+bool fetchInterfaces(Text& text) {
+    const auto wait = [&text](int percentage) {
+        text = T::MAINLOAD130 + Text::number(percentage) + "%";
+        return false;
+    };
+    const Ref<Js5>&interfaces = archive(Archives::INTERFACES), &scripts = archive(Archives::SCRIPTS), &fonts = archive(Archives::FONTS), &maps = archive(Archives::WORLD_MAPS);
+    if (!interfaces->fetchAll()) return wait(interfaces->getPercentageComplete() * 3 / 4);
+    if (!scripts->fetchAll()) return wait(scripts->getPercentageComplete() / 10 + 75);
+    if (!fonts->fetchAll()) return wait(fonts->getPercentageComplete() / 20 + 85);
+    if (!maps->isGroupReady("details")) return wait(maps->getPercentageComplete("details") / 10 + 90);
+    MapList::init(Sprites::mapfunctions, maps);
+    return true;
+}
+
+bool fetchWorlds(Text& text) {
+    const int answer = WorldList::fetch();
+    if (answer == -1) text = T::MAINLOAD135;
+    else if (answer == 7 || answer == 9) Client::fail("worldlistfull");
+    else if (WorldList::loaded) return true;
+    else Client::fail("worldlistio_" + std::to_string(answer));
+    return false;
+}
+
+bool discardNames(Text&) {
+    LoginManager::loginScreenId = archive(Archives::INTERFACES)->getGroupId("loginscreen");
+    archive(Archives::MAPS)->discardNames(false);
+    for (Archives::Id id : {Archives::MUSIC, Archives::SPRITES, Archives::FONTS, Archives::BINARY, Archives::INTERFACES}) archive(id)->discardNames(true);
+    Loading::isDone = true;
+    return true;
+}
+
+// Until the title screen is there, the settings are the safe ones: they may be why it never is.
+bool useDisplayMode(Text&) {
+    Materials::prepareNoise();
+    if (Preferences::safeMode) {
+        Preferences::windowMode = 0;
+        Preferences::antiAliasingMode = 0;
+        Preferences::favoriteWorlds = 0;
+        Preferences::buildArea = 0;
+    }
+    Preferences::safeMode = true;
+    Preferences::write();
+    DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    return true;
+}
+
+bool openTitleScreen(Text&) {
+    TitleScreen::open();
+    return false;
+}
+
+const struct {
+    bool (*isDone)(Text& text);
+    int waiting, done;  // percentages
+    const Text* text;   // when it is done; null to leave the last
+} STEPS[] = {
+    {start, 5, 5, &T::MAINLOAD0B},
+    {makeCollisionMaps, 10, 10, &T::MAINLOAD10B},
+    {openArchives, 12, 15, &T::MAINLOAD30B},
+    {loadIndexes, 20, 20, &T::MAINLOAD40B},
+    {startAudio, 30, 30, &T::MAINLOAD45B},
+    {fetchFonts, 35, 35, &T::MAINLOAD50B},
+    {fetchTitleScreen, 40, 40, &T::MAINLOAD60B},
+    {showTitleScreen, 45, 45, &T::MAINLOAD65B},
+    {loadTypes, 50, 50, &T::MAINLOAD70B},
+    {loadSprites, 60, 60, &T::MAINLOAD80B},
+    {loadMaterials, 70, 70, &T::MAINLOAD90B},
+    {prepareTextures, 70, 70, nullptr},
+    {startRecorder, 75, 75, &T::MAINLOAD110B},
+    {loadChatCodes, 80, 80, &T::MAINLOAD120B},
+    {fetchInterfaces, 85, 95, &T::MAINLOAD130B},
+    {fetchWorlds, 95, 96, &T::MAINLOAD135B},
+    {discardNames, 97, 97, &T::MAINLOAD140},
+    {useDisplayMode, 100, 100, &T::MAINLOAD150B},
+    {openTitleScreen, 100, 100, nullptr},
+};
+int s_step = 0;
+
+} // namespace
+
+void Loading::update() {
+    while (!Preferences::safeMode && Keyboard::nextKey()) Preferences::safeMode = Keyboard::keyChar == 's' || Keyboard::keyChar == 'S';
+    const auto& step = STEPS[s_step];
+    const bool isStepDone = step.isDone(text);
+    percentage = isStepDone ? step.done : step.waiting;
+    if (!isStepDone) return;
+    if (step.text != nullptr) text = *step.text;
+    s_step++;
+}
+
+} // namespace rt4

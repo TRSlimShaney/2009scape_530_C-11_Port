@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include "platform/Gamepad.h"
-#include "client/client.h"
 #include "core/Text.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadWalk.h"

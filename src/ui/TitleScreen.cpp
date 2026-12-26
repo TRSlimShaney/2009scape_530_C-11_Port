@@ -1,9 +1,10 @@
 #include "ui/TitleScreen.h"
 
 #include "cache/Js5.h"
+#include "client/Archives.h"
 #include "client/GameLoop.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "core/Object.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/Atmosphere.h"
@@ -50,8 +51,8 @@ void TitleScreen::start() {
     PlayerList::self = makeRef<Player>();
     PlayerList::self->xFine = PlayerList::self->yFine = 3000;
     if (!GlRenderer::enabled) {
-        Flames::load(client::js5Archive8);
-        client::setGameState(10);
+        Flames::load(Archives::all[Archives::SPRITES]);
+        Client::setState(Client::TITLE);
         return;
     }
     if (Camera::mode == Camera::LOCKED) {
@@ -62,7 +63,7 @@ void TitleScreen::start() {
     }
     Atmosphere::finishFade();
     MapLoader::loadLoginScreen();
-    client::setGameState(28);
+    Client::setState(Client::LOADING_TITLE_MAP);
 }
 
 void TitleScreen::draw() {

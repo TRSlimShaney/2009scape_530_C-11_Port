@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <vector>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
 #include "config/ServerActiveProperties.h"
@@ -122,7 +122,7 @@ void ClientProt::sendWindowDetails() {
 }
 
 void ClientProt::ping(bool force) {
-    if (client::gameState != 30 && client::gameState != 25) {
+    if (Client::state != Client::PLAYING && Client::state != Client::LOADING_MAP) {
         return;
     }
     Protocol::ticksSinceWrite++;

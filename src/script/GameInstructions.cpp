@@ -5,7 +5,7 @@
 #include "core/Array.h"
 #include "core/Errors.h"
 #include "audio/SoundPlayer.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Inv.h"
 #include "config/InvType.h"
 #include "config/InvTypeList.h"
@@ -102,7 +102,7 @@ const ScriptInstruction PLAYER[] = {
     }},
     {3201, [](ScriptRun& s) { MusicPlayer::playSong(s.number()); }},
     {3202, [](ScriptRun& s) { MusicPlayer::playJingle(s.numbers(2)[0]); }},
-    {3300, get<&client::loop>},
+    {3300, get<&Client::cycle>},
     {3301, askContainer<Inv::getItemType, false>},
     {3302, askContainer<Inv::getItemCount, false>},
     {3303, askContainer<Inv::getSlotTotal, false>},
@@ -137,12 +137,12 @@ const ScriptInstruction PLAYER[] = {
     {3331, askTotal<false>},
     {3332, askTotal<true>},
     {3333, get<&LoginManager::loginType>},
-    {3335, get<&client::language>},
+    {3335, get<&Client::language>},
     {3336, [](ScriptRun& s) {  // moves a tile
         const int* const n = s.numbers(4);
         s.push(n[0] + tileNumber(n[2], n[1], n[3]));
     }},
-    {3337, get<&client::affiliate>},
+    {3337, get<&Client::affiliate>},
     {5100, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys[Keyboard::KEY_ALT]); }},
     {5101, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys[Keyboard::KEY_CTRL]); }},
     {5102, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys[Keyboard::KEY_SHIFT]); }},
@@ -273,7 +273,7 @@ const ScriptInstruction OTHERS[] = {
         s.pushFlag(one != nullptr && one->sameGame);
     }},
     {3628, [](ScriptRun& s) { s.push(FriendsList::indexOf(nameOf(s.text()))); }},
-    {3629, get<&client::country>},
+    {3629, get<&Client::country>},
 };
 
 // ---- The Grand Exchange ------------------------------------------------------------------------
@@ -311,7 +311,7 @@ const Text* const LOCAL_EFFECTS[] = {&L::CHATEFFECT1, &L::CHATEFFECT2, &L::CHATE
 template <int N> int takeOff(Text& message, const Text* const (&words)[N], const Text* const (&localWords)[N]) {
     const Text lower = message.toLowerCase();
     for (const auto* some : {&words, &localWords}) {
-        if (some == &localWords && client::language == 0) break;
+        if (some == &localWords && Client::language == 0) break;
         for (int i = 0; i < N; i++) {
             if (!lower.startsWith(*(*some)[i])) continue;
             message = message.substring((*some)[i]->length());

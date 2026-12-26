@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/NpcType.h"
 #include "config/Preferences.h"
@@ -32,7 +32,7 @@ int Npc::getSound() const {
 }
 
 int Npc::getBasId() const {
-    if (client::game != 0 && type->multiNpcs != nullptr) {
+    if (Client::game != 0 && type->multiNpcs != nullptr) {
         const Ref<NpcType> now = type->getMultiNpc();
         if (now != nullptr && now->bastypeid != -1) return now->bastypeid;
     }

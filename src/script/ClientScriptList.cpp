@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "cache/Js5.h"
-#include "client/client.h"
+#include "client/Archives.h"
 #include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
@@ -33,10 +33,10 @@ Ref<ClientScript> ClientScriptList::get(int id) {
 }
 
 Ref<ClientScript> ClientScriptList::decode(int id) {
-    if (id >= client::js5Archive12->capacity()) {
+    if (id >= Archives::all[Archives::SCRIPTS]->capacity()) {
         return nullptr;  // SmaaMenu's own
     }
-    Array<int8_t> bytes = client::js5Archive12->fetchFile(id, 0);
+    Array<int8_t> bytes = Archives::all[Archives::SCRIPTS]->fetchFile(id, 0);
     if (bytes == nullptr) {
         return nullptr;
     }

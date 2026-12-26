@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Animation.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
@@ -91,7 +91,7 @@ Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
     }
     for (int i = 0; type.recol_s != nullptr && i < type.recol_s.length(); i++) {
         const bool usesPalette = type.recol_p != nullptr && i < type.recol_p.length();
-        model->recolor(type.recol_s[i], usesPalette ? client::locRecolorPalette[type.recol_p[i] & 0xFF] : type.recol_d[i]);
+        model->recolor(type.recol_s[i], usesPalette ? Client::recolorPalette[type.recol_p[i] & 0xFF] : type.recol_d[i]);
     }
     for (int i = 0; type.retex_s != nullptr && i < type.retex_s.length(); i++) model->retexture(type.retex_s[i], type.retex_d[i]);
     if (isResized(type)) model->resize(type.resizex, type.resizey, type.resizez);

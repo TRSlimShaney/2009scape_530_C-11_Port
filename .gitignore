@@ -7,7 +7,6 @@ out/
 java_src/**/build/
 java_src/**/.gradle/
 tests/golden/*.bin
-tools/java2cpp/lib/*.jar
 testdata/
 third_party/SDL2/
 __pycache__/

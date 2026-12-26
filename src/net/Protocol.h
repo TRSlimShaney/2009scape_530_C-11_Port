@@ -41,7 +41,6 @@ public:
     static void handleConnectionLost();
     static void flush();  // sends what is in outboundBuffer, once a cycle
 
-    static void clinit();
 };
 
 } // namespace rt4

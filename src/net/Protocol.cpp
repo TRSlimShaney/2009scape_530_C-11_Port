@@ -3,7 +3,7 @@
 #include <string>
 
 #include "core/Errors.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "core/Object.h"
 #include "core/Packet.h"
 #include "core/ErrorLog.h"
@@ -17,8 +17,8 @@
 
 namespace rt4 {
 
-Ref<Packet> Protocol::inboundBuffer;
-Ref<Packet> Protocol::outboundBuffer;
+Ref<Packet> Protocol::inboundBuffer = makeRef<Packet>(65536);
+Ref<Packet> Protocol::outboundBuffer = makeRef<Packet>(5000);
 Ref<Connection> Protocol::socket;
 int Protocol::verifyId = 0;
 int Protocol::opcode = 0;
@@ -38,9 +38,9 @@ bool Protocol::isOpen() {
 
 int Protocol::ask(const Packet& out) {
     socket->write(out.data.data(), out.offset);
-    client::ignoreAudioGap();  // reading waits
+    Client::ignoreAudioGap();  // reading waits
     const int answer = socket->read();
-    client::ignoreAudioGap();
+    Client::ignoreAudioGap();
     return answer;
 }
 
@@ -156,13 +156,8 @@ void Protocol::handleConnectionLost() {
     } else {
         previousSocket = socket;
         socket = nullptr;
-        client::setGameState(40);
+        Client::setState(Client::RECONNECTING);
     }
-}
-
-void Protocol::clinit() {
-    inboundBuffer = makeRef<Packet>(65536);
-    outboundBuffer = makeRef<Packet>(5000);
 }
 
 } // namespace rt4

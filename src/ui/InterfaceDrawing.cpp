@@ -6,9 +6,10 @@
 #include <vector>
 
 #include "cache/Js5CachedResourceProvider.h"
+#include "client/Archives.h"
 #include "client/GameLoop.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Animation.h"
 #include "config/Inv.h"
 #include "config/ObjType.h"
@@ -137,7 +138,7 @@ void updateDesignButton(Component& c, bool isForMen) {
 
 void turnPlayer(Component& c, int player) {
     c.modelXAngle = 150;
-    c.modelYAngle = truncToInt(std::sin((double)client::loop / 40.0) * 256.0) & 0x7FF;
+    c.modelYAngle = truncToInt(std::sin((double)Client::cycle / 40.0) * 256.0) & 0x7FF;
     c.modelType = Component::OWN_BODY;
     c.modelId = player;
 }
@@ -177,7 +178,7 @@ void drawStatistics(int right, int y) {
     }
 
     int size = 0, verified = 0, complete = 0;
-    for (const auto& provider : client::js5Providers) {
+    for (const auto& provider : Archives::providers) {
         size += provider->getIndexSize();
         verified += provider->getVerifiedGroups();
         complete += provider->getTotalVerifiedGroups();
@@ -627,7 +628,7 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
         const bool isDragged = component != nullptr && component == Dragging::component;
         if (component == nullptr || (component->layer != layer && !(layer == NO_LAYER && isDragged))) continue;
         Component& c = *component;
-        c.areaCycle = client::loop;
+        c.areaCycle = Client::cycle;
         c.area = area != -1 ? area : ScreenAreas::add(x + c.x, y + c.y, c.width, c.height);
         if (c.isNewer && InterfaceList::isHidden(*component)) continue;
         if (c.clientCode > 0) updateContents(c);

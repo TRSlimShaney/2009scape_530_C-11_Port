@@ -2,7 +2,8 @@
 
 #include <vector>
 
-#include "client/client.h"
+#include "client/Archives.h"
+#include "client/Client.h"
 #include "config/HitBarList.h"
 #include "config/NpcType.h"
 #include "config/VarpDomain.h"
@@ -53,7 +54,7 @@ void drawNpcIcons(PathingEntity& npc, const NpcType& type, int id) {
     const GameView::Spot at = spotOver(npc, heightOf(npc, &type) + 15);
     if (!at.isVisible()) return;
     if (type.headicon >= 0 && type.headicon < Sprites::headiconPrayers.length()) drawIcon(Sprites::headiconPrayers, type.headicon, at, 30);
-    if (client::loop % 20 >= 10) return;
+    if (Client::cycle % 20 >= 10) return;
     for (const HintArrow& arrow : MiniMap::arrows) {
         if (arrow.kind == HintArrow::NPC && arrow.target == id) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
     }
@@ -78,7 +79,7 @@ void drawPlayerIcons(Player& player, int id) {  // id: -1 for the user
 }
 
 void drawPlaceArrows() {
-    if (client::loop % 20 >= 10) return;
+    if (Client::cycle % 20 >= 10) return;
     for (const HintArrow& arrow : MiniMap::arrows) {
         if (arrow.kind != HintArrow::TILE) continue;
         const int xFine = ((arrow.x - Camera::originX) << 7) + arrow.fineX, yFine = ((arrow.y - Camera::originY) << 7) + arrow.fineY;
@@ -95,7 +96,7 @@ void drawHealth(PathingEntity& one, const Npc* npc) {
         const int id = npc->type->hitBarId;
         Array<Ref<Sprite>> bars = HitBarList::hitBars.get(id);
         if (bars == nullptr) {
-            bars = SpriteFile(client::js5Archive8, id).alphaSprites();
+            bars = SpriteFile(Archives::all[Archives::SPRITES], id).alphaSprites();
             if (bars != nullptr) HitBarList::hitBars.put(bars, id);
         }
         if (bars != nullptr && bars.length() == 2) {
@@ -117,7 +118,7 @@ void drawHits(PathingEntity& one, const NpcType* type) {
     static const struct { int x, y; } MOVED[] = {{0, 0}, {0, -20}, {-15, -10}, {15, -10}};
     for (int i = 0; i < 4; i++) {
         const PathingEntity::Hit& hit = one.hits[i];
-        if (hit.end <= client::loop) continue;
+        if (hit.end <= Client::cycle) continue;
         const GameView::Spot at = spotOver(one, heightOf(one, type) / 2);
         if (!at.isVisible()) continue;
         const int x = GameView::x + at.x + MOVED[i].x, y = GameView::y + at.y + MOVED[i].y;
@@ -217,7 +218,7 @@ void drawPerson(PathingEntity& one, Player* player, const Npc* npc, int id, std:
         const GameView::Spot at = spotOver(one, one.getModelHeight());
         if (at.isVisible()) messages.push_back({&one, at.x, at.y, Fonts::b12Full->getStringWidth(one.chatMessage) / 2, Fonts::b12Full->lineHeight});
     }
-    if (one.hitpointsBarVisibleUntil > client::loop) drawHealth(one, npc);
+    if (one.hitpointsBarVisibleUntil > Client::cycle) drawHealth(one, npc);
     drawHits(one, npc == nullptr ? nullptr : npc->type.get());
 }
 

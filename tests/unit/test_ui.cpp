@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "client/Client.h"
 #include "core/Array.h"
 #include "core/QuickExit.h"
 #include "core/Errors.h"
@@ -38,7 +39,6 @@
 #define NOMINMAX
 #include <SDL.h>
 
-namespace rt4 { void clinitAll(); }
 
 using namespace rt4;
 
@@ -248,7 +248,7 @@ int run(int argc, char** argv) {
         else images = argv[i];
     }
 
-    rt4::clinitAll();
+    rt4::Client::setUp();
     diskCache.open(argv[1]);
     Ref<Js5> sprites = js5(8), fonts = js5(13);
 

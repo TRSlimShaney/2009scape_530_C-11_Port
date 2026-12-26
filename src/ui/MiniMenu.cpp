@@ -4,8 +4,8 @@
 #include <utility>
 
 #include "cache/Js5.h"
+#include "client/Archives.h"
 #include "client/GameShell.h"
-#include "client/client.h"
 #include "config/ServerActiveProperties.h"
 #include "config/VarpDomain.h"
 #include "core/Arithmetic.h"
@@ -45,9 +45,9 @@ bool load(std::initializer_list<std::pair<Ref<Sprite>*, int>> sprites) {
     bool areLoaded = true, areReady = true;
     for (const auto& each : sprites) areLoaded = areLoaded && *each.first != nullptr;
     if (areLoaded) return true;
-    for (const auto& each : sprites) areReady = areReady && client::js5Archive8->isFileReady(each.second);
+    for (const auto& each : sprites) areReady = areReady && Archives::all[Archives::SPRITES]->isFileReady(each.second);
     if (!areReady) return false;
-    for (const auto& each : sprites) *each.first = Sprite::forRenderer(SpriteFile(client::js5Archive8, each.second).softwareAlphaSprite());
+    for (const auto& each : sprites) *each.first = Sprite::forRenderer(SpriteFile(Archives::all[Archives::SPRITES], each.second).softwareAlphaSprite());
     return true;
 }
 
@@ -187,6 +187,7 @@ bool MiniMenu::isStyled = false;
 int MiniMenu::defaultCursor = -1, MiniMenu::useCursor = -1, MiniMenu::examineCursor = -1;
 Text MiniMenu::walkText;
 int MiniMenu::tooltipSeed = 0;
+Ref<Random> MiniMenu::random = makeRef<Random>();
 const char* const MiniMenu::ITEM_COLOR = "<col=ff9040>";
 MiniMenu::Waiting MiniMenu::waiting = NOTHING;
 int MiniMenu::waitingX = 0, MiniMenu::waitingY = 0;
@@ -286,7 +287,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     if (size() < 2 && Selection::kind == Selection::NONE) return;
     const Text text = tooltipText();
     if (component == nullptr) {
-        const int more = Fonts::b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, *client::aRandom1, tooltipSeed);
+        const int more = Fonts::b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, *random, tooltipSeed);
         ScreenAreas::redraw(left + 4, top, Fonts::b12Full->getStringWidth(text) + more, LINE_HEIGHT);
         return;
     }
@@ -294,7 +295,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     Ref<Font> font = const_cast<Component*>(component)->getFont(Sprites::nameIcons);
     if (font == nullptr) font = Fonts::b12Full;
     const Array<int> drawn(4);
-    font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, *client::aRandom1, tooltipSeed, drawn);
+    font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, *random, tooltipSeed, drawn);
     ScreenAreas::redraw(drawn[0], drawn[1], drawn[2], drawn[3]);
 }
 

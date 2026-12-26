@@ -7,7 +7,8 @@
 #include "audio/SoundPcmStream.h"
 #include "audio/SynthSound.h"
 #include "cache/Js5.h"
-#include "client/client.h"
+#include "client/Archives.h"
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/LocType.h"
 #include "config/NpcType.h"
@@ -25,7 +26,7 @@ namespace {
 
 // Removes a stream from what is heard.
 void stop(Ref<SoundPcmStream>& stream) {
-    if (stream != nullptr) client::soundStream->removeSubStream(stream);
+    if (stream != nullptr) Client::soundStream->removeSubStream(stream);
     stream = nullptr;
 }
 
@@ -88,12 +89,12 @@ std::list<NpcSound> npcSounds;
 std::list<PlayerSound> playerSounds;
 
 Ref<SoundPcmStream> play(int id, int volume, int loops) {
-    const Ref<SynthSound> sound = SynthSound::create(client::js5Archive4, id, 0);
+    const Ref<SynthSound> sound = SynthSound::create(Archives::all[Archives::SOUNDS], id, 0);
     if (sound == nullptr) return nullptr;
     const Ref<SoundPcmStream> stream = SoundPcmStream::create(sound->toPcmSound(), volume);
     if (stream == nullptr) return nullptr;
     stream->setLoops(loops);
-    client::soundStream->addSubStream(stream);
+    Client::soundStream->addSubStream(stream);
     return stream;
 }
 

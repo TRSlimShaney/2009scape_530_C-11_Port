@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <cstring>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/NpcType.h"
 #include "core/Object.h"
@@ -75,7 +75,7 @@ void add(const Ref<Player>& player, int64_t key) {
     if ((size == 1 || (size & 1) == 0) && isHidden(*player)) return;
     player->tileHeight = SceneGraph::getTileHeight(Player::plane, player->xFine, player->yFine);
     const PathingEntity::Attachment& attachment = player->attachment;
-    if (attachment.entity == nullptr || client::loop < attachment.start || client::loop >= attachment.end) {
+    if (attachment.entity == nullptr || Client::cycle < attachment.start || Client::cycle >= attachment.end) {
         SceneGraph::addMoving(Player::plane, player->xFine, player->yFine, player->tileHeight, (size - 1) * 64 + 60, player, player->currentAngle, key, player->stretches);
         return;
     }

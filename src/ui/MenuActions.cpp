@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <iterator>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/NpcType.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
@@ -155,7 +155,7 @@ void send(const Request& request, const Entry& e) {
         if (!PathFinder::walkToLoc(e.key, e.a, e.b) && request.target == REACHED_LOC) return;
         break;
     case GROUND_ITEM:
-        if (client::game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) PathFinder::walkNextTo(e.a, e.b);
+        if (Client::game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) PathFinder::walkNextTo(e.a, e.b);
         else PathFinder::walkToOrNextTo(e.a, e.b);
         Cross::show(Cross::ACT);
         break;

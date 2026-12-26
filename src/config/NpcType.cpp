@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "cache/Js5.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Animation.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
@@ -85,7 +85,7 @@ bool NpcType::areReady(const Array<int>& models) {
 void NpcType::recolor(RawModel& model) const {
     for (int i = 0; recol_s != nullptr && i < recol_s.length(); i++) {
         const bool usesPalette = recol_p != nullptr && i < recol_p.length();
-        model.recolor(recol_s[i], usesPalette ? client::npcRecolorPalette[recol_p[i] & 0xFF] : recol_d[i]);
+        model.recolor(recol_s[i], usesPalette ? Client::recolorPalette[recol_p[i] & 0xFF] : recol_d[i]);
     }
     for (int i = 0; retex_s != nullptr && i < retex_s.length(); i++) model.retexture(retex_s[i], retex_d[i]);
 }

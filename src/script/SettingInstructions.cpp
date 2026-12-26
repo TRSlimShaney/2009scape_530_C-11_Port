@@ -5,11 +5,12 @@
 #include <vector>
 
 #include "audio/MusicPlayer.h"
+#include "client/Archives.h"
 #include "core/ErrorLog.h"
 #include "core/Errors.h"
 #include "cache/Js5.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/LocTypeList.h"
 #include "config/NpcTypeList.h"
 #include "config/ObjTypeList.h"
@@ -68,21 +69,14 @@ template <bool* FLAG> void set(ScriptRun& s) {
 
 // The map is made anew, for what it's made with has changed.
 void remakeScene() {
-    if (client::gameState == 10 && GlRenderer::enabled) client::setGameState(28);
-    if (client::gameState == 30) client::setGameState(25);
-}
-
-void useBrightness() {
-    static const float EXPONENTS[] = {0.9f, 0.8f, 0.7f, 0.6f};
-    const int brightness = Preferences::brightness;
-    if (GlRenderer::enabled && Preferences::highDetailLighting) Rasteriser::setBrightness(0.7f);
-    else if (brightness >= 1 && brightness <= 4) Rasteriser::setBrightness(EXPONENTS[brightness - 1]);
+    if (Client::state == Client::TITLE && GlRenderer::enabled) Client::setState(Client::LOADING_TITLE_MAP);
+    if (Client::state == Client::PLAYING) Client::setState(Client::LOADING_MAP);
 }
 
 const ScriptInstruction SETTING[] = {
     {6001, [](ScriptRun& s) {
         Preferences::brightness = clamp(s.number(), 1, 4);
-        if (!GlRenderer::enabled || !Preferences::highDetailLighting) useBrightness();
+        if (!GlRenderer::enabled || !Preferences::highDetailLighting) DisplayMode::useBrightness();
         if (GlRenderer::enabled) {
             Atmosphere::finishFade();
             if (!Preferences::highDetailLighting) remakeScene();
@@ -123,7 +117,7 @@ const ScriptInstruction SETTING[] = {
     {6012, [](ScriptRun& s) {
         if (GlRenderer::enabled) Materials::clear();
         Preferences::highDetailLighting = s.flag();
-        useBrightness();
+        DisplayMode::useBrightness();
         remakeScene();
         save();
     }},
@@ -144,7 +138,7 @@ const ScriptInstruction SETTING[] = {
     }},
     {6017, [](ScriptRun& s) {
         Preferences::stereo = s.flag();
-        client::reinitAudio();
+        Client::reopenAudio();
         save();
     }},
     {6018, [](ScriptRun& s) {
@@ -222,8 +216,8 @@ void leaveFullScreen() {
 }
 
 Text settingsPage() {
-    return Text("http://") + (client::modeWhere != 0 ? "www-wtqa" : "www") + ".runescape.com/l=" + Text::number(client::language) + "/a=" + Text::number(client::affiliate)
-        + (client::settings != nullptr ? "/p=" + client::settings : Text("")) + "/";
+    return Text("http://") + (Client::modeWhere != 0 ? "www-wtqa" : "www") + ".runescape.com/l=" + Text::number(Client::language) + "/a=" + Text::number(Client::affiliate)
+        + (Client::settings != nullptr ? "/p=" + Client::settings : Text("")) + "/";
 }
 
 int16_t orDefault(int value, int otherwise) { return (int16_t)value <= 0 ? (int16_t)otherwise : (int16_t)value; }
@@ -231,7 +225,7 @@ int16_t orDefault(int value, int otherwise) { return (int16_t)value <= 0 ? (int1
 void setMenuStyle(ScriptRun& s) {
     const int* const n = s.numbers(11);
     MiniMenu::style = {n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10]};
-    for (int i = 4; i <= 8; i++) client::js5Archive8->isFileReady(n[i]);  // asks for it, if not
+    for (int i = 4; i <= 8; i++) Archives::all[Archives::SPRITES]->isFileReady(n[i]);  // asks for it, if not
     MiniMenu::isStyled = true;
 }
 
@@ -266,7 +260,7 @@ const ScriptInstruction WINDOW[] = {
     }},
     {5401, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        client::scriptRecolorPalette[n[0]] = (int16_t)colors::rgbToHsl(n[1]);
+        Client::recolorPalette[n[0]] = (int16_t)colors::rgbToHsl(n[1]);
         ObjTypeList::models.clear();
         ObjTypeList::objectSpriteCache.clear();
         NpcTypeList::models.clear();
@@ -340,7 +334,7 @@ const ScriptInstruction WINDOW[] = {
 // ---- Logging in and the worlds -----------------------------------------------------------------
 
 // Nothing is asked of a server.
-bool isIdle() { return client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0; }
+bool isIdle() { return Client::state == Client::TITLE && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0; }
 bool isIdleWithoutList() { return isIdle() && WorldList::step == 0; }
 
 void pushWorld(ScriptRun& s, const World* world, int flagsOfNone) {

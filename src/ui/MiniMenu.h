@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/Object.h"
+#include "core/Random.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -53,6 +54,7 @@ public:
     static int defaultCursor, useCursor, examineCursor;
     static Text walkText;
     static int tooltipSeed;  // for the letters of the tooltip to be placed a little unevenly
+    static Ref<Random> random;  // for the tooltips that make reading them by a program harder
 
     static const char* const ITEM_COLOR;
 

@@ -6,7 +6,7 @@
 #include "client/GameLoop.h"
 #include "platform/Gamepad.h"
 #include "platform/Overlay.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "core/Text.h"
 #include "core/MonotonicClock.h"
 #include "gamepad/PadDraw.h"
@@ -283,7 +283,7 @@ bool PadControls::cancelUse() {
     return true;
 }
 
-bool PadControls::playing() { return Gamepad::inUse() && client::gameState == 30 && PlayerList::self != nullptr; }
+bool PadControls::playing() { return Gamepad::inUse() && Client::state == Client::PLAYING && PlayerList::self != nullptr; }
 
 bool PadControls::inWorld() { return playing() && !PadFocus::active(); }
 
@@ -305,7 +305,7 @@ void PadControls::hurt(int damage) {
 void PadControls::frame(double seconds) {
     seconds = std::min(seconds, 0.1);  // after a long wait
     // at play, and with the camera the player's own rather than a scene's
-    const bool playing = client::gameState == 30, ownCamera = playing && Camera::mode == Camera::FOLLOW;
+    const bool playing = Client::state == Client::PLAYING, ownCamera = playing && Camera::mode == Camera::FOLLOW;
     bool used = false;
     Gamepad::Button button;
     while (Gamepad::next(button)) {

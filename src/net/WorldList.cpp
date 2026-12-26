@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <map>
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/Array.h"
 #include "core/Buffer.h"
@@ -49,7 +49,7 @@ int fail(int error) {
         s_errors = 0;
         return error;
     }
-    client::switchWorldListPort();
+    Client::worldListServer.switchPort();
     return NOT_YET;
 }
 
@@ -95,10 +95,10 @@ int advance() {
     if (WorldList::step == IDLE) {
         if (MonotonicClock::currentTimeMillis() - REFRESH_TIME < s_end) return DONE;
         if (GlobalJsonConfig::instance != nullptr) {
-            client::worldListHostname = GlobalJsonConfig::instance->ip_management;
-            client::worldListPort = GlobalJsonConfig::instance->wl_port;
+            Client::worldListServer.host = GlobalJsonConfig::instance->ip_management;
+            Client::worldListServer.port = GlobalJsonConfig::instance->wl_port;
         }
-        Protocol::socket = Connection::open(client::worldListHostname, client::worldListPort);
+        Protocol::socket = Connection::open(Client::worldListServer.host, Client::worldListServer.port);
         s_start = MonotonicClock::currentTimeMillis();
         WorldList::step = ASK;
     }
@@ -220,9 +220,9 @@ const World* WorldList::next() { return s_next < sorted.size() ? sorted[s_next++
 bool WorldList::hopWorld(int id) {
     const World* const world = find(id);
     if (world == nullptr) return false;
-    client::hostname = world->hostname.toUtf8();
+    Client::gameServer.host = world->hostname.toUtf8();
     Player::worldId = id;
-    if (client::modeWhere != 0) client::port = client::defaultPort = client::alternatePort = id + 43594;
+    if (Client::modeWhere != 0) Client::gameServer.port = Client::gameServer.defaultPort = Client::gameServer.alternatePort = id + 43594;
     return true;
 }
 

@@ -30,7 +30,6 @@
 
 using namespace rt4;
 
-namespace rt4 { void clinitAll(); }
 
 static std::ostringstream out;
 static void p(const std::string& s) { out << s << '\n'; }
@@ -400,7 +399,7 @@ int main(int argc, char** argv) {
         if (!gzipHex.empty() && gzipHex[gzipHex.size() - 1] == '\r') gzipHex.erase(gzipHex.size() - 1);
     }
 
-    // The Phase 1 classes' static initializers (the rest of clinitAll is not ported yet).
+    // what the original's static initializers did
 
     try {
         buffers();

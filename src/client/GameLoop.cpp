@@ -7,7 +7,7 @@
 #include "audio/MusicPlayer.h"
 #include "audio/SoundPlayer.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
 #include "core/Arithmetic.h"
@@ -129,7 +129,7 @@ void GameLoop::update() {
     }
     ReflectionCheck::answerAll(*Protocol::outboundBuffer);
     for (int i = 0; i < 100 && Protocol::readPacket(); i++) {}
-    if (client::gameState != 30) return;
+    if (Client::state != Client::PLAYING) return;
 
     const Ref<Packet> out = Protocol::outboundBuffer;
     MouseRecorder::send(*out);
@@ -139,7 +139,7 @@ void GameLoop::update() {
     sendPreferences(*out);
 
     MapLoader::updateLevel();
-    if (client::gameState != 30) return;
+    if (Client::state != Client::PLAYING) return;
     LocChanges::update();
     SoundPlayer::update();
     MusicPlayer::update();

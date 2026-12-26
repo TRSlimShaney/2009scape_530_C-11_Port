@@ -1,7 +1,7 @@
 #include "ui/LoadingBar.h"
 
-#include "client/client.h"
 #include "client/GameShell.h"
+#include "client/Loading.h"
 #include "core/Object.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
@@ -26,9 +26,9 @@ void LoadingBar::render(bool drawBackground, Ref<Font> font) {
     y = GameShell::canvasHeight / 2 - 18;
     Raster::drawRect(GameShell::canvasWidth / 2 - 152, y, 304, 34, 9179409);
     Raster::drawRect(GameShell::canvasWidth / 2 - 151, y + 1, 302, 32, 0);
-    Raster::fillRect(GameShell::canvasWidth / 2 - 150, y + 2, client::mainLoadPercentage * 3, 30, 9179409);
-    Raster::fillRect(client::mainLoadPercentage * 3 + GameShell::canvasWidth / 2 - 150, y + 2, 300 - client::mainLoadPercentage * 3, 30, 0);
-    font->renderCenter(client::mainLoadSecondaryText, GameShell::canvasWidth / 2, GameShell::canvasHeight / 2 + 4, 16777215, -1);
+    Raster::fillRect(GameShell::canvasWidth / 2 - 150, y + 2, Loading::percentage * 3, 30, 9179409);
+    Raster::fillRect(Loading::percentage * 3 + GameShell::canvasWidth / 2 - 150, y + 2, 300 - Loading::percentage * 3, 30, 0);
+    font->renderCenter(Loading::text, GameShell::canvasWidth / 2, GameShell::canvasHeight / 2 + 4, 16777215, -1);
 }
 
 } // namespace rt4

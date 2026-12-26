@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "client/Client.h"
 #include "../support/OriginalNames.h"
 #include "DiskCache.h"
 #include "core/Array.h"
@@ -140,7 +141,6 @@ std::string song(const Ref<Js5>& songs, const Ref<Js5>& instruments, const Ref<J
 
 } // namespace
 
-namespace rt4 { void clinitAll(); }
 
 int main(int argc, char** argv) {
     if (argc < 3) {
@@ -157,7 +157,7 @@ int main(int argc, char** argv) {
         return true;
     };
     try {
-        rt4::clinitAll();
+        rt4::Client::setUp();
         diskCache.open(argv[1]);
         Ref<Js5> vorbis = js5(14);
         vorbis->fetchAll();

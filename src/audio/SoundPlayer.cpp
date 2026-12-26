@@ -8,7 +8,8 @@
 #include "audio/SoundPcmStream.h"
 #include "audio/SynthSound.h"
 #include "cache/Js5.h"
-#include "client/client.h"
+#include "client/Archives.h"
+#include "client/Client.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
 #include "core/Arithmetic.h"
@@ -45,7 +46,7 @@ struct Effect {
     bool advance() {
         if (--delay < -MAX_LATE) return true;
         if (sound == nullptr) {
-            sound = SynthSound::create(client::js5Archive4, id, 0);
+            sound = SynthSound::create(Archives::all[Archives::SOUNDS], id, 0);
             if (sound == nullptr) return false;
             delay += sound->takeDelay();
         }
@@ -54,7 +55,7 @@ struct Effect {
         const Ref<SoundPcmStream> stream = loudness > 0 ? SoundPcmStream::create(sound->toPcmSound(), loudness) : nullptr;
         if (stream != nullptr) {
             stream->setLoops(loops - 1);
-            client::soundStream->addSubStream(stream);
+            Client::soundStream->addSubStream(stream);
         }
         return true;
     }

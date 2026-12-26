@@ -1,11 +1,12 @@
 #include "net/CreateManager.h"
 
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Base37.h"
 #include "core/Errors.h"
 #include "core/Packet.h"
+#include "core/Random.h"
 #include "net/Connection.h"
 #include "net/Protocol.h"
 
@@ -58,7 +59,7 @@ bool retry(int failure) {
     s_isRetry = true;
     s_cycles = 0;
     CreateManager::step = CONNECT;
-    client::switchPort();
+    Client::gameServer.switchPort();
     return true;
 }
 
@@ -67,7 +68,7 @@ bool advance() {
     std::vector<Text>& names = CreateManager::suggestedNames;
     switch (CreateManager::step) {
         case CONNECT:
-            Protocol::socket = Connection::open(client::hostname, client::port);
+            Protocol::socket = Connection::open(Client::gameServer.host, Client::gameServer.port);
             CreateManager::step = ASK;
             return true;
         case ASK: {
@@ -127,7 +128,7 @@ void CreateManager::createAccount(int day, int country, int month, const Text& p
     secret.p4(randomNumber(9.9999999E7));
     secret.pjstr(password);
     secret.p4(randomNumber(9.9999999E7));
-    secret.p2(client::affiliate);
+    secret.p2(Client::affiliate);
     secret.p1(day);
     secret.p1(month);
     secret.p4(randomNumber(9.9999999E7));

@@ -1,7 +1,7 @@
 #include "world/HintArrows.h"
 
 #include "cache/Js5.h"
-#include "client/client.h"
+#include "client/Archives.h"
 #include "core/ObjectCache.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
@@ -23,7 +23,7 @@ void HintArrows::clear() { s_models.clear(); }
 Ref<Model> HintArrows::make(int modelId, int angle, int x, int y, int height, Model& body) {
     Ref<Model> model = s_models.get(modelId);
     if (model == nullptr) {
-        const Ref<RawModel> raw = RawModel::create(client::js5Archive7, modelId);
+        const Ref<RawModel> raw = RawModel::create(Archives::all[Archives::MODELS], modelId);
         if (raw == nullptr) return nullptr;
         model = raw->createModel(64, 768, -50, -10, -50);
         s_models.put(model, modelId);

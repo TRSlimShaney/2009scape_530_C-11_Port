@@ -4,7 +4,7 @@
 #include "audio/AreaSoundManager.h"
 #include "core/Array.h"
 #include "core/Errors.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
 #include "config/QuickChatPhrase.h"
@@ -74,7 +74,7 @@ void readKnown(Packet& in, const Array<Ref<T>>& all, Array<int>& ids, int& size,
             continue;
         }
         ids[size++] = id;
-        entity.lastSeenLoop = client::loop;
+        entity.lastSeenLoop = Client::cycle;
         if (hasDetails) lists.withDetails.push_back(id);
     }
 }
@@ -118,7 +118,7 @@ void readNewPlayers(Packet& in, int length, Lists& lists) {
         }
         PlayerList::ids[PlayerList::size++] = id;
         Player& player = *PlayerList::players[id];
-        player.lastSeenLoop = client::loop;
+        player.lastSeenLoop = Client::cycle;
         if (in.gBits(1) == 1) lists.withDetails.push_back(id);
         const int dx = readDistance(in), angle = PathingEntity::ANGLES[in.gBits(3)];
         if (isNew) player.targetAngle = player.currentAngle = angle;
@@ -163,7 +163,7 @@ void readPlayerDetails(Packet& in, int id) {
         const int damage = in.gsmarts(), type = in.g1add();
         player->addHit(type, damage);
         if (player == PlayerList::self) PadControls::hurt(damage);
-        player->hitpointsBarVisibleUntil = client::loop + 300;
+        player->hitpointsBarVisibleUntil = Client::cycle + 300;
         player->hitpointsBar = in.g1sub();
     }
     if ((flags & 0x8) != 0) {
@@ -184,8 +184,8 @@ void readPlayerDetails(Packet& in, int id) {
         forced.fromY = in.g1();
         forced.toX = in.g1add();
         forced.toY = in.g1();
-        forced.start = in.ig2() + client::loop;
-        forced.end = in.ig2() + client::loop;
+        forced.start = in.ig2() + Client::cycle;
+        forced.end = in.ig2() + Client::cycle;
         forced.direction = in.g1neg();
         player->stepCount = 1;
         player->stepsBeforeAction = 0;
@@ -228,7 +228,7 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
         if (isNew) NpcList::npcs[id] = makeRef<Npc>();
         const Ref<Npc> npc = NpcList::npcs[id];
         NpcList::ids[NpcList::size++] = id;
-        npc->lastSeenLoop = client::loop;
+        npc->lastSeenLoop = Client::cycle;
         if (npc->type != nullptr && npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
         const bool isJump = in.gBits(1) == 1;
         const int angle = PathingEntity::ANGLES[in.gBits(3)];
@@ -250,7 +250,7 @@ void readNpcDetails(Packet& in, const Ref<Npc>& npc) {
     if ((flags & 0x40) != 0) {
         const int damage = in.g1(), type = in.g1neg();
         npc->addHit(type, damage);
-        npc->hitpointsBarVisibleUntil = client::loop + 300;
+        npc->hitpointsBarVisibleUntil = Client::cycle + 300;
         npc->hitpointsBar = in.g1sub();
     }
     if ((flags & 0x2) != 0) {
@@ -297,7 +297,7 @@ void readPlayers(Packet& in, int length) {
     for (const int id : lists.withDetails) readPlayerDetails(in, id);
     for (const int id : lists.gone) {
         Ref<Player>& player = PlayerList::players[id];
-        if (player->lastSeenLoop == client::loop) continue;  // came again
+        if (player->lastSeenLoop == Client::cycle) continue;  // came again
         if (player->soundRadius > 0) AreaSoundManager::remove(player);
         player = nullptr;
     }
@@ -313,7 +313,7 @@ void readNpcs(Packet& in, int length) {
     for (const int id : lists.withDetails) readNpcDetails(in, NpcList::npcs[id]);
     for (const int id : lists.gone) {
         Ref<Npc>& npc = NpcList::npcs[id];
-        if (npc->lastSeenLoop == client::loop) continue;  // came again
+        if (npc->lastSeenLoop == Client::cycle) continue;  // came again
         if (npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
         npc->type = nullptr;
         npc = nullptr;

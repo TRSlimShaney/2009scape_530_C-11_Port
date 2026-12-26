@@ -2,11 +2,13 @@
 
 #include <string>
 
+#include "client/Archives.h"
+#include "client/Caches.h"
 #include "core/ErrorLog.h"
 #include "core/Errors.h"
 #include "cache/Js5NetQueue.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
@@ -39,14 +41,14 @@ void say(const Text& message) { Chat::add(nullptr, 0, message); }
 Text usedMemory() { return Text::number(GameShell::USED_MEMORY / 1024) + " MB"; }
 
 void showMemory(const Text&) {
-    client::unloadSoft();
+    Caches::removeOld();
     say("mem=" + usedMemory());
 }
 
 void cleanUpMemory(const Text&) {
-    client::unloadSoft();
+    Caches::removeOld();
     say("Memory before cleanup=" + usedMemory());
-    client::unloadSoft();
+    Caches::removeOld();
     say("Memory after cleanup=" + usedMemory());
 }
 
@@ -60,7 +62,7 @@ void showCardMemory(const Text&) {
 void breakConnections(const Text&) {
     Connection::refuseNew();
     Protocol::socket->breakOff();
-    client::js5NetQueue->breakConnection();
+    Archives::netQueue->breakConnection();
 }
 
 void walkThroughWalls(const Text&) {
@@ -100,14 +102,14 @@ const struct {
     {"::pcachesize", false, [](const Text&) { say("Number of player models in cache:" + Text::number(PlayerAppearance::getModelCacheSize())); }},
     {"::cardmem", false, showCardMemory},
     {"::clientdrop", false, [](const Text&) { Protocol::handleConnectionLost(); }},
-    {"::clientjs5drop", false, [](const Text&) { client::js5NetQueue->quit(); }},
-    {"::serverjs5drop", false, [](const Text&) { client::js5NetQueue->drop(); }},
+    {"::clientjs5drop", false, [](const Text&) { Archives::netQueue->quit(); }},
+    {"::serverjs5drop", false, [](const Text&) { Archives::netQueue->drop(); }},
     {"::breakcon", false, breakConnections},
     {"::replacecanvas", false, [](const Text&) { GameShell::replaceCanvas = true; }},
-    {"::rebuild", false, [](const Text&) { client::setGameState(25); }},
+    {"::rebuild", false, [](const Text&) { Client::setState(Client::LOADING_MAP); }},
     {"::fpson", false, [](const Text&) { Cheat::displayFps = true; }},
     {"::fpsoff", false, [](const Text&) { Cheat::displayFps = false; }},
-    {"::fps ", true, [](const Text& rate) { if (client::modeWhere != 0) GameShell::setFpsTarget(rate.toNumber()); }},
+    {"::fps ", true, [](const Text& rate) { if (Client::modeWhere != 0) GameShell::setFpsTarget(rate.toNumber()); }},
     {"::wm0", false, [](const Text&) { DisplayMode::setWindowMode(false, 0, -1, -1); }},
     {"::wm1", false, [](const Text&) { DisplayMode::setWindowMode(false, 1, -1, -1); }},
     {"::wm2", false, [](const Text&) { DisplayMode::setWindowMode(false, 2, -1, -1); }},

@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "cache/Js5.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/ObjTypeList.h"
 #include "config/SeqType.h"
 #include "core/Array.h"
@@ -304,7 +304,7 @@ Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType
                 if ((recol_p == nullptr) || (i >= recol_p.length())) {
                     model2->recolor(recol_s[i], recol_d[i]);
                 } else {
-                    model2->recolor(recol_s[i], client::objRecolorPalette[recol_p[i] & 0xFF]);
+                    model2->recolor(recol_s[i], Client::recolorPalette[recol_p[i] & 0xFF]);
                 }
             }
         }
@@ -340,7 +340,7 @@ Ref<SoftwareModel> ObjType::getInvModel() {
             if ((recol_p == nullptr) || (i >= recol_p.length())) {
                 model->recolor(recol_s[i], recol_d[i]);
             } else {
-                model->recolor(recol_s[i], client::objRecolorPalette[recol_p[i] & 0xFF]);
+                model->recolor(recol_s[i], Client::recolorPalette[recol_p[i] & 0xFF]);
             }
         }
     }

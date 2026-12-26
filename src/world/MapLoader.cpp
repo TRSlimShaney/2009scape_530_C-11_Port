@@ -7,8 +7,10 @@
 #include "audio/AreaSoundManager.h"
 #include "audio/SoundPlayer.h"
 #include "cache/Js5.h"
+#include "client/Archives.h"
+#include "client/Caches.h"
 #include "client/GameShell.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/GlobalConfig.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
@@ -89,7 +91,7 @@ Region makeRegion(int x, int y) {
 }
 
 void findFiles(Region& region) {
-    const auto find = [&](const char* kind) { return client::js5Archive5->getGroupId(nameOf(kind, region.x, region.y)); };
+    const auto find = [&](const char* kind) { return Archives::all[Archives::MAPS]->getGroupId(nameOf(kind, region.x, region.y)); };
     region.ground.group = find("m");
     region.locs.group = find("l");
     region.underwaterGround.group = find("um");
@@ -143,7 +145,7 @@ void MapLoader::loadLoginScreen() {
     forEachRegionAround(zoneX, zoneY, [&](int x, int y) {
         Region region = makeRegion(x, y);
         region.key = Array<int>(4);
-        region.npcs.group = client::js5Archive5->getGroupId(nameOf("n", x, y));
+        region.npcs.group = Archives::all[Archives::MAPS]->getGroupId(nameOf("n", x, y));
         if (region.npcs.group != -1) findFiles(region);
         regions.push_back(region);
     });
@@ -156,7 +158,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     SceneGraph::centralZoneY = zoneY;
     SceneGraph::centralPlane = plane;
     if (SceneGraph::allLevelsAreVisible()) SceneGraph::centralPlane = 0;
-    client::setGameState(isLoginScreen ? 28 : 25);
+    Client::setState(isLoginScreen ? Client::LOADING_TITLE_MAP : Client::LOADING_MAP);
     Fonts::drawTextOnScreen(true, LocalizedText::LOADING);
 
     // Everything is moved along with the map's origin.
@@ -226,7 +228,7 @@ int countMissingFiles() {
     int missing = 0;
     const auto fetch = [&missing](File& file, const Array<int>& key) {
         if (file.group == -1 || file.data != nullptr) return;
-        file.data = key == nullptr ? client::js5Archive5->fetchFile(file.group, 0) : client::js5Archive5->fetchFile(file.group, key, 0);
+        file.data = key == nullptr ? Archives::all[Archives::MAPS]->fetchFile(file.group, 0) : Archives::all[Archives::MAPS]->fetchFile(file.group, key, 0);
         if (file.data == nullptr) missing++;
     };
     for (Region& region : MapLoader::regions) {
@@ -239,7 +241,7 @@ int countMissingFiles() {
         fetch(region.npcs, region.key);
     }
     if (s_labels.isMissing()) return missing;
-    Js5& archive = *client::js5Archive23;
+    Js5& archive = *Archives::all[Archives::WORLD_MAPS];
     if (archive.isGroupNameValid(s_labels)) {
         if (!archive.isGroupReady(s_labels)) return missing + 1;
         MapLoader::labels = MapLabel::load(s_labels, archive);
@@ -280,8 +282,8 @@ void prefetchAround() {
     for (int x = minX - 1; x <= maxX + 1; x++) {
         for (int y = minY - 1; y <= maxY + 1; y++) {
             if (x >= minX && x <= maxX && y >= minY && y <= maxY) continue;
-            client::js5Archive5->prefetchGroup(nameOf("m", x, y));
-            client::js5Archive5->prefetchGroup(nameOf("l", x, y));
+            Archives::all[Archives::MAPS]->prefetchGroup(nameOf("m", x, y));
+            Archives::all[Archives::MAPS]->prefetchGroup(nameOf("l", x, y));
         }
     }
 }
@@ -305,7 +307,7 @@ void addNpcs(const Region& region) {
         const Ref<Npc> npc = makeRef<Npc>();
         NpcList::npcs[index] = npc;
         NpcList::ids[NpcList::size++] = index;
-        npc->lastSeenLoop = client::loop;
+        npc->lastSeenLoop = Client::cycle;
         npc->setType(type);
         npc->turnSpeed = type->rotationspeed;
         npc->targetAngle = PathingEntity::ANGLES[type->spawndirection];
@@ -315,7 +317,7 @@ void addNpcs(const Region& region) {
 }
 
 void makeMap() {
-    client::unload();
+    Caches::clear();
     bool hasUnderwater = false;
     if (GlRenderer::enabled && Preferences::highWaterDetail) {
         for (const Region& region : MapLoader::regions) hasUnderwater |= region.underwaterLocs.data != nullptr || region.underwaterGround.data != nullptr;
@@ -343,7 +345,7 @@ void makeMap() {
         if (!SceneGraph::dynamicMapRegion) {
             for (const Region& region : MapLoader::regions) addNpcs(region);
         }
-        client::unload();
+        Caches::clear();
         ClientProt::ping(true);
         terrain.build();
     }
@@ -356,7 +358,7 @@ void makeMap() {
         MapLoader::readGround(terrain);
         ClientProt::ping(true);
         MapLoader::readLocs(terrain);
-        client::unload();
+        Caches::clear();
         ClientProt::ping(true);
         terrain.build();
         ClientProt::ping(true);
@@ -368,7 +370,7 @@ void makeMap() {
     }
     Roofs::reset();
     LocChanges::redo();
-    client::unload();
+    Caches::clear();
 }
 
 } // namespace
@@ -386,15 +388,15 @@ void MapLoader::update() {
     if (models > 0) return;
     if (s_files.waited || s_models.waited) Fonts::drawTextOnScreen(true, LocalizedText::LOADING + "<br>(100%)");
     makeMap();
-    if (GameShell::mainWindow != nullptr && Protocol::socket != nullptr && client::gameState == 25) {
+    if (GameShell::mainWindow != nullptr && Protocol::socket != nullptr && Client::state == Client::LOADING_MAP) {
         Protocol::outboundBuffer->p1isaac(20);
         Protocol::outboundBuffer->p4(1057001181);
     }
     if (!SceneGraph::dynamicMapRegion) prefetchAround();
-    if (client::gameState == 28) {
-        client::setGameState(10);
+    if (Client::state == Client::LOADING_TITLE_MAP) {
+        Client::setState(Client::TITLE);
     } else {
-        client::setGameState(30);
+        Client::setState(Client::PLAYING);
         if (Protocol::socket != nullptr) Protocol::outboundBuffer->p1isaac(110);
     }
     WorldMap::comeBack();

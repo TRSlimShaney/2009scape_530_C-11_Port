@@ -5,7 +5,7 @@
 #include <cstdlib>
 
 #include "audio/SoundPlayer.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
 #include "config/SeqTypeList.h"
@@ -128,7 +128,7 @@ void PathingEntity::showSpot(int id, int height, int delay) {
     const auto priorityOf = [](int spotId) { return SeqTypeList::get(SpotAnimTypeList::get(spotId)->seqId)->priority; };
     if (id != -1 && spot.id != -1 && priorityOf(id) < priorityOf(spot.id)) return;
     spot.id = id;
-    spot.start = client::loop + delay;
+    spot.start = Client::cycle + delay;
     spot.height = height;
     spot.frame = delay > 0 ? -1 : 0;
     spot.nextFrame = 1;
@@ -142,10 +142,10 @@ void PathingEntity::showSpot(int id, int height, int delay) {
 
 void PathingEntity::addHit(int type, int damage) {
     for (Hit& hit : hits) {
-        if (client::loop < hit.end) continue;
+        if (Client::cycle < hit.end) continue;
         hit.type = type;
         hit.damage = damage;
-        hit.end = client::loop + 70;
+        hit.end = Client::cycle + 70;
         return;
     }
 }
@@ -153,7 +153,7 @@ void PathingEntity::addHit(int type, int damage) {
 // ---- Moving ---------------------------------------------------------------------------------
 
 void PathingEntity::update() {
-    if (client::loop <= forced.end || client::loop < forced.start) moveForced();
+    if (Client::cycle <= forced.end || Client::cycle < forced.start) moveForced();
     else walk();
     // The player stays away from the edges, where there is no map to see.
     const int edge = isSelf() ? 12 * 128 : 128, end = 104 * 128 - edge;
@@ -171,13 +171,13 @@ void PathingEntity::moveForced() {
     static const int TARGETS[] = {1024, 1536, 0, 512};
     const int half = getSize() * 64;
     const int fromX = forced.fromX * 128 + half, fromY = forced.fromY * 128 + half;
-    const bool isUnderWay = client::loop >= forced.start;
+    const bool isUnderWay = Client::cycle >= forced.start;
     if (!isUnderWay) {
-        const int left = forced.start - client::loop;
+        const int left = forced.start - Client::cycle;
         xFine += divide(fromX - xFine, left);
         yFine += divide(fromY - yFine, left);
-    } else if (client::loop == forced.end || action.id == -1 || action.delay != 0 || action.time + 1 > SeqTypeList::get(action.id)->frameDelay[action.frame]) {
-        const int duration = forced.end - forced.start, passed = client::loop - forced.start;
+    } else if (Client::cycle == forced.end || action.id == -1 || action.delay != 0 || action.time + 1 > SeqTypeList::get(action.id)->frameDelay[action.frame]) {
+        const int duration = forced.end - forced.start, passed = Client::cycle - forced.start;
         xFine = divide((forced.toX * 128 + half) * passed + fromX * (duration - passed), duration);
         yFine = divide((forced.toY * 128 + half) * passed + fromY * (duration - passed), duration);
     }
@@ -377,7 +377,7 @@ void PathingEntity::animate() {
     stretches = false;
     animateMovement();
     animateSpot();
-    if (action.id != -1 && action.delay <= 1 && stepsBeforeAction > 0 && client::loop >= forced.start && client::loop > forced.end && SeqTypeList::get(action.id)->looptype == 1) {
+    if (action.id != -1 && action.delay <= 1 && stepsBeforeAction > 0 && Client::cycle >= forced.start && Client::cycle > forced.end && SeqTypeList::get(action.id)->looptype == 1) {
         action.delay = 1;  // it waits until the steps before it are done
         return;
     }
@@ -426,7 +426,7 @@ void PathingEntity::animateMovement() {
 }
 
 void PathingEntity::animateSpot() {
-    if (spot.id == -1 || client::loop < spot.start) return;
+    if (spot.id == -1 || Client::cycle < spot.start) return;
     const int id = SpotAnimTypeList::get(spot.id)->seqId;
     const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : SeqTypeList::get(id);
     if (seq == nullptr || seq->frames == nullptr) {

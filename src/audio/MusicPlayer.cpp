@@ -1,7 +1,7 @@
 #include "audio/MusicPlayer.h"
 
 #include "audio/MidiPlayer.h"
-#include "client/client.h"
+#include "client/Archives.h"
 #include "config/Preferences.h"
 #include "net/ClientProt.h"
 #include "core/Packet.h"
@@ -15,20 +15,20 @@ int MusicPlayer::titleSong;
 void MusicPlayer::playSong(int songId) {
     if (!MidiPlayer::jingle) {
         if (songId == -1) MidiPlayer::stop();
-        else if ((groupId != songId || !MidiPlayer::isPlaying()) && Preferences::musicVolume != 0) MidiPlayer::fadeTo(client::js5Archive6, songId, Preferences::musicVolume);
+        else if ((groupId != songId || !MidiPlayer::isPlaying()) && Preferences::musicVolume != 0) MidiPlayer::fadeTo(Archives::all[Archives::MUSIC], songId, Preferences::musicVolume);
     }
     groupId = songId;
 }
 
 void MusicPlayer::playJingle(int jingleId) {
     if (Preferences::musicVolume == 0 || jingleId == -1) return;
-    MidiPlayer::cutTo(client::js5Archive11, jingleId, Preferences::musicVolume);
+    MidiPlayer::cutTo(Archives::all[Archives::JINGLES], jingleId, Preferences::musicVolume);
     MidiPlayer::jingle = true;
 }
 
 void MusicPlayer::setVolume(int volume) {
     if (Preferences::musicVolume == 0 && groupId != -1) {
-        MidiPlayer::cutTo(client::js5Archive6, groupId, volume);
+        MidiPlayer::cutTo(Archives::all[Archives::MUSIC], groupId, volume);
         MidiPlayer::jingle = false;
     } else if (volume == 0) {
         MidiPlayer::stop();
@@ -43,7 +43,7 @@ void MusicPlayer::update() {
     if (MidiPlayer::isPlaying()) return;
     const bool wantsMusic = Preferences::musicVolume != 0 && groupId != -1;
     if (MidiPlayer::jingle) {
-        if (wantsMusic) MidiPlayer::cutTo(client::js5Archive6, groupId, Preferences::musicVolume);
+        if (wantsMusic) MidiPlayer::cutTo(Archives::all[Archives::MUSIC], groupId, Preferences::musicVolume);
         MidiPlayer::jingle = false;
     } else if (wantsMusic) {
         // The server chooses the next song.

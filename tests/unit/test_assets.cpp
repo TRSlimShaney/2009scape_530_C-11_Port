@@ -259,7 +259,7 @@ int run(int argc, char** argv) {
     golden.open(argv[2], std::ios::binary);
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
 
-    step = "clinit";
+    step = "setLanguage";
     LocalizedText::setLanguage(0);
 
     step = "open";

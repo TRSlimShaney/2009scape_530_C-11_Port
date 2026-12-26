@@ -44,7 +44,8 @@ public:
     static int startLevel;         // the lowest that is drawn
     static int firstVisibleLevel;  // the lowest that has ground
     static bool levelsHidden;
-    static int hueJitter, lightnessJitter;  // the ground's colors are a little different every time
+    static int hueJitter, lightnessJitter;
+    static void pickTint();  // the ground's colors are a little different every time
     static bool dynamicMapRegion;           // put together from parts of the map
     static int centralZoneX, centralZoneY;  // in 8 tiles
     static int centralPlane;
@@ -85,7 +86,6 @@ public:
     static void removeMoving();
     static int movingCount();
 
-    static void clinit();
 };
 
 } // namespace rt4

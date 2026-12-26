@@ -8,7 +8,7 @@
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "platform/Gamepad.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
@@ -141,7 +141,7 @@ void addLocs(int x, int y) {
 void look() {
     s_near.clear();
     const int px = PlayerList::self->steps[0].x, py = PlayerList::self->steps[0].y, most = range();
-    const bool fighting = PlayerList::self->hitpointsBarVisibleUntil > client::loop;
+    const bool fighting = PlayerList::self->hitpointsBarVisibleUntil > Client::cycle;
     for (int x = std::max(0, px - most - 4); x <= std::min(103, px + most); x++) {
         for (int y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
             addLocs(x, y);

@@ -3,8 +3,9 @@
 #include <algorithm>
 
 #include "cache/Js5NetQueue.h"
+#include "client/Archives.h"
 #include "client/GameLoop.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
 #include "core/LocalizedText.h"
@@ -76,14 +77,14 @@ void drawHd(const SceneRenderer::Camera& camera) {
     GlRenderer::restoreLighting();
     GlRenderer::setDepthTestEnabled(true);
     GlRenderer::setFogEnabled(true);
-    const bool isLogin = client::gameState == 10;
+    const bool isLogin = Client::state == Client::TITLE;
     const Player& self = *PlayerList::self;
     const int zoneX = isLogin ? camera.x >> 10 : self.steps[0].x >> 3, zoneY = isLogin ? camera.y >> 10 : self.steps[0].y >> 3;
     const int fogColor = Atmosphere::update(GameLoop::undrawnCycles, zoneX, zoneY, Preferences::brightness);
-    Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
+    Lights::animate(Client::cycle, !Preferences::flickeringEffectsOn);
     GlRenderer::clearColorAndDepthBuffers(fogColor);
     Materials::setCamera(camera.pitch, camera.yaw, camera.x, camera.y, camera.height);
-    GlRenderer::animationClock = client::loop;
+    GlRenderer::animationClock = Client::cycle;
     SceneRenderer::draw(camera, self.xFine >> 7, self.yFine >> 7);
     GameView::isDepthUsed = true;
     Lights::turnOff();
@@ -175,7 +176,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     Cross::draw();
     Player::setTutorialIsland();
     Camera::view = steadyView;
-    if (isLoading && client::js5NetQueue->getUrgentRequestCount() == 0) isLoading = false;
+    if (isLoading && Archives::netQueue->getUrgentRequestCount() == 0) isLoading = false;
     if (isLoading) {
         Raster::fillRect(x, y, width, height, 0);
         Fonts::drawTextOnScreen(false, LocalizedText::LOADING);

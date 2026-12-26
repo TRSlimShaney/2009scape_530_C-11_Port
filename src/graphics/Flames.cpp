@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "cache/Js5.h"
-#include "client/client.h"
+#include "client/Client.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/Random.h"
@@ -106,7 +106,7 @@ void burn(int updates) {
     }
 
     s_sparks += updates;
-    const int radius = (updates + (client::loop & 0x1)) / 2;
+    const int radius = (updates + (Client::cycle & 0x1)) / 2;
     if (radius <= 0) return;
     for (; s_sparks > 0; s_sparks--) {
         const int x = truncToInt(randomDouble() * 124.0) + 2;
