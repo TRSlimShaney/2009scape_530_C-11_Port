@@ -37,7 +37,6 @@
 #include "world/Camera.h"
 #include "world/Entity.h"
 #include "world/Equipment.h"
-#include "world/GroundDecor.h"
 #include "world/HintArrowManager.h"
 #include "world/Loc.h"
 #include "world/Npc.h"
@@ -47,11 +46,8 @@
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
-#include "world/Scenery.h"
 #include "world/ShadowModelList.h"
 #include "world/Tile.h"
-#include "world/Wall.h"
-#include "world/WallDecor.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {

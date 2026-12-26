@@ -140,6 +140,7 @@
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
 #include "world/ProjAnimNode.h"
+#include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowManager.h"
 #include "world/ShadowModelList.h"
@@ -680,7 +681,7 @@ void client::resetGameSessionState() {
     Protocol::cameraPositionChanged = true;
     Protocol::verifyId = 0;
     MiniMenu::walkText = LocalizedText::WALKHERE;
-    ScriptRunner::neverRemoveRoofs = false;
+    Roofs::neverRemove = false;
     scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = Array<int16_t>(256);
     LoginManager::clearLoginScreenSprites();
     InterfaceList::useStyledMenu = false;

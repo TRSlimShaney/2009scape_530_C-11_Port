@@ -23,17 +23,13 @@
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
 #include "world/Camera.h"
-#include "world/GroundDecor.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/ObjStackNode.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
-#include "world/Scenery.h"
 #include "world/Tile.h"
-#include "world/Wall.h"
-#include "world/WallDecor.h"
 
 namespace rt4 {
 

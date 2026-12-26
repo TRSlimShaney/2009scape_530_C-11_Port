@@ -6,6 +6,7 @@
 #include "graphics/Materials.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/Sprites.h"
+#include "world/SceneRenderer.h"
 #include "world/Shadow.h"
 #include "jvm/JavaExternals.h"
 #include "platform/OpenGL.h"
@@ -112,7 +113,7 @@ void ShadowManager::addFloorShadow(int shape, int orientation, bool flag1, bool 
     }
 }
 
-void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int unused, Array<Array<bool>> visibility, Array<Array<int>> heightmap) {
+void ShadowManager::renderShadowMapGL() {
     GlRenderer::setColorCombine(GL_REPLACE);
     GlRenderer::setAlphaCombine(GL_REPLACE);
     GlRenderer::resetTextureMatrix();
@@ -121,27 +122,16 @@ void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int 
     glDepthMask(false);
     for (int col = 0; col < gridColumns; col++) {
         for (int row = 0; row < gridRows; row++) {
-            {
-                for (int tileX = col * 8; tileX < col * 8 + 8; tileX++) {
-                    if (tileX - centerX >= -radius && tileX - centerX <= radius) {
-                        for (int tileY = row * 8; tileY < row * 8 + 8; tileY++) {
-                            if (tileY - centerY >= -radius && tileY - centerY <= radius && visibility[tileX + radius - centerX][tileY + radius - centerY]) {
-                                Ref<Shadow> shadow = shadows[col][row];
-                                if (shadow->outputToSprite) {
-                                    shadow->updateShadowTexture(shadowMapImage, col, row);
-                                    shadow->outputToSprite = false;
-                                }
-                                glPushMatrix();
-                                glTranslatef((float)(col * 1024), 0.0f, (float)(row * 1024));
-                                shadow->renderShadow();
-                                glPopMatrix();
-                                goto nextRow_continue1;
-                            }
-                        }
-                    }
-                }
+            if (!SceneRenderer::isAnyInView(col * 8, col * 8 + 7, row * 8, row * 8 + 7)) continue;
+            const Ref<Shadow>& shadow = shadows[col][row];
+            if (shadow->outputToSprite) {
+                shadow->updateShadowTexture(shadowMapImage, col, row);
+                shadow->outputToSprite = false;
             }
-            nextRow_continue1:;
+            glPushMatrix();
+            glTranslatef((float)(col * 1024), 0.0f, (float)(row * 1024));
+            shadow->renderShadow();
+            glPopMatrix();
         }
     }
     glEnableClientState(GL_COLOR_ARRAY);

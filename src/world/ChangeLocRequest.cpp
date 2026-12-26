@@ -66,17 +66,17 @@ void ChangeLocRequest::init(Ref<ChangeLocRequest> loc) {
     int originalId = -1;
     int originalShape = 0;
     if (loc->layer == 0) {
-        key = SceneGraph::getWallKey(loc->level, loc->x, loc->y);
+        key = SceneGraph::getKey(loc->level, MapLocs::WALL, loc->x, loc->y);
     }
     int originalAngle = 0;
     if (loc->layer == 1) {
-        key = SceneGraph::getWallDecorKey(loc->level, loc->x, loc->y);
+        key = SceneGraph::getKey(loc->level, MapLocs::WALL_DECOR, loc->x, loc->y);
     }
     if (loc->layer == 2) {
-        key = SceneGraph::getSceneryKey(loc->level, loc->x, loc->y);
+        key = SceneGraph::getKey(loc->level, MapLocs::SCENERY, loc->x, loc->y);
     }
     if (loc->layer == 3) {
-        key = SceneGraph::getGroundDecorKey(loc->level, loc->x, loc->y);
+        key = SceneGraph::getKey(loc->level, MapLocs::GROUND_DECOR, loc->x, loc->y);
     }
     if (key != INT64_C(0)) {
         originalId = 2147483647 & (int)ushr64(key, 32);

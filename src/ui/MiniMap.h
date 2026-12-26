@@ -33,7 +33,7 @@ public:
     static int examineCursor;
     static int selectedComponentId;
 
-    static void renderTile(Array<int> pixels, int index, int plane, int tileX, int tileY);
+    static void renderTile(const Array<int>& pixels, int index, int plane, int tileX, int tileY);
     static bool renderMap(int plane);
     static void render(int mapAngle, int y, int x, Ref<Component> component);
     static void renderMapIcon(Ref<Component> component, Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX);

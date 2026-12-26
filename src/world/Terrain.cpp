@@ -29,12 +29,10 @@
 #include "world/GroundMesh.h"
 #include "world/Light.h"
 #include "world/LightingManager.h"
-#include "world/Occluder.h"
+#include "world/Occlusion.h"
 #include "world/PathFinder.h"
-#include "world/PlainTile.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowManager.h"
-#include "world/ShapedTile.h"
 #include "world/Tile.h"
 
 namespace rt4 {
@@ -317,7 +315,7 @@ void Terrain::build() {
         SceneGraph::lightnessJitter = ints::clamp(SceneGraph::lightnessJitter + truncToInt(randomDouble() * 5.0) - 2, -8, 8);
     }
     for (int level = 0; level < (int)levels.size(); level++) buildLevel(level);
-    SceneGraph::mergeSceneNormals();
+    SceneGraph::mergeNormals();
     if (underwater) return;
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) {
@@ -344,13 +342,14 @@ void Terrain::buildLevel(int level) {
 
             // Of the corners: south-west, south-east, north-east, north-west
             const int cornerX[] = {x, x + 1, x + 1, x}, cornerY[] = {y, y, y + 1, y + 1};
-            int height[4], light[4], above[4], below[4];
+            int light[4], above[4];
+            GroundTile::Corners height, below, over;
             for (int i = 0; i < 4; i++) {
-                height[i] = heights[cornerX[i]][cornerY[i]];
+                height.at[i] = heights[cornerX[i]][cornerY[i]];
                 light[i] = colors->light[cornerX[i]][cornerY[i]];
-                above[i] = height[i] - lowest[cornerX[i]][cornerY[i]];
+                above[i] = height.at[i] - lowest[cornerX[i]][cornerY[i]];
             }
-            const bool isFlat = height[0] == height[1] && height[0] == height[2] && height[0] == height[3];
+            const bool isFlat = height.at[0] == height.at[1] && height.at[0] == height.at[2] && height.at[0] == height.at[3];
             const Ref<FloType> overlay = overlayId == 0 ? Ref<FloType>() : FloTypeList::get(overlayId - 1);
             if (level > 0 && isFlat && (underlayId != 0 || ground.shape[x][y] == 0) && (overlay == nullptr || overlay->occludeUnderlay)) {
                 ground.hides[x][y] |= GroundLevel::FLOOR;
@@ -358,12 +357,12 @@ void Terrain::buildLevel(int level) {
 
             int underlayRgb = 0;
             bool underlayCastsShadow = false;
-            for (int i = 0; i < 4; i++) below[i] = colors::NO_COLOR;
+            for (int i = 0; i < 4; i++) below.at[i] = colors::NO_COLOR;
             if (underlayId != 0) {
                 const int hsl = colors->underlay[x][y];
                 underlayRgb = Rasteriser::palette[colors::shadeUnderlay(varied(hsl), 96)];
                 underlayCastsShadow = hsl != -1 && FluTypeList::get(underlayId - 1)->blockShadow;
-                for (int i = 0; i < 4; i++) below[i] = colors::shadeUnderlay(hsl, light[i]);
+                for (int i = 0; i < 4; i++) below.at[i] = colors::shadeUnderlay(hsl, light[i]);
             }
             if (GlRenderer::enabled && !underwater && level == 0 && SceneGraph::tileWaterData != nullptr) {
                 if (const int water = waterAt(ground, x, y)) SceneGraph::tileWaterData[x][y] = water;
@@ -371,7 +370,7 @@ void Terrain::buildLevel(int level) {
 
             Tile& tile = SceneGraph::makeTile(level, x, y);
             if (overlay == nullptr) {
-                tile.plainTile = makeRef<PlainTile>(below[0], below[1], below[2], below[3], -1, underlayRgb, false);
+                tile.ground = makeRef<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
                 if (GlRenderer::enabled && level > 0 && underlayCastsShadow) {
                     ShadowManager::addFloorShadow(0, 0, true, false, x, y, above[0], above[1], above[2], above[3]);
                 }
@@ -392,16 +391,10 @@ void Terrain::buildLevel(int level) {
                 overlayRgb = Rasteriser::palette[colors::shadeOverlay(varied(hsl), 96)];
             }
             if (overlay->secondaryColor >= 0) overlayRgb = Rasteriser::palette[colors::shadeOverlay(varied(overlay->secondaryColor), 96)];
-            int over[4];
-            for (int i = 0; i < 4; i++) over[i] = colors::shadeOverlay(hsl, light[i]);
+            for (int i = 0; i < 4; i++) over.at[i] = colors::shadeOverlay(hsl, light[i]);
 
-            const int shape = ground.shape[x][y] + 1, rotation = ground.rotation[x][y];
-            if (shape == 1) {
-                tile.plainTile = makeRef<PlainTile>(over[0], over[1], over[2], over[3], texture, overlayRgb, isFlat);
-            } else {
-                tile.shapedTile = makeRef<ShapedTile>(shape, rotation, texture, x, y, height[0], height[1], height[2], height[3], below[0], below[1], below[2], below[3],
-                                                      over[0], over[1], over[2], over[3], underlayRgb, overlayRgb);
-            }
+            const int shape = ground.shape[x][y] + GroundTile::PLAIN, rotation = ground.rotation[x][y];
+            tile.ground = makeRef<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
             if (GlRenderer::enabled && level > 0) {
                 ShadowManager::addFloorShadow(shape, rotation, hsl == -2 || !overlay->castsShadow, !underlayCastsShadow, x, y, above[0], above[1], above[2], above[3]);
             }
@@ -437,14 +430,14 @@ void Terrain::addOccluders() {
             for (int x = 0; x <= SIZE; x++) {
                 if ((levels[level].hides[x][y] & GroundLevel::WEST_WALL) != 0 &&
                     grow(y, level, 3, along, across, [&](int atY, int atLevel) { return (levels[atLevel].hides[x][atY] & GroundLevel::WEST_WALL) != 0; }) >= 8) {
-                    Occluder::add(1, x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights[across.last][x][along.first] - 240, heights[across.first][x][along.first]);
+                    Occlusion::add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights[across.last][x][along.first] - 240, heights[across.first][x][along.first]});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[x][i] &= ~GroundLevel::WEST_WALL;
                     }
                 }
                 if ((levels[level].hides[x][y] & GroundLevel::SOUTH_WALL) != 0 &&
                     grow(x, level, 3, along, across, [&](int atX, int atLevel) { return (levels[atLevel].hides[atX][y] & GroundLevel::SOUTH_WALL) != 0; }) >= 8) {
-                    Occluder::add(2, along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights[across.last][along.first][y] - 240, heights[across.first][along.first][y]);
+                    Occlusion::add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights[across.last][along.first][y] - 240, heights[across.first][along.first][y]});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[i][y] &= ~GroundLevel::SOUTH_WALL;
                     }
@@ -452,7 +445,7 @@ void Terrain::addOccluders() {
                 if ((levels[level].hides[x][y] & GroundLevel::FLOOR) != 0 &&
                     grow(y, x, SIZE, along, across, [&](int atY, int atX) { return (levels[level].hides[atX][atY] & GroundLevel::FLOOR) != 0; }) >= 4) {
                     const int height = heights[level][across.first][along.first];
-                    Occluder::add(4, across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height);
+                    Occlusion::add(Occlusion::FLOOR, {across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height});
                     for (int atX = across.first; atX <= across.last; atX++) {
                         for (int i = along.first; i <= along.last; i++) levels[level].hides[atX][i] &= ~GroundLevel::FLOOR;
                     }

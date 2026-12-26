@@ -61,11 +61,14 @@
 #include "world/Equipment.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
+#include "world/Occlusion.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
 #include "world/ProjAnim.h"
 #include "world/ProjAnimNode.h"
+#include "world/Roofs.h"
+#include "world/SceneRenderer.h"
 #include "world/SpotAnim.h"
 #include "world/SpotAnimNode.h"
 #include "platform/Smaa.h"
@@ -1347,7 +1350,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     rt4::seedRandomDouble(531LL);
     bool minimap = MiniMap::renderMap(Player::plane);
     if (minimap) LightingManager::minimapRenderedPlane = Player::plane;
-    ScriptRunner::updateRoofRemovalMode();
+    Roofs::reset();
     check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMap::locs));
     Camera::cameraType = 1;
     Camera::cameraX = PlayerList::self->xFine;
@@ -1721,8 +1724,8 @@ int run(int argc, char** argv) {
                 for (int y = 0; y < f[x].length(); y++) col = fnv(col, f[x][y]);
         }
         check("built firstVisibleLevel=" + std::to_string(SceneGraph::firstVisibleLevel) + " heights=" + hash3(SceneGraph::surfaceTileHeights)
-              + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(SceneGraph::sceneryLen)
-              + " occluders=" + std::to_string(SceneGraph::occluderCount)
+              + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(SceneGraph::movingCount())
+              + " occluders=" + std::to_string(Occlusion::count())
               + " jitter=" + std::to_string(SceneGraph::hueJitter) + "," + std::to_string(SceneGraph::lightnessJitter)
               + " rng=" + std::to_string((long long)rt4::bitsOf(rt4::randomDouble())));
 
@@ -1863,21 +1866,17 @@ int run(int argc, char** argv) {
                 GlRenderer::clearColorAndDepthBuffers(fog);
                 Materials::setCamera(view[3], view[4], camX, camY, camZ);
                 GlRenderer::animationClock = client::loop;
-                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], Array<Array<Array<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
-                                         ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
-                                         1, (int8_t)1, camX >> 7, camY >> 7);
+                SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
                 LightingManager::resetActiveLights();
                 Materials::setCamera(0, 0, 0, 0, 0);
-                ScriptRunner::clearSceneScenery();
+                SceneGraph::removeMoving();
                 readPixels(pixels);
             } else {
                 SoftwareRaster::setClip(0, 0, W, H);
                 Rasteriser::prepare();
                 SoftwareRaster::fillRect(0, 0, W, H, 0);
-                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], Array<Array<Array<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
-                                         ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
-                                         1, (int8_t)1, camX >> 7, camY >> 7);
-                ScriptRunner::clearSceneScenery();
+                SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
+                SceneGraph::removeMoving();
             }
             Rasteriser::textures->scroll(Protocol::sceneDelta);
             uint64_t h = FNV0;

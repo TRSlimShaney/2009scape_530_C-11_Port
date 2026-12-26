@@ -20,6 +20,7 @@
 #include "world/Light.h"
 #include "world/LightingManager.h"
 #include "world/LightMesh.h"
+#include "world/MapLocs.h"
 #include "world/SceneGraph.h"
 
 namespace rt4 {
@@ -417,7 +418,7 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
         polygons[0] = &UNDERLAY[shape];
         return 1;
     }
-    const int64_t scenery = SceneGraph::getSceneryKey(level, x, y);
+    const int64_t scenery = SceneGraph::getKey(level, MapLocs::SCENERY, x, y);
     if (scenery != 0 && ((int)(scenery >> 14) & 63) == LocType::WALL_DIAGONAL) {
         // Only the side of the wall that the light gets to
         const auto isLit = [&](int atX, int atY) {
@@ -478,7 +479,7 @@ void buildGroundMeshes(GroundLevel& ground, const GroundColors& colors, int leve
         const std::vector<Ref<GlTile>> overlays = builder->takeMeshes();
         meshes.insert(meshes.end(), overlays.begin(), overlays.end());
     }
-    Array<Ref<GlTile>>& to = SceneGraph::underwaterHdTiles[level];
+    Array<Ref<GlTile>>& to = SceneGraph::meshes[level];
     to = Array<Ref<GlTile>>((int)meshes.size());
     std::copy(meshes.begin(), meshes.end(), to.begin());
     if (underwater) return;

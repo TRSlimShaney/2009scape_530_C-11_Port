@@ -125,12 +125,12 @@
 #include "world/PlayerList.h"
 #include "world/ProjAnim.h"
 #include "world/ProjAnimNode.h"
+#include "world/Roofs.h"
 #include "world/SceneGraph.h"
-#include "world/Scenery.h"
+#include "world/SceneRenderer.h"
 #include "world/SpotAnim.h"
 #include "world/SpotAnimNode.h"
 #include "world/Tile.h"
-#include "world/Wall.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -161,15 +161,8 @@ int16_t ScriptRunner::minFov = (int16_t)1;
 int ScriptRunner::renderCycle = 0;
 bool ScriptRunner::loadingScene = true;
 int ScriptRunner::scriptCursorId = -1;
-bool ScriptRunner::neverRemoveRoofs = false;
-Array<Array<Array<int8_t>>> ScriptRunner::roofVisibility;
 int16_t ScriptRunner::minViewDistance = (int16_t)256;
 bool ScriptRunner::glSceneNeedsRender = false;
-Array<int> ScriptRunner::roofGroupMinX = Array<int>(8);
-Array<int> ScriptRunner::roofGroupMaxX = Array<int>(8);
-Array<int> ScriptRunner::roofGroupMinZ = Array<int>(8);
-Array<int> ScriptRunner::roofGroupMaxZ = Array<int>(8);
-Array<int> ScriptRunner::roofGroupMaxHeight = Array<int>(8);
 Text ScriptRunner::url;
 int ScriptRunner::screenY = -1;
 int16_t ScriptRunner::maxViewDistance = (int16_t)320;
@@ -309,7 +302,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
             }
         }
     }
-    updateRoofVisibilityGroups();
+    Roofs::update();
     if (GlRenderer::enabled) {
         GlRaster::setClip(left, top, left + width, top - -height);
         float pitchDegrees = (float)Camera::cameraPitch * 0.17578125f;
@@ -336,7 +329,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         int screenUpperY = Rasteriser::screenUpperY;
         Model::pickY = divide((screenUpperY - screenLowerY) * (interfaceMouseY - top), height) + screenLowerY;
     }
-    int8_t roofCycle = getRoofRemovalMode() == 2 ? (int8_t)renderCycle : (int8_t)1;
+    const SceneRenderer::Camera camera = {Camera::renderX, Camera::renderY, Camera::renderZ, Camera::cameraPitch, Camera::cameraYaw};
     if (GlRenderer::enabled) {
         GlRenderer::restoreLighting();
         GlRenderer::setDepthTestEnabled(true);
@@ -350,19 +343,19 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         GlRenderer::clearColorAndDepthBuffers(shakeOffset);
         Materials::setCamera(Camera::cameraPitch, Camera::cameraYaw, Camera::renderX, Camera::renderY, Camera::renderZ);
         GlRenderer::animationClock = client::loop;
-        SceneGraph::setPlainTile(Camera::renderX, Camera::renderZ, Camera::renderY, Camera::cameraPitch, Camera::cameraYaw, roofVisibility, roofGroupMaxHeight, roofGroupMinX, roofGroupMaxX, roofGroupMaxZ, roofGroupMinZ, Player::plane + 1, roofCycle, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
+        SceneRenderer::draw(camera, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
         glSceneNeedsRender = true;
         LightingManager::resetActiveLights();
         Materials::setCamera(0, 0, 0, 0, 0);
         // This port's own (off by default): the scene is done, what follows is drawn over it.
         GlRenderer::antiAliasViewport();
-        clearSceneScenery();
+        SceneGraph::removeMoving();
         drawOverheads(top, width, left, viewportZoom, height, viewportZoom);
         MiniMap::renderHeadHints(width, left, height, viewportZoom, viewportZoom, top);
     } else {
         SoftwareRaster::fillRect(left, top, width, height, 0);
-        SceneGraph::setPlainTile(Camera::renderX, Camera::renderZ, Camera::renderY, Camera::cameraPitch, Camera::cameraYaw, roofVisibility, roofGroupMaxHeight, roofGroupMinX, roofGroupMaxX, roofGroupMaxZ, roofGroupMinZ, Player::plane + 1, roofCycle, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
-        clearSceneScenery();
+        SceneRenderer::draw(camera, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
+        SceneGraph::removeMoving();
         drawOverheads(top, width, left, 256, height, 256);
         MiniMap::renderHeadHints(width, left, height, 256, 256, top);
     }
@@ -797,11 +790,11 @@ void ScriptRunner::addPlayersToScene(bool selfOnly) {
                 }
                 if ((player->attachment == nullptr) || (client::loop < player->attachmentSetAt) || (player->attachmentResetAt <= client::loop)) {
                     player->tileHeight = SceneGraph::getTileHeight(Player::plane, player->xFine, player->yFine);
-                    SceneGraph::add(Player::plane, player->xFine, player->yFine, player->tileHeight, (entitySize - 1) * 64 + 60, player, player->currentAngle, sceneKey, player->seqStretches);
+                    SceneGraph::addMoving(Player::plane, player->xFine, player->yFine, player->tileHeight, (entitySize - 1) * 64 + 60, player, player->currentAngle, sceneKey, player->seqStretches);
                 } else {
                     player->lowDetail = false;
                     player->tileHeight = SceneGraph::getTileHeight(Player::plane, player->xFine, player->yFine);
-                    addAttachedEntityToScene(Player::plane, player->xFine, player->yFine, player->tileHeight, player, player->currentAngle, sceneKey, player->atachmentX0, player->attachmentY0, player->attachmentX1, player->attachmentY1);
+                    SceneGraph::addMovingOn(Player::plane, player->xFine, player->yFine, player->tileHeight, player, player->currentAngle, sceneKey, player->atachmentX0, player->attachmentY0, player->attachmentX1, player->attachmentY1);
                 }
             }
         }
@@ -919,7 +912,7 @@ void ScriptRunner::addNpcsToScene(bool topRenderPriority) {
                     sceneKey |= INT64_MIN;
                 }
                 npc->tileHeight = SceneGraph::getTileHeight(Player::plane, npc->xFine, npc->yFine);
-                SceneGraph::add(Player::plane, npc->xFine, npc->yFine, npc->tileHeight, entitySize * 64 + 60 - 64, npc, npc->currentAngle, sceneKey, npc->seqStretches);
+                SceneGraph::addMoving(Player::plane, npc->xFine, npc->yFine, npc->tileHeight, entitySize * 64 + 60 - 64, npc, npc->currentAngle, sceneKey, npc->seqStretches);
             }
         }
         nextNpc_continue1:;
@@ -951,7 +944,7 @@ void ScriptRunner::updateSceneProjectiles() {
                 }
             }
             projAnim->update(Protocol::sceneDelta);
-            SceneGraph::add(Player::plane, truncToInt(projAnim->x), truncToInt(projAnim->y), truncToInt(projAnim->z), 60, projAnim, projAnim->yaw, INT64_C(-1), false);
+            SceneGraph::addMoving(Player::plane, truncToInt(projAnim->x), truncToInt(projAnim->y), truncToInt(projAnim->z), 60, projAnim, projAnim->yaw, INT64_C(-1), false);
         }
     }
 }
@@ -966,38 +959,9 @@ void ScriptRunner::updateSceneSpotAnims() {
             if (spotAnim->finished) {
                 node->unlink();
             } else {
-                SceneGraph::add(spotAnim->plane, spotAnim->posX, spotAnim->posY, spotAnim->z, 60, spotAnim, 0, INT64_C(-1), false);
+                SceneGraph::addMoving(spotAnim->plane, spotAnim->posX, spotAnim->posY, spotAnim->z, 60, spotAnim, 0, INT64_C(-1), false);
             }
         }
-    }
-}
-
-void ScriptRunner::updateRoofRemovalMode() {
-    int mode = getRoofRemovalMode();
-    if (mode == 0) {
-        roofVisibility = nullptr;
-        allocateRoofVisibilityGroupArrays(0);
-    } else if (mode == 1) {
-        fillRoofVisibility((int8_t)0);
-        allocateRoofVisibilityGroupArrays(512);
-        buildAllRoofVisibilityGroups();
-    } else {
-        fillRoofVisibility((int8_t)((renderCycle - 4) & 0xFF));
-        allocateRoofVisibilityGroupArrays(2);
-    }
-}
-
-int ScriptRunner::getRoofRemovalMode() {
-    return getBaseRoofMode();
-}
-
-int ScriptRunner::getBaseRoofMode() {
-    if (neverRemoveRoofs) {
-        return 0;
-    } else if (SceneGraph::allLevelsAreVisible()) {
-        return Preferences::removeRoofsSelectively ? 2 : 1;
-    } else {
-        return 1;
     }
 }
 
@@ -1009,228 +973,6 @@ Ref<SecondaryLinkedList<Map>> ScriptRunner::findMapsAtCoordinate(int displayX, i
         }
     }
     return result;
-}
-
-void ScriptRunner::fillRoofVisibility(int8_t value) {
-    if (roofVisibility == nullptr) {
-        roofVisibility = newArray3D<int8_t>(4, 104, 104);
-    }
-    for (int plane = 0; plane < 4; plane++) {
-        for (int x = 0; x < 104; x++) {
-            for (int y = 0; y < 104; y++) {
-                roofVisibility[plane][x][y] = value;
-            }
-        }
-    }
-}
-
-void ScriptRunner::allocateRoofVisibilityGroupArrays(int size) {
-    roofGroupMinX = Array<int>(size);
-    roofGroupMaxX = Array<int>(size);
-    roofGroupMinZ = Array<int>(size);
-    roofGroupMaxZ = Array<int>(size);
-    roofGroupMaxHeight = Array<int>(size);
-}
-
-void ScriptRunner::buildAllRoofVisibilityGroups() {
-    int groupId = 0;
-    for (int x = 0; x < 104; x++) {
-        for (int y = 0; y < 104; y++) {
-            if (floodFillRoofVisibilityGroup(true, x, y, SceneGraph::tiles, groupId)) {
-                groupId++;
-            }
-            if (groupId >= 512) {
-                return;
-            }
-        }
-    }
-}
-
-static int floodQueueX[4096], floodQueueY[4096];
-
-// The wall a part of a roof's edge belongs on, as Wall's flags. form: the shape, and the rotation above it.
-static int wallFlagOf(int form) {
-    const int shape = form & 63, rotation = form >> 6 & 3;
-    if (shape == LocType::ROOFEDGE_STRAIGHT) return 1 << rotation;
-    if (shape == LocType::ROOFEDGE_DIAGONALCORNER || shape == LocType::ROOFEDGE_SQUARECORNER) return 16 << rotation;
-    return 0;
-}
-
-bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId) {
-    return floodFillRoofVisibilityGroup(fillAll, startX, startY, tiles, groupId, Player::plane);
-}
-
-bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId, int plane) {
-    if ((plane < 0) || (plane >= 3)) {
-        return false;
-    }
-    int8_t fillValue = fillAll ? (int8_t)1 : (int8_t)(renderCycle & 0xFF);
-    if (fillValue == roofVisibility[plane][startX][startY]) {
-        return false;
-    } else if ((SceneGraph::renderFlags[plane][startX][startY] & 4) == 0) {
-        return false;
-    } else {
-        int queueHead = 0;
-        int8_t queueStart = (int8_t)0;
-        floodQueueX[0] = startX;
-        int queueTail = queueStart + 1;
-        floodQueueY[0] = startY;
-        roofVisibility[plane][startX][startY] = fillValue;
-        while (queueHead != queueTail) {
-            int wallFlag1 = (floodQueueX[queueHead] >> 16) & 0xFF;
-            int wallFlag2 = (floodQueueX[queueHead] >> 24) & 0xFF;
-            int tileX = floodQueueX[queueHead] & 0xFFFF;
-            int wallFlag3 = (floodQueueY[queueHead] >> 16) & 0xFF;
-            int tileY = floodQueueY[queueHead] & 0xFFFF;
-            queueHead = (queueHead + 1) & 0xFFF;
-            bool isOutdoors = false;
-            bool hasRoofAbove = false;
-            if ((SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0) {
-                isOutdoors = true;
-            }
-            int upperPlane = 0;
-            int sceneryIndex = 0;
-            for (upperPlane = plane + 1; upperPlane <= 3; upperPlane++) {
-                {
-                    if ((SceneGraph::renderFlags[upperPlane][tileX][tileY] & 0x8) == 0) {
-                        int collisionMask = 0;
-                        int locIdWithRotation = 0;
-                        if (isOutdoors && tiles[upperPlane][tileX][tileY] != nullptr) {
-                            if (tiles[upperPlane][tileX][tileY]->wall != nullptr) {
-                                sceneryIndex = wallFlagOf(wallFlag1);
-                                if ((tiles[upperPlane][tileX][tileY]->wall->primaryFlags == sceneryIndex) || (tiles[upperPlane][tileX][tileY]->wall->secondaryFlags == sceneryIndex)) {
-                                    continue;
-                                }
-                                if (wallFlag2 != 0) {
-                                    collisionMask = wallFlagOf(wallFlag2);
-                                    if ((collisionMask == tiles[upperPlane][tileX][tileY]->wall->primaryFlags) || (tiles[upperPlane][tileX][tileY]->wall->secondaryFlags == collisionMask)) {
-                                        continue;
-                                    }
-                                }
-                                if (wallFlag3 != 0) {
-                                    collisionMask = wallFlagOf(wallFlag3);
-                                    if ((collisionMask == tiles[upperPlane][tileX][tileY]->wall->primaryFlags) || (collisionMask == tiles[upperPlane][tileX][tileY]->wall->secondaryFlags)) {
-                                        continue;
-                                    }
-                                }
-                            }
-                            if (tiles[upperPlane][tileX][tileY]->scenery != nullptr) {
-                                for (sceneryIndex = 0; sceneryIndex < tiles[upperPlane][tileX][tileY]->sceneryLen; sceneryIndex++) {
-                                    collisionMask = (int)((tiles[upperPlane][tileX][tileY]->scenery[sceneryIndex]->key >> 14) & INT64_C(63));
-                                    if (collisionMask == 21) {
-                                        collisionMask = 19;
-                                    }
-                                    int locRotation = (int)((tiles[upperPlane][tileX][tileY]->scenery[sceneryIndex]->key >> 20) & INT64_C(3));
-                                    locIdWithRotation = collisionMask | (locRotation << 6);
-                                    if ((locIdWithRotation == wallFlag1) || (wallFlag2 != 0 && locIdWithRotation == wallFlag2) || (wallFlag3 != 0 && wallFlag3 == locIdWithRotation)) {
-                                        goto nextPlane_continue1;
-                                    }
-                                }
-                            }
-                        }
-                        hasRoofAbove = true;
-                        Ref<Tile> upperTile = tiles[upperPlane][tileX][tileY];
-                        if (upperTile != nullptr && upperTile->sceneryLen > 0) {
-                            for (collisionMask = 0; collisionMask < upperTile->sceneryLen; collisionMask++) {
-                                Ref<Scenery> sceneryObj = upperTile->scenery[collisionMask];
-                                if ((sceneryObj->xMax != sceneryObj->xMin) || (sceneryObj->yMax != sceneryObj->yMin)) {
-                                    for (locIdWithRotation = sceneryObj->xMin; locIdWithRotation <= sceneryObj->xMax; locIdWithRotation++) {
-                                        for (int markY = sceneryObj->yMin; markY <= sceneryObj->yMax; markY++) {
-                                            roofVisibility[upperPlane][locIdWithRotation][markY] = fillValue;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        roofVisibility[upperPlane][tileX][tileY] = fillValue;
-                    }
-                }
-                nextPlane_continue1:;
-            }
-            if (hasRoofAbove) {
-                if (SceneGraph::tileHeights[plane + 1][tileX][tileY] > roofGroupMaxHeight[groupId]) {
-                    roofGroupMaxHeight[groupId] = SceneGraph::tileHeights[plane + 1][tileX][tileY];
-                }
-                upperPlane = tileX << 7;
-                if (upperPlane < roofGroupMinX[groupId]) {
-                    roofGroupMinX[groupId] = upperPlane;
-                } else if (roofGroupMaxX[groupId] < upperPlane) {
-                    roofGroupMaxX[groupId] = upperPlane;
-                }
-                sceneryIndex = tileY << 7;
-                if (roofGroupMinZ[groupId] > sceneryIndex) {
-                    roofGroupMinZ[groupId] = sceneryIndex;
-                } else if (roofGroupMaxZ[groupId] < sceneryIndex) {
-                    roofGroupMaxZ[groupId] = sceneryIndex;
-                }
-            }
-            if (!isOutdoors) {
-                if (tileX >= 1 && ScriptRunner::roofVisibility[plane][tileX - 1][tileY] != fillValue) {
-                    floodQueueX[queueTail] = (tileX - 1) | 0x120000 | -754974720;
-                    floodQueueY[queueTail] = tileY | 0x130000;
-                    queueTail = (queueTail + 1) & 0xFFF;
-                    roofVisibility[plane][tileX - 1][tileY] = fillValue;
-                }
-                tileY++;
-                if (tileY < 104) {
-                    if (tileX - 1 >= 0 && fillValue != roofVisibility[plane][tileX - 1][tileY] && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX - 1][tileY - 1] & 4) == 0) {
-                        floodQueueX[queueTail] = 0x52000000 | 0x120000 | (tileX - 1);
-                        floodQueueY[queueTail] = tileY | 0x130000;
-                        roofVisibility[plane][tileX - 1][tileY] = fillValue;
-                        queueTail = (queueTail + 1) & 0xFFF;
-                    }
-                    if (fillValue != roofVisibility[plane][tileX][tileY]) {
-                        floodQueueX[queueTail] = tileX | 0x13000000 | 0x520000;
-                        floodQueueY[queueTail] = tileY | 0x530000;
-                        queueTail = (queueTail + 1) & 0xFFF;
-                        roofVisibility[plane][tileX][tileY] = fillValue;
-                    }
-                    if (tileX + 1 < 104 && ScriptRunner::roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX + 1][tileY - 1] & 4) == 0) {
-                        floodQueueX[queueTail] = -1845493760 | 0x520000 | (tileX + 1);
-                        floodQueueY[queueTail] = tileY | 0x530000;
-                        roofVisibility[plane][tileX + 1][tileY] = fillValue;
-                        queueTail = (queueTail + 1) & 0xFFF;
-                    }
-                }
-                tileY--;
-                if (tileX + 1 < 104 && fillValue != roofVisibility[plane][tileX + 1][tileY]) {
-                    floodQueueX[queueTail] = (tileX + 1) | 0x920000 | 0x53000000;
-                    floodQueueY[queueTail] = tileY | 0x930000;
-                    roofVisibility[plane][tileX + 1][tileY] = fillValue;
-                    queueTail = (queueTail + 1) & 0xFFF;
-                }
-                tileY--;
-                if (tileY >= 0) {
-                    if (tileX - 1 >= 0 && ScriptRunner::roofVisibility[plane][tileX - 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX - 1][tileY + 1] & 4) == 0) {
-                        floodQueueX[queueTail] = (tileX - 1) | 0xD20000 | 0x12000000;
-                        floodQueueY[queueTail] = tileY | 0xD30000;
-                        roofVisibility[plane][tileX - 1][tileY] = fillValue;
-                        queueTail = (queueTail + 1) & 0xFFF;
-                    }
-                    if (fillValue != roofVisibility[plane][tileX][tileY]) {
-                        floodQueueX[queueTail] = tileX | 0xD20000 | -1828716544;
-                        floodQueueY[queueTail] = tileY | 0xD30000;
-                        queueTail = (queueTail + 1) & 0xFFF;
-                        roofVisibility[plane][tileX][tileY] = fillValue;
-                    }
-                    if (tileX + 1 < 104 && ScriptRunner::roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX + 1][tileY + 1] & 4) == 0) {
-                        floodQueueX[queueTail] = (tileX + 1) | -771751936 | 0x920000;
-                        floodQueueY[queueTail] = tileY | 0x930000;
-                        roofVisibility[plane][tileX + 1][tileY] = fillValue;
-                        queueTail = (queueTail + 1) & 0xFFF;
-                    }
-                }
-            }
-        }
-        if (roofGroupMaxHeight[groupId] != -1000000) {
-            roofGroupMaxHeight[groupId] += 10;
-            roofGroupMinX[groupId] -= 50;
-            roofGroupMaxX[groupId] += 50;
-            roofGroupMaxZ[groupId] += 50;
-            roofGroupMinZ[groupId] -= 50;
-        }
-        return true;
-    }
 }
 
 void ScriptRunner::openUrl(Text targetUrl, bool newWindow) {
@@ -1283,15 +1025,6 @@ Ref<World> ScriptRunner::getWorld(int worldId) {
     return WorldList::loaded && worldId >= WorldList::minId && worldId <= WorldList::maxId ? WorldList::worlds[worldId - WorldList::minId] : Ref<World>();
 }
 
-void ScriptRunner::clearSceneScenery() {
-    for (int i = 0; i < SceneGraph::sceneryLen; i++) {
-        Ref<Scenery> scenery = SceneGraph::scenery[i];
-        SceneGraph::removeScenery(scenery);
-        SceneGraph::scenery[i] = nullptr;
-    }
-    SceneGraph::sceneryLen = 0;
-}
-
 Text ScriptRunner::buildSettingsUrl() {
     Text domain = "www";
     Text settingsParam = "";
@@ -1304,129 +1037,11 @@ Text ScriptRunner::buildSettingsUrl() {
     return "http://" + domain + ".runescape.com/l=" + Text::number(client::language) + "/a=" + Text::number(client::affiliate) + settingsParam + "/";
 }
 
-bool ScriptRunner::addAttachedEntityToScene(int plane, int xFine, int yFine, int tileHeight, Ref<Entity> entity, int angle, int64_t key, int x0, int y0, int x1, int y1) {
-    return (entity == nullptr) || SceneGraph::addSceneryEntity(plane, x0, y0, x1 + 1 - x0, y1 - y0 + 1, xFine, yFine, tileHeight, entity, angle, true, key);
-}
-
 bool ScriptRunner::isShowingVideoAd() {
     // Java: with client.objectTag, !(Boolean) SHOWING_VIDEO_AD.browserControlCall(applet). This
     // fork's BrowserControl.call returns null (it has no page to call), so unboxing it throws a
     // NullPointerException, which is caught: the answer is always true.
     return true;
-}
-
-void ScriptRunner::updateRoofVisibilityGroups() {
-    if (getRoofRemovalMode() != 2) {
-        return;
-    }
-    bool roofVisibilityActive = false;
-    int8_t staleValue = (int8_t)((renderCycle - 4) & 0xFF);
-    int column = renderCycle % 104;
-    int i = 0;
-    int cameraTileY = 0;
-    for (i = 0; i < 4; i++) {
-        for (cameraTileY = 0; cameraTileY < 104; cameraTileY++) {
-            roofVisibility[i][column][cameraTileY] = staleValue;
-        }
-    }
-    if (Player::plane == 3) {
-        return;
-    }
-    for (i = 0; i < roofGroupMaxHeight.length(); i++) {
-        roofGroupMaxHeight[i] = -1000000;
-        roofGroupMinX[i] = 1000000;
-        roofGroupMaxX[i] = 0;
-        roofGroupMinZ[i] = 1000000;
-        roofGroupMaxZ[i] = 0;
-    }
-    if (Camera::cameraType != 1) {
-        i = SceneGraph::getTileHeight(Player::plane, Camera::renderX, Camera::renderY);
-        if (i - Camera::renderZ < 800 && (SceneGraph::renderFlags[Player::plane][Camera::renderX >> 7][Camera::renderY >> 7] & 4) != 0) {
-            floodFillRoofVisibilityGroup(false, Camera::renderX >> 7, Camera::renderY >> 7, SceneGraph::tiles, 1);
-        }
-        return;
-    }
-    if ((SceneGraph::renderFlags[Player::plane][PadSky::x() >> 7][PadSky::y() >> 7] & 4) != 0) {
-        floodFillRoofVisibilityGroup(false, PadSky::x() >> 7, PadSky::y() >> 7, SceneGraph::tiles, 0);
-    }
-    if (roofVisibilityActive) {
-    }
-    if (Camera::cameraPitch >= 310) {
-        return;
-    }
-    int playerTileY = PadSky::y() >> 7;
-    cameraTileY = Camera::renderY >> 7;
-    int deltaY = 0;
-    if (cameraTileY < playerTileY) {
-        deltaY = playerTileY - cameraTileY;
-    } else {
-        deltaY = cameraTileY - playerTileY;
-    }
-    i = Camera::renderX >> 7;
-    int playerTileX = PadSky::x() >> 7;
-    int deltaX = 0;
-    if (playerTileX > i) {
-        deltaX = playerTileX - i;
-    } else {
-        deltaX = i - playerTileX;
-    }
-    int stepFraction = 0;
-    int accumulator = 0;
-    if (deltaX <= deltaY) {
-        accumulator = 32768;
-        stepFraction = divide(deltaX * 65536, deltaY);
-        while (cameraTileY != playerTileY) {
-            if (cameraTileY < playerTileY) {
-                cameraTileY++;
-            } else if (cameraTileY > playerTileY) {
-                cameraTileY--;
-            }
-            if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
-                floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
-                break;
-            }
-            accumulator += stepFraction;
-            if (accumulator >= 65536) {
-                if (playerTileX > i) {
-                    i++;
-                } else if (playerTileX < i) {
-                    i--;
-                }
-                accumulator -= 65536;
-                if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
-                    floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
-                    break;
-                }
-            }
-        }
-        return;
-    }
-    accumulator = 32768;
-    stepFraction = divide(deltaY * 65536, deltaX);
-    while (playerTileX != i) {
-        if (playerTileX > i) {
-            i++;
-        } else if (i > playerTileX) {
-            i--;
-        }
-        if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
-            floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
-            break;
-        }
-        accumulator += stepFraction;
-        if (accumulator >= 65536) {
-            if (cameraTileY < playerTileY) {
-                cameraTileY++;
-            } else if (playerTileY < cameraTileY) {
-                cameraTileY--;
-            }
-            accumulator -= 65536;
-            if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
-                floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
-                break;
-            }
-        }
-    }
 }
 
 void ScriptRunner::refreshGameStateAfterSettingsChange() {
@@ -4704,7 +4319,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         Preferences::setAllVisibleLevels(intStack[isp] == 1);
                                                         LocTypeList::clear();
                                                         refreshGameStateAfterSettingsChange();
-                                                        updateRoofRemovalMode();
+                                                        Roofs::reset();
                                                         Preferences::write(GameShell::signLink);
                                                         Preferences::sentToServer = false;
                                                         continue;
@@ -4712,7 +4327,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (opcode == 6003) {
                                                         isp--;
                                                         Preferences::removeRoofsSelectively = intStack[isp] == 1;
-                                                        updateRoofRemovalMode();
+                                                        Roofs::reset();
                                                         Preferences::write(GameShell::signLink);
                                                         Preferences::sentToServer = false;
                                                         continue;
@@ -4891,8 +4506,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 6021) {
                                                         isp--;
-                                                        neverRemoveRoofs = intStack[isp] == 1;
-                                                        updateRoofRemovalMode();
+                                                        Roofs::neverRemove = intStack[isp] == 1;
+                                                        Roofs::reset();
                                                         continue;
                                                     }
                                                     if (opcode == 6023) {

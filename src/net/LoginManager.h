@@ -91,6 +91,7 @@ public:
     static void reconnect();
     static void readTerrain(Terrain& terrain);
     static void readLocs(Terrain& terrain);
+    static void checkPlaneChange();  // loads or draws what another level needs
     static void rebuildMap();
     static bool areLocModelsReady(int offsetX, int offsetY, Array<int8_t> data);
     static void decodeNpcFiles();

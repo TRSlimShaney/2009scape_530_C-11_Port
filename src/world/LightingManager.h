@@ -13,10 +13,6 @@ public:
     static Array<float> lightPositionTemp;
     static int lightCount;
     static Array<Ref<Light>> lights;
-    static int visibleMaxY;
-    static int visibleMaxX;
-    static int visibleMinY;
-    static int visibleMinX;
     static int minimapRenderedPlane;
     static Array<int> candidateLightIndices;
     static int cachedStartTileY;
@@ -47,7 +43,7 @@ public:
     static void destroy();
     static void initGlLightParameters();
     static void allocateLightArrays();
-    static void renderLightMeshes(int plane, int cycle, Array<Array<Array<Ref<Tile>>>> tiles);
+    static void renderLightMeshes(const Array<Array<Array<Ref<Tile>>>>& tiles);
     static void enableGlLight(int slot, Ref<Light> light, int cameraX, int cameraY, int cameraZ);
     static void clearLightGrid();
 };

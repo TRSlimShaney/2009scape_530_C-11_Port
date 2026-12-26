@@ -12,16 +12,13 @@
 #include "graphics/Model.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "world/CollisionMap.h"
-#include "world/GroundDecor.h"
 #include "world/Loc.h"
 #include "world/LocEntity.h"
 #include "world/PathFinder.h"
 #include "world/SceneGraph.h"
-#include "world/Scenery.h"
 #include "world/ShadowManager.h"
 #include "world/Terrain.h"
-#include "world/Wall.h"
-#include "world/WallDecor.h"
+#include "world/Tile.h"
 
 namespace rt4 {
 
@@ -81,19 +78,9 @@ void hideBehind(GroundLevel& ground, int x, int y, int side) {
     ground.hides[x + (side == 2)][y + (side == 1)] |= side % 2 == 0 ? GroundLevel::WEST_WALL : GroundLevel::SOUTH_WALL;
 }
 
-int64_t keyAt(int level, int layer, int x, int y) {
-    switch (layer) {
-        case MapLocs::WALL: return SceneGraph::getWallKey(level, x, y);
-        case MapLocs::WALL_DECOR: return SceneGraph::getWallDecorKey(level, x, y);
-        case MapLocs::SCENERY: return SceneGraph::getSceneryKey(level, x, y);
-        case MapLocs::GROUND_DECOR: return SceneGraph::getGroundDecorKey(level, x, y);
-        default: return 0;
-    }
-}
-
 // How thick the wall there is, in 16ths of the usual
 int wallThickness(int level, int x, int y) {
-    const int64_t wall = SceneGraph::getWallKey(level, x, y);
+    const int64_t wall = SceneGraph::getKey(level, MapLocs::WALL, x, y);
     return wall == 0 ? 16 : LocTypeList::get(idOf(wall))->walloff;
 }
 
@@ -140,7 +127,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
         case LocType::CENTREPIECE_STRAIGHT:
         case LocType::CENTREPIECE_DIAGONAL: {
             const Ref<Entity> entity = build(first);
-            if (entity != nullptr && SceneGraph::addEntity(level, x, y, site.height, site.width, site.length, entity, key) && type->active && loading) {
+            if (entity != nullptr && SceneGraph::addScenery(level, x, y, site.height, site.width, site.length, entity, key) && type->active && loading) {
                 Model* const model = dynamic_cast<Model*>(entity.get());
                 const int8_t shade = (int8_t)(model == nullptr ? 15 : std::min(model->bounds().radius / 4, 30));
                 for (int cornerX = x; cornerX <= x + site.width; cornerX++) {
@@ -162,7 +149,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
             const Ref<Entity> primary = build(first);
             const bool hasSecond = parts.count == 2;
             const Ref<Entity> secondary = hasSecond ? build(parts.part[1]) : Ref<Entity>();
-            SceneGraph::setWall(level, x, y, site.height, primary, secondary, (isCorner ? 16 : 1) << rotation, hasSecond ? 1 << parts.part[1].rotation : 0, key);
+            SceneGraph::setWall(level, x, y, site.height, primary, secondary, (isCorner ? NORTH_WEST : WEST) << rotation, hasSecond ? WEST << parts.part[1].rotation : 0, key);
             if (loading && type->active && shape != LocType::WALL_L) {
                 shadeCorner(terrain->levels[level], x, y, rotation);
                 if (!isCorner) shadeCorner(terrain->levels[level], x, y, rotation + 3);
@@ -172,14 +159,14 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
                 if (hasSecond) hideBehind(terrain->levels[level], x, y, rotation + 1);
             }
             blockWall();
-            if (type->walloff != 16 && !isCorner) SceneGraph::setWallDecoration(level, x, y, type->walloff);
+            if (type->walloff != 16 && !isCorner) SceneGraph::moveWallDecor(level, x, y, type->walloff);
             break;
         }
 
         case LocType::WALLDECOR_STRAIGHT_XOFFSET:
         case LocType::WALLDECOR_STRAIGHT_YOFFSET: {
             const int away = wallThickness(level, x, y);
-            SceneGraph::setWallDecor(level, x, y, site.height, build(first), nullptr, 1 << rotation, 0, away * first.offsetX, away * first.offsetY, key);
+            SceneGraph::setWallDecor(level, x, y, site.height, build(first), nullptr, WEST << rotation, 0, away * first.offsetX, away * first.offsetY, key);
             break;
         }
         case LocType::WALLDECOR_DIAGONAL_XOFFSET:
@@ -189,22 +176,22 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
             const Ref<Entity> primary = build(first);
             const Ref<Entity> secondary = parts.count == 2 ? build(parts.part[1]) : Ref<Entity>();
             const int facing = shape == LocType::WALLDECOR_DIAGONAL_YOFFSET ? (rotation + 2) & 3 : rotation;
-            SceneGraph::setWallDecor(level, x, y, site.height, primary, secondary, 256, facing, away * first.offsetX, away * first.offsetY, key);
+            SceneGraph::setWallDecor(level, x, y, site.height, primary, secondary, WallDecor::DIAGONAL, facing, away * first.offsetX, away * first.offsetY, key);
             break;
         }
 
         default:  // roofs and diagonal walls
-            SceneGraph::addEntity(level, x, y, site.height, 1, 1, build(first), key);
+            SceneGraph::addScenery(level, x, y, site.height, 1, 1, build(first), key);
             if (loading && level > 0 && shape >= LocType::ROOF_STRAIGHT && shape <= LocType::ROOF_FLAT && shape != LocType::ROOF_DIAGONAL_WITH_ROOFEDGE) {
                 terrain->levels[level].hides[x][y] |= GroundLevel::FLOOR;
             }
             blockScenery();
-            if (shape == LocType::WALL_DIAGONAL && type->walloff != 16) SceneGraph::setWallDecoration(level, x, y, type->walloff);
+            if (shape == LocType::WALL_DIAGONAL && type->walloff != 16) SceneGraph::moveWallDecor(level, x, y, type->walloff);
     }
 }
 
 void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& collision) {
-    const int64_t key = keyAt(level, layer, x, y);
+    const int64_t key = SceneGraph::getKey(level, layer, x, y);
     if (key == 0) return;
     const int shape = (int)key >> 14 & 0x1F, rotation = (int)key >> 20 & 3;
     const Ref<LocType> type = LocTypeList::get(idOf(key));
@@ -324,26 +311,16 @@ void MapLocs::replace(int level, int layer, int x, int y, int id, int shape, int
 
 void MapLocs::animate(int level, int layer, int x, int y, int shape, int rotation, int seqId) {
     if (x < 0 || y < 0 || x >= MAP_SIZE - 1 || y >= MAP_SIZE - 1) return;
-    const auto restart = [&](Ref<Entity>& entity, int64_t key, const Part& part) {
-        entity = makeRef<Loc>(idOf(key), part.shape, part.rotation, level, x, y, seqId, false, entity);
+    const int64_t key = SceneGraph::getKey(level, layer, x, y);
+    const auto restart = [&](int shape, int rotation, bool second) {
+        if (Ref<Entity>* const entity = SceneGraph::getEntity(level, layer, x, y, second)) *entity = makeRef<Loc>(idOf(key), shape, rotation, level, x, y, seqId, false, *entity);
     };
     const Parts parts = partsOf(shape, rotation);
-    if (layer == WALL) {
-        if (const Ref<Wall> wall = SceneGraph::getWall(level, x, y)) {
-            restart(wall->primary, wall->key, parts.part[0]);
-            if (parts.count == 2) restart(wall->secondary, wall->key, parts.part[1]);
-        }
-    } else if (layer == WALL_DECOR) {
-        if (const Ref<WallDecor> decor = SceneGraph::getWallDecor(level, x, y)) {
-            restart(decor->primary, decor->key, parts.part[0]);
-            if (parts.count == 2) restart(decor->secondary, decor->key, parts.part[1]);
-        }
-    } else if (layer == SCENERY) {
+    if (layer == WALL || layer == WALL_DECOR) {
+        for (int i = 0; i < parts.count; i++) restart(parts.part[i].shape, parts.part[i].rotation, i == 1);
+    } else {
         // The original game doesn't turn a diagonal one here.
-        const Part part = {parts.part[0].shape, rotation, 0, 0};
-        if (const Ref<Scenery> scenery = SceneGraph::getScenery(level, x, y)) restart(scenery->entity, scenery->key, part);
-    } else if (layer == GROUND_DECOR) {
-        if (const Ref<GroundDecor> decor = SceneGraph::getGroundDecor(level, x, y)) restart(decor->entity, decor->key, {LocType::GROUNDDECOR, rotation, 0, 0});
+        restart(layer == GROUND_DECOR ? LocType::GROUNDDECOR : parts.part[0].shape, rotation, false);
     }
 }
 

@@ -6,6 +6,7 @@
 #include "graphics/Materials.h"
 #include "world/Light.h"
 #include "world/LightMesh.h"
+#include "world/SceneRenderer.h"
 #include "world/Tile.h"
 #include "jvm/JavaExternals.h"
 #include "platform/OpenGL.h"
@@ -15,10 +16,6 @@ namespace rt4 {
 Array<float> LightingManager::lightPositionTemp = Array<float>{0.0f, 0.0f, 0.0f, 1.0f};
 int LightingManager::lightCount = 0;
 Array<Ref<Light>> LightingManager::lights;
-int LightingManager::visibleMaxY;
-int LightingManager::visibleMaxX;
-int LightingManager::visibleMinY;
-int LightingManager::visibleMinX;
 int LightingManager::minimapRenderedPlane = -1;
 Array<int> LightingManager::candidateLightIndices;
 int LightingManager::cachedStartTileY;
@@ -354,7 +351,7 @@ void LightingManager::allocateLightArrays() {
     lightGrid = newArray3D<int>(planeCount, width, length);
 }
 
-void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<Ref<Tile>>>> tiles) {
+void LightingManager::renderLightMeshes(const Array<Array<Array<Ref<Tile>>>>& tiles) {
     if (!Preferences::highDetailLighting) {
         return;
     }
@@ -379,22 +376,22 @@ void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<
                 int profileOffset = 0;
                 int startRow = (light->y >> 7) - light->radius;
                 int endRow = (light->y >> 7) + light->radius;
-                if (endRow >= visibleMaxY) {
-                    endRow = visibleMaxY - 1;
+                if (endRow >= SceneRenderer::toY) {
+                    endRow = SceneRenderer::toY - 1;
                 }
-                if (startRow < visibleMinY) {
-                    profileOffset = visibleMinY - startRow;
-                    startRow = visibleMinY;
+                if (startRow < SceneRenderer::fromY) {
+                    profileOffset = SceneRenderer::fromY - startRow;
+                    startRow = SceneRenderer::fromY;
                 }
                 for (int row = startRow; row <= endRow; row++) {
                     int16_t span = light->spanProfile[profileOffset++];
                     int startCol = (light->x >> 7) + (span >> 8) - light->radius;
                     int endCol = startCol + (span & 0xFF) - 1;
-                    if (startCol < visibleMinX) {
-                        startCol = visibleMinX;
+                    if (startCol < SceneRenderer::fromX) {
+                        startCol = SceneRenderer::fromX;
                     }
-                    if (endCol >= visibleMaxX) {
-                        endCol = visibleMaxX - 1;
+                    if (endCol >= SceneRenderer::toX) {
+                        endCol = SceneRenderer::toX - 1;
                     }
                     for (int col = startCol; col <= endCol; col++) {
                         Ref<Tile> tile = nullptr;

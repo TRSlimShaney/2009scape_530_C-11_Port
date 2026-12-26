@@ -7,7 +7,6 @@
 #include "core/Node.h"
 #include "world/ChangeLocRequest.h"
 #include "world/Entity.h"
-#include "world/GroundDecor.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -15,10 +14,8 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
-#include "world/Scenery.h"
-#include "world/Wall.h"
-#include "world/WallDecor.h"
 #include "jvm/JavaExternals.h"
+#include "world/Tile.h"
 
 namespace rt4 {
 
@@ -62,29 +59,9 @@ void AttachLocRequest::loop() {
             int centerZ1 = ((length + 1) >> 1) + request->y;
             Array<Array<int>> tileHeights = SceneGraph::tileHeights[Player::plane];
             int y = (tileHeights[centerX1][centerZ1] + tileHeights[centerX0][centerZ1] + tileHeights[centerX0][centerZ0] + tileHeights[centerX1][centerZ0]) >> 2;
-            Ref<Entity> attachment = nullptr;
-            int layer = MapLocs::layerOf(request->shape);
-            if (layer == 0) {
-                Ref<Wall> wall = SceneGraph::getWall(Player::plane, request->x, request->y);
-                if (wall != nullptr) {
-                    attachment = wall->primary;
-                }
-            } else if (layer == 1) {
-                Ref<WallDecor> wallDecor = SceneGraph::getWallDecor(Player::plane, request->x, request->y);
-                if (wallDecor != nullptr) {
-                    attachment = wallDecor->primary;
-                }
-            } else if (layer == 2) {
-                Ref<Scenery> scenery = SceneGraph::getScenery(Player::plane, request->x, request->y);
-                if (scenery != nullptr) {
-                    attachment = scenery->entity;
-                }
-            } else if (layer == 3) {
-                Ref<GroundDecor> groundDecor = SceneGraph::getGroundDecor(Player::plane, request->x, request->y);
-                if (groundDecor != nullptr) {
-                    attachment = groundDecor->entity;
-                }
-            }
+            const int layer = MapLocs::layerOf(request->shape);
+            const Ref<Entity>* const found = SceneGraph::getEntity(Player::plane, layer, request->x, request->y);
+            const Ref<Entity> attachment = found == nullptr ? Ref<Entity>() : *found;
             if (attachment != nullptr) {
                 ChangeLocRequest::push(Player::plane, request->y, 0, request->x, request->resetLoops + 1, -1, layer, 0, request->setLoops + 1);
                 entity->attachmentResetAt = request->resetLoops + client::loop;

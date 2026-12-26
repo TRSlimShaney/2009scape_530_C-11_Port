@@ -164,7 +164,7 @@ void Materials::darkenSurface() {
     glFogf(GL_FOG_START, (float)GlobalConfig::VIEW_DISTANCE - (GlobalConfig::VIEW_FADE_DISTANCE * 2.0f));
     GlRenderer::disableDepthMask();
     const float light = (Atmosphere::ambient + Atmosphere::sunlight) * 0.58823526f;
-    for (const Ref<GlTile>& tile : SceneGraph::surfaceHdTiles[0]) {
+    for (const Ref<GlTile>& tile : SceneGraph::surfaceMeshes[0]) {
         if (tile->texture < 0 || Rasteriser::textures->info(tile->texture).material != WATER) continue;
         float color[4];
         for (int i = 0; i < 3; i++) {

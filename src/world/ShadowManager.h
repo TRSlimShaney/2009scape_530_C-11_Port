@@ -19,7 +19,7 @@ public:
     static void subtractPixels(Array<int8_t> dest, Array<int8_t> src, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad);
     static void markDirtyRegion(int x, int y, int width, int height);
     static void addFloorShadow(int shape, int orientation, bool flag1, bool flag2, int tileX, int tileY, int heightSW, int heightSE, int heightNE, int heightNW);
-    static void renderShadowMapGL(int centerX, int centerY, int radius, int unused, Array<Array<bool>> visibility, Array<Array<int>> heightmap);
+    static void renderShadowMapGL();
     static bool hasShadowPixel(Array<int8_t> pixels, int offset, int width, int height, int rowPad);
     static bool testSpriteOverlap(Ref<SoftwareIndexedSprite> src, Ref<SoftwareIndexedSprite> dest, int x, int y);
     static void init();

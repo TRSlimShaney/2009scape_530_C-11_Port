@@ -1131,7 +1131,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
         if (pickKey != lastKey) {
             lastKey = pickKey;
             int j = 0;
-            if (entityType == 2 && SceneGraph::isLocValid(Player::plane, x, y, pickKey)) {
+            if (entityType == 2 && SceneGraph::hasKey(Player::plane, x, y, pickKey)) {
                 Ref<LocType> locType = LocTypeList::get(entityId);
                 if (locType->multiLocs != nullptr) {
                     locType = locType->getMultiLoc();

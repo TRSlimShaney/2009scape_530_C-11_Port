@@ -65,6 +65,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/ProjAnimNode.h"
+#include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/Shadow.h"
 #include "world/ShadowManager.h"
@@ -858,6 +859,15 @@ void LoginManager::readLocs(Terrain& terrain) {
     }
 }
 
+void LoginManager::checkPlaneChange() {
+    if (!SceneGraph::allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
+        loadRegion(Player::plane, SceneGraph::centralZoneY, SceneGraph::centralZoneX, PlayerList::self->movementQueueY[0], false, PlayerList::self->movementQueueX[0]);
+    } else if (Player::plane != LightingManager::minimapRenderedPlane && MiniMap::renderMap(Player::plane)) {
+        LightingManager::minimapRenderedPlane = Player::plane;
+        Roofs::reset();
+    }
+}
+
 void LoginManager::rebuildMap() {
     ClientProt::ping(false);
     mapFilesMissingCount = 0;
@@ -1027,7 +1037,7 @@ void LoginManager::rebuildMap() {
             Protocol::spawnGroundObject(chunkY, chunkX);
         }
     }
-    ScriptRunner::updateRoofRemovalMode();
+    Roofs::reset();
     ChangeLocRequest::flush();
     client::unload();
     glModelsInvalidated = false;

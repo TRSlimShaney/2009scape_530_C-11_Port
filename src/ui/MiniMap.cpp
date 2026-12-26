@@ -39,16 +39,15 @@
 #include "ui/MapMarker.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
+#include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/ObjStackNode.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
-#include "world/PlainTile.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
-#include "world/ShapedTile.h"
 #include "world/Tile.h"
 #include "jvm/JavaExternals.h"
 
@@ -80,62 +79,17 @@ int MiniMap::useCursor = -1;
 int MiniMap::examineCursor = -1;
 int MiniMap::selectedComponentId;
 
-void MiniMap::renderTile(Array<int> pixels, int index, int plane, int tileX, int tileY) {
-    Ref<Tile> tile = SceneGraph::tiles[plane][tileX][tileY];
-    if (tile == nullptr) {
-        return;
-    }
-    Ref<PlainTile> plainTile = tile->plainTile;
-    int shape = 0;
-    if (plainTile != nullptr) {
-        int flatColor = plainTile->flatColor;
-        if (flatColor != 0) {
-            for (shape = 0; shape < 4; shape++) {
-                pixels[index] = flatColor;
-                pixels[index + 1] = flatColor;
-                pixels[index + 2] = flatColor;
-                pixels[index + 3] = flatColor;
-                index += 512;
-            }
-        }
-        return;
-    }
-    Ref<ShapedTile> shapedTile = tile->shapedTile;
-    if (shapedTile == nullptr) {
-        return;
-    }
-    shape = shapedTile->shape;
-    int rotation = shapedTile->rotation;
-    int textureColor = shapedTile->textureId;
-    int shapeColor = shapedTile->flatColor;
-    Array<int> shapeMask = tileShapeMasks[shape];
-    Array<int> rotationMap = tileShapeRotations[rotation];
-    int maskIndex = 0;
-    int row = 0;
-    if (textureColor != 0) {
-        for (row = 0; row < 4; row++) {
-            pixels[index] = shapeMask[rotationMap[maskIndex++]] == 0 ? textureColor : shapeColor;
-            pixels[index + 1] = shapeMask[rotationMap[maskIndex++]] == 0 ? textureColor : shapeColor;
-            pixels[index + 2] = shapeMask[rotationMap[maskIndex++]] == 0 ? textureColor : shapeColor;
-            pixels[index + 3] = shapeMask[rotationMap[maskIndex++]] == 0 ? textureColor : shapeColor;
-            index += 512;
-        }
-        return;
-    }
-    for (row = 0; row < 4; row++) {
-        if (shapeMask[rotationMap[maskIndex++]] != 0) {
-            pixels[index] = shapeColor;
-        }
-        if (shapeMask[rotationMap[maskIndex++]] != 0) {
-            pixels[index + 1] = shapeColor;
-        }
-        if (shapeMask[rotationMap[maskIndex++]] != 0) {
-            pixels[index + 2] = shapeColor;
-        }
-        if (shapeMask[rotationMap[maskIndex++]] != 0) {
-            pixels[index + 3] = shapeColor;
-        }
-        index += 512;
+void MiniMap::renderTile(const Array<int>& pixels, int index, int plane, int tileX, int tileY) {
+    const Ref<Tile>& tile = SceneGraph::tiles[plane][tileX][tileY];
+    if (tile == nullptr || tile->ground == nullptr) return;
+    const GroundTile& ground = *tile->ground;
+    const bool isPlain = ground.shape == GroundTile::PLAIN;
+    if (isPlain && ground.overlayRgb == 0) return;
+    const Array<int>& mask = tileShapeMasks[ground.shape];
+    const Array<int>& places = tileShapeRotations[ground.rotation];
+    for (int i = 0; i < 16; i++) {
+        const bool isOverlay = isPlain || mask[places[i]] != 0;
+        if (isOverlay || ground.underlayRgb != 0) pixels[index + i / 4 * 512 + i % 4] = isOverlay ? ground.overlayRgb : ground.underlayRgb;
     }
 }
 
@@ -170,7 +124,7 @@ bool MiniMap::renderMap(int plane) {
         locs = 0;
         for (i = 0; i < 104; i++) {
             for (pixelOffset = 0; pixelOffset < 104; pixelOffset++) {
-                int64_t groundDecorKey = SceneGraph::getGroundDecorKey(Player::plane, i + 0, pixelOffset);
+                int64_t groundDecorKey = SceneGraph::getKey(Player::plane, MapLocs::GROUND_DECOR, i, pixelOffset);
                 if (groundDecorKey != INT64_C(0)) {
                     Ref<LocType> locType = LocTypeList::get((int)ushr64(groundDecorKey, 32) & 2147483647);
                     int mapFunction = locType->mapfunction;
@@ -547,7 +501,7 @@ void MiniMap::renderHeadHints(int viewWidth, int viewX, int viewHeight, int zoom
 }
 
 bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane) {
-    int64_t locKey = SceneGraph::getWallKey(plane, tileX + 0, tileY);
+    int64_t locKey = SceneGraph::getKey(plane, MapLocs::WALL, tileX, tileY);
     int locRotation = 0;
     int locShape = 0;
     int locId = 0;
@@ -628,7 +582,7 @@ bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int wate
             return false;
         }
     }
-    locKey = SceneGraph::getSceneryKey(plane, tileX + 0, tileY);
+    locKey = SceneGraph::getKey(plane, MapLocs::SCENERY, tileX, tileY);
     if (locKey != INT64_C(0)) {
         locRotation = ((int)locKey >> 20) & 0x3;
         locShape = ((int)locKey >> 14) & 0x1F;
@@ -658,7 +612,7 @@ bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int wate
             return false;
         }
     }
-    locKey = SceneGraph::getGroundDecorKey(plane, tileX + 0, tileY);
+    locKey = SceneGraph::getKey(plane, MapLocs::GROUND_DECOR, tileX, tileY);
     if (locKey != INT64_C(0)) {
         locRotation = ((int)locKey >> 20) & 0x3;
         locShape = (int)ushr64(locKey, 32) & 2147483647;

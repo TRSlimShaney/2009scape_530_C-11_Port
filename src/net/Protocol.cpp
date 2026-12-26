@@ -89,7 +89,6 @@
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/ObjStack.h"
-#include "world/ObjStackEntity.h"
 #include "world/ObjStackNode.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
@@ -102,6 +101,7 @@
 #include "world/SpotAnim.h"
 #include "world/SpotAnimNode.h"
 #include "jvm/JavaExternals.h"
+#include "world/Tile.h"
 
 namespace rt4 {
 
@@ -2539,7 +2539,7 @@ void Protocol::loop() {
         outboundBuffer->p4(Preferences::toInt());
         Preferences::sentToServer = true;
     }
-    SceneGraph::checkPlaneChange();
+    LoginManager::checkPlaneChange();
     if (client::gameState != 30) {
         return;
     }
