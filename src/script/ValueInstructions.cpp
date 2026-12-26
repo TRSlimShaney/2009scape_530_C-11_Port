@@ -205,8 +205,8 @@ template <bool AS_NOTE> void pushOtherForm(ScriptRun& s) {
     s.push(isOther && type->certlink >= 0 ? type->certlink : item);
 }
 
-void pushNextFound(ScriptRun& s) { s.push(Find::results != nullptr && Find::size < Find::index ? Find::results[Find::size++] & 0xFFFF : -1); }
-void findFromStart(ScriptRun&) { Find::size = 0; }
+void pushNextFound(ScriptRun& s) { s.push(Find::next()); }
+void findFromStart(ScriptRun&) { Find::restart(); }
 
 void lookUp(ScriptRun& s) {  // in a table, whose types have to be those
     const int* const n = s.numbers(4);
@@ -251,8 +251,7 @@ const ScriptInstruction CACHE[] = {
     {4208, pushParam<ObjTypeList>},
     {4210, [](ScriptRun& s) {  // items by name, maybe only those for sale
         const bool isForSale = s.flag();
-        Find::search(isForSale, s.text());
-        s.push(Find::index);
+        s.push(Find::items(s.text(), isForSale));
     }},
     {4211, pushNextFound},
     {4212, findFromStart},
@@ -261,8 +260,7 @@ const ScriptInstruction CACHE[] = {
     {4500, pushParam<StructTypeList>},
     {5071, [](ScriptRun& s) {  // phrases of quick chat
         const bool isOfSecondList = s.flag();
-        Find::findQuickChatPhrases(isOfSecondList, s.text());
-        s.push(Find::index);
+        s.push(Find::phrases(s.text(), isOfSecondList));
     }},
     {5072, pushNextFound},
     {5073, findFromStart},

@@ -1,116 +1,73 @@
 #include "ui/Find.h"
 
+#include <utility>
+#include <vector>
+
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/QuickChatPhraseType.h"
 #include "config/QuickChatPhraseTypeList.h"
-#include "core/Text.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int16_t> Find::results;
-int Find::size;
-int Find::index;
+namespace {
 
-void Find::findQuickChatPhrases(bool useArchive2, Text query) {
-    Text lowerQuery = query.toLowerCase();
-    int count = 0;
-    Array<int16_t> matches = Array<int16_t>(16);
-    int startId = useArchive2 ? 32768 : 0;
-    int endId = (useArchive2 ? QuickChatPhraseTypeList::archive2PhraseCount : QuickChatPhraseTypeList::archive1PhraseCount) + startId;
-    for (int id = startId; id < endId; id++) {
-        Ref<QuickChatPhraseType> phrase = QuickChatPhraseTypeList::get(id);
-        if (phrase->searchable && phrase->getText().toLowerCase().indexOf(lowerQuery) != -1) {
-            if (count >= 50) {
-                index = -1;
-                results = nullptr;
-                return;
-            }
-            if (count >= matches.length()) {
-                Array<int16_t> expanded = Array<int16_t>(matches.length() * 2);
-                for (int i = 0; i < count; i++) {
-                    expanded[i] = matches[i];
-                }
-                matches = expanded;
-            }
-            matches[count++] = (int16_t)id;
+struct Found {
+    Text name;
+    int id;
+};
+std::vector<Found> s_found;
+size_t s_next = 0;
+
+// The original's own sort, because it decides which comes first of those with the same name.
+void sort(int left, int right) {
+    if (right <= left) return;
+    std::swap(s_found[(left + right) / 2], s_found[right]);
+    int place = left;
+    for (int i = left; i < right; i++) if (s_found[i].name.compare(s_found[right].name) < (i & 1)) std::swap(s_found[i], s_found[place++]);
+    std::swap(s_found[place], s_found[right]);
+    sort(left, place - 1);
+    sort(place + 1, right);
+}
+
+// nameOf(id): the name of one, or a missing text if it can't be found
+template <typename NameOf> int find(const Text& part, int from, int to, size_t most, const NameOf& nameOf) {
+    const Text wanted = part.toLowerCase();
+    s_found.clear();
+    s_next = 0;
+    for (int id = from; id < to; id++) {
+        const Text name = nameOf(id);
+        if (name.isMissing() || name.toLowerCase().indexOf(wanted) == -1) continue;
+        if (s_found.size() == most) {
+            s_found.clear();
+            return -1;
         }
+        s_found.push_back(Found{name, id});
     }
-    results = matches;
-    index = count;
-    size = 0;
-    Array<Text> names = Array<Text>(index);
-    for (int i = 0; i < index; i++) {
-        names[i] = QuickChatPhraseTypeList::get((int)matches[i])->getText();
-    }
-    sortResults(names, results);
+    sort(0, (int)s_found.size() - 1);
+    return (int)s_found.size();
 }
 
-void Find::search(bool stockMarketOnly, Text query) {
-    Array<int16_t> matches = Array<int16_t>(16);
-    Text lowerQuery = query.toLowerCase();
-    int count = 0;
-    for (int id = 0; id < ObjTypeList::capacity; id++) {
-        Ref<ObjType> objType = ObjTypeList::get(id);
-        if ((!stockMarketOnly || objType->stockMarket) && objType->certtemplate == -1 && objType->lentTemplate == -1 && objType->dummyItem == 0 && objType->name.toLowerCase().indexOf(lowerQuery) != -1) {
-            if (count >= 250) {
-                results = nullptr;
-                index = -1;
-                return;
-            }
-            if (count >= matches.length()) {
-                Array<int16_t> expanded = Array<int16_t>(matches.length() * 2);
-                for (int i = 0; i < count; i++) {
-                    expanded[i] = matches[i];
-                }
-                matches = expanded;
-            }
-            matches[count++] = (int16_t)id;
-        }
-    }
-    results = matches;
-    size = 0;
-    index = count;
-    Array<Text> names = Array<Text>(index);
-    for (int i = 0; i < index; i++) {
-        names[i] = ObjTypeList::get((int)matches[i])->name;
-    }
-    sortResults(names, results);
+} // namespace
+
+int Find::items(const Text& part, bool isForSale) {
+    return find(part, 0, ObjTypeList::capacity, 250, [isForSale](int id) {
+        const Ref<ObjType> type = ObjTypeList::get(id);
+        const bool isNormal = type->certtemplate == -1 && type->lentTemplate == -1 && type->dummyItem == 0;
+        return isNormal && (!isForSale || type->stockMarket) ? type->name : Text();
+    });
 }
 
-void Find::sortResults(Array<Text> names, Array<int16_t> ids) {
-    quicksort(ids, names.length() - 1, names, 0);
+int Find::phrases(const Text& part, bool isOfSecondList) {
+    const int from = isOfSecondList ? 32768 : 0, count = isOfSecondList ? QuickChatPhraseTypeList::archive2PhraseCount : QuickChatPhraseTypeList::archive1PhraseCount;
+    return find(part, from, from + count, 50, [](int id) {
+        const Ref<QuickChatPhraseType> phrase = QuickChatPhraseTypeList::get(id);
+        return phrase->searchable ? phrase->getText() : Text();
+    });
 }
 
-void Find::quicksort(Array<int16_t> ids, int right, Array<Text> names, int left) {
-    if (right <= left) {
-        return;
-    }
-    int storeIdx = left;
-    int mid = (left + right) / 2;
-    Text pivot = names[mid];
-    names[mid] = names[right];
-    names[right] = pivot;
-    int16_t pivotId = ids[mid];
-    ids[mid] = ids[right];
-    ids[right] = pivotId;
-    for (int i = left; i < right; i++) {
-        if ((pivot == nullptr) || (names[i] != nullptr && names[i].compare(pivot) < (i & 0x1))) {
-            Text tempName = names[i];
-            names[i] = names[storeIdx];
-            names[storeIdx] = tempName;
-            int16_t tempId = ids[i];
-            ids[i] = ids[storeIdx];
-            ids[storeIdx++] = tempId;
-        }
-    }
-    names[right] = names[storeIdx];
-    names[storeIdx] = pivot;
-    ids[right] = ids[storeIdx];
-    ids[storeIdx] = pivotId;
-    quicksort(ids, storeIdx - 1, names, left);
-    quicksort(ids, right, names, storeIdx + 1);
-}
+int Find::next() { return s_next < s_found.size() ? s_found[s_next++].id : -1; }
+
+void Find::restart() { s_next = 0; }
 
 } // namespace rt4

@@ -29,7 +29,6 @@
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/StockMarketManager.h"
-#include "ui/StockMarketOffer.h"
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
@@ -276,10 +275,10 @@ const ScriptInstruction OTHERS[] = {
 // ---- The Grand Exchange ------------------------------------------------------------------------
 
 template <int StockMarketOffer::* FIELD> void getOfOffer(ScriptRun& s) { s.push((*StockMarketManager::offers[s.number()]).*FIELD); }
-template <int STATUS> void isOfferSo(ScriptRun& s) { s.pushFlag(StockMarketManager::offers[s.number()]->getStatus() == STATUS); }
+template <int STATUS> void isOfferSo(ScriptRun& s) { s.pushFlag(StockMarketManager::offers[s.number()]->status == STATUS); }
 
 const ScriptInstruction EXCHANGE[] = {
-    {3903, [](ScriptRun& s) { s.push(StockMarketManager::offers[s.number()]->getType()); }},
+    {3903, getOfOffer<&StockMarketOffer::type>},
     {3904, getOfOffer<&StockMarketOffer::item>},
     {3905, getOfOffer<&StockMarketOffer::price>},
     {3906, getOfOffer<&StockMarketOffer::count>},

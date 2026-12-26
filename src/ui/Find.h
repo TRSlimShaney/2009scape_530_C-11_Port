@@ -2,20 +2,18 @@
 #define RT4_FIND_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
+// Looks for things by a part of their name. They come out in order of name.
 class Find {
 public:
-    static Array<int16_t> results;
-    static int size;
-    static int index;
+    // How many there are, or -1 for too many
+    static int items(const Text& part, bool isForSale);          // isForSale: only those the Grand Exchange has
+    static int phrases(const Text& part, bool isOfSecondList);  // of quick chat
 
-    static void findQuickChatPhrases(bool useArchive2, Text query);
-    static void search(bool stockMarketOnly, Text query);
-    static void sortResults(Array<Text> names, Array<int16_t> ids);
-    static void quicksort(Array<int16_t> ids, int right, Array<Text> names, int left);
+    static int next();  // the next one's id, or -1
+    static void restart();
 };
 
 } // namespace rt4

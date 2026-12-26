@@ -2,23 +2,21 @@
 #define RT4_CHEAT_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
+// The commands that are typed in the chat, after ::
 class Cheat {
 public:
     static bool displayFps;
-    static bool shiftClick;
+    static bool shiftClick;  // with Shift a click does the second option
     static int rectDebug;
     static bool qaOpTest;
 
+    static void execute(const Text& command);  // here, if it's one of the client's, and then the server gets it
+
     static void teleport(int tileX, int tileY, int plane);
     static bool isTeleportKeyDown();  // Ctrl and Shift, for staff: a click takes them there
-    static void execute(Text command);
-    static void sendCheatPacket(Text commandLine);
-
-    static void clinit();
 };
 
 } // namespace rt4

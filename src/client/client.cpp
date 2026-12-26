@@ -120,7 +120,6 @@
 #include "ui/PortMenu.h"
 #include "ui/SmaaMenu.h"
 #include "ui/StockMarketManager.h"
-#include "ui/StockMarketOffer.h"
 #include "ui/TitleScreen.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"

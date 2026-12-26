@@ -22,7 +22,6 @@
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/StockMarketManager.h"
-#include "ui/StockMarketOffer.h"
 #include "world/Camera.h"
 #include "world/Player.h"
 
@@ -88,7 +87,7 @@ void setLastLogin(Packet& in, int) { Player::lastLogin = HostName::find(in.img4(
 void setExchangeOffer(Packet& in, int) {
     const int offer = in.g1();
     if (in.at(in.offset) == 0) StockMarketManager::offers[offer] = makeRef<StockMarketOffer>();
-    else StockMarketManager::offers[offer] = makeRef<StockMarketOffer>(Protocol::inboundBuffer);
+    else StockMarketManager::offers[offer] = makeRef<StockMarketOffer>(in);
     StockMarketManager::transmitAt = InterfaceList::transmitTimer;
 }
 

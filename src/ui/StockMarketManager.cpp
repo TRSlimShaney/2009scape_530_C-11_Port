@@ -1,11 +1,21 @@
 #include "ui/StockMarketManager.h"
 
-#include "ui/StockMarketOffer.h"
-#include "jvm/JavaExternals.h"
+#include "core/Buffer.h"
 
 namespace rt4 {
 
-Array<Ref<StockMarketOffer>> StockMarketManager::offers = Array<Ref<StockMarketOffer>>(6);
+Array<Ref<StockMarketOffer>> StockMarketManager::offers(6);
 int StockMarketManager::transmitAt = 0;
+
+StockMarketOffer::StockMarketOffer(Buffer& data) {
+    const int packed = data.g1();
+    status = packed & 7;
+    type = packed >> 3 & 1;
+    item = data.g2();
+    price = data.g4();
+    count = data.g4();
+    completedCount = data.g4();
+    completedGold = data.g4();
+}
 
 } // namespace rt4

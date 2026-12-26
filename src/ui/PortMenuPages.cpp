@@ -1,0 +1,372 @@
+#include "ui/PortMenuPages.h"
+
+#include <algorithm>
+#include <cctype>
+
+#include "client/GameShell.h"
+#include "config/Preferences.h"
+#include "config/SeqType.h"
+#include "core/MonotonicClock.h"
+#include "gamepad/PadSettings.h"
+#include "gamepad/PadSky.h"
+#include "graphics/GlRenderer.h"
+#include "graphics/TextureDetail.h"
+#include "net/ServerList.h"
+#include "platform/Gamepad.h"
+#include "platform/Overlay.h"
+#include "platform/Platform.h"
+#include "platform/Scaling.h"
+#include "platform/Smaa.h"
+#include "ui/DisplayMode.h"
+#include "ui/PortMenu.h"
+#include "ui/SmaaMenu.h"
+
+namespace rt4 {
+
+PortMenuPages::Page PortMenuPages::page = PortMenuPages::SETTINGS;
+int PortMenuPages::row = 0;
+
+namespace {
+
+typedef PortMenuPages Pages;
+typedef Pages::Row Row;
+typedef std::vector<Row> Rows;
+using platform::Gamepad;
+
+const size_t MAX_LABEL = 28, MAX_VALUE = 24;
+
+int s_leftAt[6] = {};  // the row that led on to another page, for each page
+
+std::string shortened(const std::string& text, size_t most) { return text.size() <= most ? text : text.substr(0, most - 3) + "..."; }
+std::string percent(int value) { return std::to_string(value) + "%"; }
+std::string onOff(bool isOn) { return isOn ? "On" : "Off"; }
+std::string nameOf(const Pages::Size& size) { return std::to_string(size.width) + " x " + std::to_string(size.height); }
+
+// The next of count values, or the previous one, around
+int step(int value, int by, int count) { return (value + by + count) % count; }
+
+// Where value is in a list from small to large, or what comes after it
+template <typename List> int placeOf(const List& values, int value) {
+    const auto last = std::end(values) - 1;
+    return (int)(std::lower_bound(std::begin(values), last, value) - std::begin(values));
+}
+
+void leadsTo(Row& row, Pages::Page page) {
+    row.follow = [page] { Pages::open(page); };
+}
+
+void addBack(Rows& rows, const std::string& label, const std::string& hint = "") {
+    rows.push_back(Row(label, "", hint));
+    rows.back().choose = Pages::back;
+}
+
+// ---- The settings ------------------------------------------------------------------------------
+
+Row smaaRow() {
+    std::string preset = platform::Smaa::name(platform::Smaa::preset());
+    preset[0] = (char)std::toupper((unsigned char)preset[0]);
+    Row row("SMAA anti-aliasing", !GlRenderer::enabled ? "High Detail only" : SmaaMenu::supported() ? preset : "Not supported", "Smooths the edges of the 3D view");
+    row.isUsable = SmaaMenu::supported();
+    row.change = [](int by) { SmaaMenu::set((platform::Smaa::Preset)step(platform::Smaa::preset(), by, platform::Smaa::ULTRA + 1)); };
+    return row;
+}
+
+Row textureRow() {
+    const int detail = Preferences::textureDetail;  // 1, 2 or 4
+    std::string value = "High Detail only";
+    if (GlRenderer::enabled) {
+        value = detail == 1 ? "Original" : std::to_string(detail) + "x (FSR)";
+        if (detail != 1 && TextureDetail::percentage() < 100) value += " - " + percent(TextureDetail::percentage());
+    }
+    Row row("Texture detail", value, "Sharper textures up close, kept on disk once made");
+    row.isUsable = GlRenderer::enabled;
+    row.change = [detail](int by) {
+        Preferences::textureDetail = 1 << step(detail / 2, by, 3);
+        TextureDetail::apply();
+        Preferences::write();
+    };
+    return row;
+}
+
+Row scalingRow() {
+    Row row("SD picture", GlRenderer::enabled ? "Standard Detail only" : Preferences::sdScaling ? "Fits the window" : "Original size", "Fits the window: enlarged with sharp-bilinear");
+    row.isUsable = !GlRenderer::enabled;
+    row.change = [](int) {
+        Preferences::sdScaling = !Preferences::sdScaling;
+        platform::Scaling::enable(Preferences::sdScaling);
+        Preferences::write();
+    };
+    return row;
+}
+
+Row hudRow() {
+    static const int SCALES[] = {100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400};
+    const double most = GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0;
+    std::vector<int> scales;  // that the window has room for
+    for (int scale : SCALES) if (scale == 100 || scale <= most) scales.push_back(scale);
+
+    const bool isResizable = GlRenderer::enabled && DisplayMode::getWindowMode() >= 2, hasRoom = scales.size() > 1;
+    Row row("HUD scale", !GlRenderer::enabled ? "High Detail only" : !isResizable ? "Resizable only" : !hasRoom ? "Needs a larger window" : percent(std::min(Preferences::hudScale, (int)most)),
+            "Larger interfaces and text; the scene keeps its detail");
+    row.isUsable = isResizable && hasRoom;
+    row.change = [scales](int by) {
+        int at = placeOf(scales, Preferences::hudScale);
+        // from a saved scale the window has no room for, left leads to the largest it has
+        if (Preferences::hudScale > scales.back() && by < 0) at++;
+        Preferences::hudScale = scales[step(at, by, (int)scales.size())];
+        GameShell::updateCanvasSize();
+        DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
+        Preferences::write();
+    };
+    return row;
+}
+
+Row animationRow() {
+    const int tweening = SeqType::tweening();  // which ::tween changes too
+    Row row("Animation smoothing", tweening == SeqType::ALL ? "All" : tweening == SeqType::GAME ? "Game's own" : "Off",
+            tweening == SeqType::ALL ? "Every animation is blended between its frames"
+            : tweening == SeqType::GAME ? "Only the animations the game marks for it" : "Animations step from frame to frame");
+    row.change = [tweening](int by) {
+        Preferences::tweening = step(tweening, by, 3);
+        SeqType::setTweening(Preferences::tweening);
+        Preferences::write();
+    };
+    return row;
+}
+
+Row frameLimitRow() {
+    static const int LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
+    const int limit = Preferences::frameLimit;
+    Row row("Frame rate limit", limit == 0 ? "Display (" + std::to_string(GameShell::displayFps()) + ")" : limit == PortMenu::UNLIMITED ? "Unlimited" : std::to_string(limit),
+            "The most frames drawn each second");
+    row.change = [limit](int by) {
+        Preferences::frameLimit = LIMITS[step(placeOf(LIMITS, limit), by, (int)(sizeof LIMITS / sizeof *LIMITS))];
+        GameShell::instance->configureTargetFPS();
+        Preferences::write();
+    };
+    return row;
+}
+
+Rows settingsRows() {
+    Rows rows = {smaaRow(), textureRow(), scalingRow(), hudRow(), animationRow(), frameLimitRow()};
+
+    rows.push_back(Row("Window size", Pages::isFullScreen() ? "Full screen" : nameOf(Pages::windowSize()), "Enter: choose a size"));
+    rows.back().isUsable = !Pages::isFullScreen();
+    leadsTo(rows.back(), Pages::WINDOW_SIZE);
+
+    const int server = ServerList::chosen();
+    const std::string name = server == ServerList::DEFAULT ? "Default" : ServerList::servers()[(size_t)server].name;
+    rows.push_back(Row("Server", ServerList::restartNeeded() ? "After a restart" : shortened(name, MAX_VALUE), "Enter: choose or add a server"));
+    leadsTo(rows.back(), Pages::SERVERS);
+
+    rows.push_back(Row("Gamepad", Gamepad::connected() ? "Connected" : "Not connected", "Enter: sticks, camera, buttons"));
+    leadsTo(rows.back(), Pages::GAMEPAD);
+
+    addBack(rows, "Close");
+    return rows;
+}
+
+// ---- The window's sizes ------------------------------------------------------------------------
+
+Rows sizeRows() {
+    static const Pages::Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}};
+    const Pages::Size now = Pages::windowSize();
+    int width = 0, height = 0;
+    platform::displayArea(width, height);
+    Rows rows;
+    for (const Pages::Size& size : SIZES) {
+        if (size.width > width || size.height > height) continue;
+        rows.push_back(Row(nameOf(size), size.width == now.width && size.height == now.height ? "Current" : "", "Enter: use this size"));
+        rows.back().choose = [size] {
+            Preferences::windowWidth = size.width;
+            Preferences::windowHeight = size.height;
+            GameShell::frame->setSize(size.width, size.height);
+            Preferences::write();
+        };
+    }
+    addBack(rows, "Back");
+    return rows;
+}
+
+// ---- The servers -------------------------------------------------------------------------------
+
+int s_edited = ServerList::DEFAULT;  // which server; DEFAULT for a new one
+Pages::Field s_name = {"", 40, [](char) { return true; }};
+Pages::Field s_address = {"", 260, [](char c) { return c != ' '; }};
+Pages::Field s_port = {"", 5, [](char c) { return c >= '0' && c <= '9'; }};
+
+void editServer(int server) {
+    s_edited = server;
+    const bool isNew = server == ServerList::DEFAULT;
+    s_name.text = isNew ? "" : ServerList::servers()[(size_t)server].name;
+    s_address.text = isNew ? "" : ServerList::servers()[(size_t)server].address;
+    s_port.text = isNew ? "43595" : std::to_string(ServerList::servers()[(size_t)server].port);
+    Pages::open(Pages::EDIT_SERVER);
+}
+
+Row serverRow(int server, const std::string& name, const ServerList::Server& address, const std::string& hint) {
+    Row row((server == ServerList::chosen() ? "* " : "") + name, shortened(address.toString(), MAX_VALUE), hint);
+    row.choose = [server] {
+        ServerList::choose(server);
+        if (ServerList::restartNeeded()) Pages::row = (int)Pages::rows().size() - 2;  // the row that does it
+    };
+    return row;
+}
+
+Rows serverRows() {
+    Rows rows = {serverRow(ServerList::DEFAULT, "Default", ServerList::defaultServer(), "Enter: use it. From config.json, or built in")};
+    const std::vector<ServerList::Server>& servers = ServerList::servers();
+    for (int i = 0; i < (int)servers.size(); i++) {
+        rows.push_back(serverRow(i, shortened(servers[i].name, MAX_LABEL - 2), servers[i], "Enter: use it    Right: change or remove it"));
+        rows.back().follow = [i] { editServer(i); };
+    }
+    rows.push_back(Row("Add a server", "", "Its address and port"));
+    rows.back().follow = [] { editServer(ServerList::DEFAULT); };
+    if (ServerList::restartNeeded()) {
+        rows.push_back(Row("Restart now to switch", "", "Closes the game and starts it on the server chosen"));
+        rows.back().choose = [] {
+            platform::restartOnExit();
+            platform::Overlay::close();
+            GameShell::killTime = 1;  // leaves as closing the window does
+        };
+    }
+    addBack(rows, "Back", "* is the server in use");
+    return rows;
+}
+
+Row fieldRow(const std::string& label, Pages::Field& field, const std::string& hint) {
+    Row row(label, field.text, hint);
+    row.field = &field;
+    row.choose = [] { Pages::row = Pages::rows()[Pages::row + 1].isUsable ? Pages::row + 1 : 0; };  // on to the next
+    return row;
+}
+
+Rows editRows() {
+    ServerList::Server server;
+    const bool isGood = ServerList::parse(s_name.text, s_address.text, s_port.text, server);
+    Rows rows = {fieldRow("Name", s_name, "Type a name, or leave it empty"), fieldRow("Address", s_address, "Type or paste (Ctrl+V) an IP address or a host name"),
+                 fieldRow("Port", s_port, "43594 + the server's world: 43595 for world 1")};
+    rows.push_back(Row("Save", isGood ? "" : s_address.text.empty() ? "Needs an address" : "Check address and port", "Keeps it in the list"));
+    rows.back().isUsable = isGood;
+    rows.back().choose = [server] {
+        const int place = s_edited == ServerList::DEFAULT ? (int)ServerList::servers().size() : s_edited;
+        ServerList::put(s_edited, server);
+        Pages::open(Pages::SERVERS);
+        Pages::row = place + 1;
+    };
+    if (s_edited != ServerList::DEFAULT) {
+        rows.push_back(Row("Remove", "", "Takes it off the list"));
+        rows.back().choose = [] {
+            ServerList::remove(s_edited);
+            Pages::open(Pages::SERVERS);
+        };
+    }
+    addBack(rows, "Cancel");
+    return rows;
+}
+
+// ---- The gamepad -------------------------------------------------------------------------------
+
+// A row that changes something of the controller's settings, which are then saved
+Row padRow(const std::string& label, const std::string& value, const std::string& hint, const std::function<void(PadSettings::Values&, int)>& change) {
+    Row row(label, value, hint);
+    row.change = [change](int by) {
+        change(PadSettings::now(), by);
+        PadSettings::save();
+    };
+    return row;
+}
+
+Rows padRows() {
+    typedef PadSettings::Values Values;
+    const Values& now = PadSettings::now();
+    Rows rows = {
+        padRow("Left stick", now.sky ? "Sky cursor" : "Walks", now.sky ? "Moves a marker over the ground, to act from there" : "Walks the way it is pushed", [](Values&, int) { PadSky::toggle(); }),
+        padRow("Action queue", now.sky ? onOff(now.queue) : "Sky cursor only", "What you choose while busy waits its turn", [](Values& v, int) { v.queue = !v.queue; }),
+        padRow("Camera speed", percent(now.cameraSpeed), "Of the right stick", [](Values& v, int by) { v.cameraSpeed = std::max(25, std::min(300, v.cameraSpeed + by * 25)); }),
+        padRow("Invert camera tilt", onOff(now.invertTilt), "On: up looks down", [](Values& v, int) { v.invertTilt = !v.invertTilt; }),
+        padRow("Stick dead zone", percent(now.deadZone), "Larger if something moves with the sticks let go", [](Values& v, int by) { v.deadZone = std::max(5, std::min(50, v.deadZone + by * 5)); }),
+        padRow("Vibration", onOff(now.vibration), "When you are hurt", [](Values& v, int) {
+            v.vibration = !v.vibration;
+            if (v.vibration) Gamepad::rumble(0.6f, 200);
+        }),
+    };
+    rows[1].isUsable = now.sky;
+    rows.push_back(Row("Buttons", "", "Enter: choose which button does what"));
+    leadsTo(rows.back(), Pages::BUTTONS);
+    addBack(rows, "Back");
+    return rows;
+}
+
+Rows buttonRows() {
+    static const struct { Gamepad::Button button; const char* use; } USES[] = {
+        {Gamepad::A, "Use, choose"}, {Gamepad::B, "Cancel, back"}, {Gamepad::X, "More options"}, {Gamepad::Y, "Items"}, {Gamepad::LB, "Previous target"},
+        {Gamepad::RB, "Next target"}, {Gamepad::LT, "Side tabs"}, {Gamepad::RT, "Run or walk"}, {Gamepad::VIEW, "World map, chat"}, {Gamepad::LS, "Walk or sky cursor"},
+        {Gamepad::RS, "Look north"}};
+    Rows rows;
+    for (const auto& one : USES) {
+        const Gamepad::Button button = one.button;
+        rows.push_back(padRow(one.use, Gamepad::nameOf(button), "Left, right: another button, which trades places",
+                              [button](PadSettings::Values& v, int by) { PadSettings::stepButton(v, button, by); }));
+    }
+    rows.push_back(Row("As they were", "", "Enter: every button back to its own"));
+    rows.back().choose = [] {
+        const PadSettings::Values usual;
+        std::copy(usual.buttons, usual.buttons + Gamepad::BUTTONS, PadSettings::now().buttons);
+        PadSettings::save();
+    };
+    addBack(rows, "Back");
+    return rows;
+}
+
+} // namespace
+
+// ---- Going from one to another -----------------------------------------------------------------
+
+std::vector<Row> PortMenuPages::rows() {
+    switch (page) {
+    case WINDOW_SIZE: return sizeRows();
+    case SERVERS: return serverRows();
+    case EDIT_SERVER: return editRows();
+    case GAMEPAD: return padRows();
+    case BUTTONS: return buttonRows();
+    default: return settingsRows();
+    }
+}
+
+std::string PortMenuPages::title() {
+    switch (page) {
+    case WINDOW_SIZE: return "Window size";
+    case SERVERS: return "Server";
+    case EDIT_SERVER: return s_edited == ServerList::DEFAULT ? "Add a server" : "Change a server";
+    case GAMEPAD: return "Gamepad";
+    case BUTTONS: return "Gamepad buttons";
+    default: return "Port settings";
+    }
+}
+
+void PortMenuPages::open(Page newPage) {
+    s_leftAt[page] = row;
+    page = newPage;
+    row = 0;
+    if (page == SERVERS) row = ServerList::chosen() + 1;  // the default is first
+    if (page != WINDOW_SIZE) return;
+    const Rows sizes = rows();
+    for (size_t i = 0; i < sizes.size(); i++) if (!sizes[i].value.empty()) row = (int)i;  // the current one
+}
+
+void PortMenuPages::back() {
+    if (page == SETTINGS) return platform::Overlay::close();
+    if (page == EDIT_SERVER) return open(SERVERS);
+    page = page == BUTTONS ? GAMEPAD : SETTINGS;
+    row = s_leftAt[page];
+}
+
+bool PortMenuPages::isFullScreen() { return GameShell::fullScreenFrame != nullptr; }
+
+PortMenuPages::Size PortMenuPages::windowSize() {
+    const Ref<jext::java_awt_Dimension> size = isFullScreen() ? GameShell::fullScreenFrame->getSize() : GameShell::frame->getSize();
+    return Size{size->width, size->height};
+}
+
+} // namespace rt4

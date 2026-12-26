@@ -1,187 +1,155 @@
-#include "platform/Smaa.h"
-#include "net/Connection.h"
 #include "ui/Cheat.h"
-#include "ui/Keyboard.h"
-#include "net/LoginManager.h"
 
 #include "cache/Js5NetQueue.h"
-#include "client/client.h"
 #include "client/GameShell.h"
+#include "client/client.h"
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
-#include "core/Buffer.h"
-#include "core/Text.h"
 #include "core/Packet.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
+#include "jvm/JavaExternals.h"
 #include "net/ClientProt.h"
+#include "net/Connection.h"
+#include "net/LoginManager.h"
 #include "net/Protocol.h"
+#include "platform/Smaa.h"
 #include "ui/Chat.h"
 #include "ui/DisplayMode.h"
+#include "ui/Keyboard.h"
 #include "ui/SmaaMenu.h"
-#include "world/CollisionMap.h"
 #include "world/PathFinder.h"
-#include "world/Player.h"
 #include "world/PlayerAppearance.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 bool Cheat::displayFps = false;
-bool Cheat::shiftClick;
+bool Cheat::shiftClick = GlobalConfig::USE_SHIFT_CLICK;
 int Cheat::rectDebug = 0;
 bool Cheat::qaOpTest = false;
 
+namespace {
+
+void say(const Text& message) { Chat::add(nullptr, 0, message); }
+
+Text usedMemory() { return Text::number((int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / 1024)) + " MB"; }
+
+void showMemory(const Text&) {
+    client::unloadSoft();
+    say("mem=" + usedMemory());
+}
+
+void cleanUpMemory(const Text&) {
+    client::unloadSoft();
+    say("Memory before cleanup=" + usedMemory());
+    client::unloadSoft();
+    say("Memory after cleanup=" + usedMemory());
+}
+
+void showCardMemory(const Text&) {
+    if (!GlRenderer::enabled) return;
+    jvm::println("oncard_geometry:" + std::to_string(GlCleaner::onCardGeometry));
+    jvm::println("oncard_2d:" + std::to_string(GlCleaner::onCard2d));
+    jvm::println("oncard_texture:" + std::to_string(GlCleaner::onCardTexture));
+}
+
+void breakConnections(const Text&) {
+    Connection::refuseNew();
+    Protocol::socket->breakOff();
+    client::js5NetQueue->breakConnection();
+}
+
+void walkThroughWalls(const Text&) {
+    for (int plane = 0; plane < 4; plane++) {
+        for (int x = 1; x < 103; x++) for (int y = 1; y < 103; y++) PathFinder::collisionMaps[plane]->flags[x][y] = 0;
+    }
+}
+
+void setParticles(const Text& level) {
+    Preferences::setParticles(level.trim().toNumber());
+    Preferences::write();
+    Preferences::sentToServer = false;
+}
+
+void debugRectangles(const Text& mode) {
+    Cheat::rectDebug = mode.trim().toNumber();
+    say("rect_debug=" + Text::number(Cheat::rectDebug));
+}
+
+void toggleTweening(const Text&) {
+    SeqType::applyTweening = !SeqType::applyTweening;
+    say(SeqType::applyTweening ? "Forced tweening ENABLED!" : "Forced tweening disabled.");
+}
+
+void toggleShiftClick(const Text&) {
+    Cheat::shiftClick = !Cheat::shiftClick;
+    jvm::println(Cheat::shiftClick ? "Shift-click ENABLED!" : "Shift-click disabled.");
+}
+
+const struct {
+    const char* name;
+    bool takesMore;  // something comes after it
+    void (*run)(const Text& rest);
+} COMMANDS[] = {
+    {"::gc", false, showMemory},
+    {"::mm", false, cleanUpMemory},
+    {"::pcachesize", false, [](const Text&) { say("Number of player models in cache:" + Text::number(PlayerAppearance::getModelCacheSize())); }},
+    {"::cardmem", false, showCardMemory},
+    {"::clientdrop", false, [](const Text&) { Protocol::handleConnectionLost(); }},
+    {"::clientjs5drop", false, [](const Text&) { client::js5NetQueue->quit(); }},
+    {"::serverjs5drop", false, [](const Text&) { client::js5NetQueue->drop(); }},
+    {"::breakcon", false, breakConnections},
+    {"::replacecanvas", false, [](const Text&) { GameShell::replaceCanvas = true; }},
+    {"::rebuild", false, [](const Text&) { client::setGameState(25); }},
+    {"::fpson", false, [](const Text&) { Cheat::displayFps = true; }},
+    {"::fpsoff", false, [](const Text&) { Cheat::displayFps = false; }},
+    {"::fps ", true, [](const Text& rate) { if (client::modeWhere != 0) GameShell::setFpsTarget(rate.toNumber()); }},
+    {"::wm0", false, [](const Text&) { DisplayMode::setWindowMode(false, 0, -1, -1); }},
+    {"::wm1", false, [](const Text&) { DisplayMode::setWindowMode(false, 1, -1, -1); }},
+    {"::wm2", false, [](const Text&) { DisplayMode::setWindowMode(false, 2, -1, -1); }},
+    {"::wm3", false, [](const Text&) { DisplayMode::setWindowMode(false, 3, 1024, 768); }},
+    {"::noclip", false, walkThroughWalls},
+    {"::setparticles", true, setParticles},
+    {"::errortest", false, [](const Text&) { throw jvm::RuntimeException(); }},
+    {"::rect_debug", true, debugRectangles},
+    {"::qa_op_test", false, [](const Text&) { Cheat::qaOpTest = true; }},
+    {"::tween", false, toggleTweening},
+    {"::shiftclick", false, toggleShiftClick},
+};
+
+// "::smaa" shows the setting; "::smaa high" changes and saves it, as the graphics options do.
+void setSmaa(const std::string& level) {
+    platform::Smaa::Preset preset = platform::Smaa::preset();
+    if (!level.empty() && !platform::Smaa::parse(level, preset)) return say("Use ::smaa with off, low, medium, high or ultra");
+    if (!level.empty()) SmaaMenu::set(preset);
+    say(Text("SMAA: ") + platform::Smaa::name(preset) + (GlRenderer::enabled ? "" : " but only high detail uses it"));
+}
+
+void sendToServer(const Text& command) {
+    Protocol::outboundBuffer->p1isaac(ClientProt::CLIENT_CHEAT);
+    Protocol::outboundBuffer->p1(command.length() - 1);
+    Protocol::outboundBuffer->pjstr(command.substring(2));
+}
+
+} // namespace
+
+void Cheat::execute(const Text& command) {
+    // This one is the port's own, so the server isn't told.
+    if (command.equalsIgnoreCase("::smaa")) return setSmaa("");
+    if (command.startsWithIgnoreCase("::smaa ")) return setSmaa(command.substring(7).toLowerCase().toUtf8());
+
+    for (const auto& one : COMMANDS) {
+        const Text name = one.name;
+        if (one.takesMore ? command.startsWith(name) : command.equalsIgnoreCase(name)) one.run(one.takesMore ? command.substring(name.length()) : Text());
+    }
+    sendToServer(command);
+}
+
 void Cheat::teleport(int tileX, int tileY, int plane) {
-    Text command = "::tele " + Text::number(plane) + "," + Text::number(tileX >> 6) + "," + Text::number(tileY >> 6) + "," + Text::number(tileX & 0x3F) + "," + Text::number(tileY & 0x3F);
+    const Text command = "::tele " + Text::number(plane) + "," + Text::number(tileX >> 6) + "," + Text::number(tileY >> 6) + "," + Text::number(tileX & 63) + "," + Text::number(tileY & 63);
     jvm::println(command.toUtf8());
     execute(command);
-}
-
-void Cheat::execute(Text command) {
-    // This port's own, so the server isn't told: "::smaa" shows the setting, "::smaa high" changes and
-    // saves it, as the graphics options do.
-    std::string own = command.toLowerCase().toUtf8();
-    if (own == "::smaa" || own.compare(0, 7, "::smaa ") == 0) {
-        platform::Smaa::Preset preset = platform::Smaa::preset();
-        std::string reply;
-        if (own.size() > 7 && !platform::Smaa::parse(own.substr(7), preset)) {
-            reply = "Use ::smaa with off, low, medium, high or ultra";
-        } else {
-            if (own.size() > 7) SmaaMenu::set(preset);
-            reply = std::string("SMAA: ") + platform::Smaa::name(preset);
-            if (!GlRenderer::enabled) reply += " but only high detail uses it";
-        }
-        Chat::add(nullptr, 0, Text(reply));
-        return;
-    }
-    int i = 0;
-    int memory = 0;
-    if (command.equalsIgnoreCase("::gc")) {
-        client::unloadSoft();
-        for (i = 0; i < 10; i++) {
-        }
-        memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024));
-        Chat::add(nullptr, 0, "mem=" + Text::number(memory) + " MB");
-    }
-    int j = 0;
-    if (command.equalsIgnoreCase("::mm")) {
-        client::unloadSoft();
-        for (i = 0; i < 10; i++) {
-        }
-        memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024));
-        Chat::add(nullptr, 0, "Memory before cleanup=" + Text::number(memory) + " MB");
-        client::unloadSoft();
-        for (j = 0; j < 10; j++) {
-        }
-        memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024));
-        Chat::add(nullptr, 0, "Memory after cleanup=" + Text::number(memory) + " MB");
-    }
-    if (command.equalsIgnoreCase("::pcachesize")) {
-        Chat::add(nullptr, 0, "Number of player models in cache:" + Text::number(PlayerAppearance::getModelCacheSize()));
-    }
-    if (GlRenderer::enabled && command.equalsIgnoreCase("::cardmem")) {
-        jvm::println((jvm::String("oncard_geometry:") + jvm::str(GlCleaner::onCardGeometry)));
-        jvm::println((jvm::String("oncard_2d:") + jvm::str(GlCleaner::onCard2d)));
-        jvm::println((jvm::String("oncard_texture:") + jvm::str(GlCleaner::onCardTexture)));
-    }
-    if (command.equalsIgnoreCase("::clientdrop")) {
-        Protocol::handleConnectionLost();
-    }
-    if (command.equalsIgnoreCase("::clientjs5drop")) {
-        client::js5NetQueue->quit();
-    }
-    if (command.equalsIgnoreCase("::serverjs5drop")) {
-        client::js5NetQueue->drop();
-    }
-    if (command.equalsIgnoreCase("::breakcon")) {
-        Connection::refuseNew();
-        Protocol::socket->breakOff();
-        client::js5NetQueue->breakConnection();
-    }
-    if (command.equalsIgnoreCase("::replacecanvas")) {
-        GameShell::replaceCanvas = true;
-    }
-    if (command.equalsIgnoreCase("::rebuild")) {
-        client::setGameState(25);
-    }
-    if (command.equalsIgnoreCase("::fpson")) {
-        displayFps = true;
-    }
-    if (command.equalsIgnoreCase("::fpsoff")) {
-        displayFps = false;
-    }
-    if (command.equalsIgnoreCase("::wm0")) {
-        DisplayMode::setWindowMode(false, 0, -1, -1);
-    }
-    if (command.equalsIgnoreCase("::wm1")) {
-        DisplayMode::setWindowMode(false, 1, -1, -1);
-    }
-    if (command.equalsIgnoreCase("::wm2")) {
-        DisplayMode::setWindowMode(false, 2, -1, -1);
-    }
-    if (command.equalsIgnoreCase("::wm3")) {
-        DisplayMode::setWindowMode(false, 3, 1024, 768);
-    }
-    if (command.equalsIgnoreCase("::noclip")) {
-        for (i = 0; i < 4; i++) {
-            for (memory = 1; memory < 103; memory++) {
-                for (j = 1; j < 103; j++) {
-                    PathFinder::collisionMaps[i]->flags[memory][j] = 0;
-                }
-            }
-        }
-    }
-    if (command.startsWith("::setparticles")) {
-        Preferences::setParticles(command.substring(15).toNumber());
-        Preferences::write();
-        Preferences::sentToServer = false;
-    }
-    if (command.startsWith("::fps ") && client::modeWhere != 0) {
-        GameShell::setFpsTarget(command.substring(6).toNumber());
-    }
-    if (command.equalsIgnoreCase("::errortest")) {
-        throw jvm::RuntimeException();
-    }
-    if (command.startsWith("::rect_debug")) {
-        rectDebug = command.substring(12).trim().toNumber();
-        Chat::add(nullptr, 0, "rect_debug=" + Text::number(rectDebug));
-    }
-    if (command.equalsIgnoreCase("::qa_op_test")) {
-        qaOpTest = true;
-    }
-    if (command.equalsIgnoreCase("::tween")) {
-        if (SeqType::applyTweening) {
-            SeqType::applyTweening = false;
-            Chat::add(nullptr, 0, "Forced tweening disabled.");
-        } else {
-            SeqType::applyTweening = true;
-            Chat::add(nullptr, 0, "Forced tweening ENABLED!");
-        }
-    }
-    if (command.equalsIgnoreCase("::shiftclick")) {
-        if (shiftClick) {
-            jvm::println(Text("Shift-click disabled.").toUtf8());
-            shiftClick = false;
-        } else {
-            jvm::println(Text("Shift-click ENABLED!").toUtf8());
-            shiftClick = true;
-        }
-    }
-    if (command.equalsIgnoreCase("::reloadplugins")) {
-    }
-    sendCheatPacket(command);
-}
-
-void Cheat::sendCheatPacket(Text commandLine) {
-    Protocol::outboundBuffer->p1isaac(ClientProt::CLIENT_CHEAT);
-    Protocol::outboundBuffer->p1(commandLine.length() - 1);
-    Protocol::outboundBuffer->pjstr(commandLine.substring(2));
-}
-
-void Cheat::clinit() {
-    shiftClick = GlobalConfig::USE_SHIFT_CLICK;
 }
 
 bool Cheat::isTeleportKeyDown() {

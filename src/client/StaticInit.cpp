@@ -13,7 +13,6 @@
 #include "graphics/SoftwareModel.h"
 #include "net/Protocol.h"
 #include "script/ScriptRunner.h"
-#include "ui/Cheat.h"
 #include "ui/Keyboard.h"
 #include "ui/Mouse.h"
 #include "ui/WorldMapTiles.h"
@@ -22,7 +21,6 @@
 namespace rt4 {
 
 void clinitAll() {
-    Cheat::clinit();
     GameShell::clinit();
     Keyboard::clinit();
     LocalizedText::setLanguage(0);
