@@ -26,7 +26,8 @@ struct Case {
     uint64_t expected;
 };
 
-const int SHAPES = 100;  // the shapes of a rasterizer
+const int SHAPES = 100;  // the shapes of a rasterizer: line, curve, rectangle, ellipse,
+const int CIRCLE = 4;    // and of the ellipses, circles
 
 struct Writer {
     std::vector<int8_t> bytes;
@@ -39,15 +40,25 @@ void shapes(Writer& out, Random& random, int kind) {
     const int count = 1 + random.nextInt(4);
     out.p1(count);
     for (int i = 0; i < count; i++) {
+        if (kind == CIRCLE) {
+            const int radius = 100 + random.nextInt(random.nextInt(3) == 0 ? 3000 : 1400);
+            out.p1(3);
+            out.p2(1500 + random.nextInt(1000)), out.p2(1500 + random.nextInt(1000));
+            out.p2(radius), out.p2(radius);
+            out.p3(random.nextInt(1 << 24)), out.p3(random.nextInt(1 << 24));
+            out.p1(1 + random.nextInt(8));
+            continue;
+        }
         out.p1(kind);
         const int coordinates = kind == 1 ? 8 : 4;
         const bool outside = random.nextInt(8) == 0;
         for (int c = 0; c < coordinates; c++) {
-            if (outside) out.p2(random.nextInt(6000) - 1000);
-            else if (kind == 1) out.p2(300 + random.nextInt(3500));
+            if (kind == 2) out.p2(c < 2 ? random.nextInt(2000) - (outside ? 1000 : 0) : 2400 + random.nextInt(outside ? 3000 : 1600));
+            else if (outside) out.p2(random.nextInt(6000) - 1000);
+            else if (kind <= 2) out.p2(300 + random.nextInt(3500));
             else out.p2(c < 2 ? 1500 + random.nextInt(1000) : 100 + random.nextInt(1200));
         }
-        if (kind == 3) out.p3(random.nextInt(1 << 24));
+        if (kind >= 2) out.p3(random.nextInt(1 << 24));
         out.p3(random.nextInt(1 << 24));
         out.p1(random.nextInt(6));
     }
@@ -154,6 +165,9 @@ int main() {
         {"Binary", 26, 1, {2, 2}, 0x48557c90a3eb4107ULL},
         {"ShapeBezier", 29, 0, {SHAPES + 1}, 0x584747c18f3f5a45ULL},
         {"ShapeEllipse", 29, 0, {SHAPES + 3}, 0xeb688442f0b88184ULL},
+        {"ShapeCircle", 29, 0, {SHAPES + CIRCLE}, 0xc29f1f7f0c4b60e6ULL},
+        {"ShapeLine", 29, 0, {SHAPES + 0}, 0xe92789d6c4eb3b1cULL},
+        {"ShapeRect", 29, 0, {SHAPES + 2}, 0xeca56ad2ff366d44ULL},
         {"Mandelbrot", 31, 0, {2, 2, 2, 2}, 0xa63ebc6e6eee577bULL},
         {"NormalMap", 33, 1, {2, 1}, 0x4a3a6630603e4a17ULL},
         {"Emboss", 35, 1, {2}, 0x06f008451a184681ULL},
