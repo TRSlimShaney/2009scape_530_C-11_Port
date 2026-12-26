@@ -79,6 +79,23 @@ Array<int16_t> MiniMenu::PLAYER_OPTION_ACTION_CODES = Array<int16_t>{30, 6, 31, 
 Text MiniMenu::selectedObjText;
 Text MiniMenu::targetVerb;
 int MiniMenu::size = 0;
+Ref<Sprite> MiniMenu::menuSideFillSprite;
+Ref<Sprite> MiniMenu::menuHeaderFillSprite;
+Ref<Sprite> MiniMenu::menuHeaderEdgeSprite;
+Ref<Sprite> MiniMenu::menuBottomEdgeSprite;
+Ref<Sprite> MiniMenu::menuBottomFillSprite;
+Ref<Component> MiniMenu::tooltipComponent;
+int MiniMenu::menuHighlightTextColor;
+int MiniMenu::menuTextColor;
+int MiniMenu::menuFillColor;
+int MiniMenu::menuFillTransparency;
+int MiniMenu::menuHighlightColor;
+int MiniMenu::menuHighlightTransparency;
+int MiniMenu::menuHeaderFillSpriteId;
+int MiniMenu::menuBottomFillSpriteId;
+int MiniMenu::menuHeaderEdgeSpriteId;
+int MiniMenu::menuSideFillSpriteId;
+int MiniMenu::menuBottomEdgeSpriteId;
 Ref<Component> MiniMenu::pressedInventoryComponent;
 Text MiniMenu::targetOpBase;
 int MiniMenu::itemTargetMode = 0;
@@ -1600,6 +1617,14 @@ void MiniMenu::sendComponentClickPacket(int slot, int componentId) {
     Protocol::outboundBuffer->ip2(slot);
 }
 
+int MiniMenu::activeCursor() {
+    return cursors[Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && size > 2 ? size - 2 : size - 1];
+}
+
+void MiniMenu::clearSprites() {
+    menuHeaderFillSprite = menuHeaderEdgeSprite = menuBottomFillSprite = menuSideFillSprite = menuBottomEdgeSprite = nullptr;
+}
+
 void MiniMenu::drawA() {
     int menuY = InterfaceList::menuY;
     int menuWidth = InterfaceList::menuWidth;
@@ -1627,24 +1652,24 @@ void MiniMenu::drawB() {
     int menuY = InterfaceList::menuY;
     int menuHeight = InterfaceList::menuHeight;
     int menuWidth = InterfaceList::menuWidth;
-    if ((LoginManager::menuHeaderFillSprite == nullptr) || (LoginManager::menuHeaderEdgeSprite == nullptr)) {
-        if (client::js5Archive8->isFileReady(LoginManager::menuHeaderFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuHeaderEdgeSpriteId)) {
-            LoginManager::menuHeaderFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuHeaderFillSpriteId).softwareAlphaSprite());
-            LoginManager::menuHeaderEdgeSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuHeaderEdgeSpriteId).softwareAlphaSprite());
-        } else Raster::fillRectAlpha(menuX, menuY, menuWidth, 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
+    if ((MiniMenu::menuHeaderFillSprite == nullptr) || (MiniMenu::menuHeaderEdgeSprite == nullptr)) {
+        if (client::js5Archive8->isFileReady(MiniMenu::menuHeaderFillSpriteId) && client::js5Archive8->isFileReady(MiniMenu::menuHeaderEdgeSpriteId)) {
+            MiniMenu::menuHeaderFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, MiniMenu::menuHeaderFillSpriteId).softwareAlphaSprite());
+            MiniMenu::menuHeaderEdgeSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, MiniMenu::menuHeaderEdgeSpriteId).softwareAlphaSprite());
+        } else Raster::fillRectAlpha(menuX, menuY, menuWidth, 20, MiniMenu::menuFillColor, 256 - MiniMenu::menuFillTransparency);
     }
     int mouseX = 0;
     int mouseY = 0;
-    if (LoginManager::menuHeaderFillSprite != nullptr && LoginManager::menuHeaderEdgeSprite != nullptr) {
-        mouseX = divide(menuWidth, LoginManager::menuHeaderFillSprite->width);
+    if (MiniMenu::menuHeaderFillSprite != nullptr && MiniMenu::menuHeaderEdgeSprite != nullptr) {
+        mouseX = divide(menuWidth, MiniMenu::menuHeaderFillSprite->width);
         for (mouseY = 0; mouseY < mouseX; mouseY++) {
-            LoginManager::menuHeaderFillSprite->render(mouseY * LoginManager::menuHeaderFillSprite->width + menuX, menuY);
+            MiniMenu::menuHeaderFillSprite->render(mouseY * MiniMenu::menuHeaderFillSprite->width + menuX, menuY);
         }
-        LoginManager::menuHeaderEdgeSprite->render(menuX, menuY);
-        LoginManager::menuHeaderEdgeSprite->renderHorizontalFlip(menuX + menuWidth - LoginManager::menuHeaderEdgeSprite->width, menuY);
+        MiniMenu::menuHeaderEdgeSprite->render(menuX, menuY);
+        MiniMenu::menuHeaderEdgeSprite->renderHorizontalFlip(menuX + menuWidth - MiniMenu::menuHeaderEdgeSprite->width, menuY);
     }
-    Fonts::b12Full->renderLeft(LocalizedText::CHOOSE_OPTION, menuX + 3, menuY + 14, LoginManager::menuTextColor, -1);
-    Raster::fillRectAlpha(menuX, menuY + 20, menuWidth, menuHeight - 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
+    Fonts::b12Full->renderLeft(LocalizedText::CHOOSE_OPTION, menuX + 3, menuY + 14, MiniMenu::menuTextColor, -1);
+    Raster::fillRectAlpha(menuX, menuY + 20, menuWidth, menuHeight - 20, MiniMenu::menuFillColor, 256 - MiniMenu::menuFillTransparency);
     mouseY = Mouse::lastMouseY;
     mouseX = Mouse::lastMouseX;
     int i = 0;
@@ -1652,33 +1677,33 @@ void MiniMenu::drawB() {
     for (i = 0; i < size; i++) {
         entryY = (size - i - 1) * 15 + menuY + 35;
         if (menuX < mouseX && mouseX < menuX + menuWidth && mouseY > entryY - 13 && mouseY < entryY + 3) {
-            Raster::fillRectAlpha(menuX, entryY - 13, menuWidth, 16, LoginManager::menuHighlightColor, 256 - LoginManager::menuHighlightTransparency);
+            Raster::fillRectAlpha(menuX, entryY - 13, menuWidth, 16, MiniMenu::menuHighlightColor, 256 - MiniMenu::menuHighlightTransparency);
         }
     }
-    if (((LoginManager::menuBottomFillSprite == nullptr) || (LoginManager::menuSideFillSprite == nullptr) || (LoginManager::menuBottomEdgeSprite == nullptr)) && client::js5Archive8->isFileReady(LoginManager::menuBottomFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuSideFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuBottomEdgeSpriteId)) {
-        LoginManager::menuBottomFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuBottomFillSpriteId).softwareAlphaSprite());
-        LoginManager::menuSideFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuSideFillSpriteId).softwareAlphaSprite());
-        LoginManager::menuBottomEdgeSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuBottomEdgeSpriteId).softwareAlphaSprite());
+    if (((MiniMenu::menuBottomFillSprite == nullptr) || (MiniMenu::menuSideFillSprite == nullptr) || (MiniMenu::menuBottomEdgeSprite == nullptr)) && client::js5Archive8->isFileReady(MiniMenu::menuBottomFillSpriteId) && client::js5Archive8->isFileReady(MiniMenu::menuSideFillSpriteId) && client::js5Archive8->isFileReady(MiniMenu::menuBottomEdgeSpriteId)) {
+        MiniMenu::menuBottomFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, MiniMenu::menuBottomFillSpriteId).softwareAlphaSprite());
+        MiniMenu::menuSideFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, MiniMenu::menuSideFillSpriteId).softwareAlphaSprite());
+        MiniMenu::menuBottomEdgeSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, MiniMenu::menuBottomEdgeSpriteId).softwareAlphaSprite());
     }
     int textColor = 0;
-    if (LoginManager::menuBottomFillSprite != nullptr && LoginManager::menuSideFillSprite != nullptr && LoginManager::menuBottomEdgeSprite != nullptr) {
-        i = divide(menuWidth, LoginManager::menuBottomFillSprite->width);
+    if (MiniMenu::menuBottomFillSprite != nullptr && MiniMenu::menuSideFillSprite != nullptr && MiniMenu::menuBottomEdgeSprite != nullptr) {
+        i = divide(menuWidth, MiniMenu::menuBottomFillSprite->width);
         for (entryY = 0; entryY < i; entryY++) {
-            LoginManager::menuBottomFillSprite->render(menuX + LoginManager::menuBottomFillSprite->width * entryY, menuHeight + menuY + -LoginManager::menuBottomFillSprite->height);
+            MiniMenu::menuBottomFillSprite->render(menuX + MiniMenu::menuBottomFillSprite->width * entryY, menuHeight + menuY + -MiniMenu::menuBottomFillSprite->height);
         }
-        entryY = divide(menuHeight - 20, LoginManager::menuSideFillSprite->height);
+        entryY = divide(menuHeight - 20, MiniMenu::menuSideFillSprite->height);
         for (textColor = 0; textColor < entryY; textColor++) {
-            LoginManager::menuSideFillSprite->render(menuX, menuY + textColor * LoginManager::menuSideFillSprite->height + 20);
-            LoginManager::menuSideFillSprite->renderHorizontalFlip(menuX + menuWidth - LoginManager::menuSideFillSprite->width, menuY + 20 + textColor * LoginManager::menuSideFillSprite->height);
+            MiniMenu::menuSideFillSprite->render(menuX, menuY + textColor * MiniMenu::menuSideFillSprite->height + 20);
+            MiniMenu::menuSideFillSprite->renderHorizontalFlip(menuX + menuWidth - MiniMenu::menuSideFillSprite->width, menuY + 20 + textColor * MiniMenu::menuSideFillSprite->height);
         }
-        LoginManager::menuBottomEdgeSprite->render(menuX, menuHeight + menuY - LoginManager::menuBottomEdgeSprite->height);
-        LoginManager::menuBottomEdgeSprite->renderHorizontalFlip(menuX + menuWidth - LoginManager::menuBottomEdgeSprite->width, menuY - -menuHeight + -LoginManager::menuBottomEdgeSprite->height);
+        MiniMenu::menuBottomEdgeSprite->render(menuX, menuHeight + menuY - MiniMenu::menuBottomEdgeSprite->height);
+        MiniMenu::menuBottomEdgeSprite->renderHorizontalFlip(menuX + menuWidth - MiniMenu::menuBottomEdgeSprite->width, menuY - -menuHeight + -MiniMenu::menuBottomEdgeSprite->height);
     }
     for (i = 0; i < size; i++) {
         entryY = (size - i - 1) * 15 + menuY + 35;
-        textColor = LoginManager::menuTextColor;
+        textColor = MiniMenu::menuTextColor;
         if (menuX < mouseX && menuWidth + menuX > mouseX && entryY - 13 < mouseY && mouseY < entryY + 3) {
-            textColor = LoginManager::menuHighlightTextColor;
+            textColor = MiniMenu::menuHighlightTextColor;
         }
         Fonts::b12Full->renderLeft(getOp(i), menuX + 3, entryY, textColor, 0);
     }

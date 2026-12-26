@@ -11,7 +11,7 @@ namespace rt4 {
 class AudioChannel;
 class Buffer;
 class FileOnDisk;
-class BufferedSocket;
+class Connection;
 class Cache;
 class Js5;
 class Js5CacheQueue;
@@ -21,7 +21,6 @@ class Js5NetQueue;
 class MidiPcmStream;
 class MixerPcmStream;
 class MouseWheel;
-class PrivilegedRequest;
 
 class client : public GameShell {
 public:
@@ -36,10 +35,8 @@ public:
     static int modeWhat;
     static bool advertSuppressed;
     static int language;
-    static bool javaScript;
     static int game;
     static int country;
-    static bool haveIe6;
     static int affiliate;
     static Text settings;
     static Ref<client> instance;
@@ -100,15 +97,13 @@ public:
     static Array<int16_t> locRecolorPalette;
     static Array<int16_t> npcRecolorPalette;
     static Array<int16_t> objRecolorPalette;
-    static Ref<PrivilegedRequest> js5SocketRequest;
-    static Ref<BufferedSocket> js5Socket;
+    static Ref<Connection> js5Socket;
     static int js5ConnectState;
     static int64_t js5ConnectTime;
     static int64_t firstGc;
     static int64_t prevGc;
     static int loop;
     static Text mainLoadPrimaryText;
-    static int startupClientMode;
 
     static void main_(Array<jvm::String> args);
     static void printUsage(jvm::String reason);
@@ -127,9 +122,10 @@ public:
     static void clearScene();
     virtual void mainRedraw() override;
     virtual void mainQuit() override;
-    virtual void init() override;
     virtual void mainInit() override;
     virtual void reset() override;
+    static void switchPort();           // to the other of the two
+    static void switchWorldListPort();
     void setJs5Response(int response);
     void mainUpdate();
     void js5NetworkLoop();

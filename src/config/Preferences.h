@@ -6,7 +6,6 @@
 namespace rt4 {
 
 class Buffer;
-class SignLink;
 
 class Preferences {
 public:
@@ -50,8 +49,8 @@ public:
     static bool sdScaling;  // not in Java: the SD picture enlarged to the window (platform/Scaling.h)
     static int textureDetail;  // not in Java: how many times larger, 1 for the textures as they are
 
-    static void write(Ref<SignLink> signLink);
-    static void read(Ref<SignLink> signLink);
+    static void write();
+    static void read();
     static void setAllVisibleLevels(bool visible);
     static void setParticles(int value);
     static int getParticleSetting();

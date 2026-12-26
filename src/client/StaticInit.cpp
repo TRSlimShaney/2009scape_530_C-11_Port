@@ -11,9 +11,7 @@
 #include "graphics/GlModel.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareModel.h"
-#include "net/LoginManager.h"
 #include "net/Protocol.h"
-#include "net/SignLink.h"
 #include "script/ScriptRunner.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
@@ -31,12 +29,10 @@ void clinitAll() {
     GameShell::clinit();
     Keyboard::clinit();
     LocalizedText::setLanguage(0);
-    LoginManager::clinit();
     Mouse::clinit();
     Protocol::clinit();
     SceneGraph::clinit();
     ScriptRunner::clinit();
-    SignLink::clinit();
     WorldMap::clinit();
     WorldMapFont::clinit();
 }

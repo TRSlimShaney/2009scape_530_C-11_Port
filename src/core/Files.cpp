@@ -3,6 +3,7 @@
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <codecvt>
+#include <direct.h>
 #include <cwchar>
 #include <io.h>
 #include <locale>
@@ -30,6 +31,13 @@ int64_t length(const std::string& path) {
     struct _stat64 status;
     return _wstat64(wide(path).c_str(), &status) == 0 ? (int64_t)status.st_size : -1;
 }
+bool isFolder(const std::string& path) {
+    // without a separator at the end, except after a drive
+    const std::string trimmed = path.size() > 1 && (path.back() == '/' || path.back() == '\\') && path[path.size() - 2] != ':' ? path.substr(0, path.size() - 1) : path;
+    struct _stat64 status;
+    return _wstat64(wide(trimmed).c_str(), &status) == 0 && (status.st_mode & _S_IFDIR) != 0;
+}
+bool makeFolder(const std::string& path) { return _wmkdir(wide(path).c_str()) == 0; }
 bool remove(const std::string& path) { return _wremove(wide(path).c_str()) == 0; }
 bool rename(const std::string& from, const std::string& to) { return _wrename(wide(from).c_str(), wide(to).c_str()) == 0; }
 #else
@@ -43,6 +51,11 @@ int64_t length(const std::string& path) {
     struct stat status;
     return ::stat(path.c_str(), &status) == 0 ? (int64_t)status.st_size : -1;
 }
+bool isFolder(const std::string& path) {
+    struct stat status;
+    return ::stat(path.c_str(), &status) == 0 && S_ISDIR(status.st_mode);
+}
+bool makeFolder(const std::string& path) { return ::mkdir(path.c_str(), 0755) == 0; }
 bool remove(const std::string& path) { return std::remove(path.c_str()) == 0; }
 bool rename(const std::string& from, const std::string& to) { return std::rename(from.c_str(), to.c_str()) == 0; }
 #endif

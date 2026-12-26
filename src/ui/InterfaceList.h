@@ -105,6 +105,7 @@ public:
     static void processComponents(Array<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY);
     static bool isInterfaceAction(int16_t actionCode);
     static void resetToLoginScreen(bool fullReset);
+    static void redrawAll();
     static void forceRedrawScreen(int x, int y, int h, int w);
     static void updateLoginScreen();
     static Ref<Component> getDragRenderParent(Ref<Component> component);

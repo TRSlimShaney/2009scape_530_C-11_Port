@@ -10,28 +10,6 @@
 #include "core/Array.h"
 #include "jvm/JString.h"
 
-namespace jext {
-
-// java.io.InputStream / OutputStream with Java's default methods (subclasses override read()/write(int)
-// and, for speed, the array forms).
-class java_io_InputStream : public virtual rt4::Object {
-public:
-    virtual int read() = 0;
-    virtual int read(const rt4::Array<int8_t>& b, int off, int len);
-    virtual int available() { return 0; }
-    virtual void close() {}
-};
-
-class java_io_OutputStream : public virtual rt4::Object {
-public:
-    virtual void write(int b) = 0;
-    virtual void write(const rt4::Array<int8_t>& b, int off, int len);
-    virtual void flush() {}
-    virtual void close() {}
-};
-
-} // namespace jext
-
 namespace jvm {
 
 // Runtime.getRuntime().maxMemory()/totalMemory()/freeMemory(): the port has no heap limit; report

@@ -11,7 +11,7 @@
 #include "graphics/GlTexture.h"
 #include "graphics/Textures.h"
 #include "graphics/Rasteriser.h"
-#include "net/SignLink.h"
+#include "core/UserFolder.h"
 
 namespace rt4 {
 
@@ -60,7 +60,7 @@ bool prepareOne(Textures& from, int id) {
 } // namespace
 
 void TextureDetail::apply() {
-    if (Preferences::textureDetail != 1) TextureCache::setFolder(SignLink::homeDir.empty() ? std::string() : SignLink::homeDir + "textures/");
+    if (Preferences::textureDetail != 1) TextureCache::setFolder(UserFolder::path.empty() ? std::string() : UserFolder::path + "textures/");
     if (Rasteriser::textures != nullptr) Rasteriser::textures->clear();  // they are made again as they are next drawn
 }
 

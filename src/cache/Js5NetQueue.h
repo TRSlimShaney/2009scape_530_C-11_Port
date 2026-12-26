@@ -9,7 +9,7 @@
 namespace rt4 {
 
 class Buffer;
-class BufferedSocket;
+class Connection;
 class Js5NetRequest;
 
 // Asks the file server for groups, over one connection that it is handed and gives up when it fails.
@@ -22,7 +22,7 @@ public:
     ~Js5NetQueue();
 
     // Goes over to that connection: what hasn't come is asked for again on it.
-    void start(bool loggedIn, const Ref<BufferedSocket>& socket);
+    void start(bool loggedIn, const Ref<Connection>& connection);
     // Sends what is asked for and takes what has come. False if something waits for a connection.
     bool loop();
     void quit();
@@ -39,7 +39,7 @@ public:
     void rekey();  // the answers are damaged: on the next connection they come scrambled with a key
     void breakConnection();
 
-    bool isConnected() const { return socket_ != nullptr; }
+    bool isConnected() const { return connection_ != nullptr; }
     int encryptionKey() const { return encryptionKey_; }
 
     std::atomic<int> errors{0};  // since the last sound answer
@@ -67,7 +67,7 @@ private:
     void close();
     void fail();
 
-    Ref<BufferedSocket> socket_;
+    Ref<Connection> connection_;
     Requests urgent_, prefetch_;
     Ref<Js5NetRequest> current_;  // whose answer is coming
     Ref<Buffer> header_;          // what has come of the next header or block mark

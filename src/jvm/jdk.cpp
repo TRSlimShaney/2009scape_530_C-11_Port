@@ -13,35 +13,6 @@
 #include "jvm/Exceptions.h"
 #include "jvm/JSystem.h"
 
-namespace jext {
-
-// ---- InputStream / OutputStream ----------------------------------------------------------------
-
-int java_io_InputStream::read(const rt4::Array<int8_t>& b, int off, int len) {
-    if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
-    if (len == 0) return 0;
-    int c = read();
-    if (c == -1) return -1;
-    b[off] = (int8_t)c;
-    int i = 1;
-    try {
-        for (; i < len; i++) {
-            c = read();
-            if (c == -1) break;
-            b[off + i] = (int8_t)c;
-        }
-    } catch (const jvm::IOException&) {
-    }
-    return i;
-}
-
-void java_io_OutputStream::write(const rt4::Array<int8_t>& b, int off, int len) {
-    if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
-    for (int i = 0; i < len; i++) write(b[off + i]);
-}
-
-} // namespace jext
-
 namespace jvm {
 
 namespace {

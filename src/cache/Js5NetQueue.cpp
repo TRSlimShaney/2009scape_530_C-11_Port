@@ -5,7 +5,7 @@
 #include "cache/Js5NetRequest.h"
 #include "core/Buffer.h"
 #include "core/MonotonicClock.h"
-#include "net/BufferedSocket.h"
+#include "net/Connection.h"
 
 namespace rt4 {
 
@@ -20,12 +20,12 @@ Js5NetQueue::Js5NetQueue() : header_(makeRef<Buffer>(HEADER)) {
 Js5NetQueue::~Js5NetQueue() = default;
 
 void Js5NetQueue::close() {
-    if (socket_ == nullptr) return;
+    if (connection_ == nullptr) return;
     try {
-        socket_->close();
+        connection_->close();
     } catch (const jvm::Exception&) {
     }
-    socket_ = nullptr;
+    connection_ = nullptr;
 }
 
 void Js5NetQueue::fail() {
@@ -35,11 +35,11 @@ void Js5NetQueue::fail() {
 }
 
 void Js5NetQueue::quit() {
-    if (socket_ != nullptr) socket_->close();
+    if (connection_ != nullptr) connection_->close();
 }
 
 void Js5NetQueue::breakConnection() {
-    if (socket_ != nullptr) socket_->breakConnection();
+    if (connection_ != nullptr) connection_->breakOff();
 }
 
 // Every message to the server is its number and three bytes.
@@ -47,11 +47,11 @@ void Js5NetQueue::write(Message message, int value) {
     Buffer buffer(4);
     buffer.p1(message);
     buffer.p3(value);
-    socket_->write(buffer.data, 4);
+    connection_->write(buffer.data.data(), 4);
 }
 
 void Js5NetQueue::send(Message message, int value) {
-    if (socket_ == nullptr) return;
+    if (connection_ == nullptr) return;
     try {
         write(message, value);
     } catch (const jvm::IOException&) {
@@ -74,9 +74,9 @@ void Js5NetQueue::rekey() {
     errors++;
 }
 
-void Js5NetQueue::start(bool loggedIn, const Ref<BufferedSocket>& socket) {
+void Js5NetQueue::start(bool loggedIn, const Ref<Connection>& connection) {
     close();
-    socket_ = socket;
+    connection_ = connection;
     send(GREETING, 3);
     writeLoggedIn(loggedIn);
     header_->offset = 0;
@@ -99,20 +99,20 @@ Ref<Js5NetRequest> Js5NetQueue::read(int archive, int trailerLength, int group, 
 }
 
 bool Js5NetQueue::loop() {
-    if (socket_ != nullptr) {
+    if (connection_ != nullptr) {
         const int64_t now = MonotonicClock::currentTimeMillis();
         // a longer pause is the client's own, not the server's
         silence_ += (int)std::min<int64_t>(now - previousLoop_, 200);
         previousLoop_ = now;
         if (silence_ > MAX_SILENCE) close();
     }
-    if (socket_ == nullptr) return isIdle();
+    if (connection_ == nullptr) return isIdle();
     try {
-        socket_->checkError();
+        connection_->check();
         sendPending(urgent_, URGENT);
         sendPending(prefetch_, PREFETCH);
         for (int i = 0; i < 100; i++) {
-            const int available = socket_->available();
+            const int available = connection_->available();
             if (available < 0) throw jvm::IOException();
             if (available == 0) break;
             silence_ = 0;
@@ -139,9 +139,8 @@ void Js5NetQueue::sendPending(Requests& requests, Message message) {
 }
 
 void Js5NetQueue::read(int8_t* to, int length) {
-    Array<int8_t> bytes(length);
-    socket_->read(0, length, bytes);
-    for (int i = 0; i < length; i++) to[i] = (int8_t)(bytes[i] ^ encryptionKey_);
+    connection_->read(to, length);
+    for (int i = 0; i < length; i++) to[i] = (int8_t)(to[i] ^ encryptionKey_);
 }
 
 // Before an answer comes a header that says which one it is, and before each further block of it a

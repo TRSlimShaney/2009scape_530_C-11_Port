@@ -1,6 +1,8 @@
 #include "client/client.h"
 
 #include "client/GameLoop.h"
+#include "core/UserFolder.h"
+#include "net/Connection.h"
 #include "platform/Platform.h"
 #include "platform/Smaa.h"
 
@@ -84,15 +86,12 @@
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
 #include "graphics/TextureDetail.h"
-#include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
 #include "net/CreateManager.h"
 #include "net/LoginManager.h"
-#include "net/PrivilegedRequest.h"
 #include "net/Protocol.h"
 #include "net/ReflectionCheck.h"
 #include "net/ServerList.h"
-#include "net/SignLink.h"
 #include "net/WorldList.h"
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
@@ -106,6 +105,7 @@
 #include "ui/ComponentPointer.h"
 #include "ui/DisplayMode.h"
 #include "ui/FriendsList.h"
+#include "ui/FullScreen.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/LoadingBar.h"
@@ -159,10 +159,8 @@ int client::modeWhere = 0;
 int client::modeWhat = 0;
 bool client::advertSuppressed = false;
 int client::language = 0;
-bool client::javaScript = false;
 int client::game = 0;
 int client::country;
-bool client::haveIe6 = false;
 int client::affiliate = 0;
 Text client::settings;
 Ref<client> client::instance;
@@ -223,15 +221,13 @@ Array<int16_t> client::scriptRecolorPalette;
 Array<int16_t> client::locRecolorPalette = Array<int16_t>(256);
 Array<int16_t> client::npcRecolorPalette = Array<int16_t>(256);
 Array<int16_t> client::objRecolorPalette = Array<int16_t>(256);
-Ref<PrivilegedRequest> client::js5SocketRequest;
-Ref<BufferedSocket> client::js5Socket;
+Ref<Connection> client::js5Socket;
 int client::js5ConnectState = 0;
 int64_t client::js5ConnectTime;
 int64_t client::firstGc = INT64_C(0);
 int64_t client::prevGc = INT64_C(0);
 int client::loop = 0;
 Text client::mainLoadPrimaryText;
-int client::startupClientMode;
 
 void client::main_(Array<jvm::String> args) {
     try {
@@ -312,7 +308,6 @@ void client::main_(Array<jvm::String> args) {
             printUsage("language");
         }
         LocalizedText::setLanguage(language);
-        javaScript = false;
         if (args[3] == "game0") {
             game = 0;
         } else if (args[3] == "game1") {
@@ -321,12 +316,11 @@ void client::main_(Array<jvm::String> args) {
             printUsage("game");
         }
         country = 0;
-        haveIe6 = false;
         affiliate = 0;
         settings = "";
         Ref<client> c = makeRef<client>();
         instance = c;
-        c->startApplication(modeWhat + 32, "runescape");
+        c->startApplication();
         GameShell::frame->setLocationRelativeTo(nullptr);
         GameShell::frame->setSize(1024, 768); // set a reasonable size by default
     } catch (const jvm::Exception& ex) {
@@ -530,11 +524,11 @@ void client::reloadResourcesOnDisplayModeChange() {
     }
     Fonts::load(js5Archive13, js5Archive8);
     Sprites::load(js5Archive8);
-    LoginManager::menuBottomEdgeSprite = nullptr;
-    LoginManager::menuHeaderFillSprite = nullptr;
-    LoginManager::menuSideFillSprite = nullptr;
-    LoginManager::menuBottomFillSprite = nullptr;
-    LoginManager::menuHeaderEdgeSprite = nullptr;
+    MiniMenu::menuBottomEdgeSprite = nullptr;
+    MiniMenu::menuHeaderFillSprite = nullptr;
+    MiniMenu::menuSideFillSprite = nullptr;
+    MiniMenu::menuBottomFillSprite = nullptr;
+    MiniMenu::menuHeaderEdgeSprite = nullptr;
     if (gameState == 5) {
         TitleScreen::load(js5Archive8);
     }
@@ -551,7 +545,7 @@ void client::resetGameSessionState() {
     Mouse::prevClickTime = INT64_C(0);
     MouseRecorder::reset();
     GameShell::focus = true;
-    ReflectionCheck::clear();
+    ReflectionCheck::all.clear();
     Protocol::opcode4 = -1;
     Protocol::opcode3 = -1;
     Protocol::opcode = -1;
@@ -635,7 +629,7 @@ void client::resetGameSessionState() {
     MiniMenu::walkText = LocalizedText::WALKHERE;
     Roofs::neverRemove = false;
     scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = Array<int16_t>(256);
-    LoginManager::clearLoginScreenSprites();
+    MiniMenu::clearSprites();
     InterfaceList::useStyledMenu = false;
     ClientProt::sendWindowDetails();
 }
@@ -681,14 +675,7 @@ void client::mainRedraw() {
     int w = 0;
     int h = 0;
     if (GameShell::fullScreenFrame == nullptr) {
-        Ref<jext::java_awt_Container> container;
-        if (GameShell::fullScreenFrame != nullptr) {
-            container = GameShell::fullScreenFrame;
-        } else if (GameShell::frame == nullptr) {
-            container = GameShell::signLink->applet;
-        } else {
-            container = GameShell::frame;
-        }
+        const Ref<jext::java_awt_Container> container = GameShell::frame;
         w = container->getSize()->width;
         h = container->getSize()->height;
         if (static_cast<const Object*>(container.get()) == static_cast<const Object*>(GameShell::frame.get())) {
@@ -727,7 +714,7 @@ void client::mainRedraw() {
         const int percent = MapLoader::getPercent();
         Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::LOADING : LocalizedText::LOADING + "<br>(" + Text::number(percent) + "%)");
     } else if (gameState == 30) {
-        LoginManager::processInterface();
+        GameLoop::draw();
     } else if (gameState == 40) {
         Fonts::drawTextOnScreen(false, LocalizedText::CONLOST + "<br>" + LocalizedText::ATTEMPT_TO_REESTABLISH);
     }
@@ -767,7 +754,7 @@ void client::mainRedraw() {
     }
     if (Preferences::safeMode && client::gameState == 10 && InterfaceList::topLevelInterface != -1) {
         Preferences::safeMode = false;
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
     }
 }
 
@@ -776,11 +763,8 @@ void client::mainQuit() {
         GlRenderer::quit();
     }
     if (GameShell::fullScreenFrame != nullptr) {
-        DisplayMode::exitFullScreen(GameShell::fullScreenFrame, GameShell::signLink);
+        FullScreen::leave(GameShell::fullScreenFrame);
         GameShell::fullScreenFrame = nullptr;
-    }
-    if (GameShell::signLink != nullptr) {
-        GameShell::signLink->unloadGlNatives(Ref<jext::java_lang_Class>());
     }
     MouseRecorder::stop();
     if (Protocol::socket != nullptr) {
@@ -824,16 +808,11 @@ void client::mainQuit() {
     }
 }
 
-void client::init() {
-    // Applet entry point (Applet.init with the page's <param>s). The port runs as an application.
-    startApplet(modeWhat + 32);
-}
-
 void client::mainInit() {
     GameShell::updateCanvasSize();
     js5CacheQueue = makeRef<Js5CacheQueue>();
     js5NetQueue = makeRef<Js5NetQueue>();
-    Preferences::read(GameShell::signLink);
+    Preferences::read();
     PortMenu::applySaved();  // not in Java
     PadSettings::load();
     ServerList::apply();
@@ -867,9 +846,7 @@ void client::mainInit() {
     worldListPort = worldListDefaultPort;
     scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = Array<int16_t>(256);
     port = worldListPort;
-    if ((SignLink::clientMode == 3 && client::modeWhere != 2) || GlobalConfig::SELECT_DEFAULT_WORLD) {
-        Player::worldId = worldListId;
-    }
+    Player::worldId = worldListId;
     Keyboard::init();
     Keyboard::start(GameShell::canvas);
     Mouse::start(GameShell::canvas);
@@ -877,27 +854,14 @@ void client::mainInit() {
     if (mouseWheel != nullptr) {
         mouseWheel->start(GameShell::canvas);
     }
-    startupClientMode = SignLink::clientMode;
-    try {
-        if (GameShell::signLink->cacheData != nullptr) {
-            cacheData = GameShell::signLink->cacheData;
-            for (int i = 0; i < 28; i++) {
-                cacheIndexes[i] = GameShell::signLink->cacheIndexes[i];
-            }
-            cacheMasterIndex = GameShell::signLink->cacheMasterIndex;
-            masterCache = makeRef<Cache>(255, cacheData, cacheMasterIndex, 500000);
-            uid = GameShell::signLink->uid;
-            GameShell::signLink->cacheIndexes = nullptr;
-            GameShell::signLink->cacheMasterIndex = nullptr;
-            GameShell::signLink->uid = nullptr;
-            GameShell::signLink->cacheData = nullptr;
-        }
-    } catch (const jvm::IOException&) {
-        uid = nullptr;
-        cacheData = nullptr;
-        cacheMasterIndex = nullptr;
-        masterCache = nullptr;
+    const int cacheId = modeWhat + 32;
+    uid = UserFolder::openCacheFile(cacheId, "", "random.dat", 25);
+    cacheData = UserFolder::openCacheFile(cacheId, "runescape", "main_file_cache.dat2", 104857600);
+    cacheMasterIndex = UserFolder::openCacheFile(cacheId, "runescape", "main_file_cache.idx255", 1048576);
+    for (int i = 0; i < cacheIndexes.length(); i++) {
+        cacheIndexes[i] = UserFolder::openCacheFile(cacheId, "runescape", "main_file_cache.idx" + std::to_string(i), 1048576);
     }
+    masterCache = makeRef<Cache>(255, cacheData, cacheMasterIndex, 500000);
     mainLoadPrimaryText = LocalizedText::GAME0_LOADING;
     if (modeWhere != 0) {
     }
@@ -906,9 +870,12 @@ void client::mainInit() {
 void client::reset() {
 }
 
+void client::switchPort() { port = port == defaultPort ? alternatePort : defaultPort; }
+
+void client::switchWorldListPort() { worldListPort = worldListPort == worldListDefaultPort ? worldListAlternatePort : worldListDefaultPort; }
+
 void client::setJs5Response(int response) {
     js5NetQueue->errors++;
-    js5SocketRequest = nullptr;
     js5NetQueue->response = response;
     js5Socket = nullptr;
     js5ConnectState = 0;
@@ -929,7 +896,6 @@ void client::mainUpdate() {
     }
     InterfaceList::runRequests();
     if (Cs1ScriptRunner::draggedComponent != nullptr) Cs1ScriptRunner::updateComponentDrag();
-    ScriptRunner::finishOpeningUrl();
 }
 
 void client::js5NetworkLoop() {
@@ -983,24 +949,23 @@ void client::js5Connect() {
                 hostname = GlobalJsonConfig::instance->ip_management;
                 port = GlobalJsonConfig::instance->server_port + worldListId;
             }
-            js5SocketRequest = GameShell::signLink->openSocket(hostname, port);
+            js5Socket = Connection::open(hostname, port);
             js5ConnectState++;
         }
         if (js5ConnectState == 1) {
-            if (js5SocketRequest->status == 2) {
+            if (js5Socket->state() == Connection::FAILED) {
                 setJs5Response(1000);
                 return;
             }
-            if (js5SocketRequest->status == 1) {
+            if (js5Socket->state() == Connection::OPEN) {
                 js5ConnectState++;
             }
         }
         if (js5ConnectState == 2) {
-            js5Socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(js5SocketRequest->result), GameShell::signLink);
             Ref<Buffer> buffer = makeRef<Buffer>(5);
             buffer->p1(15);
             buffer->p4(530);
-            js5Socket->write(buffer->data, 5);
+            js5Socket->write(buffer->data.data(), 5);
             js5ConnectState++;
             js5ConnectTime = MonotonicClock::currentTimeMillis();
         }
@@ -1021,7 +986,6 @@ void client::js5Connect() {
             bool loggedOut = (gameState == 5) || (gameState == 10) || (gameState == 28);
             js5NetQueue->start(!loggedOut, js5Socket);
             js5Socket = nullptr;
-            js5SocketRequest = nullptr;
             js5ConnectState = 0;
         }
     } catch (const jvm::IOException&) {
@@ -1329,7 +1293,7 @@ void client::mainLoad() {
             Preferences::buildArea = 0;
         }
         Preferences::safeMode = true;
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
         DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
         mainLoadPercentage = 100;
         mainLoadState = 160;

@@ -12,7 +12,7 @@
 #include "core/LocalizedText.h"
 #include "core/Node.h"
 #include "core/Packet.h"
-#include "net/BufferedSocket.h"
+#include "net/Connection.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
 #include "script/Cs1ScriptRunner.h"
@@ -135,7 +135,7 @@ void ClientProt::ping(bool force) {
     if (!LoginManager::pingFailed && Protocol::socket != nullptr) {
         Protocol::outboundBuffer->p1isaac(NO_TIMEOUT);
         try {
-            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
+            Protocol::socket->write(Protocol::outboundBuffer->data.data(), Protocol::outboundBuffer->offset);
             Protocol::outboundBuffer->offset = 0;
         } catch (const jvm::IOException&) {
             LoginManager::pingFailed = true;

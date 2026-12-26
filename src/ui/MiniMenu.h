@@ -9,6 +9,7 @@ namespace rt4 {
 class Component;
 class NpcType;
 class Player;
+class Sprite;
 
 class MiniMenu {
 public:
@@ -29,6 +30,12 @@ public:
     static Text selectedObjText;
     static Text targetVerb;
     static int size;
+    static Ref<Component> tooltipComponent;  // whose tooltip this frame shows
+    // The looks of the styled menu, as a script sets them
+    static int menuTextColor, menuHighlightTextColor;
+    static int menuFillColor, menuFillTransparency, menuHighlightColor, menuHighlightTransparency;
+    static int menuHeaderFillSpriteId, menuHeaderEdgeSpriteId, menuBottomFillSpriteId, menuSideFillSpriteId, menuBottomEdgeSpriteId;
+    static Ref<Sprite> menuHeaderFillSprite, menuHeaderEdgeSprite, menuBottomFillSprite, menuSideFillSprite, menuBottomEdgeSprite;  // null: not loaded
     static Ref<Component> pressedInventoryComponent;
     static Text targetOpBase;
     static int itemTargetMode;
@@ -142,6 +149,8 @@ public:
     static void updatePressedItem();  // it looks pressed for a moment
     static void updateHeldItem();     // by the mouse; a click or a drag when it lets go
     static void sendComponentClickPacket(int slot, int componentId);
+    static int activeCursor();        // of what a click would do
+    static void clearSprites();
     static void drawA();
     static void drawB();
 };

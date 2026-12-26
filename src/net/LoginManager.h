@@ -2,70 +2,37 @@
 #define RT4_LOGINMANAGER_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
-class Component;
-class Packet;
-class Sprite;
-
-
+// Logs the user in and out.
 class LoginManager {
 public:
-    static Ref<Packet> buffer;
-    static int hopStep;
+    static int step;     // 0: no login is going on
+    static int hopStep;  // the same for asking a server which world to log in to
+    static int loops, hopLoops;    // cycles since it began or was tried again
+    static int errors, hopErrors;  // how often it was tried again
+    static int reply;  // of the server; -2: no login, -3: none yet, -4: no connection, -5: it took too long, 3: no name or password
+    static int disallowResult;  // why, after some
+    static int hopTime;         // cycles to wait before the user may enter another world
+
+    // What the server says about the user
+    static int staffModLevel, blackmarks;
+    static bool playerUnderage, playerMember, parentalChatConsent, parentalAdvertConsent;
+    static bool mapMembers, mapQuickChat;  // and about the world
+
     static bool pingFailed;
-    static int hopTime;
-    static int reply;
-    static int loops;
-    static int step;
-    static int disallowResult;
-    static int errors;
-    static int hopLoops;
-    static int hopErrors;
-    static int64_t serverKey;
     static int loginType;
-    static int staffModLevel;
-    static int blackmarks;
-    static bool playerUnderage;
-    static bool parentalChatConsent;
-    static bool playerMember;
-    static bool mapMembers;
-    static bool mapQuickChat;
-    static bool parentalAdvertConsent;
     static int ticksSinceLastPacket;
     static int loginScreenId;
-    static Ref<Sprite> menuSideFillSprite;
-    static Ref<Sprite> menuHeaderFillSprite;
-    static Ref<Sprite> menuHeaderEdgeSprite;
-    static Ref<Sprite> menuBottomEdgeSprite;
-    static Ref<Sprite> menuBottomFillSprite;
-    static Ref<Component> tooltipComponent;
-    static int menuHighlightTextColor;
-    static int menuTextColor;
-    static int menuFillColor;
-    static int menuFillTransparency;
-    static int menuHighlightColor;
-    static int menuHighlightTransparency;
-    static int menuHeaderFillSpriteId;
-    static int menuBottomFillSpriteId;
-    static int menuHeaderEdgeSpriteId;
-    static int menuSideFillSpriteId;
-    static int menuBottomEdgeSpriteId;
 
-    static void clear();
-    static void loopAuto();
+    static void startLogin(const Text& username, const Text& password, int type);
+    static void clear();     // begins to log in
+    static void loopAuto();  // every cycle: hopStep, and step
     static void loop();
     static void continueDelayedLogin();
-    static void startLogin(Text username, Text password, int authType);
     static void processLogout();
-    static void reconnect();
-    static void processInterface();
-    static int getActiveCursorId();
-    static void clearLoginScreenSprites();
-
-    static void clinit();
+    static void reconnect();  // the game goes on after a lost connection
 };
 
 } // namespace rt4

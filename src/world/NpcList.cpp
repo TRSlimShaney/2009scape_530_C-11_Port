@@ -1,5 +1,6 @@
 #include "world/NpcList.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "config/NpcType.h"
@@ -15,6 +16,11 @@ namespace rt4 {
 Array<Ref<Npc>> NpcList::npcs = Array<Ref<Npc>>(32768);
 Array<int> NpcList::ids = Array<int>(32768);
 int NpcList::size = 0;
+
+void NpcList::clear() {
+    size = 0;
+    std::fill(npcs.begin(), npcs.end(), nullptr);
+}
 
 void NpcList::update() {
     for (int i = 0; i < size; i++) {

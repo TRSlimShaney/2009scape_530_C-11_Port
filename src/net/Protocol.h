@@ -7,20 +7,18 @@
 namespace rt4 {
 
 class Buffer;
-class BufferedSocket;
 class Component;
 class ComponentPointer;
+class Connection;
 class Npc;
 class Packet;
 class Player;
-class PrivilegedRequest;
 
 class Protocol {
 public:
     static Ref<Packet> inboundBuffer;
     static Ref<Packet> outboundBuffer;
-    static Ref<BufferedSocket> socket;
-    static Ref<PrivilegedRequest> socketRequest;
+    static Ref<Connection> socket;  // null if there is none
     static int verifyId;
     static int opcode;
     static int length;
@@ -29,10 +27,13 @@ public:
     static int opcode3;
     static int opcode2;
     static int logoutTimer;  // cycles in which a lost connection means that the player has left
-    static Ref<BufferedSocket> previousSocket;
-    static Ref<PrivilegedRequest> openUrlRequest;
-    static bool newTab;
+    static Ref<Connection> previousSocket;
     static int ticksSinceWrite;
+
+    static bool isOpen();               // or still opening; throws if that failed
+    static int ask(const Packet& out);  // the first byte of the answer
+    static void close();
+    static void reset();
 
     static bool readPacketInternal();
     static bool readPacket();

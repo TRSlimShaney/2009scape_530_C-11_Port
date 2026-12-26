@@ -21,7 +21,6 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/TextureDetail.h"
 #include "net/ServerList.h"
-#include "net/SignLink.h"
 #include "ui/DisplayMode.h"
 #include "ui/SmaaMenu.h"
 #include "jvm/JavaExternals.h"
@@ -272,11 +271,11 @@ void step(int by) {
         const int at = Preferences::textureDetail / 2;  // 1, 2, 4 -> 0, 1, 2
         Preferences::textureDetail = 1 << ((at + by + 3) % 3);
         TextureDetail::apply();
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
     } else if (s_row == SCALING) {
         Preferences::sdScaling = !Preferences::sdScaling;
         platform::Scaling::enable(Preferences::sdScaling);
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
     } else if (s_row == HUD) {
         const std::vector<int> scales = hudScales();
         int at = 0;
@@ -286,18 +285,18 @@ void step(int by) {
         Preferences::hudScale = scales[(at + by + scales.size()) % scales.size()];
         GameShell::updateCanvasSize();
         DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + INT64_C(500);  // as for a new window size
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
     } else if (s_row == ANIMATION) {
         Preferences::tweening = (SeqType::tweening() + by + 3) % 3;
         SeqType::setTweening(Preferences::tweening);
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
     } else if (s_row == LIMIT) {
         const int count = (int)(sizeof LIMITS / sizeof *LIMITS);
         int at = 0;
         while (at < count - 1 && LIMITS[at] < Preferences::frameLimit) at++;
         Preferences::frameLimit = LIMITS[(at + by + count) % count];
         GameShell::instance->configureTargetFPS();
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
     }
 }
 
@@ -394,7 +393,7 @@ void choose() {
         Preferences::windowWidth = s.width;
         Preferences::windowHeight = s.height;
         GameShell::frame->setSize(s.width, s.height);
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
     }
 }
 

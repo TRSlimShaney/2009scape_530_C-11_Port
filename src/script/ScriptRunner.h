@@ -16,7 +16,6 @@ class PathingEntity;
 class QuickChatPhrase;
 template <typename T> class SecondaryLinkedList;
 class Tile;
-class World;
 
 class ScriptRunner : public Object {
 public:
@@ -358,7 +357,6 @@ public:
     static int scriptCursorId;
     static int16_t minViewDistance;
     static bool glSceneNeedsRender;
-    static Text url;
     static int screenY;
     static int16_t maxViewDistance;
     static int screenX;
@@ -372,16 +370,12 @@ public:
     static void renderGameScene(int height, bool minimapOnly, int left, int width, int top);
     static void drawOverheads(int top, int width, int left, int zoomH, int height, int zoomV);
     static Ref<SecondaryLinkedList<Map>> findMapsAtCoordinate(int displayX, int displayY);
-    static void openUrl(Text targetUrl, bool newWindow);
-    static void finishOpeningUrl();  // when SignLink has tried
     static void setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth);
     static void projectToScreen(int halfWidth, int zoomH, int yFine, int projHeight, int halfHeight, int xFine, int zoomV);
-    static Ref<World> getWorld(int worldId);
     static Text buildSettingsUrl();
     static bool isShowingVideoAd();
     static void refreshGameStateAfterSettingsChange();
     static void layoutMiniMenu();
-    static void forceRedrawAllRectangles();
     static void run(int maxCycles, Ref<HookRequest> request);
     static void run(Ref<HookRequest> request);
 

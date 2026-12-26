@@ -1,5 +1,4 @@
-// The platform side of SignLink's full screen and cursor requests (FullScreenManager,
-// CursorManager) on SDL's dummy video driver: a display that exists only in memory, so going full
+// Full screen and cursors on SDL's dummy video driver: a display that exists only in memory, so going full
 // screen changes no real monitor. There is no Java golden: the AWT calls these stand for have no
 // output to compare, so this checks what the client relies on.
 #include <cmath>
@@ -31,8 +30,7 @@
 #include "gamepad/PadTargets.h"
 #include "gamepad/PadWheel.h"
 #include "net/ServerList.h"
-#include "ui/CursorManager.h"
-#include "ui/FullScreenManager.h"
+#include "ui/FullScreen.h"
 
 using rt4::Array;
 using rt4::Ref;
@@ -458,36 +456,25 @@ int run() {
         return 1;
     }
 
-    // FullScreenManager: the display's modes, as AWT gives them (width, height, bits, refresh)
-    Ref<rt4::FullScreenManager> fullScreen = makeRef<rt4::FullScreenManager>();
-    Array<int> modes = fullScreen->getDisplayModes();
-    expect(modes.length() >= 4 && modes.length() % 4 == 0, "getDisplayModes: " + std::to_string(modes.length() / 4) + " modes");
-    for (int i = 0; i + 3 < modes.length(); i += 4)
-        std::printf("     mode %dx%d %d bits %d Hz\n", modes[i], modes[i + 1], modes[i + 2], modes[i + 3]);
+    // FullScreen: the display's modes, as AWT gives them (width, height, bits, refresh)
+    const std::vector<platform::DisplayModeInfo> modes = rt4::FullScreen::modes();
+    expect(!modes.empty(), "modes: " + std::to_string(modes.size()));
+    for (const platform::DisplayModeInfo& mode : modes) std::printf("     mode %dx%d %d bits %d Hz\n", mode.width, mode.height, mode.bitDepth, mode.refreshRate);
     platform::DisplayModeInfo before;
     expect(platform::currentDisplayMode(before), "current mode " + std::to_string(before.width) + "x" + std::to_string(before.height));
 
-    // SignLink's request 6: a frame, made full screen in the first mode (refresh rate 0: the
-    // manager picks the one closest to the current mode's)
-    if (modes.length() >= 4) {
-        Ref<jext::java_awt_Frame> frame = makeRef<jext::java_awt_Frame>();
-        frame->setResizable(false);
-        fullScreen->enter(0, modes[2], modes[1], frame, modes[0]);
-        expect(fullScreen->previousDisplayMode != nullptr, "enter keeps the previous mode");
+    // a frame, made full screen in the first mode
+    if (!modes.empty()) {
+        const Ref<jext::java_awt_Frame> frame = rt4::FullScreen::enter(modes[0].width, modes[0].height);
+        expect(frame != nullptr && rt4::FullScreen::isOn(), "enter gives a frame");
         // DisplayMode.setWindowMode lays the canvas out by the frame's size right after
-        expect(frame->getWidth() == modes[0] && frame->getHeight() == modes[1],
+        expect(frame->getWidth() == modes[0].width && frame->getHeight() == modes[0].height,
                "the frame takes the mode's size: " + std::to_string(frame->getWidth()) + "x" + std::to_string(frame->getHeight()));
-        bool threw = false;
-        try {
-            fullScreen->exit();  // throws if the display did not return to the previous mode
-        } catch (const jvm::Throwable& t) {
-            threw = true;
-            std::printf("     %s\n", t.what());
-        }
-        expect(!threw && fullScreen->previousDisplayMode == nullptr, "exit returns to the previous mode");
+        rt4::FullScreen::leave(frame);  // waits until the display has returned to the previous mode
+        expect(!rt4::FullScreen::isOn(), "leave returns to the previous mode");
+        expect(rt4::FullScreen::enter(123, 45) == nullptr && !rt4::FullScreen::isOn(), "a size the display doesn't have is refused");
         platform::DisplayModeInfo after;
         expect(platform::currentDisplayMode(after) && after.width == before.width && after.height == before.height, "the display is back in its mode");
-        frame->setVisible(false);
     }
 
     // Leaving full screen: the client drops its full-screen frame, then GameShell.addCanvas removes
@@ -505,34 +492,21 @@ int run() {
         expect(child->getParent() == nullptr, "removing it lets the parent go");
     }
 
-    // CursorManager: request 17 (a sprite cursor, then the default), and 15 (hide the pointer
-    // over a component, then let it go)
-    Ref<rt4::CursorManager> cursors = makeRef<rt4::CursorManager>();
+    // a cursor of its own over a component, then the default one, then a blank one that hides the pointer
     Ref<jext::java_awt_Canvas> canvas = makeRef<jext::java_awt_Canvas>();
     Array<int> pixels(4 * 4);
     for (int i = 0; i < pixels.length(); i++) pixels[i] = (i & 1) ? (int)0xFFFF0000 : 0;
     bool ok = true;
     try {
-        cursors->setCursor(makeRef<jext::java_awt_Point>(1, 2), 4, canvas, 4, pixels);
-        cursors->setCursor(makeRef<jext::java_awt_Point>(), -1, canvas, -1, Array<int>());
-        cursors->setComponent(canvas, false);
-        expect(cursors->component == canvas, "setComponent hides the pointer over the canvas");
-        cursors->setComponent(Ref<jext::java_awt_Component>(), true);
-        expect(cursors->component == nullptr, "setComponent(reset) lets it go");
+        canvas->setCursor(pixels, 4, 4, 1, 2);
+        canvas->setCursor(nullptr);
+        canvas->setCursor(Array<int>(1), 1, 1, 0, 0);
+        canvas->setCursor(nullptr);
     } catch (const jvm::Throwable& t) {
         ok = false;
         std::printf("     %s\n", t.what());
     }
-    expect(ok, "cursor requests");
-    // As Java: no component is a NullPointerException (SignLink answers it with status 2)
-    bool npe = false;
-    try {
-        cursors->setCursor(makeRef<jext::java_awt_Point>(), 4, Ref<jext::java_awt_Component>(), 4, pixels);
-    } catch (const jvm::NullPointerException&) {
-        npe = true;
-    }
-    expect(npe, "a cursor for no component throws NullPointerException");
-
+    expect(ok, "cursors");
     overlay();
     portPreferences();
     serverList();

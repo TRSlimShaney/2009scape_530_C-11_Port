@@ -10,12 +10,12 @@
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
 #include "graphics/Sprites.h"
+#include "net/HostName.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
-#include "net/PrivilegedRequest.h"
 #include "net/ReflectionCheck.h"
 #include "net/ServerPackets.h"
-#include "net/SignLink.h"
+#include "net/WebPage.h"
 #include "script/ScriptRunner.h"
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
@@ -84,7 +84,7 @@ void setWeight(Packet& in, int) {
     InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
 }
 
-void setLastLogin(Packet& in, int) { Player::lastLogAddress = GameShell::signLink->getReverseDns(in.img4()); }
+void setLastLogin(Packet& in, int) { Player::lastLogin = HostName::find(in.img4()); }
 
 void setExchangeOffer(Packet& in, int) {
     const int offer = in.g1();
@@ -195,7 +195,7 @@ void setRebootTimer(Packet& in, int) {
     InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
 }
 
-void checkReflection(Packet&, int length) { ReflectionCheck::push(GameShell::signLink, Protocol::inboundBuffer, length); }
+void checkReflection(Packet& in, int) { ReflectionCheck::read(in); }
 
 void setUserId(Packet& in, int) {
     if (client::uid == nullptr) return;
@@ -211,14 +211,7 @@ void openUrl(Packet& in, int length) {
     if (GameShell::fullScreenFrame != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
     const Array<int8_t> bytes(length);
     in.gBytesIsaac(bytes, length);
-    const Text url = Text::fromBytes(bytes, 0, length);
-    if (GameShell::frame == nullptr && (SignLink::clientMode == 3 || !jvm::startsWith(SignLink::osName, jvm::String("win")) || client::haveIe6)) {
-        ScriptRunner::openUrl(url, true);
-    } else {
-        ScriptRunner::url = url;
-        Protocol::newTab = true;
-        Protocol::openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(url.toByteArray()));
-    }
+    WebPage::open(Text::fromBytes(bytes, 0, length));
 }
 
 } // namespace

@@ -2,6 +2,9 @@
 
 #include <cstring>
 #include <string>
+#include <thread>
+
+#include "jvm/Exceptions.h"
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -12,8 +15,8 @@
 #include <windows.h>
 #include <shellapi.h>
 typedef int socklen_t;
-#define RT4_CLOSESOCKET closesocket
-#define RT4_INVALID ((intptr_t)INVALID_SOCKET)
+typedef u_long ByteCount;
+const int SEND_FLAGS = 0;
 #else
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -23,202 +26,117 @@ typedef int socklen_t;
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <unistd.h>
-#include <cstdlib>
-#define RT4_CLOSESOCKET ::close
-#define RT4_INVALID ((intptr_t)-1)
+#define closesocket ::close
+typedef int ByteCount;
+const int SEND_FLAGS = MSG_NOSIGNAL;
+typedef int SOCKET;
+#define INVALID_SOCKET (-1)
+#define WSAPOLLFD struct pollfd
+#define WSAPoll poll
+#define ioctlsocket ioctl
 #endif
+
+namespace platform {
 
 namespace {
 
+const int MAX_WAIT = 30000;  // milliseconds
+
+void ensureStarted() {
 #if defined(_WIN32)
-struct WinsockInit {
-    WinsockInit() { WSADATA d; WSAStartup(MAKEWORD(2, 2), &d); }
-    ~WinsockInit() { WSACleanup(); }
-};
-void ensureNet() { static WinsockInit init; }
-#else
-void ensureNet() {}
+    static const bool isStarted = [] {
+        WSADATA data;
+        return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }();
+    (void)isStarted;
 #endif
+}
 
-class SocketInputStream : public jext::java_io_InputStream {
+class TcpSocket : public Socket {
 public:
-    explicit SocketInputStream(rt4::Ref<jext::java_net_Socket> s) : s_(s) {}
-    int read() override {
-        int8_t b;
-        int n = s_->recvSome(&b, 1);
-        return n <= 0 ? -1 : (b & 0xFF);
+    explicit TcpSocket(SOCKET socket) : socket_(socket) {
+        const int isOn = 1;
+        setsockopt(socket_, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&isOn), sizeof isOn);
     }
-    int read(const rt4::Array<int8_t>& b, int off, int len) override {
-        if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
-        if (len == 0) return 0;
-        return s_->recvSome(b.data() + off, len);
+    ~TcpSocket() override {
+        shutdown(socket_, 2);  // both ways
+        closesocket(socket_);
     }
-    int available() override { return s_->available(); }
-    void close() override { s_->close(); }
-private:
-    rt4::Ref<jext::java_net_Socket> s_;
-};
 
-class SocketOutputStream : public jext::java_io_OutputStream {
-public:
-    explicit SocketOutputStream(rt4::Ref<jext::java_net_Socket> s) : s_(s) {}
-    void write(int b) override {
-        int8_t c = (int8_t)b;
-        s_->sendAll(&c, 1);
+    int available() override {
+        ByteCount count = 0;
+        if (ioctlsocket(socket_, FIONREAD, &count) != 0) throw jvm::IOException("the connection failed");
+        return (int)count;
     }
-    void write(const rt4::Array<int8_t>& b, int off, int len) override {
-        if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
-        s_->sendAll(b.data() + off, len);
+
+    int receive(int8_t* to, int length) override {
+        WSAPOLLFD wait;
+        wait.fd = socket_;
+        wait.events = POLLIN;
+        wait.revents = 0;
+        if (WSAPoll(&wait, 1, MAX_WAIT) <= 0) throw jvm::IOException("nothing came");
+        const int count = (int)recv(socket_, reinterpret_cast<char*>(to), length, 0);
+        if (count < 0) throw jvm::IOException("the connection failed");
+        return count;
     }
-    void close() override { s_->close(); }
+
+    void send(const int8_t* from, int length) override {
+        while (length > 0) {
+            const int count = (int)::send(socket_, reinterpret_cast<const char*>(from), length, SEND_FLAGS);
+            if (count <= 0) throw jvm::IOException("the connection failed");
+            from += count;
+            length -= count;
+        }
+    }
+
 private:
-    rt4::Ref<jext::java_net_Socket> s_;
+    const SOCKET socket_;
 };
 
 } // namespace
 
-namespace jext {
+void Network::start(const std::function<void()>& job) { std::thread(job).detach(); }
 
-rt4::Ref<java_net_Socket> java_net_Socket::connect(const jvm::String& host, int port) {
-    ensureNet();
-    struct addrinfo hints;
-    std::memset(&hints, 0, sizeof(hints));
+std::unique_ptr<Socket> Network::connect(const std::string& host, int port) {
+    ensureStarted();
+    addrinfo hints = addrinfo();
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
-    struct addrinfo* res = nullptr;
-    std::string ports = std::to_string(port);
-    if (getaddrinfo(host.c_str(), ports.c_str(), &hints, &res) != 0 || !res) throw jvm::IOException("UnknownHostException: " + host);
-    intptr_t fd = RT4_INVALID;
-    for (struct addrinfo* a = res; a; a = a->ai_next) {
-        fd = (intptr_t)socket(a->ai_family, a->ai_socktype, a->ai_protocol);
-        if (fd == RT4_INVALID) continue;
-        if (::connect((decltype(socket(0, 0, 0)))fd, a->ai_addr, (socklen_t)a->ai_addrlen) == 0) break;
-        RT4_CLOSESOCKET((decltype(socket(0, 0, 0)))fd);
-        fd = RT4_INVALID;
+    addrinfo* addresses = nullptr;
+    if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &addresses) != 0) throw jvm::IOException("unknown host " + host);
+    SOCKET connected = INVALID_SOCKET;
+    for (const addrinfo* address = addresses; address != nullptr && connected == INVALID_SOCKET; address = address->ai_next) {
+        const SOCKET candidate = socket(address->ai_family, address->ai_socktype, address->ai_protocol);
+        if (candidate == INVALID_SOCKET) continue;
+        if (::connect(candidate, address->ai_addr, (socklen_t)address->ai_addrlen) == 0) connected = candidate;
+        else closesocket(candidate);
     }
-    freeaddrinfo(res);
-    if (fd == RT4_INVALID) throw jvm::IOException("ConnectException: Connection refused");
-    java_net_Socket* s = new java_net_Socket();
-    s->fd_ = fd;
-    return rt4::Ref<java_net_Socket>(s);
+    freeaddrinfo(addresses);
+    if (connected == INVALID_SOCKET) throw jvm::IOException("no connection to " + host);
+    return std::unique_ptr<Socket>(new TcpSocket(connected));
 }
 
-rt4::Ref<java_net_Socket> java_net_Socket::fromStreams(rt4::Ref<java_io_InputStream> in, rt4::Ref<java_io_OutputStream> out) {
-    java_net_Socket* s = new java_net_Socket();
-    s->in_ = in;
-    s->out_ = out;
-    return rt4::Ref<java_net_Socket>(s);
+std::string Network::hostName(int address) {
+    ensureStarted();
+    sockaddr_in in = sockaddr_in();
+    in.sin_family = AF_INET;
+    in.sin_addr.s_addr = htonl((uint32_t)address);
+    char name[NI_MAXHOST];
+    if (getnameinfo(reinterpret_cast<const sockaddr*>(&in), sizeof in, name, sizeof name, nullptr, 0, 0) == 0) return name;
+    std::string numbers;
+    for (int shift = 24; shift >= 0; shift -= 8) numbers += std::to_string((uint32_t)address >> shift & 255) + (shift == 0 ? "" : ".");
+    return numbers;
 }
 
-java_net_Socket::~java_net_Socket() { close(); }
-
-void java_net_Socket::setSoTimeout(int millis) { timeoutMs_ = millis; }
-
-void java_net_Socket::setTcpNoDelay(bool on) {
-    if (fd_ == -1) return;
-    int v = on ? 1 : 0;
-    setsockopt((decltype(socket(0, 0, 0)))fd_, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&v), sizeof(v));
-}
-
-rt4::Ref<java_io_InputStream> java_net_Socket::getInputStream() {
-    if (in_ != nullptr) return in_;
-    return rt4::Ref<java_io_InputStream>(new SocketInputStream(rt4::Ref<java_net_Socket>(this)));
-}
-
-rt4::Ref<java_io_OutputStream> java_net_Socket::getOutputStream() {
-    if (out_ != nullptr) return out_;
-    return rt4::Ref<java_io_OutputStream>(new SocketOutputStream(rt4::Ref<java_net_Socket>(this)));
-}
-
-void java_net_Socket::close() {
-    if (closed_.exchange(true)) return;
-    if (fd_ != RT4_INVALID && fd_ != -1) {
+void Network::openBrowser(const std::string& url) {
 #if defined(_WIN32)
-        shutdown((SOCKET)fd_, SD_BOTH);
+    start([url] { ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL); });
 #else
-        shutdown((int)fd_, SHUT_RDWR);
-#endif
-        RT4_CLOSESOCKET((decltype(socket(0, 0, 0)))fd_);
-    }
-}
-
-int java_net_Socket::recvSome(int8_t* dst, int len) {
-    if (closed_) throw jvm::IOException("SocketException: Socket closed");
-    if (timeoutMs_ > 0) {
-#if defined(_WIN32)
-        WSAPOLLFD p;
-        p.fd = (SOCKET)fd_;
-        p.events = POLLRDNORM;
-        p.revents = 0;
-        int r = WSAPoll(&p, 1, timeoutMs_);
-#else
-        struct pollfd p;
-        p.fd = (int)fd_;
-        p.events = POLLIN;
-        p.revents = 0;
-        int r = poll(&p, 1, timeoutMs_);
-#endif
-        if (r == 0) throw jvm::IOException("SocketTimeoutException: Read timed out");
-        if (r < 0) throw jvm::IOException("SocketException");
-    }
-    int n = recv((decltype(socket(0, 0, 0)))fd_, reinterpret_cast<char*>(dst), len, 0);
-    if (n < 0) throw jvm::IOException("SocketException: Connection reset");
-    if (n == 0) return -1;
-    return n;
-}
-
-void java_net_Socket::sendAll(const int8_t* src, int len) {
-    if (closed_) throw jvm::IOException("SocketException: Socket closed");
-    while (len > 0) {
-#if defined(_WIN32)
-        int n = send((SOCKET)fd_, reinterpret_cast<const char*>(src), len, 0);
-#else
-        int n = (int)send((int)fd_, reinterpret_cast<const char*>(src), (size_t)len, MSG_NOSIGNAL);
-#endif
-        if (n <= 0) throw jvm::IOException("SocketException: Broken pipe");
-        src += n;
-        len -= n;
-    }
-}
-
-int java_net_Socket::available() {
-    if (closed_) throw jvm::IOException("SocketException: Socket closed");
-#if defined(_WIN32)
-    u_long n = 0;
-    if (ioctlsocket((SOCKET)fd_, FIONREAD, &n) != 0) throw jvm::IOException("SocketException");
-#else
-    int n = 0;
-    if (ioctl((int)fd_, FIONREAD, &n) != 0) throw jvm::IOException("SocketException");
-#endif
-    return (int)n;
-}
-
-} // namespace jext
-
-namespace platform {
-
-jvm::String reverseDns(int ip) {
-    ensureNet();
-    struct sockaddr_in a;
-    std::memset(&a, 0, sizeof(a));
-    a.sin_family = AF_INET;
-    a.sin_addr.s_addr = htonl((uint32_t)ip);
-    char host[NI_MAXHOST];
-    if (getnameinfo(reinterpret_cast<struct sockaddr*>(&a), sizeof(a), host, sizeof(host), nullptr, 0, 0) == 0) return host;
-    uint32_t u = (uint32_t)ip;
-    return std::to_string(u >> 24) + "." + std::to_string((u >> 16) & 255) + "." + std::to_string((u >> 8) & 255) + "." + std::to_string(u & 255);
-}
-
-void openBrowser(const jvm::String& url) {
-#if defined(_WIN32)
-    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-#elif defined(__APPLE__)
-    std::string cmd = "open '" + url + "' &";
-    if (std::system(cmd.c_str()) != 0) {}
-#else
-    std::string cmd = "xdg-open '" + url + "' &";
-    if (std::system(cmd.c_str()) != 0) {}
+    (void)url;
 #endif
 }
+
+static Network s_internet;
+Network* network = &s_internet;
 
 } // namespace platform

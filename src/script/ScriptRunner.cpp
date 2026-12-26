@@ -10,8 +10,9 @@
 #include "cache/Js5NetQueue.h"
 #include "client/client.h"
 #include "client/GameShell.h"
-#include "config/AbstractWorld.h"
 #include "config/BasType.h"
+#include "net/HostName.h"
+#include "net/WebPage.h"
 #include "ui/Cross.h"
 #include "ui/DelayedStateChange.h"
 #include "config/EnumType.h"
@@ -82,11 +83,7 @@
 #include "net/ClientProt.h"
 #include "net/CreateManager.h"
 #include "net/LoginManager.h"
-#include "net/PrivilegedRequest.h"
 #include "net/Protocol.h"
-#include "net/SignLink.h"
-#include "net/World.h"
-#include "net/WorldInfo.h"
 #include "net/WorldList.h"
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
@@ -161,7 +158,6 @@ bool ScriptRunner::loadingScene = true;
 int ScriptRunner::scriptCursorId = -1;
 int16_t ScriptRunner::minViewDistance = (int16_t)256;
 bool ScriptRunner::glSceneNeedsRender = false;
-Text ScriptRunner::url;
 int ScriptRunner::screenY = -1;
 int16_t ScriptRunner::maxViewDistance = (int16_t)320;
 int ScriptRunner::screenX = -1;
@@ -609,23 +605,6 @@ Ref<SecondaryLinkedList<Map>> ScriptRunner::findMapsAtCoordinate(int displayX, i
     return result;
 }
 
-void ScriptRunner::openUrl(Text targetUrl, bool newWindow) {
-    // Java hands the URL to the page hosting the applet: AppletContext.showDocument (target "_top",
-    // or "_blank" for a new window), or with GL and openWindowJavaScript first the page's "openjs"
-    // function through BrowserControl. Every attempt catches its exceptions, and the application
-    // has neither: GameShell.getAppletContext is null when the client has its own frame, and
-    // BrowserControl has no page to call. Nothing happens, as in the Java application; there the
-    // URL is opened by the SignLink's openUrl request (Protocol's URL_OPEN, script op 5421).
-}
-
-void ScriptRunner::finishOpeningUrl() {
-    if (Protocol::openUrlRequest == nullptr || Protocol::openUrlRequest->status != 1) return;
-    if (Protocol::openUrlRequest->result != nullptr) openUrl(url, Protocol::newTab);
-    Protocol::newTab = false;
-    url = nullptr;
-    Protocol::openUrlRequest = nullptr;
-}
-
 void ScriptRunner::setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth) {
     projectToScreen(halfWidth, zoomH, entity->yFine, overheadHeight, halfHeight, entity->xFine, zoomV);
 }
@@ -661,10 +640,6 @@ void ScriptRunner::projectToScreen(int halfWidth, int zoomH, int yFine, int proj
         screenX = divide(screenDx << 9, depth) + halfWidth;
         screenY = divide(screenDy << 9, depth) + halfHeight;
     }
-}
-
-Ref<World> ScriptRunner::getWorld(int worldId) {
-    return WorldList::loaded && worldId >= WorldList::minId && worldId <= WorldList::maxId ? WorldList::worlds[worldId - WorldList::minId] : Ref<World>();
 }
 
 Text ScriptRunner::buildSettingsUrl() {
@@ -744,12 +719,6 @@ void ScriptRunner::layoutMiniMenu() {
     }
 }
 
-void ScriptRunner::forceRedrawAllRectangles() {
-    for (int i = 0; i < 100; i++) {
-        InterfaceList::rectangleDirty[i] = true;
-    }
-}
-
 void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
     ScriptCall arguments = request->arguments;
     if (!arguments[0].isNumber()) throw jvm::IllegalArgumentException("a script call without a script");
@@ -761,6 +730,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
     fp = 0;
     int ssp = 0;
     int isp = 0;
+    const auto pushWorld = [&](const World* world, int flagsOfNone) {
+        intStack[isp++] = world == nullptr ? flagsOfNone : world->flags;
+        stringStack[ssp++] = world == nullptr ? Text("") : world->activity;
+        intStack[isp++] = world == nullptr ? 0 : WorldList::countryOf(*world).flag;
+        stringStack[ssp++] = world == nullptr ? Text("") : WorldList::countryOf(*world).name;
+        intStack[isp++] = world == nullptr ? 0 : world->players;
+    };
     int pc = -1;
     Array<int> intOperands = script->intOperands;
     Array<int> opcodes = script->opcodes;
@@ -3513,26 +3489,27 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == 5302) {
-                                                        Array<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
-                                                        intStack[isp++] = displayModes.length();
+                                                        const std::vector<platform::DisplayModeInfo>& displayModes = DisplayMode::fullScreenModes();
+                                                        intStack[isp++] = (int)displayModes.size();
                                                         continue;
                                                     }
                                                     if (opcode == 5303) {
                                                         isp--;
                                                         int1 = intStack[isp];
-                                                        Array<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
-                                                        intStack[isp++] = displayModes[int1]->width;
-                                                        intStack[isp++] = displayModes[int1]->height;
+                                                        const std::vector<platform::DisplayModeInfo>& displayModes = DisplayMode::fullScreenModes();
+                                                        if (int1 < 0 || int1 >= (int)displayModes.size()) throw jvm::IndexOutOfBoundsException();
+                                                        intStack[isp++] = displayModes[int1].width;
+                                                        intStack[isp++] = displayModes[int1].height;
                                                         continue;
                                                     }
                                                     if (opcode == 5305) {
                                                         int3 = Preferences::fullScreenHeight;
                                                         int1 = Preferences::fullScreenWidth;
                                                         int2 = -1;
-                                                        Array<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
-                                                        for (c = 0; c < displayModes.length(); c++) {
-                                                            Ref<DisplayMode> displayMode = displayModes[c];
-                                                            if (int1 == displayMode->width && displayMode->height == int3) {
+                                                        const std::vector<platform::DisplayModeInfo>& displayModes = DisplayMode::fullScreenModes();
+                                                        for (c = 0; c < (int)displayModes.size(); c++) {
+                                                            const platform::DisplayModeInfo& displayMode = displayModes[c];
+                                                            if (int1 == displayMode.width && displayMode.height == int3) {
                                                                 int2 = c;
                                                                 break;
                                                             }
@@ -3564,7 +3541,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             int1 = 0;
                                                         }
                                                         Preferences::favoriteWorlds = int1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         continue;
                                                     }
                                                 } else if (opcode < 5500) {
@@ -3588,7 +3565,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         ObjTypeList::objectSpriteCache.clear();
                                                         NpcTypeList::models.clear();
                                                         NpcTypeList::headModels.clear();
-                                                        forceRedrawAllRectangles();
+                                                        InterfaceList::redrawAll();
                                                         continue;
                                                     }
                                                     if (opcode == 5405) {
@@ -3622,27 +3599,15 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (GameShell::fullScreenFrame != nullptr) {
                                                             DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
                                                         }
-                                                        if (GameShell::frame == nullptr) {
-                                                            openUrl(buildSettingsUrl(), false);
-                                                        } else {
-                                                            std::exit(0);
-                                                        }
+                                                        if (GameShell::frame != nullptr) std::exit(0);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getLastIp5419) {
-                                                        string = "";
-                                                        if (Player::lastLogAddress != nullptr) {
-                                                            string = Text::ipAddress(Player::lastLogAddress->intArg2);
-                                                            if (Player::lastLogAddress->result != nullptr) {
-                                                                Array<int8_t> ipBytes = jvm::getBytesLatin1((castRef<jvm::JStringBox>(Player::lastLogAddress->result)->value));
-                                                                string = Text::fromBytes(ipBytes, 0, ipBytes.length());
-                                                            }
-                                                        }
-                                                        stringStack[ssp++] = string;
+                                                        stringStack[ssp++] = Player::lastLogin == nullptr ? Text("") : Player::lastLogin->text();
                                                         continue;
                                                     }
                                                     if (opcode == 5420) {
-                                                        intStack[isp++] = SignLink::clientMode == 3 ? 1 : 0;
+                                                        intStack[isp++] = 0;
                                                         continue;
                                                     }
                                                     if (opcode == 5421) {
@@ -3650,17 +3615,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
                                                         }
                                                         isp--;
-                                                        boolValue = intStack[isp] == 1;
                                                         ssp--;
-                                                        string = stringStack[ssp];
-                                                        Text fullUrl = buildSettingsUrl() + string;
-                                                        if ((GameShell::frame != nullptr) || (boolValue && SignLink::clientMode != 3 && jvm::startsWith(SignLink::osName, jvm::String("win")) && !client::haveIe6)) {
-                                                            Protocol::newTab = boolValue;
-                                                            url = fullUrl;
-                                                            Protocol::openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(fullUrl.toByteArray()));
-                                                            continue;
-                                                        }
-                                                        openUrl(fullUrl, boolValue);
+                                                        WebPage::open(buildSettingsUrl() + stringStack[ssp]);
                                                         continue;
                                                     }
                                                     if (opcode == 5422) {
@@ -3684,27 +3640,27 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 5424) {
                                                         isp -= 11;
-                                                        LoginManager::menuFillColor = intStack[isp];
-                                                        LoginManager::menuFillTransparency = intStack[isp + 1];
-                                                        LoginManager::menuHighlightColor = intStack[isp + 2];
-                                                        LoginManager::menuHighlightTransparency = intStack[isp + 3];
-                                                        LoginManager::menuHeaderFillSpriteId = intStack[isp + 4];
-                                                        LoginManager::menuHeaderEdgeSpriteId = intStack[isp + 5];
-                                                        LoginManager::menuBottomFillSpriteId = intStack[isp + 6];
-                                                        LoginManager::menuSideFillSpriteId = intStack[isp + 7];
-                                                        LoginManager::menuBottomEdgeSpriteId = intStack[isp + 8];
-                                                        LoginManager::menuTextColor = intStack[isp + 9];
-                                                        LoginManager::menuHighlightTextColor = intStack[isp + 10];
-                                                        client::js5Archive8->isFileReady(LoginManager::menuHeaderFillSpriteId);
-                                                        client::js5Archive8->isFileReady(LoginManager::menuHeaderEdgeSpriteId);
-                                                        client::js5Archive8->isFileReady(LoginManager::menuBottomFillSpriteId);
-                                                        client::js5Archive8->isFileReady(LoginManager::menuSideFillSpriteId);
-                                                        client::js5Archive8->isFileReady(LoginManager::menuBottomEdgeSpriteId);
+                                                        MiniMenu::menuFillColor = intStack[isp];
+                                                        MiniMenu::menuFillTransparency = intStack[isp + 1];
+                                                        MiniMenu::menuHighlightColor = intStack[isp + 2];
+                                                        MiniMenu::menuHighlightTransparency = intStack[isp + 3];
+                                                        MiniMenu::menuHeaderFillSpriteId = intStack[isp + 4];
+                                                        MiniMenu::menuHeaderEdgeSpriteId = intStack[isp + 5];
+                                                        MiniMenu::menuBottomFillSpriteId = intStack[isp + 6];
+                                                        MiniMenu::menuSideFillSpriteId = intStack[isp + 7];
+                                                        MiniMenu::menuBottomEdgeSpriteId = intStack[isp + 8];
+                                                        MiniMenu::menuTextColor = intStack[isp + 9];
+                                                        MiniMenu::menuHighlightTextColor = intStack[isp + 10];
+                                                        client::js5Archive8->isFileReady(MiniMenu::menuHeaderFillSpriteId);
+                                                        client::js5Archive8->isFileReady(MiniMenu::menuHeaderEdgeSpriteId);
+                                                        client::js5Archive8->isFileReady(MiniMenu::menuBottomFillSpriteId);
+                                                        client::js5Archive8->isFileReady(MiniMenu::menuSideFillSpriteId);
+                                                        client::js5Archive8->isFileReady(MiniMenu::menuBottomEdgeSpriteId);
                                                         InterfaceList::useStyledMenu = true;
                                                         continue;
                                                     }
                                                     if (opcode == 5425) {
-                                                        LoginManager::clearLoginScreenSprites();
+                                                        MiniMenu::clearSprites();
                                                         InterfaceList::useStyledMenu = false;
                                                         continue;
                                                     }
@@ -3826,9 +3782,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 5610) {
                                                         for (int1 = 0; int1 < 5; int1++) {
-                                                            stringStack[ssp++] = CreateManager::suggestedNames.length() > int1 ? CreateManager::suggestedNames[int1].toTitleCase() : "";
+                                                            stringStack[ssp++] = (int)CreateManager::suggestedNames.size() > int1 ? CreateManager::suggestedNames[int1].toTitleCase() : "";
                                                         }
-                                                        CreateManager::suggestedNames = nullptr;
+                                                        CreateManager::suggestedNames.clear();
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getDetailedRC) {
@@ -3867,7 +3823,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             }
                                                         }
                                                         ObjTypeList::objectSpriteCache.clear();
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3877,7 +3833,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         LocTypeList::clear();
                                                         refreshGameStateAfterSettingsChange();
                                                         Roofs::reset();
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3885,7 +3841,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp--;
                                                         Preferences::removeRoofsSelectively = intStack[isp] == 1;
                                                         Roofs::reset();
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3893,7 +3849,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp--;
                                                         Preferences::showGroundDecorations = intStack[isp] == 1;
                                                         refreshGameStateAfterSettingsChange();
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3901,35 +3857,35 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp--;
                                                         Preferences::highDetailTextures = intStack[isp] == 1;
                                                         Rasteriser::textures->setLowDetail(!Preferences::highDetailTextures);
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6007) {
                                                         isp--;
                                                         Preferences::manyIdleAnimations = intStack[isp] == 1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6008) {
                                                         isp--;
                                                         Preferences::flickeringEffectsOn = intStack[isp] == 1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6009) {
                                                         isp--;
                                                         Preferences::manyGroundTextures = intStack[isp] == 1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6010) {
                                                         isp--;
                                                         Preferences::characterShadowsOn = intStack[isp] == 1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3940,7 +3896,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             int1 = 0;
                                                         }
                                                         Preferences::sceneryShadowsType = int1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3967,7 +3923,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             }
                                                         }
                                                         refreshGameStateAfterSettingsChange();
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3977,7 +3933,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (GlRenderer::enabled) {
                                                             refreshGameStateAfterSettingsChange();
                                                         }
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -3987,7 +3943,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (GlRenderer::enabled) {
                                                             Atmosphere::finishFade();
                                                         }
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -4013,7 +3969,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp--;
                                                         Preferences::stereo = intStack[isp] == 1;
                                                         client::reinitAudio();
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -4027,7 +3983,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             int1 = 127;
                                                         }
                                                         Preferences::soundEffectVolume = int1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -4043,7 +3999,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (int1 != Preferences::musicVolume) {
                                                             MusicPlayer::setVolume(int1);
                                                         }
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -4057,7 +4013,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             int1 = 127;
                                                         }
                                                         Preferences::ambientSoundsVolume = int1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
@@ -4082,7 +4038,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             int1 = 0;
                                                         }
                                                         Preferences::setParticles(int1);
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         Preferences::sentToServer = false;
                                                         intStack[isp++] = boolValue ? 0 : 1;
                                                         continue;
@@ -4094,13 +4050,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             int1 = 0;
                                                         }
                                                         Preferences::windowMode = int1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         continue;
                                                     }
                                                     if (opcode == 6028) {
                                                         isp--;
                                                         Preferences::cursorsEnabled = intStack[isp] != 0;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         continue;
                                                     }
                                                 } else if (opcode < 6200) {
@@ -4326,46 +4282,10 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         intStack[isp++] = 1;
                                                         continue;
                                                     }
-                                                    Ref<WorldInfo> worldInfo;
-                                                    Ref<World> world;
-                                                    if (opcode == ScriptRunner::Cs2Opcodes::getFirstWorldData) {
-                                                        world = WorldList::getFirstWorld();
-                                                        if (world == nullptr) {
-                                                            intStack[isp++] = -1;
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = "";
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = "";
-                                                            intStack[isp++] = 0;
-                                                        } else {
-                                                            intStack[isp++] = world->id;
-                                                            intStack[isp++] = world->flags;
-                                                            stringStack[ssp++] = world->activity;
-                                                            worldInfo = world->getWorldInfo();
-                                                            intStack[isp++] = worldInfo->flag;
-                                                            stringStack[ssp++] = worldInfo->name;
-                                                            intStack[isp++] = world->players;
-                                                        }
-                                                        continue;
-                                                    }
-                                                    if (opcode == ScriptRunner::Cs2Opcodes::getNextWorldData) {
-                                                        world = WorldList::getNextWorld();
-                                                        if (world == nullptr) {
-                                                            intStack[isp++] = -1;
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = "";
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = "";
-                                                            intStack[isp++] = 0;
-                                                        } else {
-                                                            intStack[isp++] = world->id;
-                                                            intStack[isp++] = world->flags;
-                                                            stringStack[ssp++] = world->activity;
-                                                            worldInfo = world->getWorldInfo();
-                                                            intStack[isp++] = worldInfo->flag;
-                                                            stringStack[ssp++] = worldInfo->name;
-                                                            intStack[isp++] = world->players;
-                                                        }
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getFirstWorldData || opcode == ScriptRunner::Cs2Opcodes::getNextWorldData) {
+                                                        const World* const world = opcode == ScriptRunner::Cs2Opcodes::getFirstWorldData ? WorldList::first() : WorldList::next();
+                                                        intStack[isp++] = world == nullptr ? -1 : world->id;
+                                                        pushWorld(world, 0);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::setWorldHost) {
@@ -4381,7 +4301,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (opcode == ScriptRunner::Cs2Opcodes::setLastWorld) {
                                                         isp--;
                                                         Preferences::lastWorldId = intStack[isp];
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getLastWorld) {
@@ -4390,22 +4310,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 6506) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        Ref<World> selectedWorld = getWorld(int1);
-                                                        if (selectedWorld == nullptr) {
-                                                            intStack[isp++] = -1;
-                                                            stringStack[ssp++] = "";
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = "";
-                                                            intStack[isp++] = 0;
-                                                        } else {
-                                                            intStack[isp++] = selectedWorld->flags;
-                                                            stringStack[ssp++] = selectedWorld->activity;
-                                                            Ref<WorldInfo> selectedWorldInfo = selectedWorld->getWorldInfo();
-                                                            intStack[isp++] = selectedWorldInfo->flag;
-                                                            stringStack[ssp++] = selectedWorldInfo->name;
-                                                            intStack[isp++] = selectedWorld->players;
-                                                        }
+                                                        const World* const world = WorldList::find(intStack[isp]);
+                                                        pushWorld(world, -1);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::sortWorldList) {
@@ -4414,14 +4320,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int1 = intStack[isp];
                                                         found = intStack[isp + 3] == 1;
                                                         boolValue = intStack[isp + 1] == 1;
-                                                        WorldList::sortWorldList(int2, boolValue, int1, found);
+                                                        WorldList::sort(int1, boolValue, int2, found);
                                                         continue;
                                                     }
                                                 } else if (opcode < 6700) {
                                                     if (opcode == 6600) {
                                                         isp--;
                                                         Preferences::keyboardCameraEnabled = intStack[isp] == 1;
-                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::write();
                                                         continue;
                                                     }
                                                     if (opcode == 6601) {

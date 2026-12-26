@@ -4,12 +4,12 @@
 #include <cstdio>
 
 #include "core/Files.h"
-#include "net/SignLink.h"
+#include "core/UserFolder.h"
 
 namespace rt4 {
 
 void PortFile::write(const std::string& name, const std::string& text) {
-    const std::string path = SignLink::homeDir + name;
+    const std::string path = UserFolder::path + name;
     const std::string beside = path + ".tmp";  // written first: what is there stays if this fails
     std::FILE* file = files::open(beside, "wb");
     bool written = file != nullptr && std::fwrite(text.data(), 1, text.size(), file) == text.size();
@@ -23,7 +23,7 @@ void PortFile::write(const std::string& name, const std::string& text) {
 
 std::string PortFile::read(const std::string& name) {
     std::string text;
-    std::FILE* file = files::open(SignLink::homeDir + name, "rb");
+    std::FILE* file = files::open(UserFolder::path + name, "rb");
     if (file == nullptr) return text;
     char part[1024];
     while (const size_t length = std::fread(part, 1, sizeof part, file)) text.append(part, length);

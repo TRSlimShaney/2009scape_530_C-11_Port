@@ -1,5 +1,7 @@
 #include "world/PlayerList.h"
 
+#include <algorithm>
+
 #include "client/client.h"
 #include "core/Buffer.h"
 #include "world/Player.h"
@@ -14,6 +16,12 @@ int PlayerList::selfId = -1;
 int PlayerList::size = 0;
 Array<Text> PlayerList::titlesBefore;
 Array<Text> PlayerList::titlesAfter;
+
+void PlayerList::clear() {
+    size = 0;
+    std::fill(players.begin(), players.end(), nullptr);
+    std::fill(appearanceCache.begin(), appearanceCache.end(), nullptr);
+}
 
 void PlayerList::update() {
     for (int i = -1; i < size; i++) {

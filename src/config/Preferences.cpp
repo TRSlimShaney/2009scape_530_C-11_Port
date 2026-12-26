@@ -1,12 +1,10 @@
 #include "config/Preferences.h"
 
+#include "core/UserFolder.h"
 #include "platform/Smaa.h"
 #include "cache/FileOnDisk.h"
 #include "client/GameShell.h"
 #include "core/Buffer.h"
-#include "core/ThreadUtils.h"
-#include "net/PrivilegedRequest.h"
-#include "net/SignLink.h"
 #include "world/SceneGraph.h"
 #include "jvm/JavaExternals.h"
 
@@ -51,29 +49,17 @@ int Preferences::favoriteWorlds = 0;
 bool Preferences::sentToServer = true;
 int Preferences::particles = 2;
 
-void Preferences::write(Ref<SignLink> signLink) {
-    Ref<FileOnDisk> file = nullptr;
+void Preferences::write() {
+    const Ref<FileOnDisk> file = UserFolder::openPreferences();
+    if (file == nullptr) return;
     try {
-        Ref<PrivilegedRequest> request = signLink->openPreferences(jvm::String("runescape"));
-        while (request->status == 0) {
-            ThreadUtils::sleep(INT64_C(1));
-        }
-        if (request->status == 1) {
-            file = castRef<FileOnDisk>(request->result);
-            Ref<Buffer> buf = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
-            file->write(0, buf->data.data(), buf->offset);
-        }
-    } catch (const jvm::Exception&) {
-    }
-    try {
-        if (file != nullptr) {
-            file->close();
-        }
+        const Ref<Buffer> out = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
+        file->write(0, out->data.data(), out->offset);
     } catch (const jvm::Exception&) {
     }
 }
 
-void Preferences::read(Ref<SignLink> signLink) {
+void Preferences::read() {
     brightness = 3;
     setAllVisibleLevels(true);
     removeRoofsSelectively = true;
@@ -94,7 +80,6 @@ void Preferences::read(Ref<SignLink> signLink) {
     musicVolume = 255;
     highDetailTextures = true;
     antiAliasingMode = 0;
-    Ref<FileOnDisk> file = nullptr;
     soundEffectVolume = 127;
     if (GameShell::maxMemory >= 96) {
         setParticles(2);
@@ -108,23 +93,12 @@ void Preferences::read(Ref<SignLink> signLink) {
     safeMode = false;
     hdr = false;
     favoriteWorlds = 0;
+    const Ref<FileOnDisk> file = UserFolder::openPreferences();
+    if (file == nullptr) return;
     try {
-        Ref<PrivilegedRequest> request = signLink->openPreferences(jvm::String("runescape"));
-        while (request->status == 0) {
-            ThreadUtils::sleep(INT64_C(1));
-        }
-        if (request->status == 1) {
-            file = castRef<FileOnDisk>(request->result);
-            Array<int8_t> data = Array<int8_t>((int)file->length());
-            file->readFully(0, data.data(), data.length());
-            Preferences::decode(makeRef<Buffer>(data));
-        }
-    } catch (const jvm::Exception&) {
-    }
-    try {
-        if (file != nullptr) {
-            file->close();
-        }
+        const Array<int8_t> data((int)file->length());
+        file->readFully(0, data.data(), data.length());
+        decode(makeRef<Buffer>(data));
     } catch (const jvm::Exception&) {
     }
 }

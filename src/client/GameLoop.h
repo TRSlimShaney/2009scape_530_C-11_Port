@@ -11,6 +11,7 @@ public:
 
     static void reset();   // for a new player
     static void update();  // one cycle: a 50th of a second
+    static void draw();    // the interfaces, with the world in them; also those of the login screen
 };
 
 } // namespace rt4

@@ -1,9 +1,10 @@
 #include "ui/DisplayMode.h"
 
+#include <algorithm>
+
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
-#include "core/Arrays.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/ThreadUtils.h"
@@ -16,15 +17,15 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/SoftwareRaster.h"
-#include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
+#include "net/Connection.h"
 #include "net/LoginManager.h"
-#include "net/PrivilegedRequest.h"
 #include "net/Protocol.h"
-#include "net/SignLink.h"
+#include "ui/FullScreen.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/LoadingBar.h"
+#include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
 #include "ui/MouseWheel.h"
 #include "world/SceneGraph.h"
@@ -32,26 +33,10 @@
 
 namespace rt4 {
 
-Array<Ref<DisplayMode>> DisplayMode::cachedDisplayModes;
 bool DisplayMode::start_GLRenderer = false;
 bool DisplayMode::resizable = false;
 int64_t DisplayMode::canvasReplaceTime = INT64_C(0);
 bool DisplayMode::resizableSD = false;
-
-void DisplayMode::exitFullScreen(Ref<jext::java_awt_Frame> frame, Ref<SignLink> signLink) {
-    while (true) {
-        Ref<PrivilegedRequest> request = signLink->exitFullScreen(frame);
-        while (request->status == 0) {
-            ThreadUtils::sleep(INT64_C(10));
-        }
-        if (request->status == 1) {
-            frame->setVisible(false);
-            frame->dispose();
-            return;
-        }
-        ThreadUtils::sleep(INT64_C(100));
-    }
-}
 
 void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int height) {
     canvasReplaceTime = INT64_C(0);
@@ -83,29 +68,22 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         GlRenderer::quit();
     }
     if (GameShell::fullScreenFrame != nullptr && ((newMode != 3) || (width != Preferences::fullScreenWidth) || (height != Preferences::fullScreenHeight))) {
-        exitFullScreen(GameShell::fullScreenFrame, GameShell::signLink);
+        FullScreen::leave(GameShell::fullScreenFrame);
         GameShell::fullScreenFrame = nullptr;
     }
     if (newMode == 3 && GameShell::fullScreenFrame == nullptr) {
-        GameShell::fullScreenFrame = createFullScreenFrame(0, height, width, GameShell::signLink);
+        GameShell::fullScreenFrame = FullScreen::enter(width, height);
         if (GameShell::fullScreenFrame != nullptr) {
             Preferences::fullScreenHeight = height;
             Preferences::fullScreenWidth = width;
-            Preferences::write(GameShell::signLink);
+            Preferences::write();
         }
     }
     if (newMode == 3 && GameShell::fullScreenFrame == nullptr) {
         setWindowMode(true, Preferences::favoriteWorlds, true, currentMode, -1, -1);
         return;
     }
-    Ref<jext::java_awt_Container> container;
-    if (GameShell::fullScreenFrame != nullptr) {
-        container = GameShell::fullScreenFrame;
-    } else if (GameShell::frame == nullptr) {
-        container = GameShell::signLink->applet;
-    } else {
-        container = GameShell::frame;
-    }
+    const Ref<jext::java_awt_Container> container = GameShell::window();
     GameShell::frameWidth = container->getSize()->width;
     GameShell::frameHeight = container->getSize()->height;
     Ref<jext::java_awt_Insets> insets;
@@ -198,7 +176,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         if (Preferences::highDetailLighting) {
             Rasteriser::setBrightness(0.7f);
         }
-        LoginManager::clearLoginScreenSprites();
+        MiniMenu::clearSprites();
     } else if (newMode == 0 && currentMode > 0) {
         GameShell::thread->setPriority(1);
         if (resizableSD) {
@@ -222,7 +200,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
                 Rasteriser::setBrightness(0.6f);
             }
         }
-        LoginManager::clearLoginScreenSprites();
+        MiniMenu::clearSprites();
     }
     SceneGraph::levelsHidden = !SceneGraph::allLevelsAreVisible();
     if (useHD) {
@@ -235,103 +213,23 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     if (Protocol::socket != nullptr && ((client::gameState == 30) || (client::gameState == 25))) {
         ClientProt::sendWindowDetails();
     }
-    for (int i = 0; i < 100; i++) {
-        InterfaceList::rectangleDirty[i] = true;
-    }
+    InterfaceList::redrawAll();
     GameShell::fullRedraw = true;
 }
 
-Array<Ref<DisplayMode>> DisplayMode::getDisplayModes() {
-    if (cachedDisplayModes == nullptr) {
-        Array<Ref<DisplayMode>> available = getAvailableDisplayModes(GameShell::signLink);
-        Array<Ref<DisplayMode>> filtered = Array<Ref<DisplayMode>>(available.length());
-        int count = 0;
-        for (int i = 0; i < available.length(); i++) {
-            {
-                Ref<DisplayMode> mode = available[i];
-                if (((mode->bitDepth <= 0) || (mode->bitDepth >= 24)) && mode->width >= 800 && mode->height >= 600) {
-                    for (int j = 0; j < count; j++) {
-                        Ref<DisplayMode> existing = filtered[j];
-                        if (mode->width == existing->width && existing->height == mode->height) {
-                            if (mode->bitDepth > existing->bitDepth) {
-                                filtered[j] = mode;
-                            }
-                            goto nextMode_continue1;
-                        }
-                    }
-                    filtered[count] = mode;
-                    count++;
-                }
-            }
-            nextMode_continue1:;
+const std::vector<platform::DisplayModeInfo>& DisplayMode::fullScreenModes() {
+    static const std::vector<platform::DisplayModeInfo> all = [] {
+        std::vector<platform::DisplayModeInfo> modes;
+        for (const platform::DisplayModeInfo& mode : FullScreen::modes()) {
+            if ((mode.bitDepth > 0 && mode.bitDepth < 24) || mode.width < 800 || mode.height < 600) continue;
+            const auto same = std::find_if(modes.begin(), modes.end(), [&](const platform::DisplayModeInfo& other) { return other.width == mode.width && other.height == mode.height; });
+            if (same == modes.end()) modes.push_back(mode);
+            else if (mode.bitDepth > same->bitDepth) *same = mode;
         }
-        cachedDisplayModes = Array<Ref<DisplayMode>>(count);
-        copyElements(filtered, 0, cachedDisplayModes, 0, count);
-        Array<int> sortKeys = Array<int>(cachedDisplayModes.length());
-        for (int i = 0; i < cachedDisplayModes.length(); i++) {
-            Ref<DisplayMode> mode = cachedDisplayModes[i];
-            sortKeys[i] = mode->height * mode->width;
-        }
-        sortByKey(sortKeys, cachedDisplayModes);
-    }
-    return cachedDisplayModes;
-}
-
-Array<Ref<DisplayMode>> DisplayMode::getAvailableDisplayModes(Ref<SignLink> signLink) {
-    if (!signLink->isFullScreenSupported()) {
-        return Array<Ref<DisplayMode>>(0);
-    }
-    Ref<PrivilegedRequest> request = signLink->getDisplayModes();
-    while (request->status == 0) {
-        ThreadUtils::sleep(INT64_C(10));
-    }
-    if (request->status == 2) {
-        return Array<Ref<DisplayMode>>(0);
-    }
-    Array<int> data = Array<int>::fromObject(request->result);
-    Array<Ref<DisplayMode>> modes = Array<Ref<DisplayMode>>(data.length() >> 2);
-    for (int i = 0; i < modes.length(); i++) {
-        Ref<DisplayMode> mode = makeRef<DisplayMode>();
-        modes[i] = mode;
-        mode->width = data[i << 2];
-        mode->height = data[(i << 2) + 1];
-        mode->bitDepth = data[(i << 2) + 2];
-        mode->refreshRate = data[(i << 2) + 3];
-    }
-    return modes;
-}
-
-Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(int bitDepth, int height, int width, Ref<SignLink> signLink) {
-    if (!signLink->isFullScreenSupported()) {
-        return nullptr;
-    }
-    Array<Ref<DisplayMode>> displayModes = getAvailableDisplayModes(signLink);
-    if (displayModes == nullptr) {
-        return nullptr;
-    }
-    bool found = false;
-    for (int i = 0; i < displayModes.length(); i++) {
-        if (width == displayModes[i]->width && height == displayModes[i]->height && (!found || (displayModes[i]->bitDepth > bitDepth))) {
-            bitDepth = displayModes[i]->bitDepth;
-            found = true;
-        }
-    }
-    if (!found) {
-        return nullptr;
-    }
-    Ref<PrivilegedRequest> request = signLink->enterFullScreen(bitDepth, height, width);
-    while (request->status == 0) {
-        ThreadUtils::sleep(INT64_C(10));
-    }
-    Ref<jext::java_awt_Frame> frame = castRef<jext::java_awt_Frame>(request->result);
-    if (frame == nullptr) {
-        return nullptr;
-    } else if (request->status == 2) {
-        exitFullScreen(frame, signLink);
-        return nullptr;
-    } else {
-        return frame;
-    }
+        std::stable_sort(modes.begin(), modes.end(), [](const platform::DisplayModeInfo& a, const platform::DisplayModeInfo& b) { return a.width * a.height < b.width * b.height; });
+        return modes;
+    }();
+    return all;
 }
 
 } // namespace rt4

@@ -1,37 +1,31 @@
 #ifndef RT4_REFLECTIONCHECK_H
 #define RT4_REFLECTIONCHECK_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
-#include "core/Node.h"
+#include <cstdint>
+#include <string>
+#include <vector>
 
 namespace rt4 {
 
-class Buffer;
-template <typename T> class LinkedList;
 class Packet;
-class PrivilegedRequest;
-class SignLink;
 
-class ReflectionCheck : public Node {
+// To find changed clients, the server can ask about fields and methods of the original's Java classes.
+// This client has none, and says for each why it can't tell, with the numbers of the original.
+class ReflectionCheck {
 public:
-    static Ref<LinkedList<ReflectionCheck>> queue;
-    int size{};
-    Array<Ref<PrivilegedRequest>> methodRequests;
-    Array<int> fieldValues;
-    Array<int> errors;
-    Array<int> types;
-    Array<Array<Array<int8_t>>> methodArguments;
-    Array<Ref<PrivilegedRequest>> fieldRequests;
-    int id{};
+    enum Answer { UNKNOWN_CLASS = -1, UNREADABLE = -4, NO_FIELD = -5, NO_METHOD = -6, NOT_ASKED = -19 };
+    struct Question {
+        Answer answer;
+        std::string member;  // of a class of Java itself; those are known
+    };
+    struct Check {
+        int id;
+        std::vector<Question> questions;
+    };
+    static std::vector<Check> all;  // that came in the last cycle
 
-    ReflectionCheck();
-    virtual ~ReflectionCheck();
-
-    static void loop(Ref<Packet> out);
-    static void push(Ref<SignLink> signLink, Ref<Buffer> buf, int id);
-    static void clear();
-    static Ref<jext::java_lang_Class> classForName(jvm::String name);
+    static void read(Packet& in);
+    static void answerAll(Packet& out);
 };
 
 } // namespace rt4

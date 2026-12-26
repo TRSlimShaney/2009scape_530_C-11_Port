@@ -12,7 +12,6 @@
 #include "core/HashTable.h"
 #include "core/Text.h"
 #include "graphics/GlRenderer.h"
-#include "net/SignLink.h"
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
 #include "ui/Component.h"
@@ -168,7 +167,7 @@ bool known(const Menu& m) {
 void SmaaMenu::set(platform::Smaa::Preset preset) {
     platform::Smaa::setPreset(preset);
     Preferences::smaa = (int)preset;
-    Preferences::write(GameShell::signLink);
+    Preferences::write();
 }
 
 bool SmaaMenu::supported() { return GlRenderer::enabled && platform::Smaa::supported(); }

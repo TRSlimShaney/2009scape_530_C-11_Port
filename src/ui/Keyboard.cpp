@@ -1,6 +1,5 @@
 #include "ui/Keyboard.h"
 
-#include "net/SignLink.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -101,29 +100,9 @@ int Keyboard::getKeyChar(Ref<jext::java_awt_event_KeyEvent> event) {
 }
 
 void Keyboard::init() {
-    if (jvm::contains(jvm::toLowerCase(SignLink::javaVendor), jvm::String("microsoft"))) {
-        CODE_MAP[187] = 27;
-        CODE_MAP[223] = 28;
-        CODE_MAP[221] = 43;
-        CODE_MAP[188] = 71;
-        CODE_MAP[222] = 59;
-        CODE_MAP[192] = 58;
-        CODE_MAP[191] = 73;
-        CODE_MAP[219] = 42;
-        CODE_MAP[190] = 72;
-        CODE_MAP[186] = 57;
-        CODE_MAP[220] = 74;
-        CODE_MAP[189] = 26;
-        return;
-    }
-    if (SignLink::setFocusTraversalKeysEnabled == nullptr) {
-        CODE_MAP[192] = 58;
-        CODE_MAP[222] = 59;
-    } else {
-        CODE_MAP[222] = 58;
-        CODE_MAP[192] = 28;
-        CODE_MAP[520] = 59;
-    }
+    CODE_MAP[222] = 58;
+    CODE_MAP[192] = 28;
+    CODE_MAP[520] = 59;
     CODE_MAP[45] = 26;
     CODE_MAP[61] = 27;
     CODE_MAP[91] = 42;
@@ -136,10 +115,7 @@ void Keyboard::init() {
 }
 
 void Keyboard::start(Ref<jext::java_awt_Component> component) {
-    // Java: SignLink.setFocusTraversalKeysEnabled.invoke(component, FALSE) by reflection
-    if (SignLink::setFocusTraversalKeysEnabled != nullptr) {
-        component->setFocusTraversalKeysEnabled(false);
-    }
+    component->setFocusTraversalKeysEnabled(false);
     component->addKeyListener(instance);
     component->addFocusListener(instance);
 }

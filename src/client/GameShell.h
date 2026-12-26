@@ -6,14 +6,12 @@
 
 namespace rt4 {
 
-class SignLink;
 class Timer;
 
 class GameShell : public jext::java_applet_Applet, public jext::java_lang_Runnable, public jext::java_awt_event_FocusListener, public jext::java_awt_event_WindowListener {  // Java abstract class
 public:
     static Array<int64_t> logicTimes;
     static Array<int64_t> redrawTimes;
-    static Ref<SignLink> signLink;
     static Ref<jext::java_awt_Frame> frame;
     static std::atomic<bool> focusIn;
     static std::atomic<bool> fullRedraw;
@@ -31,8 +29,6 @@ public:
     static int frameHeight;
     static int clientBuild;
     static int frameWidth;
-    static bool isJava5OrLater;
-    static int minimumDelay;
     static double VARIABLE_RENDER_RATE;
     static int64_t VARIABLE_RENDER_RATE_NS;  // initializer not ported
     static constexpr double FIXED_UPDATE_RATE = 20.0;
@@ -44,7 +40,6 @@ public:
     static int partialRedraws;
     static double framesPerSecond;
     static int maxMemory;
-    static Ref<SignLink> signLink2;
     bool error_ = false;
     static double canvasScale;
     static double subpixelX;
@@ -70,11 +65,10 @@ public:
     GameShell();
     virtual ~GameShell();
 
-    static void providesignlink(Ref<SignLink> signLink);
     static void getMaxMemory();
-    static void flush(Ref<SignLink> signLink, Ref<Object> source);
     static void resetTimer();
     static void setFpsTarget(int fps);
+    static Ref<jext::java_awt_Window> window();  // the one the game is in now
     static void updateCanvasSize();
     static void paintFrameLetterbox();
     void focusLost(Ref<jext::java_awt_event_FocusEvent> event);
@@ -103,14 +97,12 @@ public:
     void run();
     virtual void mainInit() = 0;
     void stop();
-    virtual void init() = 0;
-    void startApplication(int cacheId, jvm::String cacheSubDir);
+    void startApplication();
     void setWindowTitle();
     void configureTargetFPS();
     static int displayFps();  // not in Java: the display's refresh rate
     void windowOpened(Ref<jext::java_awt_event_WindowEvent> event);
     void start();
-    void startApplet(int cacheId);
 
     static void clinit();
     jvm::Monitor monitor;       // synchronized methods

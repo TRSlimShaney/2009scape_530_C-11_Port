@@ -46,7 +46,7 @@
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
 #include "net/LoginManager.h"
-#include "net/PrivilegedRequest.h"
+#include "net/HostName.h"
 #include "net/Protocol.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
@@ -253,14 +253,7 @@ Text Cs1ScriptRunner::interpolate(Ref<Component> component, Text text) {
                                                 if (index == -1) {
                                                     return text;
                                                 }
-                                                Text dnsString = "";
-                                                if (Player::lastLogAddress != nullptr) {
-                                                    dnsString = Text::ipAddress(Player::lastLogAddress->intArg2);
-                                                    if (Player::lastLogAddress->result != nullptr) {
-                                                        Array<int8_t> dnsBytes = jvm::getBytesLatin1((castRef<jvm::JStringBox>(Player::lastLogAddress->result)->value));
-                                                        dnsString = Text::fromBytes(dnsBytes, 0, dnsBytes.length());
-                                                    }
-                                                }
+                                                const Text dnsString = Player::lastLogin == nullptr ? Text("") : Player::lastLogin->text();
                                                 text = text.substring(0, index) + dnsString + text.substring(index + 4);
                                             }
                                         }
@@ -525,7 +518,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                         }
                         if (component->clientCode == 1406) {
                             tooltipRenderY = componentY;
-                            LoginManager::tooltipComponent = component;
+                            MiniMenu::tooltipComponent = component;
                             tooltipRenderX = componentX;
                             continue;
                         }

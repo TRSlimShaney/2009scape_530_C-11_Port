@@ -20,6 +20,7 @@ public:
     static Array<Text> titlesBefore, titlesAfter;  // the name; missing if there are none
 
     static void update();
+    static void clear();
     static Ref<Player> withServerId(int id);  // may be null
     static void setTitle(Array<Text>& titles, int which, const Text& title);
 };

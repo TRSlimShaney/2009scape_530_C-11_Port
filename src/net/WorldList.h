@@ -1,46 +1,49 @@
 #ifndef RT4_WORLDLIST_H
 #define RT4_WORLDLIST_H
 
+#include <vector>
+
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
-class Buffer;
-class World;
-class WorldInfo;
+struct World {
+    enum Flag { MEMBERS = 1, QUICK_CHAT = 2, PVP = 4, LOOT_SHARE = 8 };
 
+    int id = 0;
+    int country = 0;  // in WorldList::countries
+    int flags = 0;
+    int players = 0;  // -1 if it's offline
+    Text activity, hostname;
+
+    bool has(Flag flag) const { return (flags & flag) != 0; }
+};
+
+// The worlds to play in, which a server of its own has a list of
 class WorldList {
 public:
-    static int step;
-    static int64_t openTime;
-    static int64_t closeTime;
+    struct Country {
+        int flag = 0;
+        Text name;
+    };
+    static std::vector<Country> countries;
+    static std::vector<const World*> sorted;
     static bool loaded;
-    static int bufferLen;
-    static Array<int8_t> buffer;
-    static int bufferOff;
-    static Array<Ref<World>> sorted;
-    static int size;
+    static int step;  // 0: nothing is fetched
     static int checksum;
-    static Array<Ref<WorldInfo>> countries;
-    static int minId;
-    static int maxId;
-    static Array<Ref<World>> worlds;
-    static int errors;
-    static int worldPos;
+    static int minId, maxId;
 
+    // Every cycle until it's done. -1: not yet, 0: done, otherwise what went wrong
     static int fetch();
-    static int close(int errorCode);
-    static void decodeWorlds(Ref<Buffer> buffer);
-    static bool decode(Array<int8_t> data);
-    static void decodePlayers(Ref<Buffer> buf);
-    static Ref<World> getNextWorld();
-    static void sortWorldList(int primaryField, bool primaryReverse, int secondaryField, bool secondaryReverse);
-    static void quicksort(int primaryField, int secondaryField, int high, bool secondaryReverse, int low, bool primaryReverse);
-    static Ref<World> getFirstWorld();
-    static bool hopWorld(int worldId);
-    static int compareWorlds(Ref<World> a, Ref<World> b, int primaryField, int secondaryField, bool secondaryReverse, bool primaryReverse);
-    static int compareWorldField(Ref<World> a, int field, Ref<World> b, bool reverse);
+
+    static const World* find(int id);  // null if there is none
+    static const Country& countryOf(const World& world);
+    static const World* first();  // in the order of sorted; null at the end
+    static const World* next();
+    static bool hopWorld(int id);  // the next login is to that world
+
+    enum Order { BY_ID, BY_PLAYERS, BY_COUNTRY, BY_ACTIVITY, BY_LOOT_SHARE, BY_QUICK_CHAT, BY_PVP, BY_MEMBERS };
+    static void sort(int order, bool isReversed, int thenBy, bool isThenReversed);  // thenBy: -1 for nothing
 };
 
 } // namespace rt4

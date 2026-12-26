@@ -8,7 +8,7 @@ namespace rt4 {
 
 class Buffer;
 class PlayerAppearance;
-class PrivilegedRequest;
+class HostName;
 
 class Player : public PathingEntity {
 public:
@@ -26,7 +26,7 @@ public:
     static int worldId;
     static int rebootTimer;
     static int64_t name37;
-    static Ref<PrivilegedRequest> lastLogAddress;
+    static Ref<HostName> lastLogin;  // from which computer
 
     Ref<PlayerAppearance> appearance;  // null until it is known
     Text username;

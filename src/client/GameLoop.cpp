@@ -2,13 +2,18 @@
 
 #include <algorithm>
 
+#include "audio/AreaSoundManager.h"
 #include "audio/MusicPlayer.h"
 #include "audio/SoundPlayer.h"
 #include "client/GameShell.h"
 #include "client/client.h"
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
+#include "core/LocalizedText.h"
 #include "core/Packet.h"
+#include "gamepad/PadFocus.h"
+#include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
@@ -151,11 +156,11 @@ void GameLoop::update() {
         Protocol::handleConnectionLost();
         return;
     }
+    ReflectionCheck::answerAll(*Protocol::outboundBuffer);
     for (int i = 0; i < 100 && Protocol::readPacket(); i++) {}
     if (client::gameState != 30) return;
 
     const Ref<Packet> out = Protocol::outboundBuffer;
-    ReflectionCheck::loop(out);
     MouseRecorder::send(*out);
     sendClick(*out);
     sendCamera(*out);
@@ -204,9 +209,84 @@ void GameLoop::update() {
         Mouse::setIdleLoops(IDLE_LIMIT - 500);
         out->p1isaac(ClientProt::IDLE);
     }
-    ScriptRunner::finishOpeningUrl();
     MiniMap::drift();
     Protocol::flush();
+}
+
+void GameLoop::draw() {
+    if (!Cs1ScriptRunner::isMenuOpen) {
+        if (MiniMenu::clickProcessingState != 0) {
+            ScriptRunner::interfaceMouseX = Mouse::lastHandledClickX;
+            ScriptRunner::interfaceMouseY = Mouse::lastHandledClickY;
+        } else if (Mouse::clickButton == 0) {
+            ScriptRunner::interfaceMouseX = Mouse::lastMouseX;
+            ScriptRunner::interfaceMouseY = Mouse::lastMouseY;
+        } else {
+            ScriptRunner::interfaceMouseX = Mouse::clickX;
+            ScriptRunner::interfaceMouseY = Mouse::clickY;
+        }
+        MiniMenu::size = 1;
+        MiniMenu::ops[0] = LocalizedText::CANCEL;
+        MiniMenu::opBases[0] = "";
+        MiniMenu::actions[0] = 1005;
+        MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
+    }
+    if (InterfaceList::topLevelInterface != -1) {
+        InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
+    }
+    for (int i = 0; i < InterfaceList::rectangles; i++) {
+        if (InterfaceList::rectangleDirty[i]) {
+            InterfaceList::rectangleRedraw[i] = true;
+        }
+        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
+        InterfaceList::rectangleDirty[i] = false;
+    }
+    MiniMenu::tooltipComponent = nullptr;
+    Cs1ScriptRunner::gameSceneTooltipX = -1;
+    InterfaceList::viewportX = -1;
+    InterfaceList::mouseOverInventoryInterface = nullptr;
+    if (GlRenderer::enabled) {
+        ScriptRunner::glSceneNeedsRender = true;
+    }
+    InterfaceList::currentRenderLoop = client::loop;
+    if (InterfaceList::topLevelInterface != -1) {
+        InterfaceList::rectangles = 0;
+        Cs1ScriptRunner::renderTopLevelInterface();
+    }
+    Raster::resetClip();
+    MiniMenu::sort();
+    if (Cs1ScriptRunner::isMenuOpen) {
+        if (InterfaceList::useStyledMenu) {
+            MiniMenu::drawB();
+        } else {
+            MiniMenu::drawA();
+        }
+    } else if (MiniMenu::tooltipComponent != nullptr) {
+        MiniMenu::renderTooltip(MiniMenu::tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
+    } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
+        MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
+    }
+    PadFocus::draw();
+    int cursor = Cs1ScriptRunner::isMenuOpen ? -1 : MiniMenu::activeCursor();
+    if (cursor == -1) cursor = ScriptRunner::scriptCursorId;
+    InterfaceList::setCursor(cursor);
+    if (MiniMenu::tileTargetState == 1) {
+        MiniMenu::tileTargetState = 2;
+    }
+    if (MiniMenu::tileChoiceState == 1) {
+        MiniMenu::tileChoiceState = 2;
+    }
+    if (Cheat::rectDebug == 3) {
+        for (int j = 0; j < InterfaceList::rectangles; j++) {
+            if (InterfaceList::rectangleDirtySnapshot[j]) {
+                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
+            } else if (InterfaceList::rectangleRedraw[j]) {
+                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
+            }
+        }
+    }
+    AreaSoundManager::update(undrawnCycles, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
+    undrawnCycles = 0;
 }
 
 } // namespace rt4

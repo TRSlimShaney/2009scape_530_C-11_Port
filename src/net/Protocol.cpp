@@ -3,10 +3,9 @@
 #include "client/client.h"
 #include "core/Packet.h"
 #include "core/ErrorLog.h"
-#include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
+#include "net/Connection.h"
 #include "net/LoginManager.h"
-#include "net/PrivilegedRequest.h"
 #include "net/ServerPackets.h"
 #include "world/Camera.h"
 #include "world/Player.h"
@@ -16,8 +15,7 @@ namespace rt4 {
 
 Ref<Packet> Protocol::inboundBuffer;
 Ref<Packet> Protocol::outboundBuffer;
-Ref<BufferedSocket> Protocol::socket;
-Ref<PrivilegedRequest> Protocol::socketRequest;
+Ref<Connection> Protocol::socket;
 int Protocol::verifyId = 0;
 int Protocol::opcode = 0;
 int Protocol::length = 0;
@@ -26,10 +24,33 @@ int Protocol::opcode4 = 0;
 int Protocol::opcode3 = 0;
 int Protocol::opcode2 = 0;
 int Protocol::logoutTimer = 0;
-Ref<BufferedSocket> Protocol::previousSocket;
-Ref<PrivilegedRequest> Protocol::openUrlRequest;
-bool Protocol::newTab;
+Ref<Connection> Protocol::previousSocket;
 int Protocol::ticksSinceWrite = 0;
+
+bool Protocol::isOpen() {
+    if (socket->state() == Connection::FAILED) throw jvm::IOException("no connection");
+    return socket->state() == Connection::OPEN;
+}
+
+int Protocol::ask(const Packet& out) {
+    socket->write(out.data.data(), out.offset);
+    client::ignoreAudioGap();  // reading waits
+    const int answer = socket->read();
+    client::ignoreAudioGap();
+    return answer;
+}
+
+void Protocol::close() {
+    if (socket != nullptr) socket->close();
+    socket = nullptr;
+}
+
+void Protocol::reset() {
+    inboundBuffer->offset = outboundBuffer->offset = 0;
+    opcode = opcode2 = opcode3 = opcode4 = -1;
+    length = 0;
+    LoginManager::ticksSinceLastPacket = 0;
+}
 
 bool Protocol::readPacketInternal() {
     if (socket == nullptr) {
@@ -41,7 +62,7 @@ bool Protocol::readPacketInternal() {
     }
     if (opcode == -1) {
         available--;
-        socket->read(0, 1, inboundBuffer->data);
+        socket->read(inboundBuffer->data.data(), 1);
         inboundBuffer->offset = 0;
         opcode = inboundBuffer->g1isaac();
         const ServerPacket* const packet = ServerPackets::find(opcode);
@@ -51,7 +72,7 @@ bool Protocol::readPacketInternal() {
         if (available <= 0) {
             return false;
         }
-        socket->read(0, 1, inboundBuffer->data);
+        socket->read(inboundBuffer->data.data(), 1);
         available--;
         length = inboundBuffer->data[0] & 0xFF;
     } else if (length == -2) {
@@ -59,7 +80,7 @@ bool Protocol::readPacketInternal() {
             return false;
         }
         available -= 2;
-        socket->read(0, 2, inboundBuffer->data);
+        socket->read(inboundBuffer->data.data(), 2);
         inboundBuffer->offset = 0;
         length = inboundBuffer->g2();
     }
@@ -67,7 +88,7 @@ bool Protocol::readPacketInternal() {
         return false;
     }
     inboundBuffer->offset = 0;
-    socket->read(0, length, inboundBuffer->data);
+    socket->read(inboundBuffer->data.data(), length);
     opcode4 = opcode3;
     opcode3 = opcode2;
     opcode2 = opcode;
@@ -117,7 +138,7 @@ void Protocol::flush() {
     }
     if (socket == nullptr || outboundBuffer->offset == 0) return;
     try {
-        socket->write(outboundBuffer->data, outboundBuffer->offset);
+        socket->write(outboundBuffer->data.data(), outboundBuffer->offset);
         ticksSinceWrite = 0;
         outboundBuffer->offset = 0;
     } catch (const jvm::IOException&) {

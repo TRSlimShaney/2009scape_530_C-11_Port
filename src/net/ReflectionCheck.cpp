@@ -1,162 +1,73 @@
 #include "net/ReflectionCheck.h"
 
-#include <vector>
+#include <algorithm>
 
-#include "core/Buffer.h"
-#include "core/Text.h"
-#include "core/LinkedList.h"
-#include "core/Node.h"
 #include "core/Packet.h"
-#include "net/PrivilegedRequest.h"
-#include "net/SignLink.h"
-#include "jvm/JavaExternals.h"
+#include "core/Text.h"
 
 namespace rt4 {
 
-Ref<LinkedList<ReflectionCheck>> ReflectionCheck::queue = makeRef<LinkedList<ReflectionCheck>>();
+std::vector<ReflectionCheck::Check> ReflectionCheck::all;
 
-ReflectionCheck::ReflectionCheck() = default;
-ReflectionCheck::~ReflectionCheck() = default;
+namespace {
 
-// Answers each check whose requests have all been answered (packet 163). The port's SignLink
-// refuses every reflective request (status 2), so each entry is an error code: -5/-6 for a
-// refused field/method, or the code push recorded. An entry with no request (a type push does
-// not know leaves types[i] at 0) fails as Java's does, on a null request: -19.
-void ReflectionCheck::loop(Ref<Packet> out) {
-    while (true) {
-        Ref<ReflectionCheck> check = queue->head();
-        if (check == nullptr) {
-            return;
-        }
-        bool pending = false;
-        int i;
-        for (i = 0; i < check->size; i++) {
-            if (check->fieldRequests[i] != nullptr) {
-                if (check->fieldRequests[i]->status == 2) {
-                    check->errors[i] = -5;
-                }
-                if (check->fieldRequests[i]->status == 0) {
-                    pending = true;
-                }
-            }
-            if (check->methodRequests[i] != nullptr) {
-                if (check->methodRequests[i]->status == 2) {
-                    check->errors[i] = -6;
-                }
-                if (check->methodRequests[i]->status == 0) {
-                    pending = true;
-                }
-            }
-        }
-        if (pending) {
-            return;
-        }
-        out->p1isaac(163);
-        out->p1(0);
-        i = out->offset;
-        out->p4(check->id);
-        for (int j = 0; j < check->size; j++) {
-            if (check->errors[j] == 0) {
-                // Java reads the Field or Method from the answered request and reads, writes or
-                // invokes it. A request answered with status 1 never comes from the port's
-                // SignLink, so what is left is Java's NullPointerException on a missing request.
-                out->p1(-19);
-            } else {
-                out->p1(check->errors[j]);
-            }
-        }
-        out->addcrc(i);
-        out->psize1(out->offset - i);
-        check->unlink();
-    }
+enum Type { GET_FIELD, SET_FIELD, FIELD_MODIFIERS, CALL_METHOD, METHOD_MODIFIERS };
+
+std::string readName(Packet& in) { return in.gjstr().toUtf8(); }
+
+bool isClassOfJava(const std::string& name) {
+    static const char* const STARTS[] = {"java.", "javax.", "sun.", "jdk.", "com.sun."};
+    if (name.size() == 1) return std::string("BISJZFDC").find(name) != std::string::npos;  // byte, int...
+    return std::any_of(std::begin(STARTS), std::end(STARTS), [&](const std::string& start) { return name.compare(0, start.size(), start) == 0; });
 }
 
-void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
-    Ref<ReflectionCheck> check = makeRef<ReflectionCheck>();
-    check->size = buf->g1();
-    check->id = buf->g4();
-    check->methodRequests = Array<Ref<PrivilegedRequest>>(check->size);
-    check->errors = Array<int>(check->size);
-    check->methodArguments = Array<Array<Array<int8_t>>>(check->size);
-    check->fieldRequests = Array<Ref<PrivilegedRequest>>(check->size);
-    check->types = Array<int>(check->size);
-    check->fieldValues = Array<int>(check->size);
-    for (int i = 0; i < check->size; i++) {
+ReflectionCheck::Question readQuestion(Packet& in) {
+    const int type = in.g1();
+    if (type > METHOD_MODIFIERS) return {ReflectionCheck::NOT_ASKED, ""};
+    const bool isMethod = type >= CALL_METHOD;
+    std::vector<std::string> classes(1, readName(in));
+    const std::string member = readName(in);
+    if (type == SET_FIELD) in.g4();
+    if (isMethod) {
+        const int arguments = in.g1();
+        for (int i = 0; i < arguments; i++) classes.push_back(readName(in));
+        for (int i = 0; i < arguments && type == CALL_METHOD; i++) {
+            const int length = in.g4();
+            if (length < 0 || length > in.data.length() - in.offset) return {ReflectionCheck::UNREADABLE, ""};
+            in.offset += length;
+        }
+    }
+    if (!std::all_of(classes.begin(), classes.end(), isClassOfJava)) return {ReflectionCheck::UNKNOWN_CLASS, ""};
+    return {isMethod ? ReflectionCheck::NO_METHOD : ReflectionCheck::NO_FIELD, member};
+}
+
+} // namespace
+
+void ReflectionCheck::read(Packet& in) {
+    Check check;
+    check.questions.resize(in.g1());
+    check.id = in.g4();
+    for (Question& question : check.questions) {
         try {
-            int type = buf->g1();
-            jvm::String className;
-            jvm::String memberName;
-            int fieldValue;
-            if (type == 0 || type == 1 || type == 2) {
-                className = jvm::newStringLatin1(buf->gjstr().toByteArray());
-                fieldValue = 0;
-                memberName = jvm::newStringLatin1(buf->gjstr().toByteArray());
-                if (type == 1) {
-                    fieldValue = buf->g4();
-                }
-                check->types[i] = type;
-                check->fieldValues[i] = fieldValue;
-                check->fieldRequests[i] = signLink->getDeclaredField(memberName, classForName(className));
-            } else if (type == 3 || type == 4) {
-                className = jvm::newStringLatin1(buf->gjstr().toByteArray());
-                memberName = jvm::newStringLatin1(buf->gjstr().toByteArray());
-                fieldValue = buf->g1();
-                std::vector<jvm::String> argClassNames(fieldValue);
-                for (int j = 0; j < fieldValue; j++) {
-                    argClassNames[j] = jvm::newStringLatin1(buf->gjstr().toByteArray());
-                }
-                Array<Array<int8_t>> argData(fieldValue);
-                int k;
-                if (type == 3) {
-                    for (int m = 0; m < fieldValue; m++) {
-                        k = buf->g4();
-                        argData[m] = Array<int8_t>(k);
-                        buf->gdata(k, argData[m]);
-                    }
-                }
-                check->types[i] = type;
-                Array<Ref<jext::java_lang_Class>> argClasses(fieldValue);
-                for (k = 0; k < fieldValue; k++) {
-                    argClasses[k] = classForName(argClassNames[k]);
-                }
-                check->methodRequests[i] = signLink->getDeclaredMethod(classForName(className), argClasses, memberName);
-                check->methodArguments[i] = argData;
-            }
-        } catch (const jvm::ClassNotFoundException& ex) {
-            check->errors[i] = -1;
-        } catch (const jvm::SecurityException& ex) {
-            check->errors[i] = -2;
-        } catch (const jvm::NullPointerException& ex) {
-            check->errors[i] = -3;
-        } catch (const jvm::Exception& ex) {
-            check->errors[i] = -4;
-        } catch (const jvm::Throwable& ex) {
-            check->errors[i] = -5;
+            question = readQuestion(in);
+        } catch (const jvm::Exception&) {
+            question = {UNREADABLE, ""};
         }
     }
-    queue->addTail(check);
+    all.push_back(check);
 }
 
-void ReflectionCheck::clear() {
-    queue = makeRef<LinkedList<ReflectionCheck>>();
-}
-
-// Java: the primitive classes for B, I, S, J, Z, F, D and C, otherwise Class.forName. Native code
-// has no classes to find. The server names the client's classes by their obfuscated names
-// ("client", "na", ...), which the deob, whose classes are rt4.*, does not have either: Java
-// throws ClassNotFoundException (-1), and so does the port, for every name but the JDK's. The
-// JDK's classes are found, and SignLink then refuses to reflect on them (their class loader is
-// null): the port returns a placeholder for those, which its SignLink refuses in the same way.
-// (Names in rt4.* are the one difference: Java finds those and answers for real.)
-Ref<jext::java_lang_Class> ReflectionCheck::classForName(jvm::String name) {
-    if (name == "B" || name == "I" || name == "S" || name == "J" || name == "Z" || name == "F" || name == "D" || name == "C") {
-        return makeRef<jext::java_lang_Class>();
+void ReflectionCheck::answerAll(Packet& out) {
+    for (const Check& check : all) {
+        out.p1isaac(163);
+        out.p1(0);
+        const int start = out.offset;
+        out.p4(check.id);
+        for (const Question& question : check.questions) out.p1(question.answer);
+        out.addcrc(start);
+        out.psize1(out.offset - start);
     }
-    if (jvm::startsWith(name, "java.") || jvm::startsWith(name, "javax.") || jvm::startsWith(name, "sun.") || jvm::startsWith(name, "jdk.")
-        || jvm::startsWith(name, "com.sun.")) {
-        return makeRef<jext::java_lang_Class>();
-    }
-    throw jvm::ClassNotFoundException(name);
+    all.clear();
 }
 
 } // namespace rt4

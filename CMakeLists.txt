@@ -121,6 +121,11 @@ add_executable(test_download tests/unit/test_download.cpp)
 target_link_libraries(test_download PRIVATE rt4_game)
 add_test(NAME download COMMAND test_download)
 
+# Connections, new accounts and the list of worlds, the same way.
+add_executable(test_network tests/unit/test_network.cpp)
+target_link_libraries(test_network PRIVATE rt4_game)
+add_test(NAME network COMMAND test_network)
+
 add_executable(test_core tests/unit/test_core.cpp)
 target_link_libraries(test_core PRIVATE rt4_game)
 add_test(NAME core COMMAND test_core)

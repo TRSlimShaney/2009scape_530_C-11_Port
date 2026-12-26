@@ -47,10 +47,11 @@
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
 #include "graphics/Textures.h"
+#include "net/Connection.h"
+#include "net/HostName.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
 #include "net/ServerPackets.h"
-#include "net/World.h"
 #include "net/WorldList.h"
 #include "ui/Cheat.h"
 #include "ui/Cross.h"
@@ -125,10 +126,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
-#include "net/BufferedSocket.h"
-#include "net/PrivilegedRequest.h"
 #include "net/ReflectionCheck.h"
-#include "net/SignLink.h"
 #include "script/Cs1ScriptRunner.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
@@ -533,7 +531,7 @@ void setUpFrame(int iface) {
     InterfaceList::reset();
     InterfaceList::topLevelInterface = iface;
     InterfaceList::layoutTopLevel(false);
-    ScriptRunner::forceRedrawAllRectangles();
+    InterfaceList::redrawAll();
     InterfaceList::runOnLoadScripts(iface);
     const int* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
     for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) InterfaceList::openSub(GAME_SUBS[i], iface << 16 | slots[i], 1);
@@ -561,17 +559,17 @@ void updateFrame(int iface, int yaw, int pitch) {
     InterfaceList::runRequests();
 }
 
-// LoginManager.processInterface's draw, up to the menu
+// GameLoop.draw's draw, up to the menu
 void renderFrame(bool hd) {
     InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
-    ScriptRunner::forceRedrawAllRectangles();
+    InterfaceList::redrawAll();
     for (int i = 0; i < InterfaceList::rectangles; i++) {
         if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
         InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
         InterfaceList::rectangleDirty[i] = false;
     }
     for (int i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
-    LoginManager::tooltipComponent = nullptr;
+    MiniMenu::tooltipComponent = nullptr;
     Cs1ScriptRunner::gameSceneTooltipX = -1;
     InterfaceList::viewportX = -1;
     InterfaceList::mouseOverInventoryInterface = nullptr;
@@ -601,34 +599,94 @@ uint64_t hashPixels(bool hd, Array<int>& pixels) {
 // ---- Protocol: server packets read by Protocol.loop over an in-memory socket ----
 
 // the bytes the server has sent so far; reads take what has arrived
-struct ServerStream : public jext::java_io_InputStream {
+struct Server {
     std::vector<int8_t> data;
     size_t pos = 0;
     bool broken = false;  // the stream's "drop": the next available() throws, once
+    std::vector<std::shared_ptr<std::string> > sent;  // by each connection the client has made, in order, in this cycle
 
     void append(const std::vector<int8_t>& b) { data.insert(data.end(), b.begin(), b.end()); }
+    int available() const { return (int)(data.size() - pos); }
+};
 
-    int read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
+struct ServerSocket : public platform::Socket {
+    explicit ServerSocket(Server& server) : server(server), sent(std::make_shared<std::string>()) { server.sent.push_back(sent); }
 
-    int read(const Array<int8_t>& b, int off, int len) override {
-        if (pos >= data.size()) return -1;
-        int n = (int)std::min((size_t)len, data.size() - pos);
-        for (int i = 0; i < n; i++) b[off + i] = data[pos + i];
-        pos += n;
+    int available() override {
+        if (server.broken) {
+            server.broken = false;
+            throw jvm::IOException("dropped");
+        }
+        return server.available();
+    }
+
+    int receive(int8_t* to, int length) override {
+        const int n = std::min(length, server.available());
+        std::copy(server.data.begin() + server.pos, server.data.begin() + server.pos + n, to);
+        server.pos += n;
         return n;
     }
 
-    int available() override {
-        if (broken) {
-            broken = false;
-            throw jvm::IOException("dropped");
+    void send(const int8_t* from, int length) override {
+        for (int i = 0; i < length; i++) {
+            char hex[3];
+            std::snprintf(hex, sizeof hex, "%02x", from[i] & 0xFF);
+            *sent += hex;
         }
-        return (int)(data.size() - pos);
     }
+
+    bool sendsAtOnce() const override { return true; }
+
+    Server& server;
+    const std::shared_ptr<std::string> sent;
 };
 
-struct NullOutput : public jext::java_io_OutputStream {
-    void write(int) override {}
+// What the client asks the internet for (from the stream's "signlink" on) is there in the next cycle:
+// a connection to the server, the name "oracle.example" of any computer, a page in the browser. Each is
+// noted, with the numbers that the oracle's requests have.
+struct TestNetwork : public platform::Network {
+    explicit TestNetwork(Server& server) : server(server) {}
+
+    void start(const std::function<void()>& job) override { jobs.push_back(job); }
+
+    std::unique_ptr<platform::Socket> connect(const std::string& host, int port) override {
+        note("1:0:" + std::to_string(port), host);
+        return std::unique_ptr<platform::Socket>(new ServerSocket(server));
+    }
+
+    std::string hostName(int address) override {
+        note("3:0:" + std::to_string(address), "");
+        return "oracle.example";
+    }
+
+    void openBrowser(const std::string& url) override {
+        opening = url;
+        start([this, url] {
+            note("16:0:0", url);
+            opening.clear();
+        });
+    }
+
+    void note(const std::string& what, const std::string& name) { noted += " " + what + ":" + (name.empty() ? "-" : name); }
+
+    std::string answer() {
+        noted.clear();
+        std::vector<std::function<void()> > now;
+        now.swap(jobs);
+        for (const std::function<void()>& job : now) job();
+        // (the reflection checks of the last cycle, which Protocol.loop answers in this one)
+        for (const ReflectionCheck::Check& check : ReflectionCheck::all) {
+            for (const ReflectionCheck::Question& question : check.questions) {
+                if (question.answer == ReflectionCheck::NO_FIELD) note("9:0:0", question.member);
+                if (question.answer == ReflectionCheck::NO_METHOD) note("8:0:0", question.member);
+            }
+        }
+        return noted.empty() ? " none" : noted;
+    }
+
+    Server& server;
+    std::vector<std::function<void()> > jobs;
+    std::string noted, opening;
 };
 
 int64_t strHash(const Text& s) {
@@ -752,11 +810,11 @@ std::vector<int8_t> hexBytes(const std::string& s) {
 }
 
 // A login: LoginManager.startLogin with what the applet would have set. LoginManager.loop then
-// opens the socket through the stand-in SignLink, which answers in the next cycle. With hop, no
+// opens the socket through the stand-in network, which answers in the next cycle. With hop, no
 // world is chosen: LoginManager.loopAuto asks the world list server first.
 void login(const std::string& user, const std::string& password, bool hop) {
     rt4::seedRandomDouble(532LL);  // the login keys and resetGameSessionState's camera drift
-    client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
+    client::advertSuppressed = true;
     Player::worldId = hop ? -1 : 1;
     client::settings = "oracle";  // the applet's "settings" parameter
     // the game ports as client.init sets them for a live world (the stand-in ignores the port;
@@ -768,63 +826,6 @@ void login(const std::string& user, const std::string& password, bool hop) {
     client::worldListAlternatePort = 443;
     client::worldListPort = client::worldListDefaultPort;
     LoginManager::startLogin(javaText(user), javaText(password), 0);
-}
-
-// Every socket the client has made, in order, so each cycle prints what they sent. A socket's
-// writer thread request (2) holds the socket.
-std::vector<Ref<BufferedSocket> > sockets;
-
-// The stand-in SignLink's own thread refuses each writer thread request (2) as soon as it is
-// queued, as BufferedSocket.close waits for the answer. The caller holds the SignLink's monitor.
-void refuseThreads(const Ref<SignLink>& signLink) {
-    Ref<PrivilegedRequest> prev;
-    for (Ref<PrivilegedRequest> r = signLink->requestQueueHead; r != nullptr; r = r->next) {
-        if (r->type != 2) {
-            prev = r;
-            continue;
-        }
-        if (prev == nullptr) signLink->requestQueueHead = r->next;
-        else prev->next = r->next;
-        if (signLink->requestQueueTail == r) signLink->requestQueueTail = prev;
-        sockets.push_back(rt4::castRef<BufferedSocket>(r->objectArg));
-        r->status = 2;
-    }
-}
-
-volatile bool stopRefuser = false;
-
-// The stand-in SignLink (the stream's "signlink" directive) answers the requests queued since the
-// last cycle, as its thread would: a socket on the server stream; reverse DNS "oracle.example"; a
-// URL opened, or failed when it ends in "fail" (Java's result is the exception); anything else
-// refused (status 2)
-std::string answerRequests(const Ref<SignLink>& signLink, const Ref<ServerStream>& stream) {
-    Ref<PrivilegedRequest> r;
-    {
-        JSYNCHRONIZED(signLink->monitor);
-        refuseThreads(signLink);
-        r = signLink->requestQueueHead;
-        signLink->requestQueueHead = nullptr;
-        signLink->requestQueueTail = nullptr;
-    }
-    std::string b;
-    for (; r != nullptr; r = r->next) {
-        std::string arg = r->stringArg.empty() ? std::string("-") : std::string(r->stringArg);
-        b += " " + std::to_string(r->type) + ":" + std::to_string(r->intArg1) + ":" + std::to_string(r->intArg2) + ":" + arg;
-        if (r->type == 1) {
-            r->result = Ref<rt4::Object>(jext::java_net_Socket::fromStreams(stream, makeRef<NullOutput>()));
-            r->status = 1;
-        } else if (r->type == 3) {
-            r->result = Ref<rt4::Object>(jvm::boxString("oracle.example"));
-            r->status = 1;
-        } else if (r->type == 16) {
-            bool fail = arg.size() >= 4 && arg.compare(arg.size() - 4, 4, "fail") == 0;
-            r->result = fail ? Ref<rt4::Object>(jvm::boxString("failed")) : Ref<rt4::Object>();
-            r->status = 1;
-        } else {
-            r->status = 2;
-        }
-    }
-    return b.empty() ? std::string(" none") : b;
 }
 
 // SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
@@ -842,15 +843,9 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
         }
     }
     setUpFrame(548);
-    Ref<ServerStream> stream = makeRef<ServerStream>();
-    // (kept here too: LOGOUT closes the socket and drops Protocol.socket)
-    Ref<BufferedSocket> socket = makeRef<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, makeRef<NullOutput>()), Ref<SignLink>());
-    Protocol::socket = socket;
-    sockets.assign(1, socket);
-    // a writer thread that never runs: BufferedSocket.write only queues the bytes
-    Ref<PrivilegedRequest> writer = makeRef<PrivilegedRequest>();
-    writer->status = 2;  // failed, so closing the socket (LOGOUT, the end of the run) does not wait for it
-    socket->thread = writer;
+    Server server;
+    Server* const stream = &server;
+    Protocol::socket = makeRef<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
     Protocol::inboundBuffer->setKey(Array<int>{61, 72, 83, 94});
     Protocol::inboundBuffer->offset = 0;
     Protocol::opcode = -1;
@@ -881,17 +876,16 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     std::vector<int> mouseAt;
     std::vector<int8_t> typed;
     std::vector<int8_t> pending;
-    bool installSignLink = false;
+    bool isNetworkWanted = false;
     bool drop = false;
     int stall = 0;
     int listen = 0;
     std::string listened;
     bool fetchWorlds = false;
     int fetched = 0;
-    Ref<SignLink> signLink;
-    std::thread refuser;
+    TestNetwork network(server);
+    platform::Network* const internet = platform::network;
     std::string answered;
-    jvm::String osName = SignLink::osName;
     for (size_t li = 0; li <= lines.size(); li++) {
         std::string line = li < lines.size() ? lines[li] : "cycle";
         if (!line.empty() && line[0] == '#') continue;
@@ -947,7 +941,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             continue;
         }
         if (parts[0] == "signlink") {
-            installSignLink = true;
+            isNetworkWanted = true;
             continue;
         }
         if (parts[0] == "mouse") {
@@ -962,22 +956,12 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             // a second passes between cycles, whatever the clients' speed: the 500 ms that
             // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
             MonotonicClock::leapMillis += 1000;
-            if (installSignLink) {
-                // (URL_OPEN asks the SignLink to open the URL only on Windows)
-                GameShell::signLink = signLink = makeRef<SignLink>();
-                SignLink::osName = "windows";
-                installSignLink = false;
-                stopRefuser = false;
-                Ref<SignLink> sl = signLink;
-                refuser = std::thread([sl] {
-                    JSYNCHRONIZED(sl->monitor);
-                    while (!stopRefuser) {
-                        refuseThreads(sl);
-                        sl->monitor.wait();
-                    }
-                });
+            if (isNetworkWanted) {
+                platform::network = &network;
+                isNetworkWanted = false;
             }
-            if (signLink != nullptr) answered = answerRequests(signLink, stream);
+            const bool hasNetwork = platform::network == &network;
+            if (hasNetwork) answered = network.answer();
             stream->broken = drop;
             drop = false;
             try {
@@ -1063,25 +1047,9 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             Mouse::clickButton = 0;  // a click lasts one cycle
             int read = before - stream->available();
             std::string sent;
-            std::vector<Ref<BufferedSocket> > all;
-            if (signLink != nullptr) {
-                JSYNCHRONIZED(signLink->monitor);
-                refuseThreads(signLink);  // (a socket that wrote for the first time may still wait for the other thread)
-                all = sockets;
-            } else {
-                all = sockets;
-            }
-            for (const Ref<BufferedSocket>& sk : all) {
-                Array<int8_t> buf = sk->buffer;
-                int rp = sk->readPointer, wp = sk->writePointer;
-                if (buf != nullptr) {
-                    for (; rp != wp; rp = (rp + 1) % 5000) {
-                        char hex[3];
-                        std::snprintf(hex, sizeof hex, "%02x", buf[rp] & 0xFF);
-                        sent += hex;
-                    }
-                }
-                sk->readPointer = wp;
+            for (const std::shared_ptr<std::string>& one : server.sent) {
+                sent += *one;
+                one->clear();
             }
             try {
                 // (client.mainRedraw draws the interfaces only when one is open: none is
@@ -1132,24 +1100,20 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                   + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
                   + std::to_string(PathFinder::collisionMaps[0]->flags[50][50]));
             printProtocolState();
-            if (signLink != nullptr) {
-                Ref<PrivilegedRequest> lastLog = Player::lastLogAddress;
-                Ref<PrivilegedRequest> openUrl = Protocol::openUrlRequest;
+            if (hasNetwork) {
+                const Ref<HostName> host = Player::lastLogin;
+                const bool isOpening = !network.opening.empty();
                 check("  signlink answered=" + answered + " lastlog="
-                      + (lastLog == nullptr ? std::string("-")
-                                            : std::to_string(lastLog->intArg2) + "/" + std::to_string(lastLog->status) + "/"
-                                                  + (lastLog->result == nullptr ? std::string("null") : std::string(rt4::castRef<jvm::JStringBox>(lastLog->result)->value)))
-                      + " settings=" + jstr(client::settings) + " url=" + jstr(ScriptRunner::url) + " newtab=" + sbool(Protocol::newTab) + " openurl="
-                      + (openUrl == nullptr ? std::string("-") : std::to_string(openUrl->type) + "/" + std::to_string(openUrl->status))
-                      + " checks=" + std::to_string(countList(ReflectionCheck::queue)));
+                      + (host == nullptr ? std::string("-") : std::to_string(host->address) + (host->isKnown() ? "/1/" + jstr(host->text()) : std::string("/0/null")))
+                      + " settings=" + jstr(client::settings) + " url=" + (isOpening ? network.opening : std::string("null")) + " newtab=" + sbool(isOpening)
+                      + " openurl=" + (isOpening ? "16/0" : "-") + " checks=" + std::to_string(ReflectionCheck::all.size()));
             }
             if (fetchWorlds) {
                 std::string w = "  worldlist fetch=" + std::to_string(fetched) + " step=" + std::to_string(WorldList::step) + " loaded="
                                 + sbool(WorldList::loaded);
                 if (WorldList::loaded) {
                     w += " ids=" + std::to_string(WorldList::minId) + "-" + std::to_string(WorldList::maxId) + " checksum=" + std::to_string(WorldList::checksum);
-                    for (int i = 0; i < WorldList::sorted.length(); i++) {
-                        Ref<World> world = WorldList::sorted[i];
+                    for (const World* world : WorldList::sorted) {
                         w += " " + std::to_string(world->id) + ":" + jstr(world->hostname) + ":" + jstr(world->activity) + ":" + std::to_string(world->players)
                              + ":" + std::to_string(world->flags);
                     }
@@ -1164,17 +1128,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
         pending.clear();
     }
     Protocol::socket = nullptr;
-    if (signLink != nullptr) {
-        {
-            JSYNCHRONIZED(signLink->monitor);
-            stopRefuser = true;
-            signLink->monitor.notifyAll();
-        }
-        refuser.join();
-    }
-    sockets.clear();
-    GameShell::signLink = nullptr;
-    SignLink::osName = osName;
+    platform::network = internet;
     client::gameState = 10;
     Cheat::qaOpTest = false;  // typed in the cheat cycles; no command turns it off
 }
@@ -1278,7 +1232,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     InterfaceList::reset();
     InterfaceList::topLevelInterface = WORLD_MAP;
     InterfaceList::layoutTopLevel(false);
-    ScriptRunner::forceRedrawAllRectangles();
+    InterfaceList::redrawAll();
     InterfaceList::runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
     MapList::init(Sprites::mapfunctions, client::js5Archive23);
@@ -1338,17 +1292,17 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         Player::cursors[option.slot - 1] = -1;
         Player::secondaryOptions[option.slot - 1] = option.top == 0;
     }
-    LoginManager::menuFillColor = STYLED_MENU[0];
-    LoginManager::menuFillTransparency = STYLED_MENU[1];
-    LoginManager::menuHighlightColor = STYLED_MENU[2];
-    LoginManager::menuHighlightTransparency = STYLED_MENU[3];
-    LoginManager::menuHeaderFillSpriteId = STYLED_MENU[4];
-    LoginManager::menuHeaderEdgeSpriteId = STYLED_MENU[5];
-    LoginManager::menuBottomFillSpriteId = STYLED_MENU[6];
-    LoginManager::menuSideFillSpriteId = STYLED_MENU[7];
-    LoginManager::menuBottomEdgeSpriteId = STYLED_MENU[8];
-    LoginManager::menuTextColor = STYLED_MENU[9];
-    LoginManager::menuHighlightTextColor = STYLED_MENU[10];
+    MiniMenu::menuFillColor = STYLED_MENU[0];
+    MiniMenu::menuFillTransparency = STYLED_MENU[1];
+    MiniMenu::menuHighlightColor = STYLED_MENU[2];
+    MiniMenu::menuHighlightTransparency = STYLED_MENU[3];
+    MiniMenu::menuHeaderFillSpriteId = STYLED_MENU[4];
+    MiniMenu::menuHeaderEdgeSpriteId = STYLED_MENU[5];
+    MiniMenu::menuBottomFillSpriteId = STYLED_MENU[6];
+    MiniMenu::menuSideFillSpriteId = STYLED_MENU[7];
+    MiniMenu::menuBottomEdgeSpriteId = STYLED_MENU[8];
+    MiniMenu::menuTextColor = STYLED_MENU[9];
+    MiniMenu::menuHighlightTextColor = STYLED_MENU[10];
     // the outbound cipher as login keys it, with a fixed seed
     Protocol::outboundBuffer->setKey(Array<int>{11, 22, 33, 44});
     Protocol::outboundBuffer->offset = 0;
@@ -1385,7 +1339,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             }
             Cs1ScriptRunner::isMenuOpen = false;
             InterfaceList::useStyledMenu = probe[5] != 0;
-            // LoginManager.processInterface
+            // GameLoop.draw
             ScriptRunner::interfaceMouseX = probe[3];
             ScriptRunner::interfaceMouseY = probe[4];
             MiniMenu::size = 1;
@@ -1395,8 +1349,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();
-            if (LoginManager::tooltipComponent != nullptr) {
-                MiniMenu::renderTooltip(LoginManager::tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
+            if (MiniMenu::tooltipComponent != nullptr) {
+                MiniMenu::renderTooltip(MiniMenu::tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
             } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
                 MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
             }

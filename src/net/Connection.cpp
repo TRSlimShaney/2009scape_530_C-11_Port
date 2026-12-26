@@ -1,0 +1,132 @@
+#include "net/Connection.h"
+
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <vector>
+
+#include "core/MonotonicClock.h"
+#include "platform/Net.h"
+
+namespace rt4 {
+
+namespace {
+
+const size_t MAX_UNSENT = 4900;
+
+std::atomic<int64_t> s_refusedUntil(0);
+
+} // namespace
+
+struct Connection::Line {
+    std::unique_ptr<platform::Socket> socket;
+    std::atomic<int> state{OPENING};
+    std::atomic<bool> hasFailed{false};  // to send
+
+    std::mutex lock;  // for these:
+    std::condition_variable changed;
+    std::vector<int8_t> unsent;
+    bool isClosed = false;
+};
+
+Connection::Connection() : line_(std::make_shared<Line>()) {}
+
+Connection::Connection(std::unique_ptr<platform::Socket> socket) : Connection() {
+    line_->socket = std::move(socket);
+    line_->state = OPEN;
+}
+
+Connection::~Connection() { close(); }
+
+Ref<Connection> Connection::open(const std::string& host, int port) {
+    const Ref<Connection> connection(new Connection());
+    const std::shared_ptr<Line> line = connection->line_;
+    platform::network->start([line, host, port] {
+        try {
+            if (s_refusedUntil > MonotonicClock::currentTimeMillis()) throw jvm::IOException("refused for a test");
+            line->socket = platform::network->connect(host, port);
+            line->state = OPEN;
+        } catch (const jvm::Throwable&) {
+            line->state = FAILED;
+        }
+    });
+    return connection;
+}
+
+Connection::State Connection::state() const { return (State)line_->state.load(); }
+
+int Connection::available() { return isClosed_ || isBroken_ || state() != OPEN ? 0 : line_->socket->available(); }
+
+int Connection::read() {
+    if (isClosed_) return 0;
+    if (isBroken_) throw jvm::IOException("broken off");
+    int8_t byte = 0;
+    return line_->socket->receive(&byte, 1) <= 0 ? -1 : byte & 0xFF;
+}
+
+void Connection::read(int8_t* to, int length) {
+    if (isClosed_) return;
+    if (isBroken_) throw jvm::IOException("broken off");
+    while (length > 0) {
+        const int count = line_->socket->receive(to, length);
+        if (count <= 0) throw jvm::EOFException();
+        to += count;
+        length -= count;
+    }
+}
+
+void Connection::write(const int8_t* from, int length) {
+    if (isClosed_) return;
+    check();
+    if (line_->socket->sendsAtOnce()) {
+        line_->socket->send(from, length);
+        return;
+    }
+    if (isBroken_) {
+        line_->hasFailed = true;
+        return;
+    }
+    std::lock_guard<std::mutex> lock(line_->lock);
+    line_->unsent.insert(line_->unsent.end(), from, from + length);
+    if (line_->unsent.size() >= MAX_UNSENT) throw jvm::IOException("the server takes nothing");
+    if (!sender_.joinable()) sender_ = std::thread(sendAll, line_);
+    line_->changed.notify_all();
+}
+
+void Connection::check() {
+    if (!isClosed_ && line_->hasFailed.exchange(false)) throw jvm::IOException("not sent");
+}
+
+void Connection::sendAll(const std::shared_ptr<Line>& line) {
+    std::unique_lock<std::mutex> lock(line->lock);
+    while (true) {
+        line->changed.wait(lock, [&] { return !line->unsent.empty() || line->isClosed; });
+        if (line->unsent.empty()) return;
+        const std::vector<int8_t> bytes = line->unsent;
+        lock.unlock();
+        try {
+            line->socket->send(bytes.data(), (int)bytes.size());
+        } catch (const jvm::IOException&) {
+            line->hasFailed = true;
+        }
+        lock.lock();
+        line->unsent.erase(line->unsent.begin(), line->unsent.begin() + bytes.size());
+    }
+}
+
+void Connection::close() {
+    if (isClosed_) return;
+    isClosed_ = true;
+    {
+        std::lock_guard<std::mutex> lock(line_->lock);
+        line_->isClosed = true;
+        line_->changed.notify_all();
+    }
+    if (sender_.joinable()) sender_.join();
+    if (state() == OPEN) line_->socket.reset();
+}
+
+void Connection::breakOff() { isBroken_ = true; }
+void Connection::refuseNew() { s_refusedUntil = MonotonicClock::currentTimeMillis() + 5000; }
+
+} // namespace rt4

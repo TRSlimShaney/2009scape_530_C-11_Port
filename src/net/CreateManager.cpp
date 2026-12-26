@@ -1,175 +1,141 @@
 #include "net/CreateManager.h"
 
 #include "client/client.h"
-#include "client/GameShell.h"
 #include "config/GlobalConfig.h"
 #include "core/Base37.h"
-#include "core/Buffer.h"
-#include "core/Text.h"
 #include "core/Packet.h"
-#include "net/BufferedSocket.h"
-#include "net/PrivilegedRequest.h"
+#include "net/Connection.h"
 #include "net/Protocol.h"
-#include "net/SignLink.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 int CreateManager::step = 0;
-int CreateManager::loops = 0;
-int CreateManager::errors = 0;
 int CreateManager::reply = -2;
-Array<Text> CreateManager::suggestedNames;
+std::vector<Text> CreateManager::suggestedNames;
+
+namespace {
+
+enum Step { IDLE, CONNECT, ASK, READ_COUNT, READ_NAMES };
+enum Reply { SUGGESTIONS = 21, NONE_YET = -3, FAILED = -4, TIMED_OUT = -5 };
+
+const int MAX_CYCLES = 2000;
+
+int s_cycles = 0;
+bool s_isRetry = false;
+
+int randomNumber(double limit) { return truncToInt(randomDouble() * limit); }
+
+Packet& beginQuestion(int opcode) {
+    CreateManager::step = CONNECT;
+    CreateManager::reply = NONE_YET;
+    s_cycles = 0;
+    s_isRetry = false;
+    Protocol::outboundBuffer->offset = 0;
+    Protocol::outboundBuffer->p1(opcode);
+    return *Protocol::outboundBuffer;
+}
+
+void writeName(Buffer& out, int64_t name) {
+    if (GlobalConfig::LOGIN_USE_STRINGS) out.pjstr(Base37::decode37(name));
+    else out.p8(name);
+}
+
+void finish(int reply) {
+    CreateManager::reply = reply;
+    CreateManager::step = IDLE;
+    Protocol::close();
+}
+
+// Once, on the other port. False if that has happened.
+bool retry(int failure) {
+    if (s_isRetry) {
+        finish(failure);
+        return false;
+    }
+    Protocol::close();
+    s_isRetry = true;
+    s_cycles = 0;
+    CreateManager::step = CONNECT;
+    client::switchPort();
+    return true;
+}
+
+// False if what the next step takes hasn't come.
+bool advance() {
+    std::vector<Text>& names = CreateManager::suggestedNames;
+    switch (CreateManager::step) {
+        case CONNECT:
+            Protocol::socket = Connection::open(client::hostname, client::port);
+            CreateManager::step = ASK;
+            return true;
+        case ASK: {
+            if (!Protocol::isOpen()) return false;
+            const int answer = Protocol::ask(*Protocol::outboundBuffer);
+            if (answer == SUGGESTIONS) CreateManager::step = READ_COUNT;
+            else finish(answer);
+            return true;
+        }
+        case READ_COUNT:
+            if (Protocol::socket->available() < 1) return false;
+            names.assign(Protocol::socket->read(), Text());
+            CreateManager::step = READ_NAMES;
+            return true;
+        case READ_NAMES: {
+            const int length = (int)names.size() * 8;
+            if (Protocol::socket->available() < length) return false;
+            Protocol::inboundBuffer->offset = 0;
+            Protocol::socket->read(Protocol::inboundBuffer->data.data(), length);
+            for (Text& name : names) name = Base37::decode37(Protocol::inboundBuffer->g8());
+            finish(SUGGESTIONS);
+            return false;
+        }
+        default:
+            return false;
+    }
+}
+
+} // namespace
 
 void CreateManager::loop() {
-    if (step == 0) {
-        return;
-    }
+    if (step == IDLE) return;
     try {
-        if (++loops > 2000) {
-            if (Protocol::socket != nullptr) {
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-            }
-            if (errors >= 1) {
-                reply = -5;
-                step = 0;
-                return;
-            }
-            step = 1;
-            loops = 0;
-            errors++;
-            if (client::port == client::defaultPort) {
-                client::port = client::alternatePort;
-            } else {
-                client::port = client::defaultPort;
-            }
-        }
-        if (step == 1) {
-            Protocol::socketRequest = GameShell::signLink->openSocket(client::hostname, client::port);
-            step = 2;
-        }
-        int response = 0;
-        if (step == 2) {
-            if (Protocol::socketRequest->status == 2) {
-                throw jvm::IOException();
-            }
-            if (Protocol::socketRequest->status != 1) {
-                return;
-            }
-            Protocol::socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
-            Protocol::socketRequest = nullptr;
-            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
-            client::ignoreAudioGap();
-            response = Protocol::socket->read();
-            client::ignoreAudioGap();
-            if (response != 21) {
-                reply = response;
-                step = 0;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            }
-            step = 3;
-        }
-        if (step == 3) {
-            if (Protocol::socket->available() < 1) {
-                return;
-            }
-            suggestedNames = Array<Text>(Protocol::socket->read());
-            step = 4;
-        }
-        if (step == 4) {
-            if (Protocol::socket->available() < suggestedNames.length() * 8) {
-                return;
-            }
-            Protocol::inboundBuffer->offset = 0;
-            Protocol::socket->read(0, suggestedNames.length() * 8, Protocol::inboundBuffer->data);
-            for (response = 0; response < suggestedNames.length(); response++) {
-                suggestedNames[response] = Base37::decode37(Protocol::inboundBuffer->g8());
-            }
-            reply = 21;
-            step = 0;
-            Protocol::socket->close();
-            Protocol::socket = nullptr;
-        }
+        if (++s_cycles > MAX_CYCLES && !retry(TIMED_OUT)) return;
+        while (advance()) {}
     } catch (const jvm::IOException&) {
-        if (Protocol::socket != nullptr) {
-            Protocol::socket->close();
-            Protocol::socket = nullptr;
-        }
-        if (errors < 1) {
-            errors++;
-            if (client::defaultPort == client::port) {
-                client::port = client::alternatePort;
-            } else {
-                client::port = client::defaultPort;
-            }
-            loops = 0;
-            step = 1;
-        } else {
-            reply = -4;
-            step = 0;
-        }
+        retry(FAILED);
     }
 }
 
-void CreateManager::checkName(int64_t name) {
-    Protocol::outboundBuffer->offset = 0;
-    Protocol::outboundBuffer->p1(186);
-    if (GlobalConfig::LOGIN_USE_STRINGS) {
-        Protocol::outboundBuffer->pjstr(Base37::decode37(name));
-    } else {
-        Protocol::outboundBuffer->p8(name);
-    }
-    step = 1;
-    loops = 0;
-    errors = 0;
-    reply = -3;
-}
+void CreateManager::checkName(int64_t name) { writeName(beginQuestion(186), name); }
 
 void CreateManager::checkInfo(int year, int country, int day, int month) {
-    Protocol::outboundBuffer->offset = 0;
-    Protocol::outboundBuffer->p1(147);
-    Protocol::outboundBuffer->p1(day);
-    Protocol::outboundBuffer->p1(month);
-    Protocol::outboundBuffer->p2(year);
-    Protocol::outboundBuffer->p2(country);
-    loops = 0;
-    errors = 0;
-    step = 1;
-    reply = -3;
+    Packet& out = beginQuestion(147);
+    out.p1(day);
+    out.p1(month);
+    out.p2(year);
+    out.p2(country);
 }
 
-void CreateManager::createAccount(int day, int country, int month, Text password, int64_t name, int year) {
-    Ref<Buffer> buffer = makeRef<Buffer>(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
-    buffer->p1(10);
-    buffer->p2(truncToInt(randomDouble() * 99999.0));
-    buffer->p2(530);
-    if (GlobalConfig::LOGIN_USE_STRINGS) {
-        buffer->pjstr(Base37::decode37(name));
-    } else {
-        buffer->p8(name);
-    }
-    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-    buffer->pjstr(password);
-    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-    buffer->p2(client::affiliate);
-    buffer->p1(day);
-    buffer->p1(month);
-    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-    buffer->p2(year);
-    buffer->p2(country);
-    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-    buffer->rsaenc(GlobalConfig::rsaKey());
-    Protocol::outboundBuffer->offset = 0;
-    Protocol::outboundBuffer->p1(36);
-    Protocol::outboundBuffer->p1(buffer->offset);
-    Protocol::outboundBuffer->pdata(buffer->data, buffer->offset);
-    reply = -3;
-    step = 1;
-    loops = 0;
-    errors = 0;
+void CreateManager::createAccount(int day, int country, int month, const Text& password, int64_t name, int year) {
+    Buffer secret(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
+    secret.p1(10);
+    secret.p2(randomNumber(99999.0));
+    secret.p2(530);
+    writeName(secret, name);
+    secret.p4(randomNumber(9.9999999E7));
+    secret.pjstr(password);
+    secret.p4(randomNumber(9.9999999E7));
+    secret.p2(client::affiliate);
+    secret.p1(day);
+    secret.p1(month);
+    secret.p4(randomNumber(9.9999999E7));
+    secret.p2(year);
+    secret.p2(country);
+    secret.p4(randomNumber(9.9999999E7));
+    secret.rsaenc(GlobalConfig::rsaKey());
+    Packet& out = beginQuestion(36);
+    out.p1(secret.offset);
+    out.pdata(secret.data, secret.offset);
 }
 
 } // namespace rt4

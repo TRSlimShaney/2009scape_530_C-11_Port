@@ -1,4 +1,5 @@
 #include "platform/Smaa.h"
+#include "net/Connection.h"
 #include "ui/Cheat.h"
 
 #include "cache/Js5NetQueue.h"
@@ -12,10 +13,8 @@
 #include "core/Packet.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
-#include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
-#include "net/SignLink.h"
 #include "ui/Chat.h"
 #include "ui/DisplayMode.h"
 #include "ui/SmaaMenu.h"
@@ -95,8 +94,8 @@ void Cheat::execute(Text command) {
         client::js5NetQueue->drop();
     }
     if (command.equalsIgnoreCase("::breakcon")) {
-        GameShell::signLink->breakConnection();
-        Protocol::socket->breakConnection();
+        Connection::refuseNew();
+        Protocol::socket->breakOff();
         client::js5NetQueue->breakConnection();
     }
     if (command.equalsIgnoreCase("::replacecanvas")) {
@@ -134,7 +133,7 @@ void Cheat::execute(Text command) {
     }
     if (command.startsWith("::setparticles")) {
         Preferences::setParticles(command.substring(15).toNumber());
-        Preferences::write(GameShell::signLink);
+        Preferences::write();
         Preferences::sentToServer = false;
     }
     if (command.startsWith("::fps ") && client::modeWhere != 0) {

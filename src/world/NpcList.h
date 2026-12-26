@@ -14,6 +14,7 @@ public:
     static int size;
 
     static void update();
+    static void clear();
     static void updateLoginScreen();  // some walk around behind it
 };
 

@@ -78,6 +78,7 @@ void wake() {
 
 // Runs fn on the platform thread and waits for it (used for SDL calls that must happen there).
 void callOnPlatform(const std::function<void()>& fn) {
+    if (g_platformThread == std::thread::id()) throw jvm::RuntimeException("platform::init() has not been called");
     if (onPlatformThread()) { fn(); return; }
     std::mutex m;
     std::condition_variable cv;

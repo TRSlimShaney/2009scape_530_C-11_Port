@@ -1,82 +1,45 @@
 #include "net/LoginManager.h"
 
-#include <cstdlib>
+#include <algorithm>
 
-#include "client/GameLoop.h"
 #include "audio/AreaSoundManager.h"
 #include "audio/MidiPlayer.h"
 #include "audio/MusicPlayer.h"
-#include "audio/SoundPlayer.h"
 #include "cache/Js5.h"
-#include "client/client.h"
 #include "client/GameShell.h"
+#include "client/client.h"
 #include "config/GlobalConfig.h"
 #include "config/GlobalJsonConfig.h"
 #include "config/Inv.h"
-#include "config/LocType.h"
 #include "config/LocTypeList.h"
-#include "config/MapElementList.h"
-#include "config/NpcType.h"
-#include "config/NpcTypeList.h"
 #include "config/ObjTypeList.h"
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
-#include "core/Buffer.h"
-#include "core/LinkedList.h"
-#include "core/LocalizedText.h"
-#include "core/Node.h"
 #include "core/Packet.h"
-#include "core/Text.h"
-#include "gamepad/PadFocus.h"
-#include "graphics/Atmosphere.h"
-#include "graphics/Fonts.h"
-#include "graphics/GlRenderer.h"
-#include "graphics/Raster.h"
-#include "graphics/SoftwareIndexedSprite.h"
-#include "graphics/Sprite.h"
-#include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
-#include "net/PrivilegedRequest.h"
-#include "net/SignLink.h"
-#include "ui/MapMarker.h"
+#include "net/Connection.h"
 #include "net/Protocol.h"
 #include "net/ServerPackets.h"
 #include "net/WorldList.h"
 #include "script/Cs1ScriptRunner.h"
-#include "script/ScriptRunner.h"
-#include "ui/Cheat.h"
-#include "ui/Component.h"
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
-#include "ui/Keyboard.h"
-#include "ui/Map.h"
-#include "ui/MapList.h"
+#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
-#include "ui/Mouse.h"
 #include "ui/MouseRecorder.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
-#include "world/Effects.h"
 #include "world/GroundItems.h"
-#include "world/Lights.h"
-#include "world/LocChanges.h"
-#include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/PathFinder.h"
-#include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
-#include "world/Roofs.h"
 #include "world/SceneGraph.h"
-#include "world/ShadowMap.h"
-#include "world/Terrain.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<Packet> LoginManager::buffer;
 int LoginManager::hopStep = 0;
 bool LoginManager::pingFailed = false;
 int LoginManager::hopTime = 0;
@@ -87,7 +50,6 @@ int LoginManager::disallowResult = -1;
 int LoginManager::errors = 0;
 int LoginManager::hopLoops = 0;
 int LoginManager::hopErrors = 0;
-int64_t LoginManager::serverKey = INT64_C(0);
 int LoginManager::loginType = -1;
 int LoginManager::staffModLevel = 0;
 int LoginManager::blackmarks = 0;
@@ -99,462 +61,355 @@ bool LoginManager::mapQuickChat = false;
 bool LoginManager::parentalAdvertConsent = false;
 int LoginManager::ticksSinceLastPacket = 0;
 int LoginManager::loginScreenId;
-Ref<Sprite> LoginManager::menuSideFillSprite;
-Ref<Sprite> LoginManager::menuHeaderFillSprite;
-Ref<Sprite> LoginManager::menuHeaderEdgeSprite;
-Ref<Sprite> LoginManager::menuBottomEdgeSprite;
-Ref<Sprite> LoginManager::menuBottomFillSprite;
-Ref<Component> LoginManager::tooltipComponent;
-int LoginManager::menuHighlightTextColor;
-int LoginManager::menuTextColor;
-int LoginManager::menuFillColor;
-int LoginManager::menuFillTransparency;
-int LoginManager::menuHighlightColor;
-int LoginManager::menuHighlightTransparency;
-int LoginManager::menuHeaderFillSpriteId;
-int LoginManager::menuBottomFillSpriteId;
-int LoginManager::menuHeaderEdgeSpriteId;
-int LoginManager::menuSideFillSpriteId;
-int LoginManager::menuBottomEdgeSpriteId;
+
+namespace {
+
+// LoginManager::step. The numbers are also in the results that tests expect.
+enum Step { IDLE, CONNECT, GREET, SEND, READ_REPLY, DELAYED, CONTINUE, READ_HOP_TIME, READ_PLAYER, READ_MAP, READ_REFUSAL };
+enum HopStep { HOP_CONNECT = 1, HOP_ASK, HOP_READ_WORLD };
+
+// What the server replies
+enum Reply { OK = 2, WAIT = 1, RECONNECTED = 15, HOPPING = 21, TRY_AGAIN = 23, REFUSED = 29 };
+// and LoginManager::reply besides
+enum { NOT_ENTERED = 3, NO_WORLD = 6, NONE_YET = -3, FAILED = -4, TIMED_OUT = -5 };
+
+const int MAX_CYCLES = 2000, MAX_HOP_CYCLES = 1500;
+const int REVISION = 530;
+
+int randomNumber(double limit) { return truncToInt(randomDouble() * limit); }
+
+void finish(int newReply) {
+    LoginManager::reply = newReply;
+    LoginManager::step = IDLE;
+    Protocol::close();
+}
+
+// Once, on the other port. False if that has happened.
+bool retry(int failure) {
+    if (LoginManager::errors >= 1) {
+        finish(failure);
+        return false;
+    }
+    Protocol::close();
+    LoginManager::errors++;
+    LoginManager::loops = 0;
+    LoginManager::step = CONNECT;
+    client::switchPort();
+    return true;
+}
+
+void greet() {
+    Player::name37 = Player::usernameInput.toBase37();
+    Packet& out = *Protocol::outboundBuffer;
+    out.offset = 0;
+    out.p1(14);
+    out.p1((int)(Player::name37 >> 16 & 31));
+    const int answer = Protocol::ask(out);
+    if (answer == 0) LoginManager::step = SEND;
+    else finish(answer);
+}
+
+void writeArchiveChecksums(Buffer& out) {
+    const Ref<Js5> archives[] = {
+        client::js5Archive0,  client::js5Archive1,  client::js5Archive2,  client::js5Archive3,  client::js5Archive4,  client::js5Archive5,  client::js5Archive6,
+        client::js5Archive7,  client::js5Archive8,  client::js5Archive9,  client::js5Archive10, client::js5Archive11, client::js5Archive12, client::js5Archive13,
+        client::js5Archive14, client::js5Archive15, client::js5Archive16, client::js5Archive17, client::js5Archive18, client::js5Archive19, client::js5Archive20,
+        client::js5Archive21, client::js5Archive22, client::js5Archive23, client::js5Archive24, client::js5Archive25, client::js5Archive26, client::js5Archive27,
+    };
+    for (const Ref<Js5>& archive : archives) out.p4(archive->getChecksum());
+    if (GlobalConfig::LOGIN_FAKE_IDX28) out.p4(0);
+}
+
+// Who logs in goes encrypted, with the key for the numbers of the packets from then on.
+void sendLogin() {
+    Packet& secret = *Protocol::outboundBuffer;
+    Protocol::socket->read(Protocol::inboundBuffer->data.data(), 8);
+    Protocol::inboundBuffer->offset = 0;
+    const Array<int> key(4);
+    key[2] = Protocol::inboundBuffer->g4();
+    key[3] = Protocol::inboundBuffer->g4();
+    key[1] = randomNumber(9.9999999E7);
+    key[0] = randomNumber(9.9999999E7);
+    secret.offset = 0;
+    secret.p1(10);
+    for (int part : key) secret.p4(part);
+    secret.p8(Player::usernameInput.toBase37());
+    secret.pjstr(Player::password);
+    for (int i = 0; i < 3 && GlobalConfig::LOGIN_EXTRA_INFO; i++) secret.pjstr("");
+    secret.rsaenc(GlobalConfig::rsaKey());
+
+    const Ref<Buffer> out = makeRef<Buffer>(5000);
+    out->p1(client::gameState == 40 ? 18 : 16);  // again after a lost connection, or new
+    out->p2(secret.offset + Buffer::gjstrlen(client::settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
+    out->p4(REVISION);
+    out->p1(LoginManager::loginType);
+    out->p1(client::advertSuppressed ? 1 : 0);
+    out->p1(1);
+    out->p1(DisplayMode::getWindowMode());
+    out->p2(GameShell::canvasWidth);
+    out->p2(GameShell::canvasHeight);
+    out->p1(Preferences::antiAliasingMode);
+    client::writeUid(out);
+    out->pjstr(client::settings);
+    out->p4(client::affiliate);
+    out->p4(Preferences::toInt());
+    Preferences::sentToServer = true;
+    out->p2(Protocol::verifyId);
+    writeArchiveChecksums(*out);
+    out->pdata(secret.data, secret.offset);
+    Protocol::socket->write(out->data.data(), out->offset);
+
+    secret.setKey(key);
+    for (int& part : key) part += 50;
+    Protocol::inboundBuffer->setKey(key);
+    LoginManager::step = READ_REPLY;
+}
+
+void readReply() {
+    const int reply = Protocol::socket->read();
+    switch (reply) {
+        case HOPPING:
+            LoginManager::step = READ_HOP_TIME;
+            break;
+        case REFUSED:
+            LoginManager::step = READ_REFUSAL;
+            break;
+        case OK:
+            LoginManager::step = READ_PLAYER;
+            break;
+        case WAIT:
+            LoginManager::step = DELAYED;
+            LoginManager::reply = reply;
+            break;
+        case RECONNECTED:
+            LoginManager::step = IDLE;
+            LoginManager::reply = reply;
+            break;
+        case TRY_AGAIN:
+            if (LoginManager::errors < 1) {
+                Protocol::close();
+                LoginManager::step = CONNECT;
+                LoginManager::errors++;
+                LoginManager::loops = 0;
+                break;
+            }
+            // fall through
+        default:
+            finish(reply);
+    }
+}
+
+void readPlayer() {
+    Packet& in = *Protocol::inboundBuffer;
+    Protocol::socket->read(in.data.data(), 14);
+    in.offset = 0;
+    LoginManager::staffModLevel = in.g1();
+    LoginManager::blackmarks = in.g1();
+    LoginManager::playerUnderage = in.g1() == 1;
+    LoginManager::parentalChatConsent = in.g1() == 1;
+    LoginManager::parentalAdvertConsent = in.g1() == 1;
+    LoginManager::mapQuickChat = in.g1() == 1;
+    MouseRecorder::isWanted = in.g1() == 1;
+    PlayerList::selfId = in.g2();
+    LoginManager::playerMember = in.g1() == 1;
+    LoginManager::mapMembers = in.g1() == 1;
+    LocTypeList::setAllowMembers(LoginManager::mapMembers);
+    ObjTypeList::setAllowMembers(LoginManager::mapMembers);
+    Protocol::opcode = in.g1isaac();
+    Protocol::length = in.g2();
+    LoginManager::step = READ_MAP;
+}
+
+void readMap() {
+    Protocol::socket->read(Protocol::inboundBuffer->data.data(), Protocol::length);
+    LoginManager::reply = OK;
+    LoginManager::step = IDLE;
+    client::resetGameSessionState();
+    SceneGraph::centralZoneX = -1;
+    MapPackets::readMap(*Protocol::inboundBuffer, Protocol::length);
+    Protocol::opcode = -1;
+}
+
+// Goes one step on. False if what it takes hasn't come.
+bool advance() {
+    const auto hasCome = [](int length) { return Protocol::socket->available() >= length; };
+    switch (LoginManager::step) {
+        case CONNECT:
+            if (GlobalJsonConfig::instance != nullptr) {
+                client::hostname = GlobalJsonConfig::instance->ip_management;
+                client::port = GlobalJsonConfig::instance->server_port + client::worldListId;
+            }
+            Protocol::socket = Connection::open(client::hostname, client::port);
+            LoginManager::step = GREET;
+            return true;
+        case GREET:
+            if (!Protocol::isOpen()) return false;
+            greet();
+            return true;
+        case SEND:
+            if (!hasCome(8)) return false;
+            sendLogin();
+            return true;
+        case READ_REPLY:
+            if (!hasCome(1)) return false;
+            readReply();
+            return LoginManager::step != CONNECT;  // that is for the next cycle
+        case CONTINUE:
+            Protocol::outboundBuffer->offset = 0;
+            Protocol::outboundBuffer->p1isaac(17);
+            Protocol::socket->write(Protocol::outboundBuffer->data.data(), Protocol::outboundBuffer->offset);
+            LoginManager::step = READ_REPLY;
+            return false;
+        case READ_HOP_TIME:
+            if (!hasCome(1)) return false;
+            LoginManager::hopTime = (Protocol::socket->read() + 3) * 60;
+            finish(HOPPING);
+            return false;
+        case READ_REFUSAL:
+            if (!hasCome(1)) return false;
+            LoginManager::disallowResult = Protocol::socket->read();
+            finish(REFUSED);
+            return false;
+        case READ_PLAYER:
+            if (!hasCome(14)) return false;
+            readPlayer();
+            return true;
+        case READ_MAP:
+            if (!hasCome(Protocol::length)) return false;
+            readMap();
+            return false;
+        default:  // IDLE, DELAYED
+            return false;
+    }
+}
+
+// Before the login, if no world is chosen: a server says which.
+
+void finishHop(int newReply) {
+    LoginManager::reply = newReply;
+    LoginManager::hopStep = IDLE;
+    Protocol::close();
+}
+
+bool retryHop(int failure) {
+    if (LoginManager::hopErrors >= 1) {
+        finishHop(failure);
+        return false;
+    }
+    Protocol::close();
+    LoginManager::hopErrors++;
+    LoginManager::hopLoops = 0;
+    LoginManager::hopStep = HOP_CONNECT;
+    client::switchWorldListPort();
+    return true;
+}
+
+bool advanceHop() {
+    if (LoginManager::hopStep == HOP_CONNECT) {
+        Protocol::socket = Connection::open(client::worldListHostname, client::worldListPort);
+        LoginManager::hopStep = HOP_ASK;
+        return true;
+    }
+    if (LoginManager::hopStep == HOP_ASK) {
+        if (!Protocol::isOpen()) return false;
+        const int answer = Protocol::ask(*Protocol::outboundBuffer);
+        if (answer == 101) LoginManager::hopStep = HOP_READ_WORLD;
+        else finishHop(answer);
+        return true;
+    }
+    if (LoginManager::hopStep == HOP_READ_WORLD && Protocol::socket->available() >= 2) {
+        const int high = Protocol::socket->read();
+        WorldList::hopWorld(high << 8 | Protocol::socket->read());
+        finishHop(NO_WORLD);
+        if (Player::worldId != -1) LoginManager::clear();
+    }
+    return false;
+}
+
+} // namespace
 
 void LoginManager::clear() {
     pingFailed = false;
     hopTime = 0;
-    reply = -3;
+    reply = NONE_YET;
     loops = 0;
-    step = 1;
+    step = CONNECT;
     errors = 0;
     disallowResult = -1;
 }
 
 void LoginManager::loopAuto() {
-    if (hopStep == 0) {
-        return;
-    }
+    if (hopStep == IDLE) return;
     try {
-        if (++hopLoops > 1500) {
-            if (Protocol::socket != nullptr) {
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-            }
-            if (hopErrors >= 1) {
-                reply = -5;
-                hopStep = 0;
-                return;
-            }
-            hopLoops = 0;
-            hopErrors++;
-            hopStep = 1;
-            if (client::worldListPort == client::worldListDefaultPort) {
-                client::worldListPort = client::worldListAlternatePort;
-            } else {
-                client::worldListPort = client::worldListDefaultPort;
-            }
-        }
-        if (hopStep == 1) {
-            Protocol::socketRequest = GameShell::signLink->openSocket(client::worldListHostname, client::worldListPort);
-            hopStep = 2;
-        }
-        int response = 0;
-        if (hopStep == 2) {
-            if (Protocol::socketRequest->status == 2) {
-                throw jvm::IOException();
-            }
-            if (Protocol::socketRequest->status != 1) {
-                return;
-            }
-            Protocol::socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
-            Protocol::socketRequest = nullptr;
-            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
-            client::ignoreAudioGap();
-            response = Protocol::socket->read();
-            client::ignoreAudioGap();
-            if (response != 101) {
-                reply = response;
-                hopStep = 0;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            }
-            hopStep = 3;
-        }
-        if (hopStep == 3) {
-            if (Protocol::socket->available() < 2) {
-                return;
-            }
-            response = Protocol::socket->read() << 8;
-            response |= Protocol::socket->read();
-            WorldList::hopWorld(response);
-            if (Player::worldId == -1) {
-                hopStep = 0;
-                reply = 6;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            }
-            hopStep = 0;
-            Protocol::socket->close();
-            Protocol::socket = nullptr;
-            clear();
-        }
+        if (++hopLoops > MAX_HOP_CYCLES && !retryHop(TIMED_OUT)) return;
+        while (advanceHop()) {}
     } catch (const jvm::IOException&) {
-        if (Protocol::socket != nullptr) {
-            Protocol::socket->close();
-            Protocol::socket = nullptr;
-        }
-        if (hopErrors < 1) {
-            if (client::worldListPort == client::worldListDefaultPort) {
-                client::worldListPort = client::worldListAlternatePort;
-            } else {
-                client::worldListPort = client::worldListDefaultPort;
-            }
-            hopStep = 1;
-            hopLoops = 0;
-            hopErrors++;
-        } else {
-            reply = -4;
-            hopStep = 0;
-        }
+        retryHop(FAILED);
     }
 }
 
 void LoginManager::loop() {
-    if ((step == 0) || (step == 5)) {
-        return;
-    }
+    if (step == IDLE || step == DELAYED) return;
     try {
-        if (++loops > 2000) {
-            if (Protocol::socket != nullptr) {
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-            }
-            if (errors >= 1) {
-                LoginManager::reply = -5;
-                step = 0;
-                return;
-            }
-            loops = 0;
-            if (client::port == client::defaultPort) {
-                client::port = client::alternatePort;
-            } else {
-                client::port = client::defaultPort;
-            }
-            step = 1;
-            errors++;
-        }
-        if (step == 1) {
-            if (GlobalJsonConfig::instance != nullptr) {
-                client::hostname = GlobalJsonConfig::instance->ip_management;
-                client::port = GlobalJsonConfig::instance->server_port + client::worldListId;
-            }
-            Protocol::socketRequest = GameShell::signLink->openSocket(client::hostname, client::port);
-            step = 2;
-        }
-        if (step == 2) {
-            if (Protocol::socketRequest->status == 2) {
-                throw jvm::IOException();
-            }
-            if (Protocol::socketRequest->status != 1) {
-                return;
-            }
-            Protocol::socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
-            Protocol::socketRequest = nullptr;
-            int64_t encodedName = Player::name37 = Player::usernameInput.toBase37();
-            Protocol::outboundBuffer->offset = 0;
-            Protocol::outboundBuffer->p1(14);
-            int nameHash = (int)((encodedName >> 16) & INT64_C(31));
-            Protocol::outboundBuffer->p1(nameHash);
-            Protocol::socket->write(Protocol::outboundBuffer->data, 2);
-            client::ignoreAudioGap();
-            int response = Protocol::socket->read();
-            client::ignoreAudioGap();
-            if (response != 0) {
-                LoginManager::reply = response;
-                step = 0;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            }
-            step = 3;
-        }
-        if (step == 3) {
-            if (Protocol::socket->available() < 8) {
-                return;
-            }
-            Protocol::socket->read(0, 8, Protocol::inboundBuffer->data);
-            Protocol::inboundBuffer->offset = 0;
-            serverKey = Protocol::inboundBuffer->g8();
-            Array<int> key = Array<int>(4);
-            Protocol::outboundBuffer->offset = 0;
-            key[2] = (int)(serverKey >> 32);
-            key[3] = (int)serverKey;
-            key[1] = truncToInt(randomDouble() * 9.9999999E7);
-            key[0] = truncToInt(randomDouble() * 9.9999999E7);
-            Protocol::outboundBuffer->p1(10);
-            Protocol::outboundBuffer->p4(key[0]);
-            Protocol::outboundBuffer->p4(key[1]);
-            Protocol::outboundBuffer->p4(key[2]);
-            Protocol::outboundBuffer->p4(key[3]);
-            Protocol::outboundBuffer->p8(Player::usernameInput.toBase37());
-            Protocol::outboundBuffer->pjstr(Player::password);
-            if (GlobalConfig::LOGIN_EXTRA_INFO) {
-                Protocol::outboundBuffer->pjstr("");
-                Protocol::outboundBuffer->pjstr("");
-                Protocol::outboundBuffer->pjstr("");
-            }
-            Protocol::outboundBuffer->rsaenc(GlobalConfig::rsaKey());
-            buffer->offset = 0;
-            if (client::gameState == 40) {
-                buffer->p1(18);
-            } else {
-                buffer->p1(16);
-            }
-            int offset = 0;
-            if (GlobalConfig::LOGIN_FAKE_IDX28) {
-                offset = 4;
-            }
-            buffer->p2(Protocol::outboundBuffer->offset + Buffer::gjstrlen(client::settings) + (159 + offset));
-            buffer->p4(530);
-            buffer->p1(loginType);
-            buffer->p1(client::advertSuppressed ? 1 : 0);
-            buffer->p1(1);
-            buffer->p1(DisplayMode::getWindowMode());
-            buffer->p2(GameShell::canvasWidth);
-            buffer->p2(GameShell::canvasHeight);
-            buffer->p1(Preferences::antiAliasingMode);
-            client::writeUid(buffer);
-            buffer->pjstr(client::settings);
-            buffer->p4(client::affiliate);
-            buffer->p4(Preferences::toInt());
-            Preferences::sentToServer = true;
-            buffer->p2(Protocol::verifyId);
-            buffer->p4(client::js5Archive0->getChecksum());
-            buffer->p4(client::js5Archive1->getChecksum());
-            buffer->p4(client::js5Archive2->getChecksum());
-            buffer->p4(client::js5Archive3->getChecksum());
-            buffer->p4(client::js5Archive4->getChecksum());
-            buffer->p4(client::js5Archive5->getChecksum());
-            buffer->p4(client::js5Archive6->getChecksum());
-            buffer->p4(client::js5Archive7->getChecksum());
-            buffer->p4(client::js5Archive8->getChecksum());
-            buffer->p4(client::js5Archive9->getChecksum());
-            buffer->p4(client::js5Archive10->getChecksum());
-            buffer->p4(client::js5Archive11->getChecksum());
-            buffer->p4(client::js5Archive12->getChecksum());
-            buffer->p4(client::js5Archive13->getChecksum());
-            buffer->p4(client::js5Archive14->getChecksum());
-            buffer->p4(client::js5Archive15->getChecksum());
-            buffer->p4(client::js5Archive16->getChecksum());
-            buffer->p4(client::js5Archive17->getChecksum());
-            buffer->p4(client::js5Archive18->getChecksum());
-            buffer->p4(client::js5Archive19->getChecksum());
-            buffer->p4(client::js5Archive20->getChecksum());
-            buffer->p4(client::js5Archive21->getChecksum());
-            buffer->p4(client::js5Archive22->getChecksum());
-            buffer->p4(client::js5Archive23->getChecksum());
-            buffer->p4(client::js5Archive24->getChecksum());
-            buffer->p4(client::js5Archive25->getChecksum());
-            buffer->p4(client::js5Archive26->getChecksum());
-            buffer->p4(client::js5Archive27->getChecksum());
-            if (GlobalConfig::LOGIN_FAKE_IDX28) {
-                buffer->p4(0);
-            }
-            buffer->pdata(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
-            Protocol::socket->write(buffer->data, buffer->offset);
-            Protocol::outboundBuffer->setKey(key);
-            for (int i = 0; i < 4; i++) {
-                key[i] += 50;
-            }
-            Protocol::inboundBuffer->setKey(key);
-            step = 4;
-        }
-        if (step == 4) {
-            if (Protocol::socket->available() < 1) {
-                return;
-            }
-            int reply = Protocol::socket->read();
-            if (reply == 21) {
-                step = 7;
-            } else if (reply == 29) {
-                step = 10;
-            } else if (reply == 1) {
-                step = 5;
-                LoginManager::reply = reply;
-                return;
-            } else if (reply == 2) {
-                step = 8;
-            } else if (reply == 15) {
-                step = 0;
-                LoginManager::reply = reply;
-                return;
-            } else if (reply == 23 && LoginManager::errors < 1) {
-                step = 1;
-                errors++;
-                loops = 0;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            } else {
-                LoginManager::reply = reply;
-                step = 0;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            }
-        }
-        if (step == 6) {
-            Protocol::outboundBuffer->offset = 0;
-            Protocol::outboundBuffer->p1isaac(17);
-            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
-            step = 4;
-            return;
-        }
-        if (step == 7) {
-            if (Protocol::socket->available() >= 1) {
-                hopTime = (Protocol::socket->read() + 3) * 60;
-                step = 0;
-                LoginManager::reply = 21;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            }
-            return;
-        }
-        if (step == 10) {
-            if (Protocol::socket->available() >= 1) {
-                disallowResult = Protocol::socket->read();
-                step = 0;
-                LoginManager::reply = 29;
-                Protocol::socket->close();
-                Protocol::socket = nullptr;
-                return;
-            }
-            return;
-        }
-        if (step == 8) {
-            if (Protocol::socket->available() < 14) {
-                return;
-            }
-            Protocol::socket->read(0, 14, Protocol::inboundBuffer->data);
-            Protocol::inboundBuffer->offset = 0;
-            staffModLevel = Protocol::inboundBuffer->g1();
-            blackmarks = Protocol::inboundBuffer->g1();
-            playerUnderage = Protocol::inboundBuffer->g1() == 1;
-            parentalChatConsent = Protocol::inboundBuffer->g1() == 1;
-            parentalAdvertConsent = Protocol::inboundBuffer->g1() == 1;
-            mapQuickChat = Protocol::inboundBuffer->g1() == 1;
-            MouseRecorder::isWanted = Protocol::inboundBuffer->g1() == 1;
-            PlayerList::selfId = Protocol::inboundBuffer->g2();
-            playerMember = Protocol::inboundBuffer->g1() == 1;
-            mapMembers = Protocol::inboundBuffer->g1() == 1;
-            LocTypeList::setAllowMembers(mapMembers);
-            ObjTypeList::setAllowMembers(mapMembers);
-            Protocol::opcode = Protocol::inboundBuffer->g1isaac();
-            Protocol::length = Protocol::inboundBuffer->g2();
-            step = 9;
-        }
-        if (step == 9) {
-            if (Protocol::socket->available() < Protocol::length) {
-                return;
-            }
-            Protocol::inboundBuffer->offset = 0;
-            Protocol::socket->read(0, Protocol::length, Protocol::inboundBuffer->data);
-            LoginManager::reply = 2;
-            step = 0;
-            client::resetGameSessionState();
-            SceneGraph::centralZoneX = -1;
-            MapPackets::readMap(*Protocol::inboundBuffer, Protocol::length);
-            Protocol::opcode = -1;
-        }
+        if (++loops > MAX_CYCLES && !retry(TIMED_OUT)) return;
+        while (advance()) {}
     } catch (const jvm::IOException&) {
-        if (Protocol::socket != nullptr) {
-            Protocol::socket->close();
-            Protocol::socket = nullptr;
-        }
-        if (errors >= 1) {
-            step = 0;
-            LoginManager::reply = -4;
-        } else {
-            step = 1;
-            loops = 0;
-            errors++;
-            if (client::defaultPort == client::port) {
-                client::port = client::alternatePort;
-            } else {
-                client::port = client::defaultPort;
-            }
-        }
+        retry(FAILED);
     }
 }
 
 void LoginManager::continueDelayedLogin() {
-    if (step == 5) {
-        step = 6;
-    }
+    if (step == DELAYED) step = CONTINUE;
 }
 
-void LoginManager::startLogin(Text username, Text password, int authType) {
-    Player::password = password;
-    loginType = authType;
+void LoginManager::startLogin(const Text& username, const Text& password, int type) {
     Player::usernameInput = username;
-    if (Player::usernameInput == "" || Player::password == "") {
-        reply = 3;
-    } else if (Player::worldId == -1) {
-        hopLoops = 0;
-        hopErrors = 0;
-        reply = -3;
-        hopStep = 1;
-        Ref<Buffer> hopBuffer = makeRef<Buffer>(128);
-        hopBuffer->p1(10);
-        hopBuffer->p2(truncToInt(randomDouble() * 99999.0));
-        hopBuffer->p2(530);
-        hopBuffer->p8(Player::usernameInput.toBase37());
-        hopBuffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-        hopBuffer->pjstr(Player::password);
-        hopBuffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-        hopBuffer->rsaenc(GlobalConfig::rsaKey());
-        Protocol::outboundBuffer->offset = 0;
-        Protocol::outboundBuffer->p1(210);
-        Protocol::outboundBuffer->p1(hopBuffer->offset);
-        Protocol::outboundBuffer->pdata(hopBuffer->data, hopBuffer->offset);
-    } else {
-        clear();
+    Player::password = password;
+    loginType = type;
+    if (username == "" || password == "") {
+        reply = NOT_ENTERED;
+        return;
     }
+    if (Player::worldId != -1) {
+        clear();
+        return;
+    }
+    hopLoops = 0;
+    hopErrors = 0;
+    reply = NONE_YET;
+    hopStep = HOP_CONNECT;
+    Buffer secret(128);
+    secret.p1(10);
+    secret.p2(randomNumber(99999.0));
+    secret.p2(REVISION);
+    secret.p8(username.toBase37());
+    secret.p4(randomNumber(9.9999999E7));
+    secret.pjstr(password);
+    secret.p4(randomNumber(9.9999999E7));
+    secret.rsaenc(GlobalConfig::rsaKey());
+    Packet& out = *Protocol::outboundBuffer;
+    out.offset = 0;
+    out.p1(210);
+    out.p1(secret.offset);
+    out.pdata(secret.data, secret.offset);
 }
 
 void LoginManager::processLogout() {
-    if (Protocol::socket != nullptr) {
-        Protocol::socket->close();
-        Protocol::socket = nullptr;
-    }
+    Protocol::close();
     client::unload();
     SceneGraph::clear();
-    int i = 0;
-    for (i = 0; i < 4; i++) {
-        PathFinder::collisionMaps[i]->clear();
-    }
+    for (const auto& map : PathFinder::collisionMaps) map->clear();
     WorldMap::clear(false);
     MidiPlayer::fadeOut();
     MidiPlayer::jingle = false;
     MusicPlayer::groupId = -1;
     AreaSoundManager::clear(true);
     SceneGraph::dynamicMapRegion = false;
-    Camera::originY = 0;
-    SceneGraph::centralZoneX = 0;
-    SceneGraph::centralZoneY = 0;
-    Camera::originX = 0;
-    for (i = 0; i < MiniMap::hintMapMarkers.length(); i++) {
-        MiniMap::hintMapMarkers[i] = nullptr;
-    }
-    PlayerList::size = 0;
-    NpcList::size = 0;
-    for (i = 0; i < 2048; i++) {
-        PlayerList::players[i] = nullptr;
-        PlayerList::appearanceCache[i] = nullptr;
-    }
-    for (i = 0; i < 32768; i++) {
-        NpcList::npcs[i] = nullptr;
-    }
+    SceneGraph::centralZoneX = SceneGraph::centralZoneY = 0;
+    Camera::originX = Camera::originY = 0;
+    std::fill(MiniMap::hintMapMarkers.begin(), MiniMap::hintMapMarkers.end(), nullptr);
+    PlayerList::clear();
+    NpcList::clear();
     GroundItems::clear();
     Camera::release();
     Protocol::verifyId = 0;
@@ -563,134 +418,23 @@ void LoginManager::processLogout() {
 }
 
 void LoginManager::reconnect() {
-    Protocol::outboundBuffer->offset = 0;
-    Protocol::opcode3 = -1;
+    Protocol::reset();
     Cs1ScriptRunner::isMenuOpen = false;
-    Protocol::length = 0;
-    MiniMap::flagX = 0;
     MiniMenu::size = 0;
-    Protocol::opcode2 = -1;
+    MiniMap::flagX = 0;
     MiniMap::state = 0;
     Player::rebootTimer = 0;
-    Protocol::opcode4 = -1;
-    Protocol::inboundBuffer->offset = 0;
-    ticksSinceLastPacket = 0;
-    Protocol::opcode = -1;
-    int i = 0;
-    for (i = 0; i < PlayerList::players.length(); i++) {
-        if (PlayerList::players[i] != nullptr) {
-            PlayerList::players[i]->faceEntity = -1;
-        }
+    for (const Ref<Player>& player : PlayerList::players) {
+        if (player != nullptr) player->faceEntity = -1;
     }
-    for (i = 0; i < NpcList::npcs.length(); i++) {
-        if (NpcList::npcs[i] != nullptr) {
-            NpcList::npcs[i]->faceEntity = -1;
-        }
+    for (const Ref<Npc>& npc : NpcList::npcs) {
+        if (npc != nullptr) npc->faceEntity = -1;
     }
     Inv::clear();
     Camera::mode = Camera::FOLLOW;
     client::setGameState(30);
-    for (i = 0; i < 100; i++) {
-        InterfaceList::rectangleDirty[i] = true;
-    }
+    InterfaceList::redrawAll();
     ClientProt::sendWindowDetails();
-}
-
-void LoginManager::processInterface() {
-    if (!Cs1ScriptRunner::isMenuOpen) {
-        if (MiniMenu::clickProcessingState != 0) {
-            ScriptRunner::interfaceMouseX = Mouse::lastHandledClickX;
-            ScriptRunner::interfaceMouseY = Mouse::lastHandledClickY;
-        } else if (Mouse::clickButton == 0) {
-            ScriptRunner::interfaceMouseX = Mouse::lastMouseX;
-            ScriptRunner::interfaceMouseY = Mouse::lastMouseY;
-        } else {
-            ScriptRunner::interfaceMouseX = Mouse::clickX;
-            ScriptRunner::interfaceMouseY = Mouse::clickY;
-        }
-        MiniMenu::size = 1;
-        MiniMenu::ops[0] = LocalizedText::CANCEL;
-        MiniMenu::opBases[0] = "";
-        MiniMenu::actions[0] = (int16_t)1005;
-        MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
-    }
-    if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
-    }
-    int i = 0;
-    for (i = 0; i < InterfaceList::rectangles; i++) {
-        if (InterfaceList::rectangleDirty[i]) {
-            InterfaceList::rectangleRedraw[i] = true;
-        }
-        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
-        InterfaceList::rectangleDirty[i] = false;
-    }
-    tooltipComponent = nullptr;
-    Cs1ScriptRunner::gameSceneTooltipX = -1;
-    InterfaceList::viewportX = -1;
-    InterfaceList::mouseOverInventoryInterface = nullptr;
-    if (GlRenderer::enabled) {
-        ScriptRunner::glSceneNeedsRender = true;
-    }
-    InterfaceList::currentRenderLoop = client::loop;
-    if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::rectangles = 0;
-        Cs1ScriptRunner::renderTopLevelInterface();
-    }
-    Raster::resetClip();
-    if (!Cs1ScriptRunner::isMenuOpen) {
-    }
-    MiniMenu::sort();
-    if (Cs1ScriptRunner::isMenuOpen) {
-        if (InterfaceList::useStyledMenu) {
-            MiniMenu::drawB();
-        } else {
-            MiniMenu::drawA();
-        }
-    } else if (tooltipComponent != nullptr) {
-        MiniMenu::renderTooltip(tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
-    } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
-        MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
-    }
-    PadFocus::draw();  // not in Java
-    i = Cs1ScriptRunner::isMenuOpen ? -1 : getActiveCursorId();
-    if (i == -1) {
-        i = ScriptRunner::scriptCursorId;
-    }
-    InterfaceList::setCursor(i);
-    if (MiniMenu::tileTargetState == 1) {
-        MiniMenu::tileTargetState = 2;
-    }
-    if (MiniMenu::tileChoiceState == 1) {
-        MiniMenu::tileChoiceState = 2;
-    }
-    if (Cheat::rectDebug == 3) {
-        for (int j = 0; j < InterfaceList::rectangles; j++) {
-            if (InterfaceList::rectangleDirtySnapshot[j]) {
-                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
-            } else if (InterfaceList::rectangleRedraw[j]) {
-                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
-            }
-        }
-    }
-    AreaSoundManager::update(GameLoop::undrawnCycles, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
-    GameLoop::undrawnCycles = 0;
-}
-
-int LoginManager::getActiveCursorId() {
-    return Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && MiniMenu::size > 2 ? MiniMenu::cursors[MiniMenu::size - 2] : MiniMenu::cursors[MiniMenu::size - 1];
-}
-
-void LoginManager::clearLoginScreenSprites() {
-    menuBottomFillSprite = nullptr;
-    menuHeaderFillSprite = nullptr;
-    menuSideFillSprite = nullptr;
-    menuHeaderEdgeSprite = nullptr;
-    menuBottomEdgeSprite = nullptr;
-}
-
-void LoginManager::clinit() {
-    buffer = makeRef<Packet>(5000);
 }
 
 } // namespace rt4

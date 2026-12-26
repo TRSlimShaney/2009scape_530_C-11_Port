@@ -33,12 +33,12 @@ void startAgainIfAsked();         // exit()'s
 // java.awt.Robot.mouseMove: moves the pointer to (x, y) on the screen.
 void mouseMoveGlobal(int x, int y);
 
-// Display information for DisplayMode/FullScreenManager and the FPS target.
+// Display information for FullScreen and the FPS target.
 int displayRefreshRate();
 // The size of the first display without its taskbar (0 x 0 if unknown). Not in Java.
 void displayArea(int& width, int& height);
 
-// java.awt.GraphicsDevice for the first display (FullScreenManager). A display mode is width,
+// java.awt.GraphicsDevice for the first display (FullScreen). A display mode is width,
 // height, bit depth and refresh rate; the bit depth is AWT's (32 for 4-byte pixels).
 struct DisplayModeInfo { int width, height, bitDepth, refreshRate; };
 bool hasDisplay();

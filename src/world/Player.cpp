@@ -15,7 +15,7 @@
 #include "core/Buffer.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareModel.h"
-#include "net/PrivilegedRequest.h"
+#include "net/HostName.h"
 #include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "world/Camera.h"
@@ -42,7 +42,7 @@ int Player::weight = 0;
 int Player::worldId = -1;
 int Player::rebootTimer = 0;
 int64_t Player::name37;
-Ref<PrivilegedRequest> Player::lastLogAddress;
+Ref<HostName> Player::lastLogin;
 
 Player::Player() = default;
 Player::~Player() = default;

@@ -1,5 +1,7 @@
 #include "ui/InterfaceList.h"
 
+#include <algorithm>
+
 #include "client/GameLoop.h"
 #include "cache/Js5.h"
 #include "client/client.h"
@@ -32,9 +34,7 @@
 #include "graphics/Sprite.h"
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
-#include "net/PrivilegedRequest.h"
 #include "net/Protocol.h"
-#include "net/SignLink.h"
 #include "script/Cs1ScriptRunner.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
@@ -941,7 +941,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
         InterfaceList::reset();
         topLevelInterface = LoginManager::loginScreenId;
         layoutTopLevel(false);
-        ScriptRunner::forceRedrawAllRectangles();
+        InterfaceList::redrawAll();
         runOnLoadScripts(topLevelInterface);
     }
     MiniMenu::defaultCursorId = -1;
@@ -964,6 +964,8 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
     MapLoader::loadLoginScreen();
     client::setGameState(28);
 }
+
+void InterfaceList::redrawAll() { std::fill(rectangleDirty.begin(), rectangleDirty.begin() + 100, true); }
 
 void InterfaceList::forceRedrawScreen(int x, int y, int h, int w) {
     for (int i = 0; i < rectangles; i++) {
@@ -1147,12 +1149,12 @@ void InterfaceList::setCursor(int cursorId) {
         if (sprite == nullptr) {
             cursorId = -1;
         } else {
-            GameShell::signLink->setCursor(sprite->toFullImage(), sprite->innerWidth, GameShell::canvas, makeRef<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight);
+            GameShell::canvas->setCursor(sprite->toFullImage(), sprite->innerWidth, sprite->innerHeight, cursorType->hotSpotX, cursorType->hotSpotY);
             currentCursorId = cursorId;
         }
     }
     if (cursorId == -1 && InterfaceList::currentCursorId != -1) {
-        GameShell::signLink->setCursor(nullptr, -1, GameShell::canvas, makeRef<jext::java_awt_Point>(), -1);
+        GameShell::canvas->setCursor(nullptr);
         currentCursorId = -1;
     }
 }

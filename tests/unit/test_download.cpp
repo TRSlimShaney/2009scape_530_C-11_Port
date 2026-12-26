@@ -2,17 +2,16 @@
 // the 512-byte blocks of an answer together, and what it does when the connection goes wrong.
 #include <algorithm>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "jvm/QuickExit.h"
-#include "platform/jext.h"
+#include "platform/Net.h"
 #include "cache/Js5NetQueue.h"
 #include "cache/Js5NetRequest.h"
 #include "core/Buffer.h"
-#include "net/BufferedSocket.h"
-#include "net/PrivilegedRequest.h"
-#include "net/SignLink.h"
+#include "net/Connection.h"
 
 using namespace rt4;
 
@@ -27,41 +26,35 @@ void expect(bool ok, const std::string& what) {
 
 typedef std::vector<int> Bytes;
 
-struct ServerStream : public jext::java_io_InputStream {
+struct Server {
     Bytes data;
     size_t pos = 0;
+    Bytes received;
     void send(const Bytes& b) { data.insert(data.end(), b.begin(), b.end()); }
-    int read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
-    int read(const Array<int8_t>& b, int off, int len) override {
-        if (pos >= data.size()) return -1;
-        int n = (int)std::min((size_t)len, data.size() - pos);
-        for (int i = 0; i < n; i++) b[off + i] = (int8_t)data[pos + i];
-        pos += n;
+};
+
+struct ServerSocket : public platform::Socket {
+    explicit ServerSocket(const std::shared_ptr<Server>& server) : server(server) {}
+    int available() override { return (int)(server->data.size() - server->pos); }
+    int receive(int8_t* to, int length) override {
+        const int n = std::min(length, available());
+        for (int i = 0; i < n; i++) to[i] = (int8_t)server->data[server->pos++];
         return n;
     }
-    int available() override { return (int)(data.size() - pos); }
-};
-
-struct NullOutput : public jext::java_io_OutputStream {
-    void write(int) override {}
-};
-
-struct Connection {
-    Ref<ServerStream> server = makeRef<ServerStream>();
-    Ref<BufferedSocket> socket;
-    Connection() {
-        socket = makeRef<BufferedSocket>(jext::java_net_Socket::fromStreams(server, makeRef<NullOutput>()), Ref<SignLink>());
-        // a writer thread that never runs, so what is written stays in the socket's buffer
-        Ref<PrivilegedRequest> writer = makeRef<PrivilegedRequest>();
-        writer->status = 2;
-        socket->thread = writer;
+    void send(const int8_t* from, int length) override {
+        for (int i = 0; i < length; i++) server->received.push_back(from[i] & 0xFF);
     }
+    bool sendsAtOnce() const override { return true; }
+    const std::shared_ptr<Server> server;
+};
+
+struct Link {
+    std::shared_ptr<Server> server = std::make_shared<Server>();
+    Ref<Connection> socket = makeRef<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
     // what the client has written since the last call
     Bytes sent() {
         Bytes out;
-        if (!socket->buffer) return out;
-        for (; socket->readPointer != socket->writePointer; socket->readPointer = (socket->readPointer + 1) % socket->buffer.length())
-            out.push_back(socket->buffer[socket->readPointer] & 0xFF);
+        out.swap(server->received);
         return out;
     }
 };
@@ -95,7 +88,7 @@ void requests() {
     expect(queue->loop(), "with no connection and nothing asked for, all is well");
     Ref<Js5NetRequest> urgent = queue->read(8, 2, 0x1234, true);
     expect(!queue->loop(), "with no connection, a request waits");
-    Connection c;
+    Link c;
     queue->start(false, c.socket);
     expect(c.sent() == Bytes({6, 0, 0, 3, 3, 0, 0, 0}), "a new connection starts with a greeting and 'logged out'");
     Ref<Js5NetRequest> prefetch = queue->read(2, 0, 5, false);
@@ -129,14 +122,14 @@ void requests() {
 
 void encrypted() {
     Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
-    Connection first;
+    Link first;
     queue->start(true, first.socket);
     queue->rekey();
     expect(!queue->isConnected() && queue->response == -1 && queue->errors == 1, "a bad checksum closes the connection");
     int key = queue->encryptionKey();
     expect(key != 0, "and chooses a key to scramble the next one with");
     Ref<Js5NetRequest> r = queue->read(1, 0, 9, true);
-    Connection c;
+    Link c;
     queue->start(true, c.socket);
     expect(c.sent() == Bytes({6, 0, 0, 3, 2, 0, 0, 0, 4, key, 0, 0}), "the server is told the key");
     queue->loop();
@@ -151,12 +144,12 @@ void troubles() {
     Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
     Ref<Js5NetRequest> r = queue->read(3, 0, 1, true);
     Ref<Js5NetRequest> p = queue->read(3, 0, 2, false);
-    Connection c;
+    Link c;
     queue->start(false, c.socket);
     queue->loop();
     c.server->send(answer(3, 77, false, 0, 10));
     expect(!queue->loop() && !queue->isConnected() && queue->response == -2 && queue->errors == 1, "an answer nobody asked for closes the connection");
-    Connection again;
+    Link again;
     queue->start(false, again.socket);
     again.sent();
     queue->loop();
@@ -166,7 +159,7 @@ void troubles() {
     again.server->send(b);
     queue->loop();
     expect(r->incomplete, "a block without its mark ends the download");
-    Connection third;
+    Link third;
     queue->start(false, third.socket);
     queue->loop();
     b = answer(3, 1, false, 0, 600);

@@ -146,7 +146,7 @@ void readPixels() {
 }
 
 void renderFrame() {
-    ScriptRunner::forceRedrawAllRectangles();
+    InterfaceList::redrawAll();
     for (int i = 0; i < InterfaceList::rectangles; i++) {
         if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
         InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
@@ -308,7 +308,7 @@ int run(int argc, char** argv) {
         std::string result = "ok";
         try {
             InterfaceList::layoutTopLevel(false);
-            ScriptRunner::forceRedrawAllRectangles();
+            InterfaceList::redrawAll();
             InterfaceList::runOnLoadScripts(id);
         } catch (const jvm::Throwable& t) {
             result = t.getClassName();
