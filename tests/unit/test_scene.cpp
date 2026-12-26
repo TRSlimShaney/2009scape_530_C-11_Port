@@ -1264,7 +1264,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     setOverheads();
     Chat::size = 0;
     for (const ChatLine& line : CHAT_LINES) Chat::add(javaText(line.name), line.type, javaText(line.text));
-    MiniMenu::walkText = LocalizedText::WALKHERE;  // client's login reset
+    MiniMenu::walkText = LocalizedText::of(Phrase::WALKHERE);  // client's login reset
     for (const PlayerOption& option : PLAYER_OPTIONS) {
         Player::options[option.slot - 1] = javaText(option.text);
         Player::cursors[option.slot - 1] = -1;

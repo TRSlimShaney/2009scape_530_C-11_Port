@@ -91,7 +91,7 @@ bool isTopLater() { return MiniMenu::size() > 0 && MiniMenu::entries.back().acti
 bool opensOnClick() { return VarpDomain::mouseButtons == 1; }
 
 int widthOfAll() {
-    int width = Fonts::b12Full->getStringWidth(LocalizedText::CHOOSE_OPTION);
+    int width = Fonts::b12Full->getStringWidth(LocalizedText::of(Phrase::CHOOSE_OPTION));
     for (const MiniMenu::Entry& entry : MiniMenu::entries) width = std::max(width, Fonts::b12Full->getStringWidth(entry.text()));
     return width + 8;
 }
@@ -126,7 +126,7 @@ void drawPlain() {
     Raster::fillRect(x, y, width, height, BACKGROUND);
     Raster::fillRect(x + 1, y + 1, width - 2, 16, 0);
     Raster::drawRect(x + 1, y + 18, width - 2, height - 19, 0);
-    Fonts::b12Full->renderLeft(LocalizedText::CHOOSE_OPTION, x + 3, y + 14, BACKGROUND, -1);
+    Fonts::b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, BACKGROUND, -1);
     for (int i = 0; i < MiniMenu::size(); i++) {
         Fonts::b12Full->renderLeft(MiniMenu::entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? 0xFFFF00 : 0xFFFFFF, 0);
     }
@@ -152,7 +152,7 @@ void drawStyled() {
     } else {
         Raster::fillRectAlpha(x, y, width, HEADER, style.color, 256 - style.transparency);
     }
-    Fonts::b12Full->renderLeft(LocalizedText::CHOOSE_OPTION, x + 3, y + 14, style.textColor, -1);
+    Fonts::b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, style.textColor, -1);
     Raster::fillRectAlpha(x, y + HEADER, width, MiniMenu::height - HEADER, style.color, 256 - style.transparency);
     for (int i = 0; i < MiniMenu::size(); i++) {
         if (isUnderMouse(i)) Raster::fillRectAlpha(x, lineY(i) - 13, width, 16, style.hoverColor, 256 - style.hoverTransparency);
@@ -171,10 +171,10 @@ void drawStyled() {
 Text tooltipText() {
     const int size = MiniMenu::size();
     Text text;
-    if (size < 2 && Selection::kind == Selection::ITEM) text = LocalizedText::USE + LocalizedText::MINISEPARATOR + Selection::itemName + " ->";
-    else if (size < 2 && Selection::kind == Selection::COMPONENT) text = Selection::verb + LocalizedText::MINISEPARATOR + Selection::name + " ->";
+    if (size < 2 && Selection::kind == Selection::ITEM) text = LocalizedText::of(Phrase::USE) + LocalizedText::of(Phrase::MINISEPARATOR) + Selection::itemName + " ->";
+    else if (size < 2 && Selection::kind == Selection::COMPONENT) text = Selection::verb + LocalizedText::of(Phrase::MINISEPARATOR) + Selection::name + " ->";
     else text = MiniMenu::top().text();
-    if (size > 2) text = text + "<col=ffffff> / " + Text::number(size - 2) + LocalizedText::MOREOPTIONS;
+    if (size > 2) text = text + "<col=ffffff> / " + Text::number(size - 2) + LocalizedText::of(Phrase::MOREOPTIONS);
     return text;
 }
 
@@ -198,7 +198,7 @@ MiniMenu::Entry::Entry(const Text& op, const Text& name, int action, int64_t key
 
 Text MiniMenu::Entry::text() const {
     if (name == nullptr) return "";
-    return name.length() > 0 ? op + LocalizedText::MINISEPARATOR + name : op;
+    return name.length() > 0 ? op + LocalizedText::of(Phrase::MINISEPARATOR) + name : op;
 }
 
 const MiniMenu::Entry& MiniMenu::top() { return entries.at(topIndex()); }
@@ -212,7 +212,7 @@ void MiniMenu::add(const Entry& entry) {
 void MiniMenu::clear() {
     // The numbers of the first entry stay in it, as in the original. Cancel has no use for them.
     const Entry first = entries.empty() ? Entry("", "", 0, 0, 0, 0) : entries.front();
-    entries.assign(1, Entry(LocalizedText::CANCEL, "", MenuActions::CANCEL, first.key, first.a, first.b, defaultCursor));
+    entries.assign(1, Entry(LocalizedText::of(Phrase::CANCEL), "", MenuActions::CANCEL, first.key, first.a, first.b, defaultCursor));
 }
 
 void MiniMenu::truncate(int size) {

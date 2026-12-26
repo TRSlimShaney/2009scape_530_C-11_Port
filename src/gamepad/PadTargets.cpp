@@ -158,14 +158,14 @@ void look() {
         Ref<NpcType> type = npc->type;
         if (type->variants) type = type->getVariant();
         if (type == nullptr || !type->interactive || (!hasOption(type->ops) && !usingSomething())) continue;
-        const bool enemy = hasOption(type->ops, LocalizedText::ATTACK);
+        const bool enemy = hasOption(type->ops, LocalizedText::of(Phrase::ATTACK));
         entity(Ref<PathingEntity>(npc), (int64_t)NpcList::ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);
     }
     if (hasOption(Player::options) || usingSomething()) {
         for (int i = 0; i < PlayerList::size; i++) {
             const Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
             if (player == nullptr || player == PlayerList::self || !player->isVisible()) continue;
-            const bool enemy = hasOption(Player::options, LocalizedText::ATTACK);
+            const bool enemy = hasOption(Player::options, LocalizedText::of(Phrase::ATTACK));
             // behind everything else: they stand about where one is busy
             entity(Ref<PathingEntity>(player), (int64_t)PlayerList::ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
         }
@@ -347,7 +347,7 @@ bool PadTargets::describe(int row, PadQueue::Entry& e) {
     e.key = t->key;
     e.action = action;
     e.op = MiniMenu::entries[i].text();
-    e.fight = MiniMenu::entries[i].op != nullptr && MiniMenu::entries[i].op.equalsIgnoreCase(LocalizedText::ATTACK);
+    e.fight = MiniMenu::entries[i].op != nullptr && MiniMenu::entries[i].op.equalsIgnoreCase(LocalizedText::of(Phrase::ATTACK));
     e.x0 = t->x0;
     e.y0 = t->y0;
     e.x1 = t->x1;

@@ -11,7 +11,7 @@ void ConfigType::decode(Buffer& buffer) {
 
 Text ConfigType::readOp(Buffer& buffer) {
     const Text op = buffer.gjstr();
-    return op.equalsIgnoreCase(LocalizedText::HIDDEN) ? Text() : op;
+    return op.equalsIgnoreCase(LocalizedText::of(Phrase::HIDDEN)) ? Text() : op;
 }
 
 } // namespace rt4

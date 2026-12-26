@@ -50,7 +50,7 @@ void tellLoading() {
     SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasWidth, GameShell::canvasHeight);
     SoftwareRaster::clear();
     if (Client::state == Client::LOADING) LoadingBar::render(true, Fonts::b12Full);
-    else Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
+    else Fonts::drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
     SoftwareRaster::frameBuffer->show();
     GameShell::paintFrameLetterbox();
 }

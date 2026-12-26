@@ -299,22 +299,23 @@ const ScriptInstruction EXCHANGE[] = {
 bool mayTalk() { return LoginManager::staffModLevel != 0 || ((!LoginManager::playerUnderage || LoginManager::parentalChatConsent) && !LoginManager::mapQuickChat); }
 
 // What can stand in front of a message, in English and in the user's language.
-typedef LocalizedText L;
-const Text* const COLORS[] = {&L::STABLE_CHATCOL0, &L::STABLE_CHATCOL1, &L::STABLE_CHATCOL2, &L::STABLE_CHATCOL3, &L::STABLE_CHATCOL4, &L::STABLE_CHATCOL5,
-                              &L::STABLE_CHATCOL6, &L::STABLE_CHATCOL7, &L::STABLE_CHATCOL8, &L::STABLE_CHATCOL9, &L::STABLE_CHATCOL10, &L::STABLE_CHATCOL11};
-const Text* const LOCAL_COLORS[] = {&L::CHATCOL0, &L::CHATCOL1, &L::CHATCOL2, &L::CHATCOL3, &L::CHATCOL4, &L::CHATCOL5,
-                                    &L::CHATCOL6, &L::CHATCOL7, &L::CHATCOL8, &L::CHATCOL9, &L::CHATCOL10, &L::CHATCOL11};
-const Text* const EFFECTS[] = {&L::STABLE_CHATEFFECT1, &L::STABLE_CHATEFFECT2, &L::STABLE_CHATEFFECT3, &L::STABLE_CHATEFFECT4, &L::STABLE_CHATEFFECTC5};
-const Text* const LOCAL_EFFECTS[] = {&L::CHATEFFECT1, &L::CHATEFFECT2, &L::CHATEFFECT3, &L::CHATEFFECT4, &L::CHATEFFECT5};
+typedef Phrase P;
+const P COLORS[] = {P::STABLE_CHATCOL0, P::STABLE_CHATCOL1, P::STABLE_CHATCOL2, P::STABLE_CHATCOL3, P::STABLE_CHATCOL4, P::STABLE_CHATCOL5,
+                    P::STABLE_CHATCOL6, P::STABLE_CHATCOL7, P::STABLE_CHATCOL8, P::STABLE_CHATCOL9, P::STABLE_CHATCOL10, P::STABLE_CHATCOL11};
+const P LOCAL_COLORS[] = {P::CHATCOL0, P::CHATCOL1, P::CHATCOL2, P::CHATCOL3, P::CHATCOL4, P::CHATCOL5,
+                          P::CHATCOL6, P::CHATCOL7, P::CHATCOL8, P::CHATCOL9, P::CHATCOL10, P::CHATCOL11};
+const P EFFECTS[] = {P::STABLE_CHATEFFECT1, P::STABLE_CHATEFFECT2, P::STABLE_CHATEFFECT3, P::STABLE_CHATEFFECT4, P::STABLE_CHATEFFECTC5};
+const P LOCAL_EFFECTS[] = {P::CHATEFFECT1, P::CHATEFFECT2, P::CHATEFFECT3, P::CHATEFFECT4, P::CHATEFFECT5};
 
 // Takes one of them off the message. Returns which, or -1.
-template <int N> int takeOff(Text& message, const Text* const (&words)[N], const Text* const (&localWords)[N]) {
+template <int N> int takeOff(Text& message, const P (&words)[N], const P (&localWords)[N]) {
     const Text lower = message.toLowerCase();
     for (const auto* some : {&words, &localWords}) {
         if (some == &localWords && Client::language == 0) break;
         for (int i = 0; i < N; i++) {
-            if (!lower.startsWith(*(*some)[i])) continue;
-            message = message.substring((*some)[i]->length());
+            const Text& word = LocalizedText::of((*some)[i]);
+            if (!lower.startsWith(word)) continue;
+            message = message.substring(word.length());
             return i;
         }
     }
@@ -427,7 +428,7 @@ template <typename Types, typename Type, UniqueArray<int> Type::* NUMBERS> void 
 typedef QuickChatCatTypeList Menus;
 typedef QuickChatCatType Menu;
 typedef QuickChatPhraseTypeList Phrases;
-typedef QuickChatPhraseType Phrase;
+typedef QuickChatPhraseType QuickPhrase;
 
 const ScriptInstruction QUICK_CHAT[] = {
     {5050, [](ScriptRun& s) { s.push(Menus::get(s.number())->description); }},
@@ -436,8 +437,8 @@ const ScriptInstruction QUICK_CHAT[] = {
     {5053, countOf<Menus, Menu, &Menu::phrases>},
     {5054, oneOf<Menus, Menu, &Menu::phrases>},
     {5055, [](ScriptRun& s) { s.push(Phrases::get(s.number())->getText()); }},
-    {5056, countOf<Phrases, Phrase, &Phrase::automaticResponses>},
-    {5057, oneOf<Phrases, Phrase, &Phrase::automaticResponses>},
+    {5056, countOf<Phrases, QuickPhrase, &QuickPhrase::automaticResponses>},
+    {5057, oneOf<Phrases, QuickPhrase, &QuickPhrase::automaticResponses>},
     {5058, [](ScriptRun& s) {
         phrase.id = s.number();
         phrase.type = Phrases::get(phrase.id);
@@ -471,7 +472,7 @@ const ScriptInstruction QUICK_CHAT[] = {
     {5069, setPhraseValue},
     {5070, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
-        const Ref<Phrase> type = Phrases::get(n[0]);
+        const Ref<QuickPhrase> type = Phrases::get(n[0]);
         if (type->getDynamicCommand(n[1]) != 0) throw Error("bad command");
         s.push(type->getDynamicCommandParam(n[2], n[1]));
     }},

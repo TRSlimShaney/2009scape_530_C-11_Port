@@ -231,17 +231,17 @@ void followWindow() {
 
 void draw(bool isEverything) {
     switch (Client::state) {
-        case Client::STARTING: StartupBar::draw(isEverything, LocalizedText::GAME0_LOADING, Loading::text, Loading::percentage); break;
+        case Client::STARTING: StartupBar::draw(isEverything, LocalizedText::of(Phrase::GAME0_LOADING), Loading::text, Loading::percentage); break;
         case Client::LOADING: LoadingBar::render(false, Fonts::b12Full); break;
         case Client::TITLE: TitleScreen::draw(); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
             const int percent = MapLoader::getPercent();
-            Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::LOADING : LocalizedText::LOADING + "<br>(" + Text::number(percent) + "%)");
+            Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
             break;
         }
         case Client::PLAYING: GameLoop::draw(); break;
-        case Client::RECONNECTING: Fonts::drawTextOnScreen(false, LocalizedText::CONLOST + "<br>" + LocalizedText::ATTEMPT_TO_REESTABLISH); break;
+        case Client::RECONNECTING: Fonts::drawTextOnScreen(false, LocalizedText::of(Phrase::CONLOST) + "<br>" + LocalizedText::of(Phrase::ATTEMPT_TO_REESTABLISH)); break;
         case Client::FAILED: break;
     }
 }
@@ -409,7 +409,7 @@ void Client::startSession() {
     InterfaceList::waitingComponent = nullptr;
     MiniMenu::isOpen = false;
     MiniMenu::truncate(0);
-    MiniMenu::walkText = LocalizedText::WALKHERE;
+    MiniMenu::walkText = LocalizedText::of(Phrase::WALKHERE);
     MiniMenu::clearSprites();
     MiniMenu::isStyled = false;
     recolorPalette = UniqueArray<int16_t>(256);

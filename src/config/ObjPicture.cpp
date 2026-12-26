@@ -23,8 +23,8 @@ const int YELLOW = 0xFFFF00;
 
 Text countText(int count) {
     if (count < 100000) return "<col=ffff00>" + Text::number(count) + "</col>";
-    if (count < 10000000) return "<col=ffffff>" + Text::number(count / 1000) + LocalizedText::THOUSAND + "</col>";
-    return "<col=00ff80>" + Text::number(count / 1000000) + LocalizedText::MILLION + "</col>";
+    if (count < 10000000) return "<col=ffffff>" + Text::number(count / 1000) + LocalizedText::of(Phrase::THOUSAND) + "</col>";
+    return "<col=00ff80>" + Text::number(count / 1000000) + LocalizedText::of(Phrase::MILLION) + "</col>";
 }
 
 void drawModel(SoftwareModel& model, const ObjType& obj, int zoom) {

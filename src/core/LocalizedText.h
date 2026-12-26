@@ -6,118 +6,28 @@
 
 namespace rt4 {
 
+enum class Phrase {
+    ATTACK, ATTEMPT_TO_REESTABLISH, CANCEL, CHATCOL0, CHATCOL1, CHATCOL2, CHATCOL3, CHATCOL4, CHATCOL5,
+    CHATCOL6, CHATCOL7, CHATCOL8, CHATCOL9, CHATCOL10, CHATCOL11, CHATEFFECT1, CHATEFFECT2, CHATEFFECT3,
+    CHATEFFECT4, CHATEFFECT5, CHECKING_FOR_UPDATES, CHOOSE_OPTION, CLOSE, CONLOST, CONTINUE, DROP, EXAMINE,
+    FACEHERE, FRIENDCANTADDSELF, FRIENDLISTDUPE, FRIENDLISTFULL, FRIENDLOGIN, FRIENDLOGOUT, GAME0_LOADING,
+    HIDDEN, IGNORECANTADDSELF, IGNORELISTDUPE, IGNORELISTFULL, LENT_ITEM_RETURN, LEVEL, LOADING,
+    LOADINGDOTDOTDOT, MAINLOAD0, MAINLOAD0B, MAINLOAD10B, MAINLOAD30, MAINLOAD30B, MAINLOAD40B, MAINLOAD45B,
+    MAINLOAD50, MAINLOAD50B, MAINLOAD60, MAINLOAD60B, MAINLOAD65B, MAINLOAD70, MAINLOAD70B, MAINLOAD80,
+    MAINLOAD80B, MAINLOAD90, MAINLOAD90B, MAINLOAD110B, MAINLOAD120, MAINLOAD120B, MAINLOAD130, MAINLOAD130B,
+    MAINLOAD135, MAINLOAD135B, MAINLOAD140, MAINLOAD150B, MEMBERS_OBJECT, MILLION, MILLION_SHORT, MINISEPARATOR,
+    MOREOPTIONS, OK, PLEASEWAIT, RATING, REMOVEFRIEND, REMOVEIGNORE, REMOVESOCIAL1, REMOVESOCIAL2, SELECT,
+    SKILL, TAKE, THOUSAND, THOUSAND_SHORT, TRADEREQ, UNABLETOFIND, USE, WALKHERE, STABLE_CHATCOL0,
+    STABLE_CHATCOL1, STABLE_CHATCOL2, STABLE_CHATCOL3, STABLE_CHATCOL4, STABLE_CHATCOL5, STABLE_CHATCOL6,
+    STABLE_CHATCOL7, STABLE_CHATCOL8, STABLE_CHATCOL9, STABLE_CHATCOL10, STABLE_CHATCOL11, STABLE_CHATEFFECT1,
+    STABLE_CHATEFFECT2, STABLE_CHATEFFECT3, STABLE_CHATEFFECT4, STABLE_CHATEFFECTC5, COUNT
+};
+
 class LocalizedText {
 public:
+    static const Text& of(Phrase phrase);
     static int languageId(const Text& code);  // of en, de, fr or pt; -1 for another
     static void setLanguage(int languageId);  // 0 English, 1 German, 2 French
-
-    static Text ATTACK;
-    static Text ATTEMPT_TO_REESTABLISH;
-    static Text CANCEL;
-    static Text CHATCOL0;
-    static Text CHATCOL1;
-    static Text CHATCOL2;
-    static Text CHATCOL3;
-    static Text CHATCOL4;
-    static Text CHATCOL5;
-    static Text CHATCOL6;
-    static Text CHATCOL7;
-    static Text CHATCOL8;
-    static Text CHATCOL9;
-    static Text CHATCOL10;
-    static Text CHATCOL11;
-    static Text CHATEFFECT1;
-    static Text CHATEFFECT2;
-    static Text CHATEFFECT3;
-    static Text CHATEFFECT4;
-    static Text CHATEFFECT5;
-    static Text CHECKING_FOR_UPDATES;
-    static Text CHOOSE_OPTION;
-    static Text CLOSE;
-    static Text CONLOST;
-    static Text CONTINUE;
-    static Text DROP;
-    static Text EXAMINE;
-    static Text FACEHERE;
-    static Text FRIENDCANTADDSELF;
-    static Text FRIENDLISTDUPE;
-    static Text FRIENDLISTFULL;
-    static Text FRIENDLOGIN;
-    static Text FRIENDLOGOUT;
-    static Text GAME0_LOADING;
-    static Text HIDDEN;
-    static Text IGNORECANTADDSELF;
-    static Text IGNORELISTDUPE;
-    static Text IGNORELISTFULL;
-    static Text LENT_ITEM_RETURN;
-    static Text LEVEL;
-    static Text LOADING;
-    static Text LOADINGDOTDOTDOT;
-    static Text MAINLOAD0;
-    static Text MAINLOAD0B;
-    static Text MAINLOAD10B;
-    static Text MAINLOAD30;
-    static Text MAINLOAD30B;
-    static Text MAINLOAD40B;
-    static Text MAINLOAD45B;
-    static Text MAINLOAD50;
-    static Text MAINLOAD50B;
-    static Text MAINLOAD60;
-    static Text MAINLOAD60B;
-    static Text MAINLOAD65B;
-    static Text MAINLOAD70;
-    static Text MAINLOAD70B;
-    static Text MAINLOAD80;
-    static Text MAINLOAD80B;
-    static Text MAINLOAD90;
-    static Text MAINLOAD90B;
-    static Text MAINLOAD110B;
-    static Text MAINLOAD120;
-    static Text MAINLOAD120B;
-    static Text MAINLOAD130;
-    static Text MAINLOAD130B;
-    static Text MAINLOAD135;
-    static Text MAINLOAD135B;
-    static Text MAINLOAD140;
-    static Text MAINLOAD150B;
-    static Text MEMBERS_OBJECT;
-    static Text MILLION;
-    static Text MILLION_SHORT;
-    static Text MINISEPARATOR;
-    static Text MOREOPTIONS;
-    static Text OK;
-    static Text PLEASEWAIT;
-    static Text RATING;
-    static Text REMOVEFRIEND;
-    static Text REMOVEIGNORE;
-    static Text REMOVESOCIAL1;
-    static Text REMOVESOCIAL2;
-    static Text SELECT;
-    static Text SKILL;
-    static Text TAKE;
-    static Text THOUSAND;
-    static Text THOUSAND_SHORT;
-    static Text TRADEREQ;
-    static Text UNABLETOFIND;
-    static Text USE;
-    static Text WALKHERE;
-    static Text STABLE_CHATCOL0;
-    static Text STABLE_CHATCOL1;
-    static Text STABLE_CHATCOL2;
-    static Text STABLE_CHATCOL3;
-    static Text STABLE_CHATCOL4;
-    static Text STABLE_CHATCOL5;
-    static Text STABLE_CHATCOL6;
-    static Text STABLE_CHATCOL7;
-    static Text STABLE_CHATCOL8;
-    static Text STABLE_CHATCOL9;
-    static Text STABLE_CHATCOL10;
-    static Text STABLE_CHATCOL11;
-    static Text STABLE_CHATEFFECT1;
-    static Text STABLE_CHATEFFECT2;
-    static Text STABLE_CHATEFFECT3;
-    static Text STABLE_CHATEFFECT4;
-    static Text STABLE_CHATEFFECTC5;
 };
 
 } // namespace rt4

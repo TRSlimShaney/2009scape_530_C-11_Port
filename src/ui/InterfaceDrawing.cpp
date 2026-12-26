@@ -273,8 +273,8 @@ void drawLine(const Placed& p) {
 Text itemCount(int count) {
     Text all = Text::number(count);
     for (int i = all.length() - 3; i > 0; i -= 3) all = all.substring(0, i) + "," + all.substring(i);
-    if (all.length() > 9) return " <col=00ff80>" + all.substring(0, all.length() - 8) + LocalizedText::MILLION_SHORT + " (" + all + ")</col>";
-    if (all.length() > 6) return " <col=ffffff>" + all.substring(0, all.length() - 4) + LocalizedText::THOUSAND_SHORT + " (" + all + ")</col>";
+    if (all.length() > 9) return " <col=00ff80>" + all.substring(0, all.length() - 8) + LocalizedText::of(Phrase::MILLION_SHORT) + " (" + all + ")</col>";
+    if (all.length() > 6) return " <col=ffffff>" + all.substring(0, all.length() - 4) + LocalizedText::of(Phrase::THOUSAND_SHORT) + " (" + all + ")</col>";
     return " <col=ffff00>" + all + "</col>";
 }
 
@@ -294,7 +294,7 @@ void drawText(const Placed& p) {
         if ((item->stackable == 1 || c.objCount != 1) && c.objCount != -1) text = MiniMenu::ITEM_COLOR + text + "</col> x" + itemCount(c.objCount);
     }
     if (InterfaceList::waitingComponent == p.component) {
-        text = LocalizedText::PLEASEWAIT;
+        text = LocalizedText::of(Phrase::PLEASEWAIT);
         color = c.color;
     }
     if (!c.isNewer) text = OldScripts::fillIn(c, text);

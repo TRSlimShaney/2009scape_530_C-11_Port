@@ -195,7 +195,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     if (isLoading && Archives::netQueue->getUrgentRequestCount() == 0) isLoading = false;
     if (isLoading) {
         Raster::fillRect(x, y, width, height, 0);
-        Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
+        Fonts::drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
     } else if (isWithoutPeople) {
         return;
     } else if (PadControls::playing()) {  // not in the original

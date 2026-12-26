@@ -81,7 +81,7 @@ ObjectCache<Ref<Model>> Component::models(50);
 ObjectCache<Ref<Font>> Component::fonts(20);
 bool Component::loadFailed = false;
 
-Component::Component() : text(""), activeText(""), option(LocalizedText::OK), optionBase(""), useVerb(""), useName("") {}
+Component::Component() : text(""), activeText(""), option(LocalizedText::of(Phrase::OK)), optionBase(""), useVerb(""), useName("") {}
 
 // ---- From the cache ----------------------------------------------------------------------------
 
@@ -201,7 +201,7 @@ void Component::decodeOlder(Buffer& in) {
     }
     if (buttonType == PLAIN || buttonType == TOGGLE || buttonType == SET_VALUE || buttonType == CONTINUE) {
         option = in.gjstr();
-        if (option.length() == 0) option = buttonType == PLAIN ? LocalizedText::OK : buttonType == CONTINUE ? LocalizedText::CONTINUE : LocalizedText::SELECT;
+        if (option.length() == 0) option = buttonType == PLAIN ? LocalizedText::of(Phrase::OK) : buttonType == CONTINUE ? LocalizedText::of(Phrase::CONTINUE) : LocalizedText::of(Phrase::SELECT);
         allowed.add(buttonType == CONTINUE ? 0 : 22, true);
     }
     properties = ServerActiveProperties(allowed.bits, -1);

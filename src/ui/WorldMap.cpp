@@ -268,7 +268,7 @@ void drawLoadingBar(int x, int y, int width, int height, int percentage) {
     Raster::drawRect(middle - 151, top + 1, 302, 32, 0);
     Raster::fillRect(middle - 150, top + 2, done, 30, COLOR);
     Raster::fillRect(middle - 150 + done, top + 2, 300 - done, 30, 0);
-    Fonts::b12Full->renderCenter(LocalizedText::LOADINGDOTDOTDOT, middle, top + 20, 0xFFFFFF, -1);
+    Fonts::b12Full->renderCenter(LocalizedText::of(Phrase::LOADINGDOTDOTDOT), middle, top + 20, 0xFFFFFF, -1);
 }
 
 void drawStatistics(int right, int bottom) {

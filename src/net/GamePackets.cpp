@@ -188,7 +188,7 @@ void setPlayerOption(Packet& in, int) {
     Player::secondaryOptions[slot] = isSecondary;
 }
 
-void setWalkText(Packet& in, int length) { MiniMenu::walkText = length == 0 ? LocalizedText::WALKHERE : in.gjstr(); }
+void setWalkText(Packet& in, int length) { MiniMenu::walkText = length == 0 ? LocalizedText::of(Phrase::WALKHERE) : in.gjstr(); }
 
 // The client itself
 

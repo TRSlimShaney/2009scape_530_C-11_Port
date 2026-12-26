@@ -23,8 +23,8 @@ Ref<RawModel> load(int model) { return RawModel::create(ObjTypeList::modelsArchi
 } // namespace
 
 ObjType::ObjType() : man{{-1, -1, -1}, {-1, -1}, 0, 0, 0}, woman(man) {
-    ops = UniqueArray<Text>{Text(), Text(), LocalizedText::TAKE, Text(), Text()};
-    iops = UniqueArray<Text>{Text(), Text(), Text(), Text(), LocalizedText::DROP};
+    ops = UniqueArray<Text>{Text(), Text(), LocalizedText::of(Phrase::TAKE), Text(), Text()};
+    iops = UniqueArray<Text>{Text(), Text(), Text(), Text(), LocalizedText::of(Phrase::DROP)};
 }
 
 void ObjType::decodeField(int field, Buffer& buffer) {
@@ -138,7 +138,7 @@ void ObjType::makeLent(const ObjType& link, const ObjType& looks) {
     ops = link.ops.clone();
     iops = UniqueArray<Text>(5);
     for (int i = 0; i < 4; i++) iops[i] = link.iops[i];
-    iops[4] = LocalizedText::LENT_ITEM_RETURN;
+    iops[4] = LocalizedText::of(Phrase::LENT_ITEM_RETURN);
 }
 
 Ref<Model> ObjType::getModel(int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame) {

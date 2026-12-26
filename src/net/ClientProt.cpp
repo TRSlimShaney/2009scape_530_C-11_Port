@@ -106,7 +106,7 @@ void ClientProt::clickPlayerOption(int option, const Text& playerName) {
         }
         return;
     }
-    Chat::add("", 0, LocalizedText::UNABLETOFIND + name);
+    Chat::add("", 0, LocalizedText::of(Phrase::UNABLETOFIND) + name);
 }
 
 void ClientProt::sendWindowDetails() {

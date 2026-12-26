@@ -28,8 +28,8 @@ void ObjTypeList::init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, J
     font = softwareFont;
     const int lastGroup = archive->capacity() - 1;
     capacity = archive->getGroupCapacity(lastGroup) + (lastGroup << FILE_BITS);
-    defaultIops = UniqueArray<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
-    defaultOps = UniqueArray<Text>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
+    defaultIops = UniqueArray<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::of(Phrase::DROP)};
+    defaultOps = UniqueArray<Text>{nullptr, nullptr, LocalizedText::of(Phrase::TAKE), nullptr, nullptr};
 }
 
 Ref<ObjType> ObjTypeList::create(int id) {
@@ -37,7 +37,7 @@ Ref<ObjType> ObjTypeList::create(int id) {
     if (obj->certtemplate != -1) obj->makeCertificate(*get(obj->certlink), *get(obj->certtemplate));
     if (obj->lentTemplate != -1) obj->makeLent(*get(obj->lentLink), *get(obj->lentTemplate));
     if (!allowMembers && obj->members) {
-        obj->name = LocalizedText::MEMBERS_OBJECT;
+        obj->name = LocalizedText::of(Phrase::MEMBERS_OBJECT);
         obj->team = 0;
         obj->iops = defaultIops.clone();
         obj->stockMarket = false;

@@ -63,11 +63,11 @@ void objectCache() {
 
 void languages() {
     LocalizedText::setLanguage(1);
-    expect(LocalizedText::CANCEL == "Abbrechen" && LocalizedText::CHATCOL2 == "gr\xfcn:" && LocalizedText::STABLE_CHATCOL2 == "green:", "German");
+    expect(LocalizedText::of(Phrase::CANCEL) == "Abbrechen" && LocalizedText::of(Phrase::CHATCOL2) == "gr\xfcn:" && LocalizedText::of(Phrase::STABLE_CHATCOL2) == "green:", "German");
     LocalizedText::setLanguage(2);
-    expect(LocalizedText::ATTACK == "Attaquer", "French");
+    expect(LocalizedText::of(Phrase::ATTACK) == "Attaquer", "French");
     LocalizedText::setLanguage(0);
-    expect(LocalizedText::CANCEL == "Cancel" && LocalizedText::ATTACK == "Attack", "English");
+    expect(LocalizedText::of(Phrase::CANCEL) == "Cancel" && LocalizedText::of(Phrase::ATTACK) == "Attack", "English");
 }
 
 } // namespace

@@ -158,7 +158,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     SceneGraph::centralPlane = plane;
     if (SceneGraph::allLevelsAreVisible()) SceneGraph::centralPlane = 0;
     Client::setState(isLoginScreen ? Client::LOADING_TITLE_MAP : Client::LOADING_MAP);
-    Fonts::drawTextOnScreen(true, LocalizedText::LOADING);
+    Fonts::drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING));
 
     // Everything is moved along with the map's origin.
     const int newOriginX = (zoneX - 6) * 8, newOriginY = (zoneY - 6) * 8;
@@ -385,7 +385,7 @@ void MapLoader::update() {
     }
     s_models.set(models);
     if (models > 0) return;
-    if (s_files.waited || s_models.waited) Fonts::drawTextOnScreen(true, LocalizedText::LOADING + "<br>(100%)");
+    if (s_files.waited || s_models.waited) Fonts::drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
     makeMap();
     if (GameShell::mainWindow != nullptr && Protocol::socket != nullptr && Client::state == Client::LOADING_MAP) {
         Protocol::outboundBuffer.p1isaac(20);

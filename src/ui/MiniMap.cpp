@@ -264,7 +264,7 @@ void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY)
         else MiniMenu::add(MiniMenu::Entry(Selection::verb, " ->", MenuActions::COMPONENT_ON_TILE, 1, x, y, Selection::cursor));
         return;
     }
-    if (Client::game == 1) MiniMenu::add(MiniMenu::Entry(LocalizedText::FACEHERE, "", MenuActions::FACE_TILE, 1, x, y));
+    if (Client::game == 1) MiniMenu::add(MiniMenu::Entry(LocalizedText::of(Phrase::FACEHERE), "", MenuActions::FACE_TILE, 1, x, y));
     MiniMenu::add(MiniMenu::Entry(MiniMenu::walkText, "", MenuActions::WALK, 1, x, y));
 }
 

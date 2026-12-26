@@ -36,10 +36,10 @@ bool IgnoreList::contains(int64_t key) {
 void IgnoreList::add(int64_t key) {
     if (key == 0) return;
     const Text name = Base37::decode37(key).toTitleCase();
-    if (all.size() >= MAX_SIZE) return say(LocalizedText::IGNORELISTFULL);
-    if (contains(key)) return say(name + LocalizedText::IGNORELISTDUPE);
-    if (FriendsList::find(key) != nullptr) return say(LocalizedText::REMOVESOCIAL2 + name + LocalizedText::REMOVEFRIEND);
-    if (name == PlayerList::self->username) return say(LocalizedText::IGNORECANTADDSELF);
+    if (all.size() >= MAX_SIZE) return say(LocalizedText::of(Phrase::IGNORELISTFULL));
+    if (contains(key)) return say(name + LocalizedText::of(Phrase::IGNORELISTDUPE));
+    if (FriendsList::find(key) != nullptr) return say(LocalizedText::of(Phrase::REMOVESOCIAL2) + name + LocalizedText::of(Phrase::REMOVEFRIEND));
+    if (name == PlayerList::self->username) return say(LocalizedText::of(Phrase::IGNORECANTADDSELF));
     all.push_back({key, Base37::decode37(key)});
     FriendsList::transmitAt = InterfaceList::transmitTimer;
     Protocol::outboundBuffer.p1isaac(ClientProt::IGNORELIST_ADD);

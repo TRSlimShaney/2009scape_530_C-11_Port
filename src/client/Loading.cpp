@@ -61,7 +61,7 @@ bool Loading::isDone = false;
 
 namespace {
 
-using T = LocalizedText;
+const Text& phrase(Phrase which) { return LocalizedText::of(which); }
 
 const Borrowed<Js5>& archive(Archives::Id id) { return Archives::all[id]; }
 
@@ -78,14 +78,14 @@ bool makeCollisionMaps(Text&) {
 
 bool openArchives(Text& text) {
     if (Archives::open()) return true;
-    text = T::MAINLOAD30;
+    text = phrase(Phrase::MAINLOAD30);
     return false;
 }
 
 bool loadIndexes(Text& text) {
     const int done = Archives::indexPercentage();
     if (done != 100) {
-        if (done != 0) text = T::CHECKING_FOR_UPDATES + Text::number(done) + "%";
+        if (done != 0) text = phrase(Phrase::CHECKING_FOR_UPDATES) + Text::number(done) + "%";
         return false;
     }
     Sprites::init(archive(Archives::SPRITES));
@@ -105,14 +105,14 @@ bool startAudio(Text&) {
 bool fetchFonts(Text& text) {
     const int ready = Fonts::getReady(archive(Archives::SPRITES), archive(Archives::FONTS)), all = Fonts::TOTAL;
     if (ready >= all) return true;
-    text = T::MAINLOAD50 + percent(ready, all);
+    text = phrase(Phrase::MAINLOAD50) + percent(ready, all);
     return false;
 }
 
 bool fetchTitleScreen(Text& text) {
     const int ready = TitleScreen::getReady(archive(Archives::SPRITES)), all = TitleScreen::TOTAL;
     if (ready >= all) return true;
-    text = T::MAINLOAD60 + percent(ready, all);
+    text = phrase(Phrase::MAINLOAD60) + percent(ready, all);
     return false;
 }
 
@@ -130,7 +130,7 @@ bool loadTypes(Text& text) {
         total += archive(id)->getPercentageComplete();
     }
     if (total < 1100) {
-        text = T::MAINLOAD70 + Text::number(total / 11) + "%";
+        text = phrase(Phrase::MAINLOAD70) + Text::number(total / 11) + "%";
         return false;
     }
     const Borrowed<Js5>&config = archive(A::CONFIG), &models = archive(A::MODELS), &sprites = archive(A::SPRITES);
@@ -162,7 +162,7 @@ bool loadTypes(Text& text) {
 bool loadSprites(Text& text) {
     const int ready = Sprites::getReady(archive(Archives::SPRITES)), all = Sprites::TOTAL;
     if (ready < all) {
-        text = T::MAINLOAD80 + percent(ready, all);
+        text = phrase(Phrase::MAINLOAD80) + percent(ready, all);
         return false;
     }
     Sprites::load(archive(Archives::SPRITES));
@@ -172,7 +172,7 @@ bool loadSprites(Text& text) {
 bool loadMaterials(Text& text) {
     const Borrowed<Js5>& materials = archive(Archives::MATERIALS);
     if (!materials->fetchAll()) {
-        text = T::MAINLOAD90 + Text::number(materials->getPercentageComplete()) + "%";
+        text = phrase(Phrase::MAINLOAD90) + Text::number(materials->getPercentageComplete()) + "%";
         return false;
     }
     Rasteriser::textures = makeOwned<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !Preferences::highDetailTextures);
@@ -196,7 +196,7 @@ bool startRecorder(Text&) {
 bool loadChatCodes(Text& text) {
     const Borrowed<Js5>& binary = archive(Archives::BINARY);
     if (!binary->isFileReady("huffman", "")) {
-        text = T::MAINLOAD120 + "0%";
+        text = phrase(Phrase::MAINLOAD120) + "0%";
         return false;
     }
     HuffmanCodec::chat = makeOwned<HuffmanCodec>(binary->fetchFile("huffman", ""));
@@ -205,7 +205,7 @@ bool loadChatCodes(Text& text) {
 
 bool fetchInterfaces(Text& text) {
     const auto wait = [&text](int percentage) {
-        text = T::MAINLOAD130 + Text::number(percentage) + "%";
+        text = phrase(Phrase::MAINLOAD130) + Text::number(percentage) + "%";
         return false;
     };
     const Borrowed<Js5>&interfaces = archive(Archives::INTERFACES), &scripts = archive(Archives::SCRIPTS), &fonts = archive(Archives::FONTS), &maps = archive(Archives::WORLD_MAPS);
@@ -219,7 +219,7 @@ bool fetchInterfaces(Text& text) {
 
 bool fetchWorlds(Text& text) {
     const int answer = WorldList::fetch();
-    if (answer == -1) text = T::MAINLOAD135;
+    if (answer == -1) text = phrase(Phrase::MAINLOAD135);
     else if (answer == 7 || answer == 9) Client::fail("worldlistfull");
     else if (WorldList::loaded) return true;
     else Client::fail("worldlistio_" + std::to_string(answer));
@@ -254,30 +254,32 @@ bool openTitleScreen(Text&) {
     return false;
 }
 
+const Phrase SAME = Phrase::COUNT;  // leaves the last text
+
 const struct {
     bool (*isDone)(Text& text);
     int waiting, done;  // percentages
-    const Text* text;   // when it is done; null to leave the last
+    Phrase text;        // when it is done
 } STEPS[] = {
-    {start, 5, 5, &T::MAINLOAD0B},
-    {makeCollisionMaps, 10, 10, &T::MAINLOAD10B},
-    {openArchives, 12, 15, &T::MAINLOAD30B},
-    {loadIndexes, 20, 20, &T::MAINLOAD40B},
-    {startAudio, 30, 30, &T::MAINLOAD45B},
-    {fetchFonts, 35, 35, &T::MAINLOAD50B},
-    {fetchTitleScreen, 40, 40, &T::MAINLOAD60B},
-    {showTitleScreen, 45, 45, &T::MAINLOAD65B},
-    {loadTypes, 50, 50, &T::MAINLOAD70B},
-    {loadSprites, 60, 60, &T::MAINLOAD80B},
-    {loadMaterials, 70, 70, &T::MAINLOAD90B},
-    {prepareTextures, 70, 70, nullptr},
-    {startRecorder, 75, 75, &T::MAINLOAD110B},
-    {loadChatCodes, 80, 80, &T::MAINLOAD120B},
-    {fetchInterfaces, 85, 95, &T::MAINLOAD130B},
-    {fetchWorlds, 95, 96, &T::MAINLOAD135B},
-    {discardNames, 97, 97, &T::MAINLOAD140},
-    {useDisplayMode, 100, 100, &T::MAINLOAD150B},
-    {openTitleScreen, 100, 100, nullptr},
+    {start, 5, 5, Phrase::MAINLOAD0B},
+    {makeCollisionMaps, 10, 10, Phrase::MAINLOAD10B},
+    {openArchives, 12, 15, Phrase::MAINLOAD30B},
+    {loadIndexes, 20, 20, Phrase::MAINLOAD40B},
+    {startAudio, 30, 30, Phrase::MAINLOAD45B},
+    {fetchFonts, 35, 35, Phrase::MAINLOAD50B},
+    {fetchTitleScreen, 40, 40, Phrase::MAINLOAD60B},
+    {showTitleScreen, 45, 45, Phrase::MAINLOAD65B},
+    {loadTypes, 50, 50, Phrase::MAINLOAD70B},
+    {loadSprites, 60, 60, Phrase::MAINLOAD80B},
+    {loadMaterials, 70, 70, Phrase::MAINLOAD90B},
+    {prepareTextures, 70, 70, SAME},
+    {startRecorder, 75, 75, Phrase::MAINLOAD110B},
+    {loadChatCodes, 80, 80, Phrase::MAINLOAD120B},
+    {fetchInterfaces, 85, 95, Phrase::MAINLOAD130B},
+    {fetchWorlds, 95, 96, Phrase::MAINLOAD135B},
+    {discardNames, 97, 97, Phrase::MAINLOAD140},
+    {useDisplayMode, 100, 100, Phrase::MAINLOAD150B},
+    {openTitleScreen, 100, 100, SAME},
 };
 int s_step = 0;
 
@@ -289,7 +291,7 @@ void Loading::update() {
     const bool isStepDone = step.isDone(text);
     percentage = isStepDone ? step.done : step.waiting;
     if (!isStepDone) return;
-    if (step.text != nullptr) text = *step.text;
+    if (step.text != SAME) text = phrase(step.text);
     s_step++;
 }
 

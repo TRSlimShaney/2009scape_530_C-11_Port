@@ -50,7 +50,7 @@ void readMessage(Packet& in, int) {
         const int nameEnd = message.indexOf(":");
         const Text name = message.substring(0, nameEnd);
         if (IgnoreList::contains(name.toBase37())) return;
-        const Text text = notice.hasText ? message.substring(nameEnd + 1, message.length() - ending.length()) : notice.type == TRADE_REQUEST ? LocalizedText::TRADEREQ : Text("");
+        const Text text = notice.hasText ? message.substring(nameEnd + 1, message.length() - ending.length()) : notice.type == TRADE_REQUEST ? LocalizedText::of(Phrase::TRADEREQ) : Text("");
         Chat::add(name, notice.type, text);
         return;
     }

@@ -50,10 +50,10 @@ void FriendsList::add(int64_t key) {
     if (key == 0) return;
     const int maxSize = LoginManager::playerMember ? MAX_SIZE : MAX_FREE_SIZE;
     const Text name = Base37::decode37(key).toTitleCase();
-    if ((int)all.size() >= maxSize) return say(LocalizedText::FRIENDLISTFULL);
-    if (find(key) != nullptr) return say(name + LocalizedText::FRIENDLISTDUPE);
-    if (IgnoreList::contains(key)) return say(LocalizedText::REMOVESOCIAL1 + name + LocalizedText::REMOVEIGNORE);
-    if (name == PlayerList::self->username) return say(LocalizedText::FRIENDCANTADDSELF);
+    if ((int)all.size() >= maxSize) return say(LocalizedText::of(Phrase::FRIENDLISTFULL));
+    if (find(key) != nullptr) return say(name + LocalizedText::of(Phrase::FRIENDLISTDUPE));
+    if (IgnoreList::contains(key)) return say(LocalizedText::of(Phrase::REMOVESOCIAL1) + name + LocalizedText::of(Phrase::REMOVEIGNORE));
+    if (name == PlayerList::self->username) return say(LocalizedText::of(Phrase::FRIENDCANTADDSELF));
     Friend added;
     added.key = key;
     added.name = name;
@@ -82,7 +82,7 @@ void FriendsList::setRank(const Text& name, int rank) {
 void FriendsList::update(const Friend& update) {
     const auto known = std::find_if(all.begin(), all.end(), [&](const Friend& one) { return one.key == update.key; });
     if (known != all.end()) {
-        if (known->world != update.world) Chat::add("", 5, update.name + (update.world > 0 ? LocalizedText::FRIENDLOGIN : LocalizedText::FRIENDLOGOUT));
+        if (known->world != update.world) Chat::add("", 5, update.name + (update.world > 0 ? LocalizedText::of(Phrase::FRIENDLOGIN) : LocalizedText::of(Phrase::FRIENDLOGOUT)));
         const Text name = known->name;
         *known = update;
         known->name = name;
