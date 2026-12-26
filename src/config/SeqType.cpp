@@ -24,87 +24,62 @@ int SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; 
 SeqType::SeqType() = default;
 SeqType::~SeqType() = default;
 
-Ref<Model> SeqType::animateLoc(int frame, int nextFrame, int tweenDelta, int rotation, const Ref<Model>& model) {
-    const auto copyOf = [&model](bool shareAlpha, bool shareColors, bool shareNormals) {
-        return GlRenderer::enabled ? model->copyForEntity(shareAlpha, shareColors, shareNormals) : model->copyForLoc(shareAlpha, shareColors, shareNormals);
-    };
-    const int delay = frameDelay[frame];
-    const Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frames[frame] >> 16);
-    frame = frames[frame] & 0xFFFF;
-    if (animFrameset == nullptr) return copyOf(true, true, true);
-    Ref<AnimFrameset> nextAnimFrameset;
-    if (tweens() && nextFrame != -1 && nextFrame < frames.length()) {
-        nextAnimFrameset = SeqTypeList::getAnimFrameset(frames[nextFrame] >> 16);
-        nextFrame = frames[nextFrame] & 0xFFFF;
+namespace {
+
+typedef Ref<Model> (Model::*Copy)(bool shareAlpha, bool shareColors, bool shareNormals);
+
+// A frame, by a number that has its frameset, too
+struct FrameId {
+    Ref<AnimFrameset> frameset;
+    int frame = 0;
+
+    FrameId() {}
+    explicit FrameId(int id) : frameset(SeqTypeList::getAnimFrameset(id >> 16)), frame(id & 0xFFFF) {}
+    bool changesAlpha() const { return frameset != nullptr && frameset->frames[frame]->changesAlpha; }
+    bool changesColors() const { return frameset != nullptr && frameset->frames[frame]->changesColors; }
+};
+
+// An entity can have a second set of frames, which moves other parts of it.
+Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int frame, int nextFrame, int time, int quarters, bool usesSecondSet) {
+    const FrameId now(seq.frames[frame]);
+    if (now.frameset == nullptr) return (model.get()->*copy)(true, true, true);
+    FrameId next, secondNow, secondNext;
+    if (seq.tweens() && nextFrame != -1 && nextFrame < seq.frames.length()) {
+        next = FrameId(seq.frames[nextFrame]);
+        nextFrame = next.frame;  // in the original this is then the number for the second set, too
     }
-    bool shareAlpha = !animFrameset->isAlphaTransformed(frame);
-    bool shareColors = !animFrameset->isColorTransformed(frame);
-    if (nextAnimFrameset != nullptr) {
-        shareAlpha &= !nextAnimFrameset->isAlphaTransformed(nextFrame);
-        shareColors &= !nextAnimFrameset->isColorTransformed(nextFrame);
+    if (usesSecondSet && seq.frameset != nullptr) {
+        const auto second = [&seq](int i) { return i < seq.frameset.length() && seq.frameset[i] != 65535 ? FrameId(seq.frameset[i]) : FrameId(); };
+        secondNow = second(frame);
+        if (seq.tweens() && nextFrame != -1) secondNext = second(nextFrame);
     }
-    const Ref<Model> copy = copyOf(shareAlpha, shareColors, !hasModelTransforms);
-    // The animation is for a loc that isn't turned.
-    copy->turnQuarters(rotation & 0x3, hasModelTransforms);
-    copy->applyAnimation(animFrameset, frame, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
-    copy->turnQuarters(-rotation & 0x3, hasModelTransforms);
-    return copy;
+    bool changesAlpha = false, changesColors = false;
+    for (const FrameId& id : {now, next, secondNow, secondNext}) {
+        changesAlpha |= id.changesAlpha();
+        changesColors |= id.changesColors();
+    }
+    const bool turnNormals = seq.hasModelTransforms;
+    const int duration = seq.frameDelay[frame];
+    const Ref<Model> moved = (model.get()->*copy)(!changesAlpha, !changesColors, !turnNormals);
+    if (quarters != 0) moved->turnQuarters(quarters, turnNormals);
+    moved->applyAnimation(now.frameset, now.frame, next.frameset, next.frame, time - 1, duration, turnNormals);
+    if (secondNow.frameset != nullptr) moved->applyAnimation(secondNow.frameset, secondNow.frame, secondNext.frameset, secondNext.frame, time - 1, duration, turnNormals);
+    if (quarters != 0) moved->turnQuarters(-quarters & 3, turnNormals);
+    return moved;
 }
 
-Ref<Model> SeqType::animateEntity(Ref<Model> model, int nextFrame, int tweenDelta, int frame) {
-    int frameId = frames[frame];
-    int delay = frameDelay[frame];
-    Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    int frameIdx = frameId & 0xFFFF;
-    if (animFrameset == nullptr) {
-        return model->copyForEntity(true, true, true);
-    }
-    Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (tweens() && nextFrame != -1 && nextFrame < frames.length()) {
-        int nextFrameId = frames[nextFrame];
-        nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
-        nextFrame = nextFrameId & 0xFFFF;
-    }
-    Ref<AnimFrameset> secondaryFrameset = nullptr;
-    Ref<AnimFrameset> secondaryNextFrameset = nullptr;
-    int secondaryFrameIdx = 0;
-    int secondaryNextFrameIdx = 0;
-    if (frameset != nullptr) {
-        if (frameset.length() > frame) {
-            secondaryFrameIdx = frameset[frame];
-            if (secondaryFrameIdx != 65535) {
-                secondaryFrameset = SeqTypeList::getAnimFrameset(secondaryFrameIdx >> 16);
-                secondaryFrameIdx &= 0xFFFF;
-            }
-        }
-        if (tweens() && nextFrame != -1 && frameset.length() > nextFrame) {
-            secondaryNextFrameIdx = frameset[nextFrame];
-            if (secondaryNextFrameIdx != 65535) {
-                secondaryNextFrameset = SeqTypeList::getAnimFrameset(secondaryNextFrameIdx >> 16);
-                secondaryNextFrameIdx &= 0xFFFF;
-            }
-        }
-    }
-    bool noAlpha = !animFrameset->isAlphaTransformed(frameIdx);
-    bool noColor = !animFrameset->isColorTransformed(frameIdx);
-    if (secondaryFrameset != nullptr) {
-        noAlpha &= !secondaryFrameset->isAlphaTransformed(secondaryFrameIdx);
-        noColor &= !secondaryFrameset->isColorTransformed(secondaryFrameIdx);
-    }
-    if (nextAnimFrameset != nullptr) {
-        noAlpha &= !nextAnimFrameset->isAlphaTransformed(nextFrame);
-        noColor &= !nextAnimFrameset->isColorTransformed(nextFrame);
-    }
-    if (secondaryNextFrameset != nullptr) {
-        noAlpha &= !secondaryNextFrameset->isAlphaTransformed(secondaryNextFrameIdx);
-        noColor &= !secondaryNextFrameset->isColorTransformed(secondaryNextFrameIdx);
-    }
-    Ref<Model> copy = model->copyForEntity(noAlpha, noColor, !hasModelTransforms);
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
-    if (secondaryFrameset != nullptr) {
-        copy->applyAnimation(secondaryFrameset, secondaryFrameIdx, secondaryNextFrameset, secondaryNextFrameIdx, tweenDelta - 1, delay, hasModelTransforms);
-    }
-    return copy;
+} // namespace
+
+Ref<Model> SeqType::animateLoc(const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const {
+    return animate(*this, model, GlRenderer::enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false);
+}
+
+Ref<Model> SeqType::animateEntity(const Ref<Model>& model, int frame, int nextFrame, int time) const {
+    return animate(*this, model, &Model::copyForEntity, frame, nextFrame, time, 0, true);
+}
+
+Ref<Model> SeqType::animateSpotAnim(const Ref<Model>& model, int frame, int nextFrame, int time) const {
+    return animate(*this, model, &Model::copyForAnimation, frame, nextFrame, time, 0, false);
 }
 
 void SeqType::postDecode() {
@@ -122,30 +97,6 @@ void SeqType::postDecode() {
             movetype = 2;
         }
     }
-}
-
-Ref<Model> SeqType::animateSpotAnim(int nextFrame, int tweenDelta, int frame, Ref<Model> model) {
-    int delay = frameDelay[frame];
-    int frameId = frames[frame];
-    Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    int frameIdx = frameId & 0xFFFF;
-    if (animFrameset == nullptr) {
-        return model->copyForAnimation(true, true, true);
-    }
-    Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (tweens() && nextFrame != -1 && frames.length() > nextFrame) {
-        int nextFrameId = frames[nextFrame];
-        nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
-        nextFrame = nextFrameId & 0xFFFF;
-    }
-    Ref<Model> copy;
-    if (nextAnimFrameset == nullptr) {
-        copy = model->copyForAnimation(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms);
-    } else {
-        copy = model->copyForAnimation((!animFrameset->isAlphaTransformed(frameIdx)) & !nextAnimFrameset->isAlphaTransformed(nextFrame), (!animFrameset->isColorTransformed(frameIdx)) & !nextAnimFrameset->isColorTransformed(nextFrame), !hasModelTransforms);
-    }
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
-    return copy;
 }
 
 void SeqType::decodeField(int field, Buffer& buffer) {

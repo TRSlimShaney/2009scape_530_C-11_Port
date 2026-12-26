@@ -13,7 +13,7 @@
 #include "graphics/SoftwareIndexedSprite.h"
 #include "world/CollisionMap.h"
 #include "world/Loc.h"
-#include "world/LocEntity.h"
+#include "world/LocModels.h"
 #include "world/PathFinder.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
@@ -109,10 +109,9 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     const bool changes = type->anim != -1 || type->multiLocs != nullptr || type->dynamic;
     const auto build = [&](const Part& part) -> Ref<Entity> {
         if (changes) return makeRef<Loc>(id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
-        const Ref<LocEntity> built = type->getStaticEntity(part.rotation, site.fineX, site.heights, part.shape, site.height, heightsAbove, loading, nullptr, castsShadow, site.fineY);
-        const Ref<Entity> model = built->model;
-        if (GlRenderer::enabled && castsShadow) ShadowMap::addObject(built->sprite, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
-        return model;
+        const LocModel built = LocModels::getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
+        if (GlRenderer::enabled && castsShadow) ShadowMap::addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
+        return built.entity;
     };
     const Parts parts = partsOf(shape, rotation);
     const Part& first = parts.part[0];

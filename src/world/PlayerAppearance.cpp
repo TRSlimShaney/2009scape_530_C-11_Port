@@ -61,7 +61,7 @@ bool isHeadReady(const PlayerAppearance::Parts& parts, bool female) {
 }
 
 Ref<Model> animateHead(const Ref<Model>& model, const AnimationFrame& at) {
-    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.nextFrame, at.time, at.frame);
+    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.frame, at.nextFrame, at.time);
 }
 
 } // namespace

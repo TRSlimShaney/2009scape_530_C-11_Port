@@ -7,9 +7,7 @@
 
 namespace rt4 {
 
-class AnimBase;
-class AnimFrame;
-class AnimFrameset;
+struct AnimFrameset;
 
 // A lit model that can be moved and drawn, for the software renderer (SoftwareModel) or OpenGL
 // (GlModel).

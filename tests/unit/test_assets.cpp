@@ -24,8 +24,6 @@
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
-#include "graphics/AnimBase.h"
-#include "graphics/AnimFrame.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"

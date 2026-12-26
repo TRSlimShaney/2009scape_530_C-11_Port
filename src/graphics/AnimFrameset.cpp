@@ -1,75 +1,82 @@
 #include "graphics/AnimFrameset.h"
 
+#include <map>
+
 #include "cache/Js5.h"
-#include "core/LinkedList.h"
-#include "core/Node.h"
-#include "core/SecondaryNode.h"
-#include "graphics/AnimBase.h"
-#include "graphics/AnimFrame.h"
-#include "jvm/JavaExternals.h"
+#include "core/Buffer.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 
-AnimFrameset::AnimFrameset(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id, bool unused) {
-    Ref<LinkedList<AnimBase>> bases = makeRef<LinkedList<AnimBase>>();
-    int capacity = animsArchive->getGroupCapacity(id);
-    frames = Array<Ref<AnimFrame>>(capacity);
-    Array<int> fileIds = animsArchive->getFileIds(id);
-    for (int i = 0; i < fileIds.length(); i++) {
-        Array<int8_t> bytes = animsArchive->fetchFile(id, fileIds[i]);
-        int baseId = (bytes[1] & 0xFF) | ((bytes[0] & 0xFF) << 8);
-        Ref<AnimBase> b = bases->head();
-        Ref<AnimBase> base = nullptr;
-        while (b != nullptr) {
-            if (b->id == baseId) {
-                base = b;
-                break;
-            }
-            b = bases->next();
-        }
-        if (base == nullptr) {
-            Array<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
-            base = makeRef<AnimBase>(baseId, baseBytes);
-            bases->addTail(base);
-        }
-        frames[fileIds[i]] = makeRef<AnimFrame>(bytes, base);
+AnimBase::AnimBase(int id, const Array<int8_t>& bytes) : id(id) {
+    Buffer buffer(bytes);
+    groups = Array<Group>(buffer.g1());
+    for (Group& group : groups) group.type = buffer.g1();
+    for (Group& group : groups) group.movesShadow = buffer.g1() == 1;
+    for (Group& group : groups) group.parts = buffer.g2();
+    for (Group& group : groups) group.bones = Array<int>(buffer.g1());
+    for (Group& group : groups) {
+        for (int& bone : group.bones) bone = buffer.g1();
     }
 }
 
-AnimFrameset::~AnimFrameset() = default;
-
-Ref<AnimFrameset> AnimFrameset::create(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id) {
-    bool ready = true;
-    Array<int> fileIds = animsArchive->getFileIds(id);
-    for (int i = 0; i < fileIds.length(); i++) {
-        Array<int8_t> bytes = animsArchive->fetchFileNoDiscard(fileIds[i], id);
-        if (bytes == nullptr) {
-            ready = false;
-        } else {
-            int baseId = ((bytes[0] & 0xFF) << 8) | (bytes[1] & 0xFF);
-            Array<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
-            if (baseBytes == nullptr) {
-                ready = false;
-            }
+AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : base(base) {
+    Buffer header(bytes), values(bytes);
+    header.offset = 2;
+    const int count = header.g1();
+    values.offset = header.offset + count;
+    int origin = -1, usedOrigin = -1;
+    for (int i = 0; i < count; i++) {
+        const int type = base->groups[i].type;
+        if (type == transformation::ORIGIN) origin = i;
+        const int has = header.g1();
+        if (has == 0) continue;
+        if (type == transformation::ORIGIN) usedOrigin = i;
+        const auto read = [&](int axis) -> int16_t {
+            return (int16_t)((has & axis) != 0 ? values.gsmart() : type == transformation::SCALE ? 128 : 0);
+        };
+        Move move;
+        move.group = (int16_t)i;
+        move.x = read(1);
+        move.y = read(2);
+        move.z = read(4);
+        move.flags = (int8_t)(has >> 3 & 3);
+        move.origin = -1;
+        if (type == transformation::ROTATE) {
+            for (int16_t* const angle : {&move.x, &move.y, &move.z}) *angle = (int16_t)(((*angle & 0xFF) << 3) + (*angle >> 8 & 7));
         }
+        if ((type == transformation::MOVE || type == transformation::ROTATE || type == transformation::SCALE) && origin > usedOrigin) move.origin = (int16_t)(usedOrigin = origin);
+        changesAlpha |= type == transformation::ALPHA;
+        changesColors |= type == transformation::COLOR;
+        moves.push_back(move);
     }
-    if (!ready) {
-        return nullptr;
+    if (values.offset != bytes.length()) throw jvm::RuntimeException();
+}
+
+Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<Js5>& basesArchive, int id) {
+    const auto baseOf = [](const Array<int8_t>& frame) { return (frame[0] & 0xFF) << 8 | (frame[1] & 0xFF); };
+    const Array<int> files = animsArchive->getFileIds(id);
+    bool isReady = true;  // asks for everything
+    for (const int file : files) {
+        const Array<int8_t> bytes = animsArchive->fetchFileNoDiscard(file, id);
+        isReady &= bytes != nullptr && basesArchive->fetchFileNoDiscard(0, baseOf(bytes)) != nullptr;
     }
+    if (!isReady) return nullptr;
     try {
-        return makeRef<AnimFrameset>(animsArchive, basesArchive, id, false);
-    } catch (const jvm::Exception& ex) {
-        jvm::printStackTrace(ex);
+        std::map<int, Ref<AnimBase>> bases;
+        const Ref<AnimFrameset> frameset = makeRef<AnimFrameset>();
+        frameset->frames = Array<Ref<AnimFrame>>(animsArchive->getGroupCapacity(id));
+        for (const int file : files) {
+            const Array<int8_t> bytes = animsArchive->fetchFile(id, file);
+            Ref<AnimBase>& base = bases[baseOf(bytes)];
+            if (base == nullptr) base = makeRef<AnimBase>(baseOf(bytes), basesArchive->fetchFileNoDiscard(0, baseOf(bytes)));
+            frameset->frames[file] = makeRef<AnimFrame>(bytes, base);
+        }
+        return frameset;
+    } catch (const jvm::Exception& e) {
+        jvm::printStackTrace(e);
         return nullptr;
     }
-}
-
-bool AnimFrameset::isAlphaTransformed(int frame) {
-    return frames[frame]->transformsAlpha;
-}
-
-bool AnimFrameset::isColorTransformed(int frame) {
-    return frames[frame]->transformsColor;
 }
 
 } // namespace rt4

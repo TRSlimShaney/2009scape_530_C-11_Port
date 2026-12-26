@@ -3,15 +3,12 @@
 #include "config/ConfigList.inl"
 #include "config/LocType.h"
 #include "core/Text.h"
-#include "world/Entity.h"
+#include "world/LocModels.h"
 
 namespace rt4 {
 
 template class ConfigList<LocTypeList, LocType>;
 
-ObjectCache<Ref<Entity>> LocTypeList::rawModelCache(500);
-ObjectCache<Ref<Object>> LocTypeList::staticEntityCache(30);
-ObjectCache<Ref<Entity>> LocTypeList::animatedEntityCache(50);
 Ref<Js5> LocTypeList::modelsArchive;
 bool LocTypeList::allowMembers;
 
@@ -40,23 +37,17 @@ void LocTypeList::setAllowMembers(bool allow) {
 
 void LocTypeList::clear() {
     ConfigList::clear();
-    rawModelCache.clear();
-    staticEntityCache.clear();
-    animatedEntityCache.clear();
+    LocModels::clear();
 }
 
 void LocTypeList::clean() {
     ConfigList::clean();
-    rawModelCache.clean(MAX_AGE);
-    staticEntityCache.clean(MAX_AGE);
-    animatedEntityCache.clean(MAX_AGE);
+    LocModels::clean(MAX_AGE);
 }
 
 void LocTypeList::removeOld() {
     ConfigList::removeOld();
-    rawModelCache.removeOld();
-    staticEntityCache.removeOld();
-    animatedEntityCache.removeOld();
+    LocModels::removeOld();
 }
 
 } // namespace rt4

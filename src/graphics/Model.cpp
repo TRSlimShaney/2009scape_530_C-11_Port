@@ -5,8 +5,6 @@
 #include "core/Arithmetic.h"
 #include "core/IntUtils.h"
 #include "core/MathUtils.h"
-#include "graphics/AnimBase.h"
-#include "graphics/AnimFrame.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/Rasteriser.h"
 
@@ -21,10 +19,9 @@ int Model::originY_ = 0;
 int Model::originZ_ = 0;
 bool Model::originIsNew_ = false;
 
-namespace {
+using namespace transformation;
 
-// Kinds of transformation in an AnimBase
-enum : int { ORIGIN = 0, MOVE = 1, ROTATE = 2, SCALE = 3, ALPHA = 5, COLOR = 7 };
+namespace {
 
 enum : int { SUBPIXEL_BITS = 4 };  // of a GlModel that is being animated
 
@@ -95,11 +92,11 @@ void Model::applyShadowAnimation(const Ref<AnimFrameset>& frameset, int frameInd
     if (frameIndex == -1 || !startAnimation()) return;
     const AnimFrame& frame = *frameset->frames[frameIndex];
     const AnimBase& base = *frame.base;
-    for (int i = 0; i < frame.length; i++) {
-        const int index = frame.indices[i];
-        if (!base.shadow[index]) continue;
-        if (frame.prevOriginIndices[i] != -1) transformAll(ORIGIN, 0, 0, 0);
-        transformAll(base.types[index], frame.x[i], frame.y[i], frame.z[i]);
+    for (const AnimFrame::Move& move : frame.moves) {
+        const AnimBase::Group& group = base.groups[move.group];
+        if (!group.movesShadow) continue;
+        if (move.origin != -1) transformAll(ORIGIN, 0, 0, 0);
+        transformAll(group.type, move.x, move.y, move.z);
     }
     finishAnimation();
 }
@@ -107,39 +104,32 @@ void Model::applyShadowAnimation(const Ref<AnimFrameset>& frameset, int frameInd
 // The filter, if there is one, leaves out the transformations for which it doesn't have filterValue.
 void Model::applyFrames(const Frames& frames, const Array<bool>& filter, bool filterValue, bool turnNormals, int partMask, const Array<int>& matrix) {
     const AnimBase& base = *frames.base;
-    const auto isWanted = [&](int index) { return filter == nullptr || filter[index] == filterValue || base.types[index] == ORIGIN; };
+    const auto isWanted = [&](int index) { return filter == nullptr || filter[index] == filterValue || base.groups[index].type == ORIGIN; };
     const auto apply = [&](int type, int index, int x, int y, int z) {
-        transform(type, base.bones[index], x, y, z, turnNormals, partMask & base.parts[index], matrix);
+        const AnimBase::Group& group = base.groups[index];
+        transform(type, group.bones, x, y, z, turnNormals, partMask & group.parts, matrix);
     };
     const AnimFrame& first = *frames.first;
     if (!frames.second || frames.time == 0) {
-        for (int i = 0; i < first.length; i++) {
-            const int index = first.indices[i];
-            if (!isWanted(index)) continue;
-            if (first.prevOriginIndices[i] != -1) apply(ORIGIN, first.prevOriginIndices[i], 0, 0, 0);
-            apply(base.types[index], index, first.x[i], first.y[i], first.z[i]);
+        for (const AnimFrame::Move& move : first.moves) {
+            if (!isWanted(move.group)) continue;
+            if (move.origin != -1) apply(ORIGIN, move.origin, 0, 0, 0);
+            apply(base.groups[move.group].type, move.group, move.x, move.y, move.z);
         }
         return;
     }
     const AnimFrame& second = *frames.second;
     const int time = frames.time, duration = frames.duration;
-    int nextFirst = 0, nextSecond = 0;
-    for (int index = 0; index < base.transforms; index++) {
-        const int inFirst = nextFirst < first.length && first.indices[nextFirst] == index ? nextFirst++ : -1;
-        const int inSecond = nextSecond < second.length && second.indices[nextSecond] == index ? nextSecond++ : -1;
-        if ((inFirst == -1 && inSecond == -1) || !isWanted(index)) continue;
-        struct Step {
-            int x, y, z;
-            int origin;
-            int flags;
-        };
-        const int type = base.types[index];
-        const auto stepOf = [type](const AnimFrame& frame, int i) -> Step {
-            const int none = type == SCALE ? 128 : 0;
-            if (i == -1) return {none, none, none, -1, 0};
-            return {frame.x[i], frame.y[i], frame.z[i], frame.prevOriginIndices[i], frame.flags[i]};
-        };
-        const Step a = stepOf(first, inFirst), b = stepOf(second, inSecond);
+    size_t nextFirst = 0, nextSecond = 0;
+    for (int index = 0; index < base.groups.length(); index++) {
+        const bool isInFirst = nextFirst < first.moves.size() && first.moves[nextFirst].group == index;
+        const bool isInSecond = nextSecond < second.moves.size() && second.moves[nextSecond].group == index;
+        const int type = base.groups[index].type;
+        const int16_t none = type == SCALE ? 128 : 0;
+        const AnimFrame::Move still = {(int16_t)index, none, none, none, -1, 0};
+        const AnimFrame::Move& a = isInFirst ? first.moves[nextFirst++] : still;
+        const AnimFrame::Move& b = isInSecond ? second.moves[nextSecond++] : still;
+        if ((!isInFirst && !isInSecond) || !isWanted(index)) continue;
         const auto partWay = [&](int difference) { return divide(difference * time, duration); };
         int x = a.x, y = a.y, z = a.z;
         if ((a.flags & 2) != 0 || (b.flags & 1) != 0) {

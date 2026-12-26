@@ -41,11 +41,12 @@ public:
     SeqType();
     virtual ~SeqType();
 
-    Ref<Model> animateLoc(int frame, int nextFrame, int tweenDelta, int rotation, const Ref<Model>& model);
-    Ref<Model> animateEntity(Ref<Model> model, int nextFrame, int tweenDelta, int frame);
+    // A copy of the model, moved. nextFrame: to move smoothly to, or -1. time: since the frame began.
+    // Each of these uses the memory of its last copy again.
+    Ref<Model> animateLoc(const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const;  // it was turned this much
+    Ref<Model> animateEntity(const Ref<Model>& model, int frame, int nextFrame, int time) const;
+    Ref<Model> animateSpotAnim(const Ref<Model>& model, int frame, int nextFrame, int time) const;
     void postDecode() override;
-    Ref<Model> animateSpotAnim(int nextFrame, int tweenDelta, int frame, Ref<Model> model);
-
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

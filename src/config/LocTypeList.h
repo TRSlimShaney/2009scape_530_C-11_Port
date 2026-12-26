@@ -5,14 +5,10 @@
 
 namespace rt4 {
 
-class Entity;
 class LocType;
 
 class LocTypeList : public ConfigList<LocTypeList, LocType> {
 public:
-    static ObjectCache<Ref<Entity>> rawModelCache;
-    static ObjectCache<Ref<Object>> staticEntityCache;
-    static ObjectCache<Ref<Entity>> animatedEntityCache;
     static Ref<Js5> modelsArchive;
 
     static void init(Ref<Js5> locsJs5, Ref<Js5> modelsJs5);

@@ -9,11 +9,6 @@
 namespace rt4 {
 
 class Buffer;
-class GlModel;
-class LocEntity;
-class RawModel;
-class SeqType;
-class SoftwareIndexedSprite;
 
 class LocType : public ConfigType {
 public:
@@ -40,8 +35,6 @@ public:
     static constexpr int CENTREPIECE_STRAIGHT = 10;
     static constexpr int CENTREPIECE_DIAGONAL = 11;
     static constexpr int GROUNDDECOR = 22;
-    static Array<Ref<RawModel>> tempModels;
-    static Ref<LocEntity> tempLocEntity;
     Array<int16_t> retex_s;
     Array<int16_t> recol_s;
     Array<int> shapes;
@@ -106,13 +99,9 @@ public:
 
     bool isReady(int shape);
     Ref<LocType> getMultiLoc();
-    Ref<RawModel> getRawModel(int rotation, int shape);
     void postDecode() override;
     bool hasAreaSound();
     bool isReady();
-    Ref<GlModel> getGlModel(int rotation, bool animated, int shape);
-    Ref<LocEntity> getStaticEntity(int rotation, int tileX, Array<Array<int>> heightmap, int shape, int tileY, Array<Array<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane);
-    Ref<LocEntity> getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, Array<Array<int>> heightmap, bool castShadow, int currentFrame, Array<Array<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame);
 
 
 protected:

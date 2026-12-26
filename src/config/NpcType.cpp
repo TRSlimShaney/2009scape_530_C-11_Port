@@ -136,7 +136,7 @@ Ref<Model> NpcType::getHeadModel(const AnimationFrame& at) {
         model = whole->createModel(64, 768, -50, -10, -50);
         NpcTypeList::headModels.put(model, id);
     }
-    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.nextFrame, at.time, at.frame);
+    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.frame, at.nextFrame, at.time);
 }
 
 void NpcType::decodeField(int field, Buffer& buffer) {

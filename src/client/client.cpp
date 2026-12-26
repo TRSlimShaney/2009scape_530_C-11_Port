@@ -133,7 +133,6 @@
 #include "world/Light.h"
 #include "world/Lights.h"
 #include "world/LocChanges.h"
-#include "world/LocEntity.h"
 #include "world/MapLoader.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -513,7 +512,6 @@ void client::reloadResourcesOnDisplayModeChange() {
     MiniMap::sprite = nullptr;
     MiniMap::renderedLevel = -1;
     unload();
-    LocType::tempLocEntity = makeRef<LocEntity>();
     Rasteriser::textures->clear();
     Lights::clear();
     GlModel::resetCopyTargets();

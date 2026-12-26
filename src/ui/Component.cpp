@@ -435,7 +435,7 @@ Ref<Model> Component::getModel(const AnimationFrame& at, bool active, const Ref<
                 models.put(model, (int64_t)(mId + (mType << 16)));
             }
             if (at.seq != nullptr) {
-                model = at.seq->animateEntity(model, at.nextFrame, at.time, at.frame);
+                model = at.seq->animateEntity(model, at.frame, at.nextFrame, at.time);
             }
             return model;
         } else if (mType == 2) {

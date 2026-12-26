@@ -2,6 +2,7 @@
 
 #include "audio/SoundPlayer.h"
 #include "client/client.h"
+#include "config/Animation.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/Preferences.h"
@@ -11,7 +12,7 @@
 #include "core/Random.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "world/LocEntity.h"
+#include "world/LocModels.h"
 #include "world/MapLocs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
@@ -59,8 +60,8 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
 
 void Loc::removeStaticShadow(const LocType& type, int shape, int rotation, int level, int x, int y, int offsetX, int offsetY) {
     const LocSite site(type, level, x, y, rotation);
-    const Ref<LocEntity> built = const_cast<LocType&>(type).getStaticEntity(rotation, site.fineX, site.heights, shape, site.height, site.heightsAbove, false, nullptr, true, site.fineY);
-    ShadowMap::removeObject(built->sprite, site.fineX - offsetX, site.aboveGround, site.fineY - offsetY);
+    const LocModel built = LocModels::getStill(type, shape, rotation, site, site.heightsAbove, false, true, nullptr);
+    ShadowMap::removeObject(built.shadow, site.fineX - offsetX, site.aboveGround, site.fineY - offsetY);
 }
 
 void Loc::removeShadow() {
@@ -152,13 +153,13 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
     const bool isFirstShadow = shadow_ == nullptr;
     const Ref<SoftwareIndexedSprite> reusable = isFirstShadow ? s_spareShadow : shadow_;
     const Array<Array<int>> heightsAbove = isUnderwater ? SceneGraph::surfaceTileHeights[0] : site.heightsAbove;
-    const Ref<LocEntity> built = seq_ == nullptr
-        ? type->getStaticEntity(rotation_, site.fineX, site.heights, shape_, site.height, heightsAbove, false, reusable, shadowChanges, site.fineY)
-        : type->getAnimatedEntity(site.fineY, site.fineX, reusable, site.height, seq_, rotation_, site.heights, shadowChanges, frame_, heightsAbove, nextFrame_, shape_, frameTime_);
-    if (built == nullptr) return nullptr;
+    const LocModel built = seq_ == nullptr
+        ? LocModels::getStill(*type, shape_, rotation_, site, heightsAbove, false, shadowChanges, reusable)
+        : LocModels::getMoving(*type, shape_, rotation_, site, heightsAbove, AnimationFrame(seq_, frame_, nextFrame_, frameTime_), shadowChanges, reusable);
+    if (seq_ != nullptr && built.entity == nullptr) return nullptr;
 
     if (GlRenderer::enabled && shadowChanges) {
-        const Ref<SoftwareIndexedSprite> shadow = built->sprite;
+        const Ref<SoftwareIndexedSprite> shadow = built.shadow;
         if (isFirstShadow) s_spareShadow = shadow;
         // Its first shadow only comes when it can't be seen appearing.
         if (waitsForShadow_ && ShadowMap::wouldShow(shadow, site.fineX, site.aboveGround, site.fineY)) waitsForShadow_ = false;
@@ -173,7 +174,7 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
         shadowTypeId_ = type->id;
         shadowFrame_ = frame_;
     }
-    return built->model;
+    return built.entity;
 }
 
 } // namespace rt4

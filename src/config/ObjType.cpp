@@ -322,7 +322,7 @@ Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType
         ObjTypeList::models.put(model, (int64_t)id);
     }
     if (seqType != nullptr) {
-        model = seqType->animateEntity(model, nextFrame, tweenDelta, frame);
+        model = seqType->animateEntity(model, frame, nextFrame, tweenDelta);
     }
     return model;
 }

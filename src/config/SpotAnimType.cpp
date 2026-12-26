@@ -76,7 +76,7 @@ Ref<Model> SpotAnimType::constructModel(int nextFrame, int frame, int frameClock
     if ((seqId == -1) || (frame == -1)) {
         model = cachedModel->copyForAnimation(true, true, true);
     } else {
-        model = SeqTypeList::get(seqId)->animateSpotAnim(nextFrame, frameClock, frame, cachedModel);
+        model = SeqTypeList::get(seqId)->animateSpotAnim(cachedModel, frame, nextFrame, frameClock);
     }
     if ((resizeXZ != 128) || (resizeY != 128)) {
         model->resize(resizeXZ, resizeY, resizeXZ);
