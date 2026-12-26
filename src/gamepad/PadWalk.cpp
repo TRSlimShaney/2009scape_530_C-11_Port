@@ -1,0 +1,209 @@
+#include "gamepad/PadWalk.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <string>
+
+#include "config/LocType.h"
+#include "config/LocTypeList.h"
+#include "gamepad/PadTargets.h"
+#include "platform/Gamepad.h"
+#include "ui/Cross.h"
+#include "ui/MenuActions.h"
+#include "ui/MiniMenu.h"
+#include "world/Camera.h"
+#include "world/CollisionMap.h"
+#include "world/MapLocs.h"
+#include "world/PathFinder.h"
+#include "world/Player.h"
+#include "world/PlayerList.h"
+#include "world/SceneGraph.h"
+
+namespace rt4 {
+
+namespace {
+
+using platform::Gamepad;
+
+// Walking is by the same clicks on the ground as with the mouse. The server takes a step every 0.6 s, two when
+// running, along the last path it was sent.
+const double WALK_FROM = 0.35, WALK_UNTIL = 0.2;  // of the stick's way
+const int AHEAD = 6, SHORT = 3;                   // steps aimed for, and left when it is time for more
+const double TURNED = 0.2;                        // radians
+const double SEND_EVERY = 0.25, STUCK_AFTER = 1.3;  // seconds
+
+// The one of the four directions it mostly leads, up to about 30 degrees off; false for in between.
+bool mainWay(double east, double north, int& dx, int& dy) {
+    const bool alongX = std::fabs(east) >= std::fabs(north);
+    dx = !alongX ? 0 : east > 0 ? 1 : -1;
+    dy = alongX ? 0 : north > 0 ? 1 : -1;
+    return std::min(std::fabs(east), std::fabs(north)) <= 0.6 * std::max(std::fabs(east), std::fabs(north));
+}
+
+// Whether one step can be taken, as PathFinder's search has it.
+bool canStep(const Array<Array<int>>& flags, int x, int y, int dx, int dy) {
+    const int toX = x + dx, toY = y + dy;
+    if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return false;
+    const int west = CollisionMap::FROM_EAST, east = CollisionMap::FROM_WEST, south = CollisionMap::FROM_NORTH, north = CollisionMap::FROM_SOUTH;
+    if (dx != 0 && (flags[toX][y] & (dx < 0 ? west : east)) != 0) return false;
+    if (dy != 0 && (flags[x][toY] & (dy < 0 ? south : north)) != 0) return false;
+    if (dx == 0 || dy == 0) return true;
+    const int corner = dx < 0 ? (dy < 0 ? CollisionMap::SOUTH_WEST_TILE : CollisionMap::NORTH_WEST_TILE) : (dy < 0 ? CollisionMap::SOUTH_EAST_TILE : CollisionMap::NORTH_EAST_TILE);
+    return (flags[toX][toY] & corner) == 0;
+}
+
+bool s_walking = false, s_stepped = false;  // stepped: since the stick was pushed
+double s_sinceSent = 0.0, s_sinceStep = 0.0, s_sentAngle = 0.0;
+int s_sentX = -1, s_sentY = -1, s_lastX = -1, s_lastY = -1;  // aimed for, and where the player was; on the world's map
+
+void walkTo(int x, int y) {
+    s_sinceSent = s_sinceStep = 0.0;
+    s_sentX = Camera::originX + x;
+    s_sentY = Camera::originY + y;
+    PathFinder::walkTo(x, y, PathFinder::CLICK);
+}
+
+int64_t s_opened = 0;  // the door last opened with this push of the stick: a locked one is tried once
+
+// Which of a loc's options opens it, if it is a door or a gate; -1 if not. By their names: nothing else tells
+// one from a chest.
+int openOption(int64_t key) {
+    if (key == 0) return -1;
+    Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 2147483647);
+    if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
+    if (type == nullptr || type->name == nullptr || type->ops == nullptr) return -1;
+    std::string name = type->name.toUtf8();
+    for (char& c : name) c = (char)std::tolower((unsigned char)c);
+    if ((name.find("door") == std::string::npos && name.find("gate") == std::string::npos) || name.find("trapdoor") != std::string::npos) return -1;
+    static const Text OPEN = "Open";
+    for (int i = 0; i < 5; i++)
+        if (type->ops[i] != nullptr && type->ops[i].equalsIgnoreCase(OPEN)) return i;
+    return -1;
+}
+
+// The closed door between a tile and the next one that way; 0 for none.
+int64_t doorAt(int x, int y, int dx, int dy) {
+    const int toX = x + dx, toY = y + dy;
+    if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return 0;
+    const int side = dx < 0 ? 0 : dy > 0 ? 1 : dx > 0 ? 2 : 3;  // a wall's angle: the side of its tile it is on
+    const int64_t here = SceneGraph::getKey(Player::plane, MapLocs::WALL, x, y), there = SceneGraph::getKey(Player::plane, MapLocs::WALL, toX, toY);
+    if (((int)here >> 20 & 3) == side && openOption(here) != -1) return here;
+    if (((int)there >> 20 & 3) == ((side + 2) & 3) && openOption(there) != -1) return there;
+    const int64_t scenery = SceneGraph::getKey(Player::plane, MapLocs::SCENERY, toX, toY);
+    return ((int)scenery >> 29 & 3) == 2 && openOption(scenery) != -1 ? scenery : 0;
+}
+
+// As choosing it from the menu does.
+void open(int64_t door) {
+    static const int ACTIONS[] = {MenuActions::LOC_1, MenuActions::LOC_2, MenuActions::LOC_3, MenuActions::LOC_4, MenuActions::LOC_5};
+    if (MiniMenu::isOpen) return;
+    MenuActions::run(MiniMenu::Entry("", "", ACTIONS[openOption(door)], door, (int)door & 0x7F, (int)door >> 7 & 0x7F));
+    Cross::type = 0;  // it would show where the mouse last clicked
+}
+
+} // namespace
+
+void PadWalk::frame(double seconds) {
+    const Gamepad::Stick s = Gamepad::leftStick();
+    const double push = std::sqrt(s.x * s.x + s.y * s.y);
+    const int fromX = PlayerList::self->steps[0].x, fromY = PlayerList::self->steps[0].y;
+    if (fromX < 0 || fromY < 0 || fromX > 103 || fromY > 103) return;
+    s_sinceSent += seconds;
+    s_sinceStep += seconds;
+    if (Camera::originX + fromX != s_lastX || Camera::originY + fromY != s_lastY) {
+        // led by an action, or the server
+        if (!s_walking && s_lastX != -1) PadTargets::facing(Camera::originX + fromX - s_lastX, Camera::originY + fromY - s_lastY);
+        s_lastX = Camera::originX + fromX;
+        s_lastY = Camera::originY + fromY;
+        s_sinceStep = 0.0;
+        s_stepped = true;
+    }
+    if (push < (s_walking ? WALK_UNTIL : WALK_FROM)) {
+        // stops here, rather than walking on to where it was aimed; but a flick of the stick, over before the
+        // server takes a step, is for one
+        if (s_walking && (s_sentX != s_lastX || s_sentY != s_lastY)) {
+            int x = fromX, y = fromY;
+            if (!s_stepped) PadWalk::aim(PathFinder::collisionMaps[Player::plane]->flags, std::cos(s_sentAngle), std::sin(s_sentAngle), 1, x, y);
+            walkTo(x, y);
+        }
+        s_walking = false;
+        s_opened = 0;
+        return;
+    }
+    double east, north;
+    PadWalk::onMap(s.x, s.y, Camera::yaw, east, north);
+    PadTargets::facing(east, north);
+    const double angle = std::atan2(north, east);
+    if (s_walking) {
+        const double turned = std::fabs(std::remainder(angle - s_sentAngle, 2 * 3.14159265358979));
+        const int left = std::max(std::abs(s_sentX - s_lastX), std::abs(s_sentY - s_lastY));
+        if (s_sinceSent < SEND_EVERY || (turned < TURNED && left > SHORT && s_sinceStep < STUCK_AFTER)) return;
+    }
+    int x = fromX, y = fromY;
+    PadWalk::aim(PathFinder::collisionMaps[Player::plane]->flags, east, north, AHEAD, x, y, [](int tileX, int tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
+    // on its way there already, or nowhere to go
+    const bool same = s_walking && Camera::originX + x == s_sentX && Camera::originY + y == s_sentY;
+    const bool blocked = x == fromX && y == fromY;
+    if (blocked && s_walking && !same) walkTo(x, y);
+    if (!blocked && (!same || s_sinceStep >= STUCK_AFTER)) walkTo(x, y);
+    if (!s_walking) s_stepped = false;
+    s_walking = true;
+    s_sentAngle = angle;
+    if (blocked) {
+        s_sentX = s_lastX;
+        s_sentY = s_lastY;
+        s_sinceSent = 0.0;
+        int dx, dy;
+        const int64_t door = mainWay(east, north, dx, dy) ? doorAt(fromX, fromY, dx, dy) : 0;
+        if (door != 0 && door != s_opened) {
+            s_opened = door;
+            open(door);
+        }
+    }
+}
+
+void PadWalk::stop() { s_walking = false; }
+
+void PadWalk::onMap(double stickX, double stickY, double yaw, double& east, double& north) {
+    const double angle = yaw * 3.14159265358979 / 1024.0;
+    east = stickX * std::cos(angle) - stickY * std::sin(angle);
+    north = stickX * std::sin(angle) + stickY * std::cos(angle);
+}
+
+void PadWalk::aim(const Array<Array<int>>& flags, double east, double north, int steps, int& x, int& y,
+                  const std::function<bool(int, int, int, int)>& door) {
+    const double longest = std::max(std::fabs(east), std::fabs(north));
+    if (longest == 0.0) return;
+    east /= longest;
+    north /= longest;
+    double restX = 0.0, restY = 0.0;  // what is left of the way after whole tiles
+    for (int i = 0; i < steps; i++) {
+        restX += east;
+        restY += north;
+        int dx = (int)std::lround(restX), dy = (int)std::lround(restY);
+        dx = std::max(-1, std::min(dx, 1));
+        dy = std::max(-1, std::min(dy, 1));
+        if (!canStep(flags, x, y, dx, dy)) {
+            int mainX, mainY;
+            if (door && mainWay(east, north, mainX, mainY) && !canStep(flags, x, y, mainX, mainY) && door(x, y, mainX, mainY)) return;
+            // along whichever side of the way is open, the one it leads to most first. A push almost straight at
+            // a wall stops there.
+            const int sideX = std::fabs(east) > 0.3 ? (east > 0 ? 1 : -1) : 0, sideY = std::fabs(north) > 0.3 ? (north > 0 ? 1 : -1) : 0;
+            const bool xFirst = std::fabs(east) >= std::fabs(north);
+            const bool x1 = sideX != 0 && canStep(flags, x, y, sideX, 0), y1 = sideY != 0 && canStep(flags, x, y, 0, sideY);
+            if (!x1 && !y1) return;
+            const bool alongX = x1 && (xFirst || !y1);
+            dx = alongX ? sideX : 0;
+            dy = alongX ? 0 : sideY;
+            restX = restY = 0.0;
+        } else {
+            restX -= dx;
+            restY -= dy;
+        }
+        x += dx;
+        y += dy;
+    }
+}
+
+} // namespace rt4

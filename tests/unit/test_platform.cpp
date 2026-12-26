@@ -22,6 +22,7 @@
 #include "config/SeqType.h"
 #include "core/Buffer.h"
 #include "gamepad/PadControls.h"
+#include "gamepad/PadWalk.h"
 #include "gamepad/PadFocus.h"
 #include "gamepad/PadKeys.h"
 #include "gamepad/PadQueue.h"
@@ -251,19 +252,19 @@ void gamepad() {
 
 // Where the left stick walks to.
 void padWalking() {
-    using rt4::PadControls;
+    using rt4::PadWalk;
     double e, n;
-    PadControls::onMap(0, 1, 0, e, n);
+    PadWalk::onMap(0, 1, 0, e, n);
     expect(std::fabs(e) < 1e-9 && std::fabs(n - 1) < 1e-9, "up is north, facing north");
-    PadControls::onMap(0, 1, 512, e, n);
+    PadWalk::onMap(0, 1, 512, e, n);
     expect(std::fabs(e + 1) < 1e-9 && std::fabs(n) < 1e-9, "up is west, facing west");
-    PadControls::onMap(1, 0, 512, e, n);
+    PadWalk::onMap(1, 0, 512, e, n);
     expect(std::fabs(e) < 1e-9 && std::fabs(n - 1) < 1e-9, "and right is north");
 
     Array<Array<int> > flags(104);
     for (int i = 0; i < 104; i++) flags[i] = Array<int>(104);
     auto to = [&flags](double east, double north, int x, int y) {
-        PadControls::aim(flags, east, north, 6, x, y);
+        PadWalk::aim(flags, east, north, 6, x, y);
         return std::to_string(x) + "," + std::to_string(y);
     };
     expect(to(0, 1, 50, 50) == "50,56" && to(-1, -1, 50, 50) == "44,44" && to(1, 0.5, 50, 50) == "56,53", "open ground: straight there");
@@ -274,7 +275,7 @@ void padWalking() {
     expect(to(0, 1, 50, 52) == "50,52", "at the wall: nowhere");
     auto toDoor = [&flags](double east, double north) {
         int x = 50, y = 50;
-        PadControls::aim(flags, east, north, 6, x, y, [](int, int tileY, int, int dy) { return tileY == 52 && dy == 1; });
+        PadWalk::aim(flags, east, north, 6, x, y, [](int, int tileY, int, int dy) { return tileY == 52 && dy == 1; });
         return std::to_string(x) + "," + std::to_string(y);
     };
     expect(toDoor(0.5, 1) == "51,52" && toDoor(1, 1) == "56,52", "a door: up to it, unless only passing");

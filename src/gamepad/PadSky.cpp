@@ -7,6 +7,7 @@
 #include "client/client.h"
 #include "core/Text.h"
 #include "gamepad/PadControls.h"
+#include "gamepad/PadWalk.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadSettings.h"
 #include "gamepad/PadTargets.h"
@@ -85,7 +86,7 @@ void PadSky::frame(double seconds, bool stick) {
         if (!s_away) moveTo(PlayerList::self->xFine, PlayerList::self->yFine);
         s_going = false;
         double east, north;
-        PadControls::onMap(s.x / push, s.y / push, Camera::yaw, east, north);
+        PadWalk::onMap(s.x / push, s.y / push, Camera::yaw, east, north);
         const double far = glide(push, target, seconds) * 128.0;
         s_x += east * far;
         s_y += north * far;
