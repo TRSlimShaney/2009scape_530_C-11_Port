@@ -4,16 +4,17 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/IntHashTable.h"
+#include "core/Owned.h"
 #include "core/UniqueArray.h"
 
 namespace rt4 {
 
 class Buffer;
-class IntHashTable;
 
 // What is in an archive: its groups, and the files in each. The arrays have a place for every number up to the
 // highest group's, used or not.
-class Js5Index : public Object {
+class Js5Index {
 public:
     // Throws when the data has another checksum.
     Js5Index(const Array<int8_t>& data, int expectedChecksum);
@@ -33,8 +34,8 @@ public:
     // Names are only known by their hash. Null in an archive without names.
     UniqueArray<int> groupNameHashes;
     UniqueArray<UniqueArray<int>> fileNameHashes;
-    Ref<IntHashTable> groupNameHashTable;
-    UniqueArray<Ref<IntHashTable>> fileNameHashTables;
+    Owned<IntHashTable> groupNameHashTable;
+    UniqueArray<Owned<IntHashTable>> fileNameHashTables;
 
     int fileId(int group, int i) const { return fileIds[group].empty() ? i : fileIds[group][i]; }
 

@@ -17,9 +17,9 @@ public:
 
     // Its two pictures
     enum { TOTAL = 2 };
-    static void init(const Ref<Js5>& archive);     // finds them
-    static int getReady(const Ref<Js5>& archive);  // how many have come; asks for the others
-    static void load(const Ref<Js5>& archive);     // draws them, too
+    static void init(Js5& archive);     // finds them
+    static int getReady(Js5& archive);  // how many have come; asks for the others
+    static void load(Js5& archive);     // draws them, too
     static void clear();
     static void drawBackground();
 };

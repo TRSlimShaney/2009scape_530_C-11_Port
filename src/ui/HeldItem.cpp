@@ -40,7 +40,7 @@ void move(const Ref<Component>& inventory, int from, int to) {
     } else {
         inventory->swapObjs(to, from);
     }
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.p1isaac(ClientProt::MOVE_ITEM);
     out.p2(from);
     out.ip4(inventory->id);

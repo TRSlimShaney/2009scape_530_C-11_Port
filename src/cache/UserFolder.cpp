@@ -27,7 +27,7 @@ void UserFolder::find() {
 #endif
 }
 
-Ref<FileOnDisk> UserFolder::openCacheFile(int cacheId, const std::string& folder, const std::string& name, int64_t maxLength) {
+Owned<FileOnDisk> UserFolder::openCacheFile(int cacheId, const std::string& folder, const std::string& name, int64_t maxLength) {
     const std::string places[] = {path, "c:/rscache/", "/rscache/", "c:/windows/", "c:/winnt/", "c:/", "/tmp/", ""};
     const std::string id = std::to_string(cacheId);
     const std::string caches[] = {"cache", ".runite_rs", ".530file_store_" + id, ".jagex_cache_" + id, ".file_store_" + id};
@@ -40,7 +40,7 @@ Ref<FileOnDisk> UserFolder::openCacheFile(int cacheId, const std::string& folder
                 files::makeFolder(place + cache);
                 files::makeFolder(inside);
                 try {
-                    return makeRef<FileOnDisk>(inside + name, FileOnDisk::READ_WRITE, maxLength);
+                    return makeOwned<FileOnDisk>(inside + name, FileOnDisk::READ_WRITE, maxLength);
                 } catch (const IoError&) {
                     // perhaps in another place
                 }
@@ -50,12 +50,12 @@ Ref<FileOnDisk> UserFolder::openCacheFile(int cacheId, const std::string& folder
     throw Error("No place for " + name);
 }
 
-Ref<FileOnDisk> UserFolder::openPreferences() {
+Owned<FileOnDisk> UserFolder::openPreferences() {
     if (path.empty()) return nullptr;
     for (const std::string& place : {std::string("c:/rscache/"), std::string("/rscache/"), path, std::string("c:/windows/"), std::string("c:/winnt/"), std::string("c:/"), std::string("/tmp/"), std::string()}) {
         if (!place.empty() && !files::isFolder(place)) continue;
         try {
-            return makeRef<FileOnDisk>(place + "jagex_runescape_preferences.dat", FileOnDisk::READ_WRITE, 10000);
+            return makeOwned<FileOnDisk>(place + "jagex_runescape_preferences.dat", FileOnDisk::READ_WRITE, 10000);
         } catch (const IoError&) {
         }
     }

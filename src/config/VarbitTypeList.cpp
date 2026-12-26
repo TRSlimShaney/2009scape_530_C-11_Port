@@ -8,7 +8,7 @@ namespace rt4 {
 
 template class ConfigList<VarbitTypeList, VarbitType>;
 
-void VarbitTypeList::init(const Ref<Js5>& js5) {
+void VarbitTypeList::init(Js5& js5) {
     archive = js5;
 }
 

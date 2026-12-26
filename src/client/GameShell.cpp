@@ -34,7 +34,7 @@
 
 namespace rt4 {
 
-Ref<GameShell> GameShell::instance;
+Borrowed<GameShell> GameShell::instance;
 std::unique_ptr<platform::Window> GameShell::mainWindow, GameShell::fullScreenWindow;
 int GameShell::frameWidth = 0;
 int GameShell::frameHeight = 0;
@@ -48,7 +48,7 @@ std::atomic<bool> GameShell::replaceCanvas(false);
 double GameShell::canvasScale = 1.0;
 double GameShell::framesPerSecond = 0.0;
 int64_t GameShell::renderDelta = 0;
-Ref<Timer> GameShell::timer;
+Timer GameShell::timer;
 
 namespace {
 
@@ -214,7 +214,7 @@ int GameShell::displayFps() {
 
 double GameShell::calcRenderDelta(double value) { return value * value * (double)renderDelta / SECOND; }
 
-void GameShell::resetTimer() { timer->reset(); }
+void GameShell::resetTimer() { timer.reset(); }
 
 void GameShell::error(const std::string& name) {
     if (hasError_) return;
@@ -223,7 +223,7 @@ void GameShell::error(const std::string& name) {
 }
 
 void GameShell::startApplication() {
-    instance = Ref<GameShell>(this);
+    instance = *this;
     canvasWidth = frameWidth = 1024;
     canvasHeight = frameHeight = 768;
     mainWindow.reset(new platform::Window());
@@ -243,7 +243,7 @@ void GameShell::run() {
         renewCanvas();
         SoftwareRaster::frameBuffer = FrameBuffer::create(canvasWidth, canvasHeight);
         mainInit();
-        timer = makeRef<Timer>();
+        timer.reset();
         loop();
     } catch (const std::exception& e) {
         reportError(e);
@@ -257,10 +257,10 @@ void GameShell::loop() {
     int64_t lastFrame = 0;  // and really was then
     while (!s_isLeaving) {
         const int64_t now = MonotonicClock::nanoseconds(), sinceDraw = now - lastDraw;
-        platform::sleep(std::min(timer->untilNext(), s_frameTime - sinceDraw) / 1000000);
+        platform::sleep(std::min(timer.untilNext(), s_frameTime - sinceDraw) / 1000000);
         // The original counted from when it last looked, which was late by some of a frame: in one of eight frames
         // two steps came at once.
-        for (int steps = timer->count(STEP); steps > 0; steps--) {
+        for (int steps = timer.count(STEP); steps > 0; steps--) {
             SmoothMotion::beforeStep();
             updateGame();
         }
@@ -270,7 +270,7 @@ void GameShell::loop() {
         lastFrame = now;
         PadControls::frame((double)renderDelta / SECOND);  // not in the original
         turnCamera();
-        SmoothMotion::setPart(1.0 - (double)timer->untilNext() / (STEP * 1000000));
+        SmoothMotion::setPart(1.0 - (double)timer.untilNext() / (STEP * 1000000));
         redraw();
         platform::noteFrame();
         // The original waited a whole frame from however late the last one was, so the rate fell short of the limit and

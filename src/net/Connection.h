@@ -7,6 +7,7 @@
 #include <thread>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace platform {
 class Socket;
@@ -16,11 +17,11 @@ namespace rt4 {
 
 // A connection to a server. It opens and sends on other threads, so the game goes on meanwhile; only
 // reading more than is available waits. A failure throws IoError.
-class Connection : public Object {
+class Connection {
 public:
     enum State { OPENING, OPEN, FAILED };
 
-    static Ref<Connection> open(const std::string& host, int port);
+    static Owned<Connection> open(const std::string& host, int port);
     explicit Connection(std::unique_ptr<platform::Socket> socket);
     ~Connection();
 

@@ -33,7 +33,7 @@ struct TextureInfo {
 class Textures : public Object {
 public:
     // Archives: one with a file for each texture, one with all the infos, and the sprites
-    Textures(const Ref<Js5>& definitions, const Ref<Js5>& infos, const Ref<Js5>& sprites, int capacity, bool lowDetail);
+    Textures(Js5& definitions, Js5& infos, Js5& sprites, int capacity, bool lowDetail);
     ~Textures() override;
 
     int count() const { return infos_.length(); }
@@ -53,13 +53,13 @@ public:
     // For OpenGL, with its material; its average color if it isn't ready
     void bind(int id);
 
-    const Ref<Js5>& definitions() const { return definitions_; }
-    const Ref<Js5>& sprites() const { return sprites_; }
+    Js5& definitions() const { return definitions_; }
+    Js5& sprites() const { return sprites_; }
 
 private:
     Ref<GlTexture> find(int id);
 
-    const Ref<Js5> definitions_, sprites_;
+    Js5 &definitions_, &sprites_;
     UniqueArray<TextureInfo> infos_;
     bool lowDetail_;
     std::unique_ptr<ObjectCache<Ref<GlTexture>>> textures_;

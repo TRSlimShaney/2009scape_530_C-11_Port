@@ -82,7 +82,7 @@ namespace {
 
 DiskCache diskCache;
 
-Ref<Js5> js5(int archive) { return diskCache.archive(archive); }
+Borrowed<Js5> js5(int archive) { return diskCache.archive(archive); }
 
 const uint64_t FNV0 = 0xcbf29ce484222325ULL;
 
@@ -242,7 +242,7 @@ int run(int argc, char** argv) {
 
     rt4::Client::setUp();
     diskCache.open(argv[1]);
-    Ref<Js5> a[29];
+    Borrowed<Js5> a[29];
     for (int i = 0; i <= 28; i++) a[i] = js5(i);
     for (int i = 0; i < Archives::COUNT; i++) Archives::all[i] = a[i];
 

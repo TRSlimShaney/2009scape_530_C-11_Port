@@ -12,7 +12,7 @@
 namespace rt4 {
 
 // An open file, read and written at any place. What goes wrong is thrown as an IOException.
-class FileOnDisk : public Object {
+class FileOnDisk {
 public:
     enum Mode { READ, READ_WRITE };  // the second makes the file if there is none
 

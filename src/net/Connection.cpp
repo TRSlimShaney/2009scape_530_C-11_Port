@@ -40,8 +40,8 @@ Connection::Connection(std::unique_ptr<platform::Socket> socket) : Connection() 
 
 Connection::~Connection() { close(); }
 
-Ref<Connection> Connection::open(const std::string& host, int port) {
-    const Ref<Connection> connection(new Connection());
+Owned<Connection> Connection::open(const std::string& host, int port) {
+    Owned<Connection> connection(new Connection());
     const std::shared_ptr<Line> line = connection->line_;
     platform::network->start([line, host, port] {
         try {

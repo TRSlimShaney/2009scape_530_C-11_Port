@@ -205,8 +205,8 @@ Song::Song(Buffer& in) {
     std::copy(out.bytes.begin(), out.bytes.end(), midiBytes.begin());
 }
 
-Ref<Song> Song::create(const Ref<Js5>& archive, int group, int file) {
-    const Array<int8_t> bytes = archive->fetchFile(group, file);
+Ref<Song> Song::create(Js5& archive, int group, int file) {
+    const Array<int8_t> bytes = archive.fetchFile(group, file);
     if (bytes == nullptr) return nullptr;
     Buffer packed(bytes);
     return makeRef<Song>(packed);

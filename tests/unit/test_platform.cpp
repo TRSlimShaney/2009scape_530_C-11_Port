@@ -38,6 +38,7 @@
 #include "config/Preferences.h"
 #include "config/SeqType.h"
 #include "core/Buffer.h"
+#include "core/Owned.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadWalk.h"
 #include "gamepad/PadFocus.h"
@@ -146,10 +147,10 @@ void hudScale() {
     expect(GameShell::canvasWidth == 765 && GameShell::canvasHeight == 574, "no smaller than the game needs");
     fit(1600, 900, 150, 1);
     expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && !platform::Scaling::fillsWindow(), "only a resizable canvas");
-    Ref<rt4::Buffer> file = Preferences::encode();
+    rt4::Buffer file = Preferences::encode();
     Preferences::hudScale = 100;
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
-    expect(file->data.length() == 44 && Preferences::hudScale == 150, "the HUD's scale read back");
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
+    expect(file.data.length() == 44 && Preferences::hudScale == 150, "the HUD's scale read back");
     Preferences::hudScale = 100;
 }
 
@@ -165,10 +166,10 @@ void tweening() {
     SeqType::setTweening(SeqType::ALL);
     expect(plain->tweens() && marked->tweens() && SeqType::tweening() == SeqType::ALL, "all smoothed");
     Preferences::tweening = SeqType::OFF;
-    Ref<rt4::Buffer> file = Preferences::encode();
+    rt4::Buffer file = Preferences::encode();
     Preferences::tweening = 0;
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
-    expect(file->data.length() == 45 && file->offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
+    expect(file.data.length() == 45 && file.offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
     Preferences::tweening = 0;
 }
 
@@ -213,10 +214,10 @@ void loops() {
 void smoothMotion() {
     using namespace rt4;
     Preferences::smoothMotion = false;
-    const Ref<rt4::Buffer> file = Preferences::encode();
+    const rt4::Buffer file = Preferences::encode();
     Preferences::smoothMotion = true;
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
-    expect(file->data.length() == 46 && file->offset == 46 && !Preferences::smoothMotion, "smooth movement read back");
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
+    expect(file.data.length() == 46 && file.offset == 46 && !Preferences::smoothMotion, "smooth movement read back");
     Preferences::smoothMotion = true;
 
     // Halfway through a step
@@ -530,9 +531,11 @@ void serverList() {
         expect(!rt4::PublicServer::isName(host), std::string("not public: ") + host);
     using rt4::Client;
     using rt4::GlobalJsonConfig;
+    using rt4::Owned;
+    using rt4::makeOwned;
     using rt4::PadSettings;
     const auto game = Client::gameServer, list = Client::worldListServer;
-    const Ref<GlobalJsonConfig> config = GlobalJsonConfig::instance;
+    Owned<GlobalJsonConfig> config = std::move(GlobalJsonConfig::instance);
     const auto isAutomatic = [] { return PadSettings::opensDoors() || PadSettings::queuesActions(); };
     GlobalJsonConfig::instance = nullptr;
     PadSettings::now() = PadSettings::Values();
@@ -553,7 +556,7 @@ void serverList() {
     Client::worldListServer.host = "play.2009scape.org";
     expect(!isAutomatic(), "nor on a world from its list");
     Client::worldListServer.host = "127.0.0.1";
-    GlobalJsonConfig::instance = makeRef<GlobalJsonConfig>();
+    GlobalJsonConfig::instance = makeOwned<GlobalJsonConfig>();
     GlobalJsonConfig::instance->ip_management = "test.2009scape.org";
     expect(!isAutomatic(), "nor if config.json names it");
     GlobalJsonConfig::instance = nullptr;
@@ -599,49 +602,49 @@ void serverList() {
     for (const char* host : {"172.32.0.1", "11.0.0.1", "192.169.1.1", "127.0.0.1.example", "10.0.0"}) expect(!PublicServer::isLocal(host), std::string("not at home: ") + host);
     PublicServer::forget();
     platform::network = internet;
-    GlobalJsonConfig::instance = config;
+    GlobalJsonConfig::instance = std::move(config);
     Client::gameServer = game;
     Client::worldListServer = list;
 }
 
 void portPreferences() {
     using rt4::Preferences;
-    expect(Preferences::encode()->data.length() == 34, "Java's preferences file");
+    expect(Preferences::encode().data.length() == 34, "Java's preferences file");
     Preferences::smaa = 2;
-    expect(Preferences::encode()->data.length() == 35, "with SMAA");
+    expect(Preferences::encode().data.length() == 35, "with SMAA");
     Preferences::smaa = -1;
     Preferences::frameLimit = 144;
     Preferences::windowWidth = 1600;
     Preferences::windowHeight = 900;
-    Ref<rt4::Buffer> file = Preferences::encode();
+    rt4::Buffer file = Preferences::encode();
     Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
-    expect(file->data.length() == 41 && file->offset == 41, "with the port menu's");
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
+    expect(file.data.length() == 41 && file.offset == 41, "with the port menu's");
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
     expect(Preferences::smaa == -1 && Preferences::frameLimit == 144 && Preferences::windowWidth == 1600 && Preferences::windowHeight == 900,
            "the port menu's settings read back");
     expect(Preferences::textureDetail == 1, "no texture detail in that file");
     Preferences::textureDetail = 4;
     file = Preferences::encode();
     Preferences::textureDetail = 1;
-    expect(file->data.length() == 42 && file->offset == 42, "with texture detail");
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
+    expect(file.data.length() == 42 && file.offset == 42, "with texture detail");
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
     expect(Preferences::textureDetail == 4 && Preferences::frameLimit == 144, "texture detail read back");
-    file->data[41] = 9;
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
+    file.data[41] = 9;
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
     expect(Preferences::textureDetail == 1, "an unknown texture detail is the original");
     Preferences::sdScaling = false;
     file = Preferences::encode();
     Preferences::sdScaling = true;
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
-    expect(file->data.length() == 43 && file->offset == 43 && !Preferences::sdScaling, "the SD picture's size read back");
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
+    expect(file.data.length() == 43 && file.offset == 43 && !Preferences::sdScaling, "the SD picture's size read back");
     Preferences::sdScaling = true;
     Preferences::textureDetail = 1;
     file = Preferences::encode(43);
     Preferences::sdScaling = false;
     Preferences::textureDetail = 4;
-    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
-    expect(file->data.length() == 43 && Preferences::sdScaling && Preferences::textureDetail == 1, "back to the defaults over a longer file");
-    expect(Preferences::encode(34)->data.length() == 41 && Preferences::encode(42)->data.length() == 42, "no shorter than the file");
+    Preferences::decode(*makeRef<rt4::Buffer>(file.data));
+    expect(file.data.length() == 43 && Preferences::sdScaling && Preferences::textureDetail == 1, "back to the defaults over a longer file");
+    expect(Preferences::encode(34).data.length() == 41 && Preferences::encode(42).data.length() == 42, "no shorter than the file");
     Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
 }
 

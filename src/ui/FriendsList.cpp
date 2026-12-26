@@ -60,8 +60,8 @@ void FriendsList::add(int64_t key) {
     added.worldName = "";
     all.push_back(added);
     transmitAt = InterfaceList::transmitTimer;
-    Protocol::outboundBuffer->p1isaac(ClientProt::FRIENDLIST_ADD);
-    Protocol::outboundBuffer->p8(key);
+    Protocol::outboundBuffer.p1isaac(ClientProt::FRIENDLIST_ADD);
+    Protocol::outboundBuffer.p8(key);
 }
 
 void FriendsList::remove(int64_t key) {
@@ -69,14 +69,14 @@ void FriendsList::remove(int64_t key) {
     if (removed == nullptr) return;
     all.erase(all.begin() + (removed - all.data()));
     transmitAt = InterfaceList::transmitTimer;
-    Protocol::outboundBuffer->p1isaac(ClientProt::FRIENDLIST_DEL);
-    Protocol::outboundBuffer->p8(key);
+    Protocol::outboundBuffer.p1isaac(ClientProt::FRIENDLIST_DEL);
+    Protocol::outboundBuffer.p8(key);
 }
 
 void FriendsList::setRank(const Text& name, int rank) {
-    Protocol::outboundBuffer->p1isaac(ClientProt::FRIEND_SETRANK);
-    Protocol::outboundBuffer->p1add(rank);
-    Protocol::outboundBuffer->p8(name.toBase37());
+    Protocol::outboundBuffer.p1isaac(ClientProt::FRIEND_SETRANK);
+    Protocol::outboundBuffer.p1add(rank);
+    Protocol::outboundBuffer.p8(name.toBase37());
 }
 
 void FriendsList::update(const Friend& update) {

@@ -55,15 +55,15 @@ void ClientProt::sendButtonClick(const Text& opBase, int childId, int op, int co
     if (!isForServer(*component) || !InterfaceList::getServerActiveProperties(*component)->isButtonEnabled(op - 1)) return;
     static const int OPCODES[] = {155, 196, 124, 199, 234, 168, 166, 64, 53, 9};
     if (op < 1 || op > 10) return;
-    Protocol::outboundBuffer->p1isaac(OPCODES[op - 1]);
-    Protocol::outboundBuffer->p4(componentId);
-    Protocol::outboundBuffer->p2(childId);
+    Protocol::outboundBuffer.p1isaac(OPCODES[op - 1]);
+    Protocol::outboundBuffer.p4(componentId);
+    Protocol::outboundBuffer.p2(childId);
 }
 
 void ClientProt::sendMovePacket(PathFinder::Reason reason) {
     const std::vector<PathFinder::Turn>& path = PathFinder::path;
     const int length = std::min((int)path.size(), 25);
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     if (reason == PathFinder::CLICK) out.p1isaac(MOVE_GAMECLICK);
     else if (reason == PathFinder::MINIMAP_CLICK) out.p1isaac(MOVE_MINIMAPCLICK);
     else out.p1isaac(MOVE_TO_TARGET);
@@ -84,7 +84,7 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
 }
 
 void ClientProt::closeWidget() {
-    Protocol::outboundBuffer->p1isaac(CLOSE_MODAL);
+    Protocol::outboundBuffer.p1isaac(CLOSE_MODAL);
     for (Ref<ComponentPointer> pointer = InterfaceList::openInterfaces->head(); pointer != nullptr; pointer = InterfaceList::openInterfaces->next()) {
         if (pointer->type == 0) {
             InterfaceList::close(pointer, true);
@@ -95,7 +95,7 @@ void ClientProt::closeWidget() {
 
 void ClientProt::clickPlayerOption(int option, const Text& playerName) {
     const Text name = playerName.toPlayerName().toTitleCase();
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     for (int i = 0; i < PlayerList::size; i++) {
         const int id = PlayerList::ids[i];
         const Ref<Player> player = PlayerList::players[id];
@@ -114,11 +114,11 @@ void ClientProt::clickPlayerOption(int option, const Text& playerName) {
 }
 
 void ClientProt::sendWindowDetails() {
-    Protocol::outboundBuffer->p1isaac(WINDOW_STATUS);
-    Protocol::outboundBuffer->p1(DisplayMode::getWindowMode());
-    Protocol::outboundBuffer->p2(GameShell::canvasWidth);
-    Protocol::outboundBuffer->p2(GameShell::canvasHeight);
-    Protocol::outboundBuffer->p1(Preferences::antiAliasingMode);
+    Protocol::outboundBuffer.p1isaac(WINDOW_STATUS);
+    Protocol::outboundBuffer.p1(DisplayMode::getWindowMode());
+    Protocol::outboundBuffer.p2(GameShell::canvasWidth);
+    Protocol::outboundBuffer.p2(GameShell::canvasHeight);
+    Protocol::outboundBuffer.p1(Preferences::antiAliasingMode);
 }
 
 void ClientProt::ping(bool force) {
@@ -131,10 +131,10 @@ void ClientProt::ping(bool force) {
     }
     Protocol::ticksSinceWrite = 0;
     if (!LoginManager::pingFailed && Protocol::socket != nullptr) {
-        Protocol::outboundBuffer->p1isaac(NO_TIMEOUT);
+        Protocol::outboundBuffer.p1isaac(NO_TIMEOUT);
         try {
-            Protocol::socket->write(Protocol::outboundBuffer->data.data(), Protocol::outboundBuffer->offset);
-            Protocol::outboundBuffer->offset = 0;
+            Protocol::socket->write(Protocol::outboundBuffer.data.data(), Protocol::outboundBuffer.offset);
+            Protocol::outboundBuffer.offset = 0;
         } catch (const IoError&) {
             LoginManager::pingFailed = true;
         }

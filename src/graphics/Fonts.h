@@ -19,9 +19,9 @@ public:
     static Ref<SoftwareFont> p11FullSoftware;  // for the pictures of items
 
     static const int TOTAL;
-    static void init(const Ref<Js5>& sprites);  // finds them
-    static int getReady(const Ref<Js5>& sprites, const Ref<Js5>& metrics);  // how many files of the total have come; asks for the others
-    static void load(const Ref<Js5>& sprites, const Ref<Js5>& metrics);
+    static void init(Js5& sprites);  // finds them
+    static int getReady(Js5& sprites, Js5& metrics);  // how many files of the total have come; asks for the others
+    static void load(Js5& sprites, Js5& metrics);
 
     // In a box in the corner. isShown: at once, instead of with the next frame.
     static void drawTextOnScreen(bool isShown, const Text& text);

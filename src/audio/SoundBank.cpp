@@ -14,11 +14,11 @@ namespace {
 struct Place {
     int group, file;
 
-    Place(const Ref<Js5>& archive, int id) : group(id), file(0) {
-        if (archive->capacity() == 1) {
+    Place(Js5& archive, int id) : group(id), file(0) {
+        if (archive.capacity() == 1) {
             group = 0;
             file = id;
-        } else if (archive->getGroupCapacity(id) != 1) {
+        } else if (archive.getGroupCapacity(id) != 1) {
             throw Error();
         }
     }
@@ -26,7 +26,7 @@ struct Place {
 
 } // namespace
 
-SoundBank::SoundBank(const Ref<Js5>& synthArchive, const Ref<Js5>& vorbisArchive) : synthArchive_(synthArchive), vorbisArchive_(vorbisArchive) {}
+SoundBank::SoundBank(Js5& synthArchive, Js5& vorbisArchive) : synthArchive_(synthArchive), vorbisArchive_(vorbisArchive) {}
 
 SoundBank::~SoundBank() = default;
 

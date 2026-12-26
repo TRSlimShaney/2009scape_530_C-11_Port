@@ -120,10 +120,10 @@ void burn(int updates) {
 
 } // namespace
 
-void Flames::init(const Ref<Js5>& archive) { s_runesId = archive->getGroupId("runes"); }
-bool Flames::isReady(const Ref<Js5>& archive) { return archive->isFileReady(s_runesId); }
+void Flames::init(Js5& archive) { s_runesId = archive.getGroupId("runes"); }
+bool Flames::isReady(Js5& archive) { return archive.isFileReady(s_runesId); }
 
-void Flames::load(const Ref<Js5>& archive) {
+void Flames::load(Js5& archive) {
     s_runes = SpriteFile::byId(archive, s_runesId).softwareIndexedSprites();
     makeColors();
     makeCooling(nullptr);

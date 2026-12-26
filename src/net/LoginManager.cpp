@@ -107,7 +107,7 @@ bool retry(int failure) {
 
 void greet() {
     Player::name37 = Player::usernameInput.toBase37();
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.offset = 0;
     out.p1(14);
     out.p1((int)(Player::name37 >> 16 & 31));
@@ -117,24 +117,24 @@ void greet() {
 }
 
 void writeArchiveChecksums(Buffer& out) {
-    const Ref<Js5> archives[] = {
+    const Borrowed<Js5> archives[] = {
         Archives::all[Archives::SKELETONS],  Archives::all[Archives::BASES],  Archives::all[Archives::CONFIG],  Archives::all[Archives::INTERFACES],  Archives::all[Archives::SOUNDS],  Archives::all[Archives::MAPS],  Archives::all[Archives::MUSIC],
         Archives::all[Archives::MODELS],  Archives::all[Archives::SPRITES],  Archives::all[Archives::TEXTURE_OPS],  Archives::all[Archives::BINARY], Archives::all[Archives::JINGLES], Archives::all[Archives::SCRIPTS], Archives::all[Archives::FONTS],
         Archives::all[Archives::SAMPLES], Archives::all[Archives::INSTRUMENTS], Archives::all[Archives::LOCS], Archives::all[Archives::ENUMS], Archives::all[Archives::NPCS], Archives::all[Archives::ITEMS], Archives::all[Archives::SEQUENCES],
         Archives::all[Archives::SPOT_ANIMS], Archives::all[Archives::VARBITS], Archives::all[Archives::WORLD_MAPS], Archives::all[Archives::PHRASES], Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::MATERIALS], Archives::all[Archives::PARTICLES],
     };
-    for (const Ref<Js5>& archive : archives) out.p4(archive->getChecksum());
+    for (const Borrowed<Js5>& archive : archives) out.p4(archive->getChecksum());
     if (GlobalConfig::LOGIN_FAKE_IDX28) out.p4(0);
 }
 
 // Who logs in goes encrypted, with the key for the numbers of the packets from then on.
 void sendLogin() {
-    Packet& secret = *Protocol::outboundBuffer;
-    Protocol::socket->read(Protocol::inboundBuffer->data.data(), 8);
-    Protocol::inboundBuffer->offset = 0;
+    Packet& secret = Protocol::outboundBuffer;
+    Protocol::socket->read(Protocol::inboundBuffer.data.data(), 8);
+    Protocol::inboundBuffer.offset = 0;
     UniqueArray<int> key(4);
-    key[2] = Protocol::inboundBuffer->g4();
-    key[3] = Protocol::inboundBuffer->g4();
+    key[2] = Protocol::inboundBuffer.g4();
+    key[3] = Protocol::inboundBuffer.g4();
     key[1] = randomNumber(9.9999999E7);
     key[0] = randomNumber(9.9999999E7);
     secret.offset = 0;
@@ -145,30 +145,30 @@ void sendLogin() {
     for (int i = 0; i < 3 && GlobalConfig::LOGIN_EXTRA_INFO; i++) secret.pjstr("");
     secret.rsaenc(GlobalConfig::rsaKey());
 
-    const Ref<Buffer> out = makeRef<Buffer>(5000);
-    out->p1(Client::state == Client::RECONNECTING ? 18 : 16);  // again after a lost connection, or new
-    out->p2(secret.offset + Buffer::gjstrlen(Client::settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
-    out->p4(REVISION);
-    out->p1(LoginManager::loginType);
-    out->p1(Client::advertSuppressed ? 1 : 0);
-    out->p1(1);
-    out->p1(DisplayMode::getWindowMode());
-    out->p2(GameShell::canvasWidth);
-    out->p2(GameShell::canvasHeight);
-    out->p1(Preferences::antiAliasingMode);
-    Archives::writeComputerId(*out);
-    out->pjstr(Client::settings);
-    out->p4(Client::affiliate);
-    out->p4(Preferences::toBits());
+    Buffer out(5000);
+    out.p1(Client::state == Client::RECONNECTING ? 18 : 16);  // again after a lost connection, or new
+    out.p2(secret.offset + Buffer::gjstrlen(Client::settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
+    out.p4(REVISION);
+    out.p1(LoginManager::loginType);
+    out.p1(Client::advertSuppressed ? 1 : 0);
+    out.p1(1);
+    out.p1(DisplayMode::getWindowMode());
+    out.p2(GameShell::canvasWidth);
+    out.p2(GameShell::canvasHeight);
+    out.p1(Preferences::antiAliasingMode);
+    Archives::writeComputerId(out);
+    out.pjstr(Client::settings);
+    out.p4(Client::affiliate);
+    out.p4(Preferences::toBits());
     Preferences::sentToServer = true;
-    out->p2(Protocol::verifyId);
-    writeArchiveChecksums(*out);
-    out->pdata(secret.data, secret.offset);
-    Protocol::socket->write(out->data.data(), out->offset);
+    out.p2(Protocol::verifyId);
+    writeArchiveChecksums(out);
+    out.pdata(secret.data, secret.offset);
+    Protocol::socket->write(out.data.data(), out.offset);
 
     secret.setKey(key);
     for (int& part : key) part += 50;
-    Protocol::inboundBuffer->setKey(key);
+    Protocol::inboundBuffer.setKey(key);
     LoginManager::step = READ_REPLY;
 }
 
@@ -207,7 +207,7 @@ void readReply() {
 }
 
 void readPlayer() {
-    Packet& in = *Protocol::inboundBuffer;
+    Packet& in = Protocol::inboundBuffer;
     Protocol::socket->read(in.data.data(), 14);
     in.offset = 0;
     LoginManager::staffModLevel = in.g1();
@@ -228,12 +228,12 @@ void readPlayer() {
 }
 
 void readMap() {
-    Protocol::socket->read(Protocol::inboundBuffer->data.data(), Protocol::length);
+    Protocol::socket->read(Protocol::inboundBuffer.data.data(), Protocol::length);
     LoginManager::reply = OK;
     LoginManager::step = IDLE;
     Client::startSession();
     SceneGraph::centralZoneX = -1;
-    MapPackets::readMap(*Protocol::inboundBuffer, Protocol::length);
+    MapPackets::readMap(Protocol::inboundBuffer, Protocol::length);
     Protocol::opcode = -1;
 }
 
@@ -262,9 +262,9 @@ bool advance() {
             readReply();
             return LoginManager::step != CONNECT;  // that is for the next cycle
         case CONTINUE:
-            Protocol::outboundBuffer->offset = 0;
-            Protocol::outboundBuffer->p1isaac(17);
-            Protocol::socket->write(Protocol::outboundBuffer->data.data(), Protocol::outboundBuffer->offset);
+            Protocol::outboundBuffer.offset = 0;
+            Protocol::outboundBuffer.p1isaac(17);
+            Protocol::socket->write(Protocol::outboundBuffer.data.data(), Protocol::outboundBuffer.offset);
             LoginManager::step = READ_REPLY;
             return false;
         case READ_HOP_TIME:
@@ -319,7 +319,7 @@ bool advanceHop() {
     }
     if (LoginManager::hopStep == HOP_ASK) {
         if (!Protocol::isOpen()) return false;
-        const int answer = Protocol::ask(*Protocol::outboundBuffer);
+        const int answer = Protocol::ask(Protocol::outboundBuffer);
         if (answer == 101) LoginManager::hopStep = HOP_READ_WORLD;
         else finishHop(answer);
         return true;
@@ -394,7 +394,7 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
     secret.pjstr(password);
     secret.p4(randomNumber(9.9999999E7));
     secret.rsaenc(GlobalConfig::rsaKey());
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.offset = 0;
     out.p1(210);
     out.p1(secret.offset);

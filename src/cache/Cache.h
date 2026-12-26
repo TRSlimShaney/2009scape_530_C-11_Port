@@ -15,9 +15,9 @@ class FileOnDisk;
 // All archives share one data file, made of sectors of 520 bytes: 8 that say whose it is (group,
 // how manieth part of it, next sector, archive) and 512 of the group. The archive's own index file
 // has 6 bytes for each group: its length and first sector, 3 bytes each.
-class Cache : public Object {
+class Cache {
 public:
-    Cache(int archive, Ref<FileOnDisk> data, Ref<FileOnDisk> index, int maxLength);
+    Cache(int archive, Borrowed<FileOnDisk> data, Borrowed<FileOnDisk> index, int maxLength);
     ~Cache();
 
     Array<int8_t> read(int group);  // null if it isn't there, or damaged
@@ -34,8 +34,8 @@ private:
     bool write(int group, const Array<int8_t>& bytes, bool overwrite);
 
     const int archive_;
-    const Ref<FileOnDisk> data_;
-    const Ref<FileOnDisk> index_;
+    const Borrowed<FileOnDisk> data_;
+    const Borrowed<FileOnDisk> index_;
     const int maxLength_;
 };
 

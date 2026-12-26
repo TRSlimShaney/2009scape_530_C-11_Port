@@ -8,7 +8,7 @@ namespace rt4 {
 
 template class ConfigList<BasTypeList, BasType>;
 
-void BasTypeList::init(const Ref<Js5>& js5) {
+void BasTypeList::init(Js5& js5) {
     archive = js5;
 }
 

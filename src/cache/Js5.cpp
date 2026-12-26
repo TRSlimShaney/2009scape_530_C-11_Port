@@ -13,7 +13,7 @@
 
 namespace rt4 {
 
-Js5::Js5(const Ref<Js5ResourceProvider>& provider, bool discardPacked, bool discardUnpacked)
+Js5::Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked)
     : provider_(provider), discardPacked_(discardPacked), discardUnpacked_(discardUnpacked) {}
 
 Js5::~Js5() = default;

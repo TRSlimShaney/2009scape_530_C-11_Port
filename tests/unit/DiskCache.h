@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "cache/Cache.h"
 #include "cache/FileOnDisk.h"
@@ -11,6 +12,7 @@
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/Buffer.h"
 
 namespace {
@@ -19,13 +21,13 @@ using namespace rt4;
 
 class DiskProvider : public Js5ResourceProvider {
 public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
+    DiskProvider(Borrowed<Cache> master, Owned<Cache> cache, int archive) : master(master), cache(std::move(cache)), archive(archive) {}
 
-    Ref<Js5Index> fetchIndex() override {
+    Borrowed<Js5Index> fetchIndex() override {
         if (index != nullptr) return index;
         Array<int8_t> data = master->read(archive);
         if (data == nullptr) return nullptr;
-        index = makeRef<Js5Index>(data, Buffer::crc32(data, data.length()));
+        index = makeOwned<Js5Index>(data, Buffer::crc32(data, data.length()));
         return index;
     }
     void prefetchGroup(int) override {}
@@ -39,9 +41,10 @@ public:
         return data;
     }
 
-    Ref<Cache> master, cache;
+    Borrowed<Cache> master;
+    Owned<Cache> cache;
     int archive;
-    Ref<Js5Index> index;
+    Owned<Js5Index> index;
 };
 
 class DiskCache {
@@ -50,26 +53,34 @@ public:
         folder_ = folder;
         data = file("dat2");
         masterIndex = file("idx255");
-        master_ = rt4::makeRef<Cache>(255, data, masterIndex, 500000);
+        master_ = rt4::makeOwned<Cache>(255, data, masterIndex, 500000);
     }
 
-    Ref<FileOnDisk> file(const std::string& extension) const {
-        return rt4::makeRef<FileOnDisk>(folder_ + "/main_file_cache." + extension, FileOnDisk::READ);
+    Borrowed<FileOnDisk> file(const std::string& extension) {
+        files_.push_back(makeOwned<FileOnDisk>(folder_ + "/main_file_cache." + extension, FileOnDisk::READ));
+        return files_.back();
     }
 
-    Ref<DiskProvider> provider(int archive) const {
-        return rt4::makeRef<DiskProvider>(master_, rt4::makeRef<Cache>(archive, data, file("idx" + std::to_string(archive)), 1000000), archive);
+    Borrowed<DiskProvider> provider(int archive) {
+        providers_.push_back(rt4::makeOwned<DiskProvider>(master_, rt4::makeOwned<Cache>(archive, data, file("idx" + std::to_string(archive)), 1000000), archive));
+        return providers_.back();
     }
 
-    Ref<Js5> archive(int number) const { return rt4::makeRef<Js5>(provider(number), false, false); }
+    Borrowed<Js5> archive(int number) {
+        archives_.push_back(rt4::makeOwned<Js5>(provider(number), false, false));
+        return archives_.back();
+    }
 
     const std::string& folder() const { return folder_; }
 
-    Ref<FileOnDisk> data, masterIndex;
+    Borrowed<FileOnDisk> data, masterIndex;
 
 private:
     std::string folder_;
-    Ref<Cache> master_;
+    std::vector<Owned<FileOnDisk>> files_;
+    Owned<Cache> master_;
+    std::vector<Owned<DiskProvider>> providers_;
+    std::vector<Owned<Js5>> archives_;
 };
 
 } // namespace

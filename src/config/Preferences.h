@@ -65,7 +65,7 @@ public:
     static void write();
     // The file's contents. At least atLeast bytes (not in the original), as far as there are settings to write.
     static void decode(Buffer& buffer);
-    static Ref<Buffer> encode(int64_t atLeast = 0);
+    static Buffer encode(int64_t atLeast = 0);
 };
 
 } // namespace rt4

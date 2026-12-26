@@ -28,9 +28,9 @@ public:
     std::vector<Frame> frames;
     Array<int> palette;
 
-    SpriteFile(const Ref<Js5>& js5, int group);
+    SpriteFile(Js5& js5, int group);
     // For an archive where the id is that of a file in its only group, or of a group with one file
-    static SpriteFile byId(const Ref<Js5>& js5, int id);
+    static SpriteFile byId(Js5& js5, int id);
 
     bool isLoaded() const { return !frames.empty(); }
 

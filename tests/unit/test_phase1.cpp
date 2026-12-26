@@ -15,6 +15,7 @@
 #include "core/Array.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
+#include "core/Owned.h"
 #include "core/HashTable.h"
 #include "core/HashTableIterator.h"
 #include "core/IntHashTable.h"
@@ -71,101 +72,101 @@ static Array<int8_t> pattern(int n) {
 static void buffers() {
     p("# buffer reads");
     Array<int8_t> data = pattern(512);
-    Ref<Buffer> b = makeRef<Buffer>(data);
+    Buffer b(data);
     std::string s;
     for (int i = 0; i < 4; i++) {
         // one value per statement: Java evaluates left to right, C++ would not
-        s += " " + S(b->g1()); s += " " + S(b->g1add()); s += " " + S(b->g1neg()); s += " " + S(b->g1b());
-        s += " " + S(b->g1sub()); s += " " + S(b->g1badd()); s += " " + S(b->g1bneg()); s += " " + S(b->g1bsub());
-        s += " " + S(b->g2()); s += " " + S(b->g2add()); s += " " + S(b->g2b()); s += " " + S(b->g2badd());
-        s += " " + S(b->ig2()); s += " " + S(b->ig2b()); s += " " + S(b->ig2add()); s += " " + S(b->ig2badd());
-        s += " " + S(b->g3()); s += " " + S(b->ig3()); s += " " + S(b->g4()); s += " " + S(b->ig4());
-        s += " " + S(b->mg4()); s += " " + S(b->img4()); s += " " + S(b->g8());
-        s += " " + S(b->gsmart()); s += " " + S(b->gsmarts()); s += " " + S(b->gVarSmart());
-        s += " " + S(b->gVarLong(i + 1)); s += " " + S(b->gVarLong(8 - i));
+        s += " " + S(b.g1()); s += " " + S(b.g1add()); s += " " + S(b.g1neg()); s += " " + S(b.g1b());
+        s += " " + S(b.g1sub()); s += " " + S(b.g1badd()); s += " " + S(b.g1bneg()); s += " " + S(b.g1bsub());
+        s += " " + S(b.g2()); s += " " + S(b.g2add()); s += " " + S(b.g2b()); s += " " + S(b.g2badd());
+        s += " " + S(b.ig2()); s += " " + S(b.ig2b()); s += " " + S(b.ig2add()); s += " " + S(b.ig2badd());
+        s += " " + S(b.g3()); s += " " + S(b.ig3()); s += " " + S(b.g4()); s += " " + S(b.ig4());
+        s += " " + S(b.mg4()); s += " " + S(b.img4()); s += " " + S(b.g8());
+        s += " " + S(b.gsmart()); s += " " + S(b.gsmarts()); s += " " + S(b.gVarSmart());
+        s += " " + S(b.gVarLong(i + 1)); s += " " + S(b.gVarLong(8 - i));
         p("r" + S(i) + s);
         s.clear();
     }
-    p("offset " + S(b->offset));
-    b->offset = 0;
-    for (int i = 0; i < 40; i++) s += " " + S(b->gVarInt());
+    p("offset " + S(b.offset));
+    b.offset = 0;
+    for (int i = 0; i < 40; i++) s += " " + S(b.gVarInt());
     p("varint" + s);
     s.clear();
     Array<int8_t> dest(16);
-    b->offset = 3;
-    b->gdata(16, dest);
+    b.offset = 3;
+    b.gdata(16, dest);
     p("gdata " + hex(dest, 0, 16));
-    b->igdata(16, dest);
-    p("igdata " + hex(dest, 0, 16) + " " + S(b->offset));
+    b.igdata(16, dest);
+    p("igdata " + hex(dest, 0, 16) + " " + S(b.offset));
     p("crc " + S(Buffer::crc32(data, 512)) + " " + S(Buffer::crc32(7, 300, data)));
 
     p("# buffer writes");
-    Ref<Buffer> w = makeRef<Buffer>(600);
+    Buffer w(600);
     const int vals[] = {0, 1, -1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, 0x7fffff, 0x800000, INT32_MAX, INT32_MIN, -123456789, 98765432};
     for (int v : vals) {
-        w->p1(v); w->p1add(v); w->p1sub(v); w->p2(v); w->p2add(v); w->ip2(v); w->ip2add(v); w->p3(v);
-        w->p4(v); w->ip4(v); w->mp4(v); w->imp4(v);
+        w.p1(v); w.p1add(v); w.p1sub(v); w.p2(v); w.p2add(v); w.ip2(v); w.ip2add(v); w.p3(v);
+        w.p4(v); w.ip4(v); w.mp4(v); w.imp4(v);
     }
-    p("w1 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
-    w->offset = 0;
-    for (int v : vals) w->pVarInt(v);
-    int end = w->offset;
-    p("w2 " + S(end) + " " + hex(w->data, 0, end));
-    w->offset = 0;
-    for (int i = 0; i < 18; i++) s += " " + S(w->gVarInt());
+    p("w1 " + S(w.offset) + " " + hex(w.data, 0, w.offset));
+    w.offset = 0;
+    for (int v : vals) w.pVarInt(v);
+    int end = w.offset;
+    p("w2 " + S(end) + " " + hex(w.data, 0, end));
+    w.offset = 0;
+    for (int i = 0; i < 18; i++) s += " " + S(w.gVarInt());
     p("w2r" + s);
     s.clear();
-    w->offset = 0;
+    w.offset = 0;
     const int64_t lv[] = {0LL, 1LL, -1LL, 0x123456789abcdefLL, INT64_MIN, 255LL};
-    for (int64_t v : lv) { w->p8(v); for (int sz = 1; sz <= 8; sz++) w->pVarLong(sz, v); }
-    p("w3 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
-    w->offset = 0;
+    for (int64_t v : lv) { w.p8(v); for (int sz = 1; sz <= 8; sz++) w.pVarLong(sz, v); }
+    p("w3 " + S(w.offset) + " " + hex(w.data, 0, w.offset));
+    w.offset = 0;
     const float fv[] = {0.0f, -0.0f, 1.5f, -2.25f, std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(), 3.4028235E38f, 1.0E-40f};
-    for (float f : fv) { w->pFloat(f); w->ipFloat(f); }
-    p("w4 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
-    w->offset = 0;
+    for (float f : fv) { w.pFloat(f); w.ipFloat(f); }
+    p("w4 " + S(w.offset) + " " + hex(w.data, 0, w.offset));
+    w.offset = 0;
     const int sm[] = {0, 1, 127, 128, 255, 32767};
-    for (int v : sm) w->psmarts(v);
-    try { w->psmarts(32768); } catch (const std::exception& t) { p("psmarts " + err(t)); }
-    try { w->psmarts(-1); } catch (const std::exception& t) { p("psmarts " + err(t)); }
-    w->p1(7); w->p4(0); w->psize4(1); w->p2(9); w->psize1(2);
-    p("w5 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
-    int crc = w->addcrc(3);
-    p("addcrc " + S(crc) + " " + S(w->offset));
-    try { b->gVarLong(0); } catch (const std::exception& t) { p("gVarLong " + err(t)); }
-    try { w->pVarLong(9, 1LL); } catch (const std::exception& t) { p("pVarLong " + err(t)); }
+    for (int v : sm) w.psmarts(v);
+    try { w.psmarts(32768); } catch (const std::exception& t) { p("psmarts " + err(t)); }
+    try { w.psmarts(-1); } catch (const std::exception& t) { p("psmarts " + err(t)); }
+    w.p1(7); w.p4(0); w.psize4(1); w.p2(9); w.psize1(2);
+    p("w5 " + S(w.offset) + " " + hex(w.data, 0, w.offset));
+    int crc = w.addcrc(3);
+    p("addcrc " + S(crc) + " " + S(w.offset));
+    try { b.gVarLong(0); } catch (const std::exception& t) { p("gVarLong " + err(t)); }
+    try { w.pVarLong(9, 1LL); } catch (const std::exception& t) { p("pVarLong " + err(t)); }
 
     p("# strings in buffers");
-    Ref<Buffer> sb = makeRef<Buffer>(100);
-    sb->pjstr(P("hello"));
-    sb->p1(0);
-    sb->pjstr(P("World 123"));
-    sb->p1(0);
-    sb->pjstr(P(""));
-    int len = sb->offset;
-    p("pjstr " + hex(sb->data, 0, len));
-    sb->offset = 0;
+    Buffer sb(100);
+    sb.pjstr(P("hello"));
+    sb.p1(0);
+    sb.pjstr(P("World 123"));
+    sb.p1(0);
+    sb.pjstr(P(""));
+    int len = sb.offset;
+    p("pjstr " + hex(sb.data, 0, len));
+    sb.offset = 0;
     {
-        std::string a1 = js(sb->gjstr());
-        std::string a2 = js(sb->gjstr2());
-        std::string a3 = js(sb->gjstr());
-        std::string a4 = js(sb->fastgjstr());
-        std::string a5 = js(sb->fastgjstr());
-        p("gjstr " + a1 + " " + a2 + " " + a3 + " " + a4 + " " + a5 + " " + S(sb->offset));
+        std::string a1 = js(sb.gjstr());
+        std::string a2 = js(sb.gjstr2());
+        std::string a3 = js(sb.gjstr());
+        std::string a4 = js(sb.fastgjstr());
+        std::string a5 = js(sb.fastgjstr());
+        p("gjstr " + a1 + " " + a2 + " " + a3 + " " + a4 + " " + a5 + " " + S(sb.offset));
     }
-    sb->offset = 0;
-    sb->p1(1);
-    sb->offset = 0;
-    try { sb->gjstr2(); } catch (const std::exception& t) { p("gjstr2 " + err(t)); }
+    sb.offset = 0;
+    sb.p1(1);
+    sb.offset = 0;
+    try { sb.gjstr2(); } catch (const std::exception& t) { p("gjstr2 " + err(t)); }
     p("gjstrlen " + S(Buffer::gjstrlen(P("abcd"))));
 
     p("# xtea");
     for (int n = 0; n < 3; n++) {
         Array<int8_t> x = pattern(5 + 8 * (n + 1) + n);
-        Ref<Buffer> xb = makeRef<Buffer>(x);
-        xb->offset = 2;
-        xb->tinydec(Array<int>{0x12345678, -1, 0x7fffffff, n * 99991}, x.length());
-        p("xtea " + S(n) + " " + S(xb->offset) + " " + hex(x, 0, x.length()));
+        Buffer xb(x);
+        xb.offset = 2;
+        xb.tinydec(Array<int>{0x12345678, -1, 0x7fffffff, n * 99991}, x.length());
+        p("xtea " + S(n) + " " + S(xb.offset) + " " + hex(x, 0, x.length()));
     }
 }
 
@@ -339,7 +340,7 @@ static void collections() {
     p(s);
     Array<int> keys(50);
     for (int i = 0; i < keys.length(); i++) keys[i] = r.nextInt(200) - 100;
-    Ref<IntHashTable> iht = makeRef<IntHashTable>(keys);
+    Owned<IntHashTable> iht = makeOwned<IntHashTable>(keys);
     s = "iht";
     for (int k = -110; k <= 110; k += 3) s += " " + S(iht->get(k));
     p(s);
@@ -357,27 +358,27 @@ static void compression(const std::string& gzipHex) {
     for (int i = 1000; i < 2000; i++) raw[i] = (int8_t)(i / 100);
     Array<int8_t> gzBytes = fromHex(gzipHex);
     p("gzipdata " + hex(gzBytes, 0, gzBytes.length()));
-    Ref<Buffer> c = makeRef<Buffer>(9 + gzBytes.length());
-    c->p1(2);
-    c->p4(gzBytes.length());
-    c->p4(raw.length());
-    c->pdata(gzBytes, gzBytes.length());
-    Array<int8_t> u = Js5Compression::uncompress(c->data);
+    Buffer c(9 + gzBytes.length());
+    c.p1(2);
+    c.p4(gzBytes.length());
+    c.p4(raw.length());
+    c.pdata(gzBytes, gzBytes.length());
+    Array<int8_t> u = Js5Compression::uncompress(c.data);
     // java.util.zip.CRC32 value: unsigned
     p("gzip " + S(u.length()) + " " + S((int64_t)(uint32_t)Buffer::crc32(u, u.length())));
-    Ref<Buffer> s = makeRef<Buffer>(5 + 50);
-    s->p1(0);
-    s->p4(50);
-    s->pdata(raw, 50);
-    p("stored " + hex(Js5Compression::uncompress(s->data), 0, 50));
-    Array<int8_t> bad = c->data.clone();
+    Buffer s(5 + 50);
+    s.p1(0);
+    s.p4(50);
+    s.pdata(raw, 50);
+    p("stored " + hex(Js5Compression::uncompress(s.data), 0, 50));
+    Array<int8_t> bad = c.data.clone();
     bad[9 + 10 + 3] ^= 0x55;
     bad[9 + 10 + 4] ^= 0x55;
     try { Js5Compression::uncompress(bad); p("corrupt ok"); } catch (const std::exception& t) { p("corrupt " + err(t) + " " + message(t)); }
-    bad = c->data.clone();
+    bad = c.data.clone();
     bad[9] = 0;
     try { Js5Compression::uncompress(bad); } catch (const std::exception& t) { p("header " + err(t) + " " + message(t)); }
-    bad = c->data.clone();
+    bad = c.data.clone();
     bad[2] = (int8_t)0xff;
     try { Js5Compression::uncompress(bad); } catch (const std::exception& t) { p("neglen " + err(t)); }
 }

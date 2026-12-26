@@ -39,7 +39,7 @@ Texture::~Texture() = default;
 
 bool Texture::isReady(Textures& textures) const {
     for (const std::unique_ptr<TextureOp>& operation : operations_) {
-        if (operation->getSpriteId() >= 0 && !textures.sprites()->isFileReady(operation->getSpriteId())) return false;
+        if (operation->getSpriteId() >= 0 && !textures.sprites().isFileReady(operation->getSpriteId())) return false;
         if (operation->getTextureId() >= 0 && !textures.isReady(operation->getTextureId())) return false;
     }
     return true;

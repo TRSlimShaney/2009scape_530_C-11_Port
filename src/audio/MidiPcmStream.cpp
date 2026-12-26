@@ -52,7 +52,7 @@ MidiPcmStream::MidiPcmStream() : notes_(*this) {
 
 // ---- called by the game --------------------------------------------------------------------
 
-bool MidiPcmStream::loadInstruments(const Ref<Song>& song, const Ref<Js5>& archive, SoundBank& sounds) {
+bool MidiPcmStream::loadInstruments(const Ref<Song>& song, Js5& archive, SoundBank& sounds) {
     AudioLock lock;
     bool complete = true;
     int budget = SAMPLE_RATE;  // samples to decode in this call

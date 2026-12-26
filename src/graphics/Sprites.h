@@ -33,9 +33,9 @@ public:
     static UniqueArray<Ref<SoftwareIndexedSprite>> floorShadows;  // only in HD
 
     static const int TOTAL;
-    static void init(const Ref<Js5>& archive);     // finds them
-    static int getReady(const Ref<Js5>& archive);  // how many of the total have come; asks for the others
-    static void load(const Ref<Js5>& archive);
+    static void init(Js5& archive);     // finds them
+    static int getReady(Js5& archive);  // how many of the total have come; asks for the others
+    static void load(Js5& archive);
     static void clear();
 };
 

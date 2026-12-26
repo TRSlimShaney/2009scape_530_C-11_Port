@@ -11,7 +11,7 @@ namespace rt4 {
 // One drawn by the software renderer
 class SoftwareFont : public Font {
 public:
-    static Ref<SoftwareFont> load(int id, const Ref<Js5>& sprites, const Ref<Js5>& metrics);  // null if not loaded yet
+    static Ref<SoftwareFont> load(int id, Js5& sprites, Js5& metrics);  // null if not loaded yet
 
     SoftwareFont(const Array<int8_t>& data, const SpriteFile& sprites);
 

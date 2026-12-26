@@ -85,9 +85,9 @@ int main(int argc, char** argv) {
                 check("A " + S(archive) + " missing");
                 continue;
             }
-            Ref<DiskProvider> provider = diskCache.provider(archive);
+            Borrowed<DiskProvider> provider = diskCache.provider(archive);
             bool discard = archive % 2 == 0;
-            Ref<Js5> js5 = makeRef<Js5>(provider, discard, discard);
+            Owned<Js5> js5 = makeOwned<Js5>(provider, discard, discard);
             int capacity;
             try {
                 capacity = js5->capacity();
@@ -99,7 +99,7 @@ int main(int argc, char** argv) {
                 check("A " + S(archive) + " noindex");
                 continue;
             }
-            Ref<Js5Index> ix = provider->index;
+            Js5Index* const ix = provider->index.get();
             check("A " + S(archive) + " crc=" + S(ix->checksum) + " ver=" + S(ix->version) + " size=" + S(ix->size) + " cap=" + S(ix->capacity) +
                   " ids=" + S(crcInts(ix->groupIds)) + " sums=" + S(crcInts(ix->groupChecksums)) + " vers=" + S(crcInts(ix->groupVersions)) +
                   " names=" + S(crcInts(ix->groupNameHashes)) + " sizes=" + S(crcInts(ix->groupSizes)) + " caps=" + S(crcInts(ix->groupCapacities)) +

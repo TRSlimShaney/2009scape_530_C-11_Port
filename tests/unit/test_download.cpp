@@ -53,7 +53,7 @@ struct ServerSocket : public platform::Socket {
 
 struct Link {
     std::shared_ptr<Server> server = std::make_shared<Server>();
-    Ref<Connection> socket = makeRef<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
+    Owned<Connection> socket = makeOwned<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
     // what the client has written since the last call
     Bytes sent() {
         Bytes out;
@@ -87,12 +87,12 @@ bool holds(const Ref<Js5NetRequest>& r, int type, int length) {
 }
 
 void requests() {
-    Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
+    Owned<Js5NetQueue> queue = makeOwned<Js5NetQueue>();
     expect(queue->loop(), "with no connection and nothing asked for, all is well");
     Ref<Js5NetRequest> urgent = queue->read(8, 2, 0x1234, true);
     expect(!queue->loop(), "with no connection, a request waits");
     Link c;
-    queue->start(false, c.socket);
+    queue->start(false, std::move(c.socket));
     expect(c.sent() == Bytes({6, 0, 0, 3, 3, 0, 0, 0}), "a new connection starts with a greeting and 'logged out'");
     Ref<Js5NetRequest> prefetch = queue->read(2, 0, 5, false);
     expect(queue->getUrgentRequestCount() == 1 && queue->getPrefetchRequestCount() == 1, "both requests are counted");
@@ -124,16 +124,16 @@ void requests() {
 }
 
 void encrypted() {
-    Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
+    Owned<Js5NetQueue> queue = makeOwned<Js5NetQueue>();
     Link first;
-    queue->start(true, first.socket);
+    queue->start(true, std::move(first.socket));
     queue->rekey();
     expect(!queue->isConnected() && queue->response == -1 && queue->errors == 1, "a bad checksum closes the connection");
     int key = queue->encryptionKey();
     expect(key != 0, "and chooses a key to scramble the next one with");
     Ref<Js5NetRequest> r = queue->read(1, 0, 9, true);
     Link c;
-    queue->start(true, c.socket);
+    queue->start(true, std::move(c.socket));
     expect(c.sent() == Bytes({6, 0, 0, 3, 2, 0, 0, 0, 4, key, 0, 0}), "the server is told the key");
     queue->loop();
     Bytes b = answer(1, 9, false, 0, 1200);
@@ -144,16 +144,16 @@ void encrypted() {
 }
 
 void troubles() {
-    Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
+    Owned<Js5NetQueue> queue = makeOwned<Js5NetQueue>();
     Ref<Js5NetRequest> r = queue->read(3, 0, 1, true);
     Ref<Js5NetRequest> p = queue->read(3, 0, 2, false);
     Link c;
-    queue->start(false, c.socket);
+    queue->start(false, std::move(c.socket));
     queue->loop();
     c.server->send(answer(3, 77, false, 0, 10));
     expect(!queue->loop() && !queue->isConnected() && queue->response == -2 && queue->errors == 1, "an answer nobody asked for closes the connection");
     Link again;
-    queue->start(false, again.socket);
+    queue->start(false, std::move(again.socket));
     again.sent();
     queue->loop();
     expect(again.sent() == Bytes({1, 3, 0, 1, 0, 3, 0, 2}), "what had not come is asked for again on the next one");
@@ -163,7 +163,7 @@ void troubles() {
     queue->loop();
     expect(r->incomplete, "a block without its mark ends the download");
     Link third;
-    queue->start(false, third.socket);
+    queue->start(false, std::move(third.socket));
     queue->loop();
     b = answer(3, 1, false, 0, 600);
     b.resize(512);

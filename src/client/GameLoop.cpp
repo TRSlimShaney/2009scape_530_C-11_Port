@@ -127,16 +127,16 @@ void GameLoop::update() {
         Protocol::handleConnectionLost();
         return;
     }
-    ReflectionCheck::answerAll(*Protocol::outboundBuffer);
+    ReflectionCheck::answerAll(Protocol::outboundBuffer);
     for (int i = 0; i < 100 && Protocol::readPacket(); i++) {}
     if (Client::state != Client::PLAYING) return;
 
-    const Ref<Packet> out = Protocol::outboundBuffer;
-    MouseRecorder::send(*out);
-    sendClick(*out);
-    sendCamera(*out);
-    sendFocus(*out);
-    sendPreferences(*out);
+    Packet& out = Protocol::outboundBuffer;
+    MouseRecorder::send(out);
+    sendClick(out);
+    sendCamera(out);
+    sendFocus(out);
+    sendPreferences(out);
 
     MapLoader::updateLevel();
     if (Client::state != Client::PLAYING) return;
@@ -170,7 +170,7 @@ void GameLoop::update() {
     if (Mouse::idleLoops > IDLE_LIMIT && Keyboard::idleLoops > IDLE_LIMIT) {
         Protocol::logoutTimer = 250;
         Mouse::idleLoops = IDLE_LIMIT - 500;
-        out->p1isaac(ClientProt::IDLE);
+        out.p1isaac(ClientProt::IDLE);
     }
     MiniMap::drift();
     Protocol::flush();

@@ -26,19 +26,19 @@ int s_ids[FONTS];
 
 const int Fonts::TOTAL = 2 * FONTS;
 
-void Fonts::init(const Ref<Js5>& sprites) {
-    s_ids[PLAIN_11] = sprites->getGroupId("p11_full");
-    s_ids[PLAIN_12] = sprites->getGroupId("p12_full");
-    s_ids[BOLD_12] = sprites->getGroupId("b12_full");
+void Fonts::init(Js5& sprites) {
+    s_ids[PLAIN_11] = sprites.getGroupId("p11_full");
+    s_ids[PLAIN_12] = sprites.getGroupId("p12_full");
+    s_ids[BOLD_12] = sprites.getGroupId("b12_full");
 }
 
-int Fonts::getReady(const Ref<Js5>& sprites, const Ref<Js5>& metrics) {
+int Fonts::getReady(Js5& sprites, Js5& metrics) {
     int ready = 0;
-    for (const int id : s_ids) ready += sprites->isFileReady(id) + metrics->isFileReady(id);
+    for (const int id : s_ids) ready += sprites.isFileReady(id) + metrics.isFileReady(id);
     return ready;
 }
 
-void Fonts::load(const Ref<Js5>& sprites, const Ref<Js5>& metrics) {
+void Fonts::load(Js5& sprites, Js5& metrics) {
     p11Full = Font::load(s_ids[PLAIN_11], sprites, metrics);
     p11FullSoftware = GlRenderer::enabled ? SoftwareFont::load(s_ids[PLAIN_11], sprites, metrics) : castRef<SoftwareFont>(p11Full);
     p12Full = Font::load(s_ids[PLAIN_12], sprites, metrics);

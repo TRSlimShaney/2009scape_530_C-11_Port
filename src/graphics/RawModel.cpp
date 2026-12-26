@@ -193,8 +193,8 @@ int RawModel::addVertex(const RawModel& from, int vertex, int16_t source) {
     return added;
 }
 
-Ref<RawModel> RawModel::create(const Ref<Js5>& archive, int id) {
-    const Array<int8_t> bytes = archive->fetchFile(id, 0);
+Ref<RawModel> RawModel::create(Js5& archive, int id) {
+    const Array<int8_t> bytes = archive.fetchFile(id, 0);
     return bytes ? makeRef<RawModel>(bytes) : Ref<RawModel>();
 }
 

@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<HuffmanCodec> HuffmanCodec::chat;
+Owned<HuffmanCodec> HuffmanCodec::chat;
 
 HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : codes_(codeLengths.length()), tree_(1) {
     std::array<uint32_t, 33> next = {};  // the next free code of each length

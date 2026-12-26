@@ -3,14 +3,14 @@
 
 #include "core/Array.h"
 #include "core/UniqueArray.h"
-#include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
 class Buffer;
 
 // One of the user's offers on the Grand Exchange
-class StockMarketOffer : public Object {
+class StockMarketOffer {
 public:
     int status = 0;
     int type = 0;  // 1 to sell
@@ -25,7 +25,7 @@ public:
 
 class StockMarketManager {
 public:
-    static UniqueArray<Ref<StockMarketOffer>> offers;  // 6, there from the first login on
+    static FixedArray<Owned<StockMarketOffer>, 6> offers;  // there from the first login on
     static int transmitAt;
 };
 

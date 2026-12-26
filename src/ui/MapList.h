@@ -38,10 +38,10 @@ struct MapInfo {
 class MapList {
 public:
     static std::vector<MapInfo> maps;  // they stay where they are, once read
-    static Ref<Js5> archive;
+    static Borrowed<Js5> archive;
     static UniqueArray<Ref<SoftwareSprite>> icons;
 
-    static void init(ArrayView<const Ref<SoftwareSprite>> icons, const Ref<Js5>& archive);
+    static void init(ArrayView<const Ref<SoftwareSprite>> icons, Js5& archive);
 
     // null if there is none
     static const MapInfo* find(const Text& group);

@@ -47,8 +47,8 @@ void MusicPlayer::update() {
         MidiPlayer::jingle = false;
     } else if (wantsMusic) {
         // The server chooses the next song.
-        Protocol::outboundBuffer->p1isaac(ClientProt::SOUND_SONGEND);
-        Protocol::outboundBuffer->p4(groupId);
+        Protocol::outboundBuffer.p1isaac(ClientProt::SOUND_SONGEND);
+        Protocol::outboundBuffer.p4(groupId);
         groupId = -1;
     }
 }

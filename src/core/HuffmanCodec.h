@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/Object.h"
 #include "core/Text.h"
 
@@ -15,9 +16,9 @@ class Buffer;
 
 // Chat messages are sent compressed: often used letters have short codes. The cache has the length
 // of each letter's code, which is all it takes to work the codes out.
-class HuffmanCodec : public Object {
+class HuffmanCodec {
 public:
-    static Ref<HuffmanCodec> chat;
+    static Owned<HuffmanCodec> chat;
 
     explicit HuffmanCodec(const Array<int8_t>& codeLengths);
 

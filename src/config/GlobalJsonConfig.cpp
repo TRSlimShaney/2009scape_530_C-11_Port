@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-Ref<GlobalJsonConfig> GlobalJsonConfig::instance;
+Owned<GlobalJsonConfig> GlobalJsonConfig::instance;
 
 namespace {
 
@@ -154,14 +154,14 @@ void GlobalJsonConfig::load(const std::string& path) {
     const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     try {
         const Members members = JsonReader(text).readObject();
-        const Ref<GlobalJsonConfig> config = makeRef<GlobalJsonConfig>();
+        Owned<GlobalJsonConfig> config = makeOwned<GlobalJsonConfig>();
         config->ip_management = textOf(members, "ip_management");
         config->ip_address = textOf(members, "ip_address");
         config->world = numberOf(members, "world");
         config->server_port = numberOf(members, "server_port");
         config->wl_port = numberOf(members, "wl_port");
         config->smaa = textOf(members, "smaa");
-        instance = config;
+        instance = std::move(config);
     } catch (const Error& error) {
         std::fprintf(stderr, "config.json is wrong, using defaults: %s\n", error.what());
     }

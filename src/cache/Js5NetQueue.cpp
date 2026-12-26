@@ -78,9 +78,9 @@ void Js5NetQueue::rekey() {
     errors++;
 }
 
-void Js5NetQueue::start(bool loggedIn, const Ref<Connection>& connection) {
+void Js5NetQueue::start(bool loggedIn, Owned<Connection> connection) {
     close();
-    connection_ = connection;
+    connection_ = std::move(connection);
     send(GREETING, 3);
     writeLoggedIn(loggedIn);
     header_->offset = 0;

@@ -17,10 +17,10 @@ class Js5ResourceProvider;
 //
 // Nothing here waits. What hasn't come yet is asked for, and null or false until it is there; so are
 // groups and files that don't exist.
-class Js5 : public Object {
+class Js5 {
 public:
     // Packed groups can be forgotten once they are unpacked, and files once they are fetched.
-    Js5(const Ref<Js5ResourceProvider>& provider, bool discardPacked, bool discardUnpacked);
+    Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked);
     ~Js5();
 
     bool isIndexReady();
@@ -61,10 +61,10 @@ private:
     bool unpack(int group, ArrayView<const int> key);
     Array<int8_t> uncompress(int group, ArrayView<const int> key) const;
 
-    const Ref<Js5ResourceProvider> provider_;
+    const Borrowed<Js5ResourceProvider> provider_;
     const bool discardPacked_;
     const bool discardUnpacked_;
-    Ref<Js5Index> index_;
+    Borrowed<Js5Index> index_;
     std::vector<Array<int8_t>> packed_;                 // by group
     std::vector<std::vector<Array<int8_t>>> unpacked_;  // by group and file; no files for a group that isn't unpacked
 };

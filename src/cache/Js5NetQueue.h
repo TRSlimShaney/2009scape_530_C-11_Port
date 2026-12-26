@@ -6,6 +6,7 @@
 #include <deque>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 
 namespace rt4 {
@@ -15,7 +16,7 @@ class Connection;
 class Js5NetRequest;
 
 // Asks the file server for groups, over one connection that it is handed and gives up when it fails.
-class Js5NetQueue : public Object {
+class Js5NetQueue {
 public:
     static const int BAD_DATA = -1;       // what response says after rekey()
     static const int NO_CONNECTION = -2;  // and after a failure of the connection
@@ -24,7 +25,7 @@ public:
     ~Js5NetQueue();
 
     // Goes over to that connection: what hasn't come is asked for again on it.
-    void start(bool loggedIn, const Ref<Connection>& connection);
+    void start(bool loggedIn, Owned<Connection> connection);
     // Sends what is asked for and takes what has come. False if something waits for a connection.
     bool loop();
     void quit();
@@ -69,7 +70,7 @@ private:
     void close();
     void fail();
 
-    Ref<Connection> connection_;
+    Owned<Connection> connection_;
     Requests urgent_, prefetch_;
     Ref<Js5NetRequest> current_;  // whose answer is coming
     Ref<Buffer> header_;          // what has come of the next header or block mark

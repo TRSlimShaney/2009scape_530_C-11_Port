@@ -12,13 +12,13 @@ namespace rt4 {
 // A group to read from the disk, or to write to it.
 class Js5CacheRequest : public Js5Request {
 public:
-    Js5CacheRequest(const Ref<Cache>& cache, int group, bool writes) : cache(cache), group(group), writes(writes) {}
+    Js5CacheRequest(Borrowed<Cache> cache, int group, bool writes) : cache(cache), group(group), writes(writes) {}
 
     bool isFromDisk() const override { return true; }
     int getPercentageComplete() const override { return incomplete ? 0 : 100; }
     Array<int8_t> getData() const override;
 
-    const Ref<Cache> cache;
+    const Borrowed<Cache> cache;
     const int group;
     const bool writes;
     Array<int8_t> data;

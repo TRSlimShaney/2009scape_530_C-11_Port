@@ -28,8 +28,8 @@ bool isIntact(const Array<int8_t>& data, int checksum) {
 
 } // namespace
 
-Js5CachedResourceProvider::Js5CachedResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache,
-                                                     const Ref<Js5NetQueue>& netQueue, const Ref<Js5CacheQueue>& cacheQueue,
+Js5CachedResourceProvider::Js5CachedResourceProvider(int archive, Borrowed<Cache> cache, Borrowed<Cache> masterCache,
+                                                     Borrowed<Js5NetQueue> netQueue, Borrowed<Js5CacheQueue> cacheQueue,
                                                      int expectedChecksum, int expectedVersion)
     : archive_(archive), cache_(cache), masterCache_(masterCache), netQueue_(netQueue), cacheQueue_(cacheQueue),
       expectedChecksum_(expectedChecksum), expectedVersion_(expectedVersion), walking_(cache != nullptr), verifyAll_(cache != nullptr) {
@@ -43,7 +43,7 @@ void Js5CachedResourceProvider::requestIndex() {
     if (!netQueue_->isUrgentRequestQueueFull()) indexRequest_ = netQueue_->read(INDEX_ARCHIVE, 0, archive_, true);
 }
 
-Ref<Js5Index> Js5CachedResourceProvider::fetchIndex() {
+Borrowed<Js5Index> Js5CachedResourceProvider::fetchIndex() {
     if (index_ != nullptr) return index_;
     if (indexRequest_ == nullptr) requestIndex();
     if (indexRequest_ == nullptr || indexRequest_->incomplete) return nullptr;
@@ -51,7 +51,7 @@ Ref<Js5Index> Js5CachedResourceProvider::fetchIndex() {
     const Array<int8_t> data = indexRequest_->getData();
     const bool fromDisk = indexRequest_->isFromDisk();
     try {
-        if (data != nullptr) index_ = makeRef<Js5Index>(data, expectedChecksum_);
+        if (data != nullptr) index_ = makeOwned<Js5Index>(data, expectedChecksum_);
         if (fromDisk && index_ != nullptr && index_->version != expectedVersion_) index_ = nullptr;
     } catch (const Error&) {
         index_ = nullptr;

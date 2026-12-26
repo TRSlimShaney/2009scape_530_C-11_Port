@@ -8,7 +8,7 @@
 
 namespace rt4 {
 
-UniqueArray<Ref<Buffer>> PlayerList::appearanceCache = UniqueArray<Ref<Buffer>>(2048);
+UniqueArray<Owned<Buffer>> PlayerList::appearanceCache = UniqueArray<Owned<Buffer>>(2048);
 UniqueArray<Ref<Player>> PlayerList::players = UniqueArray<Ref<Player>>(2048);
 UniqueArray<int> PlayerList::ids = UniqueArray<int>(2048);
 Ref<Player> PlayerList::self;

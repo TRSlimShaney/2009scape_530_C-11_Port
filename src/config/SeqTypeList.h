@@ -11,7 +11,7 @@ class SeqType;
 
 class SeqTypeList : public ConfigList<SeqTypeList, SeqType> {
 public:
-    static void init(const Ref<Js5>& basesJs5, const Ref<Js5>& seqJs5, const Ref<Js5>& animsJs5);
+    static void init(Js5& basesJs5, Js5& seqJs5, Js5& animsJs5);
     static Ref<AnimFrameset> getAnimFrameset(int id);
     static void clear();
     static void clean();
@@ -22,8 +22,8 @@ private:
     static constexpr int FILE_BITS = 7;
 
     static ObjectCache<Ref<AnimFrameset>> animFramesets;
-    static Ref<Js5> basesArchive;
-    static Ref<Js5> animsArchive;
+    static Borrowed<Js5> basesArchive;
+    static Borrowed<Js5> animsArchive;
 };
 
 extern template class ConfigList<SeqTypeList, SeqType>;

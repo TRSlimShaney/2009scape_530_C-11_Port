@@ -4,13 +4,14 @@
 #include <string>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
 // The settings of config.json: which server to connect to.
-class GlobalJsonConfig : public Object {
+class GlobalJsonConfig {
 public:
-    static Ref<GlobalJsonConfig> instance;  // null without the file, or one that is wrong
+    static Owned<GlobalJsonConfig> instance;  // null without the file, or one that is wrong
 
     std::string ip_management;
     std::string ip_address;

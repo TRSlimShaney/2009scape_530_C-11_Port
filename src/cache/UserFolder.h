@@ -5,6 +5,7 @@
 #include <string>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -17,8 +18,8 @@ public:
 
     static void find();
     // A file of the cache, in a folder of that name in the cache's, if it isn't empty. Made if there is none.
-    static Ref<FileOnDisk> openCacheFile(int cacheId, const std::string& folder, const std::string& name, int64_t maxLength);
-    static Ref<FileOnDisk> openPreferences();  // null if it can't be
+    static Owned<FileOnDisk> openCacheFile(int cacheId, const std::string& folder, const std::string& name, int64_t maxLength);
+    static Owned<FileOnDisk> openPreferences();  // null if it can't be
 };
 
 } // namespace rt4

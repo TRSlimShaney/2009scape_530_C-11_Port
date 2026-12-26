@@ -7,7 +7,7 @@
 namespace rt4 {
 
 // What stands in the way on each tile of a level of the map
-class CollisionMap : public Object {
+class CollisionMap {
 public:
     // The sides and corners, clockwise. A wall there has the flag 1 << side, and one that also stops
     // arrows and spells 512 << side too.

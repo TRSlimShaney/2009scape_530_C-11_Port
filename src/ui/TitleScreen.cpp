@@ -82,7 +82,7 @@ void TitleScreen::drawBackground() {
     s_logo->renderTransparent(GameShell::canvasWidth / 2 - s_logo->width / 2, 18);
 }
 
-void TitleScreen::load(const Ref<Js5>& archive) {
+void TitleScreen::load(Js5& archive) {
     if (s_background != nullptr) return;
     Raster::clear();
     s_background = SpriteFile::byId(archive, s_backgroundId).sprite();
@@ -95,11 +95,11 @@ void TitleScreen::clear() {
     s_logo = nullptr;
 }
 
-void TitleScreen::init(const Ref<Js5>& archive) {
-    s_backgroundId = archive->getGroupId("titlebg");
-    s_logoId = archive->getGroupId("logo");
+void TitleScreen::init(Js5& archive) {
+    s_backgroundId = archive.getGroupId("titlebg");
+    s_logoId = archive.getGroupId("logo");
 }
 
-int TitleScreen::getReady(const Ref<Js5>& archive) { return archive->isFileReady(s_backgroundId) + archive->isFileReady(s_logoId); }
+int TitleScreen::getReady(Js5& archive) { return archive.isFileReady(s_backgroundId) + archive.isFileReady(s_logoId); }
 
 } // namespace rt4

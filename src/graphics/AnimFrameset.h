@@ -47,7 +47,7 @@ struct AnimFrame : Object {
 struct AnimFrameset : Object {
     UniqueArray<Ref<AnimFrame>> frames;  // some may be null
 
-    static Ref<AnimFrameset> create(const Ref<Js5>& animsArchive, const Ref<Js5>& basesArchive, int id);  // null if it isn't there (yet)
+    static Ref<AnimFrameset> create(Js5& animsArchive, Js5& basesArchive, int id);  // null if it isn't there (yet)
 };
 
 } // namespace rt4

@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 
 namespace rt4 {
@@ -16,21 +17,21 @@ class Js5NetQueue;
 class Js5NetRequest;
 
 // The server's list of archives, with the checksum and version of each one's index.
-class Js5MasterIndex : public Object {
+class Js5MasterIndex {
 public:
-    Js5MasterIndex(const Ref<Js5NetQueue>& netQueue, const Ref<Js5CacheQueue>& cacheQueue);
+    Js5MasterIndex(Borrowed<Js5NetQueue> netQueue, Borrowed<Js5CacheQueue> cacheQueue);
     ~Js5MasterIndex();
 
     bool isReady();  // asks for the list until it has come
-    Ref<Js5CachedResourceProvider> getResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache);
+    Js5CachedResourceProvider& getResourceProvider(int archive, Borrowed<Cache> cache, Borrowed<Cache> masterCache);
     void processResourceProviders();
 
 private:
-    const Ref<Js5NetQueue> netQueue_;
-    const Ref<Js5CacheQueue> cacheQueue_;
+    const Borrowed<Js5NetQueue> netQueue_;
+    const Borrowed<Js5CacheQueue> cacheQueue_;
     Ref<Js5NetRequest> request_;
     Ref<Buffer> buffer_;
-    std::vector<Ref<Js5CachedResourceProvider>> providers_;
+    std::vector<Owned<Js5CachedResourceProvider>> providers_;
 };
 
 } // namespace rt4

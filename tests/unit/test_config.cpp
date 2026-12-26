@@ -75,7 +75,7 @@ namespace {
 
 DiskCache diskCache;
 
-Ref<Js5> js5(int archive) { return diskCache.archive(archive); }
+Borrowed<Js5> js5(int archive) { return diskCache.archive(archive); }
 
 // ---- value formatting (ConfigOracle.fmt) ----
 
@@ -220,16 +220,16 @@ void list(const char* name, Ref<T> (*get)(int), const std::vector<int>& ids, voi
     }
 }
 
-std::vector<int> group(const Ref<Js5>& a, int g) {
+std::vector<int> group(Js5& a, int g) {
     std::vector<int> ids;
-    for (int i = 0; i < a->getGroupCapacity(g); i++) ids.push_back(i);
+    for (int i = 0; i < a.getGroupCapacity(g); i++) ids.push_back(i);
     return ids;
 }
 
-std::vector<int> split(const Ref<Js5>& a, int shift) {
+std::vector<int> split(Js5& a, int shift) {
     std::vector<int> ids;
-    for (int g = 0; g < a->capacity(); g++)
-        for (int f = 0; f < a->getGroupCapacity(g); f++) ids.push_back((g << shift) | f);
+    for (int g = 0; g < a.capacity(); g++)
+        for (int f = 0; f < a.getGroupCapacity(g); f++) ids.push_back((g << shift) | f);
     return ids;
 }
 
@@ -261,7 +261,7 @@ int run(int argc, char** argv) {
 
     step = "open";
     diskCache.open(argv[1]);
-    Ref<Js5> a[28];
+    Borrowed<Js5> a[28];
     for (int i : {0, 1, 2, 7, 8, 16, 17, 18, 19, 20, 21, 22, 24, 25}) a[i] = js5(i);
 
     step = "init";

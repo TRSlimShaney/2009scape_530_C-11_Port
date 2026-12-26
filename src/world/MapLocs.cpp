@@ -240,14 +240,14 @@ void loadOne(Terrain& terrain, int level, int x, int y, int id, int shape, int r
 // Calls use(id, level, x, y, shape, rotation) for every object in a region's file.
 template <typename Use>
 void forEach(const Array<int8_t>& data, Use use) {
-    const Ref<Buffer> in = makeRef<Buffer>(data);
+    Buffer in(data);
     int id = -1;
-    while (const int idStep = in->gVarSmart()) {
+    while (const int idStep = in.gVarSmart()) {
         id += idStep;
         int position = 0;
-        while (const int step = in->gsmarts()) {
+        while (const int step = in.gsmarts()) {
             position += step - 1;
-            const int form = in->g1();
+            const int form = in.g1();
             use(id, position >> 12, position >> 6 & 63, position & 63, form >> 2, form & 3);
         }
     }

@@ -13,22 +13,22 @@ namespace rt4 {
 MidiPlayer::State MidiPlayer::state = MidiPlayer::READY;
 bool MidiPlayer::jingle = false;
 Ref<MidiPcmStream> MidiPlayer::stream;
-Ref<Js5> MidiPlayer::instrumentArchive, MidiPlayer::vorbisArchive, MidiPlayer::synthArchive;
+Borrowed<Js5> MidiPlayer::instrumentArchive, MidiPlayer::vorbisArchive, MidiPlayer::synthArchive;
 Ref<SoundBank> MidiPlayer::sounds;
-Ref<Js5> MidiPlayer::songArchive;
+Borrowed<Js5> MidiPlayer::songArchive;
 int MidiPlayer::songGroup;
 Ref<Song> MidiPlayer::song;
 int MidiPlayer::volume;
 int MidiPlayer::fadeStep;
 
-void MidiPlayer::init(const Ref<MidiPcmStream>& stream, const Ref<Js5>& instruments, const Ref<Js5>& vorbisSounds, const Ref<Js5>& synthSounds) {
+void MidiPlayer::init(const Ref<MidiPcmStream>& stream, Js5& instruments, Js5& vorbisSounds, Js5& synthSounds) {
     MidiPlayer::stream = stream;
     instrumentArchive = instruments;
     vorbisArchive = vorbisSounds;
     synthArchive = synthSounds;
 }
 
-void MidiPlayer::change(const Ref<Js5>& archive, int group, int volume, int fadeStep) {
+void MidiPlayer::change(Borrowed<Js5> archive, int group, int volume, int fadeStep) {
     state = FADING;
     songArchive = archive;
     songGroup = group;
@@ -37,8 +37,8 @@ void MidiPlayer::change(const Ref<Js5>& archive, int group, int volume, int fade
 }
 
 void MidiPlayer::fadeOut() { change(nullptr, -1, 0, 2); }
-void MidiPlayer::fadeTo(const Ref<Js5>& archive, int group, int volume) { change(archive, group, volume, 2); }
-void MidiPlayer::cutTo(const Ref<Js5>& archive, int group, int volume) { change(archive, group, volume, 10000); }
+void MidiPlayer::fadeTo(Js5& archive, int group, int volume) { change(archive, group, volume, 2); }
+void MidiPlayer::cutTo(Js5& archive, int group, int volume) { change(archive, group, volume, 10000); }
 
 void MidiPlayer::stop() {
     stream->stop();

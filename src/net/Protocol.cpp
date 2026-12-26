@@ -18,9 +18,9 @@
 
 namespace rt4 {
 
-Ref<Packet> Protocol::inboundBuffer = makeRef<Packet>(65536);
-Ref<Packet> Protocol::outboundBuffer = makeRef<Packet>(5000);
-Ref<Connection> Protocol::socket;
+Packet Protocol::inboundBuffer = Packet(65536);
+Packet Protocol::outboundBuffer = Packet(5000);
+Owned<Connection> Protocol::socket;
 int Protocol::verifyId = 0;
 int Protocol::opcode = 0;
 int Protocol::length = 0;
@@ -29,7 +29,7 @@ int Protocol::opcode4 = 0;
 int Protocol::opcode3 = 0;
 int Protocol::opcode2 = 0;
 int Protocol::logoutTimer = 0;
-Ref<Connection> Protocol::previousSocket;
+Owned<Connection> Protocol::previousSocket;
 int Protocol::ticksSinceWrite = 0;
 
 bool Protocol::isOpen() {
@@ -51,7 +51,7 @@ void Protocol::close() {
 }
 
 void Protocol::reset() {
-    inboundBuffer->offset = outboundBuffer->offset = 0;
+    inboundBuffer.offset = outboundBuffer.offset = 0;
     opcode = opcode2 = opcode3 = opcode4 = -1;
     length = 0;
     LoginManager::ticksSinceLastPacket = 0;
@@ -67,7 +67,7 @@ std::string describePacket() {
 std::string describeBytes() {
     const int WANTED = 50;
     std::string bytes;
-    for (int i = 0; i < std::min(Protocol::length, WANTED); i++) bytes += std::to_string(Protocol::inboundBuffer->data[i]) + ",";
+    for (int i = 0; i < std::min(Protocol::length, WANTED); i++) bytes += std::to_string(Protocol::inboundBuffer.data[i]) + ",";
     return bytes;
 }
 
@@ -75,8 +75,8 @@ std::string describeBytes() {
 bool fetch(int& available, int count) {
     if (available < count) return false;
     available -= count;
-    Protocol::socket->read(Protocol::inboundBuffer->data.data(), count);
-    Protocol::inboundBuffer->offset = 0;
+    Protocol::socket->read(Protocol::inboundBuffer.data.data(), count);
+    Protocol::inboundBuffer.offset = 0;
     return true;
 }
 
@@ -87,7 +87,7 @@ bool fetch(int& available, int count) {
 bool Protocol::readPacketInternal() {
     int available = socket == nullptr ? 0 : socket->available();
     if (available == 0) return false;
-    Packet& in = *inboundBuffer;
+    Packet& in = inboundBuffer;
     if (opcode == -1) {
         fetch(available, 1);
         opcode = in.g1isaac();
@@ -139,17 +139,17 @@ void Protocol::setVerifyId(int id) {
 
 void Protocol::flush() {
     ticksSinceWrite++;
-    if (ticksSinceWrite > 50) outboundBuffer->p1isaac(ClientProt::NO_TIMEOUT);
+    if (ticksSinceWrite > 50) outboundBuffer.p1isaac(ClientProt::NO_TIMEOUT);
     if (verifyIdChanged) {
-        outboundBuffer->p1isaac(ClientProt::TRANSMITVAR_VERIFYID);
-        outboundBuffer->p2(verifyId);
+        outboundBuffer.p1isaac(ClientProt::TRANSMITVAR_VERIFYID);
+        outboundBuffer.p2(verifyId);
         verifyIdChanged = false;
     }
-    if (socket == nullptr || outboundBuffer->offset == 0) return;
+    if (socket == nullptr || outboundBuffer.offset == 0) return;
     try {
-        socket->write(outboundBuffer->data.data(), outboundBuffer->offset);
+        socket->write(outboundBuffer.data.data(), outboundBuffer.offset);
         ticksSinceWrite = 0;
-        outboundBuffer->offset = 0;
+        outboundBuffer.offset = 0;
     } catch (const IoError&) {
         handleConnectionLost();
     }
@@ -159,8 +159,7 @@ void Protocol::handleConnectionLost() {
     if (logoutTimer > 0) {
         LoginManager::processLogout();
     } else {
-        previousSocket = socket;
-        socket = nullptr;
+        previousSocket = std::move(socket);
         Client::setState(Client::RECONNECTING);
     }
 }

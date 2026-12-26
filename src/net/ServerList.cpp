@@ -5,6 +5,7 @@
 #include "config/GlobalConfig.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/Object.h"
+#include "core/Owned.h"
 #include "core/PortFile.h"
 #include "net/PublicServer.h"
 
@@ -41,7 +42,7 @@ void load() {
 } // namespace
 
 void ServerList::apply() {
-    const Ref<GlobalJsonConfig> config = GlobalJsonConfig::instance;
+    const Borrowed<GlobalJsonConfig> config = GlobalJsonConfig::instance;
     s_default.name = "Default";
     s_default.address = config != nullptr ? config->ip_management : GlobalConfig::DEFAULT_HOSTNAME;
     s_default.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + Client::worldListId;
@@ -49,7 +50,7 @@ void ServerList::apply() {
     s_running = current();
     if (s_chosen == DEFAULT) return;
     const Server& server = s_servers[(size_t)s_chosen];
-    if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = makeRef<GlobalJsonConfig>();
+    if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = makeOwned<GlobalJsonConfig>();
     GlobalJsonConfig& c = *GlobalJsonConfig::instance;
     const int world = server.port - FIRST_PORT;
     c.ip_management = c.ip_address = server.address;
@@ -87,7 +88,7 @@ bool ServerList::restartNeeded() { return current().toString() != s_running.toSt
 
 bool ServerList::isPublic() {
     if (PublicServer::is(Client::gameServer.host) || PublicServer::is(Client::worldListServer.host)) return true;
-    const Ref<GlobalJsonConfig>& config = GlobalJsonConfig::instance;
+    const Borrowed<GlobalJsonConfig> config = GlobalJsonConfig::instance;
     return config != nullptr && (PublicServer::is(config->ip_management) || PublicServer::is(config->ip_address));
 }
 

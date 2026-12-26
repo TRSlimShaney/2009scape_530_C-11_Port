@@ -44,7 +44,7 @@ void Js5Index::decode(Buffer& buffer) {
     if (hasNames) {
         groupNameHashes = unnamed(capacity);
         for (const int group : groupIds) groupNameHashes[group] = buffer.g4();
-        groupNameHashTable = makeRef<IntHashTable>(groupNameHashes);
+        groupNameHashTable = makeOwned<IntHashTable>(groupNameHashes);
     }
     groupChecksums = UniqueArray<int>(capacity);
     for (const int group : groupIds) groupChecksums[group] = buffer.g4();
@@ -62,11 +62,11 @@ void Js5Index::decode(Buffer& buffer) {
     if (!hasNames) return;
 
     fileNameHashes = UniqueArray<UniqueArray<int>>(capacity);
-    fileNameHashTables = UniqueArray<Ref<IntHashTable>>(capacity);
+    fileNameHashTables = UniqueArray<Owned<IntHashTable>>(capacity);
     for (const int group : groupIds) {
         UniqueArray<int> hashes = unnamed(groupCapacities[group]);
         for (int i = 0; i < groupSizes[group]; i++) hashes[fileId(group, i)] = buffer.g4();
-        fileNameHashTables[group] = makeRef<IntHashTable>(hashes);
+        fileNameHashTables[group] = makeOwned<IntHashTable>(hashes);
         fileNameHashes[group] = std::move(hashes);
     }
 }

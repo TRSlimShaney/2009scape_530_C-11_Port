@@ -102,6 +102,8 @@ public:
     constexpr Borrowed() : object_(nullptr) {}
     constexpr Borrowed(std::nullptr_t) : object_(nullptr) {}
     Borrowed(const Ref<T>& ref) : object_(ref.get()) {}
+    Borrowed(T& object) : object_(&object) {}
+    template <typename U> Borrowed(const Borrowed<U>& other) : object_(other.get()) {}
     explicit Borrowed(T* object) : object_(object) {}
 
     T* get() const { return object_; }
@@ -111,7 +113,11 @@ public:
 #endif
         return object_;
     }
+    T& operator*() const { return *operator->(); }
+    operator T&() const { return *operator->(); }  // for a function that takes a T&
     template <typename U> operator Ref<U>() const { return Ref<U>(object_); }
+    bool operator==(const Borrowed& other) const { return object_ == other.object_; }
+    bool operator!=(const Borrowed& other) const { return object_ != other.object_; }
     bool operator==(std::nullptr_t) const { return object_ == nullptr; }
     bool operator!=(std::nullptr_t) const { return object_ != nullptr; }
 

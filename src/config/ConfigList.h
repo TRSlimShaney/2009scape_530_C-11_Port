@@ -36,7 +36,7 @@ protected:
     static Array<int8_t> fetch(int id);
     static Ref<Type> create(int id);
 
-    static Ref<Js5> archive;
+    static Borrowed<Js5> archive;
 
 private:
     static ObjectCache<Ref<Type>> types;

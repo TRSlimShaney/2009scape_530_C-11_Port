@@ -85,7 +85,7 @@ void runOpenedOrClosed() {
 
 } // namespace
 
-Ref<Js5> InterfaceList::spriteProvider, InterfaceList::fontProvider, InterfaceList::interfaceProvider, InterfaceList::modelProvider;
+Borrowed<Js5> InterfaceList::spriteProvider, InterfaceList::fontProvider, InterfaceList::interfaceProvider, InterfaceList::modelProvider;
 UniqueArray<Components> InterfaceList::components;
 Ref<HashTable<ServerActiveProperties>> InterfaceList::properties = makeRef<HashTable<ServerActiveProperties>>(512);
 int InterfaceList::topLevelInterface = -1;
@@ -93,7 +93,7 @@ Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = makeRef<HashTab
 Ref<Component> InterfaceList::gameViewportComponent, InterfaceList::waitingComponent;
 int InterfaceList::transmitTimer = 1, InterfaceList::miscTransmitAt = 0;
 
-void InterfaceList::init(const Ref<Js5>& fonts, const Ref<Js5>& sprites, const Ref<Js5>& interfaces, const Ref<Js5>& models) {
+void InterfaceList::init(Js5& fonts, Js5& sprites, Js5& interfaces, Js5& models) {
     fontProvider = fonts;
     spriteProvider = sprites;
     interfaceProvider = interfaces;

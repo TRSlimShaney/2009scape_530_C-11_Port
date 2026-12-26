@@ -16,7 +16,7 @@ const int START = 5;  // how the list is packed and its length, as before any gr
 const int ENTRY = 8;
 }
 
-Js5MasterIndex::Js5MasterIndex(const Ref<Js5NetQueue>& netQueue, const Ref<Js5CacheQueue>& cacheQueue)
+Js5MasterIndex::Js5MasterIndex(Borrowed<Js5NetQueue> netQueue, Borrowed<Js5CacheQueue> cacheQueue)
     : netQueue_(netQueue), cacheQueue_(cacheQueue) {
     isReady();
 }
@@ -35,23 +35,23 @@ bool Js5MasterIndex::isReady() {
     return true;
 }
 
-Ref<Js5CachedResourceProvider> Js5MasterIndex::getResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache) {
+Js5CachedResourceProvider& Js5MasterIndex::getResourceProvider(int archive, Borrowed<Cache> cache, Borrowed<Cache> masterCache) {
     if (buffer_ == nullptr || archive < 0 || (size_t)archive >= providers_.size()) throw Error();
-    Ref<Js5CachedResourceProvider>& provider = providers_[(size_t)archive];
+    Owned<Js5CachedResourceProvider>& provider = providers_[(size_t)archive];
     if (provider == nullptr) {
         buffer_->offset = START + archive * ENTRY;
         const int checksum = buffer_->g4();
         const int version = buffer_->g4();
-        provider = makeRef<Js5CachedResourceProvider>(archive, cache, masterCache, netQueue_, cacheQueue_, checksum, version);
+        provider = makeOwned<Js5CachedResourceProvider>(archive, cache, masterCache, netQueue_, cacheQueue_, checksum, version);
     }
-    return provider;
+    return *provider;
 }
 
 void Js5MasterIndex::processResourceProviders() {
-    for (const Ref<Js5CachedResourceProvider>& provider : providers_) {
+    for (const Owned<Js5CachedResourceProvider>& provider : providers_) {
         if (provider != nullptr) provider->processPrefetchQueue();
     }
-    for (const Ref<Js5CachedResourceProvider>& provider : providers_) {
+    for (const Owned<Js5CachedResourceProvider>& provider : providers_) {
         if (provider != nullptr) provider->loop();
     }
 }

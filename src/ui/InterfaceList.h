@@ -17,8 +17,8 @@ class ServerActiveProperties;
 
 class InterfaceList {
 public:
-    static Ref<Js5> spriteProvider, fontProvider, interfaceProvider, modelProvider;
-    static void init(const Ref<Js5>& fonts, const Ref<Js5>& sprites, const Ref<Js5>& interfaces, const Ref<Js5>& models);
+    static Borrowed<Js5> spriteProvider, fontProvider, interfaceProvider, modelProvider;
+    static void init(Js5& fonts, Js5& sprites, Js5& interfaces, Js5& models);
 
     static UniqueArray<Array<Ref<Component>>> components;  // of each interface that is loaded
     static bool load(int interfaceId);

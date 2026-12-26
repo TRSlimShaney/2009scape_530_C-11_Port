@@ -18,7 +18,7 @@ class SynthSound : public Object {
 public:
     explicit SynthSound(Buffer& data);
     ~SynthSound();
-    static Ref<SynthSound> create(const Ref<Js5>& archive, int group, int file);  // null while it is being downloaded
+    static Ref<SynthSound> create(Js5& archive, int group, int file);  // null while it is being downloaded
 
     Ref<PcmSound> toPcmSound() const;
     int takeDelay();  // removes the silence from the start, and returns how many game ticks that were

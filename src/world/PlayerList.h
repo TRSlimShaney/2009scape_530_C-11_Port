@@ -2,6 +2,7 @@
 #define RT4_PLAYERLIST_H
 
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/UniqueArray.h"
 #include "core/Text.h"
 
@@ -12,7 +13,7 @@ class Player;
 
 class PlayerList {
 public:
-    static UniqueArray<Ref<Buffer>> appearanceCache;  // what the server told of each last
+    static UniqueArray<Owned<Buffer>> appearanceCache;  // what the server told of each last
     static UniqueArray<Ref<Player>> players;          // the user is at 2047
     static UniqueArray<int> ids;                      // of the others around; the first "size"
     static Ref<Player> self;

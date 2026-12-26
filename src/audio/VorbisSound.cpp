@@ -46,16 +46,16 @@ VorbisSound::VorbisSound(const Array<int8_t>& data) {
     }
 }
 
-Ref<VorbisSound> VorbisSound::create(const Ref<Js5>& archive, int group, int file) {
+Ref<VorbisSound> VorbisSound::create(Js5& archive, int group, int file) {
     if (setup == nullptr) {
-        const Array<int8_t> header = archive->fetchFile(0, 0);
+        const Array<int8_t> header = archive.fetchFile(0, 0);
         if (header == nullptr) {
-            archive->isFileReady(group, file);
+            archive.isFileReady(group, file);
             return nullptr;
         }
         setup = new VorbisSetup(header);
     }
-    const Array<int8_t> data = archive->fetchFile(group, file);
+    const Array<int8_t> data = archive.fetchFile(group, file);
     return data == nullptr ? nullptr : makeRef<VorbisSound>(data);
 }
 

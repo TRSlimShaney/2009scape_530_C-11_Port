@@ -17,7 +17,7 @@ public:
     static int archive1PhraseCount;
     static int archive2PhraseCount;
 
-    static void init(const Ref<Js5>& js5Archive2, const Ref<Js5>& js5Archive1);
+    static void init(Js5& js5Archive2, Js5& js5Archive1);
     // Entries name others of their own archive by number: here from the start of it, afterwards as everywhere.
     static void toArchiveOf(int id, ArrayView<int> numbers);
 
@@ -26,7 +26,7 @@ private:
     static constexpr int GROUP = 1;
     static Array<int8_t> fetch(int id);
 
-    static Ref<Js5> archive2;
+    static Borrowed<Js5> archive2;
 };
 
 extern template class ConfigList<QuickChatPhraseTypeList, QuickChatPhraseType>;

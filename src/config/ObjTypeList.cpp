@@ -14,14 +14,14 @@ template class ConfigList<ObjTypeList, ObjType>;
 
 ObjectCache<Ref<Model>> ObjTypeList::models(50);
 ObjectCache<Ref<Sprite>> ObjTypeList::objectSpriteCache(100);
-Ref<Js5> ObjTypeList::modelsArchive;
+Borrowed<Js5> ObjTypeList::modelsArchive;
 Ref<SoftwareFont> ObjTypeList::font;
 int ObjTypeList::capacity;
 bool ObjTypeList::allowMembers;
 UniqueArray<Text> ObjTypeList::defaultOps;
 UniqueArray<Text> ObjTypeList::defaultIops;
 
-void ObjTypeList::init(const Ref<Js5>& objArchive, const Ref<SoftwareFont>& softwareFont, const Ref<Js5>& modelsJs5) {
+void ObjTypeList::init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, Js5& modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     archive = objArchive;

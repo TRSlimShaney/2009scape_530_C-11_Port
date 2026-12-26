@@ -15,7 +15,7 @@ class Js5;
 class VorbisSound : public Object {
 public:
     explicit VorbisSound(const Array<int8_t>& data);
-    static Ref<VorbisSound> create(const Ref<Js5>& archive, int group, int file);  // null while something is being downloaded
+    static Ref<VorbisSound> create(Js5& archive, int group, int file);  // null while something is being downloaded
 
     // Decodes it, as far as the budget of samples lasts if there is one; the next call goes on from
     // there. Returns null as long as it isn't done.

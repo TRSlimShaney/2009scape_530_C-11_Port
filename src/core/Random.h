@@ -10,7 +10,7 @@ namespace rt4 {
 
 // Random numbers from a 48-bit linear congruential generator. Textures and terrain are made from
 // its numbers for given seeds, so the sequence must stay as it is.
-class Random : public Object {
+class Random {
 public:
     Random();  // another seed each time
     explicit Random(int64_t seed) { setSeed(seed); }

@@ -22,8 +22,8 @@ namespace {
 const size_t MAX_SIZE = 100;
 
 void send(int opcode, int64_t key) {
-    Protocol::outboundBuffer->p1isaac(opcode);
-    Protocol::outboundBuffer->p8(key);
+    Protocol::outboundBuffer.p1isaac(opcode);
+    Protocol::outboundBuffer.p8(key);
 }
 
 bool isBefore(const ClanChat::Member& a, const ClanChat::Member& b) { return a.name.compare(b.name) < 0; }

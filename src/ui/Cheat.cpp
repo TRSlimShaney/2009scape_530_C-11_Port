@@ -132,9 +132,9 @@ void setSmaa(const std::string& level) {
 }
 
 void sendToServer(const Text& command) {
-    Protocol::outboundBuffer->p1isaac(ClientProt::CLIENT_CHEAT);
-    Protocol::outboundBuffer->p1(command.length() - 1);
-    Protocol::outboundBuffer->pjstr(command.substring(2));
+    Protocol::outboundBuffer.p1isaac(ClientProt::CLIENT_CHEAT);
+    Protocol::outboundBuffer.p1(command.length() - 1);
+    Protocol::outboundBuffer.pjstr(command.substring(2));
 }
 
 } // namespace

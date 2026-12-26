@@ -134,15 +134,15 @@ void readChat(Packet& in, Player& player) {
     const int end = in.offset + size;
     const bool isQuickChat = (style & 0x8000) != 0;
     if (player.username != nullptr && player.appearance != nullptr && !Chat::isHidden(player.username.toBase37(), rank, isQuickChat) && Player::inTutorialIsland == 0) {
-        const Ref<Buffer> text = makeRef<Buffer>(5000);
-        in.igdata(size, text->data);
+        Buffer text(5000);
+        in.igdata(size, text.data);
         int phrase = -1;
         Text message;
         if (isQuickChat) {
-            phrase = text->g2();
-            message = QuickChatPhraseTypeList::get(phrase)->decodeMessage(*text);
+            phrase = text.g2();
+            message = QuickChatPhraseTypeList::get(phrase)->decodeMessage(text);
         } else {
-            message = Font::escape(HuffmanCodec::chat->read(*text).toSentenceCase());
+            message = Font::escape(HuffmanCodec::chat->read(text).toSentenceCase());
         }
         player.chatMessage = message.trim();
         player.chatEffect = style & 0xFF;
@@ -172,9 +172,9 @@ void readPlayerDetails(Packet& in, int id) {
     }
     if ((flags & 0x4) != 0) {
         const int size = in.g1add();
-        const Ref<Buffer> appearance = makeRef<Buffer>(size);
+        Owned<Buffer>& appearance = PlayerList::appearanceCache[id];
+        appearance = makeOwned<Buffer>(size);
         in.gdata(size, appearance->data);
-        PlayerList::appearanceCache[id] = appearance;
         player->decodeAppearance(*appearance);
     }
     if ((flags & 0x2) != 0) player->faceEntity = idOrNone(in.g2add());

@@ -9,9 +9,9 @@ template class ConfigList<QuickChatPhraseTypeList, QuickChatPhraseType>;
 
 int QuickChatPhraseTypeList::archive1PhraseCount = 0;
 int QuickChatPhraseTypeList::archive2PhraseCount = 0;
-Ref<Js5> QuickChatPhraseTypeList::archive2;
+Borrowed<Js5> QuickChatPhraseTypeList::archive2;
 
-void QuickChatPhraseTypeList::init(const Ref<Js5>& js5Archive2, const Ref<Js5>& js5Archive1) {
+void QuickChatPhraseTypeList::init(Js5& js5Archive2, Js5& js5Archive1) {
     archive = js5Archive1;
     archive2 = js5Archive2;
     archive1PhraseCount = archive->getGroupCapacity(GROUP);

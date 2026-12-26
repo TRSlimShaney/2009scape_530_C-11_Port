@@ -10,7 +10,7 @@ class BasType;
 
 class BasTypeList : public ConfigList<BasTypeList, BasType> {
 public:
-    static void init(const Ref<Js5>& js5);
+    static void init(Js5& js5);
 
 private:
     friend class ConfigList;

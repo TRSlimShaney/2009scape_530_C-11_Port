@@ -34,7 +34,7 @@ namespace {
 
 DiskCache diskCache;
 
-Ref<Js5> js5(int archive) { return diskCache.archive(archive); }
+Borrowed<Js5> js5(int archive) { return diskCache.archive(archive); }
 
 std::string pcm(const Ref<PcmSound>& s) {
     if (s == nullptr) return "null";
@@ -109,7 +109,7 @@ std::string threw(const std::exception& t) { return std::string("threw ") + orig
 
 const int SONG_SECONDS = 2, SONG_SECONDS_TITLE = 30, SONG_STEP = 1;
 
-std::string song(const Ref<Js5>& songs, const Ref<Js5>& instruments, const Ref<Js5>& vorbis, const Ref<Js5>& synth, int group, int seconds) {
+std::string song(Js5& songs, Js5& instruments, Js5& vorbis, Js5& synth, int group, int seconds) {
     std::string b;
     try {
         Ref<Song> song = Song::create(songs, group, 0);
@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
     try {
         rt4::Client::setUp();
         diskCache.open(argv[1]);
-        Ref<Js5> vorbis = js5(14);
+        Borrowed<Js5> vorbis = js5(14);
         vorbis->fetchAll();
         for (int g = 0; g < vorbis->capacity(); g++) {
             UniqueArray<int> files = vorbis->getFileIds(g);
@@ -178,7 +178,7 @@ int main(int argc, char** argv) {
                 lines.push_back("vorbis " + std::to_string(g) + "." + std::to_string(f) + " " + r);
             }
         }
-        Ref<Js5> synth = js5(4);
+        Borrowed<Js5> synth = js5(4);
         synth->fetchAll();
         for (int g = 0; g < synth->capacity(); g++) {
             UniqueArray<int> files = synth->getFileIds(g);
@@ -196,7 +196,7 @@ int main(int argc, char** argv) {
                 lines.push_back("synth " + std::to_string(g) + "." + std::to_string(f) + " " + r);
             }
         }
-        Ref<Js5> instruments = js5(15);
+        Borrowed<Js5> instruments = js5(15);
         instruments->fetchAll();
         for (int g = 0; g < instruments->capacity(); g++) {
             UniqueArray<int> files = instruments->getFileIds(g);
@@ -215,7 +215,7 @@ int main(int argc, char** argv) {
             }
         }
         AudioChannel::stereo = false;
-        Ref<Js5> songs = js5(6);
+        Borrowed<Js5> songs = js5(6);
         songs->fetchAll();
         int title = songs->getGroupId("scape main");
         if (!skip()) lines.push_back("song title " + std::to_string(title) + " " + song(songs, instruments, vorbis, synth, title, SONG_SECONDS_TITLE));

@@ -51,6 +51,7 @@
 #include "world/CollisionMap.h"
 #include "world/Equipment.h"
 #include "world/PathFinder.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -62,7 +63,7 @@ namespace {
 
 using T = LocalizedText;
 
-const Ref<Js5>& archive(Archives::Id id) { return Archives::all[id]; }
+const Borrowed<Js5>& archive(Archives::Id id) { return Archives::all[id]; }
 
 Text percent(int part, int whole) { return Text::number(divide(part * 100, whole)) + "%"; }
 
@@ -71,7 +72,7 @@ Text percent(int part, int whole) { return Text::number(divide(part * 100, whole
 bool start(Text&) { return true; }
 
 bool makeCollisionMaps(Text&) {
-    for (Ref<CollisionMap>& map : PathFinder::collisionMaps) map = makeRef<CollisionMap>(104, 104);
+    for (Owned<CollisionMap>& map : PathFinder::collisionMaps) map = makeOwned<CollisionMap>(104, 104);
     return true;
 }
 
@@ -132,7 +133,7 @@ bool loadTypes(Text& text) {
         text = T::MAINLOAD70 + Text::number(total / 11) + "%";
         return false;
     }
-    const Ref<Js5>&config = archive(A::CONFIG), &models = archive(A::MODELS), &sprites = archive(A::SPRITES);
+    const Borrowed<Js5>&config = archive(A::CONFIG), &models = archive(A::MODELS), &sprites = archive(A::SPRITES);
     ParamTypeList::init(config);
     FloTypeList::init(config);
     FluTypeList::init(config);
@@ -169,7 +170,7 @@ bool loadSprites(Text& text) {
 }
 
 bool loadMaterials(Text& text) {
-    const Ref<Js5>& materials = archive(Archives::MATERIALS);
+    const Borrowed<Js5>& materials = archive(Archives::MATERIALS);
     if (!materials->fetchAll()) {
         text = T::MAINLOAD90 + Text::number(materials->getPercentageComplete()) + "%";
         return false;
@@ -193,12 +194,12 @@ bool startRecorder(Text&) {
 }
 
 bool loadChatCodes(Text& text) {
-    const Ref<Js5>& binary = archive(Archives::BINARY);
+    const Borrowed<Js5>& binary = archive(Archives::BINARY);
     if (!binary->isFileReady("huffman", "")) {
         text = T::MAINLOAD120 + "0%";
         return false;
     }
-    HuffmanCodec::chat = makeRef<HuffmanCodec>(binary->fetchFile("huffman", ""));
+    HuffmanCodec::chat = makeOwned<HuffmanCodec>(binary->fetchFile("huffman", ""));
     return true;
 }
 
@@ -207,7 +208,7 @@ bool fetchInterfaces(Text& text) {
         text = T::MAINLOAD130 + Text::number(percentage) + "%";
         return false;
     };
-    const Ref<Js5>&interfaces = archive(Archives::INTERFACES), &scripts = archive(Archives::SCRIPTS), &fonts = archive(Archives::FONTS), &maps = archive(Archives::WORLD_MAPS);
+    const Borrowed<Js5>&interfaces = archive(Archives::INTERFACES), &scripts = archive(Archives::SCRIPTS), &fonts = archive(Archives::FONTS), &maps = archive(Archives::WORLD_MAPS);
     if (!interfaces->fetchAll()) return wait(interfaces->getPercentageComplete() * 3 / 4);
     if (!scripts->fetchAll()) return wait(scripts->getPercentageComplete() / 10 + 75);
     if (!fonts->fetchAll()) return wait(fonts->getPercentageComplete() / 20 + 85);

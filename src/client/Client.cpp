@@ -100,7 +100,7 @@
 
 namespace rt4 {
 
-Ref<Client> Client::instance;
+Owned<Client> Client::instance;
 int Client::worldListId = 1;
 ServerAddress Client::gameServer = {"", 0, 0, 0};
 ServerAddress Client::worldListServer = {"", 0, 0, 0};
@@ -210,7 +210,7 @@ void seedTooltips() {
     const std::time_t now = std::time(nullptr);
     const std::tm at = *std::localtime(&now);
     MiniMenu::tooltipSeed = at.tm_hour * 600 + at.tm_min * 10 + at.tm_sec / 6;
-    MiniMenu::random->setSeed((int64_t)MiniMenu::tooltipSeed);
+    MiniMenu::random.setSeed((int64_t)MiniMenu::tooltipSeed);
 }
 
 // The canvas after a change of the window, once that is over
@@ -290,7 +290,7 @@ void Client::start(std::vector<std::string> arguments) {
         LocalizedText::setLanguage(language);
         game = choice(arguments[3], "game", {"game0", "game1"});
         settings = "";
-        instance = makeRef<Client>();
+        instance = makeOwned<Client>();
         instance->startApplication();
     } catch (const Error& error) {
         reportError(error);
@@ -304,7 +304,7 @@ void Client::mainInit() {
     PadSettings::load();
     ServerList::apply();
 
-    const Ref<GlobalJsonConfig>& config = GlobalJsonConfig::instance;
+    const Borrowed<GlobalJsonConfig> config = GlobalJsonConfig::instance;
     const std::string host = config != nullptr ? config->ip_address : GlobalConfig::DEFAULT_HOSTNAME;
     const int port = config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT + worldListId;
     const int alternatePort = (config != nullptr ? config->server_port : GlobalConfig::ALTERNATE_PORT) + worldListId;
@@ -365,8 +365,8 @@ void Client::startSession() {
     Protocol::opcode = Protocol::opcode2 = Protocol::opcode3 = Protocol::opcode4 = -1;
     Protocol::logoutTimer = 0;
     Protocol::verifyId = 0;
-    Protocol::outboundBuffer->offset = 0;
-    Protocol::inboundBuffer->offset = 0;
+    Protocol::outboundBuffer.offset = 0;
+    Protocol::inboundBuffer.offset = 0;
     LoginManager::ticksSinceLastPacket = 0;
     ReflectionCheck::all.clear();
     Player::rebootTimer = 0;
@@ -391,7 +391,7 @@ void Client::startSession() {
     FriendsList::state = 0;
     FriendsList::all.clear();
     ClanChat::clear();
-    for (Ref<StockMarketOffer>& offer : StockMarketManager::offers) offer = makeRef<StockMarketOffer>();
+    for (Owned<StockMarketOffer>& offer : StockMarketManager::offers) offer = makeOwned<StockMarketOffer>();
     Inv::clear();
     VarpDomain::reset();
     DelayedStateChange::clear();
@@ -420,7 +420,7 @@ void Client::startSession() {
 
 void Client::clearScene() {
     SceneGraph::clear();
-    for (const Ref<CollisionMap>& map : PathFinder::collisionMaps) map->clear();
+    for (const Owned<CollisionMap>& map : PathFinder::collisionMaps) map->clear();
 }
 
 void Client::reloadForRenderer() {
@@ -436,7 +436,7 @@ void Client::reloadForRenderer() {
     TitleScreen::clear();
     for (const Ref<Player>& player : PlayerList::players) if (player != nullptr) player->attachment.entity = nullptr;
     if (GlRenderer::enabled) ShadowMap::setup();
-    const Ref<Js5>& sprites = Archives::all[Archives::SPRITES];
+    const Borrowed<Js5>& sprites = Archives::all[Archives::SPRITES];
     Fonts::load(sprites, Archives::all[Archives::FONTS]);
     Sprites::load(sprites);
     MiniMenu::clearSprites();

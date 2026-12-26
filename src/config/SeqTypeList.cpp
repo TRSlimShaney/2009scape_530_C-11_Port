@@ -10,10 +10,10 @@ namespace rt4 {
 template class ConfigList<SeqTypeList, SeqType>;
 
 ObjectCache<Ref<AnimFrameset>> SeqTypeList::animFramesets(100);
-Ref<Js5> SeqTypeList::basesArchive;
-Ref<Js5> SeqTypeList::animsArchive;
+Borrowed<Js5> SeqTypeList::basesArchive;
+Borrowed<Js5> SeqTypeList::animsArchive;
 
-void SeqTypeList::init(const Ref<Js5>& basesJs5, const Ref<Js5>& seqJs5, const Ref<Js5>& animsJs5) {
+void SeqTypeList::init(Js5& basesJs5, Js5& seqJs5, Js5& animsJs5) {
     archive = seqJs5;
     basesArchive = basesJs5;
     animsArchive = animsJs5;

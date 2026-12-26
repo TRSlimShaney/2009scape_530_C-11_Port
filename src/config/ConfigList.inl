@@ -6,7 +6,7 @@
 namespace rt4 {
 
 template <typename List, typename Type>
-Ref<Js5> ConfigList<List, Type>::archive;
+Borrowed<Js5> ConfigList<List, Type>::archive;
 
 template <typename List, typename Type>
 ObjectCache<Ref<Type>> ConfigList<List, Type>::types(List::CACHE_SIZE);

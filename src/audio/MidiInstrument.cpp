@@ -177,8 +177,8 @@ MidiInstrument::MidiInstrument(const Array<int8_t>& data) {
     }
 }
 
-Ref<MidiInstrument> MidiInstrument::load(const Ref<Js5>& archive, int id) {
-    const Array<int8_t> data = archive->fetchFile(id);
+Ref<MidiInstrument> MidiInstrument::load(Js5& archive, int id) {
+    const Array<int8_t> data = archive.fetchFile(id);
     return data == nullptr ? nullptr : makeRef<MidiInstrument>(data);
 }
 

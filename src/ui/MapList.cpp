@@ -11,7 +11,7 @@
 namespace rt4 {
 
 std::vector<MapInfo> MapList::maps;
-Ref<Js5> MapList::archive;
+Borrowed<Js5> MapList::archive;
 UniqueArray<Ref<SoftwareSprite>> MapList::icons;
 std::vector<bool> MapList::hiddenIcons;
 
@@ -40,14 +40,14 @@ bool MapInfo::contains(int x, int y) const {
     return std::any_of(areas.begin(), areas.end(), [x, y](const Area& area) { return area.contains(x, y); });
 }
 
-void MapList::init(ArrayView<const Ref<SoftwareSprite>> icons, const Ref<Js5>& archive) {
+void MapList::init(ArrayView<const Ref<SoftwareSprite>> icons, Js5& archive) {
     MapList::archive = archive;
     MapList::icons = icons.clone();
     hiddenIcons.assign(icons.length(), false);
     maps.clear();
-    const int group = archive->getGroupId("details");
-    for (int file : archive->getFileIds(group)) {
-        Buffer data(archive->fetchFile(group, file));
+    const int group = archive.getGroupId("details");
+    for (int file : archive.getFileIds(group)) {
+        Buffer data(archive.fetchFile(group, file));
         maps.push_back(MapInfo(data));
     }
 }

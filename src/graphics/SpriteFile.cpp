@@ -59,11 +59,11 @@ UniqueArray<Ref<T>> all(const SpriteFile& file, Ref<T> (*make)(const Frame&, con
 
 } // namespace
 
-SpriteFile::SpriteFile(const Ref<Js5>& js5, int group) { decode(js5->fetchFile(group, 0)); }
+SpriteFile::SpriteFile(Js5& js5, int group) { decode(js5.fetchFile(group, 0)); }
 
-SpriteFile SpriteFile::byId(const Ref<Js5>& js5, int id) {
+SpriteFile SpriteFile::byId(Js5& js5, int id) {
     SpriteFile file;
-    file.decode(js5->fetchFile(id));
+    file.decode(js5.fetchFile(id));
     return file;
 }
 

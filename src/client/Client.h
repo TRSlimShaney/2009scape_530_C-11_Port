@@ -7,6 +7,7 @@
 
 #include "client/GameShell.h"
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/UniqueArray.h"
 #include "core/Text.h"
 #include "net/ServerAddress.h"
@@ -20,7 +21,7 @@ class MixerPcmStream;
 // The game in its window: what it is doing, and what it was started with.
 class Client : public GameShell {
 public:
-    static Ref<Client> instance;
+    static Owned<Client> instance;
 
     // ---- the start ----
     static void setUp();  // what has to be there before anything else of the game

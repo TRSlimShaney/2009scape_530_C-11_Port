@@ -20,9 +20,9 @@
 
 namespace rt4 {
 
-Ref<Js5> Archives::all[COUNT];
-Ref<Js5CachedResourceProvider> Archives::providers[COUNT];
-Ref<Js5NetQueue> Archives::netQueue;
+Borrowed<Js5> Archives::all[COUNT];
+Borrowed<Js5CachedResourceProvider> Archives::providers[COUNT];
+Owned<Js5NetQueue> Archives::netQueue;
 
 namespace {
 
@@ -40,14 +40,15 @@ const int REVISION = 530;
 // What the server answers, or what went wrong
 enum Response { NONE = -1, OUT_OF_DATE = 6, FULL = 7, FULL_TOO = 9, CANT_CONNECT = 1000, NO_ANSWER = 1001, BROKEN = 1002 };
 
-Ref<FileOnDisk> s_computerId, s_data, s_masterIndexFile, s_indexFiles[Archives::COUNT];
-Ref<Cache> s_masterCache;
-Ref<Js5CacheQueue> s_cacheQueue;
-Ref<Js5MasterIndex> s_masterIndex;
+Owned<FileOnDisk> s_computerId, s_data, s_masterIndexFile, s_indexFiles[Archives::COUNT];
+Owned<Cache> s_masterCache, s_caches[Archives::COUNT];
+Owned<Js5CacheQueue> s_cacheQueue;
+Owned<Js5MasterIndex> s_masterIndex;  // and what gets each archive
+Owned<Js5> s_archives[Archives::COUNT];
 
 // The connection until the queue has it
 enum { CONNECT, CONNECTING, GREET, WAIT, HAND_OVER } s_step = CONNECT;
-Ref<Connection> s_connection;
+Owned<Connection> s_connection;
 int s_delay = 0;  // cycles until the next
 int s_previousErrors = 0;
 int64_t s_greetTime;
@@ -94,8 +95,7 @@ void connect() {
             }
         }
         if (s_step == HAND_OVER) {
-            Archives::netQueue->start(isPlaying(), s_connection);
-            s_connection = nullptr;
+            Archives::netQueue->start(isPlaying(), std::move(s_connection));
             s_step = CONNECT;
         }
     } catch (const IoError&) {
@@ -124,23 +124,24 @@ const char* checkErrors() {
 
 void Archives::openFiles(int cacheId) {
     const auto open = [&](const std::string& name, int64_t most) { return UserFolder::openCacheFile(cacheId, "runescape", "main_file_cache." + name, most); };
-    s_cacheQueue = makeRef<Js5CacheQueue>();
-    netQueue = makeRef<Js5NetQueue>();
+    s_cacheQueue = makeOwned<Js5CacheQueue>();
+    netQueue = makeOwned<Js5NetQueue>();
     s_computerId = UserFolder::openCacheFile(cacheId, "", "random.dat", COMPUTER_ID + 1);
     s_data = open("dat2", 100 << 20);
     s_masterIndexFile = open("idx255", 1 << 20);
     for (int i = 0; i < COUNT; i++) s_indexFiles[i] = open("idx" + std::to_string(i), 1 << 20);
-    s_masterCache = makeRef<Cache>(255, s_data, s_masterIndexFile, 500000);
+    s_masterCache = makeOwned<Cache>(255, s_data, s_masterIndexFile, 500000);
 }
 
 bool Archives::open() {
-    if (s_masterIndex == nullptr) s_masterIndex = makeRef<Js5MasterIndex>(netQueue, s_cacheQueue);
+    if (s_masterIndex == nullptr) s_masterIndex = makeOwned<Js5MasterIndex>(netQueue, s_cacheQueue);
     if (!s_masterIndex->isReady()) return false;
     for (int i = 0; i < COUNT; i++) {
-        const Ref<Cache> cache = s_data == nullptr ? Ref<Cache>() : makeRef<Cache>(i, s_data, s_indexFiles[i], 1000000);
-        providers[i] = s_masterIndex->getResourceProvider(i, cache, s_masterCache);
+        if (s_data != nullptr) s_caches[i] = makeOwned<Cache>(i, s_data, s_indexFiles[i], 1000000);
+        providers[i] = s_masterIndex->getResourceProvider(i, s_caches[i], s_masterCache);
         if (KINDS[i].isPrefetched) providers[i]->prefetchAll();
-        all[i] = makeRef<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked);
+        s_archives[i] = makeOwned<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked);
+        all[i] = s_archives[i];
     }
     return true;
 }
@@ -166,8 +167,8 @@ void Archives::close() {
     if (netQueue == nullptr) return;
     netQueue->quit();
     s_cacheQueue->quit();
-    for (const Ref<FileOnDisk>& file : {s_data, s_masterIndexFile, s_computerId}) if (file != nullptr) file->close();
-    for (const Ref<FileOnDisk>& file : s_indexFiles) if (file != nullptr) file->close();
+    for (const Owned<FileOnDisk>* const file : {&s_data, &s_masterIndexFile, &s_computerId}) if (*file != nullptr) (*file)->close();
+    for (const Owned<FileOnDisk>& file : s_indexFiles) if (file != nullptr) file->close();
 }
 
 void Archives::writeComputerId(Buffer& out) {

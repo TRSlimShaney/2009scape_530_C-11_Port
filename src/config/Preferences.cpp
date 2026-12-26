@@ -5,6 +5,7 @@
 #include "cache/FileOnDisk.h"
 #include "cache/UserFolder.h"
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/Buffer.h"
 #include "core/Errors.h"
 #include "core/Options.h"
@@ -164,7 +165,7 @@ void Preferences::decode(Buffer& buffer) {
     if (smaa != -1 && options::get("rt4.smaa").empty()) platform::Smaa::setPreset((platform::Smaa::Preset)smaa);
 }
 
-Ref<Buffer> Preferences::encode(int64_t atLeast) {
+Buffer Preferences::encode(int64_t atLeast) {
     // The original's length until one of the port's own settings is chosen
     const int needed = !smoothMotion ? MOTION : tweening != 0 ? TWEENING : hudScale != 100 ? HUD : !sdScaling ? SCALING : textureDetail != 1 ? TEXTURES
                      : frameLimit != 0 || windowWidth != 0 ? WINDOW : smaa != -1 ? SMAA : JAVA;
@@ -172,26 +173,26 @@ Ref<Buffer> Preferences::encode(int64_t atLeast) {
     for (const int each : {TWEENING, HUD, SCALING, TEXTURES, WINDOW, SMAA, JAVA}) {
         if (each >= needed && each >= atLeast) length = each;
     }
-    const Ref<Buffer> buffer = makeRef<Buffer>(length);
-    buffer->p1(VERSION);
-    exchange(Writer{*buffer}, VERSION);
-    exchangeOwn(Writer{*buffer}, length);
+    Buffer buffer(length);
+    buffer.p1(VERSION);
+    exchange(Writer{buffer}, VERSION);
+    exchangeOwn(Writer{buffer}, length);
     return buffer;
 }
 
 void Preferences::write() {
-    const Ref<FileOnDisk> file = UserFolder::openPreferences();
+    const Owned<FileOnDisk> file = UserFolder::openPreferences();
     if (file == nullptr) return;
     try {
-        const Ref<Buffer> out = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
-        file->write(0, out->data.data(), out->offset);
+        const Buffer out = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
+        file->write(0, out.data.data(), out.offset);
     } catch (const Error&) {
     }
 }
 
 void Preferences::read() {
     setAllVisibleLevels(allLevelsVisible);
-    const Ref<FileOnDisk> file = UserFolder::openPreferences();
+    const Owned<FileOnDisk> file = UserFolder::openPreferences();
     if (file == nullptr) return;
     try {
         const Array<int8_t> data((int)file->length());

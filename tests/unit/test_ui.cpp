@@ -46,7 +46,7 @@ namespace {
 
 DiskCache diskCache;
 
-Ref<Js5> js5(int archive) { return diskCache.archive(archive); }
+Borrowed<Js5> js5(int archive) { return diskCache.archive(archive); }
 
 const uint64_t FNV0 = 0xcbf29ce484222325ULL;
 
@@ -250,7 +250,7 @@ int run(int argc, char** argv) {
 
     rt4::Client::setUp();
     diskCache.open(argv[1]);
-    Ref<Js5> sprites = js5(8), fonts = js5(13);
+    Borrowed<Js5> sprites = js5(8), fonts = js5(13);
 
     SoftwareRaster::setSize(pixels, W, H);
     if (hd) initGl();

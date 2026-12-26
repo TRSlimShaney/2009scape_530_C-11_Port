@@ -188,7 +188,7 @@ bool MiniMenu::isStyled = false;
 int MiniMenu::defaultCursor = -1, MiniMenu::useCursor = -1, MiniMenu::examineCursor = -1;
 Text MiniMenu::walkText;
 int MiniMenu::tooltipSeed = 0;
-Ref<Random> MiniMenu::random = makeRef<Random>();
+Random MiniMenu::random;
 const char* const MiniMenu::ITEM_COLOR = "<col=ff9040>";
 MiniMenu::Waiting MiniMenu::waiting = NOTHING;
 int MiniMenu::waitingX = 0, MiniMenu::waitingY = 0;
@@ -288,7 +288,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     if (size() < 2 && Selection::kind == Selection::NONE) return;
     const Text text = tooltipText();
     if (component == nullptr) {
-        const int more = Fonts::b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, *random, tooltipSeed);
+        const int more = Fonts::b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, random, tooltipSeed);
         ScreenAreas::redraw(left + 4, top, Fonts::b12Full->getStringWidth(text) + more, LINE_HEIGHT);
         return;
     }
@@ -296,7 +296,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     Ref<Font> font = const_cast<Component*>(component)->getFont(Sprites::nameIcons);
     if (font == nullptr) font = Fonts::b12Full;
     UniqueArray<int> drawn(4);
-    font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, *random, tooltipSeed, drawn);
+    font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, random, tooltipSeed, drawn);
     ScreenAreas::redraw(drawn[0], drawn[1], drawn[2], drawn[3]);
 }
 

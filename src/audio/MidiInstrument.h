@@ -41,7 +41,7 @@ public:
     int volume = 0;
 
     explicit MidiInstrument(const Array<int8_t>& data);
-    static Ref<MidiInstrument> load(const Ref<Js5>& archive, int id);  // null while it is being downloaded
+    static Ref<MidiInstrument> load(Js5& archive, int id);  // null while it is being downloaded
 
     // Gets the sounds of the keys that are used. Returns false as long as some are missing.
     bool loadSounds(SoundBank& sounds, const std::array<bool, 128>& used, int& budget);

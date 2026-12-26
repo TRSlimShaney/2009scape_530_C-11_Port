@@ -80,7 +80,7 @@ Network network;
 void connections() {
     network.refusedPorts = {1};
     expect(Connection::open("host", 1)->state() == Connection::FAILED, "a refused connection has failed");
-    const Ref<Connection> connection = Connection::open("host", 2);
+    const Owned<Connection> connection = Connection::open("host", 2);
     expect(connection->state() == Connection::OPEN, "another is open");
     const int8_t bytes[] = {1, 2, 3};
     for (int i = 0; i < 1000; i++) connection->write(bytes, 3);  // its other thread sends them
@@ -91,7 +91,7 @@ void connections() {
     expect(connection->available() == 0 && connection->read() == 0, "a closed one has nothing");
 
     network.isBroken = true;
-    const Ref<Connection> broken = Connection::open("host", 2);
+    const Owned<Connection> broken = Connection::open("host", 2);
     bool hasThrown = false;
     for (int i = 0; i < 5000 && !hasThrown; i++) {
         try {
@@ -176,7 +176,7 @@ void login() {
     for (int i = 0; i < 200 && !hasThrown; i++) {
         try {
             LoginManager::startLogin("bob", "secret", 0);
-            longest = std::max(longest, (int)Protocol::outboundBuffer->offset);
+            longest = std::max(longest, (int)Protocol::outboundBuffer.offset);
         } catch (const std::exception&) {
             hasThrown = true;
         }

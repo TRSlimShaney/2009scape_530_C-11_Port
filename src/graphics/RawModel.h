@@ -70,7 +70,7 @@ public:
     RawModel(ArrayView<const Ref<RawModel>> models, int count);  // put together; some may be null
     RawModel(const RawModel& other) = default;  // shares everything
 
-    static Ref<RawModel> create(const Ref<Js5>& archive, int id);  // null if it isn't there (yet)
+    static Ref<RawModel> create(Js5& archive, int id);  // null if it isn't there (yet)
 
     // A copy that has its own of what is going to change.
     Ref<RawModel> copy(bool shareVertices, bool shareColors, bool shareTextures) const;

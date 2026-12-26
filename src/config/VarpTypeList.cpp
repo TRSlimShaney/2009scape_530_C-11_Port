@@ -10,7 +10,7 @@ template class ConfigList<VarpTypeList, VarpType>;
 
 int VarpTypeList::count;
 
-void VarpTypeList::init(const Ref<Js5>& js5) {
+void VarpTypeList::init(Js5& js5) {
     archive = js5;
     count = archive->getGroupCapacity(GROUP);
 }

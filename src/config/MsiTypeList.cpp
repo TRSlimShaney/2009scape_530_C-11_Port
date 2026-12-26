@@ -11,12 +11,12 @@ namespace rt4 {
 template class ConfigList<MsiTypeList, MsiType>;
 
 ObjectCache<Ref<SoftwareIndexedSprite>> MsiTypeList::sprites(64);
-Ref<Js5> MsiTypeList::spritesArchive;
+Borrowed<Js5> MsiTypeList::spritesArchive;
 int MsiTypeList::blueDelta;
 int MsiTypeList::greenDelta;
 int MsiTypeList::redDelta;
 
-void MsiTypeList::init(const Ref<Js5>& js5, const Ref<Js5>& spriteJs5) {
+void MsiTypeList::init(Js5& js5, Js5& spriteJs5) {
     archive = js5;
     spritesArchive = spriteJs5;
     const int green = (int)(randomDouble() * 21.0) - 10;

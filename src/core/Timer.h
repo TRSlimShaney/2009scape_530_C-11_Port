@@ -8,7 +8,7 @@
 namespace rt4 {
 
 // Tells how many of the game's steps are due, so that they come at a steady rate.
-class Timer : public Object {
+class Timer {
 public:
     Timer() { reset(); }
 

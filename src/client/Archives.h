@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -21,9 +22,9 @@ public:
         SAMPLES, INSTRUMENTS, LOCS, ENUMS, NPCS, ITEMS, SEQUENCES, SPOT_ANIMS, VARBITS, WORLD_MAPS, PHRASES, GLOBAL_PHRASES, MATERIALS, PARTICLES,
         COUNT
     };
-    static Ref<Js5> all[COUNT];
-    static Ref<Js5CachedResourceProvider> providers[COUNT];
-    static Ref<Js5NetQueue> netQueue;
+    static Borrowed<Js5> all[COUNT];
+    static Borrowed<Js5CachedResourceProvider> providers[COUNT];
+    static Owned<Js5NetQueue> netQueue;
 
     static void openFiles(int cacheId);
     static bool open();  // false until the server's list of them has come

@@ -13,9 +13,9 @@ class NpcTypeList : public ConfigList<NpcTypeList, NpcType> {
 public:
     static ObjectCache<Ref<Model>> models;
     static ObjectCache<Ref<Model>> headModels;
-    static Ref<Js5> modelsArchive;
+    static Borrowed<Js5> modelsArchive;
 
-    static void init(const Ref<Js5>& modelsJs5, const Ref<Js5>& npcJs5);
+    static void init(Js5& modelsJs5, Js5& npcJs5);
     static void clear();
     static void clean();
     static void removeOld();

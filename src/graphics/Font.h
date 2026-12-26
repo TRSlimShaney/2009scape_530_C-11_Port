@@ -51,7 +51,7 @@ private:
 // A font that can be drawn. y is the baseline of the (first) line; shadow is its color or -1.
 class Font : public FontMetrics {
 public:
-    static Ref<Font> load(int id, const Ref<Js5>& sprites, const Ref<Js5>& metrics);  // for the current renderer; null if not loaded yet
+    static Ref<Font> load(int id, Js5& sprites, Js5& metrics);  // for the current renderer; null if not loaded yet
 
     void renderLeft(const Text& text, int x, int y, int color, int shadow);
     void renderCenter(const Text& text, int x, int y, int color, int shadow);

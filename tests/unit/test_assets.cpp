@@ -49,7 +49,7 @@ namespace {
 
 DiskCache diskCache;
 
-Ref<Js5> js5(int archive) { return diskCache.archive(archive); }
+Borrowed<Js5> js5(int archive) { return diskCache.archive(archive); }
 
 // ---- value formatting (AssetOracle.fmt) ----
 
@@ -234,9 +234,9 @@ void list(const char* name, const std::vector<int>& ids, const std::function<voi
     }
 }
 
-std::vector<int> groups(const Ref<Js5>& a) {
+std::vector<int> groups(Js5& a) {
     std::vector<int> ids;
-    for (int g = 0; g < a->capacity(); g++) if (a->getGroupCapacity(g) > 0) ids.push_back(g);
+    for (int g = 0; g < a.capacity(); g++) if (a.getGroupCapacity(g) > 0) ids.push_back(g);
     return ids;
 }
 
@@ -276,11 +276,11 @@ int run(int argc, char** argv) {
 
     step = "open";
     diskCache.open(argv[1]);
-    Ref<Js5> a[28];
+    Borrowed<Js5> a[28];
     for (int i : {0, 1, 7, 8, 9, 13, 20, 26}) a[i] = js5(i);
 
     step = "lists";
-    Ref<Js5> models = a[7], sprites = a[8];
+    Borrowed<Js5> models = a[7], sprites = a[8];
     list("RawModel", groups(models), [&](std::string& s, int id) { fmt(s, RawModel::create(models, id)); });
 
     SeqTypeList::init(a[1], a[20], a[0]);

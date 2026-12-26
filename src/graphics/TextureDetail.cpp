@@ -30,7 +30,7 @@ std::deque<int> s_left, s_absent;  // absent: not downloaded yet
 int s_count = 0;
 
 TextureCache::Key key(const Textures& from, int id, int size) {
-    return TextureCache::Key{id, size, Preferences::textureDetail, from.definitions()->getChecksum(), from.sprites()->getChecksum()};
+    return TextureCache::Key{id, size, Preferences::textureDetail, from.definitions().getChecksum(), from.sprites().getChecksum()};
 }
 
 void restart(const Textures& from) {
@@ -49,7 +49,7 @@ bool prepareOne(Textures& from, int id) {
     const int size = from.getSize(id);
     const TextureCache::Key k = key(from, id, size);
     if (TextureCache::has(k)) return true;
-    const Array<int8_t> data = from.definitions()->fetchFile(id, 0);
+    const Array<int8_t> data = from.definitions().fetchFile(id, 0);
     if (data == nullptr) return false;
     // one of its own: Textures keeps few, and those are the ones being drawn
     const Ref<GlTexture> texture = makeRef<GlTexture>(id, data);
@@ -91,7 +91,7 @@ bool TextureDetail::finished(const GlTexture& texture) { return texture.enlargin
 bool TextureDetail::prepare(int milliseconds) {
     if (Preferences::textureDetail == 1 || Rasteriser::textures == nullptr) return false;
     Textures& from = *Rasteriser::textures;
-    if (!from.definitions()->isIndexReady() || !from.sprites()->isIndexReady()) return false;
+    if (!from.definitions().isIndexReady() || !from.sprites().isIndexReady()) return false;
     if (s_textures != &from || s_scale != Preferences::textureDetail || s_lowDetail != from.isLowDetail()) restart(from);
     const int64_t end = MonotonicClock::currentTimeMillis() + milliseconds;
     // enough to keep the threads busy, and no more in memory than that

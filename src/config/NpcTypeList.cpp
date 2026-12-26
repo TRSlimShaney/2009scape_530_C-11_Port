@@ -11,9 +11,9 @@ template class ConfigList<NpcTypeList, NpcType>;
 
 ObjectCache<Ref<Model>> NpcTypeList::models(50);
 ObjectCache<Ref<Model>> NpcTypeList::headModels(5);
-Ref<Js5> NpcTypeList::modelsArchive;
+Borrowed<Js5> NpcTypeList::modelsArchive;
 
-void NpcTypeList::init(const Ref<Js5>& modelsJs5, const Ref<Js5>& npcJs5) {
+void NpcTypeList::init(Js5& modelsJs5, Js5& npcJs5) {
     modelsArchive = modelsJs5;
     archive = npcJs5;
 }

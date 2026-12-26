@@ -16,11 +16,11 @@ class ObjTypeList : public ConfigList<ObjTypeList, ObjType> {
 public:
     static ObjectCache<Ref<Model>> models;
     static ObjectCache<Ref<Sprite>> objectSpriteCache;
-    static Ref<Js5> modelsArchive;
+    static Borrowed<Js5> modelsArchive;
     static Ref<SoftwareFont> font;
     static int capacity;
 
-    static void init(const Ref<Js5>& objArchive, const Ref<SoftwareFont>& softwareFont, const Ref<Js5>& modelsJs5);
+    static void init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, Js5& modelsJs5);
     // Off on a free world, where members' things show and do less.
     static void setAllowMembers(bool allow);
     static void clear();

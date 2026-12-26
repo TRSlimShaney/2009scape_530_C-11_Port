@@ -10,10 +10,10 @@ class IdkType;
 
 class IdkTypeList : public ConfigList<IdkTypeList, IdkType> {
 public:
-    static Ref<Js5> modelsArchive;
+    static Borrowed<Js5> modelsArchive;
     static int count;
 
-    static void init(const Ref<Js5>& modelsJs5, const Ref<Js5>& idkJs5);
+    static void init(Js5& modelsJs5, Js5& idkJs5);
 
 private:
     friend class ConfigList;

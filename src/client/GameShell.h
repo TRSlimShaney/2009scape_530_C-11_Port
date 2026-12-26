@@ -15,9 +15,10 @@ class Timer;
 
 // The program around the game: its windows, the canvas in them, and the loop that runs it all on a thread of
 // its own.
-class GameShell : public Object, public platform::WindowListener {
+class GameShell : public platform::WindowListener {
 public:
-    static Ref<GameShell> instance;
+    virtual ~GameShell() {}
+    static Borrowed<GameShell> instance;
 
     // ---- the windows ----
     static std::unique_ptr<platform::Window> mainWindow, fullScreenWindow;
@@ -58,7 +59,7 @@ public:
     static double framesPerSecond;
     static int64_t renderDelta;  // the time since the last frame, in nanoseconds
     static double calcRenderDelta(double value);  // what goes on by value * value each second, since the last frame
-    static Ref<Timer> timer;
+    static Timer timer;
     static void resetTimer();  // the game's steps that were missed aren't made up for
     static void leave();  // as closing the window does
     void error(const std::string& name);  // tells of the first

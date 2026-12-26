@@ -388,15 +388,15 @@ void MapLoader::update() {
     if (s_files.waited || s_models.waited) Fonts::drawTextOnScreen(true, LocalizedText::LOADING + "<br>(100%)");
     makeMap();
     if (GameShell::mainWindow != nullptr && Protocol::socket != nullptr && Client::state == Client::LOADING_MAP) {
-        Protocol::outboundBuffer->p1isaac(20);
-        Protocol::outboundBuffer->p4(1057001181);
+        Protocol::outboundBuffer.p1isaac(20);
+        Protocol::outboundBuffer.p4(1057001181);
     }
     if (!SceneGraph::dynamicMapRegion) prefetchAround();
     if (Client::state == Client::LOADING_TITLE_MAP) {
         Client::setState(Client::TITLE);
     } else {
         Client::setState(Client::PLAYING);
-        if (Protocol::socket != nullptr) Protocol::outboundBuffer->p1isaac(110);
+        if (Protocol::socket != nullptr) Protocol::outboundBuffer.p1isaac(110);
     }
     WorldMap::comeBack();
     GameShell::resetTimer();

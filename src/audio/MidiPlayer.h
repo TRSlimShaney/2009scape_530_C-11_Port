@@ -18,11 +18,11 @@ public:
     static State state;
     static bool jingle;  // what is played isn't the music of the place, which goes on afterwards
 
-    static void init(const Ref<MidiPcmStream>& stream, const Ref<Js5>& instruments, const Ref<Js5>& vorbisSounds, const Ref<Js5>& synthSounds);
+    static void init(const Ref<MidiPcmStream>& stream, Js5& instruments, Js5& vorbisSounds, Js5& synthSounds);
 
     static void fadeOut();
-    static void fadeTo(const Ref<Js5>& archive, int group, int volume);   // 0 to 255
-    static void cutTo(const Ref<Js5>& archive, int group, int volume);
+    static void fadeTo(Js5& archive, int group, int volume);   // 0 to 255
+    static void cutTo(Js5& archive, int group, int volume);
     static void stop();
     static void setVolume(int volume);
     static bool isPlaying();
@@ -31,13 +31,13 @@ public:
     static bool startIfLoaded();  // every frame; returns true when a song has just started
 
 private:
-    static void change(const Ref<Js5>& archive, int group, int volume, int fadeStep);
+    static void change(Borrowed<Js5> archive, int group, int volume, int fadeStep);
     static void finishLoading();
 
     static Ref<MidiPcmStream> stream;
-    static Ref<Js5> instrumentArchive, vorbisArchive, synthArchive;
+    static Borrowed<Js5> instrumentArchive, vorbisArchive, synthArchive;
     static Ref<SoundBank> sounds;
-    static Ref<Js5> songArchive;  // of the next song; null: none
+    static Borrowed<Js5> songArchive;  // of the next song; null: none
     static int songGroup;
     static Ref<Song> song;
     static int volume;    // of the next song

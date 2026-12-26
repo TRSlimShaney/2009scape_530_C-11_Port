@@ -8,10 +8,10 @@ namespace rt4 {
 
 template class ConfigList<IdkTypeList, IdkType>;
 
-Ref<Js5> IdkTypeList::modelsArchive;
+Borrowed<Js5> IdkTypeList::modelsArchive;
 int IdkTypeList::count;
 
-void IdkTypeList::init(const Ref<Js5>& modelsJs5, const Ref<Js5>& idkJs5) {
+void IdkTypeList::init(Js5& modelsJs5, Js5& idkJs5) {
     modelsArchive = modelsJs5;
     archive = idkJs5;
     count = archive->getGroupCapacity(GROUP);

@@ -106,7 +106,7 @@ int advance() {
     if (WorldList::step == ASK) {
         if (Protocol::socket->state() == Connection::FAILED) return fail(NO_CONNECTION);
         if (Protocol::socket->state() != Connection::OPEN) return NOT_YET;
-        Packet& out = *Protocol::outboundBuffer;
+        Packet& out = Protocol::outboundBuffer;
         out.offset = 0;
         out.p1(255);
         out.p4(WorldList::loaded ? WorldList::checksum : 0);

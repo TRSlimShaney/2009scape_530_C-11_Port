@@ -165,7 +165,7 @@ void send(const Request& request, const Entry& e) {
     case ELSEWHERE:
         break;
     }
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.p1isaac(request.opcode);
     for (const Field& field : request.fields) {
         if (field.number != END) (out.*field.write)(numberOf(field.number, e, id));
@@ -173,9 +173,9 @@ void send(const Request& request, const Entry& e) {
 }
 
 void examine(int opcode, int id) {
-    Protocol::outboundBuffer->p1isaac(opcode);
-    if (opcode == EXAMINE_NPC_TYPE) Protocol::outboundBuffer->p2(id);
-    else Protocol::outboundBuffer->ip2add(id);
+    Protocol::outboundBuffer.p1isaac(opcode);
+    if (opcode == EXAMINE_NPC_TYPE) Protocol::outboundBuffer.p2(id);
+    else Protocol::outboundBuffer.ip2add(id);
 }
 
 void examineItem(const Entry& e) {
@@ -202,7 +202,7 @@ void walk(const Entry& e) {
     } else if (Cheat::isTeleportKeyDown()) {
         Cheat::teleport(Camera::originX + e.a, Camera::originY + e.b, Player::plane);
     } else if (PathFinder::walkToOrNear(e.a, e.b, PathFinder::MINIMAP_CLICK)) {
-        Packet& out = *Protocol::outboundBuffer;
+        Packet& out = Protocol::outboundBuffer;
         out.p1(MiniMap::clickX);
         out.p1(MiniMap::clickY);
         out.p2(truncToInt(Camera::yaw));
@@ -222,7 +222,7 @@ void useComponentOn(const Entry& e) {
         TilePick::start(e.a, e.b, TilePick::USE_SELECTION);
         return;
     }
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.p1isaac(ClientProt::USE_ON_TILE);
     out.mp4(Selection::componentId);
     out.p2add(Camera::originX + e.a);
@@ -236,7 +236,7 @@ void face(const Entry& e) {
     } else if (Cheat::isTeleportKeyDown()) {
         Cheat::teleport(Camera::originX + e.a, Camera::originY + e.b, Player::plane);
     } else {
-        Packet& out = *Protocol::outboundBuffer;
+        Packet& out = Protocol::outboundBuffer;
         out.p1isaac(ClientProt::CHOOSE_TILE);
         out.p2(Camera::originY + e.b);
         out.p2(Camera::originX + e.a);
@@ -244,8 +244,8 @@ void face(const Entry& e) {
 }
 
 void clickButton(int componentId) {
-    Protocol::outboundBuffer->p1isaac(BUTTON_CLICK);
-    Protocol::outboundBuffer->p4(componentId);
+    Protocol::outboundBuffer.p1isaac(BUTTON_CLICK);
+    Protocol::outboundBuffer.p4(componentId);
 }
 
 // Buttons for a setting change it here, too, without waiting for the server.
@@ -263,7 +263,7 @@ void changeSetting(int componentId, bool isToggle) {
 
 void continueDialogue(const Entry& e) {
     if (InterfaceList::waitingComponent != nullptr) return;
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.p1isaac(CONTINUE_CLICK);
     out.imp4(e.b);
     out.ip2(e.a);

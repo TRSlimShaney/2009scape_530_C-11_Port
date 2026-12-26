@@ -16,7 +16,7 @@ class Js5;
 class Song : public Object {
 public:
     explicit Song(Buffer& packed);
-    static Ref<Song> create(const Ref<Js5>& archive, int group, int file);  // null while it is being downloaded
+    static Ref<Song> create(Js5& archive, int group, int file);  // null while it is being downloaded
 
     // The instruments that are played, and which keys of each
     const std::map<int, std::array<bool, 128>>& getPrograms();

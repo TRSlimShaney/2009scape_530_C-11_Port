@@ -214,11 +214,11 @@ Font::Font(const Array<int8_t>& data, const SpriteFile& sprites) : FontMetrics(d
     bottomPadding_ = bottom - lineHeight;
 }
 
-Ref<Font> Font::load(int id, const Ref<Js5>& sprites, const Ref<Js5>& metrics) {
+Ref<Font> Font::load(int id, Js5& sprites, Js5& metrics) {
     if (!GlRenderer::enabled) return SoftwareFont::load(id, sprites, metrics);
     const SpriteFile glyphs(sprites, id);
     if (!glyphs.isLoaded()) return nullptr;
-    const Array<int8_t> data = metrics->fetchFile(id, 0);
+    const Array<int8_t> data = metrics.fetchFile(id, 0);
     return data == nullptr ? Ref<Font>() : Ref<Font>(makeRef<GlFont>(data, glyphs));
 }
 

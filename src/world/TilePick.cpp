@@ -24,7 +24,7 @@ int s_tileX = 0, s_tileY = 0;
 
 void act(int x, int y, TilePick::Use use) {
     const int worldX = Camera::originX + x, worldY = Camera::originY + y;
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     if (Cheat::isTeleportKeyDown()) {
         Cheat::teleport(worldX, worldY, Player::plane);
         return;

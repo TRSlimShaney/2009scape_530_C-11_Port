@@ -42,16 +42,16 @@ void IgnoreList::add(int64_t key) {
     if (name == PlayerList::self->username) return say(LocalizedText::IGNORECANTADDSELF);
     all.push_back({key, Base37::decode37(key)});
     FriendsList::transmitAt = InterfaceList::transmitTimer;
-    Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_ADD);
-    Protocol::outboundBuffer->p8(key);
+    Protocol::outboundBuffer.p1isaac(ClientProt::IGNORELIST_ADD);
+    Protocol::outboundBuffer.p8(key);
 }
 
 void IgnoreList::remove(int64_t key) {
     if (key == 0 || !contains(key)) return;
     all.erase(std::find_if(all.begin(), all.end(), [=](const Ignored& one) { return one.key == key; }));
     FriendsList::transmitAt = InterfaceList::transmitTimer;
-    Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_DEL);
-    Protocol::outboundBuffer->p8(key);
+    Protocol::outboundBuffer.p1isaac(ClientProt::IGNORELIST_DEL);
+    Protocol::outboundBuffer.p8(key);
 }
 
 } // namespace rt4

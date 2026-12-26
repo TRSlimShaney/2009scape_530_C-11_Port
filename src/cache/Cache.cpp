@@ -43,7 +43,7 @@ struct Cache::Sector {
     int next;      // 0 after the last
 };
 
-Cache::Cache(int archive, Ref<FileOnDisk> data, Ref<FileOnDisk> index, int maxLength)
+Cache::Cache(int archive, Borrowed<FileOnDisk> data, Borrowed<FileOnDisk> index, int maxLength)
     : archive_(archive), data_(data), index_(index), maxLength_(maxLength) {
 }
 

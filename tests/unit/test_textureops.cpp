@@ -114,10 +114,10 @@ int run(const Case& test) {
     int threw = 0;
     for (int i = 0; i < 60; i++) {
         const int size = 32 << random.nextInt(3);
-        Ref<Buffer> data = makeRef<Buffer>(texture(test, random));
+        Buffer data(texture(test, random));
         const bool transpose = random.nextInt(2) == 0, flip = random.nextInt(2) == 0;
         try {
-            Texture made(*data);
+            Texture made(data);
             add(made.drawArgb(size, transpose, flip, 0.7, nullptr));
             add(made.drawRgba(size, transpose, 0.7, nullptr));
         } catch (const std::exception&) {

@@ -16,14 +16,14 @@ class VorbisSound;
 // budget has left, so that loading a song doesn't hold up the game: a sound is null until it is done.
 class SoundBank : public Object {
 public:
-    SoundBank(const Ref<Js5>& synthArchive, const Ref<Js5>& vorbisArchive);
+    SoundBank(Js5& synthArchive, Js5& vorbisArchive);
     ~SoundBank();
 
     Ref<PcmSound> getSynthSound(int id, int& budget);
     Ref<PcmSound> getVorbisSound(int id, int& budget);
 
 private:
-    const Ref<Js5> synthArchive_, vorbisArchive_;
+    Js5 &synthArchive_, &vorbisArchive_;
     std::unordered_map<int, Ref<PcmSound>> synthSounds_, vorbisSounds_;
     std::unordered_map<int, Ref<VorbisSound>> decoding_;
 };

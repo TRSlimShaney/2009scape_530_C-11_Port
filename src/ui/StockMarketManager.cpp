@@ -4,7 +4,7 @@
 
 namespace rt4 {
 
-UniqueArray<Ref<StockMarketOffer>> StockMarketManager::offers(6);
+FixedArray<Owned<StockMarketOffer>, 6> StockMarketManager::offers;
 int StockMarketManager::transmitAt = 0;
 
 StockMarketOffer::StockMarketOffer(Buffer& data) {

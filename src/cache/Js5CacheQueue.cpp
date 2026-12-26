@@ -39,20 +39,20 @@ void Js5CacheQueue::enqueue(const Ref<Js5CacheRequest>& request) {
     changed_.notify_all();
 }
 
-Ref<Js5CacheRequest> Js5CacheQueue::read(const Ref<Cache>& cache, int group) {
+Ref<Js5CacheRequest> Js5CacheQueue::read(Borrowed<Cache> cache, int group) {
     Ref<Js5CacheRequest> request = makeRef<Js5CacheRequest>(cache, group, false);
     enqueue(request);
     return request;
 }
 
-Ref<Js5CacheRequest> Js5CacheQueue::write(const Ref<Cache>& cache, int group, const Array<int8_t>& data) {
+Ref<Js5CacheRequest> Js5CacheQueue::write(Borrowed<Cache> cache, int group, const Array<int8_t>& data) {
     Ref<Js5CacheRequest> request = makeRef<Js5CacheRequest>(cache, group, true);
     request->data = data;
     enqueue(request);
     return request;
 }
 
-Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(const Ref<Cache>& cache, int group) {
+Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(Borrowed<Cache> cache, int group) {
     Ref<Js5CacheRequest> request = makeRef<Js5CacheRequest>(cache, group, false);
     {
         // it may still be waiting to be written

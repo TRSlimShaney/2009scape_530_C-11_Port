@@ -8,6 +8,7 @@
 
 #include "cache/Js5ResourceProvider.h"
 #include "core/Array.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -20,11 +21,11 @@ class Js5Request;
 // it to the disk. Without a cache everything comes from the server.
 class Js5CachedResourceProvider : public Js5ResourceProvider {
 public:
-    Js5CachedResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache, const Ref<Js5NetQueue>& netQueue,
-                              const Ref<Js5CacheQueue>& cacheQueue, int expectedChecksum, int expectedVersion);
+    Js5CachedResourceProvider(int archive, Borrowed<Cache> cache, Borrowed<Cache> masterCache, Borrowed<Js5NetQueue> netQueue,
+                              Borrowed<Js5CacheQueue> cacheQueue, int expectedChecksum, int expectedVersion);
     ~Js5CachedResourceProvider();
 
-    Ref<Js5Index> fetchIndex() override;
+    Borrowed<Js5Index> fetchIndex() override;
     Array<int8_t> fetchGroup(int group) override;
     void prefetchGroup(int group) override;
     int getPercentageComplete(int group) override;
@@ -51,12 +52,12 @@ private:
     void dropOrphans();
 
     const int archive_;
-    const Ref<Cache> cache_, masterCache_;
-    const Ref<Js5NetQueue> netQueue_;
-    const Ref<Js5CacheQueue> cacheQueue_;
+    const Borrowed<Cache> cache_, masterCache_;
+    const Borrowed<Js5NetQueue> netQueue_;
+    const Borrowed<Js5CacheQueue> cacheQueue_;
     const int expectedChecksum_, expectedVersion_;
 
-    Ref<Js5Index> index_;
+    Owned<Js5Index> index_;
     Ref<Js5Request> indexRequest_;
     std::vector<Status> status_;  // of each group, if there is a cache
     int verifiedGroups_ = 0;

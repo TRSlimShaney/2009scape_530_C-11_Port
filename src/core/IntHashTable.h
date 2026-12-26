@@ -8,7 +8,7 @@
 namespace rt4 {
 
 // Where a number is in an array: the first place, if it's there more than once.
-class IntHashTable : public Object {
+class IntHashTable {
 public:
     explicit IntHashTable(ArrayView<const int> numbers) {
         for (int i = 0; i < numbers.length(); i++) places_.insert(std::make_pair(numbers[i], i));

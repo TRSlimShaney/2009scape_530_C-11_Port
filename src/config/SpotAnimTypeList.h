@@ -12,9 +12,9 @@ class SpotAnimType;
 class SpotAnimTypeList : public ConfigList<SpotAnimTypeList, SpotAnimType> {
 public:
     static ObjectCache<Ref<Model>> models;
-    static Ref<Js5> modelsArchive;
+    static Borrowed<Js5> modelsArchive;
 
-    static void init(const Ref<Js5>& modelsJs5, const Ref<Js5>& spotAnimJs5);
+    static void init(Js5& modelsJs5, Js5& spotAnimJs5);
     static void clear();
     static void clean();
     static void removeOld();

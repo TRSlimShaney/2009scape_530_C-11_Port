@@ -10,10 +10,10 @@ namespace rt4 {
 
 template class ConfigList<LocTypeList, LocType>;
 
-Ref<Js5> LocTypeList::modelsArchive;
+Borrowed<Js5> LocTypeList::modelsArchive;
 bool LocTypeList::allowMembers;
 
-void LocTypeList::init(const Ref<Js5>& locsJs5, const Ref<Js5>& modelsJs5) {
+void LocTypeList::init(Js5& locsJs5, Js5& modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     archive = locsJs5;

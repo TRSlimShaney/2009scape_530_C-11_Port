@@ -33,9 +33,9 @@ Packet& beginQuestion(int opcode) {
     CreateManager::reply = NONE_YET;
     s_cycles = 0;
     s_isRetry = false;
-    Protocol::outboundBuffer->offset = 0;
-    Protocol::outboundBuffer->p1(opcode);
-    return *Protocol::outboundBuffer;
+    Protocol::outboundBuffer.offset = 0;
+    Protocol::outboundBuffer.p1(opcode);
+    return Protocol::outboundBuffer;
 }
 
 void writeName(Buffer& out, int64_t name) {
@@ -73,7 +73,7 @@ bool advance() {
             return true;
         case ASK: {
             if (!Protocol::isOpen()) return false;
-            const int answer = Protocol::ask(*Protocol::outboundBuffer);
+            const int answer = Protocol::ask(Protocol::outboundBuffer);
             if (answer == SUGGESTIONS) CreateManager::step = READ_COUNT;
             else finish(answer);
             return true;
@@ -86,9 +86,9 @@ bool advance() {
         case READ_NAMES: {
             const int length = (int)names.size() * 8;
             if (Protocol::socket->available() < length) return false;
-            Protocol::inboundBuffer->offset = 0;
-            Protocol::socket->read(Protocol::inboundBuffer->data.data(), length);
-            for (Text& name : names) name = Base37::decode37(Protocol::inboundBuffer->g8());
+            Protocol::inboundBuffer.offset = 0;
+            Protocol::socket->read(Protocol::inboundBuffer.data.data(), length);
+            for (Text& name : names) name = Base37::decode37(Protocol::inboundBuffer.g8());
             finish(SUGGESTIONS);
             return false;
         }

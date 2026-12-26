@@ -49,7 +49,7 @@ void runHook(const Ref<Component>& source, const ScriptCall& call, const Ref<Com
 void drop(const Ref<Component>& component, int x, int y) {
     if (component->onDragRelease != nullptr) runHook(component, component->onDragRelease, Dragging::target, x, y);
     if (Dragging::target == nullptr || areaByServer(*component) == nullptr) return;
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.p1isaac(ClientProt::DROP_COMPONENT);
     out.mp4(component->id);
     out.ip2(Dragging::target->childId);

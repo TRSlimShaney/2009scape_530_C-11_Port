@@ -172,7 +172,7 @@ namespace {
 
 DiskCache diskCache;
 
-Ref<Js5> js5(int archive) { return diskCache.archive(archive); }
+Borrowed<Js5> js5(int archive) { return diskCache.archive(archive); }
 
 const uint64_t FNV0 = 0xcbf29ce484222325ULL;
 
@@ -365,16 +365,16 @@ int identikit(int feature, int variant) {
     return -1;
 }
 
-Ref<Buffer> appearance(const int* spec, const std::vector<int>& items) {
+Buffer appearance(const int* spec, const std::vector<int>& items) {
     bool female = spec[4] == 1;
-    Ref<Buffer> b = makeRef<Buffer>(100);
-    b->p1(female ? 1 : 0);
-    b->p1(255);
-    b->p1(255);
+    Buffer b(100);
+    b.p1(female ? 1 : 0);
+    b.p1(255);
+    b.p1(255);
     if (spec[6] != -1) {
-        b->p2(65535);
-        b->p2(spec[6]);
-        b->p1(0);
+        b.p2(65535);
+        b.p2(spec[6]);
+        b.p1(0);
     } else {
         for (int slot = 0; slot < 12; slot++) {
             int obj = -1;
@@ -383,7 +383,7 @@ Ref<Buffer> appearance(const int* spec, const std::vector<int>& items) {
             if (obj != -1) {
                 int index = 0;
                 while (Equipment::objIds[index] != obj) index++;
-                b->p2(32768 + index);
+                b.p2(32768 + index);
                 continue;
             }
             int kit = -1;
@@ -392,17 +392,17 @@ Ref<Buffer> appearance(const int* spec, const std::vector<int>& items) {
                     kit = identikit((female ? PlayerAppearance::FEMALE_FEATURES : PlayerAppearance::MALE_FEATURES)[k], spec[5]);
                 }
             }
-            if (kit == -1) b->p1(0);
-            else b->p2(256 + kit);
+            if (kit == -1) b.p1(0);
+            else b.p2(256 + kit);
         }
     }
-    for (int i = 0; i < 5; i++) b->p1((spec[5] * 3 + i) % 4);
-    b->p2(PLAYER_BAS);
-    b->p8(5000000LL + spec[0]);
-    b->p1(3);
-    b->p1(3);
-    b->p1(255);
-    b->p1(0);
+    for (int i = 0; i < 5; i++) b.p1((spec[5] * 3 + i) % 4);
+    b.p2(PLAYER_BAS);
+    b.p8(5000000LL + spec[0]);
+    b.p1(3);
+    b.p1(3);
+    b.p1(255);
+    b.p1(0);
     return b;
 }
 
@@ -428,7 +428,7 @@ const int ENTITY_SPOTANIMS[][4] = {
 // SceneOracle.initGl: GlRenderer.init without a canvas. A hidden window supplies the context (the
 // same attributes the platform layer asks for); the frame is drawn into a framebuffer object of the
 // frame size, as JOGL's offscreen drawable does for the oracle.
-void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
+void initGl(Js5& a8, Js5& a13) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) throw Error(std::string("SDL_Init: ") + SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
@@ -842,24 +842,24 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     setUpFrame(548);
     Server server;
     Server* const stream = &server;
-    Protocol::socket = makeRef<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
-    Protocol::inboundBuffer->setKey(Array<int>{61, 72, 83, 94});
-    Protocol::inboundBuffer->offset = 0;
+    Protocol::socket = makeOwned<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
+    Protocol::inboundBuffer.setKey(Array<int>{61, 72, 83, 94});
+    Protocol::inboundBuffer.offset = 0;
     Protocol::opcode = -1;
-    Protocol::outboundBuffer->offset = 0;
+    Protocol::outboundBuffer.offset = 0;
     // the sound effects mixer as client.mainLoad sets it up, without an audio device
     Client::soundStream = makeRef<MixerPcmStream>();
     // and the music player (MidiPlayer over a MidiPcmStream)
     Client::musicStream = makeRef<MidiPcmStream>();
     MidiPlayer::init(Client::musicStream, Archives::all[Archives::INSTRUMENTS], Archives::all[Archives::SAMPLES], Archives::all[Archives::SOUNDS]);
     // client.mainLoad's chat codec (public chat is Huffman coded)
-    HuffmanCodec::chat = makeRef<HuffmanCodec>(Archives::all[Archives::BINARY]->fetchFile("huffman", ""));
+    HuffmanCodec::chat = makeOwned<HuffmanCodec>(Archives::all[Archives::BINARY]->fetchFile("huffman", ""));
     QuickChatPhraseTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES]);
     // GameShell.run's frame timer, which rebuildMap resets
-    GameShell::timer = makeRef<Timer>();
+    GameShell::timer.reset();
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
     // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
-    Archives::netQueue = makeRef<Js5NetQueue>();
+    Archives::netQueue = makeOwned<Js5NetQueue>();
     // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
     // chatbox's key script takes typing only while varc 130 is -1
     for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
@@ -1288,8 +1288,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     const int* const s = STYLED_MENU;
     MiniMenu::style = {s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10]};
     // the outbound cipher as login keys it, with a fixed seed
-    Protocol::outboundBuffer->setKey(Array<int>{11, 22, 33, 44});
-    Protocol::outboundBuffer->offset = 0;
+    Protocol::outboundBuffer.setKey(Array<int>{11, 22, 33, 44});
+    Protocol::outboundBuffer.offset = 0;
     InterfaceInput::mouseX = -1;
     InterfaceInput::mouseY = -1;
     int iface = -1;
@@ -1376,12 +1376,12 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
                 result = originalName(t);
             }
             std::string bytes;
-            for (int b = 0; b < Protocol::outboundBuffer->offset; b++) {
+            for (int b = 0; b < Protocol::outboundBuffer.offset; b++) {
                 char hex[3];
-                std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer->data[b] & 0xFF);
+                std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer.data[b] & 0xFF);
                 bytes += hex;
             }
-            Protocol::outboundBuffer->offset = 0;
+            Protocol::outboundBuffer.offset = 0;
             check("  do " + std::to_string(i) + " " + result + " sent=" + bytes + " cross=" + std::to_string(Cross::type) + ","
                   + std::to_string(Cross::x) + "," + std::to_string(Cross::y) + " target=" + std::to_string(Selection::kind == Selection::ITEM ? 1 : 0) + ","
                   + (Selection::kind == Selection::COMPONENT ? "true" : "false"));
@@ -1399,12 +1399,12 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             result = originalName(t);
         }
         std::string bytes;
-        for (int b = 0; b < Protocol::outboundBuffer->offset; b++) {
+        for (int b = 0; b < Protocol::outboundBuffer.offset; b++) {
             char hex[3];
-            std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer->data[b] & 0xFF);
+            std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer.data[b] & 0xFF);
             bytes += hex;
         }
-        Protocol::outboundBuffer->offset = 0;
+        Protocol::outboundBuffer.offset = 0;
         check("  click " + result + " sent=" + bytes + " state=" + std::to_string((int)MiniMenu::waiting) + " open="
               + sbool(MiniMenu::isOpen) + " drag="
               + std::to_string(HeldItem::inventory == nullptr ? -1 : HeldItem::inventory->id) + ","
@@ -1470,7 +1470,7 @@ int run(int argc, char** argv) {
     rt4::Client::setUp();
 
     diskCache.open(argv[1]);
-    Ref<Js5> a[29];
+    Borrowed<Js5> a[29];
     if (game) {
         for (int i = 0; i <= 28; i++) a[i] = js5(i);
         for (int i = 0; i < Archives::COUNT; i++) Archives::all[i] = a[i];
@@ -1498,7 +1498,7 @@ int run(int argc, char** argv) {
     Equipment::init();
     }
     PlayerAppearance::useColorsOf(0);
-    for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i] = makeRef<CollisionMap>(104, 104);
+    for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i] = makeOwned<CollisionMap>(104, 104);
     Array<int> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
     if (game) rt4::seedRandomDouble(529LL);
@@ -1679,7 +1679,8 @@ int run(int argc, char** argv) {
             else PlayerList::ids[PlayerList::size++] = spec[0];
             player->lastSeenLoop = Client::cycle;
             player->teleport(spec[1], spec[2], true);
-            player->decodeAppearance(*appearance(spec, PLAYER_ITEMS[n]));
+            Buffer look = appearance(spec, PLAYER_ITEMS[n]);
+            player->decodeAppearance(look);
             player->targetAngle = player->currentAngle = PathingEntity::ANGLES[spec[3]];
             int idle = player->getBasType()->idle;
             int frames = 0;

@@ -47,7 +47,7 @@ template <int* NUMBER> void get(ScriptRun& s) { s.push(*NUMBER); }
 template <bool* FLAG> void get(ScriptRun& s) { s.pushFlag(*FLAG); }
 
 Packet& send(int opcode) {
-    Packet& out = *Protocol::outboundBuffer;
+    Packet& out = Protocol::outboundBuffer;
     out.p1isaac(opcode);
     return out;
 }

@@ -54,23 +54,23 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
     if (values.offset != bytes.length()) throw Error();
 }
 
-Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<Js5>& basesArchive, int id) {
+Ref<AnimFrameset> AnimFrameset::create(Js5& animsArchive, Js5& basesArchive, int id) {
     const auto baseOf = [](const Array<int8_t>& frame) { return (frame[0] & 0xFF) << 8 | (frame[1] & 0xFF); };
-    const UniqueArray<int> files = animsArchive->getFileIds(id);
+    const UniqueArray<int> files = animsArchive.getFileIds(id);
     bool isReady = true;  // asks for everything
     for (const int file : files) {
-        const Array<int8_t> bytes = animsArchive->peekFile(id, file);
-        isReady &= bytes != nullptr && basesArchive->peekFile(baseOf(bytes), 0) != nullptr;
+        const Array<int8_t> bytes = animsArchive.peekFile(id, file);
+        isReady &= bytes != nullptr && basesArchive.peekFile(baseOf(bytes), 0) != nullptr;
     }
     if (!isReady) return nullptr;
     try {
         std::map<int, Ref<AnimBase>> bases;
         const Ref<AnimFrameset> frameset = makeRef<AnimFrameset>();
-        frameset->frames = UniqueArray<Ref<AnimFrame>>(animsArchive->getGroupCapacity(id));
+        frameset->frames = UniqueArray<Ref<AnimFrame>>(animsArchive.getGroupCapacity(id));
         for (const int file : files) {
-            const Array<int8_t> bytes = animsArchive->fetchFile(id, file);
+            const Array<int8_t> bytes = animsArchive.fetchFile(id, file);
             Ref<AnimBase>& base = bases[baseOf(bytes)];
-            if (base == nullptr) base = makeRef<AnimBase>(baseOf(bytes), basesArchive->peekFile(baseOf(bytes), 0));
+            if (base == nullptr) base = makeRef<AnimBase>(baseOf(bytes), basesArchive.peekFile(baseOf(bytes), 0));
             frameset->frames[file] = makeRef<AnimFrame>(bytes, base);
         }
         return frameset;

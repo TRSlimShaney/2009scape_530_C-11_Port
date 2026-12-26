@@ -8,10 +8,10 @@
 
 namespace rt4 {
 
-Textures::Textures(const Ref<Js5>& definitions, const Ref<Js5>& infos, const Ref<Js5>& sprites, int capacity, bool lowDetail)
+Textures::Textures(Js5& definitions, Js5& infos, Js5& sprites, int capacity, bool lowDetail)
     : definitions_(definitions), sprites_(sprites), lowDetail_(lowDetail) {
     setCapacity(capacity);
-    Buffer data(infos->fetchFile(0, 0));
+    Buffer data(infos.fetchFile(0, 0));
     infos_ = UniqueArray<TextureInfo>(data.g2());
     for (TextureInfo& info : infos_) info.exists = data.g1() == 1;
     // One value of all the textures after the other
@@ -50,7 +50,7 @@ void Textures::clear() {
 Ref<GlTexture> Textures::find(int id) {
     Ref<GlTexture> texture = textures_->get(id);
     if (texture != nullptr) return texture;
-    const Array<int8_t> data = definitions_->fetchFile(id, 0);
+    const Array<int8_t> data = definitions_.fetchFile(id, 0);
     if (data == nullptr) return nullptr;
     texture = makeRef<GlTexture>(id, data);
     textures_->put(texture, id);

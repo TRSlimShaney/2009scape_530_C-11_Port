@@ -60,17 +60,17 @@ void tint(ArrayView<const Ref<SoftwareSprite>> sprites) {
 
 const int Sprites::TOTAL = FILES;
 
-void Sprites::init(const Ref<Js5>& archive) {
-    for (int i = 0; i < FILES; i++) s_ids[i] = archive->getGroupId(NAMES[i]);
+void Sprites::init(Js5& archive) {
+    for (int i = 0; i < FILES; i++) s_ids[i] = archive.getGroupId(NAMES[i]);
 }
 
-int Sprites::getReady(const Ref<Js5>& archive) {
+int Sprites::getReady(Js5& archive) {
     int ready = 0;
-    for (const int id : s_ids) ready += archive->isFileReady(id);
+    for (const int id : s_ids) ready += archive.isFileReady(id);
     return ready;
 }
 
-void Sprites::load(const Ref<Js5>& archive) {
+void Sprites::load(Js5& archive) {
     const auto file = [&archive](File which) { return SpriteFile(archive, s_ids[which]); };
     mapfunctions = file(MAP_FUNCTIONS).softwareSprites();
     hitmarks = file(HITMARKS).alphaSprites();
