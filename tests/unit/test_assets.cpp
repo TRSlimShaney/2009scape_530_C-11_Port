@@ -37,7 +37,7 @@
 #include "graphics/SoftwareModel.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "graphics/Sprites.h"
 #include "graphics/Texture.h"
 #include "../support/JavaText.h"
@@ -212,8 +212,8 @@ int run(int argc, char** argv) {
     SeqTypeList::init(a[1], a[20], a[0]);
     list("AnimFrameset", groups(a[0]), [&](std::string& s, int id) { fmt(s, SeqTypeList::getAnimFrameset(id)); });
 
-    list("SoftwareSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteLoader::loadSoftwareSprites(id, sprites)); });
-    list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(id, sprites)); });
+    list("SoftwareSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile(sprites, id).softwareSprites()); });
+    list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile::byId(sprites, id).softwareIndexedSprites()); });
 
     int textures = makeRef<Buffer>(a[26]->fetchFile(0, 0))->g2();
     Ref<Js5GlTextureProvider> high = makeRef<Js5GlTextureProvider>(a[9], a[26], sprites, 20, false);

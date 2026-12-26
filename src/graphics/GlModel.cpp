@@ -3067,7 +3067,7 @@ Ref<SoftwareIndexedSprite> GlModel::projectShadow(Ref<SoftwareIndexedSprite> spr
     int height = maxZ + 1 - minZ;
     Ref<SoftwareIndexedSprite> shadow;
     if ((sprite == nullptr) || (sprite->pixels.length() < width * height)) {
-        shadow = makeRef<SoftwareIndexedSprite>(width, height, 0);
+        shadow = makeRef<SoftwareIndexedSprite>(width, height);
     } else {
         shadow = sprite;
         sprite->innerWidth = sprite->width = width;

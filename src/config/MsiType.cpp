@@ -5,7 +5,7 @@
 #include "core/Buffer.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -16,13 +16,13 @@ Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
         return sprite;
     }
     MsiTypeList::spritesArchive->isFileReady(spriteId);
-    sprite = SpriteLoader::loadSoftwareIndexedSprite(spriteId, MsiTypeList::spritesArchive);
+    sprite = SpriteFile(MsiTypeList::spritesArchive, spriteId).softwareIndexedSprite();
     if (sprite != nullptr) {
         sprite->adjustPalette(MsiTypeList::redDelta, MsiTypeList::greenDelta, MsiTypeList::blueDelta);
         sprite->innerWidth = sprite->width;
         sprite->innerHeight = sprite->height;
         for (int i = 0; i < rotation; i++) {
-            sprite->flipVertical();
+            sprite->rotate();
         }
         MsiTypeList::sprites.put(sprite, (int64_t)((rotation << 16) | spriteId));
     }

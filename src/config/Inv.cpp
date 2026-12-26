@@ -227,7 +227,7 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
     SoftwareRaster::restoreClip(clip);
     Rasteriser::prepare();
     Rasteriser::jagged = true;
-    return GlRenderer::enabled && !linked ? Ref<Sprite>(makeRef<GlSprite>(canvas)) : Ref<Sprite>(canvas);
+    return linked ? Ref<Sprite>(canvas) : Sprite::forRenderer(canvas);
 }
 
 Text Inv::formatObjAmount(int amount) {

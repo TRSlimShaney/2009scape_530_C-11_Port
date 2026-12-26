@@ -72,10 +72,10 @@
 #include "graphics/MaterialManager.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
-#include "graphics/SoftwareFont.h"
+#include "graphics/Font.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "graphics/Sprites.h"
 #include "graphics/TextureProvider.h"
 #include "net/ClientProt.h"
@@ -508,7 +508,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                     Ref<Npc> npc = castRef<Npc>(entity);
                     Array<Ref<Sprite>> customBarSprites = HitBarList::hitBars.get((int64_t)npc->type->hitBarId);
                     if (customBarSprites == nullptr) {
-                        customBarSprites = SpriteLoader::loadAlphaSprites(npc->type->hitBarId, client::js5Archive8);
+                        customBarSprites = SpriteFile(client::js5Archive8, npc->type->hitBarId).alphaSprites();
                         if (customBarSprites != nullptr) {
                             HitBarList::hitBars.put(customBarSprites, (int64_t)npc->type->hitBarId);
                         }

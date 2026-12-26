@@ -22,17 +22,16 @@
 #include "core/Packet.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
-#include "graphics/GlAlphaSprite.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlSprite.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Model.h"
 #include "graphics/Rasteriser.h"
-#include "graphics/SoftwareAlphaSprite.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
+#include "graphics/SpriteFile.h"
 #include "graphics/Sprites.h"
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
@@ -1583,7 +1582,7 @@ void MiniMenu::renderTooltip(Ref<Component> component, int y, int x) {
     }
     Text tooltipText = getTooltipText();
     if (component == nullptr) {
-        int wavyWidth = Fonts::b12Full->renderWavyText(tooltipText, x + 4, y - -15, client::aRandom1, gregorianDateSeed);
+        int wavyWidth = Fonts::b12Full->renderIrregular(tooltipText, x + 4, y + 15, *client::aRandom1, gregorianDateSeed);
         InterfaceList::redrawScreen(x + 4, Fonts::b12Full->getStringWidth(tooltipText) + wavyWidth, y, 15);
         return;
     }
@@ -1591,7 +1590,7 @@ void MiniMenu::renderTooltip(Ref<Component> component, int y, int x) {
     if (font == nullptr) {
         font = Fonts::b12Full;
     }
-    font->renderWavyTextAligned(tooltipText, x, y, component->width, component->height, component->color, component->shadowColor, component->halign, component->valign, client::aRandom1, gregorianDateSeed, tooltipBounds);
+    font->renderIrregular(tooltipText, x, y, component->width, component->height, component->color, component->shadowColor, component->halign, component->valign, *client::aRandom1, gregorianDateSeed, tooltipBounds);
     InterfaceList::redrawScreen(tooltipBounds[0], tooltipBounds[2], tooltipBounds[1], tooltipBounds[3]);
 }
 
@@ -1660,20 +1659,8 @@ void MiniMenu::drawB() {
     int menuWidth = InterfaceList::menuWidth;
     if ((LoginManager::menuHeaderFillSprite == nullptr) || (LoginManager::menuHeaderEdgeSprite == nullptr)) {
         if (client::js5Archive8->isFileReady(LoginManager::menuHeaderFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuHeaderEdgeSpriteId)) {
-            LoginManager::menuHeaderFillSprite = SoftwareSprite::loadSoftwareAlphaSprite(client::js5Archive8, LoginManager::menuHeaderFillSpriteId);
-            LoginManager::menuHeaderEdgeSprite = SoftwareSprite::loadSoftwareAlphaSprite(client::js5Archive8, LoginManager::menuHeaderEdgeSpriteId);
-            if (GlRenderer::enabled) {
-                if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuHeaderFillSprite)) {
-                    LoginManager::menuHeaderFillSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderFillSprite));
-                } else {
-                    LoginManager::menuHeaderFillSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderFillSprite));
-                }
-                if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuHeaderEdgeSprite)) {
-                    LoginManager::menuHeaderEdgeSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderEdgeSprite));
-                } else {
-                    LoginManager::menuHeaderEdgeSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderEdgeSprite));
-                }
-            }
+            LoginManager::menuHeaderFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuHeaderFillSpriteId).softwareAlphaSprite());
+            LoginManager::menuHeaderEdgeSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuHeaderEdgeSpriteId).softwareAlphaSprite());
         } else if (GlRenderer::enabled) {
             GlRaster::fillRectAlpha(menuX, menuY, menuWidth, 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
         } else {
@@ -1711,26 +1698,9 @@ void MiniMenu::drawB() {
         }
     }
     if (((LoginManager::menuBottomFillSprite == nullptr) || (LoginManager::menuSideFillSprite == nullptr) || (LoginManager::menuBottomEdgeSprite == nullptr)) && client::js5Archive8->isFileReady(LoginManager::menuBottomFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuSideFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuBottomEdgeSpriteId)) {
-        LoginManager::menuBottomFillSprite = SoftwareSprite::loadSoftwareAlphaSprite(client::js5Archive8, LoginManager::menuBottomFillSpriteId);
-        LoginManager::menuSideFillSprite = SoftwareSprite::loadSoftwareAlphaSprite(client::js5Archive8, LoginManager::menuSideFillSpriteId);
-        LoginManager::menuBottomEdgeSprite = SoftwareSprite::loadSoftwareAlphaSprite(client::js5Archive8, LoginManager::menuBottomEdgeSpriteId);
-        if (GlRenderer::enabled) {
-            if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuBottomFillSprite)) {
-                LoginManager::menuBottomFillSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomFillSprite));
-            } else {
-                LoginManager::menuBottomFillSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomFillSprite));
-            }
-            if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuSideFillSprite)) {
-                LoginManager::menuSideFillSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuSideFillSprite));
-            } else {
-                LoginManager::menuSideFillSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuSideFillSprite));
-            }
-            if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuBottomEdgeSprite)) {
-                LoginManager::menuBottomEdgeSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomEdgeSprite));
-            } else {
-                LoginManager::menuBottomEdgeSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomEdgeSprite));
-            }
-        }
+        LoginManager::menuBottomFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuBottomFillSpriteId).softwareAlphaSprite());
+        LoginManager::menuSideFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuSideFillSpriteId).softwareAlphaSprite());
+        LoginManager::menuBottomEdgeSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuBottomEdgeSpriteId).softwareAlphaSprite());
     }
     int textColor = 0;
     if (LoginManager::menuBottomFillSprite != nullptr && LoginManager::menuSideFillSprite != nullptr && LoginManager::menuBottomEdgeSprite != nullptr) {

@@ -1,24 +1,20 @@
 #ifndef RT4_INDEXEDSPRITE_H
 #define RT4_INDEXEDSPRITE_H
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
+#include "graphics/SpriteSize.h"
 
 namespace rt4 {
 
-class IndexedSprite : public Object {  // Java abstract class
+// A sprite whose pixels are colors of a palette, the first of which is nothing
+class IndexedSprite : public Object, public SpriteSize {
 public:
-    int width{};
-    int yOffset{};
-    int innerHeight{};
-    int height{};
-    int innerWidth{};
-    int xOffset{};
-
-    IndexedSprite();
-    virtual ~IndexedSprite();
-
-    virtual void renderAlpha(int x, int y, int alpha) = 0;
     virtual void renderTransparent(int x, int y) = 0;
+    virtual void renderAlpha(int x, int y, int alpha) = 0;  // alpha: 0 to 256
+
+protected:
+    IndexedSprite() {}
+    explicit IndexedSprite(const SpriteSize& size) : SpriteSize(size) {}
 };
 
 } // namespace rt4

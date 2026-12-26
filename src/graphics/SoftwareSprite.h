@@ -1,50 +1,68 @@
 #ifndef RT4_SOFTWARESPRITE_H
 #define RT4_SOFTWARESPRITE_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
 #include "graphics/Sprite.h"
 
 namespace rt4 {
 
-class Js5;
-
+// A sprite in memory, drawn by the software renderer. Its pixels are 0x00RRGGBB, with 0 for nothing.
 class SoftwareSprite : public Sprite {
 public:
     Array<int> pixels;
 
-    SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int> pixels);
+    SoftwareSprite(const SpriteSize& size, const Array<int>& pixels) : Sprite(size), pixels(pixels) {}
     SoftwareSprite(int width, int height);
-    virtual ~SoftwareSprite();
 
-    using Sprite::renderAlpha;
-    static void blitOpaque(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep);
-    static void blitOpaqueReverse(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep);
-    static void blitAllPixels(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep);
-    static void blitResizedAlpha(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int alpha);
-    static void drawAlpha(Array<int> dst, Array<int> src, int srcOff, int dstOff, int startX, int startY, int dstStep, int srcStep, int alpha);
-    static void drawResized(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int startX, int startY, int xStep, int yStep, int srcWidth);
-    static Ref<SoftwareSprite> loadSoftwareAlphaSprite(Ref<Js5> js5, int id);
-    static Ref<SoftwareSprite> createSoftwareAlphaSprite();
-    void pad(int padding);
-    void flipHorizontal();
-    virtual void drawPixels(int x, int y) override;
-    Array<int> toFullImage();
-    virtual void drawRotatedScaled(int x, int y, int pivotX, int pivotY, int angle, int zoom) override;
-    void drawOutline(int rgb);
-    void makeTarget();
-    virtual void drawRotatedFixed(int x, int y, double theta);
-    virtual void renderHorizontalFlip(int x, int y) override;
-    virtual void renderAlpha(int x, int y, int alpha) override;
+    virtual bool hasOpacity() const { return false; }  // true: its pixels' top byte is their opacity
+
     virtual void render(int x, int y) override;
+    virtual void renderAlpha(int x, int y, int alpha) override;
+    virtual void renderHorizontalFlip(int x, int y) override;
+    virtual void renderResized(int x, int y, int boxWidth, int boxHeight) override;
+    virtual void renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) override;
+    virtual void renderAngled(int x, int y, int angle, int zoom) override;
+    virtual void drawPixels(int x, int y) override;
+
+    // The next ones draw the pixels as they are, also with an opacity of their own.
+    void drawClipped(int x, int y, const Array<int>& maskStarts, const Array<int>& maskWidths);
+    // Its middle 20 by 20 pixels, turned by angle (in radians)
+    void drawRotatedFixed(int x, int y, double angle);
+    // Turned by angle (2048 is a full turn) around anchorX, anchorY, which comes to the middle of the
+    // area x, y, width, height, and smoothed. zoom: 256 is its own size, more is smaller. The first
+    // draws the empty pixels too.
+    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, const Array<int>& maskStarts, const Array<int>& maskWidths);
+    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, const Array<int>& maskStarts, const Array<int>& maskWidths);
+
+    void makeTarget();  // the software renderer draws on it from now on
+
+    void flipHorizontal();
     void flipVertical();
-    virtual void renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, Array<int> lineStarts, Array<int> lineWidths);
-    void trim();
-    void drawClipped(int x, int y, Array<int> clipStarts, Array<int> clipWidths);
-    virtual void renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, Array<int> lineStart, Array<int> lineWidth);
+    void fillBox();         // gives it pixels for the whole box
+    void pad(int padding);  // gives it that many more empty pixels on each side, if the box has room
+    void drawOutline(int rgb);
     void drawShadow(int rgb);
-    virtual void renderAlpha(int x, int y, int scaledW, int scaledH, int alpha) override;
-    void adjustRgb(int rAdj, int gAdj, int bAdj);
-    virtual void renderResized(int x, int y, int width, int height) override;
+    void adjustRgb(int red, int green, int blue);
+    Array<int> toFullImage() const;  // the whole box, as 0xAARRGGBB
+
+private:
+    void resize(int left, int top, int newWidth, int newHeight);
+};
+
+// One whose pixels have an opacity: 0xAARRGGBB
+class SoftwareAlphaSprite : public SoftwareSprite {
+public:
+    SoftwareAlphaSprite(const SpriteSize& size, const Array<int>& pixels) : SoftwareSprite(size, pixels) {}
+
+    virtual bool hasOpacity() const override { return true; }
+
+    virtual void render(int x, int y) override;
+    virtual void renderAlpha(int x, int y, int alpha) override;
+    virtual void renderHorizontalFlip(int x, int y) override;
+    virtual void renderResized(int x, int y, int boxWidth, int boxHeight) override;
+    virtual void renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) override;
+    virtual void renderAngled(int x, int y, int angle, int zoom) override;
+    virtual void drawPixels(int x, int y) override { render(x, y); }
 };
 
 } // namespace rt4

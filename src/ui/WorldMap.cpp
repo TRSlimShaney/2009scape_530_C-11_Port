@@ -50,7 +50,6 @@ int WorldMap::randomLightOffset;
 int WorldMap::randomHueOffset;
 Ref<LinkedList<MapElement>> WorldMap::mapElements = makeRef<LinkedList<MapElement>>();
 Ref<LinkedList<MapElement>> WorldMap::highlightedElements = makeRef<LinkedList<MapElement>>();
-Array<Text> WorldMap::labelLines = Array<Text>(5);
 Ref<Map> WorldMap::currentMap;
 int WorldMap::loadPercentage = 0;
 float WorldMap::zoom;
@@ -1812,7 +1811,8 @@ void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRigh
                 color = labels->colors[i];
             }
             if (font != nullptr) {
-                int lineCount = Fonts::p11Full->splitParagraph(labels->names[i], nullptr, labelLines);
+                const std::vector<Text> labelLines = Fonts::p11Full->splitParagraph(labels->names[i], Font::NO_LIMIT);
+                const int lineCount = (int)labelLines.size();
                 screenY -= font->getLineHeight() * (lineCount - 1) / 2;
                 screenY += font->getAscent() / 2;
                 for (int line = 0; line < lineCount; line++) {

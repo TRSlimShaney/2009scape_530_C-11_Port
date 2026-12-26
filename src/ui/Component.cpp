@@ -11,17 +11,15 @@
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
-#include "graphics/GlAlphaSprite.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlSprite.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
-#include "graphics/SoftwareAlphaSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "ui/InterfaceList.h"
 #include "world/PlayerAppearance.h"
 #include "jvm/JavaExternals.h"
@@ -85,11 +83,11 @@ bool Component::buildClickMask() {
     if (clickMaskStart != nullptr) {
         return true;
     }
-    Ref<SoftwareIndexedSprite> sprite = SpriteLoader::loadSoftwareIndexedSprite(spriteId, InterfaceList::spriteProvider);
+    Ref<SoftwareIndexedSprite> sprite = SpriteFile(InterfaceList::spriteProvider, spriteId).softwareIndexedSprite();
     if (sprite == nullptr) {
         return false;
     }
-    sprite->trim();
+    sprite->fillBox();
     clickMaskStart = Array<int>(sprite->height);
     clickMaskWidth = Array<int>(sprite->height);
     for (int y = 0; y < sprite->height; y++) {
@@ -360,7 +358,7 @@ Ref<Sprite> Component::getInvSprite(int index) {
     if (sprite != nullptr) {
         return sprite;
     }
-    sprite = SpriteLoader::loadSprites(spriteId, InterfaceList::spriteProvider);
+    sprite = SpriteFile(InterfaceList::spriteProvider, spriteId).sprite();
     if (sprite == nullptr) {
         loadFailed = true;
     } else {
@@ -511,12 +509,8 @@ Ref<Sprite> Component::getSprite(bool active) {
     if (sprite != nullptr) {
         return sprite;
     }
-    Ref<SoftwareSprite> swSprite;
-    if (hasAlpha) {
-        swSprite = SoftwareSprite::loadSoftwareAlphaSprite(InterfaceList::spriteProvider, spriteId);
-    } else {
-        swSprite = SpriteLoader::loadSoftwareSprite(0, InterfaceList::spriteProvider, spriteId);
-    }
+    const SpriteFile file(InterfaceList::spriteProvider, spriteId);
+    Ref<SoftwareSprite> swSprite = hasAlpha ? file.softwareAlphaSprite() : file.softwareSprite();
     if (swSprite == nullptr) {
         loadFailed = true;
         return nullptr;
@@ -539,13 +533,7 @@ Ref<Sprite> Component::getSprite(bool active) {
     if (shadowColor != 0) {
         swSprite->drawShadow(shadowColor);
     }
-    if (!GlRenderer::enabled) {
-        sprite = swSprite;
-    } else if (instanceOf<SoftwareAlphaSprite>(swSprite)) {
-        sprite = makeRef<GlAlphaSprite>(swSprite);
-    } else {
-        sprite = makeRef<GlSprite>(swSprite);
-    }
+    sprite = Sprite::forRenderer(swSprite);
     sprites.put(sprite, hash);
     return sprite;
 }
@@ -745,7 +733,7 @@ Ref<Font> Component::getFont(Array<Ref<IndexedSprite>> nameIcons) {
     if (cachedFont == nullptr) {
         loadFailed = true;
     } else {
-        cachedFont->setNameIcons(nameIcons, nullptr);
+        cachedFont->setNameIcons(nameIcons);
         fonts.put(cachedFont, (int64_t)font);
     }
     return cachedFont;

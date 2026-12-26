@@ -184,8 +184,8 @@ void addSprite(const std::string& name, Ref<Sprite> s) {
     add(name + "-resized", [s] { s->renderResized(20, 20, s->width * 3, s->height * 2); });
     add(name + "-resizedalpha", [s] { s->renderAlpha(20, 20, s->width * 2, s->height * 3, 96); });
     add(name + "-flip", [s] { s->renderHorizontalFlip(60, 40); });
-    add(name + "-angled", [s] { s->renderAngled(100, 300, 4096, 120); });
-    add(name + "-angledzoom", [s] { s->renderAngled(150, 1400, 8192, 200); });
+    add(name + "-angled", [s] { s->renderAngled(120, 100, 300, 4096); });
+    add(name + "-angledzoom", [s] { s->renderAngled(200, 150, 1400, 8192); });
     add(name + "-pixels", [s] { s->drawPixels(70, 50); });
     add(name + "-edges", [s] {
         s->render(-s->width / 2, -s->height / 2);
@@ -209,9 +209,9 @@ void addFont(const std::string& name, Ref<Font> f) {
         add(n + "-wave", [f, text] { f->renderWave(text, 256, 80, 0xff8000, 7); });
         add(n + "-wave2", [f, text] { f->renderWave2(text, 256, 100, 0x80ff00, 13); });
         add(n + "-shake", [f, text] { f->renderShake(text, 256, 120, 0xff00ff, 5, 40); });
-        add(n + "-box", [f, text] { f->drawInterfaceText(text, 20, 140, 300, 120, 0xffffff, 0, 0, 1, 1); });
-        add(n + "-boxalpha", [f, text] { f->drawInterfaceText(text, 200, 150, 260, 150, 0xffc000, -1, 128, 2, 2); });
-        add(n + "-paragraph", [f, text] { f->renderParagraphAlpha(text, 10, 200, 240, 120, 0x00ff80, 0, 0, 0, 14); });
+        add(n + "-box", [f, text] { f->renderParagraph(text, 20, 140, 300, 120, 0xffffff, 0, 0, 1, 1); });
+        add(n + "-boxalpha", [f, text] { f->renderParagraph(text, 200, 150, 260, 150, 0xffc000, -1, 128, 2, 2); });
+        add(n + "-paragraph", [f, text] { f->renderParagraph(text, 10, 200, 240, 120, 0x00ff80, 0, 0, 0, 14); });
         add(n + "-clipped", [f, text] {
             setClip(100, 30, 300, 70);
             f->renderLeft(text, 90, 50, 0xffffff, 0);

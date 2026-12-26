@@ -12,7 +12,7 @@
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -45,7 +45,7 @@ void Flames::update() {
 }
 
 void Flames::load(Ref<Js5> archive) {
-    runes = SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(runesId, archive);
+    runes = SpriteFile::byId(archive, runesId).softwareIndexedSprites();
     flameGradient = Array<int>(256);
     int i = 0;
     for (i = 0; i < 3; i++) {

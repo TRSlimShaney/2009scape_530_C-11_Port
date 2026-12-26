@@ -8,7 +8,7 @@
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -30,9 +30,9 @@ void TitleScreen::load(Ref<Js5> archive) {
     }
     int height = GameShell::canvasHeight;
     int width = height * 956 / 503;
-    titleBg = SpriteLoader::loadSpriteAutoDetect(archive, bgId);
+    titleBg = SpriteFile::byId(archive, bgId).sprite();
     titleBg->renderResized((GameShell::canvasWidth - width) / 2, 0, width, height);
-    logo = SpriteLoader::loadIndexedSpriteAutoDetect(logoId, archive);
+    logo = SpriteFile::byId(archive, logoId).indexedSprite();
     logo->renderTransparent(GameShell::canvasWidth / 2 - logo->width / 2, 18);
     loaded = true;
 }

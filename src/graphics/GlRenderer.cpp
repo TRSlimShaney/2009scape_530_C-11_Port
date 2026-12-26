@@ -143,17 +143,6 @@ void GlRenderer::setFogEnabled(bool enabled) {
     fogEnabled = enabled;
 }
 
-void GlRenderer::begin2DModulateAlt() {
-    MaterialManager::setMaterial(0, 0);
-    setupOrthographic();
-    setTextureCombineRgbMode(0);
-    setTextureCombineAlphaMode(0);
-    setLightingEnabled(false);
-    setDepthTestEnabled(false);
-    setFogEnabled(false);
-    resetTextureMatrix();
-}
-
 void GlRenderer::initGlState() {
     orthographicActive = false;
     glDisable(GL_TEXTURE_2D);

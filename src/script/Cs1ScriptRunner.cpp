@@ -771,7 +771,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                         if (!component->if3) {
                                             displayText = interpolate(component, displayText);
                                         }
-                                        font->drawInterfaceText(displayText, componentX, componentY, component->width, component->height, temp2, component->shadowed ? 0 : -1, component->halign, component->valign, component->vpadding);
+                                        font->renderParagraph(displayText, componentX, componentY, component->width, component->height, temp2, component->shadowed ? 0 : -1, component->halign, component->valign, component->vpadding);
                                     } else if (Component::loadFailed) {
                                         InterfaceList::redraw(component);
                                     }
@@ -833,7 +833,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                     for (cardMemory = 0; cardMemory < memory; cardMemory++) {
                                                         for (temp4 = 0; temp4 < color; temp4++) {
                                                             if (component->angle2d != 0) {
-                                                                sprite->renderAngled(componentY + temp3 * temp4 + temp3 / 2, component->angle2d, 4096, cardMemory * temp2 + componentX + temp2 / 2);
+                                                                sprite->renderAngled(cardMemory * temp2 + componentX + temp2 / 2, componentY + temp3 * temp4 + temp3 / 2, component->angle2d, 4096);
                                                             } else if (alpha == 0) {
                                                                 sprite->render(cardMemory * temp2 + componentX, temp3 * temp4 + componentY);
                                                             } else {
@@ -846,7 +846,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                             } else {
                                                 memory = divide(component->width * 4096, temp2);
                                                 if (component->angle2d != 0) {
-                                                    sprite->renderAngled(componentY + component->height / 2, component->angle2d, memory, componentX + component->width / 2);
+                                                    sprite->renderAngled(componentX + component->width / 2, componentY + component->height / 2, component->angle2d, memory);
                                                 } else if (alpha != 0) {
                                                     sprite->renderAlpha(componentX, componentY, component->width, component->height, 256 - (alpha & 0xFF));
                                                 } else if (temp2 == component->width && temp3 == component->height) {
@@ -1134,7 +1134,7 @@ void Cs1ScriptRunner::renderCompass(int x, int y, Ref<Component> component, int 
             SoftwareRaster::clearMaskedRegion(x, y, component->clickMaskStart, component->clickMaskWidth);
         }
     } else if (GlRenderer::enabled) {
-        (castRef<GlSprite>(Sprites::compass))->renderRotatedTransparent(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), 256, castRef<GlSprite>(component->getSprite(false)));
+        (castRef<GlSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), 256, castRef<GlSprite>(component->getSprite(false)));
     } else {
         (castRef<SoftwareSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), component->clickMaskStart, component->clickMaskWidth);
     }
@@ -1246,11 +1246,7 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
         Ref<SoftwareSprite> softwareSprite = makeRef<SoftwareSprite>(width, height);
         SoftwareRaster::setSize(softwareSprite->pixels, width, height);
         WorldMap::renderMapViewport(width, 0, WorldMap::width, 0, 0, WorldMap::length, height, 0);
-        if (GlRenderer::enabled) {
-            WorldMap::overviewSprite = makeRef<GlSprite>(softwareSprite);
-        } else {
-            WorldMap::overviewSprite = softwareSprite;
-        }
+        WorldMap::overviewSprite = Sprite::forRenderer(softwareSprite);
         if (GlRenderer::enabled) {
             SoftwareRaster::pixels = nullptr;
         } else {

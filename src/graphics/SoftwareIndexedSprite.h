@@ -1,31 +1,30 @@
 #ifndef RT4_SOFTWAREINDEXEDSPRITE_H
 #define RT4_SOFTWAREINDEXEDSPRITE_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
 #include "graphics/IndexedSprite.h"
 
 namespace rt4 {
 
+// One in memory, drawn by the software renderer
 class SoftwareIndexedSprite : public IndexedSprite {
 public:
     Array<int8_t> pixels;
-    Array<int> pallet;
+    Array<int> palette;
 
-    SoftwareIndexedSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int8_t> pixels, Array<int> pallet);
-    SoftwareIndexedSprite(int width, int height, int palletSize);
+    SoftwareIndexedSprite(const SpriteSize& size, const Array<int8_t>& pixels, const Array<int>& palette)
+        : IndexedSprite(size), pixels(pixels), palette(palette) {}
+    SoftwareIndexedSprite(int width, int height);  // empty and without colors, for shadows
 
-    static void blitScaledIndexed(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth);
-    static void blitIndexed(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad);
-    static void blitScaledIndexedTinted(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth, int tint);
-    static void blitAlphaBlended(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad, int alpha);
-    void adjustPalette(int redAdj, int greenAdj, int blueAdj);
-    void renderScaledTinted(int x, int y, int scaledWidth, int scaledHeight, int tint);
-    void clear();
-    void flipVertical();
-    virtual void renderAlpha(int x, int y, int alpha) override;
-    void trim();
-    void renderScaled(int x, int y, int scaledWidth, int scaledHeight);
     virtual void renderTransparent(int x, int y) override;
+    virtual void renderAlpha(int x, int y, int alpha) override;
+    void renderScaled(int x, int y, int boxWidth, int boxHeight);
+    void renderScaledTinted(int x, int y, int boxWidth, int boxHeight, int tint);
+
+    void adjustPalette(int red, int green, int blue);
+    void rotate();   // a quarter turn to the right
+    void fillBox();  // gives it pixels for the whole box
+    void clear();
 };
 
 } // namespace rt4

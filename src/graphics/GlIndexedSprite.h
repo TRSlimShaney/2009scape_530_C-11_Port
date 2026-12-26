@@ -1,32 +1,22 @@
 #ifndef RT4_GLINDEXEDSPRITE_H
 #define RT4_GLINDEXEDSPRITE_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
 #include "graphics/IndexedSprite.h"
+#include "graphics/SpriteTexture.h"
 
 namespace rt4 {
 
+// One on the graphics card
 class GlIndexedSprite : public IndexedSprite {
 public:
-    int contextId{};
-    int powerOfTwoHeight{};
-    int powerOfTwoWidth{};
-    int textureId = -1;
-    int filterMode = 0;
-    int displayListId = -1;
-    int textureDataSize = 0;
-    Array<int8_t> pixels;
-    Array<int> pallet;
+    GlIndexedSprite(const SpriteSize& size, const Array<int8_t>& pixels, const Array<int>& palette);
 
-    GlIndexedSprite(int innerWidth, int innerHeight, int offsetX, int offsetY, int width, int height, Array<int8_t> pixels, Array<int> palette);
-    virtual ~GlIndexedSprite();
-
-    void uploadPixels(Array<int8_t> pixels, Array<int> palette);
-    virtual void renderAlpha(int x, int y, int alpha) override;
-    void setNearestFilter();
     virtual void renderTransparent(int x, int y) override;
-    void finalize();
-    void compileDisplayList();
+    virtual void renderAlpha(int x, int y, int alpha) override;
+
+private:
+    SpriteTexture texture_;
 };
 
 } // namespace rt4

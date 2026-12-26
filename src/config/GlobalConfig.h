@@ -27,7 +27,6 @@ public:
     static constexpr bool LOGIN_FAKE_IDX28 = true;
     static constexpr bool USE_SHIFT_CLICK = true;
     static constexpr bool USE_TWEENING = true;
-    static constexpr bool BILINEAR_MINIMAP = true;
     static constexpr bool MOUSEWHEEL_ZOOM = true;
     static bool USE_ISAAC;  // the 2009scape servers don't; the tests do
 };

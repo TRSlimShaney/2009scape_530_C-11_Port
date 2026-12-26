@@ -1,18 +1,18 @@
 #ifndef RT4_FONTMETRICSLIST_H
 #define RT4_FONTMETRICSLIST_H
 
-#include "jvm/jvm.h"
 #include "core/ObjectCache.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
-class SoftwareFont;
+class FontMetrics;
 
 class FontMetricsList {
 public:
-    static ObjectCache<Ref<SoftwareFont>> fontMetrics;
+    static ObjectCache<Ref<FontMetrics>> fontMetrics;
 
-    static Ref<SoftwareFont> get(int id);
+    static Ref<FontMetrics> get(int id);
 };
 
 } // namespace rt4

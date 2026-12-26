@@ -12,7 +12,7 @@
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -124,48 +124,37 @@ int Sprites::getReady(Ref<Js5> archive) {
 }
 
 void Sprites::load(Ref<Js5> archive) {
-    mapfunctions = SpriteLoader::loadSoftwareSprites(mapfunctionId, archive);
-    hitmarks = SpriteLoader::loadAlphaSprites(hitmarksId, archive);
-    hitbars = SpriteLoader::loadAlphaSprites(hitbarId, archive);
-    headiconPks = SpriteLoader::loadAlphaSprites(headiconsPkId, archive);
-    headiconPrayers = SpriteLoader::loadAlphaSprites(headiconsPrayerId, archive);
-    headhints = SpriteLoader::loadAlphaSprites(hintHeadId, archive);
-    mapmarkhints = SpriteLoader::loadAlphaSprites(hintMapMarkId, archive);
-    mapflags = SpriteLoader::loadSprites(mapflagId, archive);
-    crosses = SpriteLoader::loadOpaqueSprites(crossId, archive);
-    mapdots = SpriteLoader::loadOpaqueSprites(mapdotsId, archive);
-    scrollbars = SpriteLoader::loadIndexedSprites(archive, scrollbarId);
-    nameIcons = SpriteLoader::loadIndexedSprites(archive, nameIconsId);
-    Fonts::p11Full->setNameIcons(nameIcons, Array<int>());
-    Fonts::p12Full->setNameIcons(nameIcons, Array<int>());
-    Fonts::b12Full->setNameIcons(nameIcons, Array<int>());
+    mapfunctions = SpriteFile(archive, mapfunctionId).softwareSprites();
+    hitmarks = SpriteFile(archive, hitmarksId).alphaSprites();
+    hitbars = SpriteFile(archive, hitbarId).alphaSprites();
+    headiconPks = SpriteFile(archive, headiconsPkId).alphaSprites();
+    headiconPrayers = SpriteFile(archive, headiconsPrayerId).alphaSprites();
+    headhints = SpriteFile(archive, hintHeadId).alphaSprites();
+    mapmarkhints = SpriteFile(archive, hintMapMarkId).alphaSprites();
+    mapflags = SpriteFile(archive, mapflagId).sprite();
+    crosses = SpriteFile(archive, crossId).sprites();
+    mapdots = SpriteFile(archive, mapdotsId).sprites();
+    scrollbars = SpriteFile(archive, scrollbarId).indexedSprites();
+    nameIcons = SpriteFile(archive, nameIconsId).indexedSprites();
+    Fonts::p11Full->setNameIcons(nameIcons);
+    Fonts::p12Full->setNameIcons(nameIcons);
+    Fonts::b12Full->setNameIcons(nameIcons);
     if (GlRenderer::enabled) {
-        floorShadows = SpriteLoader::loadSoftwareIndexedSprites(floorShadowsId, archive);
+        floorShadows = SpriteFile(archive, floorShadowsId).softwareIndexedSprites();
         for (int i = 0; i < floorShadows.length(); i++) {
-            floorShadows[i]->trim();
+            floorShadows[i]->fillBox();
         }
     }
-    Ref<SoftwareSprite> newCompass = SpriteLoader::loadSoftwareSprite(0, archive, compassId);
-    newCompass->trim();
-    if (GlRenderer::enabled) {
-        compass = makeRef<GlSprite>(newCompass);
-    } else {
-        compass = newCompass;
-    }
-    Array<Ref<SoftwareSprite>> edgeSprites = SpriteLoader::loadSoftwareSprites(hintMapEdgeId, archive);
+    Ref<SoftwareSprite> newCompass = SpriteFile(archive, compassId).softwareSprite();
+    newCompass->fillBox();
+    compass = Sprite::forRenderer(newCompass);
+    Array<Ref<SoftwareSprite>> edgeSprites = SpriteFile(archive, hintMapEdgeId).softwareSprites();
     int i;
     for (i = 0; i < edgeSprites.length(); i++) {
-        edgeSprites[i]->trim();
+        edgeSprites[i]->fillBox();
     }
-    if (GlRenderer::enabled) {
-        hintMapEdge = Array<Ref<Sprite>>(edgeSprites.length());
-        for (i = 0; i < edgeSprites.length(); i++) {
-            hintMapEdge[i] = makeRef<GlSprite>(edgeSprites[i]);
-        }
-    } else {
-        hintMapEdge = Array<Ref<Sprite>>(edgeSprites.length());
-        std::copy(edgeSprites.begin(), edgeSprites.end(), hintMapEdge.begin());
-    }
+    hintMapEdge = Array<Ref<Sprite>>(edgeSprites.length());
+    for (i = 0; i < edgeSprites.length(); i++) hintMapEdge[i] = Sprite::forRenderer(edgeSprites[i]);
     int redOffset = truncToInt((double)21 * randomDouble()) - 10;
     i = truncToInt(randomDouble() * 21.0) - 10;
     int blueOffset = truncToInt(randomDouble() * 21.0) - 10;
@@ -174,15 +163,8 @@ void Sprites::load(Ref<Js5> archive) {
     for (j = 0; j < mapfunctions.length(); j++) {
         mapfunctions[j]->adjustRgb(i + baseOffset, baseOffset + redOffset, baseOffset + blueOffset);
     }
-    if (GlRenderer::enabled) {
-        mapfuncs = Array<Ref<Sprite>>(mapfunctions.length());
-        for (j = 0; j < mapfunctions.length(); j++) {
-            mapfuncs[j] = makeRef<GlSprite>(mapfunctions[j]);
-        }
-    } else {
-        mapfuncs = Array<Ref<Sprite>>(mapfunctions.length());
-        std::copy(mapfunctions.begin(), mapfunctions.end(), mapfuncs.begin());
-    }
+    mapfuncs = Array<Ref<Sprite>>(mapfunctions.length());
+    for (j = 0; j < mapfunctions.length(); j++) mapfuncs[j] = Sprite::forRenderer(mapfunctions[j]);
 }
 
 int Sprites::total() {

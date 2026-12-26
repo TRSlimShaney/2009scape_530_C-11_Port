@@ -1,407 +1,76 @@
 #include "graphics/SoftwareIndexedSprite.h"
 
-#include "graphics/IndexedSprite.h"
-#include "graphics/SoftwareRaster.h"
-#include "jvm/JavaExternals.h"
+#include <algorithm>
+
+#include "graphics/SoftwareBlit.h"
 
 namespace rt4 {
 
-SoftwareIndexedSprite::SoftwareIndexedSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int8_t> pixels, Array<int> pallet) {
-    this->innerWidth = innerWidth;
-    this->innerHeight = innerHeight;
-    this->xOffset = xOffset;
-    this->yOffset = yOffset;
-    this->width = width;
-    this->height = height;
-    this->pixels = pixels;
-    this->pallet = pallet;
-}
-
-SoftwareIndexedSprite::SoftwareIndexedSprite(int width, int height, int palletSize) {
+SoftwareIndexedSprite::SoftwareIndexedSprite(int width, int height) : pixels(width * height), palette(0) {
     innerWidth = this->width = width;
     innerHeight = this->height = height;
-    xOffset = yOffset = 0;
-    pixels = Array<int8_t>(width * height);
-    pallet = Array<int>(palletSize);
-}
-
-void SoftwareIndexedSprite::blitScaledIndexed(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth) {
-    int srcXReset = srcX;
-    for (int row = -scaledHeight; row < 0; row++) {
-        int srcRowOff = (srcY >> 16) * srcWidth;
-        for (int col = -scaledWidth; col < 0; col++) {
-            int8_t pixel = src[(srcX >> 16) + srcRowOff];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                dest[destOff++] = pallet[pixel & 0xFF];
-            }
-            srcX += srcXStep;
-        }
-        srcY += srcYStep;
-        srcX = srcXReset;
-        destOff += destRowPad;
-    }
-}
-
-void SoftwareIndexedSprite::blitIndexed(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
-    int quads = -(width >> 2);
-    int remainder = -(width & 0x3);
-    for (int row = -height; row < 0; row++) {
-        int q = 0;
-        int8_t pixel = 0;
-        for (q = quads; q < 0; q++) {
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                dest[destOff++] = pallet[pixel & 0xFF];
-            }
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                dest[destOff++] = pallet[pixel & 0xFF];
-            }
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                dest[destOff++] = pallet[pixel & 0xFF];
-            }
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                dest[destOff++] = pallet[pixel & 0xFF];
-            }
-        }
-        for (q = remainder; q < 0; q++) {
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                dest[destOff++] = pallet[pixel & 0xFF];
-            }
-        }
-        destOff += destRowPad;
-        srcOff += srcRowPad;
-    }
-}
-
-void SoftwareIndexedSprite::blitScaledIndexedTinted(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth, int tint) {
-    int srcXReset = srcX;
-    int tintR = (tint >> 16) & 0xFF;
-    int tintG = (tint >> 8) & 0xFF;
-    int tintB = tint & 0xFF;
-    for (int row = -scaledHeight; row < 0; row++) {
-        int srcRowOff = (srcY >> 16) * srcWidth;
-        for (int col = -scaledWidth; col < 0; col++) {
-            int8_t pixel = src[(srcX >> 16) + srcRowOff];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                int color = pallet[pixel & 0xFF];
-                int r = (color >> 16) & 0xFF;
-                int g = (color >> 8) & 0xFF;
-                int b = color & 0xFF;
-                dest[destOff++] = (((r * tintR) >> 8) << 16) + (((g * tintG) >> 8) << 8) + ((b * tintB) >> 8);
-            }
-            srcX += srcXStep;
-        }
-        srcY += srcYStep;
-        srcX = srcXReset;
-        destOff += destRowPad;
-    }
-}
-
-void SoftwareIndexedSprite::blitAlphaBlended(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad, int alpha) {
-    int invAlpha = 256 - alpha;
-    for (int row = -height; row < 0; row++) {
-        for (int col = -width; col < 0; col++) {
-            int8_t pixel = src[srcOff++];
-            if (pixel == 0) {
-                destOff++;
-            } else {
-                int srcColor = pallet[pixel & 0xFF];
-                int destColor = dest[destOff];
-                dest[destOff++] = ((((srcColor & 0xFF00FF) * alpha + (destColor & 0xFF00FF) * invAlpha) & -16711936) + (((srcColor & 0xFF00) * alpha + (destColor & 0xFF00) * invAlpha) & 0xFF0000)) >> 8;
-            }
-        }
-        destOff += destRowPad;
-        srcOff += srcRowPad;
-    }
-}
-
-void SoftwareIndexedSprite::adjustPalette(int redAdj, int greenAdj, int blueAdj) {
-    for (int i = 0; i < pallet.length(); i++) {
-        int r = (pallet[i] >> 16) & 0xFF;
-        r += redAdj;
-        if (r < 0) {
-            r = 0;
-        } else if (r > 255) {
-            r = 255;
-        }
-        int g = (pallet[i] >> 8) & 0xFF;
-        g += greenAdj;
-        if (g < 0) {
-            g = 0;
-        } else if (g > 255) {
-            g = 255;
-        }
-        int b = pallet[i] & 0xFF;
-        b += blueAdj;
-        if (b < 0) {
-            b = 0;
-        } else if (b > 255) {
-            b = 255;
-        }
-        pallet[i] = (r << 16) + (g << 8) + b;
-    }
-}
-
-void SoftwareIndexedSprite::renderScaledTinted(int x, int y, int scaledWidth, int scaledHeight, int tint) {
-    int spriteWidth = width;
-    int spriteHeight = height;
-    int srcX = 0;
-    int srcY = 0;
-    int innerW = innerWidth;
-    int innerH = innerHeight;
-    int srcXStep = divide(innerW << 16, scaledWidth);
-    int srcYStep = divide(innerH << 16, scaledHeight);
-    int clip = 0;
-    if (xOffset > 0) {
-        clip = divide((xOffset << 16) + srcXStep - 1, srcXStep);
-        x += clip;
-        srcX = clip * srcXStep - (xOffset << 16);
-    }
-    if (yOffset > 0) {
-        clip = divide((yOffset << 16) + srcYStep - 1, srcYStep);
-        y += clip;
-        srcY = clip * srcYStep - (yOffset << 16);
-    }
-    if (spriteWidth < innerW) {
-        scaledWidth = divide((spriteWidth << 16) + srcXStep - srcX - 1, srcXStep);
-    }
-    if (spriteHeight < innerH) {
-        scaledHeight = divide((spriteHeight << 16) + srcYStep - srcY - 1, srcYStep);
-    }
-    clip = x + y * SoftwareRaster::width;
-    int destRowPad = SoftwareRaster::width - scaledWidth;
-    if (y + scaledHeight > SoftwareRaster::clipBottom) {
-        scaledHeight -= y + scaledHeight - SoftwareRaster::clipBottom;
-    }
-    int clipped = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clipped = SoftwareRaster::clipTop - y;
-        scaledHeight -= clipped;
-        clip += clipped * SoftwareRaster::width;
-        srcY += srcYStep * clipped;
-    }
-    if (x + scaledWidth > SoftwareRaster::clipRight) {
-        clipped = x + scaledWidth - SoftwareRaster::clipRight;
-        scaledWidth -= clipped;
-        destRowPad += clipped;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clipped = SoftwareRaster::clipLeft - x;
-        scaledWidth -= clipped;
-        clip += clipped;
-        srcX += srcXStep * clipped;
-        destRowPad += clipped;
-    }
-    blitScaledIndexedTinted(SoftwareRaster::pixels, pixels, pallet, srcX, srcY, clip, destRowPad, scaledWidth, scaledHeight, srcXStep, srcYStep, spriteWidth, tint);
-}
-
-void SoftwareIndexedSprite::clear() {
-    int i = 0;
-    int limit = pixels.length() - 7;
-    while (i < limit) {
-        pixels[i++] = (int8_t)0;
-        pixels[i++] = (int8_t)0;
-        pixels[i++] = (int8_t)0;
-        pixels[i++] = (int8_t)0;
-        pixels[i++] = (int8_t)0;
-        pixels[i++] = (int8_t)0;
-        pixels[i++] = (int8_t)0;
-        pixels[i++] = (int8_t)0;
-    }
-    limit += 7;
-    while (i < limit) {
-        pixels[i++] = (int8_t)0;
-    }
-}
-
-void SoftwareIndexedSprite::flipVertical() {
-    Array<int8_t> rotated = Array<int8_t>(width * height);
-    int destOff = 0;
-    int col = 0;
-    for (col = 0; col < width; col++) {
-        for (int row = height - 1; row >= 0; row--) {
-            rotated[destOff++] = pixels[col + row * width];
-        }
-    }
-    pixels = rotated;
-    col = yOffset;
-    yOffset = xOffset;
-    xOffset = innerHeight - height - col;
-    col = height;
-    height = width;
-    width = col;
-    col = innerHeight;
-    innerHeight = innerWidth;
-    innerWidth = col;
-}
-
-void SoftwareIndexedSprite::renderAlpha(int x, int y, int alpha) {
-    x += xOffset;
-    y += yOffset;
-    int destOff = x + y * SoftwareRaster::width;
-    int srcOff = 0;
-    int height = this->height;
-    int width = this->width;
-    int destRowPad = SoftwareRaster::width - width;
-    int srcRowPad = 0;
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        height -= clip;
-        y = SoftwareRaster::clipTop;
-        srcOff = clip * width;
-        destOff += clip * SoftwareRaster::width;
-    }
-    if (y + height > SoftwareRaster::clipBottom) {
-        height -= y + height - SoftwareRaster::clipBottom;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        width -= clip;
-        x = SoftwareRaster::clipLeft;
-        srcOff += clip;
-        destOff += clip;
-        srcRowPad = clip;
-        destRowPad += clip;
-    }
-    if (x + width > SoftwareRaster::clipRight) {
-        clip = x + width - SoftwareRaster::clipRight;
-        width -= clip;
-        srcRowPad += clip;
-        destRowPad += clip;
-    }
-    if (width > 0 && height > 0) {
-        blitAlphaBlended(SoftwareRaster::pixels, pixels, pallet, srcOff, destOff, width, height, destRowPad, srcRowPad, alpha);
-    }
-}
-
-void SoftwareIndexedSprite::trim() {
-    if (width == innerWidth && height == innerHeight) {
-        return;
-    }
-    Array<int8_t> trimmed = Array<int8_t>(innerWidth * innerHeight);
-    int srcOff = 0;
-    for (int row = 0; row < height; row++) {
-        for (int col = 0; col < width; col++) {
-            trimmed[col + xOffset + (row + yOffset) * innerWidth] = pixels[srcOff++];
-        }
-    }
-    pixels = trimmed;
-    width = innerWidth;
-    height = innerHeight;
-    xOffset = 0;
-    yOffset = 0;
-}
-
-void SoftwareIndexedSprite::renderScaled(int x, int y, int scaledWidth, int scaledHeight) {
-    int spriteWidth = width;
-    int spriteHeight = height;
-    int srcX = 0;
-    int srcY = 0;
-    int innerW = innerWidth;
-    int innerH = innerHeight;
-    int srcXStep = divide(innerW << 16, scaledWidth);
-    int srcYStep = divide(innerH << 16, scaledHeight);
-    int clip = 0;
-    if (xOffset > 0) {
-        clip = divide((xOffset << 16) + srcXStep - 1, srcXStep);
-        x += clip;
-        srcX = clip * srcXStep - (xOffset << 16);
-    }
-    if (yOffset > 0) {
-        clip = divide((yOffset << 16) + srcYStep - 1, srcYStep);
-        y += clip;
-        srcY = clip * srcYStep - (yOffset << 16);
-    }
-    if (spriteWidth < innerW) {
-        scaledWidth = divide((spriteWidth << 16) + srcXStep - srcX - 1, srcXStep);
-    }
-    if (spriteHeight < innerH) {
-        scaledHeight = divide((spriteHeight << 16) + srcYStep - srcY - 1, srcYStep);
-    }
-    clip = x + y * SoftwareRaster::width;
-    int destRowPad = SoftwareRaster::width - scaledWidth;
-    if (y + scaledHeight > SoftwareRaster::clipBottom) {
-        scaledHeight -= y + scaledHeight - SoftwareRaster::clipBottom;
-    }
-    int clipped = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clipped = SoftwareRaster::clipTop - y;
-        scaledHeight -= clipped;
-        clip += clipped * SoftwareRaster::width;
-        srcY += srcYStep * clipped;
-    }
-    if (x + scaledWidth > SoftwareRaster::clipRight) {
-        clipped = x + scaledWidth - SoftwareRaster::clipRight;
-        scaledWidth -= clipped;
-        destRowPad += clipped;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clipped = SoftwareRaster::clipLeft - x;
-        scaledWidth -= clipped;
-        clip += clipped;
-        srcX += srcXStep * clipped;
-        destRowPad += clipped;
-    }
-    blitScaledIndexed(SoftwareRaster::pixels, pixels, pallet, srcX, srcY, clip, destRowPad, scaledWidth, scaledHeight, srcXStep, srcYStep, spriteWidth);
 }
 
 void SoftwareIndexedSprite::renderTransparent(int x, int y) {
-    x += xOffset;
-    y += yOffset;
-    int destOff = x + y * SoftwareRaster::width;
-    int srcOff = 0;
-    int height = this->height;
-    int width = this->width;
-    int destRowPad = SoftwareRaster::width - width;
-    int srcRowPad = 0;
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        height -= clip;
-        y = SoftwareRaster::clipTop;
-        srcOff = clip * width;
-        destOff += clip * SoftwareRaster::width;
-    }
-    if (y + height > SoftwareRaster::clipBottom) {
-        height -= y + height - SoftwareRaster::clipBottom;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        width -= clip;
-        x = SoftwareRaster::clipLeft;
-        srcOff += clip;
-        destOff += clip;
-        srcRowPad = clip;
-        destRowPad += clip;
-    }
-    if (x + width > SoftwareRaster::clipRight) {
-        clip = x + width - SoftwareRaster::clipRight;
-        width -= clip;
-        srcRowPad += clip;
-        destRowPad += clip;
-    }
-    if (width > 0 && height > 0) {
-        blitIndexed(SoftwareRaster::pixels, pixels, pallet, srcOff, destOff, width, height, destRowPad, srcRowPad);
-    }
+    const int* const colors = palette.data();
+    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, [colors](int& target, int8_t pixel) {
+        if (pixel != 0) target = colors[(uint8_t)pixel];
+    });
 }
+
+void SoftwareIndexedSprite::renderAlpha(int x, int y, int alpha) {
+    const int* const colors = palette.data();
+    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, [colors, alpha](int& target, int8_t pixel) {
+        if (pixel != 0) target = blit::blend(colors[(uint8_t)pixel], target, alpha);
+    });
+}
+
+void SoftwareIndexedSprite::renderScaled(int x, int y, int boxWidth, int boxHeight) {
+    const int* const colors = palette.data();
+    blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), [colors](int& target, int8_t pixel) {
+        if (pixel != 0) target = colors[(uint8_t)pixel];
+    });
+}
+
+void SoftwareIndexedSprite::renderScaledTinted(int x, int y, int boxWidth, int boxHeight, int tint) {
+    const int* const colors = palette.data();
+    const int red = (tint >> 16) & 0xFF, green = (tint >> 8) & 0xFF, blue = tint & 0xFF;
+    blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), [=](int& target, int8_t pixel) {
+        if (pixel == 0) return;
+        const int color = colors[(uint8_t)pixel];
+        target = ((((color >> 16) & 0xFF) * red >> 8) << 16) + ((((color >> 8) & 0xFF) * green >> 8) << 8) + ((color & 0xFF) * blue >> 8);
+    });
+}
+
+void SoftwareIndexedSprite::adjustPalette(int red, int green, int blue) {
+    const auto adjusted = [](int value, int change) { return std::max(0, std::min((value & 0xFF) + change, 255)); };
+    for (int& color : palette)
+        color = (adjusted(color >> 16, red) << 16) + (adjusted(color >> 8, green) << 8) + adjusted(color, blue);
+}
+
+void SoftwareIndexedSprite::rotate() {
+    const Array<int8_t> rotated(width * height);
+    int at = 0;
+    for (int x = 0; x < width; x++)
+        for (int y = height - 1; y >= 0; y--) rotated[at++] = pixels[x + y * width];
+    pixels = rotated;
+    const int left = innerHeight - height - yOffset;
+    yOffset = xOffset;
+    xOffset = left;
+    std::swap(width, height);
+    std::swap(innerWidth, innerHeight);
+}
+
+void SoftwareIndexedSprite::fillBox() {
+    if (width == innerWidth && height == innerHeight) return;
+    const Array<int8_t> filled(innerWidth * innerHeight);
+    for (int y = 0; y < height; y++) std::copy_n(pixels.data() + y * width, width, filled.data() + (y + yOffset) * innerWidth + xOffset);
+    pixels = filled;
+    width = innerWidth;
+    height = innerHeight;
+    xOffset = yOffset = 0;
+}
+
+void SoftwareIndexedSprite::clear() { std::fill(pixels.begin(), pixels.end(), (int8_t)0); }
 
 } // namespace rt4

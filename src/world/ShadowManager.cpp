@@ -217,7 +217,7 @@ bool ShadowManager::testSpriteOverlap(Ref<SoftwareIndexedSprite> src, Ref<Softwa
 void ShadowManager::init() {
     gridColumns = 13;
     gridRows = 13;
-    shadowMapImage = makeRef<SoftwareIndexedSprite>(gridColumns * 128 + 2, gridRows * 128 + 2, 0);
+    shadowMapImage = makeRef<SoftwareIndexedSprite>(gridColumns * 128 + 2, gridRows * 128 + 2);
     shadows = newArray2D<Ref<Shadow>>(gridColumns, gridRows);
     for (int col = 0; col < gridColumns; col++) {
         for (int row = 0; row < gridRows; row++) {

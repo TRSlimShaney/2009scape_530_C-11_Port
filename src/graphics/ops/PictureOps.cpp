@@ -4,7 +4,7 @@
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
 #include "graphics/SoftwareSprite.h"
-#include "graphics/SpriteLoader.h"
+#include "graphics/SpriteFile.h"
 #include "graphics/TextureProvider.h"
 
 namespace rt4 {
@@ -36,8 +36,8 @@ void SpriteOp::decode(int parameter, Buffer& data) {
 PictureOp::Picture SpriteOp::load() {
     Picture loaded;
     if (spriteId_ < 0) return loaded;
-    const Ref<SoftwareSprite> sprite = SpriteLoader::loadSoftwareSpriteAutoDetect(*sprites, spriteId_);
-    sprite->trim();
+    const Ref<SoftwareSprite> sprite = SpriteFile::byId(*sprites, spriteId_).softwareSprite();
+    sprite->fillBox();
     loaded.pixels = sprite->pixels;
     loaded.width = sprite->width;
     loaded.height = sprite->height;

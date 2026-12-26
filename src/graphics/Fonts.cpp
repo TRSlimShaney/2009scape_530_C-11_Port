@@ -50,7 +50,7 @@ int Fonts::getTotal() {
 void Fonts::load(Ref<Js5> fontArchive, Ref<Js5> metricsArchive) {
     p11Full = Font::load(Sprites::p11FullId, metricsArchive, fontArchive);
     if (GlRenderer::enabled) {
-        p11FullSoftware = SoftwareFont::load(Sprites::p11FullId, fontArchive, metricsArchive);
+        p11FullSoftware = SoftwareFont::load(Sprites::p11FullId, metricsArchive, fontArchive);
     } else {
         p11FullSoftware = castRef<SoftwareFont>(p11Full);
     }
@@ -68,7 +68,7 @@ void Fonts::drawTextOnScreen(bool swapBuffers, Text text) {
         SoftwareRaster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
         SoftwareRaster::drawRect(6, 6, maxWidth + 8, 4 + 4 + textHeight, 16777215);
     }
-    p12Full->drawInterfaceText(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
+    p12Full->renderParagraph(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
     InterfaceList::redrawScreen(6, maxWidth + 8, 6, textHeight + 4 + 4);
     if (!swapBuffers) {
         InterfaceList::forceRedrawScreen(10, 10, textHeight, maxWidth);

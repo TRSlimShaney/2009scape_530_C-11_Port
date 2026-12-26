@@ -55,7 +55,6 @@ public:
     static void antiAliasViewport();  // not in Java: SMAA over the viewport (platform/Smaa.h)
     static void swapBuffers();
     static void setFogEnabled(bool enabled);
-    static void begin2DModulateAlt();
     static void initGlState();
     static void enableDepthMask();
     static void setDepthTestEnabled(bool enabled);

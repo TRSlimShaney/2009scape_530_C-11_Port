@@ -1,32 +1,28 @@
 #ifndef RT4_GLFONT_H
 #define RT4_GLFONT_H
 
-#include "jvm/jvm.h"
 #include "graphics/Font.h"
 
 namespace rt4 {
 
 class GlSprite;
 
+// A font on the graphics card: one texture with 16 by 16 characters
 class GlFont : public Font {
 public:
-    static Ref<GlSprite> masked;
-    Array<int> listIds;
-    int contextId{};
-    int powerOfTwoSize{};
-    int textureId = -1;
-    int size = 0;
-
-    GlFont(Array<int8_t> bytes, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights, Array<Array<int8_t>> pixels);
+    GlFont(const Array<int8_t>& data, const SpriteFile& sprites);
     virtual ~GlFont();
 
+    // Opaque text is only drawn where the mask, at the corner of the clip, has pixels.
+    static void setLineMask(const Ref<GlSprite>& mask);
     static void clearLineMask();
-    static void setLineMask(Ref<GlSprite> sprite);
-    virtual void finalize();
-    virtual void renderGlyph(int glyph, int x, int y, int width, int height, int color) override;
-    virtual void renderGlyphTransparent(int glyph, int x, int y, int width, int height, int color, int alpha) override;
-    void createLists();
-    void createTexture(Array<Array<int8_t>> pixels);
+
+protected:
+    virtual void drawGlyph(int character, int x, int y, int color, int alpha) override;
+
+private:
+    int texture_, textureSize_, lists_[256];
+    const int context_;
 };
 
 } // namespace rt4

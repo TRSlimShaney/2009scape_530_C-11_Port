@@ -1,75 +1,103 @@
 #ifndef RT4_FONT_H
 #define RT4_FONT_H
 
+#include <vector>
+
+#include "core/Array.h"
+#include "core/Random.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
-#include "core/SecondaryNode.h"
 
 namespace rt4 {
 
 class IndexedSprite;
 class Js5;
+class SpriteFile;
 
-class Font : public SecondaryNode {  // Java abstract class
+// How wide text is in a font, and where its lines break. Text can have tags in it, such as <col=ff0000>,
+// <br>, <img=0> (a name icon) and <lt> for the character <.
+class FontMetrics : public Object {
 public:
-    static Text buffer;
-    static Array<Text> lines;
-    static int strikethroughColor;
-    static int underlineColor;
-    static int extraSpaceWidth;
-    static int color;
-    static int alphaOverride;
-    static int alpha;
-    static int shadowColor;
-    static int shadowColorOverride;
-    static int colorOverride;
-    static int spaceWidth;
-    Array<int> nameIconHeights;
-    Array<int8_t> kerning;
-    Array<int> glyphWidths;
-    Array<Ref<IndexedSprite>> nameIcons;
-    int lineHeight = 0;
-    Array<int> spriteXOffsets;
-    Array<int> spriteYOffsets;
-    Array<int> spriteInnerWidths;
-    Array<int> spriteInnerHeights;
-    int paragraphTopPadding{};
-    int paragraphBottomPadding{};
+    int lineHeight = 0;  // from the line above to the baseline
 
-    Font(Array<int8_t> data, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights);
-    explicit Font(Array<int8_t> data);
-    virtual ~Font();
+    explicit FontMetrics(const Array<int8_t>& data);
 
-    static Text escape(Text str);
-    static int calculateKerning(Array<Array<int8_t>> leftGlyphs, Array<Array<int8_t>> rightGlyphs, Array<int> offsets, Array<int> widths, Array<int> heights, int leftIdx, int rightIdx);
-    static Ref<Font> createFont(Array<int8_t> data);
-    static Ref<Font> load(int fontId, Ref<Js5> spriteJs5, Ref<Js5> fontJs5);
-    int drawInterfaceText(Text text, int x, int y, int w, int h, int color, int shadow, int alpha, int valign, int halign);
-    void render(Text text, int x, int y);
-    virtual void renderGlyph(int glyph, int x, int y, int w, int h, int color) = 0;
-    virtual void renderGlyphTransparent(int glyph, int x, int y, int w, int h, int color, int alpha) = 0;
-    int getMaxLineWidth(Text text, int maxWidth);
-    void renderLeft(Text text, int x, int y, int color, int shadow);
-    int getStringWidth(Text text);
-    int renderWavyText(Text text, int x, int y, Ref<Random> random_, int seed);
-    int getParagraphLineCount(Text text, int width);
-    void parseTag(Text tag);
-    int getGlyphWidth(int ch);
-    void renderRight(Text string, int x, int y, int color, int shadow);
-    void justify(Text text, int lineWidth);
-    int splitParagraph(Text text, Array<int> widths, Array<Text> result);
-    void renderShake(Text text, int x, int y, int color, int tick, int amplitude);
-    int renderParagraphAlpha(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, int lineSpacing);
-    void renderWave2(Text text, int x, int y, int color, int tick);
-    void renderWave(Text text, int x, int y, int color, int tick);
-    void setNameIcons(Array<Ref<IndexedSprite>> icons, Array<int> heights);
-    void setColors(int rgb, int shadow);
-    void renderCenter(Text text, int x, int y, int color, int shadow);
-    void decode(Array<int8_t> data);
-    void setColors(int rgb, int shadow, int a);
-    int renderWavyTextAligned(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, Ref<Random> random_, int seed, Array<int> bounds);
-    void renderOffset(Text text, int x, int y, Array<int> xOffsets, Array<int> yOffsets);
+    static Text escape(const Text& text);  // with < and > as tags
+
+    void setNameIcons(const Array<Ref<IndexedSprite>>& icons) { nameIcons_ = icons; }
+
+    int getStringWidth(const Text& text) const;
+    enum { NO_LIMIT = 0x7FFFFFFF };
+    std::vector<Text> splitParagraph(const Text& text, int maxWidth) const;
+    int getParagraphLineCount(const Text& text, int maxWidth) const { return (int)splitParagraph(text, maxWidth).size(); }
+    int getMaxLineWidth(const Text& text, int maxWidth) const;
+
+protected:
+    int advance(int previous, int character) const;  // the character's width, with the kerning after previous (0: none)
+    int kerning(int previous, int character) const;
+    IndexedSprite* nameIcon(const Text& tag) const;  // the one an img tag names, or null
+    static int tagCharacter(const Text& tag);        // the character a tag stands for, or 0
+
+    int widths_[256];
+
+private:
+    void readKerning(const Array<int8_t>& data);
+
+    std::vector<int8_t> kerning_;  // for each pair of characters; empty if there is none
+    Array<Ref<IndexedSprite>> nameIcons_;
+};
+
+// A font that can be drawn. y is the baseline of the (first) line; shadow is its color or -1.
+class Font : public FontMetrics {
+public:
+    static Ref<Font> load(int id, const Ref<Js5>& sprites, const Ref<Js5>& metrics);  // for the current renderer; null if not loaded yet
+
+    void renderLeft(const Text& text, int x, int y, int color, int shadow);
+    void renderCenter(const Text& text, int x, int y, int color, int shadow);
+    void renderRight(const Text& text, int x, int y, int color, int shadow);
+    // In a box. halign: 0 left, 1 center, 2 right, 3 justified; valign: 0 top, 1 middle, 2 bottom, 3 spread
+    // out. lineSpacing 0 is the font's own.
+    void renderParagraph(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, int lineSpacing);
+
+    // For what players say
+    void renderWave(const Text& text, int x, int y, int color, int tick);
+    void renderWave2(const Text& text, int x, int y, int color, int tick);
+    void renderShake(const Text& text, int x, int y, int color, int tick, int age);
+
+    // With gaps and an opacity that seed decides, against programs that read the screen. Return how much
+    // wider that made the text.
+    int renderIrregular(const Text& text, int x, int y, Random& random, int seed);
+    // bounds: null, or gets x, y, width and height of what was drawn
+    int renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, const Array<int>& bounds);
+
+protected:
+    struct Glyph {
+        int xOffset = 0, yOffset = 0, width = 0, height = 0;
+    };
+    Glyph glyphs_[256];
+
+    Font(const Array<int8_t>& data, const SpriteFile& sprites);
+
+    // x, y: its top left corner; alpha: 256 is opaque
+    virtual void drawGlyph(int character, int x, int y, int color, int alpha) = 0;
+
+private:
+    struct Style {
+        const int color, shadow, alpha;                         // what the text started with
+        int currentColor, currentShadow, currentAlpha;          // what its tags made of that
+        int strikethrough = -1, underline = -1;                 // colors
+        int extraPerSpace = 0, extraRest = 0;                   // to justify a line, in 256ths of a pixel
+
+        Style(int color, int shadow, int alpha = 256);
+        void reset();
+        void apply(const Text& tag);
+    };
+    typedef std::vector<int> Offsets;  // of each character; empty for none
+
+    void render(const Text& text, int x, int y, Style& style, const Offsets& xOffsets = Offsets(), const Offsets& yOffsets = Offsets());
+    void renderMoved(const Text& text, int x, int y, int color, const Offsets& xOffsets, const Offsets& yOffsets);
+    void justify(const Text& line, int width, Style& style) const;
+
+    int topPadding_, bottomPadding_;  // from the top of the box to the first baseline, and from the last to its bottom
 };
 
 } // namespace rt4

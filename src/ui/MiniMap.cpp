@@ -247,7 +247,7 @@ bool MiniMap::renderMap(int plane) {
                 glPixels[j] = 1;
             }
         }
-        sprite = makeRef<GlSprite>(softwareSprite);
+        sprite = makeRef<GlSprite>(*softwareSprite);
     } else {
         sprite = softwareSprite;
     }
@@ -271,7 +271,7 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
         int playerMapX = PlayerList::self->xFine / 32 + 48;
         int playerMapY = 464 - PlayerList::self->yFine / 32;
         if (GlRenderer::enabled) {
-            (castRef<GlSprite>(sprite))->renderRotatedTransparent(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, castRef<GlSprite>(component->getSprite(false)));
+            (castRef<GlSprite>(sprite))->renderRotated(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, castRef<GlSprite>(component->getSprite(false)));
         } else {
             (castRef<SoftwareSprite>(sprite))->renderRotated(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, component->clickMaskStart, component->clickMaskWidth);
         }
@@ -313,7 +313,7 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
                         } else {
                             SoftwareRaster::setLineMasks(component->clickMaskStart, component->clickMaskWidth);
                         }
-                        labelFont->renderParagraphAlpha(LoginManager::mapElementList->names[k], x + labelX + component->width / 2, y + component->height / 2 + -screenDY, labelWidth, 50, labelColor, 0, 1, 0, 0);
+                        labelFont->renderParagraph(LoginManager::mapElementList->names[k], x + labelX + component->width / 2, y + component->height / 2 + -screenDY, labelWidth, 50, labelColor, 0, 1, 0, 0);
                         if (GlRenderer::enabled) {
                             GlFont::clearLineMask();
                         } else {

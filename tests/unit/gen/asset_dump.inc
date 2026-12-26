@@ -89,7 +89,7 @@ static void dump_SoftwareIndexedSprite(std::string& s, const rt4::Ref<rt4::Softw
     s += "height="; fmt(s, o->height);
     s += " innerHeight="; fmt(s, o->innerHeight);
     s += " innerWidth="; fmt(s, o->innerWidth);
-    s += " pallet="; fmt(s, o->pallet);
+    s += " pallet="; fmt(s, o->palette);
     s += " pixels="; fmt(s, o->pixels);
     s += " width="; fmt(s, o->width);
     s += " xOffset="; fmt(s, o->xOffset);

@@ -1,27 +1,22 @@
 #ifndef RT4_SOFTWAREFONT_H
 #define RT4_SOFTWAREFONT_H
 
-#include "jvm/jvm.h"
 #include "graphics/Font.h"
 
 namespace rt4 {
 
-class Js5;
-
+// One drawn by the software renderer
 class SoftwareFont : public Font {
 public:
-    Array<Array<int8_t>> pixels;
+    static Ref<SoftwareFont> load(int id, const Ref<Js5>& sprites, const Ref<Js5>& metrics);  // null if not loaded yet
 
-    explicit SoftwareFont(Array<int8_t> data);
-    SoftwareFont(Array<int8_t> data, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights, Array<Array<int8_t>> pixels);
+    SoftwareFont(const Array<int8_t>& data, const SpriteFile& sprites);
 
-    static void blit(Array<int> dest, Array<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep);
-    static void blitMasked(Array<int> dest, Array<int8_t> glyphPixels, int glyphX, int glyphY, int width, int height, int color, int srcOff, int destOff, int destStep, int srcStep, Array<int> maskStarts, Array<int> maskWidths);
-    static void blitTransparent(Array<int> dest, Array<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep, int alpha);
-    static Ref<SoftwareFont> load(int fileId, Ref<Js5> fontJs5, Ref<Js5> spriteJs5);
-    static Ref<SoftwareFont> createFont(Array<int8_t> data);
-    virtual void renderGlyphTransparent(int glyphId, int x, int y, int width, int height, int color, int alpha) override;
-    virtual void renderGlyph(int glyphId, int x, int y, int width, int height, int color) override;
+protected:
+    virtual void drawGlyph(int character, int x, int y, int color, int alpha) override;
+
+private:
+    Array<int8_t> pixels_[256];  // not 0 where a character is
 };
 
 } // namespace rt4

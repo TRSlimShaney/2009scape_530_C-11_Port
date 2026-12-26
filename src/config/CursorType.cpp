@@ -4,7 +4,7 @@
 #include "config/CursorTypeList.h"
 #include "core/Buffer.h"
 #include "graphics/SoftwareSprite.h"
-#include "jvm/JavaExternals.h"
+#include "graphics/SpriteFile.h"
 
 namespace rt4 {
 
@@ -13,7 +13,7 @@ Ref<SoftwareSprite> CursorType::getSprite() {
     if (sprite != nullptr) {
         return sprite;
     }
-    sprite = SoftwareSprite::loadSoftwareAlphaSprite(CursorTypeList::spritesArchive, spriteId);
+    sprite = SpriteFile(CursorTypeList::spritesArchive, spriteId).softwareAlphaSprite();
     if (sprite != nullptr) {
         CursorTypeList::sprites.put(sprite, (int64_t)spriteId);
     }

@@ -22,7 +22,6 @@ public:
     static int randomHueOffset;  // initializer not ported
     static Ref<LinkedList<MapElement>> mapElements;
     static Ref<LinkedList<MapElement>> highlightedElements;
-    static Array<Text> labelLines;
     static Ref<Map> currentMap;
     static int loadPercentage;
     static float zoom;

@@ -1,0 +1,97 @@
+// The loops of the software renderer that put a picture on the screen (SoftwareRaster::pixels). They
+// stay inside its clip, and are given what to do with each pixel: put(int& target, <pixel> source).
+#ifndef RT4_SOFTWAREBLIT_H
+#define RT4_SOFTWAREBLIT_H
+
+#include <algorithm>
+
+#include "graphics/SoftwareRaster.h"
+#include "graphics/SpriteSize.h"
+
+namespace rt4 {
+namespace blit {
+
+// source over target; alpha: 0 to 256. The top byte is not part of the color: it is 255 where the red
+// overflows into it.
+inline int blend(int source, int target, int alpha) {
+    const int rest = 256 - alpha;
+    return ((((source & 0xFF00FF) * alpha + (target & 0xFF00FF) * rest) & (int)0xFF00FF00)
+          + (((source & 0xFF00) * alpha + (target & 0xFF00) * rest) & 0xFF0000)) >> 8;
+}
+
+inline int* targetRow(int x, int y) { return SoftwareRaster::pixels.data() + x + y * SoftwareRaster::width; }
+
+// The part of a picture at x, y that is inside the clip
+struct Clipped {
+    int x, y, width, height;  // on the screen
+    int left, top;            // what is cut off there
+
+    Clipped(int x, int y, int width, int height) {
+        this->x = std::max(x, SoftwareRaster::clipLeft);
+        this->y = std::max(y, SoftwareRaster::clipTop);
+        this->width = std::min(x + width, SoftwareRaster::clipRight) - this->x;
+        this->height = std::min(y + height, SoftwareRaster::clipBottom) - this->y;
+        left = this->x - x;
+        top = this->y - y;
+    }
+    bool empty() const { return width <= 0 || height <= 0; }
+};
+
+// source: the picture, of width by height pixels
+template <typename Pixel, typename Put>
+void copy(const Pixel* source, int width, int height, int x, int y, const Put& put) {
+    const Clipped area(x, y, width, height);
+    if (area.empty()) return;
+    for (int row = 0; row < area.height; row++) {
+        const Pixel* from = source + (area.top + row) * width + area.left;
+        int* to = targetRow(area.x, area.y + row);
+        for (int i = 0; i < area.width; i++) put(to[i], from[i]);
+    }
+}
+
+// The same with left and right changed over
+template <typename Pixel, typename Put>
+void copyMirrored(const Pixel* source, int width, int height, int x, int y, const Put& put) {
+    const Clipped area(x, y, width, height);
+    if (area.empty()) return;
+    for (int row = 0; row < area.height; row++) {
+        const Pixel* from = source + (area.top + row) * width + width - 1 - area.left;
+        int* to = targetRow(area.x, area.y + row);
+        for (int i = 0; i < area.width; i++) put(to[i], from[-i]);
+    }
+}
+
+// Only what is inside the line mask: for each row of the clip, where it starts and how long it is
+template <typename Pixel, typename Put>
+void copyMasked(const Pixel* source, int width, int height, int x, int y, const Array<int>& starts, const Array<int>& widths, const Put& put) {
+    const Clipped area(x, y, width, height);
+    if (area.empty()) return;
+    const int column = area.x - SoftwareRaster::clipLeft;
+    for (int row = 0; row < area.height; row++) {
+        const int line = area.y + row - SoftwareRaster::clipTop;
+        const int first = std::max(starts[line] - column, 0);
+        const int last = std::min(starts[line] + widths[line] - column, area.width);
+        const Pixel* from = source + (area.top + row) * width + area.left;
+        int* to = targetRow(area.x, area.y + row);
+        for (int i = first; i < last; i++) put(to[i], from[i]);
+    }
+}
+
+template <typename Pixel, typename Put>
+void copyStretched(const Pixel* source, int width, const SpriteSize::Stretched& to, const Put& put) {
+    const Clipped area(to.x, to.y, to.width, to.height);
+    if (area.empty()) return;
+    const int startX = to.sourceX + to.stepX * area.left;
+    int sourceY = to.sourceY + to.stepY * area.top;
+    for (int row = 0; row < area.height; row++, sourceY += to.stepY) {
+        const Pixel* from = source + (sourceY >> 16) * width;
+        int* target = targetRow(area.x, area.y + row);
+        int sourceX = startX;
+        for (int i = 0; i < area.width; i++, sourceX += to.stepX) put(target[i], from[sourceX >> 16]);
+    }
+}
+
+} // namespace blit
+} // namespace rt4
+
+#endif

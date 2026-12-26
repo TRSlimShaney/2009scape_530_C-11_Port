@@ -1,1326 +1,328 @@
 #include "graphics/SoftwareSprite.h"
 
+#include <algorithm>
 #include <cmath>
 
-#include "cache/Js5.h"
-#include "config/GlobalConfig.h"
-#include "graphics/SoftwareAlphaSprite.h"
-#include "graphics/SoftwareRaster.h"
-#include "graphics/Sprite.h"
-#include "graphics/SpriteLoader.h"
-#include "jvm/JavaExternals.h"
+#include "core/Arithmetic.h"
+#include "graphics/SoftwareBlit.h"
 
 namespace rt4 {
 
-SoftwareSprite::SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int> pixels) {
-    this->innerWidth = innerWidth;
-    this->innerHeight = innerHeight;
-    this->xOffset = xOffset;
-    this->yOffset = yOffset;
-    this->width = width;
-    this->height = height;
-    this->pixels = pixels;
-}
+namespace {
 
-SoftwareSprite::SoftwareSprite(int width, int height) {
-    pixels = Array<int>(width * height);
-    this->width = innerWidth = width;
-    this->height = innerHeight = height;
-    xOffset = yOffset = 0;
-}
-
-SoftwareSprite::~SoftwareSprite() = default;
-
-void SoftwareSprite::blitOpaque(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
-    int loopCount = -(w >> 2);
-    int remainder = -(w & 0x3);
-    for (int row = -h; row < 0; row++) {
-        int i = 0;
-        int pixel = 0;
-        for (i = loopCount; i < 0; i++) {
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-        }
-        for (i = remainder; i < 0; i++) {
-            pixel = src[srcOff++];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-        }
-        dstOff += dstStep;
-        srcOff += srcStep;
+// What the sprites do with a pixel
+struct Put {
+    void operator()(int& target, int pixel) const {
+        if (pixel != 0) target = pixel;
     }
-}
+};
 
-void SoftwareSprite::blitOpaqueReverse(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
-    int loopCount = -(w >> 2);
-    int remainder = -(w & 0x3);
-    for (int row = -h; row < 0; row++) {
-        int i = 0;
-        int pixel = 0;
-        for (i = loopCount; i < 0; i++) {
-            pixel = src[srcOff--];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-            pixel = src[srcOff--];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-            pixel = src[srcOff--];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-            pixel = src[srcOff--];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-        }
-        for (i = remainder; i < 0; i++) {
-            pixel = src[srcOff--];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = pixel;
-            }
-        }
-        dstOff += dstStep;
-        srcOff += srcStep;
+struct PutBlended {
+    int alpha;
+    void operator()(int& target, int pixel) const {
+        if (pixel != 0) target = blit::blend(pixel, target, alpha);
     }
-}
+};
 
-void SoftwareSprite::blitAllPixels(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
-    for (int row = -h; row < 0; row++) {
-        int end = dstOff + w - 3;
-        while (dstOff < end) {
-            dst[dstOff++] = src[srcOff++];
-            dst[dstOff++] = src[srcOff++];
-            dst[dstOff++] = src[srcOff++];
-            dst[dstOff++] = src[srcOff++];
-        }
-        end += 3;
-        while (dstOff < end) {
-            dst[dstOff++] = src[srcOff++];
-        }
-        dstOff += dstStep;
-        srcOff += srcStep;
+int opacity(int pixel) { return (int)((uint32_t)pixel >> 24); }
+
+struct PutOpacity {
+    void operator()(int& target, int pixel) const {
+        if (opacity(pixel) != 0) target = blit::blend(pixel, target, opacity(pixel)) & 0xFFFFFF;
     }
-}
+};
 
-void SoftwareSprite::blitResizedAlpha(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int alpha) {
-    int invAlpha = 256 - alpha;
-    int startSrcX = srcX;
-    for (int row = -h; row < 0; row++) {
-        int srcRow = (srcY >> 16) * srcWidth;
-        for (int col = -w; col < 0; col++) {
-            int pixel = src[(srcX >> 16) + srcRow];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                int dstPixel = dst[dstOff];
-                dst[dstOff++] = ((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000)) >> 8;
-            }
-            srcX += xStep;
-        }
-        srcY += yStep;
-        srcX = startSrcX;
-        dstOff += dstStep;
+struct PutOpacityBlended {
+    int alpha;
+    void operator()(int& target, int pixel) const {
+        target = blit::blend(pixel, target, (opacity(pixel) * alpha) >> 8) & 0xFFFFFF;
     }
-}
+};
 
-void SoftwareSprite::drawAlpha(Array<int> dst, Array<int> src, int srcOff, int dstOff, int startX, int startY, int dstStep, int srcStep, int alpha) {
-    int invAlpha = 256 - alpha;
-    for (int y = -startY; y < 0; y++) {
-        for (int x = -startX; x < 0; x++) {
-            int color = src[srcOff++];
-            if (color == 0) {
-                dstOff++;
-            } else {
-                int rgb = dst[dstOff];
-                dst[dstOff++] = ((((color & 0xFF00FF) * alpha + (rgb & 0xFF00FF) * invAlpha) & -16711936) + (((color & 0xFF00) * alpha + (rgb & 0xFF00) * invAlpha) & 0xFF0000)) >> 8;
-            }
-        }
-        dstOff += dstStep;
-        srcOff += srcStep;
-    }
-}
+int roundToInt(double value) { return truncToInt(std::floor(value + 0.5)); }
 
-void SoftwareSprite::drawResized(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int startX, int startY, int xStep, int yStep, int srcWidth) {
-    int startSrcX = srcX;
-    for (int y = -startY; y < 0; y++) {
-        int srcRow = (srcY >> 16) * srcWidth;
-        for (int x = -startX; x < 0; x++) {
-            int color = src[(srcX >> 16) + srcRow];
-            if (color == 0) {
-                dstOff++;
-            } else {
-                dst[dstOff++] = color;
-            }
-            srcX += xStep;
-        }
-        srcY += yStep;
-        srcX = startSrcX;
-        dstOff += dstStep;
-    }
-}
-
-Ref<SoftwareSprite> SoftwareSprite::loadSoftwareAlphaSprite(Ref<Js5> js5, int id) {
-    return SpriteLoader::decode(js5, 0, id) ? createSoftwareAlphaSprite() : Ref<SoftwareSprite>();
-}
-
-Ref<SoftwareSprite> SoftwareSprite::createSoftwareAlphaSprite() {
-    int pixelCount = SpriteLoader::innerHeights[0] * SpriteLoader::innerWidths[0];
-    Array<int8_t> indexedPixels = SpriteLoader::pixels[0];
-    Ref<SoftwareSprite> sprite;
-    if (SpriteLoader::hasAlpha[0]) {
-        Array<int8_t> alphaData = SpriteLoader::alpha[0];
-        Array<int> rgbaPixels = Array<int>(pixelCount);
-        for (int i = 0; i < pixelCount; i++) {
-            rgbaPixels[i] = ((alphaData[i] & 0xFF) << 24) | SpriteLoader::palette[indexedPixels[i] & 0xFF];
-        }
-        sprite = makeRef<SoftwareAlphaSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbaPixels);
-    } else {
-        Array<int> rgbPixels = Array<int>(pixelCount);
-        for (int i = 0; i < pixelCount; i++) {
-            rgbPixels[i] = SpriteLoader::palette[indexedPixels[i] & 0xFF];
-        }
-        sprite = makeRef<SoftwareSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbPixels);
-    }
-    SpriteLoader::clear();
-    return sprite;
-}
-
-void SoftwareSprite::pad(int padding) {
-    if (width == innerWidth && height == innerHeight) {
+// Leaves of the count positions from first on those where start + step * position is from 0 to size - 1
+void keepInside(int start, int step, int size, int& first, int& count) {
+    int at = start + step * first;
+    if (step == 0) {
+        if (at < 0 || at >= size) count = 0;
         return;
     }
-    int leftPad = padding;
-    if (padding > xOffset) {
-        leftPad = xOffset;
-    }
-    int rightPad = padding;
-    if (padding + xOffset + width > innerWidth) {
-        rightPad = innerWidth - xOffset - width;
-    }
-    int topPad = padding;
-    if (padding > yOffset) {
-        topPad = yOffset;
-    }
-    int bottomPad = padding;
-    if (padding + yOffset + height > innerHeight) {
-        bottomPad = innerHeight - yOffset - height;
-    }
-    int newWidth = width + leftPad + rightPad;
-    int newHeight = height + topPad + bottomPad;
-    Array<int> newPixels = Array<int>(newWidth * newHeight);
-    for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++) {
-            newPixels[(y + topPad) * newWidth + x + leftPad] = pixels[y * width + x];
-        }
-    }
-    pixels = newPixels;
-    width = newWidth;
-    height = newHeight;
-    xOffset -= leftPad;
-    yOffset -= topPad;
+    int skipped = 0;
+    if (step < 0 && at >= size) skipped = divide(step - (at - size), step);
+    if (step > 0 && at < 0) skipped = divide(step - at - 1, step);
+    first += skipped;
+    count -= skipped;
+    at += step * skipped;
+    count = std::min(count, -(step < 0 ? divide(at - step, step) : divide(at + 1 - size - step, step)));
 }
 
-void SoftwareSprite::flipHorizontal() {
-    Array<int> flipped = Array<int>(width * height);
-    int dstOff = 0;
-    for (int y = 0; y < height; y++) {
-        for (int x = width - 1; x >= 0; x--) {
-            flipped[dstOff++] = pixels[x + y * width];
-        }
+template <typename PutPixel>
+void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom, const PutPixel& put) {
+    if (zoom == 0) return;
+    // In 16ths of a pixel: the middle of the box on the screen, and from the pixels' corner
+    const int centerX = (x << 4) + ((sprite.innerWidth << 3) & 0xF);
+    const int centerY = (y << 4) + ((sprite.innerHeight << 3) & 0xF);
+    const int pivotX = (sprite.innerWidth << 3) - (sprite.xOffset << 4);
+    const int pivotY = (sprite.innerHeight << 3) - (sprite.yOffset << 4);
+    // The original takes one off pivotX twice on the way, which moves the picture by an eighth of a pixel
+    const int pivotX1 = pivotX - 1, pivotX2 = pivotX - 2;
+
+    const double radians = (double)(angle & 0xFFFF) * 9.587379924285257E-5;
+    const int sine = roundToInt(std::sin(radians) * (double)zoom);
+    const int cosine = roundToInt(std::cos(radians) * (double)zoom);
+    const int right = sprite.width << 4, below = (sprite.height << 4) - pivotY;
+    const int cornersX[] = {-pivotX * cosine - pivotY * sine, (right - pivotX1) * cosine - pivotY * sine,
+                            -pivotX1 * cosine + below * sine, (right - pivotX2) * cosine + below * sine};
+    const int cornersY[] = {pivotX1 * sine - pivotY * cosine, -(right - pivotX1) * sine - pivotY * cosine,
+                            pivotX2 * sine + below * cosine, -(right - pivotX2) * sine + below * cosine};
+    const auto low = [](const int* corners, int center) { return ((*std::min_element(corners, corners + 4) >> 12) + center) >> 4; };
+    const auto high = [](const int* corners, int center) { return (((*std::max_element(corners, corners + 4) + 4095) >> 12) + center + 15) >> 4; };
+    const int minX = std::max(low(cornersX, centerX), SoftwareRaster::clipLeft);
+    const int maxX = std::min(high(cornersX, centerX), SoftwareRaster::clipRight);
+    const int minY = std::max(low(cornersY, centerY), SoftwareRaster::clipTop);
+    const int maxY = std::min(high(cornersY, centerY), SoftwareRaster::clipBottom);
+    if (minX >= maxX || minY >= maxY) return;
+
+    // From here on the place in the sprite, in 4096ths of a pixel
+    const double perPixel = 1.6777216E7 / (double)zoom;
+    const int sineStep = roundToInt(std::sin(radians) * perPixel);
+    const int cosineStep = roundToInt(std::cos(radians) * perPixel);
+    const int fromCenterX = (minX << 4) + 8 - centerX;
+    const int fromCenterY = (minY << 4) + 8 - centerY;
+    int startU = (pivotX2 << 8) - ((fromCenterY * sineStep) >> 4) + ((fromCenterX * cosineStep) >> 4);
+    int startV = (pivotY << 8) + ((fromCenterY * cosineStep) >> 4) + ((fromCenterX * sineStep) >> 4);
+    const int* const pixels = sprite.pixels.data();
+    const int width = sprite.width;
+    for (int row = minY; row < maxY; row++, startU -= sineStep, startV += cosineStep) {
+        int first = 0, count = maxX - minX;
+        keepInside(startU, cosineStep, sprite.width << 12, first, count);
+        keepInside(startV, sineStep, sprite.height << 12, first, count);
+        int u = startU + cosineStep * first, v = startV + sineStep * first;
+        int* target = blit::targetRow(minX + first, row);
+        for (; count > 0; count--, u += cosineStep, v += sineStep) put(*target++, pixels[(v >> 12) * width + (u >> 12)]);
     }
+}
+
+// Walks through a sprite along the rows of a turned area. It stops for good at the first pixel outside
+// the sprite or the screen.
+class TurnedArea {
+public:
+    // around, middle: the point of the sprite that comes to that of the area
+    TurnedArea(const SoftwareSprite& sprite, int x, int y, int sine, int cosine, int aroundX, int aroundY, int middleX, int middleY)
+        : source_(sprite.pixels.data()), sourceLength_(sprite.pixels.length()), width_(sprite.width),
+          targetLength_(SoftwareRaster::pixels.length()), sine_(sine), cosine_(cosine),
+          u_(aroundX - middleY * sine - middleX * cosine), v_(aroundY - (middleY * cosine - middleX * sine)),
+          target_(x + y * SoftwareRaster::width) {}
+
+    void nextRow() {
+        u_ += sine_;
+        v_ += cosine_;
+        target_ += SoftwareRaster::width;
+    }
+
+    // Both return false when they stopped.
+    bool nearest(int start, int count) {
+        return walk(start, count, [this](int u, int v, int& target) {
+            const int at = (u >> 16) + (v >> 16) * width_;
+            if (!inside(at)) return false;
+            Put()(target, source_[at]);
+            return true;
+        });
+    }
+    bool smooth(int start, int count, bool emptyToo) {
+        return walk(start, count, [this, emptyToo](int u, int v, int& target) {
+            const int at = (u >> 16) + (v >> 16) * width_;
+            if (!inside(at)) return false;
+            if (!emptyToo && source_[at] == 0) return true;
+            if (!inside(at + 1) || !inside(at + width_) || !inside(at + width_ + 1)) return false;
+            const int right = (u >> 8) & 0xFF, below = (v >> 8) & 0xFF;
+            const int weights[] = {(256 - right) * (256 - below), right * (256 - below), (256 - right) * below, right * below};
+            const int colors[] = {source_[at], source_[at + 1], source_[at + width_], source_[at + width_ + 1]};
+            int red = 0, green = 0, blue = 0;
+            for (int i = 0; i < 4; i++) {
+                red += ((colors[i] >> 16) & 0xFF) * weights[i];
+                green += ((colors[i] >> 8) & 0xFF) * weights[i];
+                blue += (colors[i] & 0xFF) * weights[i];
+            }
+            target = (red & 0xFF0000) | ((green >> 8) & 0xFF00) | (blue >> 16);
+            return true;
+        });
+    }
+
+private:
+    bool inside(int index) const { return (uint32_t)index < (uint32_t)sourceLength_; }
+
+    template <typename Pixel>
+    bool walk(int start, int count, const Pixel& pixel) {
+        int u = u_ + cosine_ * start, v = v_ - sine_ * start;
+        for (int at = target_ + start; count > 0; count--, at++, u += cosine_, v -= sine_)
+            if ((uint32_t)at >= (uint32_t)targetLength_ || !pixel(u, v, SoftwareRaster::pixels.data()[at])) return false;
+        return true;
+    }
+
+    const int* const source_;
+    const int sourceLength_, width_, targetLength_, sine_, cosine_;
+    int u_, v_, target_;
+};
+
+int clampColor(int value) { return std::max(1, std::min(value, 255)); }
+
+} // namespace
+
+SoftwareSprite::SoftwareSprite(int width, int height) : pixels(width * height) {
+    this->width = innerWidth = width;
+    this->height = innerHeight = height;
+}
+
+void SoftwareSprite::render(int x, int y) {
+    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, Put());
+}
+
+void SoftwareSprite::renderAlpha(int x, int y, int alpha) {
+    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, PutBlended{alpha});
+}
+
+void SoftwareSprite::renderHorizontalFlip(int x, int y) {
+    blit::copyMirrored(pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, Put());
+}
+
+void SoftwareSprite::renderResized(int x, int y, int boxWidth, int boxHeight) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), Put());
+}
+
+void SoftwareSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutBlended{alpha});
+}
+
+void SoftwareSprite::renderAngled(int x, int y, int angle, int zoom) { drawAngled(*this, x, y, angle, zoom, Put()); }
+
+void SoftwareSprite::drawPixels(int x, int y) {
+    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, [](int& target, int pixel) { target = pixel; });
+}
+
+void SoftwareAlphaSprite::render(int x, int y) {
+    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacity());
+}
+
+void SoftwareAlphaSprite::renderAlpha(int x, int y, int alpha) {
+    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacityBlended{alpha});
+}
+
+void SoftwareAlphaSprite::renderHorizontalFlip(int x, int y) {
+    blit::copyMirrored(pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, PutOpacity());
+}
+
+void SoftwareAlphaSprite::renderResized(int x, int y, int boxWidth, int boxHeight) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacity());
+}
+
+void SoftwareAlphaSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacityBlended{alpha});
+}
+
+void SoftwareAlphaSprite::renderAngled(int x, int y, int angle, int zoom) { drawAngled(*this, x, y, angle, zoom, PutOpacityBlended{256}); }
+
+void SoftwareSprite::drawClipped(int x, int y, const Array<int>& maskStarts, const Array<int>& maskWidths) {
+    if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != maskStarts.length()) throw jvm::IllegalStateException();
+    blit::copyMasked(pixels.data(), width, height, x + xOffset, y + yOffset, maskStarts, maskWidths, Put());
+}
+
+void SoftwareSprite::drawRotatedFixed(int x, int y, double angle) {
+    const int sine = truncToInt(std::sin(angle) * 65536.0);
+    const int cosine = truncToInt(std::cos(angle) * 65536.0);
+    TurnedArea area(*this, x, y, sine, cosine, 15 << 16, 15 << 16, 10, 10);
+    for (int row = 0; row < 20; row++, area.nextRow())
+        if (!area.nearest(0, 20)) return;
+}
+
+void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, const Array<int>& maskStarts, const Array<int>& maskWidths) {
+    const int sine = (truncToInt(std::sin((double)angle / 326.11) * 65536.0) * zoom) >> 8;
+    const int cosine = (truncToInt(std::cos((double)angle / 326.11) * 65536.0) * zoom) >> 8;
+    TurnedArea area(*this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
+    for (int row = 0; row < std::min(height, maskStarts.length()); row++, area.nextRow())
+        if (!area.smooth(maskStarts[row], maskWidths[row], true)) return;
+}
+
+void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, const Array<int>& maskStarts, const Array<int>& maskWidths) {
+    const int sine = truncToInt(std::sin((double)angle / 326.11) * 65536.0);
+    const int cosine = truncToInt(std::cos((double)angle / 326.11) * 65536.0);
+    TurnedArea area(*this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
+    for (int row = 0; row < std::min(height, maskStarts.length()); row++, area.nextRow())
+        if (!area.smooth(maskStarts[row], maskWidths[row], false)) return;
+}
+
+void SoftwareSprite::makeTarget() { SoftwareRaster::setSize(pixels, width, height); }
+
+void SoftwareSprite::flipHorizontal() {
+    const Array<int> flipped = pixels.clone();  // others may use the old ones
+    for (int y = 0; y < height; y++) std::reverse(flipped.data() + y * width, flipped.data() + (y + 1) * width);
     pixels = flipped;
     xOffset = innerWidth - width - xOffset;
 }
 
-void SoftwareSprite::drawPixels(int x, int y) {
-    x += xOffset;
-    y += yOffset;
-    int dstOff = x + y * SoftwareRaster::width;
-    int srcOff = 0;
-    int h = height;
-    int w = width;
-    int dstStep = SoftwareRaster::width - w;
-    int srcStep = 0;
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        h -= clip;
-        y = SoftwareRaster::clipTop;
-        srcOff = clip * w;
-        dstOff += clip * SoftwareRaster::width;
-    }
-    if (y + h > SoftwareRaster::clipBottom) {
-        h -= y + h - SoftwareRaster::clipBottom;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        w -= clip;
-        x = SoftwareRaster::clipLeft;
-        srcOff += clip;
-        dstOff += clip;
-        srcStep = clip;
-        dstStep += clip;
-    }
-    if (x + w > SoftwareRaster::clipRight) {
-        clip = x + w - SoftwareRaster::clipRight;
-        w -= clip;
-        srcStep += clip;
-        dstStep += clip;
-    }
-    if (w > 0 && h > 0) {
-        blitAllPixels(SoftwareRaster::pixels, pixels, srcOff, dstOff, w, h, dstStep, srcStep);
-    }
-}
-
-Array<int> SoftwareSprite::toFullImage() {
-    Array<int> image = Array<int>(innerWidth * innerHeight);
-    for (int y = 0; y < height; y++) {
-        int srcOff = y * width;
-        int dstOff = xOffset + (y + yOffset) * innerWidth;
-        for (int x = 0; x < width; x++) {
-            int pixel = pixels[srcOff++];
-            image[dstOff++] = pixel == 0 ? 0 : pixel | -16777216;
-        }
-    }
-    return image;
-}
-
-void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int angle, int zoom) {
-    if (zoom == 0) {
-        return;
-    }
-    int adjX = x - (xOffset << 4);
-    int adjY = y - (yOffset << 4);
-    double theta = (double)(angle & 0xFFFF) * 9.587379924285257E-5;
-    int sinTheta = truncToInt(std::floor(std::sin(theta) * (double)zoom + 0.5));
-    int cosTheta = truncToInt(std::floor(std::cos(theta) * (double)zoom + 0.5));
-    int ulX = -adjX * cosTheta + -adjY * sinTheta;
-    int ulY = --adjX * sinTheta + -adjY * cosTheta;
-    int urX = ((width << 4) - adjX) * cosTheta + -adjY * sinTheta;
-    int urY = -((width << 4) - adjX) * sinTheta + -adjY * cosTheta;
-    int llX = -adjX * cosTheta + ((height << 4) - adjY) * sinTheta;
-    int llY = --adjX * sinTheta + ((height << 4) - adjY) * cosTheta;
-    int lrX = ((width << 4) - adjX) * cosTheta + ((height << 4) - adjY) * sinTheta;
-    int lrY = -((width << 4) - adjX) * sinTheta + ((height << 4) - adjY) * cosTheta;
-    int minX = 0;
-    int maxX = 0;
-    if (ulX < urX) {
-        minX = ulX;
-        maxX = urX;
-    } else {
-        minX = urX;
-        maxX = ulX;
-    }
-    if (llX < minX) {
-        minX = llX;
-    }
-    if (lrX < minX) {
-        minX = lrX;
-    }
-    if (llX > maxX) {
-        maxX = llX;
-    }
-    if (lrX > maxX) {
-        maxX = lrX;
-    }
-    int minY = 0;
-    int maxY = 0;
-    if (ulY < urY) {
-        minY = ulY;
-        maxY = urY;
-    } else {
-        minY = urY;
-        maxY = ulY;
-    }
-    if (llY < minY) {
-        minY = llY;
-    }
-    if (lrY < minY) {
-        minY = lrY;
-    }
-    if (llY > maxY) {
-        maxY = llY;
-    }
-    if (lrY > maxY) {
-        maxY = lrY;
-    }
-    minX >>= 12;
-    maxX = (maxX + 4095) >> 12;
-    minY >>= 12;
-    maxY = (maxY + 4095) >> 12;
-    minX += pivotX;
-    maxX += pivotX;
-    minY += pivotY;
-    maxY += pivotY;
-    minX >>= 4;
-    maxX = (maxX + 15) >> 4;
-    minY >>= 4;
-    maxY = (maxY + 15) >> 4;
-    if (minX < SoftwareRaster::clipLeft) {
-        minX = SoftwareRaster::clipLeft;
-    }
-    if (maxX > SoftwareRaster::clipRight) {
-        maxX = SoftwareRaster::clipRight;
-    }
-    if (minY < SoftwareRaster::clipTop) {
-        minY = SoftwareRaster::clipTop;
-    }
-    if (maxY > SoftwareRaster::clipBottom) {
-        maxY = SoftwareRaster::clipBottom;
-    }
-    maxX = minX - maxX;
-    if (maxX >= 0) {
-        return;
-    }
-    maxY = minY - maxY;
-    if (maxY >= 0) {
-        return;
-    }
-    int dstOff = minY * SoftwareRaster::width + minX;
-    double invZoom = 1.6777216E7 / (double)zoom;
-    int sinStep = truncToInt(std::floor(std::sin(theta) * invZoom + 0.5));
-    int cosStep = truncToInt(std::floor(std::cos(theta) * invZoom + 0.5));
-    int pixelOffX = (minX << 4) + 8 - pivotX;
-    int pixelOffY = (minY << 4) + 8 - pivotY;
-    int u = (adjX << 8) - ((pixelOffY * sinStep) >> 4);
-    int v = (adjY << 8) + ((pixelOffY * cosStep) >> 4);
-    int row = 0;
-    int dst = 0;
-    int curV = 0;
-    int col = 0;
-    int pixel = 0;
-    int skip = 0;
-    if (cosStep != 0) {
-        int curU = 0;
-        if (cosStep < 0) {
-            if (sinStep == 0) {
-                row = maxY;
-                while (row < 0) {
-                    dst = dstOff;
-                    curU = u + ((pixelOffX * cosStep) >> 4);
-                    col = maxX;
-                    if (v >= 0 && v - (height << 12) < 0) {
-                        int uEdge = 0;
-                        if ((uEdge = curU - (width << 12)) >= 0) {
-                            skip = divide(cosStep - uEdge, cosStep);
-                            col = maxX + skip;
-                            curU += cosStep * skip;
-                            dst = dstOff + skip;
-                        }
-                        int uLimit = 0;
-                        if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
-                            col = uLimit;
-                        }
-                        while (col < 0) {
-                            pixel = pixels[(v >> 12) * width + (curU >> 12)];
-                            if (pixel == 0) {
-                                dst++;
-                            } else {
-                                SoftwareRaster::pixels[dst++] = pixel;
-                            }
-                            curU += cosStep;
-                            col++;
-                        }
-                    }
-                    row++;
-                    v += cosStep;
-                    dstOff += SoftwareRaster::width;
-                }
-            } else if (sinStep < 0) {
-                row = maxY;
-                while (row < 0) {
-                    dst = dstOff;
-                    curU = u + ((pixelOffX * cosStep) >> 4);
-                    curV = v + ((pixelOffX * sinStep) >> 4);
-                    col = maxX;
-                    int uEdge = 0;
-                    if ((uEdge = curU - (width << 12)) >= 0) {
-                        skip = divide(cosStep - uEdge, cosStep);
-                        col = maxX + skip;
-                        curU += cosStep * skip;
-                        curV += sinStep * skip;
-                        dst = dstOff + skip;
-                    }
-                    int uLimit = 0;
-                    if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
-                        col = uLimit;
-                    }
-                    int vEdge = 0;
-                    if ((vEdge = curV - (height << 12)) >= 0) {
-                        skip = divide(sinStep - vEdge, sinStep);
-                        col += skip;
-                        curU += cosStep * skip;
-                        curV += sinStep * skip;
-                        dst += skip;
-                    }
-                    int vLimit = 0;
-                    if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
-                        col = vLimit;
-                    }
-                    while (col < 0) {
-                        pixel = pixels[(curV >> 12) * width + (curU >> 12)];
-                        if (pixel == 0) {
-                            dst++;
-                        } else {
-                            SoftwareRaster::pixels[dst++] = pixel;
-                        }
-                        curU += cosStep;
-                        curV += sinStep;
-                        col++;
-                    }
-                    row++;
-                    u -= sinStep;
-                    v += cosStep;
-                    dstOff += SoftwareRaster::width;
-                }
-            } else {
-                row = maxY;
-                while (row < 0) {
-                    dst = dstOff;
-                    curU = u + ((pixelOffX * cosStep) >> 4);
-                    curV = v + ((pixelOffX * sinStep) >> 4);
-                    col = maxX;
-                    int uEdge = 0;
-                    if ((uEdge = curU - (width << 12)) >= 0) {
-                        skip = divide(cosStep - uEdge, cosStep);
-                        col = maxX + skip;
-                        curU += cosStep * skip;
-                        curV += sinStep * skip;
-                        dst = dstOff + skip;
-                    }
-                    int uLimit = 0;
-                    if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
-                        col = uLimit;
-                    }
-                    if (curV < 0) {
-                        skip = divide(sinStep - curV - 1, sinStep);
-                        col += skip;
-                        curU += cosStep * skip;
-                        curV += sinStep * skip;
-                        dst += skip;
-                    }
-                    int vLimit = 0;
-                    if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
-                        col = vLimit;
-                    }
-                    while (col < 0) {
-                        pixel = pixels[(curV >> 12) * width + (curU >> 12)];
-                        if (pixel == 0) {
-                            dst++;
-                        } else {
-                            SoftwareRaster::pixels[dst++] = pixel;
-                        }
-                        curU += cosStep;
-                        curV += sinStep;
-                        col++;
-                    }
-                    row++;
-                    u -= sinStep;
-                    v += cosStep;
-                    dstOff += SoftwareRaster::width;
-                }
-            }
-        } else if (sinStep == 0) {
-            row = maxY;
-            while (row < 0) {
-                dst = dstOff;
-                curU = u + ((pixelOffX * cosStep) >> 4);
-                col = maxX;
-                if (v >= 0 && v - (height << 12) < 0) {
-                    if (curU < 0) {
-                        skip = divide(cosStep - curU - 1, cosStep);
-                        col = maxX + skip;
-                        curU += cosStep * skip;
-                        dst = dstOff + skip;
-                    }
-                    int uLimit = 0;
-                    if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
-                        col = uLimit;
-                    }
-                    while (col < 0) {
-                        pixel = pixels[(v >> 12) * width + (curU >> 12)];
-                        if (pixel == 0) {
-                            dst++;
-                        } else {
-                            SoftwareRaster::pixels[dst++] = pixel;
-                        }
-                        curU += cosStep;
-                        col++;
-                    }
-                }
-                row++;
-                v += cosStep;
-                dstOff += SoftwareRaster::width;
-            }
-        } else if (sinStep < 0) {
-            row = maxY;
-            while (row < 0) {
-                dst = dstOff;
-                curU = u + ((pixelOffX * cosStep) >> 4);
-                curV = v + ((pixelOffX * sinStep) >> 4);
-                col = maxX;
-                if (curU < 0) {
-                    skip = divide(cosStep - curU - 1, cosStep);
-                    col = maxX + skip;
-                    curU += cosStep * skip;
-                    curV += sinStep * skip;
-                    dst = dstOff + skip;
-                }
-                int uLimit = 0;
-                if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
-                    col = uLimit;
-                }
-                int vEdge = 0;
-                if ((vEdge = curV - (height << 12)) >= 0) {
-                    skip = divide(sinStep - vEdge, sinStep);
-                    col += skip;
-                    curU += cosStep * skip;
-                    curV += sinStep * skip;
-                    dst += skip;
-                }
-                int vLimit = 0;
-                if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
-                    col = vLimit;
-                }
-                while (col < 0) {
-                    pixel = pixels[(curV >> 12) * width + (curU >> 12)];
-                    if (pixel == 0) {
-                        dst++;
-                    } else {
-                        SoftwareRaster::pixels[dst++] = pixel;
-                    }
-                    curU += cosStep;
-                    curV += sinStep;
-                    col++;
-                }
-                row++;
-                u -= sinStep;
-                v += cosStep;
-                dstOff += SoftwareRaster::width;
-            }
-        } else {
-            row = maxY;
-            while (row < 0) {
-                dst = dstOff;
-                curU = u + ((pixelOffX * cosStep) >> 4);
-                curV = v + ((pixelOffX * sinStep) >> 4);
-                col = maxX;
-                if (curU < 0) {
-                    skip = divide(cosStep - curU - 1, cosStep);
-                    col = maxX + skip;
-                    curU += cosStep * skip;
-                    curV += sinStep * skip;
-                    dst = dstOff + skip;
-                }
-                int uLimit = 0;
-                if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
-                    col = uLimit;
-                }
-                if (curV < 0) {
-                    skip = divide(sinStep - curV - 1, sinStep);
-                    col += skip;
-                    curU += cosStep * skip;
-                    curV += sinStep * skip;
-                    dst += skip;
-                }
-                int vLimit = 0;
-                if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
-                    col = vLimit;
-                }
-                while (col < 0) {
-                    pixel = pixels[(curV >> 12) * width + (curU >> 12)];
-                    if (pixel == 0) {
-                        dst++;
-                    } else {
-                        SoftwareRaster::pixels[dst++] = pixel;
-                    }
-                    curU += cosStep;
-                    curV += sinStep;
-                    col++;
-                }
-                row++;
-                u -= sinStep;
-                v += cosStep;
-                dstOff += SoftwareRaster::width;
-            }
-        }
-    } else if (sinStep == 0) {
-        row = maxY;
-        while (row < 0) {
-            dst = dstOff;
-            col = maxX;
-            if (u >= 0 && v >= 0 && u - (width << 12) < 0 && v - (height << 12) < 0) {
-                while (col < 0) {
-                    pixel = pixels[(v >> 12) * width + (u >> 12)];
-                    if (pixel == 0) {
-                        dst++;
-                    } else {
-                        SoftwareRaster::pixels[dst++] = pixel;
-                    }
-                    col++;
-                }
-            }
-            row++;
-            dstOff += SoftwareRaster::width;
-        }
-    } else if (sinStep < 0) {
-        row = maxY;
-        while (row < 0) {
-            dst = dstOff;
-            curV = v + ((pixelOffX * sinStep) >> 4);
-            col = maxX;
-            if (u >= 0 && u - (width << 12) < 0) {
-                int vEdge = 0;
-                if ((vEdge = curV - (height << 12)) >= 0) {
-                    skip = divide(sinStep - vEdge, sinStep);
-                    col = maxX + skip;
-                    curV += sinStep * skip;
-                    dst = dstOff + skip;
-                }
-                int vLimit = 0;
-                if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
-                    col = vLimit;
-                }
-                while (col < 0) {
-                    pixel = pixels[(curV >> 12) * width + (u >> 12)];
-                    if (pixel == 0) {
-                        dst++;
-                    } else {
-                        SoftwareRaster::pixels[dst++] = pixel;
-                    }
-                    curV += sinStep;
-                    col++;
-                }
-            }
-            row++;
-            u -= sinStep;
-            dstOff += SoftwareRaster::width;
-        }
-    } else {
-        row = maxY;
-        while (row < 0) {
-            dst = dstOff;
-            curV = v + ((pixelOffX * sinStep) >> 4);
-            col = maxX;
-            if (u >= 0 && u - (width << 12) < 0) {
-                if (curV < 0) {
-                    skip = divide(sinStep - curV - 1, sinStep);
-                    col = maxX + skip;
-                    curV += sinStep * skip;
-                    dst = dstOff + skip;
-                }
-                int vLimit = 0;
-                if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
-                    col = vLimit;
-                }
-                while (col < 0) {
-                    pixel = pixels[(curV >> 12) * width + (u >> 12)];
-                    if (pixel == 0) {
-                        dst++;
-                    } else {
-                        SoftwareRaster::pixels[dst++] = pixel;
-                    }
-                    curV += sinStep;
-                    col++;
-                }
-            }
-            row++;
-            u -= sinStep;
-            dstOff += SoftwareRaster::width;
-        }
-    }
-}
-
-void SoftwareSprite::drawOutline(int rgb) {
-    Array<int> dest = Array<int>(width * height);
-    int destOff = 0;
-    for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++) {
-            int src = pixels[destOff];
-            if (src == 0) {
-                if (x > 0 && pixels[destOff - 1] != 0) {
-                    src = rgb;
-                } else if (y > 0 && pixels[destOff - width] != 0) {
-                    src = rgb;
-                } else if (x < width - 1 && pixels[destOff + 1] != 0) {
-                    src = rgb;
-                } else if (y < height - 1 && pixels[destOff + width] != 0) {
-                    src = rgb;
-                }
-            }
-            dest[destOff++] = src;
-        }
-    }
-    pixels = dest;
-}
-
-void SoftwareSprite::makeTarget() {
-    SoftwareRaster::setSize(pixels, width, height);
-}
-
-void SoftwareSprite::drawRotatedFixed(int x, int y, double theta) {
-    try {
-        int sinTheta = truncToInt(std::sin(theta) * 65536.0);
-        int cosTheta = truncToInt(std::cos(theta) * 65536.0);
-        int sinStep = (sinTheta * 256) >> 8;
-        int cosStep = (cosTheta * 256) >> 8;
-        int u = sinStep * -10 + cosStep * -10 + 983040;
-        int v = cosStep * -10 + 983040 - sinStep * -10;
-        int dstOff = x + y * SoftwareRaster::width;
-        for (int row = 0; row < 20; row++) {
-            int dst = dstOff;
-            int curU = u;
-            int curV = v;
-            for (int col = -20; col < 0; col++) {
-                int pixel = pixels[(curU >> 16) + (curV >> 16) * width];
-                if (pixel == 0) {
-                    dst++;
-                } else {
-                    SoftwareRaster::pixels[dst++] = pixel;
-                }
-                curU += cosStep;
-                curV -= sinStep;
-            }
-            u += sinStep;
-            v += cosStep;
-            dstOff += SoftwareRaster::width;
-        }
-    } catch (const jvm::Exception&) {
-    }
-}
-
-void SoftwareSprite::renderHorizontalFlip(int x, int y) {
-    x += innerWidth - width - xOffset;
-    y += yOffset;
-    int dstOff = x + y * SoftwareRaster::width;
-    int srcOff = width - 1;
-    int h = height;
-    int w = width;
-    int dstStep = SoftwareRaster::width - w;
-    int srcStep = w + w;
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        h -= clip;
-        y = SoftwareRaster::clipTop;
-        srcOff += clip * w;
-        dstOff += clip * SoftwareRaster::width;
-    }
-    if (y + h > SoftwareRaster::clipBottom) {
-        h -= y + h - SoftwareRaster::clipBottom;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        w -= clip;
-        x = SoftwareRaster::clipLeft;
-        srcOff -= clip;
-        dstOff += clip;
-        srcStep -= clip;
-        dstStep += clip;
-    }
-    if (x + w > SoftwareRaster::clipRight) {
-        clip = x + w - SoftwareRaster::clipRight;
-        w -= clip;
-        srcStep -= clip;
-        dstStep += clip;
-    }
-    if (w > 0 && h > 0) {
-        blitOpaqueReverse(SoftwareRaster::pixels, pixels, srcOff, dstOff, w, h, dstStep, srcStep);
-    }
-}
-
-void SoftwareSprite::renderAlpha(int x, int y, int alpha) {
-    x += xOffset;
-    y += yOffset;
-    int dstOff = x + y * SoftwareRaster::width;
-    int srcOff = 0;
-    int h = height;
-    int w = width;
-    int dstStep = SoftwareRaster::width - w;
-    int srcStep = 0;
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        h -= clip;
-        y = SoftwareRaster::clipTop;
-        srcOff = clip * w;
-        dstOff += clip * SoftwareRaster::width;
-    }
-    if (y + h > SoftwareRaster::clipBottom) {
-        h -= y + h - SoftwareRaster::clipBottom;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        w -= clip;
-        x = SoftwareRaster::clipLeft;
-        srcOff += clip;
-        dstOff += clip;
-        srcStep = clip;
-        dstStep += clip;
-    }
-    if (x + w > SoftwareRaster::clipRight) {
-        clip = x + w - SoftwareRaster::clipRight;
-        w -= clip;
-        srcStep += clip;
-        dstStep += clip;
-    }
-    if (w > 0 && h > 0) {
-        drawAlpha(SoftwareRaster::pixels, pixels, srcOff, dstOff, w, h, dstStep, srcStep, alpha);
-    }
-}
-
-void SoftwareSprite::render(int x, int y) {
-    x += xOffset;
-    y += yOffset;
-    int dstOff = x + y * SoftwareRaster::width;
-    int srcOff = 0;
-    int h = height;
-    int w = width;
-    int dstStep = SoftwareRaster::width - w;
-    int srcStep = 0;
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        h -= clip;
-        y = SoftwareRaster::clipTop;
-        srcOff = clip * w;
-        dstOff += clip * SoftwareRaster::width;
-    }
-    if (y + h > SoftwareRaster::clipBottom) {
-        h -= y + h - SoftwareRaster::clipBottom;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        w -= clip;
-        x = SoftwareRaster::clipLeft;
-        srcOff += clip;
-        dstOff += clip;
-        srcStep = clip;
-        dstStep += clip;
-    }
-    if (x + w > SoftwareRaster::clipRight) {
-        clip = x + w - SoftwareRaster::clipRight;
-        w -= clip;
-        srcStep += clip;
-        dstStep += clip;
-    }
-    if (w > 0 && h > 0) {
-        blitOpaque(SoftwareRaster::pixels, pixels, srcOff, dstOff, w, h, dstStep, srcStep);
-    }
-}
-
 void SoftwareSprite::flipVertical() {
-    Array<int> flipped = Array<int>(width * height);
-    int dstOff = 0;
-    for (int y = height - 1; y >= 0; y--) {
-        for (int x = 0; x < width; x++) {
-            flipped[dstOff++] = pixels[x + y * width];
-        }
-    }
+    const Array<int> flipped(width * height);
+    for (int y = 0; y < height; y++) std::copy_n(pixels.data() + (height - 1 - y) * width, width, flipped.data() + y * width);
     pixels = flipped;
     yOffset = innerHeight - height - yOffset;
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, Array<int> lineStarts, Array<int> lineWidths) {
-    try {
-        int centerX = -w / 2;
-        int centerY = -h / 2;
-        int sin1 = truncToInt(std::sin((double)theta / 326.11) * 65536.0);
-        int cos1 = truncToInt(std::cos((double)theta / 326.11) * 65536.0);
-        int sin = (sin1 * zoom) >> 8;
-        int cos = (cos1 * zoom) >> 8;
-        int originX = (anchorX << 16) + centerY * sin + centerX * cos;
-        int originY = (anchorY << 16) + (centerY * cos - centerX * sin);
-        int origin = x + y * SoftwareRaster::width;
-        for (int iy = 0; iy < h; iy++) {
-            int start = lineStarts[iy];
-            int dstOff = origin + start;
-            int dstX = originX + cos * start;
-            int dstY = originY - sin * start;
-            for (int ix = -lineWidths[iy]; ix < 0; ix++) {
-                if (GlobalConfig::BILINEAR_MINIMAP) {
-                    int x1 = dstX >> 16;
-                    int y1 = dstY >> 16;
-                    int x2 = x1 + 1;
-                    int y2 = y1 + 1;
-                    int sampleColor1 = pixels[x1 + y1 * width];
-                    int sampleColor2 = pixels[x2 + y1 * width];
-                    int sampleColor3 = pixels[x1 + y2 * width];
-                    int sampleColor4 = pixels[x2 + y2 * width];
-                    int x1Distance = (dstX >> 8) - (x1 << 8);
-                    int y1Distance = (dstY >> 8) - (y1 << 8);
-                    int x2Distance = (x2 << 8) - (dstX >> 8);
-                    int y2Distance = (y2 << 8) - (dstY >> 8);
-                    int sampleAlpha1 = x2Distance * y2Distance;
-                    int sampleAlpha2 = x1Distance * y2Distance;
-                    int sampleAlpha3 = x2Distance * y1Distance;
-                    int sampleAlpha4 = x1Distance * y1Distance;
-                    int red = (((sampleColor1 >> 16) & 0xff) * sampleAlpha1 + ((sampleColor2 >> 16) & 0xff) * sampleAlpha2 + ((sampleColor3 >> 16) & 0xff) * sampleAlpha3 + ((sampleColor4 >> 16) & 0xff) * sampleAlpha4) & 0xff0000;
-                    int green = ((((sampleColor1 >> 8) & 0xff) * sampleAlpha1 + ((sampleColor2 >> 8) & 0xff) * sampleAlpha2 + ((sampleColor3 >> 8) & 0xff) * sampleAlpha3 + ((sampleColor4 >> 8) & 0xff) * sampleAlpha4) >> 8) & 0xff00;
-                    int blue = ((sampleColor1 & 0xff) * sampleAlpha1 + (sampleColor2 & 0xff) * sampleAlpha2 + (sampleColor3 & 0xff) * sampleAlpha3 + (sampleColor4 & 0xff) * sampleAlpha4) >> 16;
-                    SoftwareRaster::pixels[dstOff++] = red | green | blue;
-                } else {
-                    SoftwareRaster::pixels[dstOff++] = pixels[(dstX >> 16) + (dstY >> 16) * width];
-                }
-                dstX += cos;
-                dstY -= sin;
-            }
-            originX += sin;
-            originY += cos;
-            origin += SoftwareRaster::width;
-        }
-    } catch (const jvm::Exception&) {
-    }
+// The pixels so far go to left, top of the new ones.
+void SoftwareSprite::resize(int left, int top, int newWidth, int newHeight) {
+    const Array<int> resized(newWidth * newHeight);
+    for (int y = 0; y < height; y++) std::copy_n(pixels.data() + y * width, width, resized.data() + (y + top) * newWidth + left);
+    pixels = resized;
+    width = newWidth;
+    height = newHeight;
+    xOffset -= left;
+    yOffset -= top;
 }
 
-void SoftwareSprite::trim() {
-    if (width == innerWidth && height == innerHeight) {
-        return;
-    }
-    Array<int> trimmed = Array<int>(innerWidth * innerHeight);
+void SoftwareSprite::fillBox() {
+    if (width != innerWidth || height != innerHeight) resize(xOffset, yOffset, innerWidth, innerHeight);
+}
+
+void SoftwareSprite::pad(int padding) {
+    if (width == innerWidth && height == innerHeight) return;
+    const int left = std::min(padding, xOffset), right = std::min(padding, innerWidth - xOffset - width);
+    const int top = std::min(padding, yOffset), bottom = std::min(padding, innerHeight - yOffset - height);
+    resize(left, top, width + left + right, height + top + bottom);
+}
+
+void SoftwareSprite::drawOutline(int rgb) {
+    const Array<int> outlined = pixels.clone();
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
-            trimmed[(y + yOffset) * innerWidth + x + xOffset] = pixels[y * width + x];
+            const int at = x + y * width;
+            if (pixels[at] == 0 && ((x > 0 && pixels[at - 1] != 0) || (y > 0 && pixels[at - width] != 0)
+                                    || (x < width - 1 && pixels[at + 1] != 0) || (y < height - 1 && pixels[at + width] != 0)))
+                outlined[at] = rgb;
         }
     }
-    pixels = trimmed;
-    width = innerWidth;
-    height = innerHeight;
-    xOffset = 0;
-    yOffset = 0;
-}
-
-void SoftwareSprite::drawClipped(int x, int y, Array<int> clipStarts, Array<int> clipWidths) {
-    if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != clipStarts.length()) {
-        throw jvm::IllegalStateException();
-    }
-    x += xOffset;
-    y += yOffset;
-    int srcOff = 0;
-    int h = height;
-    int w = width;
-    int dstStep = SoftwareRaster::width - w;
-    int srcStep = 0;
-    int dstOff = x + y * SoftwareRaster::width;
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        h -= clip;
-        y = SoftwareRaster::clipTop;
-        srcOff = clip * w;
-        dstOff += clip * SoftwareRaster::width;
-    }
-    if (y + h > SoftwareRaster::clipBottom) {
-        h -= y + h - SoftwareRaster::clipBottom;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        w -= clip;
-        x = SoftwareRaster::clipLeft;
-        srcOff += clip;
-        dstOff += clip;
-        srcStep = clip;
-        dstStep += clip;
-    }
-    if (x + w > SoftwareRaster::clipRight) {
-        clip = x + w - SoftwareRaster::clipRight;
-        w -= clip;
-        srcStep += clip;
-        dstStep += clip;
-    }
-    if ((w <= 0) || (h <= 0)) {
-        return;
-    }
-    clip = x - SoftwareRaster::clipLeft;
-    int startRow = y - SoftwareRaster::clipTop;
-    for (int row = startRow; row < startRow + h; row++) {
-        int start = clipStarts[row];
-        int visibleWidth = clipWidths[row];
-        int remaining = w;
-        int offset = 0;
-        if (clip > start) {
-            offset = clip - start;
-            if (offset >= visibleWidth) {
-                srcOff += w + srcStep;
-                dstOff += w + dstStep;
-                continue;
-            }
-            visibleWidth -= offset;
-        } else {
-            offset = start - clip;
-            if (offset >= w) {
-                srcOff += w + srcStep;
-                dstOff += w + dstStep;
-                continue;
-            }
-            srcOff += offset;
-            remaining = w - offset;
-            dstOff += offset;
-        }
-        offset = 0;
-        if (remaining < visibleWidth) {
-            visibleWidth = remaining;
-        } else {
-            offset = remaining - visibleWidth;
-        }
-        for (int i = -visibleWidth; i < 0; i++) {
-            int pixel = pixels[srcOff++];
-            if (pixel == 0) {
-                dstOff++;
-            } else {
-                SoftwareRaster::pixels[dstOff++] = pixel;
-            }
-        }
-        srcOff += offset + srcStep;
-        dstOff += offset + dstStep;
-    }
-}
-
-void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, Array<int> lineStart, Array<int> lineWidth) {
-    try {
-        int centerX = -w / 2;
-        int centerY = -h / 2;
-        int sin1 = truncToInt(std::sin((double)theta / 326.11) * 65536.0);
-        int cos1 = truncToInt(std::cos((double)theta / 326.11) * 65536.0);
-        int sin = (sin1 * 256) >> 8;
-        int cos = (cos1 * 256) >> 8;
-        int originX = (anchorX << 16) + centerY * sin + centerX * cos;
-        int originY = (anchorY << 16) + (centerY * cos - centerX * sin);
-        int origin = x + y * SoftwareRaster::width;
-        for (int iy = 0; iy < h; iy++) {
-            int start = lineStart[iy];
-            int dstOff = origin + start;
-            int dstX = originX + cos * start;
-            int dstY = originY - sin * start;
-            for (int ix = -lineWidth[iy]; ix < 0; ix++) {
-                int color = pixels[(dstX >> 16) + (dstY >> 16) * width];
-                if (color == 0) {
-                    dstOff++;
-                } else {
-                    if (GlobalConfig::BILINEAR_MINIMAP) {
-                        int x1 = dstX >> 16;
-                        int y1 = dstY >> 16;
-                        int x2 = x1 + 1;
-                        int y2 = y1 + 1;
-                        int sampleColor1 = pixels[x1 + y1 * width];
-                        int sampleColor2 = pixels[x2 + y1 * width];
-                        int sampleColor3 = pixels[x1 + y2 * width];
-                        int sampleColor4 = pixels[x2 + y2 * width];
-                        int x1Distance = (dstX >> 8) - (x1 << 8);
-                        int y1Distance = (dstY >> 8) - (y1 << 8);
-                        int x2Distance = (x2 << 8) - (dstX >> 8);
-                        int y2Distance = (y2 << 8) - (dstY >> 8);
-                        int sampleAlpha1 = x2Distance * y2Distance;
-                        int sampleAlpha2 = x1Distance * y2Distance;
-                        int sampleAlpha3 = x2Distance * y1Distance;
-                        int sampleAlpha4 = x1Distance * y1Distance;
-                        int red = (((sampleColor1 >> 16) & 0xff) * sampleAlpha1 + ((sampleColor2 >> 16) & 0xff) * sampleAlpha2 + ((sampleColor3 >> 16) & 0xff) * sampleAlpha3 + ((sampleColor4 >> 16) & 0xff) * sampleAlpha4) & 0xff0000;
-                        int green = ((((sampleColor1 >> 8) & 0xff) * sampleAlpha1 + ((sampleColor2 >> 8) & 0xff) * sampleAlpha2 + ((sampleColor3 >> 8) & 0xff) * sampleAlpha3 + ((sampleColor4 >> 8) & 0xff) * sampleAlpha4) >> 8) & 0xff00;
-                        int blue = ((sampleColor1 & 0xff) * sampleAlpha1 + (sampleColor2 & 0xff) * sampleAlpha2 + (sampleColor3 & 0xff) * sampleAlpha3 + (sampleColor4 & 0xff) * sampleAlpha4) >> 16;
-                        SoftwareRaster::pixels[dstOff++] = red | green | blue;
-                    } else {
-                        SoftwareRaster::pixels[dstOff++] = color;
-                    }
-                }
-                dstX += cos;
-                dstY -= sin;
-            }
-            originX += sin;
-            originY += cos;
-            origin += SoftwareRaster::width;
-        }
-    } catch (const jvm::Exception&) {
-    }
+    pixels = outlined;
 }
 
 void SoftwareSprite::drawShadow(int rgb) {
     for (int y = height - 1; y > 0; y--) {
-        int row = y * width;
         for (int x = width - 1; x > 0; x--) {
-            if (pixels[x + row] == 0 && pixels[x + row - width - 1] != 0) {
-                pixels[x + row] = rgb;
-            }
+            const int at = x + y * width;
+            if (pixels[at] == 0 && pixels[at - width - 1] != 0) pixels[at] = rgb;
         }
     }
 }
 
-void SoftwareSprite::renderAlpha(int x, int y, int scaledW, int scaledH, int alpha) {
-    if ((scaledW <= 0) || (scaledH <= 0)) {
-        return;
-    }
-    int srcW = width;
-    int srcH = height;
-    int srcX = 0;
-    int srcY = 0;
-    int fullW = innerWidth;
-    int fullH = innerHeight;
-    int xStep = divide(fullW << 16, scaledW);
-    int yStep = divide(fullH << 16, scaledH);
-    int dstOff = 0;
-    if (xOffset > 0) {
-        dstOff = divide((xOffset << 16) + xStep - 1, xStep);
-        x += dstOff;
-        srcX = dstOff * xStep - (xOffset << 16);
-    }
-    if (yOffset > 0) {
-        dstOff = divide((yOffset << 16) + yStep - 1, yStep);
-        y += dstOff;
-        srcY = dstOff * yStep - (yOffset << 16);
-    }
-    if (srcW < fullW) {
-        scaledW = divide((srcW << 16) + xStep - srcX - 1, xStep);
-    }
-    if (srcH < fullH) {
-        scaledH = divide((srcH << 16) + yStep - srcY - 1, yStep);
-    }
-    dstOff = x + y * SoftwareRaster::width;
-    int dstStep = SoftwareRaster::width - scaledW;
-    if (y + scaledH > SoftwareRaster::clipBottom) {
-        scaledH -= y + scaledH - SoftwareRaster::clipBottom;
-    }
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        scaledH -= clip;
-        dstOff += clip * SoftwareRaster::width;
-        srcY += yStep * clip;
-    }
-    if (x + scaledW > SoftwareRaster::clipRight) {
-        clip = x + scaledW - SoftwareRaster::clipRight;
-        scaledW -= clip;
-        dstStep += clip;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        scaledW -= clip;
-        dstOff += clip;
-        srcX += xStep * clip;
-        dstStep += clip;
-    }
-    blitResizedAlpha(SoftwareRaster::pixels, pixels, srcX, srcY, dstOff, dstStep, scaledW, scaledH, xStep, yStep, srcW, alpha);
+void SoftwareSprite::adjustRgb(int red, int green, int blue) {
+    for (int& pixel : pixels)
+        if (pixel != 0) pixel = (clampColor(((pixel >> 16) & 0xFF) + red) << 16) + (clampColor(((pixel >> 8) & 0xFF) + green) << 8) + clampColor((pixel & 0xFF) + blue);
 }
 
-void SoftwareSprite::adjustRgb(int rAdj, int gAdj, int bAdj) {
-    for (int i = 0; i < pixels.length(); i++) {
-        int pixel = pixels[i];
-        if (pixel != 0) {
-            int r = (pixel >> 16) & 0xFF;
-            r += rAdj;
-            if (r < 1) {
-                r = 1;
-            } else if (r > 255) {
-                r = 255;
-            }
-            int g = (pixel >> 8) & 0xFF;
-            g += gAdj;
-            if (g < 1) {
-                g = 1;
-            } else if (g > 255) {
-                g = 255;
-            }
-            int b = pixel & 0xFF;
-            b += bAdj;
-            if (b < 1) {
-                b = 1;
-            } else if (b > 255) {
-                b = 255;
-            }
-            pixels[i] = (r << 16) + (g << 8) + b;
-        }
-    }
-}
-
-void SoftwareSprite::renderResized(int x, int y, int width, int height) {
-    if ((width <= 0) || (height <= 0)) {
-        return;
-    }
-    int srcW = this->width;
-    int srcH = this->height;
-    int srcX = 0;
-    int srcY = 0;
-    int fullW = innerWidth;
-    int fullH = innerHeight;
-    int xStep = divide(fullW << 16, width);
-    int yStep = divide(fullH << 16, height);
-    int dstOff = 0;
-    if (xOffset > 0) {
-        dstOff = divide((xOffset << 16) + xStep - 1, xStep);
-        x += dstOff;
-        srcX = dstOff * xStep - (xOffset << 16);
-    }
-    if (yOffset > 0) {
-        dstOff = divide((yOffset << 16) + yStep - 1, yStep);
-        y += dstOff;
-        srcY = dstOff * yStep - (yOffset << 16);
-    }
-    if (srcW < fullW) {
-        width = divide((srcW << 16) + xStep - srcX - 1, xStep);
-    }
-    if (srcH < fullH) {
-        height = divide((srcH << 16) + yStep - srcY - 1, yStep);
-    }
-    dstOff = x + y * SoftwareRaster::width;
-    int dstStep = SoftwareRaster::width - width;
-    if (y + height > SoftwareRaster::clipBottom) {
-        height -= y + height - SoftwareRaster::clipBottom;
-    }
-    int clip = 0;
-    if (y < SoftwareRaster::clipTop) {
-        clip = SoftwareRaster::clipTop - y;
-        height -= clip;
-        dstOff += clip * SoftwareRaster::width;
-        srcY += yStep * clip;
-    }
-    if (x + width > SoftwareRaster::clipRight) {
-        clip = x + width - SoftwareRaster::clipRight;
-        width -= clip;
-        dstStep += clip;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clip = SoftwareRaster::clipLeft - x;
-        width -= clip;
-        dstOff += clip;
-        srcX += xStep * clip;
-        dstStep += clip;
-    }
-    drawResized(SoftwareRaster::pixels, pixels, srcX, srcY, dstOff, dstStep, width, height, xStep, yStep, srcW);
+Array<int> SoftwareSprite::toFullImage() const {
+    const Array<int> image(innerWidth * innerHeight);
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (const int pixel = pixels[x + y * width]) image[x + xOffset + (y + yOffset) * innerWidth] = pixel | (int)0xFF000000;
+    return image;
 }
 
 } // namespace rt4

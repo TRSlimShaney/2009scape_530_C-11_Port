@@ -1,882 +1,446 @@
 #include "graphics/Font.h"
 
+#include <algorithm>
+#include <climits>
 #include <cmath>
 
 #include "cache/Js5.h"
-#include "core/Text.h"
-#include "core/SecondaryNode.h"
+#include "core/Arithmetic.h"
 #include "graphics/GlFont.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
-#include "graphics/SpriteLoader.h"
-#include "jvm/JavaExternals.h"
+#include "graphics/SpriteFile.h"
 
 namespace rt4 {
 
-Text Font::buffer = "";
-Array<Text> Font::lines = Array<Text>(100);
-int Font::strikethroughColor = -1;
-int Font::underlineColor = -1;
-int Font::extraSpaceWidth = 0;
-int Font::color = 0;
-int Font::alphaOverride = 256;
-int Font::alpha = 256;
-int Font::shadowColor = -1;
-int Font::shadowColorOverride = -1;
-int Font::colorOverride = 0;
-int Font::spaceWidth = 0;
+namespace {
 
-Font::Font(Array<int8_t> data, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights) {
-    spriteXOffsets = xOffsets;
-    spriteYOffsets = yOffsets;
-    spriteInnerWidths = innerWidths;
-    spriteInnerHeights = innerHeights;
-    decode(data);
-    int minTop = 2147483647;
-    int maxBottom = INT32_MIN;
-    for (int i = 0; i < 256; i++) {
-        if (spriteYOffsets[i] < minTop && spriteInnerHeights[i] != 0) {
-            minTop = spriteYOffsets[i];
-        }
-        if (spriteYOffsets[i] + spriteInnerHeights[i] > maxBottom) {
-            maxBottom = spriteYOffsets[i] + spriteInnerHeights[i];
-        }
-    }
-    paragraphTopPadding = lineHeight - minTop;
-    paragraphBottomPadding = maxBottom - lineHeight;
-}
+const int NO_BREAK_SPACE = 160;
 
-Font::Font(Array<int8_t> data) {
-    decode(data);
-}
-
-Font::~Font() {
-}
-
-Text Font::escape(Text str) {
-    int len = str.length();
-    int extra = 0;
-    int i = 0;
-    for (int j = 0; j < len; j++) {
-        i = str.charAt(j);
-        if ((i == 60) || (i == 62)) {
-            extra += 3;
-        }
-    }
-    Text result = "";
-    for (i = 0; i < len; i++) {
-        int ch = str.charAt(i);
-        if (ch == 60) {
-            result += "<lt>";
-        } else if (ch == 62) {
-            result += "<gt>";
-        } else {
-            result.append(ch);
-        }
-    }
-    return result;
-}
-
-int Font::calculateKerning(Array<Array<int8_t>> leftGlyphs, Array<Array<int8_t>> rightGlyphs, Array<int> offsets, Array<int> widths, Array<int> heights, int leftIdx, int rightIdx) {
-    int leftTop = offsets[leftIdx];
-    int leftBottom = leftTop + heights[leftIdx];
-    int rightTop = offsets[rightIdx];
-    int rightBottom = rightTop + heights[rightIdx];
-    int top = leftTop;
-    if (rightTop > leftTop) {
-        top = rightTop;
-    }
-    int bottom = leftBottom;
-    if (rightBottom < leftBottom) {
-        bottom = rightBottom;
-    }
-    int minKern = widths[leftIdx];
-    if (widths[rightIdx] < minKern) {
-        minKern = widths[rightIdx];
-    }
-    Array<int8_t> leftRow = rightGlyphs[leftIdx];
-    Array<int8_t> rightRow = leftGlyphs[rightIdx];
-    int leftOff = top - leftTop;
-    int rightOff = top - rightTop;
-    for (int y = top; y < bottom; y++) {
-        int kern = leftRow[leftOff++] + rightRow[rightOff++];
-        if (kern < minKern) {
-            minKern = kern;
-        }
-    }
-    return -minKern;
-}
-
-Ref<Font> Font::createFont(Array<int8_t> data) {
-    if (data == nullptr) {
-        return nullptr;
-    }
-    Ref<Font> font;
-    if (GlRenderer::enabled) {
-        font = makeRef<GlFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
-    } else {
-        font = makeRef<SoftwareFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
-    }
-    SpriteLoader::clear();
-    return font;
-}
-
-Ref<Font> Font::load(int fontId, Ref<Js5> spriteJs5, Ref<Js5> fontJs5) {
-    return SpriteLoader::decode(spriteJs5, 0, fontId) ? createFont(fontJs5->fetchFile(fontId, 0)) : Ref<Font>();
-}
-
-int Font::drawInterfaceText(Text text, int x, int y, int w, int h, int color, int shadow, int alpha, int valign, int halign) {
-    return renderParagraphAlpha(text, x, y, w, h, color, shadow, alpha, valign, halign);
-}
-
-void Font::render(Text text, int x, int y) {
-    int baseY = y - lineHeight;
-    int tagStart = -1;
-    int prevChar = 0;
-    int len = text.length();
-    for (int i = 0; i < len; i++) {
-        int ch = text.charAt(i);
-        if (ch == 60) {
-            tagStart = i;
-        } else {
-            int iconIdx = 0;
-            if (ch == 62 && tagStart != -1) {
-                Text tag = text.substring(tagStart + 1, i);
-                tagStart = -1;
-                if (tag == "lt") {
-                    ch = 60;
-                } else if (tag == "gt") {
-                    ch = 62;
-                } else if (tag == "nbsp") {
-                    ch = 160;
-                } else if (tag == "shy") {
-                    ch = 173;
-                } else if (tag == "times") {
-                    ch = 215;
-                } else if (tag == "euro") {
-                    ch = 128;
-                } else if (tag == "copy") {
-                    ch = 169;
-                } else {
-                    if (tag != "reg") {
-                        if (tag.startsWith("img=")) {
-                            try {
-                                iconIdx = tag.substring(4).toNumber();
-                                Ref<IndexedSprite> icon = nameIcons[iconIdx];
-                                int iconHeight = nameIconHeights == nullptr ? icon->innerHeight : nameIconHeights[iconIdx];
-                                if (alphaOverride == 256) {
-                                    icon->renderTransparent(x, baseY + lineHeight - iconHeight);
-                                } else {
-                                    icon->renderAlpha(x, baseY + lineHeight - iconHeight, alphaOverride);
-                                }
-                                x += icon->innerWidth;
-                                prevChar = 0;
-                            } catch (const jvm::Exception&) {
-                            }
-                        } else {
-                            parseTag(tag);
-                        }
-                        continue;
-                    }
-                    ch = 174;
-                }
-            }
-            if (tagStart == -1) {
-                if (kerning != nullptr && prevChar != 0) {
-                    x += kerning[(prevChar << 8) + ch];
-                }
-                int glyphW = spriteInnerWidths[ch];
-                iconIdx = spriteInnerHeights[ch];
-                if (ch == 32) {
-                    if (spaceWidth > 0) {
-                        extraSpaceWidth += spaceWidth;
-                        x += extraSpaceWidth >> 8;
-                        extraSpaceWidth &= 0xFF;
-                    }
-                } else if (alphaOverride == 256) {
-                    if (shadowColorOverride != -1) {
-                        renderGlyph(ch, x + spriteXOffsets[ch] + 1, baseY + spriteYOffsets[ch] + 1, glyphW, iconIdx, shadowColorOverride);
-                    }
-                    renderGlyph(ch, x + spriteXOffsets[ch], baseY + spriteYOffsets[ch], glyphW, iconIdx, colorOverride);
-                } else {
-                    if (shadowColorOverride != -1) {
-                        renderGlyphTransparent(ch, x + spriteXOffsets[ch] + 1, baseY + spriteYOffsets[ch] + 1, glyphW, iconIdx, shadowColorOverride, alphaOverride);
-                    }
-                    renderGlyphTransparent(ch, x + spriteXOffsets[ch], baseY + spriteYOffsets[ch], glyphW, iconIdx, colorOverride, alphaOverride);
-                }
-                int advanceW = glyphWidths[ch];
-                if (strikethroughColor != -1) {
-                    if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
-                    } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
-                    }
-                }
-                if (underlineColor != -1) {
-                    if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + lineHeight + 1, advanceW, underlineColor);
-                    } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + lineHeight + 1, advanceW, underlineColor);
-                    }
-                }
-                x += advanceW;
-                prevChar = ch;
-            }
-        }
-    }
-}
-
-int Font::getMaxLineWidth(Text text, int maxWidth) {
-    int lineCount = splitParagraph(text, Array<int>{maxWidth}, lines);
-    int maxW = 0;
-    for (int i = 0; i < lineCount; i++) {
-        int w = getStringWidth(lines[i]);
-        if (w > maxW) {
-            maxW = w;
-        }
-    }
-    return maxW;
-}
-
-void Font::renderLeft(Text text, int x, int y, int color, int shadow) {
-    if (text != nullptr) {
-        setColors(color, shadow);
-        render(text, x, y);
-    }
-}
-
-int Font::getStringWidth(Text text) {
-    if (text == nullptr) {
-        return 0;
-    }
-    int tagStart = -1;
-    int prevChar = 0;
-    int totalWidth = 0;
-    int len = text.length();
-    for (int i = 0; i < len; i++) {
-        int ch = text.charAt(i);
-        if (ch == 60) {
-            tagStart = i;
-        } else {
-            if (ch == 62 && tagStart != -1) {
-                Text tag = text.substring(tagStart + 1, i);
-                tagStart = -1;
-                if (tag == "lt") {
-                    ch = 60;
-                } else if (tag == "gt") {
-                    ch = 62;
-                } else if (tag == "nbsp") {
-                    ch = 160;
-                } else if (tag == "shy") {
-                    ch = 173;
-                } else if (tag == "times") {
-                    ch = 215;
-                } else if (tag == "euro") {
-                    ch = 128;
-                } else if (tag == "copy") {
-                    ch = 169;
-                } else {
-                    if (tag != "reg") {
-                        if (tag.startsWith("img=")) {
-                            try {
-                                int iconIdx = tag.substring(4).toNumber();
-                                totalWidth += nameIcons[iconIdx]->innerWidth;
-                                prevChar = 0;
-                            } catch (const jvm::Exception&) {
-                            }
-                        }
-                        continue;
-                    }
-                    ch = 174;
-                }
-            }
-            if (tagStart == -1) {
-                totalWidth += glyphWidths[ch];
-                if (kerning != nullptr && prevChar != 0) {
-                    totalWidth += kerning[(prevChar << 8) + ch];
-                }
-                prevChar = ch;
-            }
-        }
-    }
-    return totalWidth;
-}
-
-int Font::renderWavyText(Text text, int x, int y, Ref<Random> random_, int seed) {
-    if (text == nullptr) {
-        return 0;
-    }
-    random_->setSeed((int64_t)seed);
-    setColors(16777215, 0, (random_->nextInt() & 0x1F) + 192);
-    int len = text.length();
-    Array<int> yOffsets = Array<int>(len);
-    int maxOffset = 0;
-    for (int i = 0; i < len; i++) {
-        yOffsets[i] = maxOffset;
-        if ((random_->nextInt() & 0x3) == 0) {
-            maxOffset++;
-        }
-    }
-    renderOffset(text, x, y, yOffsets, nullptr);
-    return maxOffset;
-}
-
-int Font::getParagraphLineCount(Text text, int width) {
-    return splitParagraph(text, Array<int>{width}, lines);
-}
-
-void Font::parseTag(Text tag) {
+bool readNumber(const Text& digits, int radix, int& number) {
     try {
-        if (tag.startsWith("col=")) {
-            colorOverride = tag.substring(4).toNumber(16);
-        } else if (tag == "/col") {
-            colorOverride = color;
-        } else if (tag.startsWith("trans=")) {
-            alphaOverride = tag.substring(6).toNumber();
-        } else if (tag == "/trans") {
-            alphaOverride = alpha;
-        } else if (tag.startsWith("str=")) {
-            strikethroughColor = tag.substring(4).toNumber(16);
-        } else if (tag == "str") {
-            strikethroughColor = 0x800000;
-        } else if (tag == "/str") {
-            strikethroughColor = -1;
-        } else if (tag.startsWith("u=")) {
-            underlineColor = tag.substring(2).toNumber(16);
-        } else if (tag == "u") {
-            underlineColor = 0;
-        } else if (tag == "/u") {
-            underlineColor = -1;
-        } else if (tag.startsWith("shad=")) {
-            shadowColorOverride = tag.substring(5).toNumber(16);
-        } else if (tag == "shad") {
-            shadowColorOverride = 0;
-        } else if (tag == "/shad") {
-            shadowColorOverride = shadowColor;
-        } else if (tag == "br") {
-            setColors(color, shadowColor, alpha);
-        }
+        number = digits.toNumber(radix);
+        return true;
     } catch (const jvm::Exception&) {
+        return false;
     }
 }
 
-int Font::getGlyphWidth(int ch) {
-    return glyphWidths[ch & 0xFF];
+void drawHorizontalLine(int x, int y, int length, int color) {
+    if (GlRenderer::enabled) GlRaster::drawHorizontalLine(x, y, length, color);
+    else SoftwareRaster::drawHorizontalLine(x, y, length, color);
 }
 
-void Font::renderRight(Text string, int x, int y, int color, int shadow) {
-    if (string != nullptr) {
-        setColors(color, shadow);
-        render(string, x - getStringWidth(string), y);
-    }
+} // namespace
+
+FontMetrics::FontMetrics(const Array<int8_t>& data) {
+    for (int i = 0; i < 256; i++) widths_[i] = data[i] & 0xFF;
+    if (data.length() == 257) lineHeight = data[256] & 0xFF;
+    else readKerning(data);
 }
 
-void Font::justify(Text text, int lineWidth) {
-    int spaceCount = 0;
-    bool inTag = false;
-    int len = text.length();
-    for (int i = 0; i < len; i++) {
-        int ch = text.charAt(i);
-        if (ch == 60) {
-            inTag = true;
-        } else if (ch == 62) {
-            inTag = false;
-        } else if (!inTag && ch == 32) {
-            spaceCount++;
+// The characters' heights and tops, and for each row of them how much empty space there is on the left
+// and on the right. That tells how close two characters can come.
+void FontMetrics::readKerning(const Array<int8_t>& data) {
+    int at = 256;
+    int heights[256], tops[256];
+    for (int& height : heights) height = data[at++] & 0xFF;
+    for (int& top : tops) top = data[at++] & 0xFF;
+    std::vector<int8_t> leftSpace[256], rightSpace[256];
+    for (std::vector<int8_t>* side : {leftSpace, rightSpace}) {
+        for (int i = 0; i < 256; i++) {
+            side[i].resize(heights[i]);
+            int8_t space = 0;
+            for (int8_t& row : side[i]) row = space = (int8_t)(space + data[at++]);
         }
     }
-    if (spaceCount > 0) {
-        spaceWidth = divide((lineWidth - getStringWidth(text)) << 8, spaceCount);
+    kerning_.resize(256 * 256);
+    for (int left = 0; left < 256; left++) {
+        for (int right = 0; right < 256; right++) {
+            if (left == ' ' || left == NO_BREAK_SPACE || right == ' ' || right == NO_BREAK_SPACE) continue;
+            int space = std::min(widths_[left], widths_[right]);
+            const int bottom = std::min(tops[left] + heights[left], tops[right] + heights[right]);
+            for (int y = std::max(tops[left], tops[right]); y < bottom; y++)
+                space = std::min(space, rightSpace[left][y - tops[left]] + leftSpace[right][y - tops[right]]);
+            kerning_[(left << 8) + right] = (int8_t)-space;
+        }
     }
+    lineHeight = tops[' '] + heights[' '];
 }
 
-int Font::splitParagraph(Text text, Array<int> widths, Array<Text> result) {
-    if (text == nullptr) {
-        return 0;
+Text FontMetrics::escape(const Text& text) {
+    Text escaped = "";
+    for (int i = 0; i < text.length(); i++) {
+        const int character = text.charAt(i);
+        if (character == '<') escaped += "<lt>";
+        else if (character == '>') escaped += "<gt>";
+        else escaped.append(character);
     }
-    buffer = "";
-    int lineWidth = 0;
-    int lineStart = 0;
-    int breakPos = -1;
-    int breakWidth = 0;
-    int8_t breakTrim = (int8_t)0;
+    return escaped;
+}
+
+int FontMetrics::kerning(int previous, int character) const {
+    return kerning_.empty() || previous == 0 ? 0 : kerning_[(previous << 8) + character];
+}
+
+int FontMetrics::advance(int previous, int character) const { return widths_[character] + kerning(previous, character); }
+
+int FontMetrics::tagCharacter(const Text& tag) {
+    static const struct {
+        const char* tag;
+        int character;
+    } TAGS[] = {{"lt", '<'}, {"gt", '>'}, {"nbsp", NO_BREAK_SPACE}, {"shy", 173}, {"times", 215}, {"euro", 128}, {"copy", 169}, {"reg", 174}};
+    for (const auto& known : TAGS)
+        if (tag == known.tag) return known.character;
+    return 0;
+}
+
+IndexedSprite* FontMetrics::nameIcon(const Text& tag) const {
+    int icon;
+    if (!tag.startsWith("img=") || nameIcons_ == nullptr || !readNumber(tag.substring(4), 10, icon)) return nullptr;
+    return icon >= 0 && icon < nameIcons_.length() ? nameIcons_[icon].get() : nullptr;
+}
+
+int FontMetrics::getStringWidth(const Text& text) const {
+    if (text == nullptr) return 0;
+    int width = 0;
+    int previous = 0;
     int tagStart = -1;
-    int prevChar = 0;
-    int lineIdx = 0;
-    int len = text.length();
-    for (int i = 0; i < len; i++) {
-        int ch = text.charAt(i);
-        if (ch == 60) {
+    for (int i = 0; i < text.length(); i++) {
+        int character = text.charAt(i);
+        if (character == '<') {
             tagStart = i;
-        } else {
-            if (ch == 62 && tagStart != -1) {
-                Text tag = text.substring(tagStart + 1, i);
-                tagStart = -1;
-                buffer.append(60);
-                buffer += tag;
-                buffer.append(62);
-                if (tag == "br") {
-                    result[lineIdx] = buffer.substring(lineStart, buffer.length());
-                    lineIdx++;
-                    lineStart = buffer.length();
-                    lineWidth = 0;
-                    breakPos = -1;
-                    prevChar = 0;
-                } else if (tag == "lt") {
-                    lineWidth += getGlyphWidth(60);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 60];
-                    }
-                    prevChar = 60;
-                } else if (tag == "gt") {
-                    lineWidth += getGlyphWidth(62);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 62];
-                    }
-                    prevChar = 62;
-                } else if (tag == "nbsp") {
-                    lineWidth += getGlyphWidth(160);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 160];
-                    }
-                    prevChar = 160;
-                } else if (tag == "shy") {
-                    lineWidth += getGlyphWidth(173);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 173];
-                    }
-                    prevChar = 173;
-                } else if (tag == "times") {
-                    lineWidth += getGlyphWidth(215);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 215];
-                    }
-                    prevChar = 215;
-                } else if (tag == "euro") {
-                    lineWidth += getGlyphWidth(128);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 128];
-                    }
-                    prevChar = 128;
-                } else if (tag == "copy") {
-                    lineWidth += getGlyphWidth(169);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 169];
-                    }
-                    prevChar = 169;
-                } else if (tag == "reg") {
-                    lineWidth += getGlyphWidth(174);
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + 174];
-                    }
-                    prevChar = 174;
-                } else if (tag.startsWith("img=")) {
-                    try {
-                        int iconIdx = tag.substring(4).toNumber();
-                        lineWidth += nameIcons[iconIdx]->innerWidth;
-                        prevChar = 0;
-                    } catch (const jvm::Exception&) {
-                    }
+            continue;
+        }
+        if (character == '>' && tagStart != -1) {
+            const Text tag = text.substring(tagStart + 1, i);
+            tagStart = -1;
+            character = tagCharacter(tag);
+            if (character == 0) {
+                if (const IndexedSprite* icon = nameIcon(tag)) {
+                    width += icon->innerWidth;
+                    previous = 0;
                 }
-                ch = 0;
-            }
-            if (tagStart == -1) {
-                if (ch != 0) {
-                    buffer.append(ch);
-                    lineWidth += glyphWidths[ch];
-                    if (kerning != nullptr && prevChar != 0) {
-                        lineWidth += kerning[(prevChar << 8) + ch];
-                    }
-                    prevChar = ch;
-                }
-                if (ch == 32) {
-                    breakPos = buffer.length();
-                    breakWidth = lineWidth;
-                    breakTrim = (int8_t)1;
-                }
-                if (widths != nullptr && lineWidth > widths[lineIdx < widths.length() ? lineIdx : widths.length() - 1] && breakPos >= 0) {
-                    result[lineIdx] = buffer.substring(lineStart, breakPos - breakTrim);
-                    lineIdx++;
-                    lineStart = breakPos;
-                    breakPos = -1;
-                    lineWidth -= breakWidth;
-                    prevChar = 0;
-                }
-                if (ch == 45) {
-                    breakPos = buffer.length();
-                    breakWidth = lineWidth;
-                    breakTrim = (int8_t)0;
-                }
+                continue;
             }
         }
+        if (tagStart != -1) continue;
+        width += advance(previous, character);
+        previous = character;
     }
-    if (buffer.length() > lineStart) {
-        result[lineIdx] = buffer.substring(lineStart, buffer.length());
-        lineIdx++;
-    }
-    return lineIdx;
+    return width;
 }
 
-void Font::renderShake(Text text, int x, int y, int color, int tick, int amplitude) {
-    if (text == nullptr) {
-        return;
+std::vector<Text> FontMetrics::splitParagraph(const Text& text, int maxWidth) const {
+    std::vector<Text> lines;
+    if (text == nullptr) return lines;
+    std::string written;  // text without what is not in a finished tag
+    int lineStart = 0;
+    int width = 0;  // of the line so far
+    // Where the line can be broken: after its last space (which is then left out) or hyphen
+    int breakAt = -1, breakWidth = 0, breakSpace = 0;
+    int previous = 0;
+    int tagStart = -1;
+    for (int i = 0; i < text.length(); i++) {
+        const int character = text.charAt(i);
+        if (character == '<') {
+            tagStart = i;
+            continue;
+        }
+        if (character == '>' && tagStart != -1) {
+            const Text tag = text.substring(tagStart + 1, i);
+            tagStart = -1;
+            written += '<' + tag.bytes() + '>';
+            if (tag == "br") {
+                lines.push_back(Text(written.substr(lineStart)));
+                lineStart = (int)written.size();
+                width = 0;
+                breakAt = -1;
+                previous = 0;
+            } else if (const int meant = tagCharacter(tag)) {
+                width += advance(previous, meant);
+                previous = meant;
+            } else if (const IndexedSprite* icon = nameIcon(tag)) {
+                width += icon->innerWidth;
+                previous = 0;
+            }
+        } else if (tagStart == -1) {
+            written += (char)character;
+            width += advance(previous, character);
+            previous = character;
+        } else {
+            continue;
+        }
+        if (character == ' ') {
+            breakAt = (int)written.size();
+            breakWidth = width;
+            breakSpace = 1;
+        }
+        if (width > maxWidth && breakAt >= 0) {
+            lines.push_back(Text(written.substr(lineStart, breakAt - breakSpace - lineStart)));
+            lineStart = breakAt;
+            breakAt = -1;
+            width -= breakWidth;
+            previous = 0;
+        }
+        if (character == '-') {
+            breakAt = (int)written.size();
+            breakWidth = width;
+            breakSpace = 0;
+        }
     }
-    setColors(color, 0);
-    double wave = 7.0 - (double)amplitude / 8.0;
-    if (wave < 0.0) {
-        wave = 0.0;
-    }
-    int len = text.length();
-    Array<int> yOffsets = Array<int>(len);
-    for (int i = 0; i < len; i++) {
-        yOffsets[i] = truncToInt(std::sin((double)i / 1.5 + (double)tick / 1.0) * wave);
-    }
-    renderOffset(text, x - getStringWidth(text) / 2, y, nullptr, yOffsets);
+    if ((int)written.size() > lineStart) lines.push_back(Text(written.substr(lineStart)));
+    return lines;
 }
 
-int Font::renderParagraphAlpha(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, int lineSpacing) {
-    if (text == nullptr) {
-        return 0;
+int FontMetrics::getMaxLineWidth(const Text& text, int maxWidth) const {
+    int widest = 0;
+    for (const Text& line : splitParagraph(text, maxWidth)) widest = std::max(widest, getStringWidth(line));
+    return widest;
+}
+
+Font::Font(const Array<int8_t>& data, const SpriteFile& sprites) : FontMetrics(data) {
+    int top = INT_MAX, bottom = INT_MIN;
+    for (int i = 0; i < 256; i++) {
+        const SpriteSize& sprite = sprites.frames[i];
+        glyphs_[i].xOffset = sprite.xOffset;
+        glyphs_[i].yOffset = sprite.yOffset;
+        glyphs_[i].width = sprite.width;
+        glyphs_[i].height = sprite.height;
+        if (sprite.height != 0) top = std::min(top, sprite.yOffset);
+        bottom = std::max(bottom, sprite.yOffset + sprite.height);
     }
-    setColors(color, shadow, 256);
-    if (lineSpacing == 0) {
-        lineSpacing = lineHeight;
+    topPadding_ = lineHeight - top;
+    bottomPadding_ = bottom - lineHeight;
+}
+
+Ref<Font> Font::load(int id, const Ref<Js5>& sprites, const Ref<Js5>& metrics) {
+    if (!GlRenderer::enabled) return SoftwareFont::load(id, sprites, metrics);
+    const SpriteFile glyphs(sprites, id);
+    if (!glyphs.isLoaded()) return nullptr;
+    const Array<int8_t> data = metrics->fetchFile(id, 0);
+    return data == nullptr ? Ref<Font>() : Ref<Font>(makeRef<GlFont>(data, glyphs));
+}
+
+Font::Style::Style(int color, int shadow, int alpha) : color(color), shadow(shadow), alpha(alpha) { reset(); }
+
+void Font::Style::reset() {
+    currentColor = color;
+    currentShadow = shadow;
+    currentAlpha = alpha;
+    strikethrough = underline = -1;
+    extraPerSpace = extraRest = 0;
+}
+
+void Font::Style::apply(const Text& tag) {
+    if (tag.startsWith("col=")) readNumber(tag.substring(4), 16, currentColor);
+    else if (tag == "/col") currentColor = color;
+    else if (tag.startsWith("trans=")) readNumber(tag.substring(6), 10, currentAlpha);
+    else if (tag == "/trans") currentAlpha = alpha;
+    else if (tag.startsWith("str=")) readNumber(tag.substring(4), 16, strikethrough);
+    else if (tag == "str") strikethrough = 0x800000;
+    else if (tag == "/str") strikethrough = -1;
+    else if (tag.startsWith("u=")) readNumber(tag.substring(2), 16, underline);
+    else if (tag == "u") underline = 0;
+    else if (tag == "/u") underline = -1;
+    else if (tag.startsWith("shad=")) readNumber(tag.substring(5), 16, currentShadow);
+    else if (tag == "shad") currentShadow = 0;
+    else if (tag == "/shad") currentShadow = shadow;
+    else if (tag == "br") reset();
+}
+
+void Font::render(const Text& text, int x, int y, Style& style, const Offsets& xOffsets, const Offsets& yOffsets) {
+    const int top = y - lineHeight;
+    const bool moved = !xOffsets.empty() || !yOffsets.empty();
+    int count = 0;  // of the characters and icons so far
+    int previous = 0;
+    int tagStart = -1;
+    for (int i = 0; i < text.length(); i++) {
+        int character = text.charAt(i);
+        if (character == '<') {
+            tagStart = i;
+            continue;
+        }
+        Text tag;
+        if (character == '>' && tagStart != -1) {
+            tag = text.substring(tagStart + 1, i);
+            tagStart = -1;
+            character = tagCharacter(tag);
+            if (character == 0 && !tag.startsWith("img=")) {
+                style.apply(tag);
+                continue;
+            }
+        }
+        if (tagStart != -1) continue;
+
+        const int dx = xOffsets.empty() ? 0 : xOffsets[count];
+        const int dy = yOffsets.empty() ? 0 : yOffsets[count];
+        count++;
+        if (character == 0) {
+            if (IndexedSprite* icon = nameIcon(tag)) {
+                if (style.currentAlpha == 256) icon->renderTransparent(x + dx, y - icon->innerHeight + dy);
+                else icon->renderAlpha(x + dx, y - icon->innerHeight + dy, style.currentAlpha);
+                x += icon->innerWidth;
+                previous = 0;
+            }
+            continue;
+        }
+        x += kerning(previous, character);
+        if (character != ' ') {
+            const int glyphX = x + glyphs_[character].xOffset + dx, glyphY = top + glyphs_[character].yOffset + dy;
+            if (style.currentShadow != -1) drawGlyph(character, glyphX + 1, glyphY + 1, style.currentShadow, style.currentAlpha);
+            drawGlyph(character, glyphX, glyphY, style.currentColor, style.currentAlpha);
+        } else if (style.extraPerSpace > 0) {
+            style.extraRest += style.extraPerSpace;
+            x += style.extraRest >> 8;
+            style.extraRest &= 0xFF;
+        }
+        const int width = widths_[character];
+        if (style.strikethrough != -1) drawHorizontalLine(x, top + truncToInt((double)lineHeight * 0.7), width, style.strikethrough);
+        if (style.underline != -1) drawHorizontalLine(x, moved ? y : y + 1, width, style.underline);
+        x += width;
+        previous = character;
     }
-    Array<int> lineWidths = Array<int>{w};
-    if (h < paragraphTopPadding + paragraphBottomPadding + lineSpacing && h < lineSpacing + lineSpacing) {
-        lineWidths = nullptr;
+}
+
+void Font::renderLeft(const Text& text, int x, int y, int color, int shadow) {
+    if (text == nullptr) return;
+    Style style(color, shadow);
+    render(text, x, y, style);
+}
+
+void Font::renderCenter(const Text& text, int x, int y, int color, int shadow) {
+    renderLeft(text, x - getStringWidth(text) / 2, y, color, shadow);
+}
+
+void Font::renderRight(const Text& text, int x, int y, int color, int shadow) {
+    renderLeft(text, x - getStringWidth(text), y, color, shadow);
+}
+
+// Has the line's spaces take up what it is short of width.
+void Font::justify(const Text& line, int width, Style& style) const {
+    int spaces = 0;
+    bool inTag = false;
+    for (int i = 0; i < line.length(); i++) {
+        const int character = line.charAt(i);
+        if (character == '<') inTag = true;
+        else if (character == '>') inTag = false;
+        else if (!inTag && character == ' ') spaces++;
     }
-    int lineCount = splitParagraph(text, lineWidths, lines);
-    if (valign == 3 && lineCount == 1) {
-        valign = 1;
-    }
-    int curY = 0;
-    int i = 0;
-    if (valign == 0) {
-        curY = y + paragraphTopPadding;
-    } else if (valign == 1) {
-        curY = y + paragraphTopPadding + (h - paragraphTopPadding - paragraphBottomPadding - (lineCount - 1) * lineSpacing) / 2;
+    if (spaces > 0) style.extraPerSpace = divide((width - getStringWidth(line)) << 8, spaces);
+}
+
+void Font::renderParagraph(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, int lineSpacing) {
+    if (text == nullptr) return;
+    Style style(color, shadow);
+    if (lineSpacing == 0) lineSpacing = lineHeight;
+    const bool oneLine = height < topPadding_ + bottomPadding_ + lineSpacing && height < lineSpacing * 2;
+    const std::vector<Text> lines = splitParagraph(text, oneLine ? (int)NO_LIMIT : width);
+    const int count = (int)lines.size();
+    const int spare = height - topPadding_ - bottomPadding_ - (count - 1) * lineSpacing;
+    if (valign == 3 && count == 1) valign = 1;
+    y += topPadding_;
+    if (valign == 1) {
+        y += spare / 2;
     } else if (valign == 2) {
-        curY = y + h - paragraphBottomPadding - (lineCount - 1) * lineSpacing;
-    } else {
-        i = divide(h - paragraphTopPadding - paragraphBottomPadding - (lineCount - 1) * lineSpacing, lineCount + 1);
-        if (i < 0) {
-            i = 0;
-        }
-        curY = y + paragraphTopPadding + i;
-        lineSpacing += i;
+        y += spare;
+    } else if (valign != 0) {
+        const int gap = std::max(0, divide(spare, count + 1));
+        y += gap;
+        lineSpacing += gap;
     }
-    for (i = 0; i < lineCount; i++) {
-        if (halign == 0) {
-            render(lines[i], x, curY);
-        } else if (halign == 1) {
-            render(lines[i], x + (w - getStringWidth(lines[i])) / 2, curY);
+    for (int i = 0; i < count; i++, y += lineSpacing) {
+        const Text& line = lines[i];
+        if (halign == 1) {
+            render(line, x + (width - getStringWidth(line)) / 2, y, style);
         } else if (halign == 2) {
-            render(lines[i], x + w - getStringWidth(lines[i]), curY);
-        } else if (i == lineCount - 1) {
-            render(lines[i], x, curY);
+            render(line, x + width - getStringWidth(line), y, style);
+        } else if (halign == 0 || i == count - 1) {
+            render(line, x, y, style);
         } else {
-            justify(lines[i], w);
-            render(lines[i], x, curY);
-            spaceWidth = 0;
+            justify(line, width, style);
+            render(line, x, y, style);
+            style.extraPerSpace = 0;
         }
-        curY += lineSpacing;
     }
-    return lineCount;
 }
 
-void Font::renderWave2(Text text, int x, int y, int color, int tick) {
-    if (text == nullptr) {
-        return;
-    }
-    setColors(color, 0);
-    int len = text.length();
-    Array<int> xOffsets = Array<int>(len);
-    Array<int> yOffsets = Array<int>(len);
-    for (int i = 0; i < len; i++) {
+void Font::renderMoved(const Text& text, int x, int y, int color, const Offsets& xOffsets, const Offsets& yOffsets) {
+    Style style(color, 0);
+    render(text, x - getStringWidth(text) / 2, y, style, xOffsets, yOffsets);
+}
+
+void Font::renderWave(const Text& text, int x, int y, int color, int tick) {
+    if (text == nullptr) return;
+    Offsets yOffsets(text.length());
+    for (int i = 0; i < text.length(); i++) yOffsets[i] = truncToInt(std::sin((double)i / 2.0 + (double)tick / 5.0) * 5.0);
+    renderMoved(text, x, y, color, Offsets(), yOffsets);
+}
+
+void Font::renderWave2(const Text& text, int x, int y, int color, int tick) {
+    if (text == nullptr) return;
+    Offsets xOffsets(text.length()), yOffsets(text.length());
+    for (int i = 0; i < text.length(); i++) {
         xOffsets[i] = truncToInt(std::sin((double)i / 5.0 + (double)tick / 5.0) * 5.0);
         yOffsets[i] = truncToInt(std::sin((double)i / 3.0 + (double)tick / 5.0) * 5.0);
     }
-    renderOffset(text, x - getStringWidth(text) / 2, y, xOffsets, yOffsets);
+    renderMoved(text, x, y, color, xOffsets, yOffsets);
 }
 
-void Font::renderWave(Text text, int x, int y, int color, int tick) {
-    if (text == nullptr) {
-        return;
-    }
-    setColors(color, 0);
-    int len = text.length();
-    Array<int> yOffsets = Array<int>(len);
-    for (int i = 0; i < len; i++) {
-        yOffsets[i] = truncToInt(std::sin((double)i / 2.0 + (double)tick / 5.0) * 5.0);
-    }
-    renderOffset(text, x - getStringWidth(text) / 2, y, nullptr, yOffsets);
+void Font::renderShake(const Text& text, int x, int y, int color, int tick, int age) {
+    if (text == nullptr) return;
+    const double height = std::max(0.0, 7.0 - (double)age / 8.0);
+    Offsets yOffsets(text.length());
+    for (int i = 0; i < text.length(); i++) yOffsets[i] = truncToInt(std::sin((double)i / 1.5 + (double)tick) * height);
+    renderMoved(text, x, y, color, Offsets(), yOffsets);
 }
 
-void Font::setNameIcons(Array<Ref<IndexedSprite>> icons, Array<int> heights) {
-    if (heights != nullptr && heights.length() != icons.length()) {
-        throw jvm::IllegalArgumentException();
+namespace {
+
+// Random gaps between count characters; returns how many
+int randomGaps(int count, Random& random, std::vector<int>& xOffsets) {
+    int gaps = 0;
+    for (int i = 0; i < count; i++) {
+        xOffsets.push_back(gaps);
+        if ((random.nextInt() & 0x3) == 0) gaps++;
     }
-    nameIcons = icons;
-    nameIconHeights = heights;
+    return gaps;
 }
 
-void Font::setColors(int rgb, int shadow) {
-    strikethroughColor = -1;
-    underlineColor = -1;
-    shadowColor = shadow;
-    shadowColorOverride = shadow;
-    color = rgb;
-    colorOverride = rgb;
-    alpha = 256;
-    alphaOverride = 256;
-    spaceWidth = 0;
-    extraSpaceWidth = 0;
+} // namespace
+
+int Font::renderIrregular(const Text& text, int x, int y, Random& random, int seed) {
+    if (text == nullptr) return 0;
+    random.setSeed(seed);
+    Style style(0xFFFFFF, 0, (random.nextInt() & 0x1F) + 192);
+    Offsets xOffsets;
+    const int gaps = randomGaps(text.length(), random, xOffsets);
+    render(text, x, y, style, xOffsets);
+    return gaps;
 }
 
-void Font::renderCenter(Text text, int x, int y, int color, int shadow) {
-    if (text != nullptr) {
-        setColors(color, shadow);
-        render(text, x - getStringWidth(text) / 2, y);
-    }
-}
-
-void Font::decode(Array<int8_t> data) {
-    glyphWidths = Array<int>(256);
-    int pos = 0;
-    if (data.length() == 257) {
-        for (pos = 0; pos < glyphWidths.length(); pos++) {
-            glyphWidths[pos] = data[pos] & 0xFF;
-        }
-        lineHeight = data[256] & 0xFF;
-        return;
-    }
-    pos = 0;
-    for (int i = 0; i < 256; i++) {
-        glyphWidths[i] = data[pos++] & 0xFF;
-    }
-    Array<int> glyphHeights = Array<int>(256);
-    Array<int> glyphWidthArr = Array<int>(256);
-    int i = 0;
-    for (i = 0; i < 256; i++) {
-        glyphHeights[i] = data[pos++] & 0xFF;
-    }
-    for (i = 0; i < 256; i++) {
-        glyphWidthArr[i] = data[pos++] & 0xFF;
-    }
-    Array<Array<int8_t>> rightGlyphs = Array<Array<int8_t>>(256);
-    int k = 0;
-    for (int j = 0; j < 256; j++) {
-        rightGlyphs[j] = Array<int8_t>(glyphHeights[j]);
-        int8_t acc = (int8_t)0;
-        for (k = 0; k < rightGlyphs[j].length(); k++) {
-            acc += data[pos++];
-            rightGlyphs[j][k] = acc;
-        }
-    }
-    Array<Array<int8_t>> leftGlyphs = Array<Array<int8_t>>(256);
-    int m = 0;
-    for (m = 0; m < 256; m++) {
-        leftGlyphs[m] = Array<int8_t>(glyphHeights[m]);
-        int8_t acc = (int8_t)0;
-        for (int n = 0; n < leftGlyphs[m].length(); n++) {
-            acc += data[pos++];
-            leftGlyphs[m][n] = acc;
-        }
-    }
-    kerning = Array<int8_t>(65536);
-    for (m = 0; m < 256; m++) {
-        if (m != 32 && m != 160) {
-            for (k = 0; k < 256; k++) {
-                if (k != 32 && k != 160) {
-                    kerning[(m << 8) + k] = (int8_t)calculateKerning(rightGlyphs, leftGlyphs, glyphWidthArr, glyphWidths, glyphHeights, m, k);
-                }
-            }
-        }
-    }
-    lineHeight = glyphWidthArr[32] + glyphHeights[32];
-}
-
-void Font::setColors(int rgb, int shadow, int a) {
-    strikethroughColor = -1;
-    underlineColor = -1;
-    shadowColor = shadow;
-    shadowColorOverride = shadow;
-    color = rgb;
-    colorOverride = rgb;
-    alpha = a;
-    alphaOverride = a;
-    spaceWidth = 0;
-    extraSpaceWidth = 0;
-}
-
-int Font::renderWavyTextAligned(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, Ref<Random> random_, int seed, Array<int> bounds) {
-    if (text == nullptr) {
-        return 0;
-    }
-    random_->setSeed((int64_t)seed);
-    setColors(color, shadow, (random_->nextInt() & 0x1F) + 192);
-    int len = text.length();
-    Array<int> xOffsets = Array<int>(len);
-    int maxOffset = 0;
-    int i = 0;
-    for (i = 0; i < len; i++) {
-        xOffsets[i] = maxOffset;
-        if ((random_->nextInt() & 0x3) == 0) {
-            maxOffset++;
-        }
-    }
-    i = x;
-    int curY = y + paragraphTopPadding;
-    int totalW = -1;
-    if (valign == 1) {
-        curY += (h - paragraphTopPadding - paragraphBottomPadding) / 2;
-    } else if (valign == 2) {
-        curY = y + h - paragraphBottomPadding;
-    }
-    if (halign == 1) {
-        totalW = getStringWidth(text) + maxOffset;
-        i = x + (w - totalW) / 2;
-    } else if (halign == 2) {
-        totalW = getStringWidth(text) + maxOffset;
-        i = x + w - totalW;
-    }
-    renderOffset(text, i, curY, xOffsets, nullptr);
+int Font::renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, const Array<int>& bounds) {
+    if (text == nullptr) return 0;
+    random.setSeed(seed);
+    Style style(color, shadow, (random.nextInt() & 0x1F) + 192);
+    Offsets xOffsets;
+    const int gaps = randomGaps(text.length(), random, xOffsets);
+    const int textWidth = getStringWidth(text) + gaps;
+    if (halign == 1) x += (width - textWidth) / 2;
+    if (halign == 2) x += width - textWidth;
+    if (valign == 1) y += (height - topPadding_ - bottomPadding_) / 2;
+    if (valign == 2) y += height - topPadding_ - bottomPadding_;
+    render(text, x, y + topPadding_, style, xOffsets);
     if (bounds != nullptr) {
-        if (totalW == -1) {
-            totalW = getStringWidth(text) + maxOffset;
-        }
-        bounds[0] = i;
-        bounds[1] = curY - paragraphTopPadding;
-        bounds[2] = totalW;
-        bounds[3] = paragraphTopPadding + paragraphBottomPadding;
+        bounds[0] = x;
+        bounds[1] = y;
+        bounds[2] = textWidth;
+        bounds[3] = topPadding_ + bottomPadding_;
     }
-    return maxOffset;
-}
-
-void Font::renderOffset(Text text, int x, int y, Array<int> xOffsets, Array<int> yOffsets) {
-    int baseY = y - lineHeight;
-    int tagStart = -1;
-    int prevChar = 0;
-    int charIdx = 0;
-    int len = text.length();
-    for (int i = 0; i < len; i++) {
-        int ch = text.charAt(i);
-        if (ch == 60) {
-            tagStart = i;
-        } else {
-            int xOff = 0;
-            int yOff = 0;
-            int iconIdx = 0;
-            if (ch == 62 && tagStart != -1) {
-                Text tag = text.substring(tagStart + 1, i);
-                tagStart = -1;
-                if (tag == "lt") {
-                    ch = 60;
-                } else if (tag == "gt") {
-                    ch = 62;
-                } else if (tag == "nbsp") {
-                    ch = 160;
-                } else if (tag == "shy") {
-                    ch = 173;
-                } else if (tag == "times") {
-                    ch = 215;
-                } else if (tag == "euro") {
-                    ch = 128;
-                } else if (tag == "copy") {
-                    ch = 169;
-                } else {
-                    if (tag != "reg") {
-                        if (tag.startsWith("img=")) {
-                            try {
-                                if (xOffsets == nullptr) {
-                                    xOff = 0;
-                                } else {
-                                    xOff = xOffsets[charIdx];
-                                }
-                                if (yOffsets == nullptr) {
-                                    yOff = 0;
-                                } else {
-                                    yOff = yOffsets[charIdx];
-                                }
-                                charIdx++;
-                                iconIdx = tag.substring(4).toNumber();
-                                Ref<IndexedSprite> icon = nameIcons[iconIdx];
-                                int iconHeight = nameIconHeights == nullptr ? icon->innerHeight : nameIconHeights[iconIdx];
-                                if (alphaOverride == 256) {
-                                    icon->renderTransparent(x + xOff, baseY + lineHeight - iconHeight + yOff);
-                                } else {
-                                    icon->renderAlpha(x + xOff, baseY + lineHeight - iconHeight + yOff, alphaOverride);
-                                }
-                                x += icon->innerWidth;
-                                prevChar = 0;
-                            } catch (const jvm::Exception&) {
-                            }
-                        } else {
-                            parseTag(tag);
-                        }
-                        continue;
-                    }
-                    ch = 174;
-                }
-            }
-            if (tagStart == -1) {
-                if (kerning != nullptr && prevChar != 0) {
-                    x += kerning[(prevChar << 8) + ch];
-                }
-                int glyphW = spriteInnerWidths[ch];
-                xOff = spriteInnerHeights[ch];
-                if (xOffsets == nullptr) {
-                    yOff = 0;
-                } else {
-                    yOff = xOffsets[charIdx];
-                }
-                if (yOffsets == nullptr) {
-                    iconIdx = 0;
-                } else {
-                    iconIdx = yOffsets[charIdx];
-                }
-                charIdx++;
-                if (ch == 32) {
-                    if (spaceWidth > 0) {
-                        extraSpaceWidth += spaceWidth;
-                        x += extraSpaceWidth >> 8;
-                        extraSpaceWidth &= 0xFF;
-                    }
-                } else if (alphaOverride == 256) {
-                    if (shadowColorOverride != -1) {
-                        renderGlyph(ch, x + spriteXOffsets[ch] + yOff + 1, baseY + spriteYOffsets[ch] + 1 + iconIdx, glyphW, xOff, shadowColorOverride);
-                    }
-                    renderGlyph(ch, x + spriteXOffsets[ch] + yOff, baseY + spriteYOffsets[ch] + iconIdx, glyphW, xOff, colorOverride);
-                } else {
-                    if (shadowColorOverride != -1) {
-                        renderGlyphTransparent(ch, x + spriteXOffsets[ch] + yOff + 1, baseY + spriteYOffsets[ch] + 1 + iconIdx, glyphW, xOff, shadowColorOverride, alphaOverride);
-                    }
-                    renderGlyphTransparent(ch, x + spriteXOffsets[ch] + yOff, baseY + spriteYOffsets[ch] + iconIdx, glyphW, xOff, colorOverride, alphaOverride);
-                }
-                int advanceW = glyphWidths[ch];
-                if (strikethroughColor != -1) {
-                    if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
-                    } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
-                    }
-                }
-                if (underlineColor != -1) {
-                    if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + lineHeight, advanceW, underlineColor);
-                    } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + lineHeight, advanceW, underlineColor);
-                    }
-                }
-                x += advanceW;
-                prevChar = ch;
-            }
-        }
-    }
+    return gaps;
 }
 
 } // namespace rt4
