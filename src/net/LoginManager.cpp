@@ -27,12 +27,11 @@
 #include "core/Node.h"
 #include "core/Packet.h"
 #include "gamepad/PadFocus.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/Fonts.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
 #include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
@@ -758,7 +757,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
         mapFlagX -= deltaX;
     }
     if (GlRenderer::enabled && fromLogin && ((std::abs(deltaX) > 104) || (std::abs(deltaY) > 104))) {
-        FogManager::setInstantFade();
+        Atmosphere::finishFade();
     }
     LightingManager::minimapRenderedPlane = -1;
     SceneGraph::spotanims->clear();
@@ -945,7 +944,7 @@ void LoginManager::rebuildMap() {
         LightingManager::clearLightGrid();
     }
     if (GlRenderer::enabled) {
-        FogManager::setDefaultChunksAtmosphere();
+        Atmosphere::clearEnvironments();
     }
     ClientProt::ping(true);
     SceneGraph::load(false);
@@ -955,7 +954,7 @@ void LoginManager::rebuildMap() {
         if (GlRenderer::enabled) {
             i = PlayerList::self->movementQueueX[0] >> 3;
             chunkX = PlayerList::self->movementQueueY[0] >> 3;
-            FogManager::setLightPosition(chunkX, i);
+            Atmosphere::setLightPosition(i, chunkX);
         }
         readStaticLocs(false);
         if (npcSpawnsFilesBuffer != nullptr) {
@@ -968,7 +967,7 @@ void LoginManager::rebuildMap() {
         if (GlRenderer::enabled) {
             i = PlayerList::self->movementQueueX[0] >> 3;
             chunkX = PlayerList::self->movementQueueY[0] >> 3;
-            FogManager::setLightPosition(chunkX, i);
+            Atmosphere::setLightPosition(i, chunkX);
         }
         readDynamicLocs(false);
     }
@@ -1355,11 +1354,7 @@ void LoginManager::processInterface() {
         InterfaceList::rectangles = 0;
         Cs1ScriptRunner::renderTopLevelInterface();
     }
-    if (GlRenderer::enabled) {
-        GlRaster::resetClipRegion();
-    } else {
-        SoftwareRaster::resetClip();
-    }
+    Raster::resetClip();
     if (!Cs1ScriptRunner::isMenuOpen) {
     }
     MiniMenu::sort();
@@ -1389,17 +1384,9 @@ void LoginManager::processInterface() {
     if (Cheat::rectDebug == 3) {
         for (int j = 0; j < InterfaceList::rectangles; j++) {
             if (InterfaceList::rectangleDirtySnapshot[j]) {
-                if (GlRenderer::enabled) {
-                    GlRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
-                } else {
-                    SoftwareRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
-                }
+                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
             } else if (InterfaceList::rectangleRedraw[j]) {
-                if (GlRenderer::enabled) {
-                    GlRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
-                } else {
-                    SoftwareRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
-                }
+                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
             }
         }
     }

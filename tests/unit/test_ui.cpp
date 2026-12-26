@@ -165,7 +165,7 @@ void setClip(int left, int top, int right, int bottom) {
 }
 
 void resetClip() {
-    if (hd) GlRaster::resetClipRegion();
+    if (hd) GlRaster::resetClip();
     else SoftwareRaster::resetClip();
 }
 

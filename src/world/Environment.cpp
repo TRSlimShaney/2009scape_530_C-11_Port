@@ -1,64 +1,25 @@
 #include "world/Environment.h"
 
 #include "core/Buffer.h"
-#include "graphics/FogManager.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Environment::Environment() {
-    screenColorRgb = FogManager::defaultLightColorRgb;
-    light1Diffuse = 1.2f;
-    lightZ = -50;
-    lightModelAmbient = 1.1523438f;
-    fogColorRgb = FogManager::defaulFogColorRgb;
-    lightY = -60;
-    light0Diffuse = 0.69921875f;
-    fogDepth = 0;
-    lightX = -50;
-}
+int Environment::defaultLightColor = 0xFFFFFF;
+int Environment::defaultFogColor = 0xC8C0A8;
 
-Environment::Environment(Ref<Buffer> buffer) {
-    int flag = buffer->g1();
-    if ((flag & 0x1) == 0) {
-        screenColorRgb = FogManager::defaultLightColorRgb;
-    } else {
-        screenColorRgb = buffer->g4();
+Environment::Environment(Buffer& buffer) {
+    const int present = buffer.g1();
+    if ((present & 0x1) != 0) lightColor = buffer.g4();
+    if ((present & 0x2) != 0) ambient = (float)buffer.g2() / 256.0f;
+    if ((present & 0x4) != 0) sunlight = (float)buffer.g2() / 256.0f;
+    if ((present & 0x8) != 0) backlight = (float)buffer.g2() / 256.0f;
+    if ((present & 0x10) != 0) {
+        lightX = buffer.g2b();
+        lightY = buffer.g2b();
+        lightZ = buffer.g2b();
     }
-    if ((flag & 0x2) == 0) {
-        lightModelAmbient = 1.1523438f;
-    } else {
-        lightModelAmbient = (float)buffer->g2() / 256.0f;
-    }
-    if ((flag & 0x4) == 0) {
-        light0Diffuse = 0.69921875f;
-    } else {
-        light0Diffuse = (float)buffer->g2() / 256.0f;
-    }
-    if ((flag & 0x8) == 0) {
-        light1Diffuse = 1.2f;
-    } else {
-        light1Diffuse = (float)buffer->g2() / 256.0f;
-    }
-    if ((flag & 0x10) == 0) {
-        lightZ = -50;
-        lightX = -50;
-        lightY = -60;
-    } else {
-        lightX = buffer->g2b();
-        lightY = buffer->g2b();
-        lightZ = buffer->g2b();
-    }
-    if ((flag & 0x20) == 0) {
-        fogColorRgb = FogManager::defaulFogColorRgb;
-    } else {
-        fogColorRgb = buffer->g4();
-    }
-    if ((flag & 0x40) == 0) {
-        fogDepth = 0;
-    } else {
-        fogDepth = buffer->g2();
-    }
+    if ((present & 0x20) != 0) fogColor = buffer.g4();
+    if ((present & 0x40) != 0) fogDepth = buffer.g2();
 }
 
 } // namespace rt4

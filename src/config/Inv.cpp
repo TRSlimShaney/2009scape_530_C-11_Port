@@ -182,49 +182,45 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
             return nullptr;
         }
     }
-    Array<int> pixels = SoftwareRaster::pixels;
-    int width = SoftwareRaster::width;
-    int height = SoftwareRaster::height;
-    Array<int> clip = Array<int>(4);
-    SoftwareRaster::saveClip(clip);
-    int canvasWidth = 36;
-    int canvasHeight = 32;
+    const int canvasWidth = 36;
+    const int canvasHeight = 32;
     Ref<SoftwareSprite> canvas = makeRef<SoftwareSprite>(canvasWidth, canvasHeight);
-    SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
-    Rasteriser::prepare();
-    Rasteriser::setBounds(16, 16);
-    Rasteriser::jagged = false;
-    int zoom = objType->zoom2d;
-    if (cert) {
-        zoom = truncToInt((double)zoom * 1.5);
-    } else if (state == 2) {
-        zoom = truncToInt((double)zoom * 1.04);
-    }
-    int pitchcos = (MathUtils::cos[objType->xAngle2D] * zoom) >> 16;
-    int pitchsin = (MathUtils::sin[objType->xAngle2D] * zoom) >> 16;
-    model->setCamera(objType->yAngle2D, objType->zAngle2D, objType->xAngle2D, objType->xOffset2D, pitchsin + objType->yOffset2D - model->getMinY() / 2, objType->yOffset2D + pitchcos, INT64_C(-1));
-    if (state >= 1) {
-        canvas->drawOutline(1);
-        if (state >= 2) {
-            canvas->drawOutline(16777215);
-        }
+    {
+        const SoftwareRaster::SavedTarget saved;
         SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
+        Rasteriser::prepare();
+        Rasteriser::setBounds(16, 16);
+        Rasteriser::jagged = false;
+        int zoom = objType->zoom2d;
+        if (cert) {
+            zoom = truncToInt((double)zoom * 1.5);
+        } else if (state == 2) {
+            zoom = truncToInt((double)zoom * 1.04);
+        }
+        int pitchcos = (MathUtils::cos[objType->xAngle2D] * zoom) >> 16;
+        int pitchsin = (MathUtils::sin[objType->xAngle2D] * zoom) >> 16;
+        model->setCamera(objType->yAngle2D, objType->zAngle2D, objType->xAngle2D, objType->xOffset2D, pitchsin + objType->yOffset2D - model->getMinY() / 2, objType->yOffset2D + pitchcos, INT64_C(-1));
+        if (state >= 1) {
+            canvas->drawOutline(1);
+            if (state >= 2) {
+                canvas->drawOutline(16777215);
+            }
+            SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
+        }
+        if (shadow != 0) {
+            canvas->drawShadow(shadow);
+        }
+        if (objType->certtemplate != -1) {
+            linkedSprite->render(0, 0);
+        } else if (objType->lentTemplate != -1) {
+            SoftwareRaster::setSize(linkedSprite->pixels, canvasWidth, canvasHeight);
+            canvas->render(0, 0);
+            canvas = linkedSprite;
+        }
+        if (drawText && ((objType->stackable == 1) || (stack != 1)) && stack != -1) {
+            ObjTypeList::font->renderLeft(formatObjAmount(stack), 0, 9, 16776960, 1);
+        }
     }
-    if (shadow != 0) {
-        canvas->drawShadow(shadow);
-    }
-    if (objType->certtemplate != -1) {
-        linkedSprite->render(0, 0);
-    } else if (objType->lentTemplate != -1) {
-        SoftwareRaster::setSize(linkedSprite->pixels, canvasWidth, canvasHeight);
-        canvas->render(0, 0);
-        canvas = linkedSprite;
-    }
-    if (drawText && ((objType->stackable == 1) || (stack != 1)) && stack != -1) {
-        ObjTypeList::font->renderLeft(formatObjAmount(stack), 0, 9, 16776960, 1);
-    }
-    SoftwareRaster::setSize(pixels, width, height);
-    SoftwareRaster::restoreClip(clip);
     Rasteriser::prepare();
     Rasteriser::jagged = true;
     return linked ? Ref<Sprite>(canvas) : Sprite::forRenderer(canvas);

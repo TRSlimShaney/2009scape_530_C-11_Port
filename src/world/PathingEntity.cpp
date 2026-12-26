@@ -9,7 +9,7 @@
 #include "config/SlotAnimation.h"
 #include "core/Text.h"
 #include "core/MathUtils.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "world/Entity.h"
@@ -78,7 +78,7 @@ void PathingEntity::teleport(int sizeOffset, int tileX, int tileY, bool teleport
     yFine = sizeOffset * 64 + movementQueueY[0] * 128;
     xFine = sizeOffset * 64 + movementQueueX[0] * 128;
     if (GlRenderer::enabled && static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
-        FogManager::setInstantFade();
+        Atmosphere::finishFade();
     }
 }
 

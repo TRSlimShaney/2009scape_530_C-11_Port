@@ -1,48 +1,56 @@
 #ifndef RT4_SOFTWARERASTER_H
 #define RT4_SOFTWARERASTER_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
 
 namespace rt4 {
 
 class FrameBuffer;
 
+// The picture the software renderer draws on, and Raster's shapes on it
 class SoftwareRaster {
 public:
-    static int width;
-    static int height;
-    static Array<int> lineMaskStarts;
-    static Array<int> lineMaskWidths;
-    static Array<int> pixels;
-    static int clipLeft;
-    static int clipTop;
-    static int clipRight;
-    static int clipBottom;
-    static Ref<FrameBuffer> frameBuffer;
+    static Array<int> pixels;  // 0x00RRGGBB
+    static int width, height;
+    static Ref<FrameBuffer> frameBuffer;  // the game's own picture, for the window
 
+    static int clipLeft, clipTop, clipRight, clipBottom;
+    // Null, or for each row of the clip where the part starts that text is drawn in, and how long it is
+    static Array<int> lineMaskStarts, lineMaskWidths;
+
+    static void setSize(const Array<int>& pixels, int width, int height);  // and the clip to all of it
+    static void clear();
+    // Puts the picture, its size and the clip back when it goes.
+    class SavedTarget {
+    public:
+        SavedTarget() {}
+        ~SavedTarget();
+        SavedTarget(const SavedTarget&) = delete;
+        SavedTarget& operator=(const SavedTarget&) = delete;
+
+    private:
+        const Array<int> pixels_ = pixels;
+        const int width_ = width, height_ = height;
+        const int left_ = clipLeft, top_ = clipTop, right_ = clipRight, bottom_ = clipBottom;
+    };
+
+    // Each of these also clears the line masks.
+    static void setClip(int left, int top, int right, int bottom);
+    static void shrinkClip(int left, int top, int right, int bottom);
+    static void resetClip();
+    static void setLineMasks(const Array<int>& starts, const Array<int>& widths);
     static void clearLineMasks();
-    static void drawRect(int x, int y, int w, int h, int color);
-    static void fillRectAlpha(int x, int y, int w, int h, int color, int alpha);
-    static void drawDot(int x, int y);
-    static void setLineMasks(Array<int> starts, Array<int> widths);
-    static void drawRectAlpha(int x, int y, int w, int h, int color, int alpha);
-    static void restoreClip(Array<int> clip);
+
     static void drawHorizontalLine(int x, int y, int length, int color);
     static void drawVerticalLine(int x, int y, int length, int color);
-    static void setSize(Array<int> pixelData, int w, int h);
-    static void clear();
-    static void drawHorizontalLineAlpha(int x, int y, int length, int color, int alpha);
-    static void drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness);
-    static void fillRect(int x, int y, int w, int h, int color);
-    static void setClip(int left, int top, int right, int bottom);
-    static void saveClip(Array<int> clip);
-    static void shrinkClip(int left, int top, int right, int bottom);
-    static void drawVerticalLineAlpha(int x, int y, int length, int color, int alpha);
     static void drawLine(int x1, int y1, int x2, int y2, int color);
-    static void fillCircle(int x, int y, int radius);
-    static void fillCircleAlpha(int x, int y, int radius, int alpha);
-    static void resetClip();
-    static void clearMaskedRegion(int x, int y, Array<int> starts, Array<int> widths);
+    static void drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness);
+    static void drawRect(int x, int y, int width, int height, int color);
+    static void drawRectAlpha(int x, int y, int width, int height, int color, int alpha);
+    static void fillRect(int x, int y, int width, int height, int color);
+    static void fillRectAlpha(int x, int y, int width, int height, int color, int alpha);
+    static void fillCircleAlpha(int x, int y, int radius, int color, int alpha);
+    static void clearMasked(int x, int y, const Array<int>& starts, const Array<int>& widths);  // to black, for each row from y on
 };
 
 } // namespace rt4

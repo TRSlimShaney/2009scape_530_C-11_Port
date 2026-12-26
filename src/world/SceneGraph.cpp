@@ -20,7 +20,7 @@
 #include "core/LinkedList.h"
 #include "core/MathUtils.h"
 #include "core/Node.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlTile.h"
 #include "graphics/MaterialManager.h"
@@ -816,9 +816,9 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                 }
             }
         } else {
-            i = truncToInt(FogManager::light0Position[0]);
-            j = truncToInt(FogManager::light0Position[1]);
-            k = truncToInt(FogManager::light0Position[2]);
+            i = truncToInt(Atmosphere::lightPosition[0]);
+            j = truncToInt(Atmosphere::lightPosition[1]);
+            k = truncToInt(Atmosphere::lightPosition[2]);
             overlay = truncToInt(std::sqrt((double)(j * j + i * i + k * k)));
             m = (overlay * 1024) >> 8;
             for (n = 1; n < 103; n++) {
@@ -1651,7 +1651,7 @@ void SceneGraph::renderTile(Ref<Tile> startTile, bool checkInterior) {
                                                     if (var10 != lastUnderwaterColor) {
                                                         lastUnderwaterColor = var10;
                                                         WaterMaterialRenderer::setUnderwaterColor(var10);
-                                                        FogManager::setFogColor(WaterMaterialRenderer::getWaterFogColor());
+                                                        Atmosphere::setFogColor(WaterMaterialRenderer::getWaterFogColor().data());
                                                     }
                                                     i = ushr(var9, 24) << 3;
                                                     if (i != lastUnderwaterFogRange) {
@@ -2901,7 +2901,7 @@ void SceneGraph::setPlainTile(int camX, int camZ, int camY, int pitch, int yaw, 
         if (GlRenderer::enabled) {
             MaterialManager::renderingUnderwater = false;
             MaterialManager::setMaterial(0, 0);
-            FogManager::setFogColor(nullptr);
+            Atmosphere::resetFogColor();
             if (skippedWater) {  // leave the colour and range Java would, for water drawn above
                 WaterMaterialRenderer::setUnderwaterColor(skippedWaterData & 0xFFFFFF);
                 MaterialManager::setUnderwaterFogRange(ushr(skippedWaterData, 24) << 3);
@@ -2988,7 +2988,7 @@ void SceneGraph::setShapedTile(int camX, int camZ, int camY, Array<Array<Array<i
                 if (hdTile->underwaterColor != lastUnderwaterColor) {
                     lastUnderwaterColor = hdTile->underwaterColor;
                     WaterMaterialRenderer::setUnderwaterColor(hdTile->underwaterColor);
-                    FogManager::setFogColor(WaterMaterialRenderer::getWaterFogColor());
+                    Atmosphere::setFogColor(WaterMaterialRenderer::getWaterFogColor().data());
                 }
                 hdTile->renderTiles(tiles, depth, false);
             }
@@ -5137,7 +5137,7 @@ void SceneGraph::readTerrain(Array<Ref<CollisionMap>> collisionMaps, bool underw
     }
     int count = 0;
     if (GlRenderer::enabled && !underwater) {
-        Ref<Environment> environment = nullptr;
+        Environment environment;
         while (true) {
             do {
                 {
@@ -5150,17 +5150,14 @@ void SceneGraph::readTerrain(Array<Ref<CollisionMap>> collisionMaps, bool underw
                             count = buffer->g1();
                             goto readEntry_continue2;
                         }
-                        environment = makeRef<Environment>(buffer);
-                    }
-                    if (environment == nullptr) {
-                        environment = makeRef<Environment>();
+                        environment = Environment(*buffer);
                     }
                     for (z = 0; z < 8; z++) {
                         for (count = 0; count < 8; count++) {
                             startX = z + (tileX >> 3);
                             endX = (baseY >> 3) + count;
                             if (startX >= 0 && startX < 13 && endX >= 0 && endX < 13) {
-                                FogManager::chunksAtmosphere[startX][endX] = environment;
+                                Atmosphere::environments[startX][endX] = environment;
                             }
                         }
                     }
@@ -5311,7 +5308,7 @@ void SceneGraph::readDynamicTerrain(int rotation, int tileX, int level, Array<Re
     }
     int lightCount = 0;
     if (GlRenderer::enabled && !underwater) {
-        Ref<Environment> environment = nullptr;
+        Environment environment;
         while (true) {
             do {
                 {
@@ -5324,12 +5321,9 @@ void SceneGraph::readDynamicTerrain(int rotation, int tileX, int level, Array<Re
                             lightCount = buffer->g1();
                             goto readEntry_continue2;
                         }
-                        environment = makeRef<Environment>(buffer);
+                        environment = Environment(*buffer);
                     }
-                    if (environment == nullptr) {
-                        environment = makeRef<Environment>();
-                    }
-                    FogManager::chunksAtmosphere[tileX >> 3][tileY >> 3] = environment;
+                    Atmosphere::environments[tileX >> 3][tileY >> 3] = environment;
                     goto parseEnvironment_break1;
                 }
                 readEntry_continue2:;

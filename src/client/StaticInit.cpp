@@ -7,7 +7,7 @@
 #include "core/Buffer.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlModel.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareModel.h"
@@ -30,7 +30,6 @@ namespace rt4 {
 void clinitAll() {
     Cheat::clinit();
     Component::clinit();
-    FogManager::clinit();
     GameShell::clinit();
     GlModel::clinit();
     Keyboard::clinit();

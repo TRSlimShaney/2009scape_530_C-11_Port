@@ -6,15 +6,6 @@
 
 namespace rt4 {
 
-namespace {
-
-// color times alpha, in 256ths
-int scale(int color, int alpha) {
-    return ((((color & 0xFF00FF) * alpha) & (int)0xFF00FF00) + (((color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
-}
-
-} // namespace
-
 Ref<SoftwareFont> SoftwareFont::load(int id, const Ref<Js5>& sprites, const Ref<Js5>& metrics) {
     const SpriteFile glyphs(sprites, id);
     if (!glyphs.isLoaded()) return nullptr;
@@ -30,9 +21,9 @@ void SoftwareFont::drawGlyph(int character, int x, int y, int color, int alpha) 
     const Glyph& glyph = glyphs_[character];
     const int8_t* const pixels = pixels_[character].data();
     if (alpha != 256) {
-        const int part = scale(color, alpha), rest = 256 - alpha;
+        const int part = blit::scale(color, alpha), rest = 256 - alpha;
         blit::copy(pixels, glyph.width, glyph.height, x, y, [part, rest](int& target, int8_t pixel) {
-            if (pixel != 0) target = scale(target, rest) + part;
+            if (pixel != 0) target = blit::scale(target, rest) + part;
         });
         return;
     }

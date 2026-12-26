@@ -5,10 +5,9 @@
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/IndexedSprite.h"
-#include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
 #include "ui/TitleScreen.h"
 #include "jvm/JavaExternals.h"
@@ -25,17 +24,10 @@ void LoadingBar::render(bool drawBackground, Ref<Font> font) {
     }
     font->renderCenter(LocalizedText::GAME0_LOADING, GameShell::canvasWidth / 2, GameShell::canvasHeight / 2 - 26, 16777215, -1);
     y = GameShell::canvasHeight / 2 - 18;
-    if (GlRenderer::enabled) {
-        GlRaster::drawRect(GameShell::canvasWidth / 2 - 152, y, 304, 34, 9179409);
-        GlRaster::drawRect(GameShell::canvasWidth / 2 - 151, y - -1, 302, 32, 0);
-        GlRaster::fillRect(GameShell::canvasWidth / 2 - 150, y + 2, client::mainLoadPercentage * 3, 30, 9179409);
-        GlRaster::fillRect(GameShell::canvasWidth / 2 + client::mainLoadPercentage * 3 - 150, y + 2, 300 - client::mainLoadPercentage * 3, 30, 0);
-    } else {
-        SoftwareRaster::drawRect(GameShell::canvasWidth / 2 - 152, y, 304, 34, 9179409);
-        SoftwareRaster::drawRect(GameShell::canvasWidth / 2 - 151, y + 1, 302, 32, 0);
-        SoftwareRaster::fillRect(GameShell::canvasWidth / 2 - 150, y + 2, client::mainLoadPercentage * 3, 30, 9179409);
-        SoftwareRaster::fillRect(client::mainLoadPercentage * 3 + GameShell::canvasWidth / 2 - 150, y + 2, 300 - client::mainLoadPercentage * 3, 30, 0);
-    }
+    Raster::drawRect(GameShell::canvasWidth / 2 - 152, y, 304, 34, 9179409);
+    Raster::drawRect(GameShell::canvasWidth / 2 - 151, y + 1, 302, 32, 0);
+    Raster::fillRect(GameShell::canvasWidth / 2 - 150, y + 2, client::mainLoadPercentage * 3, 30, 9179409);
+    Raster::fillRect(client::mainLoadPercentage * 3 + GameShell::canvasWidth / 2 - 150, y + 2, 300 - client::mainLoadPercentage * 3, 30, 0);
     font->renderCenter(client::mainLoadSecondaryText, GameShell::canvasWidth / 2, GameShell::canvasHeight / 2 + 4, 16777215, -1);
 }
 

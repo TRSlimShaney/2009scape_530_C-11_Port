@@ -27,13 +27,14 @@
 #include "core/StringUtils.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/Flames.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/GlSprite.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Model.h"
@@ -405,11 +406,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                             InterfaceList::viewportX = componentY;
                             gameSceneTooltipX = componentX;
                             ScriptRunner::renderGameScene(component->height, component->clientCode == 1403, componentX, component->width, componentY);
-                            if (GlRenderer::enabled) {
-                                GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            } else {
-                                SoftwareRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            }
+                            Raster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                             continue;
                         }
                         if (component->clientCode == 1338) {
@@ -417,11 +414,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                 continue;
                             }
                             MiniMap::render(rectangle, componentY, componentX, component);
-                            if (GlRenderer::enabled) {
-                                GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            } else {
-                                SoftwareRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            }
+                            Raster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                             if ((MiniMap::state != 0 && MiniMap::state != 3) || isMenuOpen || (drawLeft > ScriptRunner::interfaceMouseX) || (ScriptRunner::interfaceMouseY < drawTop) || (ScriptRunner::interfaceMouseX >= drawRight) || (drawBottom <= ScriptRunner::interfaceMouseY)) {
                                 continue;
                             }
@@ -460,11 +453,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                         if (component->clientCode == 1339) {
                             if (component->buildClickMask()) {
                                 renderCompass(componentX, componentY, component, rectangle);
-                                if (GlRenderer::enabled) {
-                                    GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                                } else {
-                                    SoftwareRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                                }
+                                Raster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                             }
                             continue;
                         }
@@ -472,22 +461,14 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                             WorldMap::render(componentX, componentY, component->height, component->width);
                             InterfaceList::rectangleDirty[rectangle] = true;
                             InterfaceList::rectangleRedraw[rectangle] = true;
-                            if (GlRenderer::enabled) {
-                                GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            } else {
-                                SoftwareRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            }
+                            Raster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                             continue;
                         }
                         if (component->clientCode == 1401) {
                             renderWorldMapOverview(componentX, component->height, component->width, componentY);
                             InterfaceList::rectangleDirty[rectangle] = true;
                             InterfaceList::rectangleRedraw[rectangle] = true;
-                            if (GlRenderer::enabled) {
-                                GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            } else {
-                                SoftwareRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            }
+                            Raster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                             continue;
                         }
                         if (component->clientCode == 1402) {
@@ -713,27 +694,11 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                 }
                                 if (alpha == 0) {
                                     if (component->filled) {
-                                        if (GlRenderer::enabled) {
-                                            GlRaster::fillRect(componentX, componentY, component->width, component->height, temp1);
-                                        } else {
-                                            SoftwareRaster::fillRect(componentX, componentY, component->width, component->height, temp1);
-                                        }
-                                    } else if (GlRenderer::enabled) {
-                                        GlRaster::drawRect(componentX, componentY, component->width, component->height, temp1);
-                                    } else {
-                                        SoftwareRaster::drawRect(componentX, componentY, component->width, component->height, temp1);
-                                    }
+                                        Raster::fillRect(componentX, componentY, component->width, component->height, temp1);
+                                    } else Raster::drawRect(componentX, componentY, component->width, component->height, temp1);
                                 } else if (component->filled) {
-                                    if (GlRenderer::enabled) {
-                                        GlRaster::fillRectAlpha(componentX, componentY, component->width, component->height, temp1, 256 - (alpha & 0xFF));
-                                    } else {
-                                        SoftwareRaster::fillRectAlpha(componentX, componentY, component->width, component->height, temp1, 256 - (alpha & 0xFF));
-                                    }
-                                } else if (GlRenderer::enabled) {
-                                    GlRaster::drawRectAlpha(componentX, componentY, component->width, component->height, temp1, 256 - (alpha & 0xFF));
-                                } else {
-                                    SoftwareRaster::drawRectAlpha(componentX, componentY, component->width, component->height, temp1, 256 - (alpha & 0xFF));
-                                }
+                                    Raster::fillRectAlpha(componentX, componentY, component->width, component->height, temp1, 256 - (alpha & 0xFF));
+                                } else Raster::drawRectAlpha(componentX, componentY, component->width, component->height, temp1, 256 - (alpha & 0xFF));
                             } else {
                                 Ref<Font> font;
                                 if (component->type == 4) {
@@ -790,7 +755,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 memory = divide(temp2 + component->width - 1, temp2);
                                                 color = divide(component->height + temp3 - 1, temp3);
                                                 if (GlRenderer::enabled) {
-                                                    GlRaster::setClipRegion(componentX, componentY, component->width + componentX, component->height + componentY);
+                                                    GlRaster::shrinkClip(componentX, componentY, component->width + componentX, component->height + componentY);
                                                     bool widthPow2 = ints::isPowerOf2(sprite->width);
                                                     bool heightPow2 = ints::isPowerOf2(sprite->height);
                                                     Ref<GlSprite> glSprite = castRef<GlSprite>(sprite);
@@ -938,9 +903,9 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 GlRenderer::restoreLighting();
                                                 GlRenderer::setDepthTestEnabled(true);
                                                 GlRenderer::setFogEnabled(false);
-                                                FogManager::init(Preferences::brightness);
+                                                Atmosphere::useDefault(Preferences::brightness);
                                                 if (ScriptRunner::glSceneNeedsRender) {
-                                                    GlRaster::resetClipRegion();
+                                                    GlRaster::resetClip();
                                                     GlRenderer::clearDepthBuffer();
                                                     GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                                                     ScriptRunner::glSceneNeedsRender = false;
@@ -1041,13 +1006,8 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                             if (temp1 + cardMemory > clipRight) {
                                                 cardMemory = clipRight - temp1;
                                             }
-                                            if (GlRenderer::enabled) {
-                                                GlRaster::fillRect(cardMemory, temp4, temp1, temp2, 16777120);
-                                                GlRaster::drawRect(cardMemory, temp4, temp1, temp2, 0);
-                                            } else {
-                                                SoftwareRaster::fillRect(cardMemory, temp4, temp1, temp2, 16777120);
-                                                SoftwareRaster::drawRect(cardMemory, temp4, temp1, temp2, 0);
-                                            }
+                                            Raster::fillRect(cardMemory, temp4, temp1, temp2, 16777120);
+                                            Raster::drawRect(cardMemory, temp4, temp1, temp2, 0);
                                             tooltipText = component->text;
                                             objId = temp4 + tooltipFont->lineHeight + 2;
                                             tooltipText = interpolate(component, tooltipText);
@@ -1075,16 +1035,8 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 temp3 = componentX + component->width;
                                             }
                                             if (component->lineWidth == 1) {
-                                                if (GlRenderer::enabled) {
-                                                    GlRaster::drawLine(componentX, temp2, temp3, memory, component->color);
-                                                } else {
-                                                    SoftwareRaster::drawLine(componentX, temp2, temp3, memory, component->color);
-                                                }
-                                            } else if (GlRenderer::enabled) {
-                                                GlRaster::drawThickLine(componentX, temp2, temp3, memory, component->color, component->lineWidth);
-                                            } else {
-                                                SoftwareRaster::drawThickLine(componentX, temp2, temp3, memory, component->color, component->lineWidth);
-                                            }
+                                                Raster::drawLine(componentX, temp2, temp3, memory, component->color);
+                                            } else Raster::drawThickLine(componentX, temp2, temp3, memory, component->color, component->lineWidth);
                                         }
                                     }
                                 }
@@ -1131,7 +1083,7 @@ void Cs1ScriptRunner::renderCompass(int x, int y, Ref<Component> component, int 
                 sprite->render(x, y);
             }
         } else {
-            SoftwareRaster::clearMaskedRegion(x, y, component->clickMaskStart, component->clickMaskWidth);
+            SoftwareRaster::clearMasked(x, y, component->clickMaskStart, component->clickMaskWidth);
         }
     } else if (GlRenderer::enabled) {
         (castRef<GlSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), 256, castRef<GlSprite>(component->getSprite(false)));
@@ -1232,13 +1184,8 @@ Text Cs1ScriptRunner::formatItemCount(int count) {
 }
 
 void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y) {
-    if (GlRenderer::enabled) {
-        GlRaster::setClip(x, y, width + x, height + y);
-        GlRaster::fillRect(x, y, width, height, 0);
-    } else {
-        SoftwareRaster::setClip(x, y, width + x, y + height);
-        SoftwareRaster::fillRect(x, y, width, height, 0);
-    }
+    Raster::setClip(x, y, width + x, y + height);
+    Raster::fillRect(x, y, width, height, 0);
     if (WorldMap::loadPercentage < 100) {
         return;
     }
@@ -1262,13 +1209,8 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
     if (client::game == 1) {
         color = 16777215;
     }
-    if (GlRenderer::enabled) {
-        GlRaster::fillRectAlpha(viewX, viewY, viewW, viewH, color, 128);
-        GlRaster::drawRect(viewX, viewY, viewW, viewH, color);
-    } else {
-        SoftwareRaster::fillRectAlpha(viewX, viewY, viewW, viewH, color, 128);
-        SoftwareRaster::drawRect(viewX, viewY, viewW, viewH, color);
-    }
+    Raster::fillRectAlpha(viewX, viewY, viewW, viewH, color, 128);
+    Raster::drawRect(viewX, viewY, viewW, viewH, color);
     if (WorldMap::highlightPulseCount <= 0) {
         return;
     }
@@ -1282,11 +1224,7 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
         if (element->id == WorldMap::highlightedMapFunction) {
             int dotY = y + divide(element->mapY * height, WorldMap::length);
             int dotX = divide(width * element->mapX, WorldMap::width) + x;
-            if (GlRenderer::enabled) {
-                GlRaster::fillRectAlpha(dotX - 2, dotY + -2, 4, 4, 16776960, alpha);
-            } else {
-                SoftwareRaster::fillRectAlpha(dotX - 2, dotY + -2, 4, 4, 16776960, alpha);
-            }
+            Raster::fillRectAlpha(dotX - 2, dotY + -2, 4, 4, 16776960, alpha);
         }
     }
 }

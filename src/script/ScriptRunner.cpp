@@ -61,13 +61,14 @@
 #include "gamepad/PadControls.h"
 #include "gamepad/PadSky.h"
 #include "gamepad/PadTargets.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/Font.h"
 #include "graphics/FontMetricsList.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/Js5GlTextureProvider.h"
 #include "graphics/MaterialManager.h"
 #include "graphics/Rasteriser.h"
@@ -214,7 +215,7 @@ void ScriptRunner::calculateViewportBounds(int width, int top, int height, int l
                 adjustedDim = divide(height * 512 * zoom, fovLimit * 334);
                 padding = (width - adjustedDim) / 2;
                 if (fillBackground) {
-                    GlRaster::resetClipRegion();
+                    GlRaster::resetClip();
                     GlRaster::fillRect(left, top, padding, height, 0);
                     GlRaster::fillRect(width + left - padding, top, padding, height, 0);
                 }
@@ -229,7 +230,7 @@ void ScriptRunner::calculateViewportBounds(int width, int top, int height, int l
                 adjustedDim = divide(fovLimit * width * 334, zoom * 512);
                 padding = (height - adjustedDim) / 2;
                 if (fillBackground) {
-                    GlRaster::resetClipRegion();
+                    GlRaster::resetClip();
                     GlRaster::fillRect(left, top, width, padding, 0);
                     GlRaster::fillRect(left, top + height - padding, width, padding, 0);
                 }
@@ -344,9 +345,9 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         GlRenderer::setDepthTestEnabled(true);
         GlRenderer::setFogEnabled(true);
         if (client::gameState == 10) {
-            shakeOffset = FogManager::updateAtmosphere(Protocol::sceneDelta, Camera::renderY >> 10, Preferences::brightness, Camera::renderX >> 10);
+            shakeOffset = Atmosphere::update(Protocol::sceneDelta, Camera::renderX >> 10, Camera::renderY >> 10, Preferences::brightness);
         } else {
-            shakeOffset = FogManager::updateAtmosphere(Protocol::sceneDelta, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness, PlayerList::self->movementQueueX[0] >> 3);
+            shakeOffset = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness);
         }
         LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
         GlRenderer::clearColorAndDepthBuffers(shakeOffset);
@@ -379,11 +380,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         loadingScene = false;
     }
     if (loadingScene) {
-        if (GlRenderer::enabled) {
-            GlRaster::fillRect(left, top, width, height, 0);
-        } else {
-            SoftwareRaster::fillRect(left, top, width, height, 0);
-        }
+        Raster::fillRect(left, top, width, height, 0);
         Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
     }
     if (!minimapOnly && !loadingScene && PadControls::playing()) {  // not in Java
@@ -533,17 +530,9 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                     emptyBarSprite->render(markerIndex, posY);
                     fillWidth = emptyBarSprite->width * entity->hitpointsBar / 255;
                     spriteHeight = emptyBarSprite->height;
-                    if (GlRenderer::enabled) {
-                        GlRaster::setClipRegion(markerIndex, posY, markerIndex + fillWidth, posY + spriteHeight);
-                    } else {
-                        SoftwareRaster::shrinkClip(markerIndex, posY, markerIndex + fillWidth, spriteHeight + posY);
-                    }
+                    Raster::shrinkClip(markerIndex, posY, markerIndex + fillWidth, spriteHeight + posY);
                     filledBarSprite->render(markerIndex, posY);
-                    if (GlRenderer::enabled) {
-                        GlRaster::setClip(left, top, width + left, top - -height);
-                    } else {
-                        SoftwareRaster::setClip(left, top, width + left, height + top);
-                    }
+                    Raster::setClip(left, top, width + left, height + top);
                 }
             }
             for (yOffset = 0; yOffset < 4; yOffset++) {
@@ -655,37 +644,21 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
             }
             if (OverheadChat::effects[entityIndex] == 4) {
                 spriteHeight = (150 - OverheadChat::loops[entityIndex]) * (Fonts::b12Full->getStringWidth(chatMessage) + 100) / 150;
-                if (GlRenderer::enabled) {
-                    GlRaster::setClipRegion(screenX + left - 50, top, screenX + left + 50, height + top);
-                } else {
-                    SoftwareRaster::shrinkClip(left + screenX - 50, top, screenX + left + 50, height + top);
-                }
+                Raster::shrinkClip(left + screenX - 50, top, screenX + left + 50, height + top);
                 Fonts::b12Full->renderLeft(chatMessage, left + screenX + 50 - spriteHeight, top + screenY, fillWidth, 0);
-                if (GlRenderer::enabled) {
-                    GlRaster::setClip(left, top, width + left, height + top);
-                } else {
-                    SoftwareRaster::setClip(left, top, left + width, top + height);
-                }
+                Raster::setClip(left, top, left + width, top + height);
             }
             if (OverheadChat::effects[entityIndex] == 5) {
                 int slideOffset = 0;
                 spriteHeight = 150 - OverheadChat::loops[entityIndex];
-                if (GlRenderer::enabled) {
-                    GlRaster::setClipRegion(left, screenY + top - Fonts::b12Full->lineHeight - 1, width + left, top + screenY + 5);
-                } else {
-                    SoftwareRaster::shrinkClip(left, screenY + top - Fonts::b12Full->lineHeight - 1, left + width, screenY + top + 5);
-                }
+                Raster::shrinkClip(left, screenY + top - Fonts::b12Full->lineHeight - 1, left + width, screenY + top + 5);
                 if (spriteHeight < 25) {
                     slideOffset = spriteHeight - 25;
                 } else if (spriteHeight > 125) {
                     slideOffset = spriteHeight - 125;
                 }
                 Fonts::b12Full->renderCenter(chatMessage, screenX + left, slideOffset + top + screenY, fillWidth, 0);
-                if (GlRenderer::enabled) {
-                    GlRaster::setClip(left, top, left + width, top + height);
-                } else {
-                    SoftwareRaster::setClip(left, top, left + width, top + height);
-                }
+                Raster::setClip(left, top, left + width, top + height);
             }
         } else {
             Fonts::b12Full->renderCenter(chatMessage, left + screenX, top + screenY, 16776960, 0);
@@ -4709,7 +4682,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             }
                                                         }
                                                         if (GlRenderer::enabled) {
-                                                            FogManager::setInstantFade();
+                                                            Atmosphere::finishFade();
                                                             if (!Preferences::highDetailLighting) {
                                                                 refreshGameStateAfterSettingsChange();
                                                             }
@@ -4833,7 +4806,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp--;
                                                         Preferences::fogEnabled = intStack[isp] == 1;
                                                         if (GlRenderer::enabled) {
-                                                            FogManager::setInstantFade();
+                                                            Atmosphere::finishFade();
                                                         }
                                                         Preferences::write(GameShell::signLink);
                                                         Preferences::sentToServer = false;

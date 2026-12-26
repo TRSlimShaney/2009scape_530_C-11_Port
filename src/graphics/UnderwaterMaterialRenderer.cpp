@@ -1,4 +1,4 @@
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/UnderwaterMaterialRenderer.h"
 
 #include "config/GlobalConfig.h"
@@ -20,8 +20,8 @@ namespace {
 
 // The colour as the scene's light makes it look, for OpenGL.
 Array<float> litColor(int rgb) {
-    const float light = (FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse()) * 0.58823526f;
-    const int lightColor = FogManager::getLightColor();
+    const float light = (Atmosphere::ambient + Atmosphere::sunlight) * 0.58823526f;
+    const int lightColor = Atmosphere::lightColor;
     Array<float> color(4);
     for (int i = 0; i < 3; i++) {
         const int shift = 16 - i * 8;

@@ -7,11 +7,10 @@
 #include "cache/Js5.h"
 #include "core/Arithmetic.h"
 #include "graphics/GlFont.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareFont.h"
-#include "graphics/SoftwareRaster.h"
 #include "graphics/SpriteFile.h"
 
 namespace rt4 {
@@ -27,11 +26,6 @@ bool readNumber(const Text& digits, int radix, int& number) {
     } catch (const jvm::Exception&) {
         return false;
     }
-}
-
-void drawHorizontalLine(int x, int y, int length, int color) {
-    if (GlRenderer::enabled) GlRaster::drawHorizontalLine(x, y, length, color);
-    else SoftwareRaster::drawHorizontalLine(x, y, length, color);
 }
 
 } // namespace
@@ -299,8 +293,8 @@ void Font::render(const Text& text, int x, int y, Style& style, const Offsets& x
             style.extraRest &= 0xFF;
         }
         const int width = widths_[character];
-        if (style.strikethrough != -1) drawHorizontalLine(x, top + truncToInt((double)lineHeight * 0.7), width, style.strikethrough);
-        if (style.underline != -1) drawHorizontalLine(x, moved ? y : y + 1, width, style.underline);
+        if (style.strikethrough != -1) Raster::drawHorizontalLine(x, top + truncToInt((double)lineHeight * 0.7), width, style.strikethrough);
+        if (style.underline != -1) Raster::drawHorizontalLine(x, moved ? y : y + 1, width, style.underline);
         x += width;
         previous = character;
     }

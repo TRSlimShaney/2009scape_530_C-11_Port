@@ -3,10 +3,9 @@
 #include "cache/Js5.h"
 #include "client/GameShell.h"
 #include "core/Text.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/IndexedSprite.h"
-#include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
 #include "jvm/JavaExternals.h"
@@ -23,11 +22,7 @@ void TitleScreen::load(Ref<Js5> archive) {
     if (loaded) {
         return;
     }
-    if (GlRenderer::enabled) {
-        GlRaster::clear();
-    } else {
-        SoftwareRaster::clear();
-    }
+    Raster::clear();
     int height = GameShell::canvasHeight;
     int width = height * 956 / 503;
     titleBg = SpriteFile::byId(archive, bgId).sprite();

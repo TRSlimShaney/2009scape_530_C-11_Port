@@ -11,12 +11,19 @@
 namespace rt4 {
 namespace blit {
 
-// source over target; alpha: 0 to 256. The top byte is not part of the color: it is 255 where the red
+// Two colors, each times its weight / 256. The top byte is not part of the color: it is 255 where the red
 // overflows into it.
-inline int blend(int source, int target, int alpha) {
-    const int rest = 256 - alpha;
-    return ((((source & 0xFF00FF) * alpha + (target & 0xFF00FF) * rest) & (int)0xFF00FF00)
-          + (((source & 0xFF00) * alpha + (target & 0xFF00) * rest) & 0xFF0000)) >> 8;
+inline int mix(int a, int weightA, int b, int weightB) {
+    return ((((a & 0xFF00FF) * weightA + (b & 0xFF00FF) * weightB) & (int)0xFF00FF00)
+          + (((a & 0xFF00) * weightA + (b & 0xFF00) * weightB) & 0xFF0000)) >> 8;
+}
+
+// source over target; alpha: 0 to 256
+inline int blend(int source, int target, int alpha) { return mix(source, alpha, target, 256 - alpha); }
+
+// color times alpha / 256, rounded down; the top byte as in mix
+inline int scale(int color, int alpha) {
+    return ((((color & 0xFF00FF) * alpha) & (int)0xFF00FF00) + (((color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
 }
 
 inline int* targetRow(int x, int y) { return SoftwareRaster::pixels.data() + x + y * SoftwareRaster::width; }

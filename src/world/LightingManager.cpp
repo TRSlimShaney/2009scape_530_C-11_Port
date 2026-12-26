@@ -1,7 +1,7 @@
 #include "world/LightingManager.h"
 
 #include "config/Preferences.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/MaterialManager.h"
 #include "world/Light.h"
@@ -417,7 +417,7 @@ void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<
     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(true);
-    glFogfv(GL_FOG_COLOR, FogManager::fogColor.data());
+    Atmosphere::resetFogColor();
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     GlRenderer::restoreLighting();
 }

@@ -1,253 +1,151 @@
 #include "graphics/Flames.h"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 #include "cache/Js5.h"
 #include "client/client.h"
-#include "core/Text.h"
-#include "graphics/GlRaster.h"
-#include "graphics/GlRenderer.h"
-#include "graphics/IndexedSprite.h"
+#include "core/Arithmetic.h"
+#include "core/Random.h"
+#include "graphics/SoftwareBlit.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
-#include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int> Flames::flameGradientSource = Array<int>{12543016, 15504954, 15914854, 16773818};
-Array<int> Flames::flameShiftX = Array<int>(256);
-int Flames::runesId;
-int Flames::flameCycle = 0;
-Array<int> Flames::flameBuffer1;
-Array<Ref<SoftwareIndexedSprite>> Flames::runes;
-Array<int> Flames::flameGradient;
-Array<int> Flames::flameBuffer2;
-Array<int> Flames::flameIntensityBuffer;
-Ref<SoftwareSprite> Flames::imageFlames;
-Array<int> Flames::flameIntensity;
-int Flames::flameOffset = 0;
-int Flames::flameSinePhase = 0;
-int Flames::pendingSparks = 0;
+namespace {
 
-void Flames::init(Ref<Js5> archive) {
-    runesId = archive->getGroupId("runes");
-}
+const int WIDTH = 128, HEIGHT = 256, SIZE = WIDTH * HEIGHT;
 
-bool Flames::isReady(Ref<Js5> archive) {
-    return archive->isFileReady(runesId);
-}
+int s_runesId;
+Array<Ref<SoftwareIndexedSprite>> s_runes;
+Ref<SoftwareSprite> s_picture;
 
-void Flames::update() {
-    flameCycle++;
-}
+int s_updates = 0;  // since the last time it was drawn
+std::vector<int> s_heat;     // 0 to 255
+std::vector<int> s_cooling;  // how fast each place cools down; it moves up with the flames
+int s_coolingOffset = 0;
+int s_shifts[HEIGHT];  // how far each row is to the right
+int s_shiftPhase = 0;
+int s_sparks = 0;
+int s_colors[256];  // by heat
 
-void Flames::load(Ref<Js5> archive) {
-    runes = SpriteFile::byId(archive, runesId).softwareIndexedSprites();
-    flameGradient = Array<int>(256);
-    int i = 0;
-    for (i = 0; i < 3; i++) {
-        int nextRed = (flameGradientSource[i + 1] >> 16) & 0xFF;
-        float red = (float)((flameGradientSource[i] >> 16) & 0xFF);
-        float green = (float)((flameGradientSource[i] >> 8) & 0xFF);
-        float blue = (float)(flameGradientSource[i] & 0xFF);
-        float redStep = ((float)nextRed - red) / 64.0f;
-        int nextGreen = (flameGradientSource[i + 1] >> 8) & 0xFF;
-        float greenStep = ((float)nextGreen - green) / 64.0f;
-        int nextBlue = flameGradientSource[i + 1] & 0xFF;
-        float blueStep = ((float)nextBlue - blue) / 64.0f;
+void makeColors() {
+    const int main[] = {0xBF6428, 0xEC963A, 0xF2D766, 0xFFF2BA};
+    for (int i = 0; i < 3; i++) {
+        float channel[3], step[3];
+        for (int c = 0; c < 3; c++) {
+            channel[c] = (float)((main[i] >> (16 - c * 8)) & 0xFF);
+            step[c] = ((float)((main[i + 1] >> (16 - c * 8)) & 0xFF) - channel[c]) / 64.0f;
+        }
         for (int j = 0; j < 64; j++) {
-            flameGradient[j + i * 64] = truncToInt(blue) | (truncToInt(green) << 8) | (truncToInt(red) << 16);
-            green += greenStep;
-            blue += blueStep;
-            red += redStep;
+            s_colors[i * 64 + j] = truncToInt(channel[0]) << 16 | truncToInt(channel[1]) << 8 | truncToInt(channel[2]);
+            for (int c = 0; c < 3; c++) channel[c] += step[c];
         }
     }
-    for (i = 192; i < 255; i++) {
-        flameGradient[i] = flameGradientSource[3];
-    }
-    flameBuffer1 = Array<int>(32768);
-    flameBuffer2 = Array<int>(32768);
-    setRune(nullptr);
-    flameIntensity = Array<int>(32768);
-    flameIntensityBuffer = Array<int>(32768);
-    imageFlames = makeRef<SoftwareSprite>(128, 254);
+    std::fill(s_colors + 192, s_colors + 255, main[3]);  // and black for 255, as in Java
 }
 
-void Flames::updateFlames(int delta) {
-    if (delta > 256) {
-        delta = 256;
+// New random cooling, with none where the rune is
+void makeCooling(const SoftwareIndexedSprite* rune) {
+    s_cooling.assign(SIZE, 0);
+    for (int i = 0; i < 5000; i++) {
+        const int at = truncToInt(256.0 * randomDouble() * 128.0);
+        s_cooling[at] = truncToInt(randomDouble() * 284.0);
     }
-    if (delta > 10) {
-        delta = 10;
-    }
-    flameOffset += delta * 128;
-    int i = 0;
-    if (flameBuffer1.length() < flameOffset) {
-        flameOffset -= flameBuffer1.length();
-        i = truncToInt(randomDouble() * 12.0);
-        setRune(runes[i]);
-    }
-    i = 0;
-    int decayLen = (256 - delta) * 128;
-    int decayOffset = delta * 128;
-    int row = 0;
-    int intensity = 0;
-    for (row = 0; row < decayLen; row++) {
-        intensity = flameIntensityBuffer[i + decayOffset] - delta * flameBuffer1[(flameBuffer1.length() - 1) & (flameOffset + i)] / 6;
-        if (intensity < 0) {
-            intensity = 0;
-        }
-        flameIntensityBuffer[i++] = intensity;
-    }
-    int x = 0;
-    int rand = 0;
-    for (row = 256 - delta; row < 256; row++) {
-        intensity = row * 128;
-        for (x = 0; x < 128; x++) {
-            rand = truncToInt(randomDouble() * 100.0);
-            if (rand < 50 && x > 10 && x < 118) {
-                flameIntensityBuffer[x + intensity] = 255;
-            } else {
-                flameIntensityBuffer[x + intensity] = 0;
+    std::vector<int> smooth(SIZE);
+    for (int i = 0; i < 20; i++) {
+        for (int y = 1; y < HEIGHT - 1; y++)
+            for (int x = 1; x < WIDTH - 1; x++) {
+                const int at = y * WIDTH + x;
+                smooth[at] = (s_cooling[at + WIDTH] + s_cooling[at - 1] + s_cooling[at + 1] + s_cooling[at - WIDTH]) / 4;
             }
-        }
+        s_cooling.swap(smooth);
     }
-    for (row = 0; row < 256 - delta; row++) {
-        flameShiftX[row] = flameShiftX[row + delta];
-    }
-    for (row = 256 - delta; row < 256; row++) {
-        flameShiftX[row] = truncToInt(std::sin((double)flameSinePhase / 14.0) * 16.0 + std::sin((double)flameSinePhase / 15.0) * 14.0 + std::sin((double)flameSinePhase / 16.0) * 12.0);
-        flameSinePhase++;
-    }
-    pendingSparks += delta;
-    row = (delta + (client::loop & 0x1)) / 2;
-    if (row <= 0) {
-        return;
-    }
-    for (intensity = 0; intensity < pendingSparks; intensity++) {
-        x = truncToInt(randomDouble() * 124.0) + 2;
-        rand = truncToInt(randomDouble() * 128.0) + 128;
-        flameIntensityBuffer[x + (rand << 7)] = 192;
-    }
-    pendingSparks = 0;
-    int j = 0;
-    for (intensity = 0; intensity < 256; intensity++) {
-        rand = intensity * 128;
-        x = 0;
-        for (j = -row; j < 128; j++) {
-            if (row + j < 128) {
-                x += flameIntensityBuffer[rand + j + row];
-            }
-            if (j - row - 1 >= 0) {
-                x -= flameIntensityBuffer[j + rand - row - 1];
-            }
-            if (j >= 0) {
-                flameIntensity[j + rand] = divide(x, row * 2 + 1);
-            }
-        }
-    }
-    for (intensity = 0; intensity < 128; intensity++) {
-        x = 0;
-        for (rand = -row; rand < 256; rand++) {
-            j = rand * 128;
-            if (rand + row < 256) {
-                x += flameIntensity[row * 128 + intensity + j];
-            }
-            if (rand - row - 1 >= 0) {
-                x -= flameIntensity[intensity + j - (row + 1) * 128];
-            }
-            if (rand >= 0) {
-                flameIntensityBuffer[j + intensity] = divide(x, row * 2 + 1);
-            }
-        }
+    if (rune == nullptr) return;
+    for (int y = 0; y < rune->height; y++)
+        for (int x = 0; x < rune->width; x++)
+            if (rune->pixels[y * rune->width + x] != 0) s_cooling[(rune->yOffset + y + 16) * WIDTH + rune->xOffset + x + 16] = 0;
+}
+
+// Each of count values becomes the average of those up to radius from it; the next one is step further on.
+void blur(const int* from, int* to, int count, int step, int radius) {
+    int sum = 0;
+    for (int i = -radius; i < count; i++) {
+        if (i + radius < count) sum += from[(i + radius) * step];
+        if (i - radius - 1 >= 0) sum -= from[(i - radius - 1) * step];
+        if (i >= 0) to[i * step] = sum / (radius * 2 + 1);
     }
 }
 
-void Flames::setRune(Ref<SoftwareIndexedSprite> sprite) {
-    int i = 0;
-    for (i = 0; i < flameBuffer1.length(); i++) {
-        flameBuffer1[i] = 0;
+void burn(int updates) {
+    updates = std::min(updates, 10);
+    s_coolingOffset += updates * WIDTH;
+    if (s_coolingOffset > SIZE) {
+        s_coolingOffset -= SIZE;
+        makeCooling(s_runes[truncToInt(randomDouble() * 12.0)].get());
     }
-    int offset = 0;
-    for (i = 0; i < 5000; i++) {
-        offset = truncToInt((double)256 * randomDouble() * 128.0);
-        flameBuffer1[offset] = truncToInt(randomDouble() * 284.0);
-    }
-    int x = 0;
-    int index = 0;
-    for (i = 0; i < 20; i++) {
-        for (offset = 1; offset < 255; offset++) {
-            for (x = 1; x < 127; x++) {
-                index = x + (offset << 7);
-                flameBuffer2[index] = (flameBuffer1[index + 128] + flameBuffer1[index - 1] + flameBuffer1[index + 1] + flameBuffer1[index + -128]) / 4;
-            }
+
+    // The heat goes up a row with each update, and new heat comes in at the bottom.
+    const int kept = HEIGHT - updates;
+    for (int i = 0; i < kept * WIDTH; i++)
+        s_heat[i] = std::max(s_heat[i + updates * WIDTH] - updates * s_cooling[(s_coolingOffset + i) & (SIZE - 1)] / 6, 0);
+    for (int y = kept; y < HEIGHT; y++)
+        for (int x = 0; x < WIDTH; x++) {
+            const bool hot = truncToInt(randomDouble() * 100.0) < 50;
+            s_heat[y * WIDTH + x] = hot && x > 10 && x < 118 ? 255 : 0;
         }
-        Array<int> temp = flameBuffer1;
-        flameBuffer1 = flameBuffer2;
-        flameBuffer2 = temp;
+
+    std::copy(s_shifts + updates, s_shifts + HEIGHT, s_shifts);
+    for (int y = kept; y < HEIGHT; y++, s_shiftPhase++) {
+        const double phase = s_shiftPhase;
+        s_shifts[y] = truncToInt(std::sin(phase / 14.0) * 16.0 + std::sin(phase / 15.0) * 14.0 + std::sin(phase / 16.0) * 12.0);
     }
-    if (sprite == nullptr) {
-        return;
+
+    s_sparks += updates;
+    const int radius = (updates + (client::loop & 0x1)) / 2;
+    if (radius <= 0) return;
+    for (; s_sparks > 0; s_sparks--) {
+        const int x = truncToInt(randomDouble() * 124.0) + 2;
+        const int y = truncToInt(randomDouble() * 128.0) + 128;
+        s_heat[y * WIDTH + x] = 192;
     }
-    i = 0;
-    for (offset = 0; offset < sprite->height; offset++) {
-        for (x = 0; x < sprite->width; x++) {
-            if (sprite->pixels[i++] != 0) {
-                index = sprite->xOffset + x + 16;
-                int y = sprite->yOffset + offset + 16;
-                int idx = index + (y << 7);
-                flameBuffer1[idx] = 0;
-            }
-        }
-    }
+    std::vector<int> rows(SIZE);
+    for (int y = 0; y < HEIGHT; y++) blur(&s_heat[y * WIDTH], &rows[y * WIDTH], WIDTH, 1, radius);
+    for (int x = 0; x < WIDTH; x++) blur(&rows[x], &s_heat[x], HEIGHT, WIDTH, radius);
 }
+
+} // namespace
+
+void Flames::init(const Ref<Js5>& archive) { s_runesId = archive->getGroupId("runes"); }
+bool Flames::isReady(const Ref<Js5>& archive) { return archive->isFileReady(s_runesId); }
+
+void Flames::load(const Ref<Js5>& archive) {
+    s_runes = SpriteFile::byId(archive, s_runesId).softwareIndexedSprites();
+    makeColors();
+    makeCooling(nullptr);
+    s_heat.assign(SIZE, 0);
+    s_picture = makeRef<SoftwareSprite>(WIDTH, HEIGHT - 2);
+}
+
+void Flames::update() { s_updates++; }
 
 void Flames::render(int x, int y) {
-    if (flameCycle > 0) {
-        updateFlames(flameCycle);
-        flameCycle = 0;
-    }
-    int srcIndex = 0;
-    int rasterOffset = SoftwareRaster::width * y;
-    int destIndex = 0;
-    for (int row = 1; row < 255; row++) {
-        int shift = (256 - row) * flameShiftX[row] / 256;
-        if (shift < 0) {
-            shift = 0;
+    if (s_updates > 0) burn(s_updates);
+    s_updates = 0;
+    for (int row = 0; row < HEIGHT - 2; row++) {
+        const int* const screen = blit::targetRow(x, y + row);
+        int* const to = s_picture->pixels.data() + row * WIDTH;
+        std::copy(screen, screen + WIDTH, to);
+        const int shift = std::max((HEIGHT - 1 - row) * s_shifts[row + 1] / HEIGHT, 0);
+        for (int i = 0; i < WIDTH - shift; i++) {
+            const int heat = s_heat[row * WIDTH + shift + i];
+            if (heat != 0) to[i] = blit::mix(s_colors[heat], std::min(heat + 18, 255), to[i], std::min(238 - heat, 255));
         }
-        srcIndex += shift;
-        int col = 0;
-        for (col = shift; col < 128; col++) {
-            int bg = SoftwareRaster::pixels[rasterOffset++ + x];
-            int intensity = flameIntensityBuffer[srcIndex++];
-            if (intensity == 0) {
-                imageFlames->pixels[destIndex++] = bg;
-            } else {
-                int bright = intensity + 18;
-                if (bright > 255) {
-                    bright = 255;
-                }
-                int fade = 256 - intensity - 18;
-                if (fade > 255) {
-                    fade = 255;
-                }
-                intensity = flameGradient[intensity];
-                imageFlames->pixels[destIndex++] = (((fade * (bg & 0xFF00FF) + (intensity & 0xFF00FF) * bright) & -16711936) + (((intensity & 0xFF00) * bright + ((bg & 0xFF00) * fade)) & 0xFF0000)) >> 8;
-            }
-        }
-        for (col = 0; col < shift; col++) {
-            imageFlames->pixels[destIndex++] = SoftwareRaster::pixels[x + rasterOffset++];
-        }
-        rasterOffset += SoftwareRaster::width - 128;
     }
-    if (GlRenderer::enabled) {
-        GlRaster::drawPixels(imageFlames->pixels, x, y, imageFlames->width, imageFlames->height);
-    } else {
-        imageFlames->drawPixels(x, y);
-    }
+    s_picture->drawPixels(x, y);
 }
 
 } // namespace rt4

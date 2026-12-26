@@ -22,12 +22,11 @@
 #include "core/Node.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/Flames.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/SoftwareRaster.h"
+#include "graphics/Raster.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
 #include "net/ClientProt.h"
@@ -957,7 +956,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
     } else {
         Camera::updateLoginScreenCamera();
     }
-    FogManager::setInstantFade();
+    Atmosphere::finishFade();
     LoginManager::setupLoadingScreenRegion();
     client::setGameState(28);
 }
@@ -992,11 +991,7 @@ void InterfaceList::updateLoginScreen() {
         rectangles = 0;
         Cs1ScriptRunner::renderTopLevelInterface();
     }
-    if (GlRenderer::enabled) {
-        GlRaster::resetClipRegion();
-    } else {
-        SoftwareRaster::resetClip();
-    }
+    Raster::resetClip();
     PadFocus::draw();  // not in Java
     Protocol::sceneDelta = 0;
 }

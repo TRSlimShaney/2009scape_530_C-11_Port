@@ -165,7 +165,7 @@ void renderFrame() {
     InterfaceList::rectangles = 0;
     Cs1ScriptRunner::renderTopLevelInterface();
     if (hd) {
-        GlRaster::resetClipRegion();
+        GlRaster::resetClip();
         readPixels();
     } else {
         SoftwareRaster::resetClip();

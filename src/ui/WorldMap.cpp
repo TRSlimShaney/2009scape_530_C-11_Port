@@ -23,6 +23,7 @@
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareIndexedSprite.h"
@@ -1558,29 +1559,17 @@ void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
     if (loadPercentage < 100) {
         load();
     }
-    if (GlRenderer::enabled) {
-        GlRaster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
-    } else {
-        SoftwareRaster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
-    }
+    Raster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
     int centerX = 0;
     int centerY = 0;
     if (loadPercentage < 100) {
         centerX = dstX + dstH / 2;
         centerY = dstW / 2 + dstY - 18 - 20;
-        if (GlRenderer::enabled) {
-            GlRaster::fillRect(dstX, dstY, dstH, dstW, 0);
-            GlRaster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
-            GlRaster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
-            GlRaster::fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
-            GlRaster::fillRect(centerX + loadPercentage * 3 - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
-        } else {
-            SoftwareRaster::fillRect(dstX, dstY, dstH, dstW, 0);
-            SoftwareRaster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
-            SoftwareRaster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
-            SoftwareRaster::fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
-            SoftwareRaster::fillRect(loadPercentage * 3 + centerX - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
-        }
+        Raster::fillRect(dstX, dstY, dstH, dstW, 0);
+        Raster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
+        Raster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
+        Raster::fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
+        Raster::fillRect(loadPercentage * 3 + centerX - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
         Fonts::b12Full->renderCenter(LocalizedText::LOADINGDOTDOTDOT, centerX, centerY + 20, 16777215, -1);
         return;
     }
@@ -1691,10 +1680,10 @@ void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, in
         }
     }
     for (Ref<MapElement> element = highlightedElements->head(); element != nullptr; element = highlightedElements->next()) {
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 15, highlightAlpha);
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 13, highlightAlpha);
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 11, highlightAlpha);
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 9, highlightAlpha);
+        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 15, 0xFFFF00, highlightAlpha);
+        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 13, 0xFFFF00, highlightAlpha);
+        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 11, 0xFFFF00, highlightAlpha);
+        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 9, 0xFFFF00, highlightAlpha);
         MapList::sprites[element->id]->render(element->mapX - 7, element->mapY + -7);
     }
     highlightedElements->clear();

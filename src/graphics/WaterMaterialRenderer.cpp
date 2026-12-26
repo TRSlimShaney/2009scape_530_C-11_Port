@@ -1,7 +1,7 @@
 #include "graphics/WaterMaterialRenderer.h"
 
 #include "config/GlobalConfig.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/MaterialManager.h"
 #include "graphics/MaterialRenderer.h"
@@ -19,8 +19,8 @@ WaterMaterialRenderer::WaterMaterialRenderer() {
 }
 
 Array<float> WaterMaterialRenderer::getWaterFogColor() {
-    const float light = (FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse()) * 0.58823526f;
-    const int lightColor = FogManager::getLightColor();
+    const float light = (Atmosphere::ambient + Atmosphere::sunlight) * 0.58823526f;
+    const int lightColor = Atmosphere::lightColor;
     Array<float> color(4);
     for (int i = 0; i < 3; i++) color[i] = waterColor[i] * ((lightColor >> (16 - i * 8) & 0xFF) / 255.0f) * light;
     color[3] = 1.0f;

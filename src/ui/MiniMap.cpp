@@ -19,8 +19,8 @@
 #include "graphics/Fonts.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlFont.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/GlSprite.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
@@ -261,11 +261,7 @@ bool MiniMap::renderMap(int plane) {
 }
 
 void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
-    if (GlRenderer::enabled) {
-        GlRaster::setClip(x, y, x + component->width, y + component->height);
-    } else {
-        SoftwareRaster::setClip(x, y, x + component->width, y + component->height);
-    }
+    Raster::setClip(x, y, x + component->width, y + component->height);
     if (state != 2 && MiniMap::state != 5 && MiniMap::sprite != nullptr) {
         int totalAngle = (compassAngleOffset + truncToInt(Camera::yawTarget)) & 0x7FF;
         int playerMapX = PlayerList::self->xFine / 32 + 48;
@@ -427,18 +423,14 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
             j = LoginManager::mapFlagY * 4 + 2 - PlayerList::self->yFine / 32;
             renderMapIcon(component, Sprites::mapflags, j, i, y, x);
         }
-        if (GlRenderer::enabled) {
-            GlRaster::fillRect(x + component->width / 2 - 1, y + -1 - -(component->height / 2), 3, 3, 16777215);
-        } else {
-            SoftwareRaster::fillRect(component->width / 2 + x - 1, component->height / 2 + -1 + y, 3, 3, 16777215);
-        }
+        Raster::fillRect(component->width / 2 + x - 1, component->height / 2 + -1 + y, 3, 3, 16777215);
     } else if (GlRenderer::enabled) {
         Ref<Sprite> bgSprite = component->getSprite(false);
         if (bgSprite != nullptr) {
             bgSprite->render(x, y);
         }
     } else {
-        SoftwareRaster::clearMaskedRegion(x, y, component->clickMaskStart, component->clickMaskWidth);
+        SoftwareRaster::clearMasked(x, y, component->clickMaskStart, component->clickMaskWidth);
     }
     InterfaceList::rectangleRedraw[mapAngle] = true;
 }

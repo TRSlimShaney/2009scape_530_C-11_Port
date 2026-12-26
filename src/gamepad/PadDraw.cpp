@@ -5,9 +5,8 @@
 #include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/SoftwareRaster.h"
+#include "graphics/Raster.h"
 #include "ui/InterfaceList.h"
 
 namespace rt4 {
@@ -17,18 +16,15 @@ using platform::Gamepad;
 constexpr int PadDraw::HEIGHT;
 
 void PadDraw::fill(int x, int y, int width, int height, int colour, int alpha) {
-    if (GlRenderer::enabled) GlRaster::fillRectAlpha(x, y, width, height, colour, alpha);
-    else SoftwareRaster::fillRectAlpha(x, y, width, height, colour, alpha);
+    Raster::fillRectAlpha(x, y, width, height, colour, alpha);
 }
 
 void PadDraw::frame(int x, int y, int width, int height, int colour) {
-    if (GlRenderer::enabled) GlRaster::drawRect(x, y, width, height, colour);
-    else SoftwareRaster::drawRect(x, y, width, height, colour);
+    Raster::drawRect(x, y, width, height, colour);
 }
 
 void PadDraw::line(int x1, int y1, int x2, int y2, int colour) {
-    if (GlRenderer::enabled) GlRaster::drawLine(x1, y1, x2, y2, colour);
-    else SoftwareRaster::drawLine(x1, y1, x2, y2, colour);
+    Raster::drawLine(x1, y1, x2, y2, colour);
 }
 
 void PadDraw::text(const Text& s, int x, int y, int colour, bool shadow) {

@@ -5,8 +5,8 @@
 #include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/FrameBuffer.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Sprites.h"
@@ -61,13 +61,8 @@ void Fonts::load(Ref<Js5> fontArchive, Ref<Js5> metricsArchive) {
 void Fonts::drawTextOnScreen(bool swapBuffers, Text text) {
     int maxWidth = p12Full->getMaxLineWidth(text, 250);
     int textHeight = p12Full->getParagraphLineCount(text, 250) * 13;
-    if (GlRenderer::enabled) {
-        GlRaster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
-        GlRaster::drawRect(6, 6, maxWidth + 4 + 4, textHeight + 4 + 4, 16777215);
-    } else {
-        SoftwareRaster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
-        SoftwareRaster::drawRect(6, 6, maxWidth + 8, 4 + 4 + textHeight, 16777215);
-    }
+    Raster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
+    Raster::drawRect(6, 6, maxWidth + 8, 4 + 4 + textHeight, 16777215);
     p12Full->renderParagraph(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
     InterfaceList::redrawScreen(6, maxWidth + 8, 6, textHeight + 4 + 4);
     if (!swapBuffers) {

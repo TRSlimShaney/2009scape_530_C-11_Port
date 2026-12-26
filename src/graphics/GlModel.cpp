@@ -8,7 +8,7 @@
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
 #include "core/MathUtils.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlBoundingBox.h"
 #include "graphics/GlBuffer.h"
 #include "graphics/GlModelRecoloring.h"
@@ -2160,9 +2160,9 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
                 tempBuffer->p4(bitsX);
             }
         } else {
-            i = truncToInt(FogManager::light0Position[0]);
-            bitsX = truncToInt(FogManager::light0Position[1]);
-            bitsY = truncToInt(FogManager::light0Position[2]);
+            i = truncToInt(Atmosphere::lightPosition[0]);
+            bitsX = truncToInt(Atmosphere::lightPosition[1]);
+            bitsY = truncToInt(Atmosphere::lightPosition[2]);
             bitsZ = truncToInt(std::sqrt((double)(i * i + bitsX * bitsX + bitsY * bitsY)));
             startOff = truncToInt((float)ambient * 1.3f);
             endOff = (contrast * bitsZ) >> 8;
@@ -3047,21 +3047,21 @@ Ref<SoftwareIndexedSprite> GlModel::projectShadow(Ref<SoftwareIndexedSprite> spr
     }
     int minX = 0;
     int maxX = 0;
-    if (FogManager::lightX > 0) {
-        minX = (bounds->minX - ((bounds->maxY * FogManager::lightX) >> 8)) >> 3;
-        maxX = (bounds->maxX - ((bounds->minY * FogManager::lightX) >> 8)) >> 3;
+    if (Atmosphere::lightX > 0) {
+        minX = (bounds->minX - ((bounds->maxY * Atmosphere::lightX) >> 8)) >> 3;
+        maxX = (bounds->maxX - ((bounds->minY * Atmosphere::lightX) >> 8)) >> 3;
     } else {
-        minX = (bounds->minX - ((bounds->minY * FogManager::lightX) >> 8)) >> 3;
-        maxX = (bounds->maxX - ((bounds->maxY * FogManager::lightX) >> 8)) >> 3;
+        minX = (bounds->minX - ((bounds->minY * Atmosphere::lightX) >> 8)) >> 3;
+        maxX = (bounds->maxX - ((bounds->maxY * Atmosphere::lightX) >> 8)) >> 3;
     }
     int minZ = 0;
     int maxZ = 0;
-    if (FogManager::lightZ > 0) {
-        minZ = (bounds->minZ - ((bounds->maxY * FogManager::lightZ) >> 8)) >> 3;
-        maxZ = (bounds->maxZ - ((bounds->minY * FogManager::lightZ) >> 8)) >> 3;
+    if (Atmosphere::lightZ > 0) {
+        minZ = (bounds->minZ - ((bounds->maxY * Atmosphere::lightZ) >> 8)) >> 3;
+        maxZ = (bounds->maxZ - ((bounds->minY * Atmosphere::lightZ) >> 8)) >> 3;
     } else {
-        minZ = (bounds->minZ - ((bounds->minY * FogManager::lightZ) >> 8)) >> 3;
-        maxZ = (bounds->maxZ - ((bounds->maxY * FogManager::lightZ) >> 8)) >> 3;
+        minZ = (bounds->minZ - ((bounds->minY * Atmosphere::lightZ) >> 8)) >> 3;
+        maxZ = (bounds->maxZ - ((bounds->maxY * Atmosphere::lightZ) >> 8)) >> 3;
     }
     int width = maxX + 1 - minX;
     int height = maxZ + 1 - minZ;
@@ -3085,8 +3085,8 @@ Ref<SoftwareIndexedSprite> GlModel::projectShadow(Ref<SoftwareIndexedSprite> spr
     int oi = 0;
     int uniqueIdx = 0;
     for (i = 0; i < vertexCount; i++) {
-        int projX = ((vertexX[i] - ((vertexY[i] * FogManager::lightX) >> 8)) >> 3) - minX;
-        int projZ = ((vertexZ[i] - ((vertexY[i] * FogManager::lightZ) >> 8)) >> 3) - minZ;
+        int projX = ((vertexX[i] - ((vertexY[i] * Atmosphere::lightX) >> 8)) >> 3) - minX;
+        int projZ = ((vertexZ[i] - ((vertexY[i] * Atmosphere::lightZ) >> 8)) >> 3) - minZ;
         int startOff = vertexOffsets[i];
         endOff = vertexOffsets[i + 1];
         for (oi = startOff; oi < endOff; oi++) {

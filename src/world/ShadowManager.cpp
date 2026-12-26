@@ -1,6 +1,6 @@
 #include "world/ShadowManager.h"
 
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/MaterialManager.h"
@@ -103,8 +103,8 @@ void ShadowManager::addFloorShadow(int shape, int orientation, bool flag1, bool 
     int fineX = tileX << 7;
     int avgHeight = (heightSW + heightSE + heightNE + heightNW) >> 2;
     int fineY = tileY << 7;
-    int shadowX = (fineX - ((avgHeight * FogManager::lightX) >> 8)) >> 3;
-    int shadowY = (fineY - ((avgHeight * FogManager::lightZ) >> 8)) >> 3;
+    int shadowX = (fineX - ((avgHeight * Atmosphere::lightX) >> 8)) >> 3;
+    int shadowY = (fineY - ((avgHeight * Atmosphere::lightZ) >> 8)) >> 3;
     if (shape != 0 && shape != 1 && (flag1 || flag2)) {
         addRotatedFloorShadow(Sprites::floorShadows[shape], shadowMapImage, shadowX + 1, shadowY + 1, orientation, flag1);
     } else {
@@ -322,8 +322,8 @@ void ShadowManager::subtractRotatedPixels(Array<int8_t> dest, Array<int8_t> src,
 
 void ShadowManager::removeObjectShadow(Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
     if (sprite != nullptr) {
-        int shadowX = (fineX - ((height * FogManager::lightX) >> 8)) >> 3;
-        int shadowZ = (fineZ - ((height * FogManager::lightZ) >> 8)) >> 3;
+        int shadowX = (fineX - ((height * Atmosphere::lightX) >> 8)) >> 3;
+        int shadowZ = (fineZ - ((height * Atmosphere::lightZ) >> 8)) >> 3;
         removeShadowSprite(sprite, shadowMapImage, shadowX + 1, shadowZ + 1);
     }
 }
@@ -353,8 +353,8 @@ bool ShadowManager::isObjectInShadow(Ref<SoftwareIndexedSprite> sprite, int fine
     if (sprite == nullptr) {
         return false;
     } else {
-        int shadowX = (fineX - ((height * FogManager::lightX) >> 8)) >> 3;
-        int shadowZ = (fineZ - ((height * FogManager::lightZ) >> 8)) >> 3;
+        int shadowX = (fineX - ((height * Atmosphere::lightX) >> 8)) >> 3;
+        int shadowZ = (fineZ - ((height * Atmosphere::lightZ) >> 8)) >> 3;
         return testSpriteOverlap(sprite, shadowMapImage, shadowX + 1, shadowZ + 1);
     }
 }
@@ -395,8 +395,8 @@ void ShadowManager::addRotatedFloorShadow(Ref<SoftwareIndexedSprite> src, Ref<So
 
 void ShadowManager::addObjectShadow(Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
     if (sprite != nullptr) {
-        int shadowX = (fineX - ((height * FogManager::lightX) >> 8)) >> 3;
-        int shadowZ = (fineZ - ((height * FogManager::lightZ) >> 8)) >> 3;
+        int shadowX = (fineX - ((height * Atmosphere::lightX) >> 8)) >> 3;
+        int shadowZ = (fineZ - ((height * Atmosphere::lightZ) >> 8)) >> 3;
         addShadowSprite(sprite, shadowMapImage, shadowX + 1, shadowZ + 1);
     }
 }

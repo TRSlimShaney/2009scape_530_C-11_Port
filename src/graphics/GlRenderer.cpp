@@ -9,7 +9,7 @@
 #include "config/Preferences.h"
 #include "core/Text.h"
 #include "core/ThreadUtils.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlModel.h"
 #include "graphics/MaterialManager.h"
@@ -186,7 +186,7 @@ void GlRenderer::initGlState() {
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    FogManager::setup();
+    Atmosphere::setup();
     LightingManager::initGlLightParameters();
 }
 

@@ -42,7 +42,7 @@
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
 #include "graphics/Js5GlTextureProvider.h"
@@ -594,7 +594,7 @@ void renderFrame(bool hd) {
     InterfaceList::currentRenderLoop = client::loop;
     InterfaceList::rectangles = 0;
     Cs1ScriptRunner::renderTopLevelInterface();
-    if (hd) GlRaster::resetClipRegion();
+    if (hd) GlRaster::resetClip();
     else SoftwareRaster::resetClip();
 }
 
@@ -1683,11 +1683,11 @@ int run(int argc, char** argv) {
             for (int i = 0; i < 13; i++)
                 for (int j = 0; j < 13; j++) ShadowManager::shadows[i][j]->outputToSprite = true;
             LightingManager::clearLightGrid();
-            FogManager::setDefaultChunksAtmosphere();
+            Atmosphere::clearEnvironments();
         }
         SceneGraph::load(false);
         LoginManager::readStaticTerrain(false);
-        if (hd) FogManager::setLightPosition(PLAYERS[0][2] >> 3, PLAYERS[0][1] >> 3);
+        if (hd) Atmosphere::setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
         LoginManager::readStaticLocs(false);
         check("loaded heights=" + hash3(SceneGraph::surfaceTileHeights) + " flags=" + hash3(SceneGraph::renderFlags)
               + " overlays=" + hash3(SceneGraph::tileOverlays) + " underlays=" + hash3(SceneGraph::tileUnderlays));
@@ -1852,8 +1852,7 @@ int run(int argc, char** argv) {
                 GlRenderer::restoreLighting();
                 GlRenderer::setDepthTestEnabled(true);
                 GlRenderer::setFogEnabled(true);
-                int fog = FogManager::updateAtmosphere(Protocol::sceneDelta, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness,
-                                                        PlayerList::self->movementQueueX[0] >> 3);
+                int fog = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness);
                 LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
                 GlRenderer::clearColorAndDepthBuffers(fog);
                 MaterialManager::setCameraTransform(view[3], camY, camZ, camX, view[4]);

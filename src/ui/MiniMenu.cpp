@@ -22,13 +22,12 @@
 #include "core/Packet.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
-#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Raster.h"
 #include "graphics/GlSprite.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Model.h"
 #include "graphics/Rasteriser.h"
-#include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
@@ -1629,15 +1628,9 @@ void MiniMenu::drawA() {
     int menuWidth = InterfaceList::menuWidth;
     int menuX = InterfaceList::menuX;
     int menuHeight = InterfaceList::menuHeight;
-    if (GlRenderer::enabled) {
-        GlRaster::fillRect(menuX, menuY, menuWidth, menuHeight, 6116423);
-        GlRaster::fillRect(menuX + 1, menuY + 1, menuWidth - 2, 16, 0);
-        GlRaster::drawRect(menuX + 1, menuY + 18, menuWidth - 2, menuHeight + -19, 0);
-    } else {
-        SoftwareRaster::fillRect(menuX, menuY, menuWidth, menuHeight, 6116423);
-        SoftwareRaster::fillRect(menuX + 1, menuY + 1, menuWidth - 2, 16, 0);
-        SoftwareRaster::drawRect(menuX + 1, menuY + 18, menuWidth - 2, menuHeight + -19, 0);
-    }
+    Raster::fillRect(menuX, menuY, menuWidth, menuHeight, 6116423);
+    Raster::fillRect(menuX + 1, menuY + 1, menuWidth - 2, 16, 0);
+    Raster::drawRect(menuX + 1, menuY + 18, menuWidth - 2, menuHeight + -19, 0);
     Fonts::b12Full->renderLeft(LocalizedText::CHOOSE_OPTION, menuX + 3, menuY + 14, 6116423, -1);
     int mouseY = Mouse::lastMouseY;
     int mouseX = Mouse::lastMouseX;
@@ -1661,11 +1654,7 @@ void MiniMenu::drawB() {
         if (client::js5Archive8->isFileReady(LoginManager::menuHeaderFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuHeaderEdgeSpriteId)) {
             LoginManager::menuHeaderFillSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuHeaderFillSpriteId).softwareAlphaSprite());
             LoginManager::menuHeaderEdgeSprite = Sprite::forRenderer(SpriteFile(client::js5Archive8, LoginManager::menuHeaderEdgeSpriteId).softwareAlphaSprite());
-        } else if (GlRenderer::enabled) {
-            GlRaster::fillRectAlpha(menuX, menuY, menuWidth, 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
-        } else {
-            SoftwareRaster::fillRectAlpha(menuX, menuY, menuWidth, 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
-        }
+        } else Raster::fillRectAlpha(menuX, menuY, menuWidth, 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
     }
     int mouseX = 0;
     int mouseY = 0;
@@ -1678,11 +1667,7 @@ void MiniMenu::drawB() {
         LoginManager::menuHeaderEdgeSprite->renderHorizontalFlip(menuX + menuWidth - LoginManager::menuHeaderEdgeSprite->width, menuY);
     }
     Fonts::b12Full->renderLeft(LocalizedText::CHOOSE_OPTION, menuX + 3, menuY + 14, LoginManager::menuTextColor, -1);
-    if (GlRenderer::enabled) {
-        GlRaster::fillRectAlpha(menuX, menuY + 20, menuWidth, menuHeight - 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
-    } else {
-        SoftwareRaster::fillRectAlpha(menuX, menuY + 20, menuWidth, menuHeight - 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
-    }
+    Raster::fillRectAlpha(menuX, menuY + 20, menuWidth, menuHeight - 20, LoginManager::menuFillColor, 256 - LoginManager::menuFillTransparency);
     mouseY = Mouse::lastMouseY;
     mouseX = Mouse::lastMouseX;
     int i = 0;
@@ -1690,11 +1675,7 @@ void MiniMenu::drawB() {
     for (i = 0; i < size; i++) {
         entryY = (size - i - 1) * 15 + menuY + 35;
         if (menuX < mouseX && mouseX < menuX + menuWidth && mouseY > entryY - 13 && mouseY < entryY + 3) {
-            if (GlRenderer::enabled) {
-                GlRaster::fillRectAlpha(menuX, entryY - 13, menuWidth, 16, LoginManager::menuHighlightColor, 256 - LoginManager::menuHighlightTransparency);
-            } else {
-                SoftwareRaster::fillRectAlpha(menuX, entryY - 13, menuWidth, 16, LoginManager::menuHighlightColor, 256 - LoginManager::menuHighlightTransparency);
-            }
+            Raster::fillRectAlpha(menuX, entryY - 13, menuWidth, 16, LoginManager::menuHighlightColor, 256 - LoginManager::menuHighlightTransparency);
         }
     }
     if (((LoginManager::menuBottomFillSprite == nullptr) || (LoginManager::menuSideFillSprite == nullptr) || (LoginManager::menuBottomEdgeSprite == nullptr)) && client::js5Archive8->isFileReady(LoginManager::menuBottomFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuSideFillSpriteId) && client::js5Archive8->isFileReady(LoginManager::menuBottomEdgeSpriteId)) {

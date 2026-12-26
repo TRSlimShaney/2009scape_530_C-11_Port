@@ -66,7 +66,7 @@
 #include "gamepad/PadFocus.h"
 #include "gamepad/PadSettings.h"
 #include "graphics/Flames.h"
-#include "graphics/FogManager.h"
+#include "graphics/Atmosphere.h"
 #include "graphics/Font.h"
 #include "graphics/FontMetricsList.h"
 #include "graphics/Fonts.h"
@@ -676,7 +676,7 @@ void client::resetGameSessionState() {
         PlayerSkillXpTable::experience[i] = 0;
     }
     if (GlRenderer::enabled) {
-        FogManager::setInstantFade();
+        Atmosphere::finishFade();
     }
     Protocol::cameraPositionChanged = true;
     Protocol::verifyId = 0;
@@ -924,8 +924,8 @@ void client::mainInit() {
     }
     if (game == 1) {
         Cheat::shiftClick = true;
-        FogManager::defaultLightColorRgb = 16777215;
-        FogManager::defaulFogColorRgb = 0;
+        Environment::defaultLightColor = 16777215;
+        Environment::defaultFogColor = 0;
         PlayerAppearance::destinationBodyColors = PlayerAppearance::GAME1_DESTINATION_BODY_COLORS;
         PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS;
         PlayerAppearance::sourceBodyColors = PlayerAppearance::GAME1_SOURCE_BODY_COLORS;
