@@ -268,6 +268,7 @@ void GameShell::loop() {
         PadControls::frame((double)renderDelta / SECOND);  // not in the original
         turnCamera();
         redraw();
+        platform::noteFrame();
         // The original waited a whole frame from however late the last one was, so the rate fell short of the limit and
         // wandered. A late frame now shortens the next wait, unless it is so late that there is nothing to
         // catch up with.

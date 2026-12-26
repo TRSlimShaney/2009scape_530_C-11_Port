@@ -1,6 +1,7 @@
 #include "config/Animation.h"
 
 #include "config/BasType.h"
+#include "config/GlobalConfig.h"
 #include "config/SeqTypeList.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
@@ -80,7 +81,7 @@ Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasT
     const Ref<Model> animated = model->copyForEntity(!changes.alpha, !changes.colors, !changes.normals);
     // After the copy, which shows in what is drawn later (they share memory)
     if (pose.parts != nullptr) {
-        if (hasFailed && (bas == nullptr || !bas->placesParts())) throw CannotDraw();
+        if (GlobalConfig::keepsMistakes && hasFailed && (bas == nullptr || !bas->placesParts())) throw CannotDraw();
         hasFailed = false;
     }
     for (int i = 0; i < BodyPose::PARTS; i++) {

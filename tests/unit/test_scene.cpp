@@ -107,6 +107,7 @@
 #include "client/Client.h"
 #include "client/GameShell.h"
 #include "config/BasType.h"
+#include "graphics/Model.h"
 #include "config/CursorTypeList.h"
 #include "config/EnumTypeList.h"
 #include "config/Inv.h"
@@ -1422,7 +1423,31 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     }
 }
 
+// Not in the original, where these people vanish: animations of parts of a body that has no places for them.
+void testPartAnimation() {
+    GlobalConfig::keepsMistakes = false;
+    int moved = 0;
+    for (const auto& spec : PLAYERS) {
+        const Ref<Player> player = PlayerList::players[spec[0]];
+        if (spec[7] == -1 || player == nullptr || player->appearance == nullptr || player->getBasType()->placesParts()) continue;
+        const Ref<Model> still = player->appearance->getBodyModel(BodyPose());
+        const std::vector<int> before(still->vertexY.begin(), still->vertexY.end());
+        Animation parts[BodyPose::PARTS];
+        BodyPose pose;
+        pose.parts = parts;
+        for (Animation& part : parts) part.start(spec[7], 0);
+        for (int frame = 0; frame < seqFrames(spec[7]); frame++) {
+            for (Animation& part : parts) part.frame = frame, part.nextFrame = -1, part.time = 1;
+            const Ref<Model> model = player->appearance->getBodyModel(pose);
+            if (model != nullptr && !std::equal(before.begin(), before.end(), model->vertexY.begin())) moved++;
+        }
+    }
+    if (moved == 0) failures++;
+    std::printf("%s parts of a body are animated: %d frames\n", moved == 0 ? "FAIL" : "ok  ", moved);
+}
+
 int run(int argc, char** argv) {
+    GlobalConfig::keepsMistakes = true;  // the recorded results have them
     if (argc < 3) {
         std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [<image dir>]\n", argv[0]);
         return 2;
@@ -1766,6 +1791,7 @@ int run(int argc, char** argv) {
         std::printf("golden file has more lines than the test produced\n");
     }
     std::printf("%d lines, %d differ\n", lineNo, failures);
+    if (game) testPartAnimation();
     return failures == 0 ? 0 : 1;
 }
 

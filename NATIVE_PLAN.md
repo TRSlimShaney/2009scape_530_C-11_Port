@@ -47,7 +47,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
    Different from the plan: the state is not gathered into one `Client` object. Each part keeps its own, as static members or private to its file. 559 lines in the headers still declare shared changeable state, down from 2,116.
 
    Checked with the whole test suite, the memory-error build, a start with an empty cache (22,014 downloads, none wrong) and live sessions in SD and HD with every way of switching between them but full screen, the inventory, bank, quick chat, world map and F10 menu. The test scenes take 23–31% less time than before the refactoring. Meant to differ:
-   - Creating an account no longer fails one time in 14. Changing worlds still does, as in the original, because the recorded results contain it.
+   - Creating an account no longer fails one time in 14. Changing worlds still did when this step ended; that, and people vanishing in step 7's note, were mended afterwards.
    - A `config.json` with a mistake in it is reported as such, not as missing.
    - Closing the window no longer holds it up for as much as 5 seconds.
 

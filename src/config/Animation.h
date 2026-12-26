@@ -63,8 +63,9 @@ struct BodyPose {
 };
 
 // A copy of the model in that pose, or null if nothing moves. bas (or null) tells how its parts were placed.
-// Throws CannotDraw as the original fails: when a part is animated but bas places none, and then for everyone
-// that moves (of those with the same hasFailed) until one with placed parts was drawn.
+// With GlobalConfig::keepsMistakes it throws CannotDraw where the original fails: when a part is animated but
+// bas places none, and then for everyone that moves (of those with the same hasFailed) until one with placed
+// parts was drawn.
 Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasType* bas, bool& hasFailed);
 
 } // namespace rt4

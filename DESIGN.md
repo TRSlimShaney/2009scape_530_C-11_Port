@@ -108,7 +108,8 @@ Beside those:
 
 **Mended**, because the original was wrong:
 
-- Creating an account failed one time in 14.
+- Creating an account and changing worlds failed one time in 14. *
+- An animation of only a part of the body could make people vanish. *
 - SD: textured models without texture corners used those of the model drawn before. Small see-through ground
   textures shifted at the end of a row.
 - News about a clan member while in no clan logged the player out.
@@ -118,11 +119,10 @@ Beside those:
 - A sound with radius 0 divided by zero.
 - The world map skipped scenery outside the map by 2 bytes in place of 3.
 
-**Kept**, although it is wrong, because the recorded results contain it:
+The recorded results contain those marked * (changing worlds, not creating an account). So
+`GlobalConfig::keepsMistakes` brings them back for the test that compares with the recordings, and only there.
 
-- Changing worlds fails one time in 14, for the same reason creating an account did.
-- An animation of only a part of the body can make a player vanish.
-- Smaller ones in `RawModel::copyOnTerrain`, path finding, `SeqType` and inserting in the bank.
+**Kept**, although it is wrong, because the recorded results contain it: smaller mistakes in `RawModel::copyOnTerrain`, path finding, `SeqType` and inserting in the bank.
 
 **Left out:** the plugins, what only made sense on a web page, and answers about the client's own Java
 classes. `ReflectionCheck` answers those as a client without them would.

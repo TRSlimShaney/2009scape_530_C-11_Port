@@ -2,10 +2,12 @@
 //   -Drt4.screenshot=<file.png>, -Drt4.screenshotAfter=<ms>, -Drt4.exitAfter=<ms>
 //   -Drt4.click=x,y@ms[;x,y@ms...]: left clicks in the window, ms after the start
 //   -Drt4.control=<file>: plays the commands appended to a file while the client runs, one a line, in order.
-// Each is given time to reach the game (a click needs the mouse there a cycle before):
+//   -Drt4.frameTimes=<file>: writes when each frame was done, in microseconds, one a line
+// Each command is given time to reach the game (a click needs the mouse there a cycle before):
 //   move x y | click x y [right] | drag x1 y1 x2 y2 | key <SDL key name> [ms] | text <words>
 //   pad <button> [ms] | hold <button> | release <button> | stick left|right <x> <y> <ms> (-1 to 1, up positive)
-//   wait <ms> | shot <file.png> | quit
+//   wheel <x> <y> <turns> (positive is up) | wait <ms> | shot <file.png> | quit
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
@@ -131,6 +133,15 @@ bool queueCommand(const std::string& line) {
         const std::string stick = side;
         later(20, [=] { Gamepad::move(stick, right, up); });
         later((Uint32)time, [=] { Gamepad::move(stick, 0, 0); });
+    } else if (name == "wheel" && numbers == 3) {
+        later(0, [=] { moveMouse(x, y); });
+        later(60, [=] {
+            SDL_Event e = {};
+            e.type = SDL_MOUSEWHEEL;
+            e.wheel.windowID = s_window;
+            e.wheel.y = x2;
+            handleEvent(e);
+        });
     } else if (name == "wait") {
         later((Uint32)std::atoi(rest.c_str()), [] {});
     } else if (name == "shot") {
@@ -204,6 +215,18 @@ bool isOver(const char* option, const char* otherwise, Uint32 elapsed) {
 }
 
 } // namespace
+
+void noteFrame() {
+    static std::FILE* const file = [] {
+        std::string path;
+        return rt4::options::get("rt4.frameTimes", path) ? std::fopen(path.c_str(), "w") : nullptr;
+    }();
+    if (file == nullptr) return;
+    static int count = 0;
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    std::fprintf(file, "%lld\n", (long long)std::chrono::duration_cast<std::chrono::microseconds>(now).count());
+    if (++count % 100 == 0) std::fflush(file);
+}
 
 void runTestControl(Uint32 elapsed) {
     WindowState* const state = frontWindow();

@@ -11,6 +11,10 @@ public:
     static const char* const EXTENDED_CONFIG_PATH;
     static const char* const DEFAULT_HOSTNAME;
     static const RsaKey& rsaKey();
+    // Two mistakes of the original that its recorded results contain: a login or a change of world that fails 1
+    // time in 14, and people who vanish when only a part of a body is animated. Only the tests that compare
+    // with those results turn this on.
+    static bool keepsMistakes;
     static const int MOST_ENCRYPTED = 130;  // bytes, with it: a length, a sign and 1024 bits
 
     enum : int {

@@ -21,6 +21,7 @@
 #include "net/Connection.h"
 #include "net/CreateManager.h"
 #include "net/HostName.h"
+#include "net/LoginManager.h"
 #include "net/Protocol.h"
 #include "net/WebPage.h"
 #include "net/WorldList.h"
@@ -167,6 +168,22 @@ void account() {
     expect(CreateManager::reply == -5, "a server that doesn't go on is given up");
 }
 
+// A login or a change of world begins with something encrypted, too.
+void login() {
+    Player::worldId = -1;
+    int longest = 0;
+    bool hasThrown = false;
+    for (int i = 0; i < 200 && !hasThrown; i++) {
+        try {
+            LoginManager::startLogin("bob", "secret", 0);
+            longest = std::max(longest, (int)Protocol::outboundBuffer->offset);
+        } catch (const std::exception&) {
+            hasThrown = true;
+        }
+    }
+    expect(!hasThrown && longest == 2 + 130, "a login begins whatever its length is when encrypted: " + std::to_string(longest));
+}
+
 std::string order() {
     std::string ids;
     for (const World* world = WorldList::first(); world != nullptr; world = WorldList::next()) ids += std::to_string(world->id) + " ";
@@ -244,6 +261,7 @@ int main() {
     try {
         connections();
         account();
+        login();
         worlds();
     } catch (const std::exception& t) {
         expect(false, t.what());

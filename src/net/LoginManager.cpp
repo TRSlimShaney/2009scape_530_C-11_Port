@@ -384,9 +384,7 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
     hopErrors = 0;
     reply = NONE_YET;
     hopStep = HOP_CONNECT;
-    // Too small 1 time in 14, and then this throws: as in the original, whose recorded results have it. It
-    // would take GlobalConfig::MOST_ENCRYPTED.
-    Buffer secret(128);
+    Buffer secret(GlobalConfig::keepsMistakes ? 128 : GlobalConfig::MOST_ENCRYPTED);  // the original's is too small 1 time in 14
     secret.p1(10);
     secret.p2(randomNumber(99999.0));
     secret.p2(REVISION);
