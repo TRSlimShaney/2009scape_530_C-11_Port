@@ -1,5 +1,5 @@
 // Interfaces against tools/java-oracle/InterfaceOracle.java: each drawn as the top-level interface
-// (layout, on-load CS2 scripts, animations, Cs1ScriptRunner's component drawing) with the software
+// (layout, on-load CS2 scripts, animations, InterfaceDrawing's component drawing) with the software
 // raster or, with --hd, GlRenderer into an offscreen framebuffer. Mirrors that program line for line.
 //
 //   test_interfaces <cache dir> <golden.txt> [--hd] [<image dir>]
@@ -53,7 +53,7 @@
 #include "net/LoginManager.h"
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
-#include "script/Cs1ScriptRunner.h"
+#include "ui/InterfaceDrawing.h"
 #include "ui/Component.h"
 #include "ui/ComponentPointer.h"
 #include "ui/InterfaceList.h"
@@ -147,22 +147,10 @@ void readPixels() {
 
 void renderFrame() {
     InterfaceList::redrawAll();
-    for (int i = 0; i < InterfaceList::rectangles; i++) {
-        if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
-        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
-        InterfaceList::rectangleDirty[i] = false;
-    }
     for (int i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
-    InterfaceList::currentRenderLoop = client::loop;
-    if (hd) {
-        GlRaster::clear();
-        GameView::isDepthUsed = true;
-    } else {
-        SoftwareRaster::clear();
-    }
-    InterfaceList::viewportX = -1;
-    InterfaceList::rectangles = 0;
-    Cs1ScriptRunner::renderTopLevelInterface();
+    if (hd) GlRaster::clear();
+    else SoftwareRaster::clear();
+    InterfaceDrawing::draw();
     if (hd) {
         GlRaster::resetClip();
         readPixels();

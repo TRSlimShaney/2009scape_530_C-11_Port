@@ -22,7 +22,6 @@
 #include "gamepad/PadWheel.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
-#include "script/Cs1ScriptRunner.h"
 #include "ui/Component.h"
 #include "ui/Cross.h"
 #include "ui/InterfaceList.h"
@@ -278,7 +277,7 @@ PadQueue::Entry s_entry;
 const double HOLD = 0.35, HOLD_LONG = 1.0;
 
 void closeOptions() {
-    Cs1ScriptRunner::isMenuOpen = false;
+    MiniMenu::isOpen = false;
     InterfaceList::redrawScreen(InterfaceList::menuX, InterfaceList::menuWidth, InterfaceList::menuY, InterfaceList::menuHeight);
 }
 
@@ -300,7 +299,7 @@ void holding(double seconds) {
         if (held && s_heldFor < HOLD) return;
         if (held) PadQueue::doNow(s_entry);
         else PadQueue::add(s_entry);
-        if (Cs1ScriptRunner::isMenuOpen) closeOptions();
+        if (MiniMenu::isOpen) closeOptions();
         s_waitingFor = Gamepad::BUTTONS;
         return;
     }
@@ -513,7 +512,7 @@ void PadControls::frame(double seconds) {
         used = true;
         if (button == Gamepad::MENU) Overlay::toggle();
         else if (Overlay::isOpen()) menuButton(button);
-        else if (Cs1ScriptRunner::isMenuOpen) optionsButton(button);
+        else if (MiniMenu::isOpen) optionsButton(button);
         else if (PadKeys::active()) keysButton(button);
         else if (PadWheel::active()) wheelButton(button);
         else if (playing && button == Gamepad::LT) PadWheel::open();
@@ -527,7 +526,7 @@ void PadControls::frame(double seconds) {
         s_walking = false;
         const int way = directionPressed(seconds);
         if (way != -1) Overlay::press((Overlay::Key)way);
-    } else if (Cs1ScriptRunner::isMenuOpen && Gamepad::inUse()) {
+    } else if (MiniMenu::isOpen && Gamepad::inUse()) {
         s_walking = false;
         moveOption(directionPressed(seconds));
         pointAtOption(s_option);
@@ -559,7 +558,7 @@ void PadControls::frame(double seconds) {
         if (!PadControls::playing()) PadTargets::forget();
     }
     PadQueue::frame(seconds);
-    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !Cs1ScriptRunner::isMenuOpen && !PadFocus::active() && !PadKeys::active() && !PadWheel::active());
+    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !MiniMenu::isOpen && !PadFocus::active() && !PadKeys::active() && !PadWheel::active());
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;
     if (used && Mouse::instance != nullptr) Mouse::setIdleLoops(0);  // or the server logs the player out

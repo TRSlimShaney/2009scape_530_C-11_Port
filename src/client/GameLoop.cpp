@@ -18,7 +18,8 @@
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
 #include "net/ReflectionCheck.h"
-#include "script/Cs1ScriptRunner.h"
+#include "ui/Dragging.h"
+#include "ui/InterfaceDrawing.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
 #include "ui/Cross.h"
@@ -187,9 +188,7 @@ void GameLoop::update() {
 
     MiniMenu::updatePressedItem();
     MiniMenu::updateHeldItem();
-    InterfaceList::dragParentFound = false;
-    InterfaceList::dragTargetComponent = nullptr;
-    InterfaceList::dragSourceFound = false;
+    Dragging::startSearch();
     const Ref<Component> hoveredBefore = InterfaceList::hoveredComponent, tooltipBefore = InterfaceList::tooltipComponent;
     InterfaceList::hoveredComponent = InterfaceList::tooltipComponent = nullptr;
     WorldMap::component = nullptr;
@@ -197,7 +196,7 @@ void GameLoop::update() {
     InterfaceList::updateAll();
     InterfaceList::runRequests();
     if (WorldMap::component == nullptr) InterfaceList::worldMapDragState = 0;
-    if (Cs1ScriptRunner::draggedComponent != nullptr) Cs1ScriptRunner::updateComponentDrag();
+    Dragging::update();
     walkTo(MiniMenu::clickTileX, MiniMenu::clickTileY);
     MiniMenu::clickTileX = -1;
     MiniMenu::handleClick();
@@ -214,7 +213,7 @@ void GameLoop::update() {
 }
 
 void GameLoop::draw() {
-    if (!Cs1ScriptRunner::isMenuOpen) {
+    if (!MiniMenu::isOpen) {
         if (MiniMenu::clickProcessingState != 0) {
             InterfaceList::mouseX = Mouse::lastHandledClickX;
             InterfaceList::mouseY = Mouse::lastHandledClickY;
@@ -225,49 +224,23 @@ void GameLoop::draw() {
             InterfaceList::mouseX = Mouse::clickX;
             InterfaceList::mouseY = Mouse::clickY;
         }
-        MiniMenu::size = 1;
-        MiniMenu::ops[0] = LocalizedText::CANCEL;
-        MiniMenu::opBases[0] = "";
-        MiniMenu::actions[0] = 1005;
-        MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
+        MiniMenu::clear();
     }
-    if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
-    }
-    for (int i = 0; i < InterfaceList::rectangles; i++) {
-        if (InterfaceList::rectangleDirty[i]) {
-            InterfaceList::rectangleRedraw[i] = true;
-        }
-        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
-        InterfaceList::rectangleDirty[i] = false;
-    }
-    MiniMenu::tooltipComponent = nullptr;
-    Cs1ScriptRunner::gameSceneTooltipX = -1;
-    InterfaceList::viewportX = -1;
-    InterfaceList::mouseOverInventoryInterface = nullptr;
-    if (GlRenderer::enabled) {
-        GameView::isDepthUsed = true;
-    }
-    InterfaceList::currentRenderLoop = client::loop;
-    if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::rectangles = 0;
-        Cs1ScriptRunner::renderTopLevelInterface();
-    }
+    if (InterfaceList::topLevelInterface != -1) InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
+    InterfaceDrawing::draw();
     Raster::resetClip();
     MiniMenu::sort();
-    if (Cs1ScriptRunner::isMenuOpen) {
+    if (MiniMenu::isOpen) {
         if (InterfaceList::useStyledMenu) {
             MiniMenu::drawB();
         } else {
             MiniMenu::drawA();
         }
-    } else if (MiniMenu::tooltipComponent != nullptr) {
-        MiniMenu::renderTooltip(MiniMenu::tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
-    } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
-        MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
+    } else {
+        InterfaceDrawing::drawTooltip();
     }
     PadFocus::draw();
-    int cursor = Cs1ScriptRunner::isMenuOpen ? -1 : MiniMenu::activeCursor();
+    int cursor = MiniMenu::isOpen ? -1 : MiniMenu::activeCursor();
     if (cursor == -1) cursor = InterfaceList::scriptCursor;
     InterfaceList::setCursor(cursor);
     if (MiniMenu::tileTargetState == 1) {

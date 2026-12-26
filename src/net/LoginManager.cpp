@@ -21,7 +21,6 @@
 #include "net/Protocol.h"
 #include "net/ServerPackets.h"
 #include "net/WorldList.h"
-#include "script/Cs1ScriptRunner.h"
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
 #include "ui/MapMarker.h"
@@ -419,7 +418,7 @@ void LoginManager::processLogout() {
 
 void LoginManager::reconnect() {
     Protocol::reset();
-    Cs1ScriptRunner::isMenuOpen = false;
+    MiniMenu::isOpen = false;
     MiniMenu::size = 0;
     MiniMap::flagX = 0;
     MiniMap::state = 0;

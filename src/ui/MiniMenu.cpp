@@ -38,7 +38,7 @@
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
-#include "script/Cs1ScriptRunner.h"
+#include "ui/Dragging.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
 #include "ui/Chat.h"
@@ -78,13 +78,13 @@ Array<int> MiniMenu::tooltipBounds = Array<int>(4);
 Array<int16_t> MiniMenu::PLAYER_OPTION_ACTION_CODES = Array<int16_t>{30, 6, 31, 29, 10, 44, 37, 57};
 Text MiniMenu::selectedObjText;
 Text MiniMenu::targetVerb;
+bool MiniMenu::isOpen = false;
 int MiniMenu::size = 0;
 Ref<Sprite> MiniMenu::menuSideFillSprite;
 Ref<Sprite> MiniMenu::menuHeaderFillSprite;
 Ref<Sprite> MiniMenu::menuHeaderEdgeSprite;
 Ref<Sprite> MiniMenu::menuBottomEdgeSprite;
 Ref<Sprite> MiniMenu::menuBottomFillSprite;
-Ref<Component> MiniMenu::tooltipComponent;
 int MiniMenu::menuHighlightTextColor;
 int MiniMenu::menuTextColor;
 int MiniMenu::menuFillColor;
@@ -204,7 +204,7 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
     if (component->buttonType == 5) {
         add(-1, INT64_C(0), "", 0, (int16_t)51, component->option, component->id);
     }
-    if (component->buttonType == 6 && Cs1ScriptRunner::pleaseWaitComponent == nullptr) {
+    if (component->buttonType == 6 && InterfaceList::waitingComponent == nullptr) {
         add(-1, INT64_C(0), "", -1, (int16_t)41, component->option, component->id);
     }
     int row = 0;
@@ -337,7 +337,7 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
 }
 
 void MiniMenu::add(int cursor, int64_t key, Text opName, int intArg1, int16_t action, Text op, int intArg2) {
-    if (Cs1ScriptRunner::isMenuOpen || (size >= 500)) {
+    if (isOpen || (size >= 500)) {
         return;
     }
     ops[size] = op;
@@ -348,6 +348,14 @@ void MiniMenu::add(int cursor, int64_t key, Text opName, int intArg1, int16_t ac
     intArgs1[size] = intArg1;
     intArgs2[size] = intArg2;
     size++;
+}
+
+void MiniMenu::clear() {
+    size = 1;
+    ops[0] = LocalizedText::CANCEL;
+    opBases[0] = "";
+    actions[0] = 1005;
+    cursors[0] = defaultCursorId;
 }
 
 void MiniMenu::sort() {
@@ -637,10 +645,10 @@ void MiniMenu::doAction(int actionIndex) {
             Protocol::outboundBuffer->ip2(keyInt);
         }
     }
-    if (actionCode == UNKNOWN_41 && Cs1ScriptRunner::pleaseWaitComponent == nullptr) {
+    if (actionCode == UNKNOWN_41 && InterfaceList::waitingComponent == nullptr) {
         sendComponentClickPacket(menuArg1, menuArg2);
-        Cs1ScriptRunner::pleaseWaitComponent = InterfaceList::getComponent(menuArg2, menuArg1);
-        InterfaceList::redraw(Cs1ScriptRunner::pleaseWaitComponent);
+        InterfaceList::waitingComponent = InterfaceList::getComponent(menuArg2, menuArg1);
+        InterfaceList::redraw(InterfaceList::waitingComponent);
     }
     if (actionCode == LOC_ACTION_3) {
         PathFinder::walkToLoc(key, menuArg1, menuArg2);
@@ -1657,7 +1665,7 @@ void MiniMenu::open() {
             MiniMenu::clickProcessingState = 0;
             InterfaceList::menuY = menuY;
             InterfaceList::menuX = menuX;
-            Cs1ScriptRunner::isMenuOpen = true;
+            isOpen = true;
             InterfaceList::menuWidth = menuWidth;
         }
     } else if (InterfaceList::mouseX == Mouse::clickX && InterfaceList::mouseY == Mouse::clickY) {
@@ -1666,7 +1674,7 @@ void MiniMenu::open() {
         InterfaceList::menuWidth = menuWidth;
         InterfaceList::menuY = menuY;
         InterfaceList::menuHeight = (InterfaceList::useStyledMenu ? 26 : 22) + MiniMenu::size * 15;
-        Cs1ScriptRunner::isMenuOpen = true;
+        isOpen = true;
     } else {
         Mouse::lastHandledClickY = Mouse::clickY;
         Mouse::lastHandledClickX = Mouse::clickX;
@@ -1843,17 +1851,17 @@ bool pickUpItem() {
 }
 
 void closeMenu() {
-    Cs1ScriptRunner::isMenuOpen = false;
+    MiniMenu::isOpen = false;
     InterfaceList::redrawScreen(InterfaceList::menuX, InterfaceList::menuWidth, InterfaceList::menuY, InterfaceList::menuHeight);
 }
 
 } // namespace
 
 void MiniMenu::handleClick() {
-    if (InterfaceList::clickedInventoryComponent != nullptr || Cs1ScriptRunner::draggedComponent != nullptr) return;
+    if (InterfaceList::clickedInventoryComponent != nullptr || Dragging::component != nullptr) return;
     int button = Mouse::clickButton;
     const int left = InterfaceList::menuX, right = left + InterfaceList::menuWidth, top = InterfaceList::menuY, bottom = top + InterfaceList::menuHeight;
-    if (!Cs1ScriptRunner::isMenuOpen) {
+    if (!isOpen) {
         if (button == 1 && size > 0 && pickUpItem()) return;
         if (button == 1 && ((VarpDomain::mouseButtons == 1 && size > 2) || isComponentOptionAction(size - 1))) button = 2;
         if ((button == 2 && size > 0) || clickProcessingState == 1) MiniMenu::open();

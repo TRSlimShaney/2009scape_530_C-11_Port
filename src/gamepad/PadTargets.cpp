@@ -17,7 +17,6 @@
 #include "gamepad/PadSky.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
-#include "script/Cs1ScriptRunner.h"
 #include "ui/GameView.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMenu.h"
@@ -290,7 +289,7 @@ void PadTargets::scene(int left, int top, int width, int height) {
     s_top = top;
     s_width = width;
     s_height = height;
-    if (Cs1ScriptRunner::isMenuOpen) {  // its options are what they were
+    if (MiniMenu::isOpen) {  // its options are what they were
         if (const Target* t = find(s_key)) outline(*t);
         PadQueue::draw(left, top);
         return;

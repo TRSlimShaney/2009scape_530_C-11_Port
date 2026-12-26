@@ -45,32 +45,28 @@ public:
     static Ref<Component> clickedInventoryComponent;
     static Ref<Component> mouseOverInventoryInterface;
     static int clickedInventoryComponentY;
-    static Ref<Component> dragTargetComponent;
     static int menuWidth;
     static int menuHeight;
     static int menuY;
-    static int dragParentY;
     static int clickedInventoryComponentCycle;
     static int clickedInventoryComponentX;
     static Ref<Component> hoveredComponent;
     static Ref<Component> tooltipComponent;  // it's over
-    static int tooltipTimer;                 // up to Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY, when the tooltip shows
+    static int tooltipTimer;                 // up to InterfaceList::TOOLTIP_DELAY, when the tooltip shows
     static int menuX;
     static int mouseX, mouseY;  // where the interfaces take the mouse to be: of a click, that place
     static int scriptCursor;    // -1: scripts have chosen none
-    static bool dragParentFound;
     static int mouseOverInventoryObjectIndex;
     static bool draggingClickedInventoryObject;
-    static int viewportX;
     static int currentRenderLoop;
+    static constexpr int TOOLTIP_DELAY = 50;
+    static Ref<Component> waitingComponent;  // a button that waits for the server
+    static int worldMapGrabX, worldMapGrabY;  // where the mouse took hold of it
     static int worldMapDragStartX;
     static int worldMapDragStartY;
-    static int dragSourceY;
     static int worldMapDragState;
-    static int dragSourceX;
     static int scrollbarDragMargin;
     static bool scrollbarDragging;
-    static bool dragSourceFound;
     static int currentCursorId;
     static int clickOffsetX;
     static bool useStyledMenu;
@@ -84,6 +80,7 @@ public:
     static Ref<Component> getComponent(int id);
     static Ref<ServerActiveProperties> getServerActiveProperties(Ref<Component> component);
     static void redraw(Ref<Component> component);
+    static int addRectangle(int x, int y, int width, int height);  // of the screen, that is redrawn as one
     static Text getOp(Ref<Component> component, int opIndex);
     static Ref<Component> getComponent(int parentId, int childId);
     static void resetAnimations(int interfaceId);

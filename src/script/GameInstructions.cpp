@@ -18,7 +18,7 @@
 #include "net/HostName.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
-#include "script/Cs1ScriptRunner.h"
+#include "ui/Dragging.h"
 #include "script/ScriptRun.h"
 #include "ui/Chat.h"
 #include "ui/Cheat.h"
@@ -170,11 +170,11 @@ const ScriptInstruction ANSWERS[] = {
     }},
     {3108, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
-        Cs1ScriptRunner::startComponentDrag(n[1], n[0], InterfaceList::getComponent(n[2]));
+        Dragging::start(InterfaceList::getComponent(n[2]), n[0], n[1]);
     }},
     {3109, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        Cs1ScriptRunner::startComponentDrag(n[1], n[0], s.active());
+        Dragging::start(s.active(), n[0], n[1]);
     }},
     {3110, [](ScriptRun& s) {
         const int number = s.number();

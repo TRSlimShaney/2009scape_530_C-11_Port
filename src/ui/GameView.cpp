@@ -20,7 +20,6 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Textures.h"
-#include "script/Cs1ScriptRunner.h"
 #include "ui/Cross.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
@@ -54,7 +53,7 @@ bool isMouseIn(int left, int top, int width, int height) {
 
 // The models under the mouse are to be found while they're drawn.
 void preparePicking() {
-    Model::pickEnabled = !Cs1ScriptRunner::isMenuOpen && isMouseIn(GameView::x, GameView::y, GameView::width, GameView::height);
+    Model::pickEnabled = !MiniMenu::isOpen && isMouseIn(GameView::x, GameView::y, GameView::width, GameView::height);
     Model::picked.clear();
     if (!Model::pickEnabled) return;
     const int minX = Rasteriser::screenLowerX, maxX = Rasteriser::screenUpperX, minY = Rasteriser::screenLowerY, maxY = Rasteriser::screenUpperY;
@@ -181,7 +180,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         return;
     } else if (PadControls::playing()) {  // not in Java
         PadTargets::scene(x, y, width, height);
-    } else if (!Cs1ScriptRunner::isMenuOpen && isMouseIn(x, y, width, height)) {
+    } else if (!MiniMenu::isOpen && isMouseIn(x, y, width, height)) {
         MiniMenu::addEntries(y, width, height, x, InterfaceList::mouseY, InterfaceList::mouseX);
     }
 }

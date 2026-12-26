@@ -35,7 +35,9 @@
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
-#include "script/Cs1ScriptRunner.h"
+#include "script/OldScripts.h"
+#include "ui/Dragging.h"
+#include "ui/InterfaceDrawing.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
 #include "ui/Chat.h"
@@ -90,11 +92,9 @@ Ref<Component> InterfaceList::gameViewportComponent;
 Ref<Component> InterfaceList::clickedInventoryComponent;
 Ref<Component> InterfaceList::mouseOverInventoryInterface;
 int InterfaceList::clickedInventoryComponentY = 0;
-Ref<Component> InterfaceList::dragTargetComponent;
 int InterfaceList::menuWidth;
 int InterfaceList::menuHeight;
 int InterfaceList::menuY;
-int InterfaceList::dragParentY = -1;
 int InterfaceList::clickedInventoryComponentCycle = 0;
 int InterfaceList::clickedInventoryComponentX = 0;
 Ref<Component> InterfaceList::hoveredComponent;
@@ -103,19 +103,17 @@ int InterfaceList::tooltipTimer = 0;
 int InterfaceList::menuX;
 int InterfaceList::mouseX = 0, InterfaceList::mouseY = 0;
 int InterfaceList::scriptCursor = -1;
-bool InterfaceList::dragParentFound = false;
 int InterfaceList::mouseOverInventoryObjectIndex = 0;
 bool InterfaceList::draggingClickedInventoryObject = false;
-int InterfaceList::viewportX = -1;
 int InterfaceList::currentRenderLoop = -2;
 int InterfaceList::worldMapDragStartX;
+int InterfaceList::worldMapGrabX = 0, InterfaceList::worldMapGrabY = 0;
+Ref<Component> InterfaceList::waitingComponent;
+constexpr int InterfaceList::TOOLTIP_DELAY;
 int InterfaceList::worldMapDragStartY;
-int InterfaceList::dragSourceY = -1;
 int InterfaceList::worldMapDragState = 0;
-int InterfaceList::dragSourceX = -1;
 int InterfaceList::scrollbarDragMargin = 0;
 bool InterfaceList::scrollbarDragging = false;
-bool InterfaceList::dragSourceFound = false;
 int InterfaceList::currentCursorId = -1;
 int InterfaceList::clickOffsetX;
 bool InterfaceList::useStyledMenu = false;
@@ -387,7 +385,7 @@ void InterfaceList::closeInterface(bool shouldUnload, Ref<ComponentPointer> poin
         }
     }
     if (MiniMenu::size == 1) {
-        Cs1ScriptRunner::isMenuOpen = false;
+        MiniMenu::isOpen = false;
         redrawScreen(menuX, menuWidth, menuY, menuHeight);
     } else {
         redrawScreen(menuX, menuWidth, menuY, menuHeight);
@@ -603,7 +601,7 @@ void InterfaceList::processSubInterface(int scrollY, int y, int scrollX, int h, 
 void InterfaceList::processComponents(Array<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY) {
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> component = children[i];
-        if (component != nullptr && component->overlayer == overlayerId && (!component->if3 || (component->type == 0) || component->hasEventHandlers || (getServerActiveProperties(component)->events != 0) || (component == Cs1ScriptRunner::dragParentComponent) || (component->clientCode == 1338)) && (!component->if3 || !isHidden(component))) {
+        if (component != nullptr && component->overlayer == overlayerId && (!component->if3 || (component->type == 0) || component->hasEventHandlers || (getServerActiveProperties(component)->events != 0) || (component == Dragging::area) || (component->clientCode == 1338)) && (!component->if3 || !isHidden(component))) {
             int absX = component->x + parentX;
             int absY = component->y + parentY;
             int left = 0;
@@ -627,10 +625,8 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                 right = compRight < clipRight ? compRight : clipRight;
                 bottom = compBottom < clipBottom ? compBottom : clipBottom;
             }
-            if (component == Cs1ScriptRunner::draggedComponent) {
-                dragSourceFound = true;
-                dragSourceX = absX;
-                dragSourceY = absY;
+            if (component == Dragging::component) {
+                Dragging::foundComponent(absX, absY);
             }
             if (!component->if3 || (left < right && top < bottom)) {
                 if (component->type == 0) {
@@ -644,10 +640,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                                 req->source->mouseOver = false;
                             }
                         }
-                        if (Cs1ScriptRunner::dragElapsedTicks == 0) {
-                            Cs1ScriptRunner::draggedComponent = nullptr;
-                            Cs1ScriptRunner::dragParentComponent = nullptr;
-                        }
+                        if (Dragging::cycles == 0) Dragging::cancel();
                         worldMapDragState = 0;
                     }
                 }
@@ -682,16 +675,12 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                         }
                     }
                     if (isClicked) {
-                        Cs1ScriptRunner::startComponentDrag(Mouse::clickY - absY, Mouse::clickX - absX, component);
+                        Dragging::start(component, Mouse::clickX - absX, Mouse::clickY - absY);
                     }
-                    if (Cs1ScriptRunner::draggedComponent != nullptr && Cs1ScriptRunner::draggedComponent != component && isHovered && InterfaceList::getServerActiveProperties(component)->isDragTarget()) {
-                        dragTargetComponent = component;
+                    if (Dragging::component != nullptr && Dragging::component != component && isHovered && InterfaceList::getServerActiveProperties(component)->isDragTarget()) {
+                        Dragging::target = component;
                     }
-                    if (component == Cs1ScriptRunner::dragParentComponent) {
-                        dragParentFound = true;
-                        Cs1ScriptRunner::dragBoundsMinX = absX;
-                        dragParentY = absY;
-                    }
+                    if (component == Dragging::area) Dragging::foundArea(absX, absY);
                     if (component->hasEventHandlers || (component->clientCode != 0)) {
                         Ref<HookRequest> request;
                         if (isHovered && MouseWheel::wheelRotation != 0 && component->onScroll != nullptr) {
@@ -702,7 +691,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                             request->arguments = component->onScroll;
                             lowPriorityRequests->addTail(request);
                         }
-                        if ((Cs1ScriptRunner::draggedComponent != nullptr) || (clickedInventoryComponent != nullptr) || Cs1ScriptRunner::isMenuOpen || (component->clientCode != 1400 && InterfaceList::worldMapDragState > 0)) {
+                        if ((Dragging::component != nullptr) || (clickedInventoryComponent != nullptr) || MiniMenu::isOpen || (component->clientCode != 1400 && InterfaceList::worldMapDragState > 0)) {
                             isClicked = false;
                             isPressed = false;
                             isHovered = false;
@@ -736,19 +725,19 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                                         continue;
                                     }
                                     worldMapDragState = 1;
-                                    Cs1ScriptRunner::dragStartMouseX = Mouse::lastMouseX;
-                                    Cs1ScriptRunner::dragStartMouseY = Mouse::lastMouseY;
+                                    worldMapGrabX = Mouse::lastMouseX;
+                                    worldMapGrabY = Mouse::lastMouseY;
                                     continue;
                                 }
                                 if (isPressed && InterfaceList::worldMapDragState > 0) {
-                                    if (worldMapDragState == 1 && ((Cs1ScriptRunner::dragStartMouseX != Mouse::lastMouseX) || (Cs1ScriptRunner::dragStartMouseY != Mouse::lastMouseY))) {
+                                    if (worldMapDragState == 1 && ((worldMapGrabX != Mouse::lastMouseX) || (worldMapGrabY != Mouse::lastMouseY))) {
                                         worldMapDragStartX = WorldMap::viewX;
                                         worldMapDragStartY = WorldMap::viewY;
                                         worldMapDragState = 2;
                                     }
                                     if (worldMapDragState == 2) {
-                                        WorldMap::setViewX(worldMapDragStartX + truncToInt((double)(Cs1ScriptRunner::dragStartMouseX - Mouse::lastMouseX) * 2.0 / (double)WorldMap::targetZoom));
-                                        WorldMap::setViewY(worldMapDragStartY + truncToInt((double)(Cs1ScriptRunner::dragStartMouseY - Mouse::lastMouseY) * 2.0 / (double)WorldMap::targetZoom));
+                                        WorldMap::setViewX(worldMapDragStartX + truncToInt((double)(worldMapGrabX - Mouse::lastMouseX) * 2.0 / (double)WorldMap::targetZoom));
+                                        WorldMap::setViewY(worldMapDragStartY + truncToInt((double)(worldMapGrabY - Mouse::lastMouseY) * 2.0 / (double)WorldMap::targetZoom));
                                     }
                                     continue;
                                 }
@@ -889,7 +878,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                         }
                     }
                 }
-                if (!component->if3 && Cs1ScriptRunner::draggedComponent == nullptr && InterfaceList::clickedInventoryComponent == nullptr && !Cs1ScriptRunner::isMenuOpen) {
+                if (!component->if3 && Dragging::component == nullptr && InterfaceList::clickedInventoryComponent == nullptr && !MiniMenu::isOpen) {
                     if (((component->hoverOverlayer >= 0) || (component->overColor != 0)) && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
                         if (component->hoverOverlayer >= 0) {
                             hoveredComponent = children[component->hoverOverlayer];
@@ -979,30 +968,19 @@ void InterfaceList::forceRedrawScreen(int x, int y, int h, int w) {
 }
 
 void InterfaceList::updateLoginScreen() {
-    if (topLevelInterface != -1) {
-        updateAnimations(topLevelInterface);
-    }
-    for (int i = 0; i < rectangles; i++) {
-        if (rectangleDirty[i]) {
-            rectangleRedraw[i] = true;
-        }
-        rectangleDirtySnapshot[i] = rectangleDirty[i];
-        rectangleDirty[i] = false;
-    }
-    Cs1ScriptRunner::gameSceneTooltipX = -1;
-    mouseOverInventoryInterface = nullptr;
-    currentRenderLoop = client::loop;
-    if (GlRenderer::enabled) {
-        GameView::isDepthUsed = true;
-    }
-    viewportX = -1;
-    if (topLevelInterface != -1) {
-        rectangles = 0;
-        Cs1ScriptRunner::renderTopLevelInterface();
-    }
+    if (topLevelInterface != -1) updateAnimations(topLevelInterface);
+    InterfaceDrawing::draw();
     Raster::resetClip();
     PadFocus::draw();  // not in Java
     GameLoop::undrawnCycles = 0;
+}
+
+int InterfaceList::addRectangle(int x, int y, int width, int height) {
+    rectangleX[rectangles] = x;
+    rectangleY[rectangles] = y;
+    rectangleWidth[rectangles] = width;
+    rectangleHeight[rectangles] = height;
+    return rectangles++;
 }
 
 Ref<Component> InterfaceList::getDragRenderParent(Ref<Component> component) {
@@ -1094,7 +1072,7 @@ void InterfaceList::updateAnimationsRecursive(int overlayerId, Array<Ref<Compone
             if (child->type == 6) {
                 int seqId = 0;
                 if ((child->modelSeqId != -1) || (child->activeModelSeqId != -1)) {
-                    bool active = Cs1ScriptRunner::isTrue(child);
+                    bool active = OldScripts::isActive(*child);
                     if (active) {
                         seqId = child->activeModelSeqId;
                     } else {
@@ -1178,7 +1156,7 @@ Ref<ComponentPointer> InterfaceList::openSub(int interfaceId, int parentId, int 
     }
     redrawScreen(menuX, menuWidth, menuY, menuHeight);
     if (MiniMenu::size == 1) {
-        Cs1ScriptRunner::isMenuOpen = false;
+        MiniMenu::isOpen = false;
     } else {
         int width = Fonts::b12Full->getStringWidth(LocalizedText::CHOOSE_OPTION);
         for (int i = 0; i < MiniMenu::size; i++) width = std::max(width, Fonts::b12Full->getStringWidth(MiniMenu::getOp(i)));
@@ -1192,8 +1170,8 @@ Ref<ComponentPointer> InterfaceList::openSub(int interfaceId, int parentId, int 
 }
 
 void InterfaceList::endPleaseWait() {
-    if (Cs1ScriptRunner::pleaseWaitComponent != nullptr) redraw(Cs1ScriptRunner::pleaseWaitComponent);
-    Cs1ScriptRunner::pleaseWaitComponent = nullptr;
+    if (waitingComponent != nullptr) redraw(waitingComponent);
+    waitingComponent = nullptr;
 }
 
 void InterfaceList::readKeys() {
@@ -1235,7 +1213,7 @@ void InterfaceList::updateHover(const Ref<Component>& hoveredBefore, const Ref<C
         if (now != nullptr) redraw(now);
     };
     redrawBoth(hoveredBefore, hoveredComponent);
-    const int delay = Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY;
+    const int delay = TOOLTIP_DELAY;
     if (tooltipTimer == delay) redrawBoth(tooltipBefore, tooltipComponent);
     if (tooltipComponent == nullptr) {
         if (tooltipTimer > 0) tooltipTimer--;

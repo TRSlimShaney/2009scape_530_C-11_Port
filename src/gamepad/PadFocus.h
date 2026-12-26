@@ -29,7 +29,7 @@ public:
     static void shortcut(int way);
     static int takeWheel();  // what the right stick scrolled since the last call
 
-    // For Cs1ScriptRunner, as it draws.
+    // For InterfaceDrawing, as it draws.
     static void begin();
     static void end();
     static void window(bool entered);  // a dialogue, a bank and so on, and all in it

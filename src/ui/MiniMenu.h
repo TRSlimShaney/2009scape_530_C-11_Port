@@ -30,7 +30,7 @@ public:
     static Text selectedObjText;
     static Text targetVerb;
     static int size;
-    static Ref<Component> tooltipComponent;  // whose tooltip this frame shows
+    static bool isOpen;  // it's on the screen
     // The looks of the styled menu, as a script sets them
     static int menuTextColor, menuHighlightTextColor;
     static int menuFillColor, menuFillTransparency, menuHighlightColor, menuHighlightTransparency;
@@ -127,6 +127,7 @@ public:
 
     static void addComponentEntries(int mouseY, int mouseX, Ref<Component> component);
     static void add(int cursor, int64_t key, Text opName, int intArg1, int16_t action, Text op, int intArg2);
+    static void clear();  // but for Cancel
     static void sort();
     static void remove(int i);
     static Text getOp(int i);

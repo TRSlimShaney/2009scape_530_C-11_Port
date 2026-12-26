@@ -127,7 +127,7 @@
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
 #include "net/ReflectionCheck.h"
-#include "script/Cs1ScriptRunner.h"
+#include "ui/InterfaceDrawing.h"
 #include "script/HookRequest.h"
 #include "ui/Chat.h"
 #include "ui/ClanChat.h"
@@ -563,25 +563,10 @@ void updateFrame(int iface, int yaw, int pitch) {
 void renderFrame(bool hd) {
     InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
     InterfaceList::redrawAll();
-    for (int i = 0; i < InterfaceList::rectangles; i++) {
-        if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
-        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
-        InterfaceList::rectangleDirty[i] = false;
-    }
     for (int i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
-    MiniMenu::tooltipComponent = nullptr;
-    Cs1ScriptRunner::gameSceneTooltipX = -1;
-    InterfaceList::viewportX = -1;
-    InterfaceList::mouseOverInventoryInterface = nullptr;
-    if (hd) {
-        GlRaster::clear();
-        GameView::isDepthUsed = true;
-    } else {
-        SoftwareRaster::clear();
-    }
-    InterfaceList::currentRenderLoop = client::loop;
-    InterfaceList::rectangles = 0;
-    Cs1ScriptRunner::renderTopLevelInterface();
+    if (hd) GlRaster::clear();
+    else SoftwareRaster::clear();
+    InterfaceDrawing::draw();
     if (hd) GlRaster::resetClip();
     else SoftwareRaster::resetClip();
 }
@@ -1184,10 +1169,10 @@ void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed
     int64_t h = hashPixels(hd, pixels);
     check("worldmap " + label + " " + result + " load=" + std::to_string(WorldMap::loadPercentage) + " zoom=" + std::to_string((int)(WorldMap::zoom * 1000.0F)) + ","
           + std::to_string((int)(WorldMap::targetZoom * 1000.0F)) + " view=" + std::to_string(WorldMap::viewX) + "," + std::to_string(WorldMap::viewY)
-          + " pan=" + std::to_string(WorldMap::panTargetX) + "," + std::to_string(WorldMap::panTargetY) + " viewport=" + std::to_string(Cs1ScriptRunner::worldMapViewportX) + ","
-          + std::to_string(Cs1ScriptRunner::worldMapViewportY) + "," + std::to_string(WorldMap::viewportWidth) + "x" + std::to_string(WorldMap::viewportHeight)
+          + " pan=" + std::to_string(WorldMap::panTargetX) + "," + std::to_string(WorldMap::panTargetY) + " viewport=" + std::to_string(WorldMap::viewportX) + ","
+          + std::to_string(WorldMap::viewportY) + "," + std::to_string(WorldMap::viewportWidth) + "x" + std::to_string(WorldMap::viewportHeight)
           + " drag=" + std::to_string(InterfaceList::worldMapDragState) + " pulse=" + std::to_string(WorldMap::highlightPulseCount) + ","
-          + std::to_string(Cs1ScriptRunner::mapHighlightPulseCounter) + " pixels=" + std::to_string(h));
+          + std::to_string(WorldMap::highlightPulse) + " pixels=" + std::to_string(h));
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-" + label + ".ppm", pixels);
 }
 
@@ -1337,7 +1322,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
                 iface = probe[0];
                 setUpFrame(iface);
             }
-            Cs1ScriptRunner::isMenuOpen = false;
+            MiniMenu::isOpen = false;
             InterfaceList::useStyledMenu = probe[5] != 0;
             // GameLoop.draw
             InterfaceList::mouseX = probe[3];
@@ -1349,11 +1334,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();
-            if (MiniMenu::tooltipComponent != nullptr) {
-                MiniMenu::renderTooltip(MiniMenu::tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
-            } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
-                MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
-            }
+            InterfaceDrawing::drawTooltip();
         } catch (const jvm::Throwable& t) {
             result = t.getClassName();
         }
@@ -1379,7 +1360,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             Mouse::lastMouseY = InterfaceList::menuY + 31;
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();
-            if (Cs1ScriptRunner::isMenuOpen) {
+            if (MiniMenu::isOpen) {
                 if (InterfaceList::useStyledMenu) MiniMenu::drawB();
                 else MiniMenu::drawA();
             }
@@ -1387,12 +1368,12 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             result = t.getClassName();
         }
         h = hashPixels(hd, pixels);
-        check("menu " + std::to_string(p) + " open=" + (Cs1ScriptRunner::isMenuOpen ? "true" : "false") + " styled="
+        check("menu " + std::to_string(p) + " open=" + (MiniMenu::isOpen ? "true" : "false") + " styled="
               + (InterfaceList::useStyledMenu ? "true" : "false") + " " + result + " at=" + std::to_string(InterfaceList::menuX) + ","
               + std::to_string(InterfaceList::menuY) + " " + std::to_string(InterfaceList::menuWidth) + "x"
               + std::to_string(InterfaceList::menuHeight) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + "-open.ppm", pixels);
-        Cs1ScriptRunner::isMenuOpen = false;
+        MiniMenu::isOpen = false;
         InterfaceList::useStyledMenu = false;
         // every entry chosen in turn (MiniMenu.doAction), top first: the packets it sends
         for (int i = MiniMenu::size - 1; i >= 1; i--) {
@@ -1434,13 +1415,13 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         }
         Protocol::outboundBuffer->offset = 0;
         check("  click " + result + " sent=" + bytes + " state=" + std::to_string(MiniMenu::clickProcessingState) + " open="
-              + sbool(Cs1ScriptRunner::isMenuOpen) + " drag="
+              + sbool(MiniMenu::isOpen) + " drag="
               + std::to_string(InterfaceList::clickedInventoryComponent == nullptr ? -1 : InterfaceList::clickedInventoryComponent->id) + ","
               + std::to_string(InterfaceList::mouseOverInventoryObjectIndex) + " target=" + std::to_string(MiniMenu::itemTargetMode) + ","
               + sbool(MiniMenu::isTargeting));
         Mouse::clickButton = 0;
         MiniMenu::clickProcessingState = 0;
-        Cs1ScriptRunner::isMenuOpen = false;
+        MiniMenu::isOpen = false;
         InterfaceList::clickedInventoryComponent = nullptr;
         if (probe[6] == 0) {
             MiniMenu::itemTargetMode = 0;

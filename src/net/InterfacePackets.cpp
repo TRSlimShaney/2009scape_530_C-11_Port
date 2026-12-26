@@ -12,7 +12,6 @@
 #include "gamepad/PadKeys.h"
 #include "net/Protocol.h"
 #include "net/ServerPackets.h"
-#include "script/Cs1ScriptRunner.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
 #include "ui/Component.h"

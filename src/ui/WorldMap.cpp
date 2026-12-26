@@ -23,6 +23,7 @@
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/FrameBuffer.h"
 #include "graphics/Raster.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Rasteriser.h"
@@ -32,7 +33,6 @@
 #include "graphics/Sprite.h"
 #include "graphics/Textures.h"
 #include "net/ClientProt.h"
-#include "script/Cs1ScriptRunner.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
 #include "ui/Map.h"
@@ -85,10 +85,12 @@ Ref<Component> WorldMap::component;
 Text WorldMap::previousMapName;
 Ref<Sprite> WorldMap::overviewSprite;
 Ref<SoftwareSprite> WorldMap::renderBuffer;
+int WorldMap::viewportX = 0, WorldMap::viewportY = 0;
 int WorldMap::viewportWidth;
 int WorldMap::viewportHeight;
 int WorldMap::labelIterIndex;
 int WorldMap::highlightPulseCount;
+int WorldMap::highlightPulse = 0;
 int WorldMap::highlightedMapFunction;
 
 void WorldMap::load() {
@@ -986,7 +988,7 @@ void WorldMap::restorePreviousMap() {
 
 void WorldMap::highlightMapElement(int mapFunction) {
     highlightedMapFunction = mapFunction;
-    Cs1ScriptRunner::mapHighlightPulseCounter = 20;
+    highlightPulse = 20;
     highlightPulseCount = 3;
 }
 
@@ -1574,10 +1576,10 @@ void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
         return;
     }
     viewportHeight = truncToInt((float)(dstW * 2) / zoom);
-    Cs1ScriptRunner::worldMapViewportX = viewX - truncToInt((float)dstH / zoom);
+    viewportX = viewX - truncToInt((float)dstH / zoom);
     int srcLeft = viewX - truncToInt((float)dstH / zoom);
     centerX = viewY - truncToInt((float)dstW / zoom);
-    Cs1ScriptRunner::worldMapViewportY = viewY - truncToInt((float)dstW / zoom);
+    viewportY = viewY - truncToInt((float)dstW / zoom);
     int srcBottom = viewY + truncToInt((float)dstW / zoom);
     centerY = truncToInt((float)dstH / zoom) + viewX;
     viewportWidth = truncToInt((float)(dstH * 2) / zoom);
@@ -1598,9 +1600,9 @@ void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
         renderMapLabels(dstX, dstY, srcLeft, dstX + dstH, srcBottom, centerX, centerY, dstW + dstY);
     }
     if (highlightPulseCount > 0) {
-        Cs1ScriptRunner::mapHighlightPulseCounter--;
-        if (Cs1ScriptRunner::mapHighlightPulseCounter == 0) {
-            Cs1ScriptRunner::mapHighlightPulseCounter = 20;
+        highlightPulse--;
+        if (highlightPulse == 0) {
+            highlightPulse = 20;
             highlightPulseCount--;
         }
     }
@@ -1631,10 +1633,10 @@ void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, in
     int rangeX = srcRight - srcLeft;
     int highlightAlpha = -1;
     if (highlightPulseCount > 0) {
-        if (Cs1ScriptRunner::mapHighlightPulseCounter <= 10) {
-            highlightAlpha = Cs1ScriptRunner::mapHighlightPulseCounter * 5;
+        if (highlightPulse <= 10) {
+            highlightAlpha = highlightPulse * 5;
         } else {
-            highlightAlpha = 50 - (Cs1ScriptRunner::mapHighlightPulseCounter - 10) * 5;
+            highlightAlpha = 50 - (highlightPulse - 10) * 5;
         }
     }
     int rangeY = srcBottom - srcTop;
@@ -1820,6 +1822,36 @@ void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRigh
 void WorldMap::clinit() {
     randomLightOffset = truncToInt(randomDouble() * 33.0) - 16;
     randomHueOffset = truncToInt(randomDouble() * 17.0) - 8;
+}
+
+void WorldMap::drawOverview(int x, int y, int width, int height) {
+    Raster::setClip(x, y, x + width, y + height);
+    Raster::fillRect(x, y, width, height, 0);
+    if (loadPercentage < 100) return;
+    if (overviewSprite == nullptr || overviewSprite->width != width || overviewSprite->height != height) {
+        const Ref<SoftwareSprite> drawn = makeRef<SoftwareSprite>(width, height);
+        SoftwareRaster::setSize(drawn->pixels, width, height);
+        renderMapViewport(width, 0, WorldMap::width, 0, 0, length, height, 0);
+        overviewSprite = Sprite::forRenderer(drawn);
+        if (GlRenderer::enabled) SoftwareRaster::pixels = nullptr;
+        else SoftwareRaster::frameBuffer->makeTarget();
+    }
+    overviewSprite->drawPixels(x, y);
+
+    // The part that is shown large
+    const int left = x + divide(width * viewportX, WorldMap::width), top = y + divide(height * viewportY, length);
+    const int shownWidth = divide(width * viewportWidth, WorldMap::width), shownHeight = divide(height * viewportHeight, length);
+    const int color = client::game == 1 ? 0xFFFFFF : 0xFF0000;
+    Raster::fillRectAlpha(left, top, shownWidth, shownHeight, color, 128);
+    Raster::drawRect(left, top, shownWidth, shownHeight, color);
+
+    if (highlightPulseCount <= 0) return;
+    const int alpha = (highlightPulse > 10 ? 20 - highlightPulse : highlightPulse) * 25;
+    for (Ref<MapElement> element = mapElements->head(); element != nullptr; element = mapElements->next()) {
+        if (element->id != highlightedMapFunction) continue;
+        const int dotX = x + divide(width * element->mapX, WorldMap::width), dotY = y + divide(height * element->mapY, length);
+        Raster::fillRectAlpha(dotX - 2, dotY - 2, 4, 4, 0xFFFF00, alpha);
+    }
 }
 
 } // namespace rt4

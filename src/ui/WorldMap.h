@@ -56,10 +56,12 @@ public:
     static Text previousMapName;
     static Ref<Sprite> overviewSprite;
     static Ref<SoftwareSprite> renderBuffer;
+    static int viewportX, viewportY;  // the corner of what is shown
     static int viewportWidth;
     static int viewportHeight;
     static int labelIterIndex;
     static int highlightPulseCount;
+    static int highlightPulse;  // counts down from 20 in each
     static int highlightedMapFunction;
 
     static void load();
@@ -92,6 +94,7 @@ public:
     static void fillOverlayShape(Array<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay);
     static void renderMapViewport(int dstRight, int dstTop, int srcRight, int srcBottom, int dstLeft, int srcTop, int dstBottom, int srcLeft);
     static void render(int dstX, int dstY, int dstW, int dstH);
+    static void drawOverview(int x, int y, int width, int height);  // all of the map, small
     static void renderMapIcons(int dstRight, int dstLeft, int srcRight, int srcBottom, int dstBottom, int dstTop, int srcLeft, int srcTop);
     static void renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, int scaleY, int srcLeft, int scaleX, int srcTop, int dstTop);
     static void loadOverlayColors(int hueJitter, int lightJitter);

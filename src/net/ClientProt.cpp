@@ -15,7 +15,6 @@
 #include "net/Connection.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
-#include "script/Cs1ScriptRunner.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
 #include "ui/Chat.h"

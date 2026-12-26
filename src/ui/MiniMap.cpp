@@ -13,6 +13,7 @@
 #include "config/ServerActiveProperties.h"
 #include "core/Text.h"
 #include "core/LinkedList.h"
+#include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "core/Random.h"
 #include "core/Node.h"
@@ -20,6 +21,7 @@
 #include "graphics/Fonts.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlFont.h"
+#include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Raster.h"
 #include "graphics/GlSprite.h"
@@ -36,6 +38,7 @@
 #include "ui/FriendsList.h"
 #include "ui/InterfaceList.h"
 #include "ui/MapMarker.h"
+#include "ui/MiniMenu.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
 #include "world/GroundItems.h"
@@ -617,6 +620,41 @@ void MiniMap::drift() {
     if (compassAngleOffset > 60) angleJitterStep = -2;
     if (zoomOffset < -20) zoomJitterStep = 1;
     if (zoomOffset > 10) zoomJitterStep = -1;
+}
+
+void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY) {
+    if (state != 0 && state != 3) return;
+    const int start = component.clickMaskStart[mouseY];
+    if (mouseX < start || mouseX > start + component.clickMaskWidth[mouseY]) return;
+
+    const int angle = (truncToInt(Camera::yaw) + compassAngleOffset) & 0x7FF;
+    const int sin = ((zoomOffset + 256) * MathUtils::sin[angle]) >> 8, cos = ((zoomOffset + 256) * MathUtils::cos[angle]) >> 8;
+    const int dx = mouseX - component.width / 2, dy = mouseY - component.height / 2;
+    const int x = (PlayerList::self->xFine + ((dy * sin + dx * cos) >> 11)) >> 7;
+    const int y = (PlayerList::self->yFine - ((dy * cos - dx * sin) >> 11)) >> 7;
+
+    if (MiniMenu::isTargeting && (MiniMenu::targetMask & 0x40) != 0) {
+        if (InterfaceList::getComponent(MiniMenu::targetInterfaceId, MiniMenu::targetChildId) == nullptr) MiniMenu::cancelTargeting();
+        else MiniMenu::add(MiniMenu::targetCursorId, 1, " ->", x, MiniMenu::UNKNOWN_11, MiniMenu::targetVerb, y);
+        return;
+    }
+    if (client::game == 1) MiniMenu::add(-1, 1, "", x, MiniMenu::UNKNOWN_36, LocalizedText::FACEHERE, y);
+    MiniMenu::add(-1, 1, "", x, MiniMenu::WALK_HERE, MiniMenu::walkText, y);
+}
+
+void MiniMap::drawCompass(Component& component, int x, int y) {
+    const int width = component.width, height = component.height;
+    const int anchorX = Sprites::compass->width / 2, anchorY = Sprites::compass->height / 2;
+    if (GlRenderer::enabled) {
+        GlRaster::setClip(x, y, x + width, y + height);
+        const Ref<Sprite> mask = component.getSprite(false);
+        if (state < 3) castRef<GlSprite>(Sprites::compass)->renderRotated(x, y, width, height, anchorX, anchorY, truncToInt(Camera::yaw), 256, castRef<GlSprite>(mask));
+        else if (mask != nullptr) mask->render(x, y);
+    } else if (state < 3) {
+        castRef<SoftwareSprite>(Sprites::compass)->renderRotated(x, y, width, height, anchorX, anchorY, truncToInt(Camera::yaw), component.clickMaskStart, component.clickMaskWidth);
+    } else {
+        SoftwareRaster::clearMasked(x, y, component.clickMaskStart, component.clickMaskWidth);
+    }
 }
 
 } // namespace rt4

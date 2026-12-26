@@ -43,6 +43,7 @@ public:
         USE_ON_TILE = 131,
         CHOOSE_TILE = 179,
         MOVE_ITEM = 231,
+        DROP_COMPONENT = 79,
         IDLE = 245,
     };
 

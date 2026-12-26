@@ -42,6 +42,8 @@ public:
     static void render(int mapAngle, int y, int x, Ref<Component> component);
     static void renderMapIcon(Ref<Component> component, Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX);
     static void renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int dx, Ref<Component> component);
+    static void addMenuEntries(const Component& component, int mouseX, int mouseY);  // to walk to that point of it
+    static void drawCompass(Component& component, int x, int y);
     static Text getTargetVerb(Ref<Component> component);
     static bool renderScenery(int tileX, Ref<LocType> locType, int tileY, int rotation);
     static bool renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane);

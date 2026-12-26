@@ -95,7 +95,7 @@
 #include "net/WorldList.h"
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
-#include "script/Cs1ScriptRunner.h"
+#include "ui/Dragging.h"
 #include "script/HookRequest.h"
 #include "ui/Chat.h"
 #include "ui/Cheat.h"
@@ -560,7 +560,7 @@ void client::resetGameSessionState() {
         MiniMap::hintMapMarkers[i] = nullptr;
     }
     MiniMenu::size = 0;
-    Cs1ScriptRunner::isMenuOpen = false;
+    MiniMenu::isOpen = false;
     Mouse::setIdleLoops(0);
     for (i = 0; i < 100; i++) {
         Chat::messages[i] = nullptr;
@@ -599,8 +599,8 @@ void client::resetGameSessionState() {
     InterfaceList::topLevelInterface = -1;
     InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
-    Cs1ScriptRunner::pleaseWaitComponent = nullptr;
-    Cs1ScriptRunner::isMenuOpen = false;
+    InterfaceList::waitingComponent = nullptr;
+    MiniMenu::isOpen = false;
     MiniMenu::size = 0;
     PlayerAppearance::DEFAULT->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
     for (i = 0; i < 8; i++) {
@@ -895,7 +895,7 @@ void client::mainUpdate() {
         }
     }
     InterfaceList::runRequests();
-    if (Cs1ScriptRunner::draggedComponent != nullptr) Cs1ScriptRunner::updateComponentDrag();
+    Dragging::update();
 }
 
 void client::js5NetworkLoop() {

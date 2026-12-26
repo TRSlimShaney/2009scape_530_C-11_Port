@@ -16,7 +16,6 @@
 #include "gamepad/PadWheel.h"
 #include "graphics/GlRenderer.h"
 #include "net/ClientProt.h"
-#include "script/Cs1ScriptRunner.h"
 #include "ui/Component.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
@@ -236,7 +235,7 @@ void note(const Ref<Component>& c, int slot, const PadFocus::Rect& r) {
 
 void drawFocus() {
     s_drawn = PadFocus::Rect{0, 0, 0, 0};
-    if (!PadFocus::active() || Cs1ScriptRunner::isMenuOpen || s_opening > 0.0) return;
+    if (!PadFocus::active() || MiniMenu::isOpen || s_opening > 0.0) return;
     const PadFocus::Rect r = s_at.rect;
     PadDraw::frame(r.left - 3, r.top - 3, r.right - r.left + 6, r.bottom - r.top + 6, 0x101010);
     PadDraw::frame(r.left - 2, r.top - 2, r.right - r.left + 4, r.bottom - r.top + 4, 0xFFC83C);
@@ -296,7 +295,7 @@ int PadFocus::nearest(const std::vector<Rect>& all, const Rect& from, int way) {
 }
 
 void PadFocus::begin() {
-    if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
+    if (!watching() || MiniMenu::isOpen) return;
     s_found.clear();
     s_depth = 0;
     s_foundInventory = false;
@@ -307,7 +306,7 @@ void PadFocus::begin() {
 void PadFocus::window(bool entered) { s_depth += entered ? 1 : -1; }
 
 void PadFocus::cover(int left, int top, int right, int bottom) {
-    if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
+    if (!watching() || MiniMenu::isOpen) return;
     for (size_t i = 0; i < s_found.size();) {
         const int x = s_found[i].x(), y = s_found[i].y();
         if (x >= left && x < right && y >= top && y < bottom) s_found.erase(s_found.begin() + (std::ptrdiff_t)i);
@@ -316,7 +315,7 @@ void PadFocus::cover(int left, int top, int right, int bottom) {
 }
 
 void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, int right, int bottom) {
-    if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
+    if (!watching() || MiniMenu::isOpen) return;
     if (c->id >> 16 == INVENTORY) s_foundInventory = true;
     if (c->type == 0 && c->scrollMaxV > c->height && right - left > 8 && bottom - top > 8)
         s_foundAreas.push_back(Area{Rect{left, top, right, bottom}, c->id, s_depth > 0});
@@ -345,7 +344,7 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
 }
 
 void PadFocus::end() {
-    if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
+    if (!watching() || MiniMenu::isOpen) return;
     s_spots.swap(s_found);
     s_tabs.swap(s_foundTabs);
     s_areas.swap(s_foundAreas);
