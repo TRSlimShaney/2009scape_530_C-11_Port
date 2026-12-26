@@ -38,6 +38,7 @@
 #include "net/PrivilegedRequest.h"
 #include "net/SignLink.h"
 #include "ui/MapMarker.h"
+#include "net/MapPackets.h"
 #include "net/Protocol.h"
 #include "net/WorldList.h"
 #include "script/Cs1ScriptRunner.h"
@@ -461,7 +462,7 @@ void LoginManager::loop() {
             step = 0;
             client::resetGameSessionState();
             SceneGraph::centralZoneX = -1;
-            Protocol::readRebuildPacket(false);
+            MapPackets::readMap(*Protocol::inboundBuffer, Protocol::length);
             Protocol::opcode = -1;
         }
     } catch (const jvm::IOException&) {

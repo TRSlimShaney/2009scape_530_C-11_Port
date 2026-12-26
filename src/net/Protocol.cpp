@@ -51,6 +51,8 @@
 #include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
+#include "net/MapPackets.h"
+#include "net/PeoplePackets.h"
 #include "net/PrivilegedRequest.h"
 #include "net/ReflectionCheck.h"
 #include "net/ServerProt.h"
@@ -101,10 +103,7 @@
 namespace rt4 {
 
 Ref<Packet> Protocol::inboundBuffer;
-Ref<Buffer> Protocol::chatBuffer;
 Ref<Packet> Protocol::outboundBuffer;
-Array<int> Protocol::removedIds = Array<int>(1000);
-Array<int> Protocol::extendedIds = Array<int>(2048);
 Array<int> Protocol::PACKET_LENGTHS = Array<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12, 0, 1, 0, 3, 7, 0, 15, 6, 0, 0, 4, 7, -2, -1, 2, 0, 2, 8, 0, 0, 0, 0,
     -2, 5, 0, 0, 8, 3, 6, 0, 0, 0, -1, 0, -1, 0, 0, 6, -2, 0, 12, 0, 0, 0, -1, -2, 10, 0, 0, 0, 3, 0, -1,
     0, 0, 5, 6, 0, 0, 8, -1, -1, 0, 8, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 6, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
@@ -118,8 +117,6 @@ Ref<PrivilegedRequest> Protocol::socketRequest;
 int Protocol::verifyId = 0;
 int Protocol::opcode = 0;
 int Protocol::length = 0;
-int Protocol::extendedCount = 0;
-int Protocol::removedCount = 0;
 int Protocol::mouseIdleSamples = 0;
 bool Protocol::verifyIdChanged = false;
 int Protocol::opcode4 = 0;
@@ -137,569 +134,6 @@ bool Protocol::prevFocus = true;
 Ref<PrivilegedRequest> Protocol::openUrlRequest;
 bool Protocol::newTab;
 int Protocol::ticksSinceWrite = 0;
-
-void Protocol::readZonePacket() {
-    if (opcode == ServerProt::LOC_DEL) {
-        int packed = inboundBuffer->g1neg();
-        int rotation = packed & 0x3;
-        int shape = packed >> 2;
-        int layer = MapLocs::layerOf(shape);
-        int coords = inboundBuffer->g1();
-        int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
-        int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            LocChanges::set(Player::plane, layer, tileX, tileY, {-1, shape, rotation});
-        }
-    } else if (opcode == ServerProt::OBJ_REVEAL) {
-        int objId = inboundBuffer->ig2();
-        int coords = inboundBuffer->g1();
-        int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
-        int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
-        int amount = inboundBuffer->g2add();
-        GroundItems::add(tileX, tileY, objId, amount);
-    } else if (opcode == ServerProt::MAP_PROJANIM_3) {
-        int coords = inboundBuffer->g1();
-        int srcX = SceneGraph::currentChunkX * 2 + ((coords >> 4) & 0xF);
-        int srcY = (coords & 0xF) + SceneGraph::currentChunkY * 2;
-        int dstX = srcX + inboundBuffer->g1b();
-        int dstY = inboundBuffer->g1b() + srcY;
-        int targetId = inboundBuffer->g2b();
-        int spotAnimId = inboundBuffer->g2();
-        int srcHeight = inboundBuffer->g1() * 4;
-        int dstHeight = inboundBuffer->g1() * 4;
-        int startDelay = inboundBuffer->g2();
-        int endDelay = inboundBuffer->g2();
-        int startAngle = inboundBuffer->g1();
-        if (startAngle == 255) {
-            startAngle = -1;
-        }
-        int arc = inboundBuffer->g1();
-        if (srcX >= 0 && srcY >= 0 && srcX < 208 && srcY < 208 && dstX >= 0 && dstY >= 0 && dstX < 208 && dstY < 208 && spotAnimId != 65535) {
-            Projectile::Path path = {srcX * 64, srcY * 64, srcHeight, arc, startAngle, targetId, dstHeight};
-            Effects::shoot(spotAnimId, startDelay, endDelay, path, dstX * 64, dstY * 64);
-        }
-    } else if (opcode == ServerProt::SPOTANIM_SPECIFIC) {
-        int coords = inboundBuffer->g1();
-        int tileX = SceneGraph::currentChunkX + ((coords >> 4) & 0x7);
-        int tileY = SceneGraph::currentChunkY + (coords & 0x7);
-        int spotAnimId = inboundBuffer->g2();
-        int height = inboundBuffer->g1();
-        int delay = inboundBuffer->g2();
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            Effects::show(spotAnimId, Player::plane, tileX * 128 + 64, tileY * 128 + 64, height, delay);
-        }
-    } else if (opcode == ServerProt::LOC_ADD) {
-        int packed = inboundBuffer->g1add();
-        int shape = packed >> 2;
-        int rotation = packed & 0x3;
-        int layer = MapLocs::layerOf(shape);
-        int coords = inboundBuffer->g1();
-        int tileX = SceneGraph::currentChunkX + ((coords >> 4) & 0x7);
-        int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
-        int locId = inboundBuffer->g2add();
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            LocChanges::set(Player::plane, layer, tileX, tileY, {locId, shape, rotation});
-        }
-    } else if (opcode == ServerProt::LOC_ANIM) {
-        int coords = inboundBuffer->g1sub();
-        int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
-        int tileY = SceneGraph::currentChunkY + (coords & 0x7);
-        int packed = inboundBuffer->g1sub();
-        int shape = packed >> 2;
-        int rotation = packed & 0x3;
-        int layer = MapLocs::layerOf(shape);
-        int seqId = inboundBuffer->ig2();
-        if (seqId == 65535) {
-            seqId = -1;
-        }
-        MapLocs::animate(Player::plane, layer, tileX, tileY, shape, rotation, seqId);
-    } else if (opcode == ServerProt::LOC_ADD_CHANGE) {
-        int packed = inboundBuffer->g1();
-        int shape = packed >> 2;
-        int rotation = packed & 0x3;
-        int coords = inboundBuffer->g1();
-        int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
-        int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
-        LocChanges::Attachment attachment;
-        attachment.shape = shape;
-        attachment.angle = rotation;
-        attachment.x = tileX;
-        attachment.y = tileY;
-        attachment.fromX = inboundBuffer->g1badd();
-        attachment.fromY = inboundBuffer->g1badd();
-        attachment.toY = inboundBuffer->g1bsub();
-        attachment.id = inboundBuffer->g2add();
-        attachment.end = inboundBuffer->ig2();
-        attachment.toX = inboundBuffer->g1b();
-        attachment.start = inboundBuffer->g2();
-        attachment.entity = inboundBuffer->ig2badd();
-        if (!GlRenderer::enabled) LocChanges::attach(attachment);
-    } else if (opcode == ServerProt::OBJ_COUNT) {
-        int coords = inboundBuffer->g1();
-        int tileY = SceneGraph::currentChunkY + (coords & 0x7);
-        int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
-        int objId = inboundBuffer->g2();
-        int oldAmount = inboundBuffer->g2();
-        int newAmount = inboundBuffer->g2();
-        GroundItems::setAmount(tileX, tileY, objId & 0x7FFF, oldAmount, newAmount);
-    } else if (opcode == ServerProt::OBJ_ADD) {
-        int ownerId = inboundBuffer->ig2add();
-        int coords = inboundBuffer->g1neg();
-        int tileY = SceneGraph::currentChunkY + (coords & 0x7);
-        int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
-        int amount = inboundBuffer->ig2();
-        int objId = inboundBuffer->ig2();
-        if (ownerId != PlayerList::selfId) GroundItems::add(tileX, tileY, objId, amount);
-    } else if (opcode == ServerProt::MAP_PROJANIM_2) {
-        int coords = inboundBuffer->g1();
-        int srcX = SceneGraph::currentChunkX + ((coords >> 4) & 0x7);
-        int srcY = (coords & 0x7) + SceneGraph::currentChunkY;
-        int dstX = srcX + inboundBuffer->g1b();
-        int dstY = inboundBuffer->g1b() + srcY;
-        int targetId = inboundBuffer->g2b();
-        int spotAnimId = inboundBuffer->g2();
-        int srcHeight = inboundBuffer->g1() * 4;
-        int dstHeight = inboundBuffer->g1() * 4;
-        int startDelay = inboundBuffer->g2();
-        int endDelay = inboundBuffer->g2();
-        int startAngle = inboundBuffer->g1();
-        int arc = inboundBuffer->g1();
-        if (startAngle == 255) {
-            startAngle = -1;
-        }
-        if (srcX >= 0 && srcY >= 0 && srcX < 104 && srcY < 104 && dstX >= 0 && dstY >= 0 && dstX < 104 && dstY < 104 && spotAnimId != 65535) {
-            Projectile::Path path = {srcX * 128 + 64, srcY * 128 + 64, srcHeight, arc, startAngle, targetId, dstHeight};
-            Effects::shoot(spotAnimId, startDelay, endDelay, path, dstX * 128 + 64, dstY * 128 + 64);
-        }
-    } else if (opcode == ServerProt::MAP_PROJANIM) {
-        int coords = inboundBuffer->g1();
-        int srcY = SceneGraph::currentChunkY * 2 + (coords & 0xF);
-        int srcX = SceneGraph::currentChunkX * 2 + ((coords >> 4) & 0xF);
-        int dstX = inboundBuffer->g1b() + srcX;
-        int dstY = inboundBuffer->g1b() + srcY;
-        int targetId = inboundBuffer->g2b();
-        int srcTargetId = inboundBuffer->g2b();
-        int spotAnimId = inboundBuffer->g2();
-        int srcHeight = (int)inboundBuffer->g1b();
-        int dstHeight = inboundBuffer->g1() * 4;
-        int startDelay = inboundBuffer->g2();
-        int endDelay = inboundBuffer->g2();
-        int startAngle = inboundBuffer->g1();
-        int arc = inboundBuffer->g1();
-        if (startAngle == 255) {
-            startAngle = -1;
-        }
-        if (srcX >= 0 && srcY >= 0 && srcX < 208 && srcY < 208 && dstX >= 0 && dstY >= 0 && dstX < 208 && dstY < 208 && spotAnimId != 65535) {
-            dstX = dstX * 64;
-            srcX *= 64;
-            dstY *= 64;
-            srcY *= 64;
-            if (targetId != 0) {
-                // It leaves from a part of the body.
-                const int source = std::abs(targetId) - 1, part = source >> 11 & 0xF;
-                Ref<PathingEntity> entity;
-                if (targetId > 0) entity = NpcList::npcs[source & 0x7FF];
-                else entity = PlayerList::withServerId(source & 0x7FF);
-                if (entity != nullptr) {
-                    const BasType::Part& from = entity->getBasType()->parts[part];
-                    if (from.isPlaced) {
-                        const int sin = MathUtils::sin[entity->currentAngle], cos = MathUtils::cos[entity->currentAngle];
-                        srcX += (from.x * cos + from.z * sin) >> 16;
-                        srcY += (from.z * cos - from.x * sin) >> 16;
-                        srcHeight -= from.y;
-                    }
-                }
-            }
-            Projectile::Path path = {srcX, srcY, srcHeight, arc, startAngle, srcTargetId, dstHeight};
-            Effects::shoot(spotAnimId, startDelay, endDelay, path, dstX, dstY);
-        }
-    } else if (opcode == ServerProt::SOUND_AREA) {
-        int coords = inboundBuffer->g1();
-        int tileX = SceneGraph::currentChunkX + ((coords >> 4) & 0x7);
-        int tileY = SceneGraph::currentChunkY + (coords & 0x7);
-        int soundId = inboundBuffer->g2();
-        if (soundId == 65535) {
-            soundId = -1;
-        }
-        int packed = inboundBuffer->g1();
-        int radius = (packed >> 4) & 0xF;
-        int delay = inboundBuffer->g1();
-        int loops = packed & 0x7;
-        if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            int range = radius + 1;
-            if (PlayerList::self->steps[0].x >= tileX - range && range + tileX >= PlayerList::self->steps[0].x && PlayerList::self->steps[0].y >= tileY - range && PlayerList::self->steps[0].y <= range + tileY && Preferences::ambientSoundsVolume != 0 && loops > 0) {
-                SoundPlayer::playAt(tileX, tileY, radius, loops, soundId, delay);
-            }
-        }
-    } else if (opcode == ServerProt::OBJ_DEL) {
-        int coords = inboundBuffer->g1sub();
-        int tileY = SceneGraph::currentChunkY + (coords & 0x7);
-        int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
-        int objId = inboundBuffer->g2();
-        GroundItems::remove(tileX, tileY, objId & 0x7FFF);
-    }
-}
-
-namespace {
-
-// The rest of the packet, but for its end
-Array<Array<int>> readKeys(int length, Buffer& buffer) {
-    const Array<Array<int>> keys = newArray2D<int>((length - buffer.offset) / 16, 4);
-    for (const Array<int>& key : keys) {
-        for (int& part : key) part = buffer.mg4();
-    }
-    return keys;
-}
-
-} // namespace
-
-void Protocol::readRebuildPacket(bool dynamic) {
-    SceneGraph::dynamicMapRegion = dynamic;
-    Buffer& buffer = *inboundBuffer;
-    if (!dynamic) {
-        const int x = buffer.g2add();
-        const Array<Array<int>> keys = readKeys(length, buffer);
-        const int level = buffer.g1sub(), zoneX = buffer.g2(), zoneY = buffer.g2add(), y = buffer.g2add();
-        MapLoader::useRegionsAround(zoneX, zoneY, keys);
-        MapLoader::moveTo(level, zoneX, zoneY, x, y);
-        return;
-    }
-    const int x = buffer.ig2add(), zoneX = buffer.ig2add(), level = buffer.g1sub(), y = buffer.ig2add();
-    inboundBuffer->accessBits();
-    for (auto& parts : MapLoader::parts) {
-        for (auto& column : parts) {
-            for (int& part : column) part = inboundBuffer->gBits(1) == 1 ? inboundBuffer->gBits(26) : -1;
-        }
-    }
-    inboundBuffer->accessBytes();
-    const Array<Array<int>> keys = readKeys(length, buffer);
-    const int zoneY = buffer.g2();
-    MapLoader::useRegionsOfParts(keys);
-    MapLoader::moveTo(level, zoneX, zoneY, x, y);
-}
-
-void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
-    int int1 = 0;
-    int int2 = 0;
-    int savedOffset = 0;
-    if ((flags & 0x80) != 0) {
-        int1 = inboundBuffer->ig2();
-        int2 = inboundBuffer->g1();
-        int chatLen = inboundBuffer->g1();
-        savedOffset = inboundBuffer->offset;
-        bool isQuickChat = (int1 & 0x8000) != 0;
-        if (player->username != nullptr && player->appearance != nullptr) {
-            int64_t username37 = player->username.toBase37();
-            bool ignore = false;
-            if (int2 <= 1) {
-                if (!isQuickChat && ((LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat)) {
-                    ignore = true;
-                } else {
-                    for (int idx = 0; idx < IgnoreList::size; idx++) {
-                        if (IgnoreList::encodedUsernames[idx] == username37) {
-                            ignore = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            if (!ignore && Player::inTutorialIsland == 0) {
-                chatBuffer->offset = 0;
-                inboundBuffer->igdata(chatLen, chatBuffer->data);
-                chatBuffer->offset = 0;
-                int phraseId = -1;
-                Text message;
-                if (isQuickChat) {
-                    Ref<QuickChatPhrase> phrase = QuickChatPhraseType::decodePhrase(chatBuffer);
-                    int1 &= 0x7FFF;
-                    phraseId = phrase->id;
-                    message = phrase->type->decodeMessage(chatBuffer);
-                } else {
-                    message = Font::escape(HuffmanCodec::chat->read(*chatBuffer).toSentenceCase());
-                }
-                player->chatMessage = message.trim();
-                player->chatEffect = int1 & 0xFF;
-                player->chatLoops = 150;
-                player->chatColor = int1 >> 8;
-                if (int2 == 2) {
-                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, "<img=1>" + player->getName());
-                } else if (int2 == 1) {
-                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, "<img=0>" + player->getName());
-                } else {
-                    Chat::add(phraseId, isQuickChat ? 17 : 2, message, nullptr, player->getName());
-                }
-            }
-        }
-        inboundBuffer->offset = savedOffset + chatLen;
-    }
-    if ((flags & 0x1) != 0) {
-        int1 = inboundBuffer->gsmarts();
-        int2 = inboundBuffer->g1add();
-        player->addHit(int2, int1);
-        if (player == PlayerList::self) PadControls::hurt(int1);  // not in Java
-        player->hitpointsBarVisibleUntil = client::loop + 300;
-        player->hitpointsBar = inboundBuffer->g1sub();
-    }
-    if ((flags & 0x8) != 0) {
-        int1 = inboundBuffer->g2();
-        if (int1 == 65535) {
-            int1 = -1;
-        }
-        int2 = inboundBuffer->g1();
-        player->act(int1, int2);
-    }
-    if ((flags & 0x4) != 0) {
-        int1 = inboundBuffer->g1add();
-        Array<int8_t> bytes = Array<int8_t>(int1);
-        Ref<Buffer> buffer = makeRef<Buffer>(bytes);
-        inboundBuffer->gdata(int1, bytes);
-        PlayerList::appearanceCache[id] = buffer;
-        player->decodeAppearance(*buffer);
-    }
-    if ((flags & 0x2) != 0) {
-        player->faceEntity = inboundBuffer->g2add();
-        if (player->faceEntity == 65535) {
-            player->faceEntity = -1;
-        }
-    }
-    if ((flags & 0x400) != 0) {
-        player->forced.fromX = inboundBuffer->g1neg();
-        player->forced.fromY = inboundBuffer->g1();
-        player->forced.toX = inboundBuffer->g1add();
-        player->forced.toY = inboundBuffer->g1();
-        player->forced.start = inboundBuffer->ig2() + client::loop;
-        player->forced.end = inboundBuffer->ig2() + client::loop;
-        player->forced.direction = inboundBuffer->g1neg();
-        player->stepCount = 1;
-        player->stepsBeforeAction = 0;
-    }
-    if ((flags & 0x20) != 0) {
-        player->chatMessage = inboundBuffer->gjstr();
-        if (player->chatMessage.charAt(0) == 126) {
-            player->chatMessage = player->chatMessage.substring(1);
-            Chat::add(player->getName(), 2, player->chatMessage);
-        } else if (player == PlayerList::self) {
-            Chat::add(player->getName(), 2, player->chatMessage);
-        }
-        player->chatEffect = 0;
-        player->chatColor = 0;
-        player->chatLoops = 150;
-    }
-    if ((flags & 0x200) != 0) {
-        int1 = inboundBuffer->gsmarts();
-        int2 = inboundBuffer->g1sub();
-        player->addHit(int2, int1);
-        if (player == PlayerList::self) PadControls::hurt(int1);  // not in Java
-    }
-    if ((flags & 0x800) != 0) {
-        int1 = inboundBuffer->g1neg();
-        for (int i = 0; i < int1; i++) {
-            const int seq = inboundBuffer->ig2(), delay = inboundBuffer->g1add(), parts = inboundBuffer->g2();
-            player->act(parts, seq == 65535 ? -1 : seq, delay);
-        }
-    }
-    if ((flags & 0x100) != 0) {
-        int1 = inboundBuffer->ig2();
-        if (int1 == 65535) {
-            int1 = -1;
-        }
-        int2 = inboundBuffer->mg4();
-        player->showSpot(int1, int2 >> 16, int2 & 0xFFFF);
-    }
-    if ((flags & 0x40) != 0) {
-        player->faceX = inboundBuffer->g2();
-        player->faceY = inboundBuffer->ig2add();
-    }
-}
-
-void Protocol::readPlayerInfoPacket() {
-    extendedCount = 0;
-    removedCount = 0;
-    readSelfPlayerInfo();
-    readPlayerInfo();
-    readNewPlayerInfo();
-    readExtendedPlayerInfo();
-    int i = 0;
-    for (i = 0; i < removedCount; i++) {
-        int playerId = removedIds[i];
-        if (client::loop != PlayerList::players[playerId]->lastSeenLoop) {
-            if (PlayerList::players[playerId]->soundRadius > 0) {
-                AreaSoundManager::remove(PlayerList::players[playerId]);
-            }
-            PlayerList::players[playerId] = nullptr;
-        }
-    }
-    if (length != inboundBuffer->offset) {
-        throw jvm::RuntimeException(jvm::String("gpp1 pos:") + jvm::str(inboundBuffer->offset) + jvm::String(" psize:") + jvm::str(length));
-    }
-    for (i = 0; i < PlayerList::size; i++) {
-        if (PlayerList::players[PlayerList::ids[i]] == nullptr) {
-            throw jvm::RuntimeException(jvm::String("gpp2 pos:") + jvm::str(i) + jvm::String(" size:") + jvm::str(PlayerList::size));
-        }
-    }
-}
-
-void Protocol::readSelfPlayerInfo() {
-    inboundBuffer->accessBits();
-    int upated = inboundBuffer->gBits(1);
-    if (upated == 0) {
-        return;
-    }
-    int type = inboundBuffer->gBits(2);
-    if (type == 0) {
-        extendedIds[extendedCount++] = 2047;
-        return;
-    }
-    int dir = 0;
-    int hasExtended = 0;
-    if (type == 1) {
-        dir = inboundBuffer->gBits(3);
-        PlayerList::self->step(1, dir);
-        hasExtended = inboundBuffer->gBits(1);
-        if (hasExtended == 1) {
-            extendedIds[extendedCount++] = 2047;
-        }
-    } else if (type == 2) {
-        if (inboundBuffer->gBits(1) == 1) {
-            dir = inboundBuffer->gBits(3);
-            PlayerList::self->step(2, dir);
-            hasExtended = inboundBuffer->gBits(3);
-            PlayerList::self->step(2, hasExtended);
-        } else {
-            dir = inboundBuffer->gBits(3);
-            PlayerList::self->step(0, dir);
-        }
-        dir = inboundBuffer->gBits(1);
-        if (dir == 1) {
-            extendedIds[extendedCount++] = 2047;
-        }
-    } else if (type == 3) {
-        dir = inboundBuffer->gBits(7);
-        hasExtended = inboundBuffer->gBits(1);
-        Player::plane = inboundBuffer->gBits(2);
-        int hasExt = inboundBuffer->gBits(1);
-        if (hasExt == 1) {
-            extendedIds[extendedCount++] = 2047;
-        }
-        int x = inboundBuffer->gBits(7);
-        PlayerList::self->teleport(x, dir, hasExtended == 1);
-    }
-}
-
-void Protocol::readPlayerInfo() {
-    int count = inboundBuffer->gBits(8);
-    int i = 0;
-    if (PlayerList::size > count) {
-        for (i = count; i < PlayerList::size; i++) {
-            removedIds[removedCount++] = PlayerList::ids[i];
-        }
-    }
-    if (count > PlayerList::size) {
-        throw jvm::RuntimeException(jvm::String("gppov1"));
-    }
-    PlayerList::size = 0;
-    for (i = 0; i < count; i++) {
-        int playerId = PlayerList::ids[i];
-        Ref<Player> player = PlayerList::players[playerId];
-        int updated = inboundBuffer->gBits(1);
-        if (updated == 0) {
-            PlayerList::ids[PlayerList::size++] = playerId;
-            player->lastSeenLoop = client::loop;
-        } else {
-            int moveType = inboundBuffer->gBits(2);
-            if (moveType == 0) {
-                PlayerList::ids[PlayerList::size++] = playerId;
-                player->lastSeenLoop = client::loop;
-                extendedIds[extendedCount++] = playerId;
-            } else {
-                int dir = 0;
-                int hasExtended = 0;
-                if (moveType == 1) {
-                    PlayerList::ids[PlayerList::size++] = playerId;
-                    player->lastSeenLoop = client::loop;
-                    dir = inboundBuffer->gBits(3);
-                    player->step(1, dir);
-                    hasExtended = inboundBuffer->gBits(1);
-                    if (hasExtended == 1) {
-                        extendedIds[extendedCount++] = playerId;
-                    }
-                } else if (moveType == 2) {
-                    PlayerList::ids[PlayerList::size++] = playerId;
-                    player->lastSeenLoop = client::loop;
-                    if (inboundBuffer->gBits(1) == 1) {
-                        dir = inboundBuffer->gBits(3);
-                        player->step(2, dir);
-                        hasExtended = inboundBuffer->gBits(3);
-                        player->step(2, hasExtended);
-                    } else {
-                        dir = inboundBuffer->gBits(3);
-                        player->step(0, dir);
-                    }
-                    dir = inboundBuffer->gBits(1);
-                    if (dir == 1) {
-                        extendedIds[extendedCount++] = playerId;
-                    }
-                } else if (moveType == 3) {
-                    removedIds[removedCount++] = playerId;
-                }
-            }
-        }
-    }
-}
-
-void Protocol::readNewPlayerInfo() {
-    while (true) {
-        if (inboundBuffer->availableBits(length) >= 11) {
-            int playerId = inboundBuffer->gBits(11);
-            if (playerId != 2047) {
-                bool isNew = false;
-                if (PlayerList::players[playerId] == nullptr) {
-                    PlayerList::players[playerId] = makeRef<Player>();
-                    isNew = true;
-                    if (PlayerList::appearanceCache[playerId] != nullptr) {
-                        PlayerList::players[playerId]->decodeAppearance(*PlayerList::appearanceCache[playerId]);
-                    }
-                }
-                PlayerList::ids[PlayerList::size++] = playerId;
-                Ref<Player> player = PlayerList::players[playerId];
-                player->lastSeenLoop = client::loop;
-                int hasExtended = inboundBuffer->gBits(1);
-                if (hasExtended == 1) {
-                    extendedIds[extendedCount++] = playerId;
-                }
-                int dy = inboundBuffer->gBits(5);
-                int angle = PathingEntity::ANGLES[inboundBuffer->gBits(3)];
-                if (dy > 15) {
-                    dy -= 32;
-                }
-                if (isNew) {
-                    player->targetAngle = player->currentAngle = angle;
-                }
-                int discardWalk = inboundBuffer->gBits(1);
-                int dx = inboundBuffer->gBits(5);
-                if (dx > 15) {
-                    dx -= 32;
-                }
-                player->teleport(PlayerList::self->steps[0].x + dy, PlayerList::self->steps[0].y + dx, discardWalk == 1);
-                continue;
-            }
-        }
-        inboundBuffer->accessBytes();
-        return;
-    }
-}
-
-void Protocol::readExtendedPlayerInfo() {
-    for (int i = 0; i < extendedCount; i++) {
-        int id = extendedIds[i];
-        Ref<Player> player = PlayerList::players[id];
-        int flags = inboundBuffer->g1();
-        if ((flags & 0x10) != 0) {
-            flags += inboundBuffer->g1() << 8;
-        }
-        readExtendedPlayerInfo(flags, id, player);
-    }
-}
 
 bool Protocol::readPacketInternal() {
     if (socket == nullptr) {
@@ -892,7 +326,7 @@ bool Protocol::readPacketInternal() {
         SceneGraph::currentChunkX = inboundBuffer->g1sub();
         while (length > inboundBuffer->offset) {
             opcode = inboundBuffer->g1();
-            readZonePacket();
+            MapPackets::readZoneChange(opcode, *inboundBuffer);
         }
         opcode = -1;
         return true;
@@ -1011,7 +445,7 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::PLAYER_INFO) {
-        readPlayerInfoPacket();
+        PeoplePackets::readPlayers(*inboundBuffer, length);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETTEXT2) {
@@ -1191,7 +625,7 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if ((opcode == ServerProt::MAP_PROJANIM) || (opcode == ServerProt::MAP_PROJANIM_3) || (opcode == ServerProt::SOUND_AREA) || (opcode == ServerProt::OBJ_COUNT) || (opcode == ServerProt::LOC_ADD_CHANGE) || (opcode == ServerProt::OBJ_ADD) || (opcode == ServerProt::SPOTANIM_SPECIFIC) || (opcode == ServerProt::MAP_PROJANIM_2) || (opcode == ServerProt::OBJ_DEL) || (opcode == ServerProt::OBJ_REVEAL) || (opcode == ServerProt::LOC_ANIM) || (opcode == ServerProt::LOC_DEL) || (opcode == ServerProt::LOC_ADD)) {
-        readZonePacket();
+        MapPackets::readZoneChange(opcode, *inboundBuffer);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_CLOSESUB) {
@@ -1627,7 +1061,7 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::NPC_INFO) {
-        readNpcPacket();
+        PeoplePackets::readNpcs(*inboundBuffer, length);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETPOSITION) {
@@ -1750,7 +1184,7 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::REBUILD_REGION) {
-        readRebuildPacket(true);
+        MapPackets::readMapOfParts(*inboundBuffer, length);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::SYNTH_SOUND) {
@@ -1856,7 +1290,7 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::REBUILD_NORMAL) {
-        readRebuildPacket(false);
+        MapPackets::readMap(*inboundBuffer, length);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::SET_INTERFACE_SETTINGS) {
@@ -2541,224 +1975,6 @@ void Protocol::loop() {
     }
 }
 
-void Protocol::npcCombat() {
-    for (int i = 0; i < extendedCount; i++) {
-        int extendedId = extendedIds[i];
-        Ref<Npc> npc = NpcList::npcs[extendedId];
-        int flags = inboundBuffer->g1();
-        int val1 = 0;
-        int val2 = 0;
-        if ((flags & 0x8) != 0) {
-            flags += inboundBuffer->g1() << 8;
-        }
-        bool hasHitsplat = (flags & 0x40) != 0;
-        if (hasHitsplat) {
-            val1 = inboundBuffer->g1();
-            val2 = inboundBuffer->g1neg();
-            npc->addHit(val2, val1);
-            npc->hitpointsBarVisibleUntil = client::loop + 300;
-            npc->hitpointsBar = inboundBuffer->g1sub();
-        }
-        bool hasSecondaryHitsplat = (flags & 0x2) != 0;
-        if (hasSecondaryHitsplat) {
-            val1 = inboundBuffer->g1neg();
-            val2 = inboundBuffer->g1sub();
-            npc->addHit(val2, val1);
-        }
-        bool hasAnimation = (flags & 0x10) != 0;
-        if (hasAnimation) {
-            val1 = inboundBuffer->g2();
-            val2 = inboundBuffer->g1();
-            if (val1 == 65535) {
-                val1 = -1;
-            }
-            npc->act(val1, val2);
-        }
-        bool hasFaceEntity = (flags & 0x4) != 0;
-        if (hasFaceEntity) {
-            npc->faceEntity = inboundBuffer->g2add();
-            if (npc->faceEntity == 65535) {
-                npc->faceEntity = -1;
-            }
-        }
-        bool isKillingBlow = (flags & 0x80) != 0;
-        if (isKillingBlow) {
-            val1 = inboundBuffer->g2add();
-            if (val1 == 65535) {
-                val1 = -1;
-            }
-            val2 = inboundBuffer->ig4();
-            npc->showSpot(val1, val2 >> 16, val2 & 0xFFFF);
-        }
-        bool hasSound = (flags & 0x1) != 0;
-        if (hasSound) {
-            if (npc->type->hasAreaSound()) {
-                AreaSoundManager::remove(npc);
-            }
-            npc->setType(NpcTypeList::get(inboundBuffer->ig2()));
-            if (npc->type->hasAreaSound()) {
-                AreaSoundManager::add(npc, Player::plane);
-            }
-        }
-        bool hasChatMessage = (flags & 0x20) != 0;
-        if (hasChatMessage) {
-            npc->chatMessage = inboundBuffer->gjstr();
-            npc->chatLoops = 100;
-        }
-        if ((flags & 0x100) != 0) {
-            val1 = inboundBuffer->g1neg();
-            for (int i = 0; i < val1; i++) {
-                const int seq = inboundBuffer->ig2(), delay = inboundBuffer->g1sub(), parts = inboundBuffer->g2();
-                npc->act(parts, seq == 65535 ? -1 : seq, delay);
-            }
-        }
-        bool hasFaceLocation = (flags & 0x200) != 0;
-        if (hasFaceLocation) {
-            npc->faceX = inboundBuffer->g2add();
-            npc->faceY = inboundBuffer->g2();
-        }
-    }
-}
-
-void Protocol::readNpcPacket() {
-    extendedCount = 0;
-    removedCount = 0;
-    clearAreaNPCs();
-    loadAreaNPCs();
-    npcCombat();
-    int i = 0;
-    for (i = 0; i < removedCount; i++) {
-        int removedId = removedIds[i];
-        if (NpcList::npcs[removedId]->lastSeenLoop != client::loop) {
-            if (NpcList::npcs[removedId]->type->hasAreaSound()) {
-                AreaSoundManager::remove(NpcList::npcs[removedId]);
-            }
-            NpcList::npcs[removedId]->type = nullptr;
-            NpcList::npcs[removedId] = nullptr;
-        }
-    }
-    if (length != inboundBuffer->offset) {
-        throw jvm::RuntimeException(jvm::String("gnp1 pos:") + jvm::str(inboundBuffer->offset) + jvm::String(" psize:") + jvm::str(length));
-    }
-    for (i = 0; i < NpcList::size; i++) {
-        if (NpcList::npcs[NpcList::ids[i]] == nullptr) {
-            throw jvm::RuntimeException(jvm::String("gnp2 pos:") + jvm::str(i) + jvm::String(" size:") + jvm::str(NpcList::size));
-        }
-    }
-}
-
-void Protocol::clearAreaNPCs() {
-    inboundBuffer->accessBits();
-    int npcsInArea = inboundBuffer->gBits(8);
-    int i = 0;
-    if (NpcList::size > npcsInArea) {
-        for (i = npcsInArea; i < NpcList::size; i++) {
-            removedIds[removedCount++] = NpcList::ids[i];
-        }
-    }
-    if (NpcList::size < npcsInArea) {
-        throw jvm::RuntimeException(jvm::String("gnpov1"));
-    }
-    NpcList::size = 0;
-    for (i = 0; i < npcsInArea; i++) {
-        int id = NpcList::ids[i];
-        Ref<Npc> npc = NpcList::npcs[id];
-        int updated = inboundBuffer->gBits(1);
-        if (updated == 0) {
-            NpcList::ids[NpcList::size++] = id;
-            npc->lastSeenLoop = client::loop;
-        } else {
-            int moveType = inboundBuffer->gBits(2);
-            if (moveType == 0) {
-                NpcList::ids[NpcList::size++] = id;
-                npc->lastSeenLoop = client::loop;
-                extendedIds[extendedCount++] = id;
-            } else {
-                int dir = 0;
-                int hasExtended = 0;
-                if (moveType == 1) {
-                    NpcList::ids[NpcList::size++] = id;
-                    npc->lastSeenLoop = client::loop;
-                    dir = inboundBuffer->gBits(3);
-                    npc->step(1, dir);
-                    hasExtended = inboundBuffer->gBits(1);
-                    if (hasExtended == 1) {
-                        extendedIds[extendedCount++] = id;
-                    }
-                } else if (moveType == 2) {
-                    NpcList::ids[NpcList::size++] = id;
-                    npc->lastSeenLoop = client::loop;
-                    if (inboundBuffer->gBits(1) == 1) {
-                        dir = inboundBuffer->gBits(3);
-                        npc->step(2, dir);
-                        hasExtended = inboundBuffer->gBits(3);
-                        npc->step(2, hasExtended);
-                    } else {
-                        dir = inboundBuffer->gBits(3);
-                        npc->step(0, dir);
-                    }
-                    dir = inboundBuffer->gBits(1);
-                    if (dir == 1) {
-                        extendedIds[extendedCount++] = id;
-                    }
-                } else if (moveType == 3) {
-                    removedIds[removedCount++] = id;
-                }
-            }
-        }
-    }
-}
-
-void Protocol::loadAreaNPCs() {
-    while (true) {
-        if (inboundBuffer->availableBits(length) >= 27) {
-            int npcIndex = inboundBuffer->gBits(15);
-            if (npcIndex != 32767) {
-                bool isNew = false;
-                if (NpcList::npcs[npcIndex] == nullptr) {
-                    isNew = true;
-                    NpcList::npcs[npcIndex] = makeRef<Npc>();
-                }
-                Ref<Npc> npc = NpcList::npcs[npcIndex];
-                NpcList::ids[NpcList::size++] = npcIndex;
-                npc->lastSeenLoop = client::loop;
-                if (npc->type != nullptr && npc->type->hasAreaSound()) {
-                    AreaSoundManager::remove(npc);
-                }
-                int discardWalk = inboundBuffer->gBits(1);
-                int angle = PathingEntity::ANGLES[inboundBuffer->gBits(3)];
-                if (isNew) {
-                    npc->targetAngle = npc->currentAngle = angle;
-                }
-                int hasExtended = inboundBuffer->gBits(1);
-                if (hasExtended == 1) {
-                    extendedIds[extendedCount++] = npcIndex;
-                }
-                int dy = inboundBuffer->gBits(5);
-                npc->setType(NpcTypeList::get(inboundBuffer->gBits(14)));
-                if (dy > 15) {
-                    dy -= 32;
-                }
-                int dx = inboundBuffer->gBits(5);
-                if (dx > 15) {
-                    dx -= 32;
-                }
-                npc->turnSpeed = npc->type->rotationspeed;
-                if (npc->turnSpeed == 0) {
-                    npc->currentAngle = 0;
-                }
-                npc->teleport(PlayerList::self->steps[0].x + dx, PlayerList::self->steps[0].y + dy, discardWalk == 1);
-                if (npc->type->hasAreaSound()) {
-                    AreaSoundManager::add(npc, Player::plane);
-                }
-                continue;
-            }
-        }
-        inboundBuffer->accessBytes();
-        return;
-    }
-}
-
 bool Protocol::setVerifyId(int id) {
     verifyId = (id + 1) & 0xFFFF;
     verifyIdChanged = true;
@@ -2919,7 +2135,6 @@ void Protocol::processDefaultAction() {
 
 void Protocol::clinit() {
     inboundBuffer = makeRef<Packet>(65536);
-    chatBuffer = makeRef<Buffer>(Array<int8_t>(5000));
     outboundBuffer = makeRef<Packet>(5000);
 }
 

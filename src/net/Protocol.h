@@ -18,18 +18,13 @@ class PrivilegedRequest;
 class Protocol {
 public:
     static Ref<Packet> inboundBuffer;
-    static Ref<Buffer> chatBuffer;
     static Ref<Packet> outboundBuffer;
-    static Array<int> removedIds;
-    static Array<int> extendedIds;
     static Array<int> PACKET_LENGTHS;
     static Ref<BufferedSocket> socket;
     static Ref<PrivilegedRequest> socketRequest;
     static int verifyId;
     static int opcode;
     static int length;
-    static int extendedCount;
-    static int removedCount;
     static int mouseIdleSamples;
     static bool verifyIdChanged;
     static int opcode4;
@@ -48,21 +43,9 @@ public:
     static bool newTab;
     static int ticksSinceWrite;
 
-    static void readZonePacket();
-    static void readRebuildPacket(bool dynamic);
-    static void readExtendedPlayerInfo(int flags, int id, Ref<Player> player);
-    static void readPlayerInfoPacket();
-    static void readSelfPlayerInfo();
-    static void readPlayerInfo();
-    static void readNewPlayerInfo();
-    static void readExtendedPlayerInfo();
     static bool readPacketInternal();
     static bool readPacket();
     static void loop();
-    static void npcCombat();
-    static void readNpcPacket();
-    static void clearAreaNPCs();
-    static void loadAreaNPCs();
     static bool setVerifyId(int id);
     static void transmitVerifyId();
     static void writeRandom(Ref<Buffer> buffer);
