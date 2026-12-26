@@ -2709,7 +2709,7 @@ void Protocol::loop() {
                                             }
                                             viewportWalkState = 0;
                                         } else if (MiniMenu::clickTileX != -1 && MiniMenu::minimapWalkState == 0 && Protocol::viewportWalkState == 0) {
-                                            bool pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, MiniMenu::clickTileX, 0, 0, 0, MiniMenu::clickTileY, PlayerList::self->movementQueueX[0]);
+                                            bool pathFound = PathFinder::walkToOrNear(MiniMenu::clickTileX, MiniMenu::clickTileY, PathFinder::CLICK);
                                             if (pathFound) {
                                                 Cross::y = Mouse::clickY;
                                                 Cross::milliseconds = 0;

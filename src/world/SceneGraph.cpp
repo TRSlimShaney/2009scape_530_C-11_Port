@@ -741,7 +741,7 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                             transformedLevel = level - 1;
                         }
                         if (transformedLevel >= 0) {
-                            collisionMaps[transformedLevel]->flagTile(y, x);
+                            collisionMaps[transformedLevel]->flags[x][y] |= CollisionMap::FLOOR;
                         }
                     }
                 }
@@ -1405,7 +1405,7 @@ void SceneGraph::addGroundDecorEntity(int y, int x, int level, int layer, int tr
             secondaryEntity = wall->secondary;
         }
         if (type->blockwalk != 0) {
-            collision->unflagWall(angle, type->blockrange, y, shape, x);
+            collision->setWall(x, y, shape, angle, type->blockrange, false);
         }
     } else if (layer == 1) {
         Ref<WallDecor> wallDecor = removeWallDecor(level, x, y);
@@ -1419,7 +1419,8 @@ void SceneGraph::addGroundDecorEntity(int y, int x, int level, int layer, int tr
             primaryEntity = scenery->entity;
         }
         if (type->blockwalk != 0 && type->width + x < 104 && type->width + y < 104 && x + type->length < 104 && y + type->length < 104) {
-            collision->unflagScenery(x, type->width, type->blockrange, angle, type->length, y);
+            const bool turned = (angle & 1) != 0;
+            collision->setScenery(x, y, turned ? type->length : type->width, turned ? type->width : type->length, type->blockrange, false);
         }
     } else if (layer == 3) {
         Ref<GroundDecor> groundDecor = removeGroundDecor(level, x, y);
@@ -1427,7 +1428,7 @@ void SceneGraph::addGroundDecorEntity(int y, int x, int level, int layer, int tr
             primaryEntity = groundDecor->entity;
         }
         if (type->blockwalk == 1) {
-            collision->unflagGroundDecor(y, x);
+            collision->flags[x][y] &= ~CollisionMap::GROUND_DECOR;
         }
     }
     if (!GlRenderer::enabled || !type->castshadow) {
@@ -2446,7 +2447,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             }
             setGroundDecor(plane, x, y, averageY, entity, bitset, loc->clipped);
             if (loc->blockwalk == 1 && map != nullptr) {
-                map->flagGroundDecor(x, y);
+                map->flags[x][y] |= CollisionMap::GROUND_DECOR;
             }
         }
     } else if ((locType == LocType::CENTREPIECE_STRAIGHT) || (locType == LocType::CENTREPIECE_DIAGONAL)) {
@@ -2479,7 +2480,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
-            map->flagScenery(x, loc->blockrange, y, width, length);
+            map->setScenery(x, y, width, length, loc->blockrange, true);
         }
     } else if (locType >= LocType::ROOF_STRAIGHT) {
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
@@ -2496,7 +2497,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             occludeFlags[plane][x][y] |= 0x4;
         }
         if (loc->blockwalk != 0 && map != nullptr) {
-            map->flagScenery(x, loc->blockrange, y, width, length);
+            map->setScenery(x, y, width, length, loc->blockrange, true);
         }
     } else if (locType == LocType::WALL_STRAIGHT) {
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
@@ -2545,7 +2546,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
-            map->flagWall(orientation, locType, loc->blockrange, y, x);
+            map->setWall(x, y, locType, orientation, loc->blockrange, true);
         }
         if (loc->walloff != 16) {
             setWallDecoration(plane, x, y, loc->walloff);
@@ -2573,7 +2574,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
-            map->flagWall(orientation, locType, loc->blockrange, y, x);
+            map->setWall(x, y, locType, orientation, loc->blockrange, true);
         }
     } else if (locType == LocType::WALL_L) {
         walloff = (orientation + 1) & 0x3;
@@ -2611,7 +2612,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
-            map->flagWall(orientation, locType, loc->blockrange, y, x);
+            map->setWall(x, y, locType, orientation, loc->blockrange, true);
         }
         if (loc->walloff != 16) {
             setWallDecoration(plane, x, y, loc->walloff);
@@ -2639,7 +2640,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
-            map->flagWall(orientation, locType, loc->blockrange, y, x);
+            map->setWall(x, y, locType, orientation, loc->blockrange, true);
         }
     } else if (locType == LocType::WALL_DIAGONAL) {
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
@@ -2653,7 +2654,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
         }
         addEntity(plane, x, y, averageY, 1, 1, entity, bitset);
         if (loc->blockwalk != 0 && map != nullptr) {
-            map->flagScenery(x, loc->blockrange, y, width, length);
+            map->setScenery(x, y, width, length, loc->blockrange, true);
         }
         if (loc->walloff != 16) {
             setWallDecoration(plane, x, y, loc->walloff);
@@ -4993,7 +4994,7 @@ void SceneGraph::readTerrain(Array<Ref<CollisionMap>> collisionMaps, bool underw
             for (x = 0; x < 64; x++) {
                 for (y = 0; y < 64; y++) {
                     if (tileX + x > 0 && x + tileX < 103 && baseY + y > 0 && y + baseY < 103) {
-                        collisionMaps[level]->flags[x + tileX][baseY + y] &= -16777217;
+                        collisionMaps[level]->flags[x + tileX][baseY + y] &= ~CollisionMap::UNKNOWN;
                     }
                 }
             }
@@ -5183,7 +5184,7 @@ void SceneGraph::readDynamicTerrain(int rotation, int tileX, int level, Array<Re
         for (int i = 0; i < 8; i++) {
             for (j = 0; j < 8; j++) {
                 if (tileX + i > 0 && i + tileX < 103 && j + tileY > 0 && tileY + j < 103) {
-                    collisionMaps[level]->flags[i + tileX][j + tileY] &= -16777217;
+                    collisionMaps[level]->flags[i + tileX][j + tileY] &= ~CollisionMap::UNKNOWN;
                 }
             }
         }

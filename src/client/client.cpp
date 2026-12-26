@@ -1011,12 +1011,12 @@ void client::mainUpdate() {
                             npc->movementQueueSpeed[0] = (int8_t)1;
                             npc->movementQueueX[0] = dx + (npc->xFine >> 7);
                             npc->movementQueueY[0] = dy + (npc->yFine >> 7);
-                            (PathFinder::collisionMaps[Player::plane])->unflagScenery(npc->xFine >> 7, npc->getSize(), false, 0, npc->getSize(), npc->yFine >> 7);
-                            if (npc->movementQueueX[0] >= 0 && npc->movementQueueX[0] <= 104 - npc->getSize() && npc->movementQueueY[0] >= 0 && npc->movementQueueY[0] <= 104 - npc->getSize() && PathFinder::collisionMaps[Player::plane]->isPathClear(npc->yFine >> 7, npc->movementQueueY[0], npc->movementQueueX[0], npc->xFine >> 7)) {
+                            PathFinder::collisionMaps[Player::plane]->setScenery(npc->xFine >> 7, npc->yFine >> 7, npc->getSize(), npc->getSize(), false, false);
+                            if (npc->movementQueueX[0] >= 0 && npc->movementQueueX[0] <= 104 - npc->getSize() && npc->movementQueueY[0] >= 0 && npc->movementQueueY[0] <= 104 - npc->getSize() && PathFinder::collisionMaps[Player::plane]->isClearLine(npc->xFine >> 7, npc->yFine >> 7, npc->movementQueueX[0], npc->movementQueueY[0])) {
                                 if (npc->getSize() > 1) {
                                     for (int tileX = npc->movementQueueX[0]; npc->movementQueueX[0] + npc->getSize() > tileX; tileX++) {
                                         for (int tileY = npc->movementQueueY[0]; npc->movementQueueY[0] + npc->getSize() > tileY; tileY++) {
-                                            if ((PathFinder::collisionMaps[Player::plane]->flags[tileX][tileY] & 0x12401FF) != 0) {
+                                            if ((PathFinder::collisionMaps[Player::plane]->flags[tileX][tileY] & (CollisionMap::UNKNOWN | CollisionMap::FLOOR | CollisionMap::GROUND_DECOR | CollisionMap::SCENERY | CollisionMap::ANY_WALL)) != 0) {
                                                 goto nextNpc_continue1;
                                             }
                                         }
@@ -1029,7 +1029,7 @@ void client::mainUpdate() {
                     NpcList::processMovement(npc);
                     NpcList::processFacing(npc);
                     NpcList::processAnimations(npc);
-                    (PathFinder::collisionMaps[Player::plane])->flagScenery(npc->xFine >> 7, false, npc->yFine >> 7, npc->getSize(), npc->getSize());
+                    PathFinder::collisionMaps[Player::plane]->setScenery(npc->xFine >> 7, npc->yFine >> 7, npc->getSize(), npc->getSize(), false, true);
                 }
             }
             nextNpc_continue1:;

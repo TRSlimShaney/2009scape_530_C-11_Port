@@ -402,7 +402,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_FOLLOW_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::type = 2;
             Cross::milliseconds = 0;
             Cross::x = Mouse::clickX;
@@ -412,7 +412,7 @@ void MiniMenu::doAction(int actionIndex) {
         }
     }
     if (actionCode == LOC_ACTION_4) {
-        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        PathFinder::walkToLoc(key, menuArg1, menuArg2);
         Protocol::outboundBuffer->p1isaac(247);
         Protocol::outboundBuffer->ip2(Camera::originY + menuArg2);
         Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
@@ -434,7 +434,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_4) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
             Cross::x = Mouse::clickX;
             Cross::type = 2;
             Cross::milliseconds = 0;
@@ -446,7 +446,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_1) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
             Cross::x = Mouse::clickX;
             Cross::milliseconds = 0;
             Cross::type = 2;
@@ -458,7 +458,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == UNKNOWN_44) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::x = Mouse::clickX;
             Cross::type = 2;
             Cross::y = Mouse::clickY;
@@ -477,7 +477,7 @@ void MiniMenu::doAction(int actionIndex) {
         pressedSlotIndex = menuArg1;
     }
     if (actionCode == LOC_ACTION_1) {
-        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        PathFinder::walkToLoc(key, menuArg1, menuArg2);
         Protocol::outboundBuffer->p1isaac(254);
         Protocol::outboundBuffer->ip2(menuArg1 + Camera::originX);
         Protocol::outboundBuffer->p2add((int)ushr64(key, 32) & 2147483647);
@@ -489,7 +489,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == COMPONENT_NPC_ACTION) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
             Cross::x = Mouse::clickX;
             Cross::type = 2;
             Cross::milliseconds = 0;
@@ -500,15 +500,11 @@ void MiniMenu::doAction(int actionIndex) {
             Protocol::outboundBuffer->ip2add(keyInt);
         }
     }
-    bool pathFound = false;
     if (actionCode == OBJSTACK_ACTION_1) {
         if (client::game == 1) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(menuArg1, menuArg2);
         } else {
-            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            if (!pathFound) {
-                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            }
+            PathFinder::walkToOrNextTo(menuArg1, menuArg2);
         }
         Cross::x = Mouse::clickX;
         Cross::milliseconds = 0;
@@ -520,7 +516,7 @@ void MiniMenu::doAction(int actionIndex) {
         Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
     }
     if (actionCode == LOC_ACTION_5) {
-        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        PathFinder::walkToLoc(key, menuArg1, menuArg2);
         Protocol::outboundBuffer->p1isaac(170);
         Protocol::outboundBuffer->ip2add(2147483647 & (int)ushr64(key, 32));
         Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
@@ -555,7 +551,7 @@ void MiniMenu::doAction(int actionIndex) {
         } else if (keyInt == 1) {
             if (LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT]) {
                 Cheat::teleport(Camera::originX + menuArg1, Camera::originY + menuArg2, Player::plane);
-            } else if (PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, menuArg1, 0, 0, 1, menuArg2, PlayerList::self->movementQueueX[0])) {
+            } else if (PathFinder::walkToOrNear(menuArg1, menuArg2, PathFinder::MINIMAP_CLICK)) {
                 if (false) {
                 }
                 Protocol::outboundBuffer->p1(InterfaceList::clickOffsetX);
@@ -567,7 +563,7 @@ void MiniMenu::doAction(int actionIndex) {
                 Protocol::outboundBuffer->p1(89);
                 Protocol::outboundBuffer->p2(PlayerList::self->xFine);
                 Protocol::outboundBuffer->p2(PlayerList::self->yFine);
-                Protocol::outboundBuffer->p1(PathFinder::approximateDestination);
+                Protocol::outboundBuffer->p1(PathFinder::endsNearby ? 1 : 0);
                 Protocol::outboundBuffer->p1(63);
             }
         }
@@ -612,7 +608,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == UNKNOWN_10) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::type = 2;
             Cross::y = Mouse::clickY;
             Cross::x = Mouse::clickX;
@@ -627,7 +623,7 @@ void MiniMenu::doAction(int actionIndex) {
         InterfaceList::redraw(Cs1ScriptRunner::pleaseWaitComponent);
     }
     if (actionCode == LOC_ACTION_3) {
-        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        PathFinder::walkToLoc(key, menuArg1, menuArg2);
         Protocol::outboundBuffer->p1isaac(84);
         Protocol::outboundBuffer->ip2add(2147483647 & (int)ushr64(key, 32));
         Protocol::outboundBuffer->ip2add(Camera::originY + menuArg2);
@@ -642,7 +638,7 @@ void MiniMenu::doAction(int actionIndex) {
         pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
         pressedSlotIndex = menuArg1;
     }
-    if (actionCode == OBJ_LOC_ACTION && PathFinder::findPathToLoc(key, menuArg2, menuArg1)) {
+    if (actionCode == OBJ_LOC_ACTION && PathFinder::walkToLoc(key, menuArg1, menuArg2)) {
         Protocol::outboundBuffer->p1isaac(134);
         Protocol::outboundBuffer->p2add(Camera::originX + menuArg1);
         Protocol::outboundBuffer->p2(selectedObjId);
@@ -654,7 +650,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_REQ_ASSIST_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::milliseconds = 0;
             Cross::type = 2;
             Cross::y = Mouse::clickY;
@@ -677,12 +673,9 @@ void MiniMenu::doAction(int actionIndex) {
     }
     if (actionCode == UNKNOWN_21) {
         if (client::game == 1) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(menuArg1, menuArg2);
         } else {
-            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            if (!pathFound) {
-                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            }
+            PathFinder::walkToOrNextTo(menuArg1, menuArg2);
         }
         Cross::type = 2;
         Cross::x = Mouse::clickX;
@@ -696,7 +689,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_3) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
             Cross::type = 2;
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;
@@ -727,7 +720,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_ACTION_TRADE) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::y = Mouse::clickY;
             Cross::milliseconds = 0;
             Cross::type = 2;
@@ -748,7 +741,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == COMPONENT_PLAYER_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::milliseconds = 0;
             Cross::type = 2;
             Cross::x = Mouse::clickX;
@@ -761,12 +754,9 @@ void MiniMenu::doAction(int actionIndex) {
     }
     if (actionCode == PLAYER_ACTION_BLOCK) {
         if (client::game == 1) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(menuArg1, menuArg2);
         } else {
-            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            if (!pathFound) {
-                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            }
+            PathFinder::walkToOrNextTo(menuArg1, menuArg2);
         }
         Cross::x = Mouse::clickX;
         Cross::type = 2;
@@ -789,7 +779,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_5) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
             Cross::y = Mouse::clickY;
             Cross::type = 2;
             Cross::x = Mouse::clickX;
@@ -814,7 +804,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == OBJ_NPC_ACTION) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
             Cross::type = 2;
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;
@@ -837,10 +827,7 @@ void MiniMenu::doAction(int actionIndex) {
         }
     }
     if (actionCode == OBJ_OBJSTACK_ACTION) {
-        pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-        if (!pathFound) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-        }
+        PathFinder::walkToOrNextTo(menuArg1, menuArg2);
         Cross::x = Mouse::clickX;
         Cross::milliseconds = 0;
         Cross::y = Mouse::clickY;
@@ -887,7 +874,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == OBJ_PLAYER_ACTION) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;
             Cross::type = 2;
@@ -910,12 +897,9 @@ void MiniMenu::doAction(int actionIndex) {
     }
     if (actionCode == UNKNOWN_24) {
         if (client::game == 1) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(menuArg1, menuArg2);
         } else {
-            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            if (!pathFound) {
-                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            }
+            PathFinder::walkToOrNextTo(menuArg1, menuArg2);
         }
         Cross::type = 2;
         Cross::y = Mouse::clickY;
@@ -926,7 +910,7 @@ void MiniMenu::doAction(int actionIndex) {
         Protocol::outboundBuffer->ip2add(keyInt);
         Protocol::outboundBuffer->ip2(Camera::originY + menuArg2);
     }
-    if (actionCode == COMPONENT_LOC_ACTION && PathFinder::findPathToLoc(key, menuArg2, menuArg1)) {
+    if (actionCode == COMPONENT_LOC_ACTION && PathFinder::walkToLoc(key, menuArg1, menuArg2)) {
         Protocol::outboundBuffer->p1isaac(233);
         Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
         Protocol::outboundBuffer->p2add(Camera::originX + menuArg1);
@@ -946,7 +930,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_ACTION_5) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::type = 2;
             Cross::y = Mouse::clickY;
             Cross::x = Mouse::clickX;
@@ -970,7 +954,7 @@ void MiniMenu::doAction(int actionIndex) {
         return;
     }
     if (actionCode == LOC_ACTION_2) {
-        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        PathFinder::walkToLoc(key, menuArg1, menuArg2);
         Protocol::outboundBuffer->p1isaac(194);
         Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
         Protocol::outboundBuffer->ip2(Camera::originX + menuArg1);
@@ -988,7 +972,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == PLAYER_ACTION_1) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::milliseconds = 0;
             Cross::x = Mouse::clickX;
             Cross::y = Mouse::clickY;
@@ -1007,10 +991,7 @@ void MiniMenu::doAction(int actionIndex) {
         pressedSlotIndex = menuArg1;
     }
     if (actionCode == COMPONENT_OBJSTACK_ACTION) {
-        pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-        if (!pathFound) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-        }
+        PathFinder::walkToOrNextTo(menuArg1, menuArg2);
         Cross::y = Mouse::clickY;
         Cross::x = Mouse::clickX;
         Cross::type = 2;
@@ -1044,7 +1025,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == UNKNOWN_6) {
         player = PlayerList::players[keyInt];
         if (player != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             Cross::y = Mouse::clickY;
             Cross::milliseconds = 0;
             Cross::type = 2;
@@ -1055,12 +1036,9 @@ void MiniMenu::doAction(int actionIndex) {
     }
     if (actionCode == OBJSTACK_ACTION_2) {
         if (client::game == 1) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(menuArg1, menuArg2);
         } else {
-            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            if (!pathFound) {
-                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
-            }
+            PathFinder::walkToOrNextTo(menuArg1, menuArg2);
         }
         Cross::y = Mouse::clickY;
         Cross::milliseconds = 0;
@@ -1074,7 +1052,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == NPC_ACTION_2) {
         npc = NpcList::npcs[keyInt];
         if (npc != nullptr) {
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(npc->movementQueueX[0], npc->movementQueueY[0]);
             Cross::x = Mouse::clickX;
             Cross::milliseconds = 0;
             Cross::y = Mouse::clickY;

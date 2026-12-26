@@ -138,8 +138,7 @@ void walkTo(int x, int y) {
     s_sinceSent = s_sinceStep = 0.0;
     s_sentX = Camera::originX + x;
     s_sentY = Camera::originY + y;
-    const int fromX = PlayerList::self->movementQueueX[0], fromY = PlayerList::self->movementQueueY[0];
-    PathFinder::findPath(fromY, 0, 0, false, 0, x, 0, 0, 0, y, fromX);
+    PathFinder::walkTo(x, y, PathFinder::CLICK);
 }
 
 int64_t s_opened = 0;  // the door last opened with this push of the stick: a locked one is tried once
@@ -246,11 +245,11 @@ void walk(double seconds) {
 bool canStep(const Array<Array<int>>& flags, int x, int y, int dx, int dy) {
     const int toX = x + dx, toY = y + dy;
     if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return false;
-    const int west = 0x12C0108, east = 0x12C0180, south = 0x12C0102, north = 0x12C0120;
+    const int west = CollisionMap::FROM_EAST, east = CollisionMap::FROM_WEST, south = CollisionMap::FROM_NORTH, north = CollisionMap::FROM_SOUTH;
     if (dx != 0 && (flags[toX][y] & (dx < 0 ? west : east)) != 0) return false;
     if (dy != 0 && (flags[x][toY] & (dy < 0 ? south : north)) != 0) return false;
     if (dx == 0 || dy == 0) return true;
-    const int corner = dx < 0 ? (dy < 0 ? 0x12C010E : 0x12C0138) : (dy < 0 ? 0x12C0183 : 0x12C01E0);
+    const int corner = dx < 0 ? (dy < 0 ? CollisionMap::SOUTH_WEST_TILE : CollisionMap::NORTH_WEST_TILE) : (dy < 0 ? CollisionMap::SOUTH_EAST_TILE : CollisionMap::NORTH_EAST_TILE);
     return (flags[toX][toY] & corner) == 0;
 }
 
@@ -447,7 +446,7 @@ bool PadControls::playing() { return Gamepad::inUse() && client::gameState == 30
 bool PadControls::inWorld() { return playing() && !PadFocus::active(); }
 
 bool PadControls::walkTowards(int x, int y) {
-    if (!PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, x, 0, 0, 0, y, PlayerList::self->movementQueueX[0])) return false;
+    if (!PathFinder::walkToOrNear(x, y, PathFinder::CLICK)) return false;
     Cross::type = PadTargets::project(x * 128 + 64, y * 128 + 64, 0, Cross::x, Cross::y) ? 1 : 0;
     Cross::milliseconds = 0;
     return true;

@@ -119,7 +119,6 @@
 #include "world/LightingManager.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
-#include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
@@ -1047,6 +1046,8 @@ void ScriptRunner::buildAllRoofVisibilityGroups() {
     }
 }
 
+static int floodQueueX[4096], floodQueueY[4096];
+
 bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId) {
     return floodFillRoofVisibilityGroup(fillAll, startX, startY, tiles, groupId, Player::plane);
 }
@@ -1063,16 +1064,16 @@ bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int st
     } else {
         int queueHead = 0;
         int8_t queueStart = (int8_t)0;
-        PathFinder::queueX[0] = startX;
+        floodQueueX[0] = startX;
         int queueTail = queueStart + 1;
-        PathFinder::queueY[0] = startY;
+        floodQueueY[0] = startY;
         roofVisibility[plane][startX][startY] = fillValue;
         while (queueHead != queueTail) {
-            int wallFlag1 = (PathFinder::queueX[queueHead] >> 16) & 0xFF;
-            int wallFlag2 = (PathFinder::queueX[queueHead] >> 24) & 0xFF;
-            int tileX = PathFinder::queueX[queueHead] & 0xFFFF;
-            int wallFlag3 = (PathFinder::queueY[queueHead] >> 16) & 0xFF;
-            int tileY = PathFinder::queueY[queueHead] & 0xFFFF;
+            int wallFlag1 = (floodQueueX[queueHead] >> 16) & 0xFF;
+            int wallFlag2 = (floodQueueX[queueHead] >> 24) & 0xFF;
+            int tileX = floodQueueX[queueHead] & 0xFFFF;
+            int wallFlag3 = (floodQueueY[queueHead] >> 16) & 0xFF;
+            int tileY = floodQueueY[queueHead] & 0xFFFF;
             queueHead = (queueHead + 1) & 0xFFF;
             bool isOutdoors = false;
             bool hasRoofAbove = false;
@@ -1157,56 +1158,56 @@ bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int st
             }
             if (!isOutdoors) {
                 if (tileX >= 1 && ScriptRunner::roofVisibility[plane][tileX - 1][tileY] != fillValue) {
-                    PathFinder::queueX[queueTail] = (tileX - 1) | 0x120000 | -754974720;
-                    PathFinder::queueY[queueTail] = tileY | 0x130000;
+                    floodQueueX[queueTail] = (tileX - 1) | 0x120000 | -754974720;
+                    floodQueueY[queueTail] = tileY | 0x130000;
                     queueTail = (queueTail + 1) & 0xFFF;
                     roofVisibility[plane][tileX - 1][tileY] = fillValue;
                 }
                 tileY++;
                 if (tileY < 104) {
                     if (tileX - 1 >= 0 && fillValue != roofVisibility[plane][tileX - 1][tileY] && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX - 1][tileY - 1] & 4) == 0) {
-                        PathFinder::queueX[queueTail] = 0x52000000 | 0x120000 | (tileX - 1);
-                        PathFinder::queueY[queueTail] = tileY | 0x130000;
+                        floodQueueX[queueTail] = 0x52000000 | 0x120000 | (tileX - 1);
+                        floodQueueY[queueTail] = tileY | 0x130000;
                         roofVisibility[plane][tileX - 1][tileY] = fillValue;
                         queueTail = (queueTail + 1) & 0xFFF;
                     }
                     if (fillValue != roofVisibility[plane][tileX][tileY]) {
-                        PathFinder::queueX[queueTail] = tileX | 0x13000000 | 0x520000;
-                        PathFinder::queueY[queueTail] = tileY | 0x530000;
+                        floodQueueX[queueTail] = tileX | 0x13000000 | 0x520000;
+                        floodQueueY[queueTail] = tileY | 0x530000;
                         queueTail = (queueTail + 1) & 0xFFF;
                         roofVisibility[plane][tileX][tileY] = fillValue;
                     }
                     if (tileX + 1 < 104 && ScriptRunner::roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX + 1][tileY - 1] & 4) == 0) {
-                        PathFinder::queueX[queueTail] = -1845493760 | 0x520000 | (tileX + 1);
-                        PathFinder::queueY[queueTail] = tileY | 0x530000;
+                        floodQueueX[queueTail] = -1845493760 | 0x520000 | (tileX + 1);
+                        floodQueueY[queueTail] = tileY | 0x530000;
                         roofVisibility[plane][tileX + 1][tileY] = fillValue;
                         queueTail = (queueTail + 1) & 0xFFF;
                     }
                 }
                 tileY--;
                 if (tileX + 1 < 104 && fillValue != roofVisibility[plane][tileX + 1][tileY]) {
-                    PathFinder::queueX[queueTail] = (tileX + 1) | 0x920000 | 0x53000000;
-                    PathFinder::queueY[queueTail] = tileY | 0x930000;
+                    floodQueueX[queueTail] = (tileX + 1) | 0x920000 | 0x53000000;
+                    floodQueueY[queueTail] = tileY | 0x930000;
                     roofVisibility[plane][tileX + 1][tileY] = fillValue;
                     queueTail = (queueTail + 1) & 0xFFF;
                 }
                 tileY--;
                 if (tileY >= 0) {
                     if (tileX - 1 >= 0 && ScriptRunner::roofVisibility[plane][tileX - 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX - 1][tileY + 1] & 4) == 0) {
-                        PathFinder::queueX[queueTail] = (tileX - 1) | 0xD20000 | 0x12000000;
-                        PathFinder::queueY[queueTail] = tileY | 0xD30000;
+                        floodQueueX[queueTail] = (tileX - 1) | 0xD20000 | 0x12000000;
+                        floodQueueY[queueTail] = tileY | 0xD30000;
                         roofVisibility[plane][tileX - 1][tileY] = fillValue;
                         queueTail = (queueTail + 1) & 0xFFF;
                     }
                     if (fillValue != roofVisibility[plane][tileX][tileY]) {
-                        PathFinder::queueX[queueTail] = tileX | 0xD20000 | -1828716544;
-                        PathFinder::queueY[queueTail] = tileY | 0xD30000;
+                        floodQueueX[queueTail] = tileX | 0xD20000 | -1828716544;
+                        floodQueueY[queueTail] = tileY | 0xD30000;
                         queueTail = (queueTail + 1) & 0xFFF;
                         roofVisibility[plane][tileX][tileY] = fillValue;
                     }
                     if (tileX + 1 < 104 && ScriptRunner::roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX + 1][tileY + 1] & 4) == 0) {
-                        PathFinder::queueX[queueTail] = (tileX + 1) | -771751936 | 0x920000;
-                        PathFinder::queueY[queueTail] = tileY | 0x930000;
+                        floodQueueX[queueTail] = (tileX + 1) | -771751936 | 0x920000;
+                        floodQueueY[queueTail] = tileY | 0x930000;
                         roofVisibility[plane][tileX + 1][tileY] = fillValue;
                         queueTail = (queueTail + 1) & 0xFFF;
                     }

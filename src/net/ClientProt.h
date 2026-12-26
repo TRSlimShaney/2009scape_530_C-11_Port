@@ -2,6 +2,7 @@
 #define RT4_CLIENTPROT_H
 
 #include "core/Text.h"
+#include "world/PathFinder.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -34,7 +35,7 @@ public:
     static constexpr int NO_TIMEOUT = 93;
 
     static void sendButtonClick(Text opBase, int childId, int op, int componentId);
-    static void sendMovePacket(int pathLength, int moveType);
+    static void sendMovePacket(PathFinder::Reason reason);  // of PathFinder's path
     static void closeWidget();
     static void clickPlayerOption(int option, Text playerName);
     static void sendWindowDetails();

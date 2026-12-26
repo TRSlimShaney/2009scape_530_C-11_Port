@@ -193,16 +193,16 @@ bool MiniMap::renderMap(int plane) {
                             Array<Array<int>> collisionFlags = PathFinder::collisionMaps[Player::plane]->flags;
                             for (int step = 0; step < 10; step++) {
                                 int direction = truncToInt(randomDouble() * 4.0);
-                                if (direction == 0 && adjustedX > 0 && i - 3 < adjustedX && (collisionFlags[adjustedX - 1][adjustedY] & 0x12C0108) == 0) {
+                                if (direction == 0 && adjustedX > 0 && i - 3 < adjustedX && (collisionFlags[adjustedX - 1][adjustedY] & CollisionMap::FROM_EAST) == 0) {
                                     adjustedX--;
                                 }
-                                if (direction == 1 && adjustedX < 103 && i + 3 > adjustedX && (collisionFlags[adjustedX + 1][adjustedY] & 0x12C0180) == 0) {
+                                if (direction == 1 && adjustedX < 103 && i + 3 > adjustedX && (collisionFlags[adjustedX + 1][adjustedY] & CollisionMap::FROM_WEST) == 0) {
                                     adjustedX++;
                                 }
-                                if (direction == 2 && adjustedY > 0 && pixelOffset - 3 < adjustedY && (collisionFlags[adjustedX][adjustedY - 1] & 0x12C0102) == 0) {
+                                if (direction == 2 && adjustedY > 0 && pixelOffset - 3 < adjustedY && (collisionFlags[adjustedX][adjustedY - 1] & CollisionMap::FROM_NORTH) == 0) {
                                     adjustedY--;
                                 }
-                                if (direction == 3 && adjustedY < 103 && adjustedY < pixelOffset + 3 && (collisionFlags[adjustedX][adjustedY + 1] & 0x12C0120) == 0) {
+                                if (direction == 3 && adjustedY < 103 && adjustedY < pixelOffset + 3 && (collisionFlags[adjustedX][adjustedY + 1] & CollisionMap::FROM_SOUTH) == 0) {
                                     adjustedY++;
                                 }
                             }

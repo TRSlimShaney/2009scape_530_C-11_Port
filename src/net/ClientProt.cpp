@@ -1,5 +1,7 @@
 #include "net/ClientProt.h"
 
+#include <algorithm>
+
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
@@ -24,7 +26,6 @@
 #include "ui/Keyboard.h"
 #include "ui/MiniMenu.h"
 #include "world/Camera.h"
-#include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
@@ -129,36 +130,27 @@ void ClientProt::sendButtonClick(Text opBase, int childId, int op, int component
     }
 }
 
-void ClientProt::sendMovePacket(int pathLength, int moveType) {
-    int clampedLength = pathLength;
-    if (pathLength > 25) {
-        clampedLength = 25;
+void ClientProt::sendMovePacket(PathFinder::Reason reason) {
+    const std::vector<PathFinder::Turn>& path = PathFinder::path;
+    const int length = std::min((int)path.size(), 25);
+    Packet& out = *Protocol::outboundBuffer;
+    if (reason == PathFinder::CLICK) out.p1isaac(MOVE_GAMECLICK);
+    else if (reason == PathFinder::MINIMAP_CLICK) out.p1isaac(MOVE_MINIMAPCLICK);
+    else out.p1isaac(77);
+    // More follows a click on the minimap.
+    out.p1(length * 2 + 3 + (reason == PathFinder::MINIMAP_CLICK ? 14 : 0));
+
+    const PathFinder::Turn first = path.back();
+    out.p1add(Keyboard::pressedKeys[Keyboard::KEY_CTRL] ? 1 : 0);
+    out.p2(Camera::originX + first.x);
+    out.p2add(Camera::originY + first.y);
+    for (int i = 1; i < length; i++) {
+        const PathFinder::Turn& turn = path[path.size() - 1 - i];
+        out.p1add(turn.x - first.x);
+        out.p1sub(turn.y - first.y);
     }
-    pathLength--;
-    int startX = PathFinder::queueX[pathLength];
-    int startY = PathFinder::queueY[pathLength];
-    if (moveType == 0) {
-        Protocol::outboundBuffer->p1isaac(MOVE_GAMECLICK);
-        Protocol::outboundBuffer->p1(clampedLength + clampedLength + 3);
-    }
-    if (moveType == 1) {
-        Protocol::outboundBuffer->p1isaac(MOVE_MINIMAPCLICK);
-        Protocol::outboundBuffer->p1(clampedLength + clampedLength + 3 + 14);
-    }
-    if (moveType == 2) {
-        Protocol::outboundBuffer->p1isaac(77);
-        Protocol::outboundBuffer->p1(clampedLength + clampedLength + 3);
-    }
-    Protocol::outboundBuffer->p1add(Keyboard::pressedKeys[Keyboard::KEY_CTRL] ? 1 : 0);
-    Protocol::outboundBuffer->p2(Camera::originX + startX);
-    Protocol::outboundBuffer->p2add(Camera::originY + startY);
-    LoginManager::mapFlagY = PathFinder::queueY[0];
-    LoginManager::mapFlagX = PathFinder::queueX[0];
-    for (int i = 1; i < clampedLength; i++) {
-        pathLength--;
-        Protocol::outboundBuffer->p1add(PathFinder::queueX[pathLength] - startX);
-        Protocol::outboundBuffer->p1sub(PathFinder::queueY[pathLength] - startY);
-    }
+    LoginManager::mapFlagX = path[0].x;
+    LoginManager::mapFlagY = path[0].y;
 }
 
 void ClientProt::closeWidget() {
@@ -181,7 +173,7 @@ void ClientProt::clickPlayerOption(int option, Text playerName) {
         Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
         if (player != nullptr && player->username != nullptr && player->username.equalsIgnoreCase(formattedName)) {
             found = true;
-            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            PathFinder::walkNextTo(player->movementQueueX[0], player->movementQueueY[0]);
             if (option == 1) {
                 Protocol::outboundBuffer->p1isaac(68);
                 Protocol::outboundBuffer->ip2add(PlayerList::ids[i]);
