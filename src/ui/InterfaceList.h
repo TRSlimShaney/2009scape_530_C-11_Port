@@ -4,6 +4,7 @@
 #define RT4_INTERFACELIST_H
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -19,7 +20,7 @@ public:
     static Ref<Js5> spriteProvider, fontProvider, interfaceProvider, modelProvider;
     static void init(const Ref<Js5>& fonts, const Ref<Js5>& sprites, const Ref<Js5>& interfaces, const Ref<Js5>& models);
 
-    static Array<Array<Ref<Component>>> components;  // of each interface that is loaded
+    static UniqueArray<Array<Ref<Component>>> components;  // of each interface that is loaded
     static bool load(int interfaceId);
     static void unload(int interfaceId);
     static void reset();

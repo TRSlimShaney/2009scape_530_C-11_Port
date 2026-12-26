@@ -75,7 +75,7 @@ int openOption(int64_t key) {
     if (key == 0) return -1;
     Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 2147483647);
     if (type != nullptr && type->variants) type = type->getVariant();
-    if (type == nullptr || type->name == nullptr || type->ops == nullptr) return -1;
+    if (type == nullptr || type->name == nullptr || type->ops.empty()) return -1;
     std::string name = type->name.toUtf8();
     for (char& c : name) c = (char)std::tolower((unsigned char)c);
     if ((name.find("door") == std::string::npos && name.find("gate") == std::string::npos) || name.find("trapdoor") != std::string::npos) return -1;

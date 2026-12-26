@@ -7,6 +7,7 @@
 
 #include "client/GameShell.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 #include "net/ServerAddress.h"
 
@@ -47,7 +48,7 @@ public:
     static void startSession();  // forgets the last player's
     static void clearScene();
     static void reloadForRenderer();  // it's another one, and what was made for the last is of no use
-    static Array<int16_t> recolorPalette;  // by the scripts, for the models that use it
+    static UniqueArray<int16_t> recolorPalette;  // by the scripts, for the models that use it
 
     // ---- sound ----
     static Ref<MidiPcmStream> musicStream;

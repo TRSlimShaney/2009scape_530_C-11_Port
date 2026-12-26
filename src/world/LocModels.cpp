@@ -27,7 +27,7 @@ ObjectCache<Ref<Entity>> s_sources(500);  // by what they are made of; for SD ea
 ObjectCache<Ref<Object>> s_still(30);     // by keyOf; on level ground
 ObjectCache<Ref<Entity>> s_moving(50);    // the same, before they move
 
-int64_t keyOf(const LocType& type, int shape, int rotation) { return (int64_t)((type.id << 10) + rotation + (type.shapes == nullptr ? 0 : shape << 3)); }
+int64_t keyOf(const LocType& type, int shape, int rotation) { return (int64_t)((type.id << 10) + rotation + (type.shapes.empty() ? 0 : shape << 3)); }
 
 // These have a turn of an eighth, too.
 bool isDiagonalScenery(int shape, int rotation) { return shape == LocType::CENTREPIECE_STRAIGHT && rotation > 3; }
@@ -38,19 +38,19 @@ int ambientOf(const LocType& type) { return type.ambient + 64; }
 int contrastOf(const LocType& type) { return type.contrast * 5 + 768; }
 
 // The models it is made of; none if it doesn't have this shape
-Array<int> modelsOf(const LocType& type, int shape) {
-    if (type.shapes == nullptr) return shape == LocType::CENTREPIECE_STRAIGHT && type.models != nullptr ? type.models : Array<int>(0);
+ArrayView<const int> modelsOf(const LocType& type, int shape) {
+    if (type.shapes.empty()) return shape == LocType::CENTREPIECE_STRAIGHT ? ArrayView<const int>(type.models) : ArrayView<const int>();
     for (int i = 0; i < type.shapes.length(); i++) {
-        if (type.shapes[i] == shape) return Array<int>{type.models[i]};
+        if (type.shapes[i] == shape) return ArrayView<const int>(&type.models[i], 1);
     }
-    return Array<int>(0);
+    return ArrayView<const int>();
 }
 
 // load(id) may return null, and then there is no model.
 template <typename Load>
-Ref<RawModel> putTogether(const Array<int>& ids, Load load) {
+Ref<RawModel> putTogether(ArrayView<const int> ids, Load load) {
     const int count = ids.length();
-    Array<Ref<RawModel>> parts(count);
+    UniqueArray<Ref<RawModel>> parts(count);
     for (int i = 0; i < count; i++) {
         parts[i] = load(ids[i]);
         if (parts[i] == nullptr) return nullptr;
@@ -62,7 +62,7 @@ bool isResized(const LocType& type) { return type.resizex != 128 || type.resizey
 bool isMoved(const LocType& type) { return type.xoff != 0 || type.yoff != 0 || type.zoff != 0; }
 
 Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
-    const Array<int> ids = modelsOf(type, shape);
+    const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
     const bool isMirror = isMirrored(type, shape, rotation);
     const Ref<RawModel> source = putTogether(ids, [&](int id) {
@@ -96,12 +96,12 @@ Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
 }
 
 Ref<GlModel> makeGlModel(const LocType& type, int shape, int rotation, bool moves) {
-    const Array<int> ids = modelsOf(type, shape);
+    const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
     const int ambient = ambientOf(type), contrast = contrastOf(type);
     int64_t key = 0;
     for (const int id : ids) key = key * INT64_C(67783) + id;
-    if (moves) key = type.shapes == nullptr ? ~key : key + 65536;
+    if (moves) key = type.shapes.empty() ? ~key : key + 65536;
     Ref<GlModel> source = castRef<GlModel>(s_sources.get(key));
     if (source == nullptr) {
         const Ref<RawModel> raw = putTogether(ids, [](int id) { return RawModel::create(LocTypeList::modelsArchive, id & 0xFFFF); });

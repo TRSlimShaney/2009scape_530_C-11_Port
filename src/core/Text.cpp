@@ -201,10 +201,10 @@ Text Text::replaceAll(const Text& search, const Text& replacement) const {
     return Text(std::move(result));
 }
 
-Array<Text> Text::split(char separator) const {
+UniqueArray<Text> Text::split(char separator) const {
     int count = 1;
     for (char c : bytes()) count += c == separator;
-    Array<Text> parts(count);
+    UniqueArray<Text> parts(count);
     size_t from = 0;
     for (int i = 0; i < count; i++) {
         const size_t to = i == count - 1 ? value_.size() : value_.find(separator, from);

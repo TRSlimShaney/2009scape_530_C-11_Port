@@ -8,6 +8,7 @@
 #include "config/NpcType.h"
 #include "config/VarpDomain.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
@@ -41,7 +42,7 @@ struct Message {
 
 GameView::Spot spotOver(const PathingEntity& one, int above) { return GameView::project(one.xFine, one.yFine, above); }
 
-void drawIcon(const Array<Ref<Sprite>>& icons, int icon, const GameView::Spot& at, int up) {
+void drawIcon(ArrayView<const Ref<Sprite>> icons, int icon, const GameView::Spot& at, int up) {
     icons[icon]->render(GameView::x + at.x - 12, GameView::y + at.y - up);
 }
 

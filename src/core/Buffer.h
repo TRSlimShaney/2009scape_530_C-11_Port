@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Node.h"
 #include "core/Text.h"
 
@@ -36,7 +37,7 @@ public:
     int8_t g1bsub();
     int g2();
     int g2OrNone();  // -1 for 65535
-    Array<int> g2s(int count);
+    UniqueArray<int> g2s(int count);
     int g2add();
     int g2b();
     int g2badd();
@@ -86,7 +87,7 @@ public:
     void psize4(int length);
 
     int addcrc(int from);                             // puts the checksum of everything after from, and returns it
-    void tinydec(const Array<int>& key, int length);  // undoes the XTEA encryption of map files
+    void tinydec(ArrayView<const int> key, int length);  // undoes the XTEA encryption of map files
     void rsaenc(const RsaKey& key);  // all that was written so far
 
     static int crc32(const Array<int8_t>& bytes, int size) { return crc32(0, size, bytes); }

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Node.h"
 
 namespace rt4 {
@@ -29,7 +30,7 @@ public:
     int addVertex(int x, int y, int z, float normalX, float normalY, float normalZ, int color, float depth);
     // A polygon, drawn if the scene's tile there is visible. see-through: over the others. overlay: more
     // triangles to draw over it, or null.
-    void addFace(int level, int tileX, int tileY, const Array<int>& polygon, const Array<int>& overlay, bool seeThrough);
+    void addFace(int level, int tileX, int tileY, ArrayView<const int> polygon, ArrayView<const int> overlay, bool seeThrough);
     bool isEmpty() const { return vertices_.empty(); }
     void upload();  // after the last one
 

@@ -504,7 +504,7 @@ void clearCaches() {
 int seqFrames(int seqId) {
     if (seqId == -1) return 0;
     Ref<SeqType> seq = SeqTypeList::get(seqId);
-    return seq->frames == nullptr ? 0 : seq->frames.length();
+    return seq->frames.empty() ? 0 : seq->frames.length();
 }
 
 std::ifstream golden;
@@ -1090,7 +1090,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                                               + std::to_string(HeldItem::cycles) + "," + sbool(HeldItem::isMoved))
                   + " over=" + std::to_string(HeldItem::hovered == nullptr ? -1 : HeldItem::hovered->id) + ":"
                   + std::to_string(HeldItem::slot) + " objs="
-                  + (inv == nullptr || inv->objTypes == nullptr ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
+                  + (inv == nullptr || inv->objTypes.empty() ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
                   + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
                   + std::to_string(PathFinder::collisionMaps[0]->flags.at(50, 50)));
             printProtocolState();
@@ -1656,7 +1656,7 @@ int run(int argc, char** argv) {
             int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(idle);
-                frames = seq->frames == nullptr ? 0 : seq->frames.length();
+                frames = seq->frames.empty() ? 0 : seq->frames.length();
                 if (frames > 0) {
                     npc->movement.id = idle;
                     npc->movement.frame = spec[4] % frames;
@@ -1685,7 +1685,7 @@ int run(int argc, char** argv) {
             int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(idle);
-                frames = seq->frames == nullptr ? 0 : seq->frames.length();
+                frames = seq->frames.empty() ? 0 : seq->frames.length();
                 if (frames > 0) {
                     player->movement.id = idle;
                     player->movement.frame = spec[8] % frames;
@@ -1696,7 +1696,7 @@ int run(int argc, char** argv) {
             int actionFrames = 0;
             if (spec[7] != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(spec[7]);
-                actionFrames = seq->frames == nullptr ? 0 : seq->frames.length();
+                actionFrames = seq->frames.empty() ? 0 : seq->frames.length();
                 if (actionFrames > 0) {
                     player->action.id = spec[7];
                     player->action.frame = spec[8] % actionFrames;

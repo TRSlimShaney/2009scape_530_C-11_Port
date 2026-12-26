@@ -2,6 +2,7 @@
 #define RT4_STOCKMARKETMANAGER_H
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Object.h"
 
 namespace rt4 {
@@ -24,7 +25,7 @@ public:
 
 class StockMarketManager {
 public:
-    static Array<Ref<StockMarketOffer>> offers;  // 6, there from the first login on
+    static UniqueArray<Ref<StockMarketOffer>> offers;  // 6, there from the first login on
     static int transmitAt;
 };
 

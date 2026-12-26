@@ -27,9 +27,9 @@ void BasType::Part::place(RawModel& model) const {
 }
 
 // Nine numbers that turn it back, where it is, and where that is once turned back
-Array<int> BasType::Part::matrix() const {
-    if (!isPlaced) return Array<int>();
-    Array<int> matrix(15);
+UniqueArray<int> BasType::Part::matrix() const {
+    if (!isPlaced) return UniqueArray<int>();
+    UniqueArray<int> matrix(15);
     matrix[9] = x;
     matrix[10] = y;
     matrix[11] = z;

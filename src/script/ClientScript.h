@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/SecondaryNode.h"
 #include "core/Text.h"
 
@@ -18,10 +19,10 @@ public:
     Text name;
     int intArgs = 0, stringArgs = 0;
     int intLocals = 0, stringLocals = 0;
-    Array<int> opcodes;
-    Array<int> intOperands;
-    Array<Text> stringOperands;
-    Array<SwitchTable> switchTables;
+    UniqueArray<int> opcodes;
+    UniqueArray<int> intOperands;
+    UniqueArray<Text> stringOperands;
+    UniqueArray<SwitchTable> switchTables;
 };
 
 } // namespace rt4

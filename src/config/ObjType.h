@@ -4,7 +4,7 @@
 #include "config/ConfigType.h"
 #include "config/ModelColors.h"
 #include "config/ParamTable.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -37,7 +37,7 @@ public:
     int dummyItem = 0;
 
     // What can be done with it on the ground, and in an interface
-    Array<Text> ops, iops;
+    UniqueArray<Text> ops, iops;
     int cursor1Op = -1, cursor1 = -1;
     int cursor2Op = -1, cursor2 = -1;
 
@@ -54,7 +54,7 @@ public:
     int xOffset2D = 0, yOffset2D = 0;
 
     // The item to show instead for a stack of at least so many (0: unused)
-    Array<int> countobj, countco;
+    UniqueArray<int> countobj, countco;
 
     // A bank note, or a thing that was lent: the item it stands for, and the one that has the looks of all these
     int certlink = -1, certtemplate = -1;

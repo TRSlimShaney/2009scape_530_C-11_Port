@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "graphics/Mesh.h"
 
 namespace rt4 {
@@ -66,7 +67,7 @@ public:
 
     explicit RawModel(const Array<int8_t>& bytes);
     RawModel(int maxVertices, int maxTriangles);  // empty, for addTriangle
-    RawModel(const Array<Ref<RawModel>>& models, int count);  // put together; some may be null
+    RawModel(ArrayView<const Ref<RawModel>> models, int count);  // put together; some may be null
     RawModel(const RawModel& other) = default;  // shares everything
 
     static Ref<RawModel> create(const Ref<Js5>& archive, int id);  // null if it isn't there (yet)

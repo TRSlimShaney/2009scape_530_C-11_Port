@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "audio/PcmSound.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -39,11 +39,11 @@ public:
     virtual void listParts(std::vector<PcmStream*>& parts) {}
 
     // Adds the next frames to those already in the buffer. The offset counts frames too.
-    virtual void read(const Array<int>& buffer, int offset, int frames) = 0;
+    virtual void read(ArrayView<int> buffer, int offset, int frames) = 0;
     // Goes on as if the next frames had been read.
     virtual void skip(int frames) = 0;
 
-    void readIfActive(const Array<int>& buffer, int offset, int frames) {
+    void readIfActive(ArrayView<int> buffer, int offset, int frames) {
         if (active) read(buffer, offset, frames);
         else skip(frames);
     }

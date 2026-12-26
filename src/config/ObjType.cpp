@@ -23,8 +23,8 @@ Ref<RawModel> load(int model) { return RawModel::create(ObjTypeList::modelsArchi
 } // namespace
 
 ObjType::ObjType() : man{{-1, -1, -1}, {-1, -1}, 0, 0, 0}, woman(man) {
-    ops = Array<Text>{Text(), Text(), LocalizedText::TAKE, Text(), Text()};
-    iops = Array<Text>{Text(), Text(), Text(), Text(), LocalizedText::DROP};
+    ops = UniqueArray<Text>{Text(), Text(), LocalizedText::TAKE, Text(), Text()};
+    iops = UniqueArray<Text>{Text(), Text(), Text(), Text(), LocalizedText::DROP};
 }
 
 void ObjType::decodeField(int field, Buffer& buffer) {
@@ -37,9 +37,9 @@ void ObjType::decodeField(int field, Buffer& buffer) {
         return;
     }
     if (field >= 100 && field < 110) {
-        if (countobj == nullptr) {
-            countobj = Array<int>(10);
-            countco = Array<int>(10);
+        if (countobj.empty()) {
+            countobj = UniqueArray<int>(10);
+            countco = UniqueArray<int>(10);
         }
         countobj[field - 100] = buffer.g2();
         countco[field - 100] = buffer.g2();
@@ -100,7 +100,7 @@ void ObjType::decodeField(int field, Buffer& buffer) {
 
 Ref<ObjType> ObjType::getCountVariant(int count) {
     int variant = -1;
-    for (int i = 0; count > 1 && countobj != nullptr && i < countobj.length(); i++) {
+    for (int i = 0; count > 1 && !countobj.empty() && i < countobj.length(); i++) {
         if (countco[i] != 0 && count >= countco[i]) variant = countobj[i];
     }
     return variant == -1 ? Ref<ObjType>(this) : ObjTypeList::get(variant);
@@ -135,8 +135,8 @@ void ObjType::makeLent(const ObjType& link, const ObjType& looks) {
     team = link.team;
     params = link.params;
     cost = 0;
-    ops = link.ops;
-    iops = Array<Text>(5);
+    ops = link.ops.clone();
+    iops = UniqueArray<Text>(5);
     for (int i = 0; i < 4; i++) iops[i] = link.iops[i];
     iops[4] = LocalizedText::LENT_ITEM_RETURN;
 }
@@ -189,7 +189,7 @@ Ref<RawModel> ObjType::getHeadModel(bool female) const {
     const int* const head = wornBy(female).head;
     if (head[0] == -1) return nullptr;
     Ref<RawModel> whole = load(head[0]);
-    if (head[1] != -1) whole = makeRef<RawModel>(Array<Ref<RawModel>>{whole, load(head[1])}, 2);
+    if (head[1] != -1) whole = makeRef<RawModel>(UniqueArray<Ref<RawModel>>{whole, load(head[1])}, 2);
     colors.applyWithoutPalette(*whole);
     return whole;
 }
@@ -200,7 +200,7 @@ Ref<RawModel> ObjType::getBodyModel(bool female) const {
     Ref<RawModel> whole = load(worn.body[0]);
     if (worn.body[1] != -1) {  // the third is only for things that have a second
         const bool hasThird = worn.body[2] != -1;
-        const Array<Ref<RawModel>> parts{whole, load(worn.body[1]), hasThird ? load(worn.body[2]) : Ref<RawModel>()};
+        const UniqueArray<Ref<RawModel>> parts{whole, load(worn.body[1]), hasThird ? load(worn.body[2]) : Ref<RawModel>()};
         whole = makeRef<RawModel>(parts, hasThird ? 3 : 2);
     }
     if (worn.x != 0 || worn.y != 0 || worn.z != 0) whole->translate(worn.x, worn.y, worn.z);

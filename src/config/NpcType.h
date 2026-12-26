@@ -7,7 +7,7 @@
 #include "config/ModelColors.h"
 #include "config/ParamTable.h"
 #include "config/Variants.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -26,16 +26,16 @@ public:
     int combatLevel = -1;
 
     // What can be done with it
-    Array<Text> ops = Array<Text>(5);
+    UniqueArray<Text> ops = UniqueArray<Text>(5);
     bool interactive = true;
     int cursor1Op = -1, cursor1 = -1;
     int cursor2Op = -1, cursor2 = -1;
     int attackCursor = -1;
 
     // How it looks
-    Array<int> models;
-    Array<Array<int>> modelOffsets;
-    Array<int> headModels;
+    UniqueArray<int> models;
+    UniqueArray<UniqueArray<int>> modelOffsets;
+    UniqueArray<int> headModels;
     ModelColors colors;
     int resizeX = 128, resizeY = 128;
     int ambient = 0, contrast = 0;

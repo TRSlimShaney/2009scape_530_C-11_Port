@@ -2,6 +2,7 @@
 #define RT4_SOFTWARERASTER_H
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -16,7 +17,7 @@ public:
 
     static int clipLeft, clipTop, clipRight, clipBottom;
     // Null, or for each row of the clip where the part starts that text is drawn in, and how long it is
-    static Array<int> lineMaskStarts, lineMaskWidths;
+    static ArrayView<const int> lineMaskStarts, lineMaskWidths;
 
     static void setSize(const Array<int>& pixels, int width, int height);  // and the clip to all of it
     static void clear();
@@ -38,7 +39,7 @@ public:
     static void setClip(int left, int top, int right, int bottom);
     static void shrinkClip(int left, int top, int right, int bottom);
     static void resetClip();
-    static void setLineMasks(const Array<int>& starts, const Array<int>& widths);
+    static void setLineMasks(ArrayView<const int> starts, ArrayView<const int> widths);
     static void clearLineMasks();
 
     static void drawHorizontalLine(int x, int y, int length, int color);
@@ -50,7 +51,7 @@ public:
     static void fillRect(int x, int y, int width, int height, int color);
     static void fillRectAlpha(int x, int y, int width, int height, int color, int alpha);
     static void fillCircleAlpha(int x, int y, int radius, int color, int alpha);
-    static void clearMasked(int x, int y, const Array<int>& starts, const Array<int>& widths);  // to black, for each row from y on
+    static void clearMasked(int x, int y, ArrayView<const int> starts, ArrayView<const int> widths);  // to black, for each row from y on
 };
 
 } // namespace rt4

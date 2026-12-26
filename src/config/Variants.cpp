@@ -10,7 +10,7 @@ void Variants::decode(Buffer& buffer, bool hasOther) {
     varp = buffer.g2OrNone();
     const int other = hasOther ? buffer.g2OrNone() : -1;
     const int count = buffer.g1() + 1;
-    ids = Array<int>(count + 1);
+    ids = UniqueArray<int>(count + 1);
     for (int i = 0; i < count; i++) ids[i] = buffer.g2OrNone();
     ids[count] = other;
 }

@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -11,11 +12,11 @@ namespace rt4 {
 class Chat {
 public:
     // The last 100 messages, the newest first
-    static Array<int> types;
-    static Array<Text> clans;
-    static Array<Text> messages;
-    static Array<int> phraseIds;  // of a quick chat message, or -1
-    static Array<Text> names;
+    static UniqueArray<int> types;
+    static UniqueArray<Text> clans;
+    static UniqueArray<Text> messages;
+    static UniqueArray<int> phraseIds;  // of a quick chat message, or -1
+    static UniqueArray<Text> names;
     static int size;  // of all there ever were
     static int transmitAt;
     static int publicFilter, privateFilter, tradeFilter;

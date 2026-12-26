@@ -2,7 +2,7 @@
 #define RT4_OBJTYPELIST_H
 
 #include "config/ConfigList.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -33,8 +33,8 @@ private:
     static Ref<ObjType> create(int id);
 
     static bool allowMembers;
-    static Array<Text> defaultOps;
-    static Array<Text> defaultIops;
+    static UniqueArray<Text> defaultOps;
+    static UniqueArray<Text> defaultIops;
 };
 
 extern template class ConfigList<ObjTypeList, ObjType>;

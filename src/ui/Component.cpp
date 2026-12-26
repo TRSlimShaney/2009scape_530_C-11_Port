@@ -12,6 +12,7 @@
 #include "config/ServerActiveProperties.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Buffer.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
@@ -37,12 +38,12 @@ const Ref<ServerActiveProperties>& nothingAllowed() {
 }
 
 template <typename T>
-void makeRoom(Array<T>& array, int index, const T& filler) {
-    if (array != nullptr && index < array.length()) return;
-    Array<T> longer(index + 1);
-    const int before = array == nullptr ? 0 : array.length();
+void makeRoom(UniqueArray<T>& array, int index, const T& filler) {
+    if (!array.empty() && index < array.length()) return;
+    UniqueArray<T> longer(index + 1);
+    const int before = array.empty() ? 0 : array.length();
     for (int i = 0; i <= index; i++) longer[i] = i < before ? array[i] : filler;
-    array = longer;
+    array = std::move(longer);
 }
 
 bool readFlag(Buffer& in) { return in.g1() == 1; }
@@ -52,10 +53,10 @@ int readIdOrNone(Buffer& in) {
     return id == 0xFFFF ? -1 : id;
 }
 
-Array<int> readTriggers(Buffer& in) {
+UniqueArray<int> readTriggers(Buffer& in) {
     const int count = in.g1();
-    if (count == 0) return nullptr;
-    Array<int> triggers(count);
+    if (count == 0) return {};
+    UniqueArray<int> triggers(count);
     for (int& trigger : triggers) trigger = in.g4();
     return triggers;
 }
@@ -66,8 +67,8 @@ struct Allowed {
 
     void add(int bit, bool isSet) { bits |= isSet ? shl(1, bit) : 0; }
 
-    Array<Text> readOptions(Buffer& in) {
-        Array<Text> options(5);
+    UniqueArray<Text> readOptions(Buffer& in) {
+        UniqueArray<Text> options(5);
         for (int i = 0; i < 5; i++) {
             const Text option = in.gjstr();
             if (option.length() == 0) continue;
@@ -108,8 +109,8 @@ void Component::decodeOlder(Buffer& in) {
     hoverLayer = readIdOrNone(in);
     const int comparisonCount = in.g1();
     if (comparisonCount > 0) {
-        comparisons = Array<int>(comparisonCount);
-        comparedWith = Array<int>(comparisonCount);
+        comparisons = UniqueArray<int>(comparisonCount);
+        comparedWith = UniqueArray<int>(comparisonCount);
         for (int i = 0; i < comparisonCount; i++) {
             comparisons[i] = in.g1();
             comparedWith[i] = in.g2();
@@ -117,9 +118,9 @@ void Component::decodeOlder(Buffer& in) {
     }
     const int scriptCount = in.g1();
     if (scriptCount > 0) {
-        valueScripts = Array<Array<int>>(scriptCount);
-        for (Array<int>& script : valueScripts) {
-            script = Array<int>(in.g2());
+        valueScripts = UniqueArray<UniqueArray<int>>(scriptCount);
+        for (UniqueArray<int>& script : valueScripts) {
+            script = UniqueArray<int>(in.g2());
             for (int& code : script) code = readIdOrNone(in);
         }
     }
@@ -133,17 +134,17 @@ void Component::decodeOlder(Buffer& in) {
     }
     if (type == INVENTORY) {
         widthMode = heightMode = OF_CELLS;
-        objCounts = Array<int>(baseWidth * baseHeight);
-        objTypes = Array<int>(baseWidth * baseHeight);
+        objCounts = UniqueArray<int>(baseWidth * baseHeight);
+        objTypes = UniqueArray<int>(baseWidth * baseHeight);
         allowed.add(SWAP_ITEMS, readFlag(in));
         allowed.add(USE_ITEM_OPTIONS, readFlag(in));
         allowed.add(USE_ITEMS, readFlag(in));
         allowed.add(REPLACE_ITEMS, readFlag(in));
         invMarginX = in.g1();
         invMarginY = in.g1();
-        invOffsetX = Array<int>(PLACED_SLOTS);
-        invOffsetY = Array<int>(PLACED_SLOTS);
-        invSprite = Array<int>(PLACED_SLOTS);
+        invOffsetX = UniqueArray<int>(PLACED_SLOTS);
+        invOffsetY = UniqueArray<int>(PLACED_SLOTS);
+        invSprite = UniqueArray<int>(PLACED_SLOTS);
         for (int i = 0; i < PLACED_SLOTS; i++) {
             invSprite[i] = -1;
             if (!readFlag(in)) continue;
@@ -186,8 +187,8 @@ void Component::decodeOlder(Buffer& in) {
     }
     if (type == INVENTORY_AS_TEXT) {
         widthMode = heightMode = OF_CELLS;
-        objCounts = Array<int>(baseWidth * baseHeight);
-        objTypes = Array<int>(baseWidth * baseHeight);
+        objCounts = UniqueArray<int>(baseWidth * baseHeight);
+        objTypes = UniqueArray<int>(baseWidth * baseHeight);
         halign = in.g1();
         font = readIdOrNone(in);
         shadowed = readFlag(in);
@@ -289,7 +290,7 @@ void Component::decodeNewer(Buffer& in) {
     while (const int first = in.g1()) {
         const int MOST = 10, NEVER = 0xFFF;
         if (keyCodes == nullptr) {
-            keyRepeatDelays = Array<int>(MOST);
+            keyRepeatDelays = UniqueArray<int>(MOST);
             keyCodes = Array<int8_t>(MOST);
             keyModifiers = Array<int8_t>(MOST);
         }
@@ -301,7 +302,7 @@ void Component::decodeNewer(Buffer& in) {
     optionBase = in.gjstr();
     const int counts = in.g1(), opCount = counts & 0xF, cursorCount = counts >> 4;
     if (opCount > 0) {
-        ops = Array<Text>(opCount);
+        ops = UniqueArray<Text>(opCount);
         for (Text& op : ops) op = in.gjstr();
     }
     // There are two of these at most, and there is only room up to the first.
@@ -325,7 +326,7 @@ void Component::decodeNewer(Buffer& in) {
              &onOptionClick, &onMouseRepeat, &onClickRepeat, &onDrag, &onRelease, &onHold, &onDragStart, &onDragRelease, &onScroll, &onVarcTransmit, &onVarcstrTransmit}) {
         *script = decodeScript(in);
     }
-    for (Array<int>* const triggers : {&varpTriggers, &inventoryTriggers, &statTriggers, &varcTriggers, &varcstrTriggers}) *triggers = readTriggers(in);
+    for (UniqueArray<int>* const triggers : {&varpTriggers, &inventoryTriggers, &statTriggers, &varcTriggers, &varcstrTriggers}) *triggers = readTriggers(in);
 }
 
 ScriptCall Component::decodeScript(Buffer& in) {
@@ -350,7 +351,7 @@ void Component::setOp(const Text& op, int index) {
 }
 
 void Component::setOpCursor(int index, int cursor) {
-    makeRoom(opCursors, index, opCursors == nullptr ? 0 : -1);
+    makeRoom(opCursors, index, opCursors.empty() ? 0 : -1);
     opCursors[index] = cursor;
 }
 
@@ -371,12 +372,12 @@ void Component::swapObjs(int slot, int other) {
 
 // Of each line, only the first stretch counts.
 bool Component::buildClickMask() {
-    if (clickMaskStart != nullptr) return true;
+    if (!clickMaskStart.empty()) return true;
     const Ref<SoftwareIndexedSprite> sprite = SpriteFile(InterfaceList::spriteProvider, spriteId).softwareIndexedSprite();
     if (sprite == nullptr) return false;
     sprite->fillBox();
-    clickMaskStart = Array<int>(sprite->height);
-    clickMaskWidth = Array<int>(sprite->height);
+    clickMaskStart = UniqueArray<int>(sprite->height);
+    clickMaskWidth = UniqueArray<int>(sprite->height);
     const auto isEmpty = [](int8_t pixel) { return pixel == 0; };
     for (int y = 0; y < sprite->height; y++) {
         const int8_t* const line = sprite->pixels.begin() + y * sprite->width;
@@ -425,7 +426,7 @@ Ref<Sprite> Component::getSprite(bool active) const {
     return found;
 }
 
-Ref<Font> Component::getFont(const Array<Ref<IndexedSprite>>& nameIcons) const {
+Ref<Font> Component::getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) const {
     loadFailed = false;
     if (font == -1) return nullptr;
     Ref<Font> found = fonts.get(font);

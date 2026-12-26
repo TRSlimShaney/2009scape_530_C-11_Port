@@ -4,7 +4,7 @@
 #include "config/GlobalConfig.h"
 #include "config/SeqTypeList.h"
 #include "core/Arithmetic.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/Model.h"
 
@@ -70,7 +70,7 @@ Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasT
     Step parts[BodyPose::PARTS];
     for (int i = 0; pose.parts != nullptr && i < BodyPose::PARTS; i++) {
         const AnimationFrame at = pose.parts[i].now();
-        if (at.seq == nullptr || at.seq->frames == nullptr) continue;
+        if (at.seq == nullptr || at.seq->frames.empty()) continue;
         parts[i] = Step(at, true, changes);
         isStill = false;
         hasFailed |= parts[i].from != nullptr;
@@ -87,7 +87,7 @@ Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasT
     for (int i = 0; i < BodyPose::PARTS; i++) {
         const Step& part = parts[i];
         if (part.from == nullptr) continue;
-        const Array<int> matrix = bas == nullptr ? Array<int>() : bas->parts[i].matrix();
+        const UniqueArray<int> matrix = bas == nullptr ? UniqueArray<int>() : bas->parts[i].matrix();
         animated->applyMaskedAnimation(part.from, part.fromFrame, part.to, part.toFrame, part.time, part.duration, 1 << i, part.turnsNormals, matrix);
     }
     if (action.from != nullptr && movement.from != nullptr) {

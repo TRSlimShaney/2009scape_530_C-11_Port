@@ -7,7 +7,7 @@
 #include "config/ModelColors.h"
 #include "config/ParamTable.h"
 #include "config/Variants.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -50,7 +50,7 @@ public:
     bool members = false;
 
     // What can be done with it
-    Array<Text> ops = Array<Text>(5);
+    UniqueArray<Text> ops = UniqueArray<Text>(5);
     int interactable = -1;
     int supportitems = -1;
     int cursor1Op = -1, cursor1 = -1;
@@ -64,8 +64,8 @@ public:
     bool breakroutefinding = false;
 
     // How it looks
-    Array<int> models;
-    Array<int> shapes;  // the one each model is for; null: all of them are for a centrepiece
+    UniqueArray<int> models;
+    UniqueArray<int> shapes;  // the one each model is for; null: all of them are for a centrepiece
     ModelColors colors;
     int resizex = 128, resizey = 128, resizez = 128;
     int xoff = 0, yoff = 0, zoff = 0;
@@ -94,7 +94,7 @@ public:
 
     int bgsound = -1;
     int bgsoundrange = 0;
-    Array<int> bgsounds;  // now and then one of these, from min to max apart
+    UniqueArray<int> bgsounds;  // now and then one of these, from min to max apart
     int bgsoundmin = 0, bgsoundmax = 0;
 
     Ref<LocType> getVariant() const;  // null when it isn't there now

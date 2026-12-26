@@ -33,7 +33,7 @@ Camera::Goal Camera::target;
 std::vector<Camera::PathPoint> Camera::paths[2];
 bool Camera::pathJustEnded = false;
 Camera::Exact Camera::more = {0, 0, 0, 0, 0};
-Array<Camera::Shake> Camera::shakes = Array<Camera::Shake>(5);
+UniqueArray<Camera::Shake> Camera::shakes = UniqueArray<Camera::Shake>(5);
 
 namespace {
 

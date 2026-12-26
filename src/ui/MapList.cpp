@@ -4,6 +4,7 @@
 
 #include "cache/Js5.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Buffer.h"
 #include "graphics/SoftwareSprite.h"
 
@@ -11,7 +12,7 @@ namespace rt4 {
 
 std::vector<MapInfo> MapList::maps;
 Ref<Js5> MapList::archive;
-Array<Ref<SoftwareSprite>> MapList::icons;
+UniqueArray<Ref<SoftwareSprite>> MapList::icons;
 std::vector<bool> MapList::hiddenIcons;
 
 MapInfo::MapInfo(Buffer& data) {
@@ -39,9 +40,9 @@ bool MapInfo::contains(int x, int y) const {
     return std::any_of(areas.begin(), areas.end(), [x, y](const Area& area) { return area.contains(x, y); });
 }
 
-void MapList::init(const Array<Ref<SoftwareSprite>>& icons, const Ref<Js5>& archive) {
+void MapList::init(ArrayView<const Ref<SoftwareSprite>> icons, const Ref<Js5>& archive) {
     MapList::archive = archive;
-    MapList::icons = icons;
+    MapList::icons = icons.clone();
     hiddenIcons.assign(icons.length(), false);
     maps.clear();
     const int group = archive->getGroupId("details");

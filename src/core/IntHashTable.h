@@ -3,14 +3,14 @@
 
 #include <unordered_map>
 
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
 // Where a number is in an array: the first place, if it's there more than once.
 class IntHashTable : public Object {
 public:
-    explicit IntHashTable(const Array<int>& numbers) {
+    explicit IntHashTable(ArrayView<const int> numbers) {
         for (int i = 0; i < numbers.length(); i++) places_.insert(std::make_pair(numbers[i], i));
     }
     int get(int number) const {  // -1 when it isn't there

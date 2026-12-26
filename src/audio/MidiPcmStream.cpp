@@ -10,6 +10,7 @@
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -103,7 +104,7 @@ void MidiPcmStream::setVolume(int volume) {
 // ---- events --------------------------------------------------------------------------------
 
 // Without a buffer, it goes on silently.
-void MidiPcmStream::play(const Array<int>* buffer, int offset, int frames) {
+void MidiPcmStream::play(ArrayView<int> buffer, int offset, int frames) {
     const int64_t frameTime = decoder_.division * 1000000 / SAMPLE_RATE;
     while (decoder_.isOpen()) {
         const int64_t endTime = time_ + frames * frameTime;
@@ -386,13 +387,13 @@ void MidiPcmStream::startSound(Note& note, int rate, int volume, int pan) {
 
 // Plays the note for a number of frames, in which it may start over. endOffset is where the whole
 // part ends that is being played.
-void MidiPcmStream::playNote(Note& note, const Array<int>* buffer, int offset, int frames, int endOffset) {
+void MidiPcmStream::playNote(Note& note, ArrayView<int> buffer, int offset, int frames, int endOffset) {
     const Channel& channel = channels_[note.channel];
     if (channel.retriggered && note.isHeld()) {
         const int WHOLE = 1 << 20;
         const int step = channel.retriggerRate / SAMPLE_RATE;
         const int framesToStart = divide(step + WHOLE - 1 - note.retriggerPhase, step);
-        if (buffer == nullptr) {
+        if (buffer.empty()) {
             note.retriggerPhase = (step * frames + note.retriggerPhase) & (WHOLE - 1);
             if (frames >= framesToStart) {
                 startSound(note, note.stream->getAbsoluteRate(), note.stream->getVolume(), note.stream->getPan());
@@ -400,7 +401,7 @@ void MidiPcmStream::playNote(Note& note, const Array<int>* buffer, int offset, i
             }
         } else {
             for (int left = framesToStart; frames >= left; left = divide(step + WHOLE - 1 - note.retriggerPhase, step)) {
-                note.stream->read(*buffer, offset, left);
+                note.stream->read(buffer, offset, left);
                 frames -= left;
                 offset += left;
                 note.retriggerPhase += step * left - WHOLE;
@@ -409,19 +410,19 @@ void MidiPcmStream::playNote(Note& note, const Array<int>* buffer, int offset, i
                 startSound(note, previous->getAbsoluteRate(), previous->getVolume(), previous->getPan());
                 if (channel.sampleOffset != 0) note.stream->fadeToVolume(fade, previous->getVolume());
                 previous->fadeOutAndRelease(fade);
-                previous->read(*buffer, offset, endOffset - offset);
+                previous->read(buffer, offset, endOffset - offset);
                 if (previous->isTransitioning()) notes_.fading.addSubStream(previous);
             }
             note.retriggerPhase += frames * step;
         }
     }
-    if (buffer == nullptr) note.stream->skip(frames);
-    else note.stream->read(*buffer, offset, frames);
+    if (buffer.empty()) note.stream->skip(frames);
+    else note.stream->read(buffer, offset, frames);
 }
 
 // A hundred times a second. Returns true once the note is no longer played; then the frames that
 // are left have been played too.
-bool MidiPcmStream::updateNote(Note& note, const Array<int>* buffer, int offset, int frames) {
+bool MidiPcmStream::updateNote(Note& note, ArrayView<int> buffer, int offset, int frames) {
     note.framesToUpdate = FADE_FRAMES;
     if (!note.isHeld() && note.stream->isOutOfBounds()) {
         endNote(note);
@@ -457,8 +458,8 @@ bool MidiPcmStream::updateNote(Note& note, const Array<int>* buffer, int offset,
         return false;
     }
     note.stream->fadeOutAndRelease(note.framesToUpdate);
-    if (buffer == nullptr) note.stream->skip(frames);
-    else note.stream->read(*buffer, offset, frames);
+    if (buffer.empty()) note.stream->skip(frames);
+    else note.stream->read(buffer, offset, frames);
     if (note.stream->isTransitioning()) notes_.fading.addSubStream(note.stream);
     endNote(note);
     return true;
@@ -481,9 +482,9 @@ void MidiPcmStream::Notes::listParts(std::vector<PcmStream*>& parts) {
     }
 }
 
-void MidiPcmStream::Notes::play(const Array<int>* buffer, int offset, int frames) {
-    if (buffer == nullptr) fading.skip(frames);
-    else fading.read(*buffer, offset, frames);
+void MidiPcmStream::Notes::play(ArrayView<int> buffer, int offset, int frames) {
+    if (buffer.empty()) fading.skip(frames);
+    else fading.read(buffer, offset, frames);
     const int endOffset = offset + frames;
     for (const Ref<Note>& ref : list) {
         Note& note = *ref;

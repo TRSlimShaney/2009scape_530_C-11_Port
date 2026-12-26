@@ -58,8 +58,8 @@ struct Thing {
     void add(const Text& op, int action, int cursor = -1) const { MiniMenu::add(Entry(op, name, action, key, a, b, cursor)); }
 
     // The first is to end up on top.
-    void addOptions(const Array<Text>& options, const int* actions, int first, int last) const {
-        for (int i = last; i >= first && options != nullptr; i--) {
+    void addOptions(ArrayView<const Text> options, const int* actions, int first, int last) const {
+        for (int i = last; i >= first && !options.empty(); i--) {
             if (options[i] != nullptr) add(options[i], actions[i]);
         }
     }
@@ -107,12 +107,12 @@ void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
     } else if (Selection::kind == Selection::COMPONENT) {
         if (Selection::isUsableOn(Selection::NPCS, type.params)) npc.addSelected(A::COMPONENT_ON_NPC);
     } else {
-        for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+        for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
             if (type.ops[i] != nullptr && !isAttack(type.ops[i])) npc.add(type.ops[i], NPC_ACTIONS[i], cursorOf(type, i));
         }
         // To attack is on top of the others, but not if the NPC is stronger.
         const int later = type.combatLevel > PlayerList::self->combatLevel ? A::LATER : 0;
-        for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+        for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
             if (type.ops[i] != nullptr && isAttack(type.ops[i])) npc.add(type.ops[i], NPC_ACTIONS[i] + later, type.attackCursor);
         }
         npc.add(LocalizedText::EXAMINE, A::EXAMINE_NPC, MiniMenu::examineCursor);
@@ -212,7 +212,7 @@ void addLoc(int64_t key, int id, int x, int y) {
     } else if (Selection::kind == Selection::COMPONENT) {
         if (Selection::isUsableOn(Selection::LOCS, type.params)) loc.addSelected(A::COMPONENT_ON_LOC);
     } else {
-        for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+        for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
             if (type.ops[i] != nullptr) loc.add(type.ops[i], LOC_ACTIONS[i], cursorOf(type, i));
         }
         Thing{loc.name, type.id, x, y}.add(LocalizedText::EXAMINE, A::EXAMINE_LOC, MiniMenu::examineCursor);
@@ -230,7 +230,7 @@ void addGroundItems(int x, int y) {
         } else if (Selection::kind == Selection::COMPONENT) {
             if (Selection::isUsableOn(Selection::GROUND_ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_GROUND_ITEM);
         } else {
-            for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+            for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
                 if (type.ops[i] != nullptr) item.add(type.ops[i], GROUND_ITEM_ACTIONS[i], cursorOf(type, i));
             }
             item.add(LocalizedText::EXAMINE, A::EXAMINE_GROUND_ITEM, MiniMenu::examineCursor);
@@ -305,7 +305,7 @@ void addOptions(const Component& c, ServerActiveProperties& properties, int firs
         const Text op = InterfaceList::getOp(c, i);
         if (op == nullptr) continue;
         const bool isOn = properties.isButtonEnabled(i) || c.onOptionClick != nullptr;
-        const int cursor = isOn && c.opCursors != nullptr && i < c.opCursors.length() ? c.opCursors[i] : -1;
+        const int cursor = isOn && !c.opCursors.empty() && i < c.opCursors.length() ? c.opCursors[i] : -1;
         MiniMenu::add(Entry(op, c.optionBase, action, i + 1, c.childId, c.id, cursor));
     }
 }

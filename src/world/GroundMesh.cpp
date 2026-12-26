@@ -15,6 +15,7 @@
 #include "config/LocType.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/ColorUtils.h"
 #include "graphics/GlTile.h"
 #include "graphics/Rasteriser.h"
@@ -279,7 +280,7 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
             corner[j] = (uint32_t)rgb << 8 | (material[i] <= material[j] ? 0xFF : 0);
         }
         const CornerColors corners = {corner[0], corner[1], corner[2], corner[3]};
-        Array<int> indices((int)polygon.size());
+        UniqueArray<int> indices((int)polygon.size());
         for (int j = 0; j < indices.length(); j++) {
             const Point at = turned(polygon[j], ground.rotation[x][y]);
             const bool isOnShore = underwater && !isWhole && UNDERLAY_TOUCHES[shape][j];
@@ -289,7 +290,7 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
             indices[j] = mesh->addVertex((x << 7) + at.x, height, (y << 7) + at.y, normal.x, normal.y, normal.z, (int)colorAt(corners, at),
                                          underwater ? (float)(height - surface) / clearDepth : 0.0f);
         }
-        mesh->addFace(SceneGraph::getRenderLevel(y, x, level), x, y, indices, nullptr, false);
+        mesh->addFace(SceneGraph::getRenderLevel(y, x, level), x, y, indices, {}, false);
     }
 }
 
@@ -311,14 +312,14 @@ void Builder::addOverlay(int x, int y) {
     const int shape = ground.shape[x][y], rotation = ground.rotation[x][y];
     GlTile& mesh = meshOf(*type);
     const CornerColors corners = colorsOf(*type, x, y);
-    Array<int> indices((int)OVERLAY[shape].size());
+    UniqueArray<int> indices((int)OVERLAY[shape].size());
     for (int i = 0; i < indices.length(); i++) indices[i] = addPoint(mesh, x, y, turned(OVERLAY[shape][i], rotation), corners, false);
-    Array<int> fading;
+    UniqueArray<int> fading;
     if (ground.underlay[x][y] != 0 && type->blendTexture && shape != 0) {
         const Fade& fade = FADES[shape];
         int points[3];
         for (size_t i = 0; i < fade.points.size(); i++) points[i] = addPoint(mesh, x, y, turned(fade.points[i], rotation), corners, true);
-        fading = Array<int>((int)std::strlen(fade.triangles));
+        fading = UniqueArray<int>((int)std::strlen(fade.triangles));
         for (int i = 0; i < fading.length(); i++) {
             const char at = fade.triangles[i];
             fading[i] = at >= 'A' ? points[at - 'A'] : indices[at - '0'];
@@ -388,9 +389,9 @@ void Builder::addFadingNeighbors(int x, int y) {
         fan.push_back(atSouthEast);
         if (atEast.hasMiddle) fan.push_back(point(128, 64, atEast.middle));
         fan.push_back(atNorthEast);
-        Array<int> indices((int)fan.size());
+        UniqueArray<int> indices((int)fan.size());
         std::copy(fan.begin(), fan.end(), indices.begin());
-        mesh.addFace(SceneGraph::getRenderLevel(y, x, level), x, y, indices, nullptr, true);
+        mesh.addFace(SceneGraph::getRenderLevel(y, x, level), x, y, indices, {}, true);
     }
 }
 

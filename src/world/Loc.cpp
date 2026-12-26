@@ -55,7 +55,7 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
         }
     }
     if (previous == nullptr) {
-        changesType_ = LocTypeList::get(id)->variants.ids != nullptr;
+        changesType_ = !LocTypeList::get(id)->variants.ids.empty();
     } else if (GlRenderer::enabled) {
         build(true);
     }
@@ -91,7 +91,7 @@ int Loc::frameAfter(int frame) const {
 
 void Loc::advance(int soundX, int soundY) {
     if (seq_ == nullptr) return;
-    const Array<int>& times = seq_->frameDelay;
+    const UniqueArray<int>& times = seq_->frameDelay;
     int elapsed = Client::cycle - frameStart_;
     if (elapsed > 100 && seq_->replayoff > 0) {
         // It wasn't on the screen for a while: without the sounds, and not every repeat.

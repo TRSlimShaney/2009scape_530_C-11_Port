@@ -109,7 +109,7 @@ void forEachRegionAround(int zoneX, int zoneY, Use use) {
 
 // ---- What to load ---------------------------------------------------------------------------
 
-void MapLoader::useRegionsAround(int zoneX, int zoneY, const Array<Array<int>>& keys) {
+void MapLoader::useRegionsAround(int zoneX, int zoneY, ArrayView<const Key> keys) {
     regions.clear();
     // Nothing may be seen of what is around the tutorial's islands.
     const int middleX = zoneX / 8, middleY = zoneY / 8;
@@ -122,7 +122,7 @@ void MapLoader::useRegionsAround(int zoneX, int zoneY, const Array<Array<int>>& 
     });
 }
 
-void MapLoader::useRegionsOfParts(const Array<Array<int>>& keys) {
+void MapLoader::useRegionsOfParts(ArrayView<const Key> keys) {
     regions.clear();
     for (const auto& level : parts) {
         for (const auto& column : level) {
@@ -144,7 +144,6 @@ void MapLoader::loadLoginScreen() {
     regions.clear();
     forEachRegionAround(zoneX, zoneY, [&](int x, int y) {
         Region region = makeRegion(x, y);
-        region.key = Array<int>(4);
         region.npcs.group = Archives::all[Archives::MAPS]->getGroupId(nameOf("n", x, y));
         if (region.npcs.group != -1) findFiles(region);
         regions.push_back(region);
@@ -226,17 +225,17 @@ namespace {
 
 int countMissingFiles() {
     int missing = 0;
-    const auto fetch = [&missing](File& file, const Array<int>& key) {
+    const auto fetch = [&missing](File& file, ArrayView<const int> key) {
         if (file.group == -1 || file.data != nullptr) return;
         file.data = Archives::all[Archives::MAPS]->fetchFile(file.group, 0, key);
         if (file.data == nullptr) missing++;
     };
     for (Region& region : MapLoader::regions) {
-        fetch(region.ground, nullptr);
+        fetch(region.ground, {});
         fetch(region.locs, region.key);
         if (GlRenderer::enabled) {
-            fetch(region.underwaterGround, nullptr);
-            fetch(region.underwaterLocs, nullptr);
+            fetch(region.underwaterGround, {});
+            fetch(region.underwaterLocs, {});
         }
         fetch(region.npcs, region.key);
     }

@@ -3,7 +3,7 @@
 
 #include <array>
 
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 
 namespace rt4 {
@@ -21,10 +21,10 @@ public:
 
     // Whether one of those ids (or any at all, if that is null) has changed since the reader last
     // looked, which is now.
-    bool read(int& reader, const Array<int>& ids) const {
+    bool read(int& reader, ArrayView<const int> ids) const {
         const int first = reader;
         reader = count_;
-        if (ids == nullptr || count_ - first > SIZE) return true;
+        if (ids.empty() || count_ - first > SIZE) return true;
         for (int i = first; i < count_; i++) {
             for (int j = 0; j < ids.length(); j++) {
                 if (ids[j] == ids_[(size_t)i % SIZE]) return true;

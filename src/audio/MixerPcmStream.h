@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "audio/PcmStream.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -15,7 +15,7 @@ public:
     void removeSubStream(const Ref<PcmStream>& stream);
 
     void listParts(std::vector<PcmStream*>& parts) override;
-    void read(const Array<int>& buffer, int offset, int frames) override;
+    void read(ArrayView<int> buffer, int offset, int frames) override;
     void skip(int frames) override;
 
 private:

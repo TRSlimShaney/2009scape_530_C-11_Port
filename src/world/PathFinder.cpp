@@ -13,7 +13,7 @@
 
 namespace rt4 {
 
-Array<Ref<CollisionMap>> PathFinder::collisionMaps = Array<Ref<CollisionMap>>(4);
+UniqueArray<Ref<CollisionMap>> PathFinder::collisionMaps = UniqueArray<Ref<CollisionMap>>(4);
 std::vector<PathFinder::Turn> PathFinder::path;
 bool PathFinder::endsNearby = false;
 

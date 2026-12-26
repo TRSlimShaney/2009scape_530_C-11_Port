@@ -46,7 +46,7 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
     script->stringLocals = in.g2();
     script->intArgs = in.g2();
     script->stringArgs = in.g2();
-    script->switchTables = Array<ClientScript::SwitchTable>(in.g1());
+    script->switchTables = UniqueArray<ClientScript::SwitchTable>(in.g1());
     for (ClientScript::SwitchTable& table : script->switchTables) {
         for (int cases = in.g2(); cases > 0; cases--) {
             const int value = in.g4(), jump = in.g4();
@@ -56,9 +56,9 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
 
     in.offset = 0;
     script->name = in.fastgjstr();
-    script->opcodes = Array<int>(count);
-    script->intOperands = Array<int>(count);
-    script->stringOperands = Array<Text>(count);
+    script->opcodes = UniqueArray<int>(count);
+    script->intOperands = UniqueArray<int>(count);
+    script->stringOperands = UniqueArray<Text>(count);
     for (int i = 0; in.offset < instructionsEnd; i++) {
         const int opcode = script->opcodes[i] = in.g2();
         if (opcode == PUSH_STRING) script->stringOperands[i] = in.gjstr();

@@ -40,10 +40,10 @@ int Js5::getChecksum() {
 int Js5::capacity() { return isIndexReady() ? index_->capacity : -1; }
 int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->groupCapacities[group] : 0; }
 
-Array<int> Js5::getFileIds(int group) {
-    if (!isGroupValid(group)) return nullptr;
-    if (index_->fileIds[group] != nullptr) return index_->fileIds[group];
-    const Array<int> all(index_->groupSizes[group]);
+UniqueArray<int> Js5::getFileIds(int group) {
+    if (!isGroupValid(group)) return {};
+    if (!index_->fileIds[group].empty()) return index_->fileIds[group].clone();
+    UniqueArray<int> all(index_->groupSizes[group]);
     for (int i = 0; i < all.length(); i++) all[i] = i;
     return all;
 }
@@ -59,11 +59,11 @@ int Js5::getFileId(int group, const Text& file) const { return index_->fileNameH
 void Js5::discardNames(bool groups) {
     if (!isIndexReady()) return;
     if (groups) {
-        index_->groupNameHashes = nullptr;
+        index_->groupNameHashes.clear();
         index_->groupNameHashTable = nullptr;
     }
-    index_->fileNameHashes = nullptr;
-    index_->fileNameHashTables = nullptr;
+    index_->fileNameHashes.clear();
+    index_->fileNameHashTables.clear();
 }
 
 // ---- Getting it --------------------------------------------------------------------------------
@@ -121,7 +121,7 @@ int Js5::getPercentageComplete() {
 
 // ---- Files -------------------------------------------------------------------------------------
 
-bool Js5::makeUnpacked(int group, int file, const Array<int>& key) {
+bool Js5::makeUnpacked(int group, int file, ArrayView<const int> key) {
     if (!isFileValid(group, file)) return false;
     if (isUnpacked(group, file) || unpack(group, key)) return true;
     fetchGroup(group);
@@ -129,10 +129,10 @@ bool Js5::makeUnpacked(int group, int file, const Array<int>& key) {
 }
 
 Array<int8_t> Js5::peekFile(int group, int file) {
-    return makeUnpacked(group, file, nullptr) ? unpacked_[(size_t)group][(size_t)file] : Array<int8_t>();
+    return makeUnpacked(group, file, {}) ? unpacked_[(size_t)group][(size_t)file] : Array<int8_t>();
 }
 
-Array<int8_t> Js5::fetchFile(int group, int file, const Array<int>& key) {
+Array<int8_t> Js5::fetchFile(int group, int file, ArrayView<const int> key) {
     if (!makeUnpacked(group, file, key)) return nullptr;
     std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
     const Array<int8_t> data = files[(size_t)file];
@@ -171,9 +171,9 @@ bool Js5::isUnpacked(int group, int file) const {
     return !files.empty() && files[(size_t)file] != nullptr;
 }
 
-Array<int8_t> Js5::uncompress(int group, const Array<int>& key) const {
+Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
     Array<int8_t> data = packed_[(size_t)group];
-    if (key != nullptr && std::any_of(key.begin(), key.end(), [](int part) { return part != 0; })) {
+    if (!key.empty() && std::any_of(key.begin(), key.end(), [](int part) { return part != 0; })) {
         data = copyOf(data);
         Buffer(data).tinydec(key, data.length());
     }
@@ -181,12 +181,12 @@ Array<int8_t> Js5::uncompress(int group, const Array<int>& key) const {
         return Js5Compression::uncompress(data);
     } catch (const Error& error) {
         std::fprintf(stderr, "Group %d can't be unpacked (%s; %d bytes, checksum %d, should be %d, %s key)\n", group, error.what(), data.length(),
-                     Buffer::crc32(data, data.length() - 2), index_->groupChecksums[group], key == nullptr ? "without a" : "with a");
+                     Buffer::crc32(data, data.length() - 2), index_->groupChecksums[group], key.empty() ? "without a" : "with a");
         return Array<int8_t>{0};
     }
 }
 
-bool Js5::unpack(int group, const Array<int>& key) {
+bool Js5::unpack(int group, ArrayView<const int> key) {
     if (packed_[(size_t)group] == nullptr) return false;
     const int count = index_->groupSizes[group];
     std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
@@ -208,14 +208,14 @@ bool Js5::unpack(int group, const Array<int>& key) {
     const int lengthsAt = data.length() - 1 - stripes * count * 4;
     Buffer buffer(data);
     buffer.offset = lengthsAt;
-    const Array<int> lengths(count);
+    UniqueArray<int> lengths(count);
     for (int stripe = 0; stripe < stripes; stripe++) {
         int length = 0;
         for (int& total : lengths) total += length += buffer.g4();
     }
-    const Array<Array<int8_t>> whole(count);
+    UniqueArray<Array<int8_t>> whole(count);
     for (int i = 0; i < count; i++) whole[i] = Array<int8_t>(lengths[i]);
-    const Array<int> filled(count);
+    UniqueArray<int> filled(count);
     buffer.offset = lengthsAt;
     int from = 0;
     for (int stripe = 0; stripe < stripes; stripe++) {

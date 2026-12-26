@@ -5,6 +5,7 @@
 #include "config/BasType.h"
 #include "config/Preferences.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/MathUtils.h"
 #include "core/Packet.h"
 #include "graphics/GlRenderer.h"
@@ -26,9 +27,9 @@ namespace rt4 {
 namespace {
 
 // The rest of the packet, but for its end
-Array<Array<int>> readKeys(Packet& in, int length) {
-    const Array<Array<int>> keys = newArray2D<int>((length - in.offset) / 16, 4);
-    for (const Array<int>& key : keys) {
+UniqueArray<MapLoader::Key> readKeys(Packet& in, int length) {
+    UniqueArray<MapLoader::Key> keys((length - in.offset) / 16);
+    for (MapLoader::Key& key : keys) {
         for (int& part : key) part = in.mg4();
     }
     return keys;
@@ -217,7 +218,7 @@ void readMapOfParts(Packet& in, int length) {
         }
     }
     in.accessBytes();
-    const Array<Array<int>> keys = readKeys(in, length);
+    const UniqueArray<MapLoader::Key> keys = readKeys(in, length);
     const int zoneY = in.g2();
     MapLoader::useRegionsOfParts(keys);
     MapLoader::moveTo(level, zoneX, zoneY, x, y);
@@ -228,7 +229,7 @@ void readMapOfParts(Packet& in, int length) {
 void MapPackets::readMap(Packet& in, int length) {
     SceneGraph::dynamicMapRegion = false;
     const int x = in.g2add();
-    const Array<Array<int>> keys = readKeys(in, length);
+    const UniqueArray<MapLoader::Key> keys = readKeys(in, length);
     const int level = in.g1sub(), zoneX = in.g2(), zoneY = in.g2add(), y = in.g2add();
     MapLoader::useRegionsAround(zoneX, zoneY, keys);
     MapLoader::moveTo(level, zoneX, zoneY, x, y);

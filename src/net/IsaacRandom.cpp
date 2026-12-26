@@ -1,7 +1,7 @@
 #include "net/IsaacRandom.h"
 
 #include "config/GlobalConfig.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -20,7 +20,7 @@ void mix(uint32_t (&s)[8]) {
 
 } // namespace
 
-IsaacRandom::IsaacRandom(const Array<int>& seed) {
+IsaacRandom::IsaacRandom(ArrayView<const int> seed) {
     for (int i = 0; i < 256; i++) results_[i] = i < seed.length() ? (uint32_t)seed[i] : 0;
     uint32_t state[8];
     for (uint32_t& s : state) s = 0x9E3779B9u;  // the golden ratio

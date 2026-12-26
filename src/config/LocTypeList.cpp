@@ -21,7 +21,7 @@ void LocTypeList::init(const Ref<Js5>& locsJs5, const Ref<Js5>& modelsJs5) {
 
 Ref<LocType> LocTypeList::create(int id) {
     Ref<LocType> loc = ConfigList::create(id);
-    if (!allowMembers && loc->members) loc->ops = nullptr;
+    if (!allowMembers && loc->members) loc->ops.clear();
     if (loc->breakroutefinding) {
         loc->blockwalk = 0;
         loc->blockrange = false;

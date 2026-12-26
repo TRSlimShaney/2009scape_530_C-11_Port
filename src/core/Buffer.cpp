@@ -1,6 +1,7 @@
 #include "core/Buffer.h"
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "core/RsaKey.h"
@@ -40,7 +41,7 @@ int Buffer::addcrc(int from) {
     return checksum;
 }
 
-void Buffer::tinydec(const Array<int>& key, int length) {
+void Buffer::tinydec(ArrayView<const int> key, int length) {
     const int start = offset;
     offset = 5;
     const int blocks = (length - 5) / 8;
@@ -99,8 +100,8 @@ int Buffer::g2OrNone() {
     return value == 65535 ? -1 : value;
 }
 
-Array<int> Buffer::g2s(int count) {
-    Array<int> values(count);
+UniqueArray<int> Buffer::g2s(int count) {
+    UniqueArray<int> values(count);
     for (int& value : values) value = g2();
     return values;
 }

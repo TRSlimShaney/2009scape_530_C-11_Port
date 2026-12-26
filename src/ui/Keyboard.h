@@ -4,6 +4,7 @@
 #include <atomic>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -14,7 +15,7 @@ public:
 
     // For the game, which takes what has come in once each cycle, with loop
     static void loop();
-    static Array<bool> pressedKeys;  // by number
+    static UniqueArray<bool> pressedKeys;  // by number
     static bool nextKey();  // to the next that was typed this cycle; false if there is no more
     static int keyCode;  // its number, or -1 for a letter
     static int keyChar;  // the letter, or -1

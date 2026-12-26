@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -38,9 +39,9 @@ class MapList {
 public:
     static std::vector<MapInfo> maps;  // they stay where they are, once read
     static Ref<Js5> archive;
-    static Array<Ref<SoftwareSprite>> icons;
+    static UniqueArray<Ref<SoftwareSprite>> icons;
 
-    static void init(const Array<Ref<SoftwareSprite>>& icons, const Ref<Js5>& archive);
+    static void init(ArrayView<const Ref<SoftwareSprite>> icons, const Ref<Js5>& archive);
 
     // null if there is none
     static const MapInfo* find(const Text& group);

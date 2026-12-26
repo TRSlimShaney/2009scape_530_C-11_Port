@@ -8,6 +8,7 @@
 
 #include "audio/PcmStream.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "platform/SoundOutput.h"
 
 namespace rt4 {
@@ -59,7 +60,7 @@ private:
 
     int framesToChoice_ = 0;
     std::vector<PcmStream*> waiting_[LEVELS];
-    Array<int> mixed_;
+    UniqueArray<int> mixed_;
     std::vector<int16_t> output_;
 };
 

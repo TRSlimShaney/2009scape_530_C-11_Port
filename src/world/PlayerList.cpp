@@ -8,14 +8,14 @@
 
 namespace rt4 {
 
-Array<Ref<Buffer>> PlayerList::appearanceCache = Array<Ref<Buffer>>(2048);
-Array<Ref<Player>> PlayerList::players = Array<Ref<Player>>(2048);
-Array<int> PlayerList::ids = Array<int>(2048);
+UniqueArray<Ref<Buffer>> PlayerList::appearanceCache = UniqueArray<Ref<Buffer>>(2048);
+UniqueArray<Ref<Player>> PlayerList::players = UniqueArray<Ref<Player>>(2048);
+UniqueArray<int> PlayerList::ids = UniqueArray<int>(2048);
 Ref<Player> PlayerList::self;
 int PlayerList::selfId = -1;
 int PlayerList::size = 0;
-Array<Text> PlayerList::titlesBefore;
-Array<Text> PlayerList::titlesAfter;
+UniqueArray<Text> PlayerList::titlesBefore;
+UniqueArray<Text> PlayerList::titlesAfter;
 
 void PlayerList::clear() {
     size = 0;
@@ -32,8 +32,8 @@ void PlayerList::update() {
 
 Ref<Player> PlayerList::withServerId(int id) { return id == selfId ? self : players[id]; }
 
-void PlayerList::setTitle(Array<Text>& titles, int which, const Text& title) {
-    if (titles == nullptr) titles = Array<Text>(Client::game == 1 ? 4 : 1);
+void PlayerList::setTitle(UniqueArray<Text>& titles, int which, const Text& title) {
+    if (titles.empty()) titles = UniqueArray<Text>(Client::game == 1 ? 4 : 1);
     titles[which] = title;
 }
 

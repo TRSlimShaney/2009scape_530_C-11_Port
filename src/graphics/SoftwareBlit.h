@@ -71,7 +71,7 @@ void copyMirrored(const Pixel* source, int width, int height, int x, int y, cons
 
 // Only what is inside the line mask: for each row of the clip, where it starts and how long it is
 template <typename Pixel, typename Put>
-void copyMasked(const Pixel* source, int width, int height, int x, int y, const Array<int>& starts, const Array<int>& widths, const Put& put) {
+void copyMasked(const Pixel* source, int width, int height, int x, int y, ArrayView<const int> starts, ArrayView<const int> widths, const Put& put) {
     const Clipped area(x, y, width, height);
     if (area.empty()) return;
     const int column = area.x - SoftwareRaster::clipLeft;

@@ -7,6 +7,7 @@
 #include "cache/Js5.h"
 #include "config/ServerActiveProperties.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Buffer.h"
 #include "core/ErrorLog.h"
 #include "core/Errors.h"
@@ -85,7 +86,7 @@ void runOpenedOrClosed() {
 } // namespace
 
 Ref<Js5> InterfaceList::spriteProvider, InterfaceList::fontProvider, InterfaceList::interfaceProvider, InterfaceList::modelProvider;
-Array<Components> InterfaceList::components;
+UniqueArray<Components> InterfaceList::components;
 Ref<HashTable<ServerActiveProperties>> InterfaceList::properties = makeRef<HashTable<ServerActiveProperties>>(512);
 int InterfaceList::topLevelInterface = -1;
 Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
@@ -101,7 +102,7 @@ void InterfaceList::init(const Ref<Js5>& fonts, const Ref<Js5>& sprites, const R
 }
 
 void InterfaceList::reset() {
-    components = Array<Components>(interfaceProvider->capacity());
+    components = UniqueArray<Components>(interfaceProvider->capacity());
     s_isLoaded.assign(interfaceProvider->capacity(), false);
 }
 
@@ -190,7 +191,7 @@ Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(const Compo
 
 Text InterfaceList::getOp(const Component& component, int index) {
     if (!getServerActiveProperties(component)->isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
-    const bool isGiven = component.ops != nullptr && index < component.ops.length() && component.ops[index] != nullptr && component.ops[index].trim().length() > 0;
+    const bool isGiven = !component.ops.empty() && index < component.ops.length() && component.ops[index] != nullptr && component.ops[index].trim().length() > 0;
     if (isGiven) return component.ops[index];
     return Cheat::qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
 }

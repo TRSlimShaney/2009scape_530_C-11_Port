@@ -40,9 +40,9 @@ int GlTile::addVertex(int x, int y, int z, float normalX, float normalY, float n
     return index;
 }
 
-void GlTile::addFace(int level, int tileX, int tileY, const Array<int>& polygon, const Array<int>& overlay, bool seeThrough) {
+void GlTile::addFace(int level, int tileX, int tileY, ArrayView<const int> polygon, ArrayView<const int> overlay, bool seeThrough) {
     for (int i = 1; i < polygon.length() - 1; i++) triangles_.insert(triangles_.end(), {polygon[0], polygon[i], polygon[i + 1]});
-    if (blend && overlay != nullptr) overlays_.insert(overlays_.end(), overlay.begin(), overlay.end());
+    if (blend && !overlay.empty()) overlays_.insert(overlays_.end(), overlay.begin(), overlay.end());
     faces_.push_back(Face{SceneRenderer::indexOf(level, tileX, tileY), (int)triangles_.size(), (int)overlays_.size(), blend && seeThrough});
 }
 

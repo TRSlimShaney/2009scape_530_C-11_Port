@@ -2,6 +2,7 @@
 #define RT4_SOFTWARESPRITE_H
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "graphics/Sprite.h"
 
 namespace rt4 {
@@ -25,14 +26,14 @@ public:
     virtual void drawPixels(int x, int y) override;
 
     // The next ones draw the pixels as they are, also with an opacity of their own.
-    void drawClipped(int x, int y, const Array<int>& maskStarts, const Array<int>& maskWidths);
+    void drawClipped(int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
     // Its middle 20 by 20 pixels, turned by angle (in radians)
     void drawRotatedFixed(int x, int y, double angle);
     // Turned by angle (2048 is a full turn) around anchorX, anchorY, which comes to the middle of the
     // area x, y, width, height, and smoothed. zoom: 256 is its own size, more is smaller. The first
     // draws the empty pixels too.
-    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, const Array<int>& maskStarts, const Array<int>& maskWidths);
-    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, const Array<int>& maskStarts, const Array<int>& maskWidths);
+    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
+    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
 
     void makeTarget();  // the software renderer draws on it from now on
 

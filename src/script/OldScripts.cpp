@@ -6,6 +6,7 @@
 #include "config/VarpDomain.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "net/HostName.h"
 #include "net/LoginManager.h"
 #include "ui/Component.h"
@@ -22,7 +23,7 @@ const int UNLIMITED = 999999999;  // shown as *
 
 class OldScript {
 public:
-    explicit OldScript(const Array<int>& code) : code_(code) {}
+    explicit OldScript(ArrayView<const int> code) : code_(code) {}
 
     int run() {
         enum { END = 0, SUBTRACT = 15, DIVIDE = 16, MULTIPLY = 17 };
@@ -46,7 +47,7 @@ public:
     }
 
 private:
-    const Array<int> code_;
+    const ArrayView<const int> code_;
     int position_ = 0;
     bool hasFailed_ = false;
 
@@ -57,7 +58,7 @@ private:
 
     int next() { return position_ < code_.length() ? code_[position_++] : fail(); }
 
-    int entry(const Array<int>& table) {
+    int entry(ArrayView<const int> table) {
         const int index = next();
         return index >= 0 && index < table.length() ? table[index] : fail();
     }
@@ -68,7 +69,7 @@ private:
         const Ref<Component> inventory = InterfaceList::getComponent((parent << 16) + next());
         const int item = next();
         if (hasFailed_ || item == -1 || (ObjTypeList::get(item)->members && !LoginManager::mapMembers)) return 0;
-        if (inventory == nullptr || inventory->objTypes == nullptr) return fail();
+        if (inventory == nullptr || inventory->objTypes.empty()) return fail();
         int count = 0;
         for (int i = 0; i < inventory->objTypes.length(); i++) {
             if (inventory->objTypes[i] != item + 1) continue;
@@ -112,12 +113,12 @@ private:
 } // namespace
 
 int OldScripts::run(const Component& component, int index) {
-    if (component.valueScripts == nullptr || index >= component.valueScripts.length()) return -2;
+    if (component.valueScripts.empty() || index >= component.valueScripts.length()) return -2;
     return OldScript(component.valueScripts[index]).run();
 }
 
 bool OldScripts::isActive(const Component& component) {
-    if (component.comparisons == nullptr) return false;
+    if (component.comparisons.empty()) return false;
     for (int i = 0; i < component.comparisons.length(); i++) {
         const int value = run(component, i), other = component.comparedWith[i];
         bool isMet = false;

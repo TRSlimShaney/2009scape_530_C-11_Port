@@ -7,7 +7,7 @@
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
 #include "config/NpcTypeList.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Buffer.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -19,7 +19,7 @@ namespace rt4 {
 namespace {
 
 // Also starts to load what is missing.
-bool areReady(const Array<int>& models) {
+bool areReady(ArrayView<const int> models) {
     bool isReady = true;
     for (const int model : models) isReady &= model == -1 || NpcTypeList::modelsArchive->isFileReady(model, 0);
     return isReady;
@@ -48,12 +48,12 @@ Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
     if (model == nullptr) {
         if (!areReady(models)) return nullptr;
         const int count = models.length();
-        Array<Ref<RawModel>> parts(count);
+        UniqueArray<Ref<RawModel>> parts(count);
         for (int i = 0; i < count; i++) {
             if (models[i] == -1) continue;
             parts[i] = RawModel::create(NpcTypeList::modelsArchive, models[i]);
             if (parts[i] == nullptr) continue;
-            if (modelOffsets != nullptr && modelOffsets[i] != nullptr) parts[i]->translate(modelOffsets[i][0], modelOffsets[i][1], modelOffsets[i][2]);
+            if (!modelOffsets.empty() && !modelOffsets[i].empty()) parts[i]->translate(modelOffsets[i][0], modelOffsets[i][1], modelOffsets[i][2]);
             if (bas != nullptr && i < BodyPose::PARTS) bas->parts[i].place(*parts[i]);
         }
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
@@ -74,12 +74,12 @@ Ref<Model> NpcType::getHeadModel(const AnimationFrame& at) {
         const Ref<NpcType> now = getVariant();
         return now == nullptr ? Ref<Model>() : now->getHeadModel(at);
     }
-    if (headModels == nullptr) return nullptr;
+    if (headModels.empty()) return nullptr;
     Ref<Model> model = NpcTypeList::headModels.get(id);
     if (model == nullptr) {
         if (!areReady(headModels)) return nullptr;
         const int count = headModels.length();
-        Array<Ref<RawModel>> parts(count);
+        UniqueArray<Ref<RawModel>> parts(count);
         for (int i = 0; i < count; i++) parts[i] = RawModel::create(NpcTypeList::modelsArchive, headModels[i]);
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
         colors.apply(*whole);
@@ -97,7 +97,7 @@ void NpcType::decodeField(int field, Buffer& buffer) {
     if (colors.decodeField(field, buffer)) return;
     switch (field) {
         case 1:
-            models = Array<int>(buffer.g1());
+            models = UniqueArray<int>(buffer.g1());
             for (int& model : models) model = buffer.g2OrNone();
             break;
         case 2: name = buffer.gjstr(); break;
@@ -127,10 +127,10 @@ void NpcType::decodeField(int field, Buffer& buffer) {
         case 115: buffer.g2(); break;
         case 119: loginscreenproperties = buffer.g1b(); break;
         case 121:
-            modelOffsets = Array<Array<int>>(models.length());
+            modelOffsets = UniqueArray<UniqueArray<int>>(models.length());
             for (int count = buffer.g1(); count > 0; count--) {
-                Array<int>& offset = modelOffsets[buffer.g1()];
-                offset = Array<int>(3);
+                UniqueArray<int>& offset = modelOffsets[buffer.g1()];
+                offset = UniqueArray<int>(3);
                 for (int& each : offset) each = buffer.g1b();
             }
             break;

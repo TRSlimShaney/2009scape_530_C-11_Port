@@ -8,7 +8,7 @@
 #include "config/VarbitTypeList.h"
 #include "config/VarpType.h"
 #include "config/VarpTypeList.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/MonotonicClock.h"
 #include "ui/InterfaceList.h"
 
@@ -38,8 +38,8 @@ int withVarbit(int varp, const VarbitType& type, int value) {
 
 } // namespace
 
-Array<int> VarpDomain::varp = Array<int>(COUNT);
-Array<int> VarpDomain::activeVarps = Array<int>(COUNT);
+UniqueArray<int> VarpDomain::varp = UniqueArray<int>(COUNT);
+UniqueArray<int> VarpDomain::activeVarps = UniqueArray<int>(COUNT);
 UpdateLog VarpDomain::updates;
 int VarpDomain::chatEffectsDisabled = 0;
 int VarpDomain::mouseButtons = 0;

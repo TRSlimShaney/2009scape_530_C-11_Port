@@ -16,18 +16,18 @@ int64_t s_numbers[100] = {};
 int s_nextNumber = 0;
 
 template <typename T>
-void push(const Array<T>& values, const T& value) {
+void push(UniqueArray<T>& values, const T& value) {
     std::copy_backward(values.begin(), values.end() - 1, values.end());
     values[0] = value;
 }
 
 } // namespace
 
-Array<int> Chat::types = Array<int>(MAX_SIZE);
-Array<Text> Chat::clans = Array<Text>(MAX_SIZE);
-Array<Text> Chat::messages = Array<Text>(MAX_SIZE);
-Array<int> Chat::phraseIds = Array<int>(MAX_SIZE);
-Array<Text> Chat::names = Array<Text>(MAX_SIZE);
+UniqueArray<int> Chat::types = UniqueArray<int>(MAX_SIZE);
+UniqueArray<Text> Chat::clans = UniqueArray<Text>(MAX_SIZE);
+UniqueArray<Text> Chat::messages = UniqueArray<Text>(MAX_SIZE);
+UniqueArray<int> Chat::phraseIds = UniqueArray<int>(MAX_SIZE);
+UniqueArray<Text> Chat::names = UniqueArray<Text>(MAX_SIZE);
 int Chat::size = 0;
 int Chat::transmitAt = 0;
 int Chat::publicFilter = 0;

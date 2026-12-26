@@ -137,7 +137,7 @@ void PathingEntity::showSpot(int id, int height, int delay) {
     const int seq = SpotAnimTypeList::get(id)->seqId;
     if (seq == -1) return;
     const Ref<SeqType> type = SeqTypeList::get(seq);
-    if (type->frames != nullptr) playSound(type, 0);
+    if (!type->frames.empty()) playSound(type, 0);
 }
 
 void PathingEntity::addHit(int type, int damage) {
@@ -383,7 +383,7 @@ void PathingEntity::animate() {
     }
     if (action.id != -1 && action.delay == 0) {
         const Ref<SeqType> seq = SeqTypeList::get(action.id);
-        if (seq == nullptr || seq->frames == nullptr) {
+        if (seq == nullptr || seq->frames.empty()) {
             action.id = -1;
         } else {
             action.advance(*seq, [&](int frame) { playSound(seq, frame); });
@@ -398,7 +398,7 @@ void PathingEntity::animate() {
             continue;
         }
         const Ref<SeqType> seq = SeqTypeList::get(part.id);
-        if (seq == nullptr || seq->frames == nullptr) part.id = -1;
+        if (seq == nullptr || seq->frames.empty()) part.id = -1;
         else part.advance(*seq, [&](int frame) { playSound(seq, frame); });
     }
 }
@@ -406,7 +406,7 @@ void PathingEntity::animate() {
 void PathingEntity::animateMovement() {
     if (movement.id == -1) return;
     const Ref<SeqType> seq = SeqTypeList::get(movement.id);
-    if (seq == nullptr || seq->frames == nullptr) {
+    if (seq == nullptr || seq->frames.empty()) {
         movement.id = -1;
         return;
     }
@@ -429,7 +429,7 @@ void PathingEntity::animateSpot() {
     if (spot.id == -1 || Client::cycle < spot.start) return;
     const int id = SpotAnimTypeList::get(spot.id)->seqId;
     const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : SeqTypeList::get(id);
-    if (seq == nullptr || seq->frames == nullptr) {
+    if (seq == nullptr || seq->frames.empty()) {
         spot.id = -1;
         return;
     }

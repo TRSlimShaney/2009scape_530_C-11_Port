@@ -7,17 +7,17 @@ namespace rt4 {
 
 namespace {
 
-int findShortcut(const Array<int>& entries, const Array<int>& shortcuts, int shortcut) {
-    for (int i = 0; entries != nullptr && i < entries.length(); i++) {
+int findShortcut(ArrayView<const int> entries, ArrayView<const int> shortcuts, int shortcut) {
+    for (int i = 0; !entries.empty() && i < entries.length(); i++) {
         if (shortcuts[i] == shortcut) return entries[i];
     }
     return -1;
 }
 
-void readEntries(Buffer& buffer, Array<int>& entries, Array<int>& shortcuts) {
+void readEntries(Buffer& buffer, UniqueArray<int>& entries, UniqueArray<int>& shortcuts) {
     const int count = buffer.g1();
-    entries = Array<int>(count);
-    shortcuts = Array<int>(count);
+    entries = UniqueArray<int>(count);
+    shortcuts = UniqueArray<int>(count);
     for (int i = 0; i < count; i++) {
         entries[i] = buffer.g2();
         shortcuts[i] = buffer.g1();

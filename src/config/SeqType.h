@@ -2,7 +2,7 @@
 #define RT4_SEQTYPE_H
 
 #include "config/ConfigType.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "graphics/AnimFrameset.h"
 
 namespace rt4 {
@@ -21,11 +21,11 @@ public:
     bool tweens() const { return applyTweening || (tween && !neverTween); }
 
     static bool applyTweening;
-    Array<int> frames;
-    Array<bool> framegroup;
-    Array<Array<int>> soundeffect;
-    Array<int> frameDelay;
-    Array<int> frameset;
+    UniqueArray<int> frames;
+    UniqueArray<bool> framegroup;
+    UniqueArray<UniqueArray<int>> soundeffect;
+    UniqueArray<int> frameDelay;
+    UniqueArray<int> frameset;
     int exactmove = 2;
     bool tween = false;
     int movetype = -1;

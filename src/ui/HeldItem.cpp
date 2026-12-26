@@ -5,6 +5,7 @@
 #include "config/ServerActiveProperties.h"
 #include "config/VarpDomain.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
@@ -22,8 +23,8 @@ int s_pressedSlot = 0, s_pressedCycles = 0;
 
 void move(const Ref<Component>& inventory, int from, int to) {
     enum { BANK = 206 };
-    const Array<int>& types = inventory->objTypes;
-    const Array<int>& counts = inventory->objCounts;
+    UniqueArray<int>& types = inventory->objTypes;
+    UniqueArray<int>& counts = inventory->objCounts;
     const bool inserts = VarpDomain::inserting == 1 && inventory->clientCode == BANK && types[to] > 0;
     if (InterfaceList::getServerActiveProperties(*inventory)->isObjReplaceEnabled()) {
         types[to] = types[from];

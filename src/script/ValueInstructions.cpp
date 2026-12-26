@@ -194,11 +194,11 @@ template <typename List> void pushParam(ScriptRun& s) {
 }
 
 // The option of an item with a number from 1 to 5.
-template <Array<Text> ObjType::* OPTIONS> void pushItemOption(ScriptRun& s) {
+template <UniqueArray<Text> ObjType::* OPTIONS> void pushItemOption(ScriptRun& s) {
     const int* const n = s.numbers(2);
     const int option = n[1];
     const Ref<ObjType> type = ObjTypeList::get(n[0]);
-    const Array<Text>& options = (*type).*OPTIONS;
+    const UniqueArray<Text>& options = (*type).*OPTIONS;
     s.push(option >= 1 && option <= 5 && options[option - 1] != nullptr ? options[option - 1] : Text(""));
 }
 

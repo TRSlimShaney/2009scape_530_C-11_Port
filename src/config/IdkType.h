@@ -3,7 +3,7 @@
 
 #include "config/ConfigType.h"
 #include "config/ModelColors.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -15,8 +15,8 @@ class IdkType : public ConfigType {
 public:
     int feature = -1;  // which part it is, and of a man or a woman
     bool disable = false;
-    Array<int> models;
-    Array<int> headModels{-1, -1, -1, -1, -1};
+    UniqueArray<int> models;
+    UniqueArray<int> headModels{-1, -1, -1, -1, -1};
     ModelColors colors;
 
     // Both also start to load what is missing.

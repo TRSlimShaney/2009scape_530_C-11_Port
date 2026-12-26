@@ -5,6 +5,7 @@
 
 #include "config/ObjType.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Errors.h"
 #include "config/ObjTypeList.h"
 #include "config/ServerActiveProperties.h"
@@ -306,7 +307,7 @@ const ComponentInstruction DEEDS[] = {
     {1304, [](ScriptRun& s, C c) { c->dragDeadtime = s.number(); }},
     {1305, [](ScriptRun& s, C c) { c->optionBase = s.text(); }},
     {1306, [](ScriptRun& s, C c) { c->useVerb = s.text(); }},
-    {1307, [](ScriptRun&, C c) { c->ops = nullptr; }},
+    {1307, [](ScriptRun&, C c) { c->ops.clear(); }},
     {1308, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
         c->targetCursor = n[0];
@@ -322,7 +323,7 @@ const ComponentInstruction DEEDS[] = {
 struct Hook {
     int opcode;
     ScriptCall Component::* script;
-    Array<int> Component::* triggers;
+    UniqueArray<int> Component::* triggers;
 };
 const Hook HOOKS[] = {
     {1400, &Component::onClickRepeat, nullptr},
@@ -360,12 +361,12 @@ const Hook HOOKS[] = {
 // numbers follow of what has to change. Script -1 stands for none.
 void setHook(ScriptRun& s, C c) {
     Text kinds = s.text();
-    Array<int> triggers;
+    UniqueArray<int> triggers;
     if (kinds.length() > 0 && kinds.charAt(kinds.length() - 1) == 'Y') {
         const int count = s.number();
         if (count > 0) {
             const int* const n = s.numbers(count);
-            triggers = Array<int>(count);
+            triggers = UniqueArray<int>(count);
             std::copy(n, n + count, triggers.begin());
         }
         kinds = kinds.substring(0, kinds.length() - 1);
@@ -382,7 +383,7 @@ void setHook(ScriptRun& s, C c) {
     const Hook* const hook = std::find_if(std::begin(HOOKS), std::end(HOOKS), [&](const Hook& one) { return one.opcode == s.opcode(); });
     if (hook == std::end(HOOKS)) return;
     (*c).*hook->script = call;
-    if (hook->triggers != nullptr) (*c).*hook->triggers = triggers;
+    if (hook->triggers != nullptr) (*c).*hook->triggers = std::move(triggers);
 }
 
 // ---- Asking ------------------------------------------------------------------------------------
@@ -414,7 +415,7 @@ const ComponentInstruction QUESTIONS[] = {
     {1800, [](ScriptRun& s, C c) { s.push(InterfaceList::getServerActiveProperties(*c)->getTargetMask()); }},
     {1801, [](ScriptRun& s, C c) {
         const int option = s.number() - 1;
-        s.push(c->ops != nullptr && option < c->ops.length() && c->ops[option] != nullptr ? c->ops[option] : Text(""));
+        s.push(!c->ops.empty() && option < c->ops.length() && c->ops[option] != nullptr ? c->ops[option] : Text(""));
     }},
     {1802, [](ScriptRun& s, C c) { s.push(c->optionBase == nullptr ? Text("") : c->optionBase); }},
 };

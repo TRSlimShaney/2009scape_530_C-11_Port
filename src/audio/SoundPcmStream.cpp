@@ -9,6 +9,7 @@
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -210,7 +211,7 @@ void SoundPcmStream::skip(int frames) {
     }
 }
 
-void SoundPcmStream::read(const Array<int>& buffer, int offset, int frames) {
+void SoundPcmStream::read(ArrayView<int> buffer, int offset, int frames) {
     if (volume == 0 && fadeRemaining_ == 0) {
         skip(frames);
         return;
@@ -240,7 +241,7 @@ void SoundPcmStream::read(const Array<int>& buffer, int offset, int frames) {
 
 // Plays until endFrame, or until the position passes the limit. Returns the frame it got to.
 // sampleAtLimit is what the sound goes to on the other side of the limit.
-int SoundPcmStream::play(const Array<int>& buffer, int frame, int endFrame, int limit, int sampleAtLimit) {
+int SoundPcmStream::play(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit) {
     while (fadeRemaining_ > 0) {
         const int from = frame;
         frame = playFrames(buffer, frame, std::min(frame + fadeRemaining_, endFrame), limit, sampleAtLimit);
@@ -251,7 +252,7 @@ int SoundPcmStream::play(const Array<int>& buffer, int frame, int endFrame, int 
     return playFrames(buffer, frame, endFrame, limit, sampleAtLimit);
 }
 
-int SoundPcmStream::playFrames(const Array<int>& buffer, int frame, int endFrame, int limit, int sampleAtLimit) {
+int SoundPcmStream::playFrames(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit) {
     const int8_t* const samples = sound->samples.data();
     // The frame at which the position will have moved by more than this distance
     const auto frameAfter = [&](int distance) {
@@ -299,7 +300,7 @@ int SoundPcmStream::playFrames(const Array<int>& buffer, int frame, int endFrame
 
 // Adds the frames up to endFrame to the buffer; sampleAt gives 256 times the sample at a position.
 template <typename SampleAt>
-void SoundPcmStream::mix(const Array<int>& buffer, int frame, int endFrame, const SampleAt& sampleAt) {
+void SoundPcmStream::mix(ArrayView<int> buffer, int frame, int endFrame, const SampleAt& sampleAt) {
     if (frame >= endFrame) return;
     const bool fading = fadeRemaining_ > 0;
     const int volumeStep = fading ? volumeStep_ : 0;

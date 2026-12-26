@@ -104,7 +104,7 @@ RawModel::RawModel(int maxVertices, int maxTriangles) {
     triangleBones = Array<int>(maxTriangles);
 }
 
-RawModel::RawModel(const Array<Ref<RawModel>>& models, int count) {
+RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
     bool types = false, priorities = false, alpha = false, bones = false, textures = false, mapped = false;
     int mappingCount = 0;
     priority = -1;

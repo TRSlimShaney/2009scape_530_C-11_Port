@@ -162,8 +162,8 @@ int main(int argc, char** argv) {
         Ref<Js5> vorbis = js5(14);
         vorbis->fetchAll();
         for (int g = 0; g < vorbis->capacity(); g++) {
-            Array<int> files = vorbis->getFileIds(g);
-            if (files == nullptr) continue;
+            UniqueArray<int> files = vorbis->getFileIds(g);
+            if (files.empty()) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
                 if (g == 0 && f == 0) continue;
@@ -181,8 +181,8 @@ int main(int argc, char** argv) {
         Ref<Js5> synth = js5(4);
         synth->fetchAll();
         for (int g = 0; g < synth->capacity(); g++) {
-            Array<int> files = synth->getFileIds(g);
-            if (files == nullptr) continue;
+            UniqueArray<int> files = synth->getFileIds(g);
+            if (files.empty()) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
                 if (skip()) continue;
@@ -199,8 +199,8 @@ int main(int argc, char** argv) {
         Ref<Js5> instruments = js5(15);
         instruments->fetchAll();
         for (int g = 0; g < instruments->capacity(); g++) {
-            Array<int> files = instruments->getFileIds(g);
-            if (files == nullptr) continue;
+            UniqueArray<int> files = instruments->getFileIds(g);
+            if (files.empty()) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
                 if (skip()) continue;
@@ -220,7 +220,7 @@ int main(int argc, char** argv) {
         int title = songs->getGroupId("scape main");
         if (!skip()) lines.push_back("song title " + std::to_string(title) + " " + song(songs, instruments, vorbis, synth, title, SONG_SECONDS_TITLE));
         for (int g = 0; g < songs->capacity(); g += SONG_STEP) {
-            if (songs->getFileIds(g) == nullptr) continue;
+            if (songs->getFileIds(g).empty()) continue;
             if (skip()) continue;
             lines.push_back("song " + std::to_string(g) + " " + song(songs, instruments, vorbis, synth, g, SONG_SECONDS));
         }

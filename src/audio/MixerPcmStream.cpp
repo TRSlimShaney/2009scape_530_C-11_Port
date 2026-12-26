@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <vector>
 
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -23,7 +23,7 @@ void MixerPcmStream::listParts(std::vector<PcmStream*>& parts) {
     }
 }
 
-void MixerPcmStream::read(const Array<int>& buffer, int offset, int frames) {
+void MixerPcmStream::read(ArrayView<int> buffer, int offset, int frames) {
     for (const Ref<PcmStream>& stream : streams_) stream->readIfActive(buffer, offset, frames);
     dropFinished();
 }

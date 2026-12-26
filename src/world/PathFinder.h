@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "world/CollisionMap.h"
 
 namespace rt4 {
@@ -17,7 +18,7 @@ public:
         int x, y;
     };
 
-    static Array<Ref<CollisionMap>> collisionMaps;  // of each level
+    static UniqueArray<Ref<CollisionMap>> collisionMaps;  // of each level
     static std::vector<Turn> path;  // the last one found: where it ends, and then each turn back to the start
     static bool endsNearby;         // it doesn't go all the way
 

@@ -2,7 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/ObjType.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/LocalizedText.h"
 #include "graphics/Model.h"
 #include "graphics/SoftwareFont.h"
@@ -18,8 +18,8 @@ Ref<Js5> ObjTypeList::modelsArchive;
 Ref<SoftwareFont> ObjTypeList::font;
 int ObjTypeList::capacity;
 bool ObjTypeList::allowMembers;
-Array<Text> ObjTypeList::defaultOps;
-Array<Text> ObjTypeList::defaultIops;
+UniqueArray<Text> ObjTypeList::defaultOps;
+UniqueArray<Text> ObjTypeList::defaultIops;
 
 void ObjTypeList::init(const Ref<Js5>& objArchive, const Ref<SoftwareFont>& softwareFont, const Ref<Js5>& modelsJs5) {
     allowMembers = true;
@@ -28,8 +28,8 @@ void ObjTypeList::init(const Ref<Js5>& objArchive, const Ref<SoftwareFont>& soft
     font = softwareFont;
     const int lastGroup = archive->capacity() - 1;
     capacity = archive->getGroupCapacity(lastGroup) + (lastGroup << FILE_BITS);
-    defaultIops = Array<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
-    defaultOps = Array<Text>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
+    defaultIops = UniqueArray<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
+    defaultOps = UniqueArray<Text>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
 }
 
 Ref<ObjType> ObjTypeList::create(int id) {
@@ -39,9 +39,9 @@ Ref<ObjType> ObjTypeList::create(int id) {
     if (!allowMembers && obj->members) {
         obj->name = LocalizedText::MEMBERS_OBJECT;
         obj->team = 0;
-        obj->iops = defaultIops;
+        obj->iops = defaultIops.clone();
         obj->stockMarket = false;
-        obj->ops = defaultOps;
+        obj->ops = defaultOps.clone();
     }
     return obj;
 }

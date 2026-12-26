@@ -31,7 +31,7 @@ const Command& commandOf(int type) {
     return COMMANDS[type];
 }
 
-Text textOf(int command, const Array<int>& params, int64_t value) {
+Text textOf(int command, ArrayView<const int> params, int64_t value) {
     switch (command) {
         case 0: case 6: case 7: case 11: return EnumTypeList::get(params[0])->getString((int)value);
         case 1: case 10: return ObjTypeList::get((int)value)->name;
@@ -49,7 +49,7 @@ int QuickChatPhraseType::getDynamicCommand(int index) const {
 
 int QuickChatPhraseType::getDynamicCommandParam(int paramIndex, int commandIndex) const {
     if (commandIndex < 0 || commandIndex >= getDynamicCommandCount()) return -1;
-    const Array<int>& params = dynamicCommandParams[commandIndex];
+    const UniqueArray<int>& params = dynamicCommandParams[commandIndex];
     return paramIndex < 0 || paramIndex >= params.length() ? -1 : params[paramIndex];
 }
 
@@ -60,8 +60,8 @@ void QuickChatPhraseType::decodeField(int field, Buffer& buffer) {
         automaticResponses = buffer.g2s(buffer.g1());
     } else if (field == 3) {
         const int count = buffer.g1();
-        dynamicCommandTypes = Array<int>(count);
-        dynamicCommandParams = Array<Array<int>>(count);
+        dynamicCommandTypes = UniqueArray<int>(count);
+        dynamicCommandParams = UniqueArray<UniqueArray<int>>(count);
         for (int i = 0; i < count; i++) {
             dynamicCommandTypes[i] = buffer.g2();
             dynamicCommandParams[i] = buffer.g2s(commandOf(dynamicCommandTypes[i]).params);
@@ -72,13 +72,13 @@ void QuickChatPhraseType::decodeField(int field, Buffer& buffer) {
 }
 
 Text QuickChatPhraseType::getText() const {
-    if (textSegments == nullptr) return "";
+    if (textSegments.empty()) return "";
     Text text = textSegments[0];
     for (int i = 1; i < textSegments.length(); i++) text += "..." + textSegments[i];
     return text;
 }
 
-void QuickChatPhraseType::encodeMessage(Buffer& to, const Array<int>& values) const {
+void QuickChatPhraseType::encodeMessage(Buffer& to, ArrayView<const int> values) const {
     for (int i = 0; i < getDynamicCommandCount() && i < values.length(); i++) {
         const int bytes = commandOf(dynamicCommandTypes[i]).bytesSent;
         if (bytes > 0) to.pVarLong(bytes, values[i]);

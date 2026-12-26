@@ -6,6 +6,7 @@
 #include <memory>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Buffer.h"
 #include "net/IsaacRandom.h"
 
@@ -15,7 +16,7 @@ class Packet : public Buffer {
 public:
     explicit Packet(int size) : Buffer(size) {}
 
-    void setKey(const Array<int>& key) { cipher_.reset(new IsaacRandom(key)); }
+    void setKey(ArrayView<const int> key) { cipher_.reset(new IsaacRandom(key)); }
     int g1isaac();
     void p1isaac(int value);
     void gBytesIsaac(const Array<int8_t>& dest, int length);

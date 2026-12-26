@@ -9,6 +9,7 @@
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/ObjectCache.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -162,7 +163,7 @@ void PlayerAppearance::recolor(RawModel& model) const {
 
 Ref<Model> PlayerAppearance::makeBody(const Parts& parts) const {
     const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : BasTypeList::get(basId_);
-    Array<Ref<RawModel>> models((int)parts.size());
+    UniqueArray<Ref<RawModel>> models((int)parts.size());
     for (int i = 0; i < models.length(); i++) {
         const int id = parts[i] & ID;
         if ((parts[i] & OBJ) != 0) models[i] = ObjTypeList::get(id)->getBodyModel(gender);
@@ -211,7 +212,7 @@ Ref<Model> PlayerAppearance::getHeadModel(const AnimationFrame& at) {
     Ref<Model> model = s_heads.get(checksum);
     if (model == nullptr) {
         if (!isHeadReady(parts_, gender)) return nullptr;
-        Array<Ref<RawModel>> models((int)parts_.size());
+        UniqueArray<Ref<RawModel>> models((int)parts_.size());
         for (int i = 0; i < models.length(); i++) {
             const int id = parts_[i] & ID;
             if ((parts_[i] & OBJ) != 0) models[i] = ObjTypeList::get(id)->getHeadModel(gender);
@@ -234,7 +235,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int jaw, int beard, int hair, const An
         parts[1] = KIT | beard;
         parts[2] = KIT | hair;
         if (!isHeadReady(parts, gender)) return nullptr;
-        Array<Ref<RawModel>> models(3);
+        UniqueArray<Ref<RawModel>> models(3);
         for (int i = 0; i < models.length(); i++) models[i] = IdkTypeList::get(parts[i] & ID)->getHeadModel();
         const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
         recolor(*whole);

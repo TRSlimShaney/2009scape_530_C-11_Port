@@ -56,7 +56,7 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
 
 Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<Js5>& basesArchive, int id) {
     const auto baseOf = [](const Array<int8_t>& frame) { return (frame[0] & 0xFF) << 8 | (frame[1] & 0xFF); };
-    const Array<int> files = animsArchive->getFileIds(id);
+    const UniqueArray<int> files = animsArchive->getFileIds(id);
     bool isReady = true;  // asks for everything
     for (const int file : files) {
         const Array<int8_t> bytes = animsArchive->peekFile(id, file);

@@ -6,6 +6,7 @@
 
 #include "config/MapLabel.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -15,6 +16,7 @@ class Terrain;
 // regions of 64x64 tiles; zones are 8x8 tiles.
 class MapLoader {
 public:
+    typedef FixedArray<int, 4> Key;  // to an encrypted file
     struct File {
         int group = -1;  // in the archive of maps, or -1 for none
         Array<int8_t> data;
@@ -23,7 +25,7 @@ public:
         int x = 0, y = 0;
         File ground, locs, underwaterGround, underwaterLocs;
         File npcs;       // only behind the login screen
-        Array<int> key;  // to the locs and the NPCs
+        Key key{};       // to the locs and the NPCs
 
         int tileX() const;  // where it begins on the map
         int tileY() const;
@@ -37,8 +39,8 @@ public:
     static std::vector<MapLabel> labels;  // of the minimap
 
     // One of these tells what to load, and moveTo begins.
-    static void useRegionsAround(int zoneX, int zoneY, const Array<Array<int>>& keys);
-    static void useRegionsOfParts(const Array<Array<int>>& keys);
+    static void useRegionsAround(int zoneX, int zoneY, ArrayView<const Key> keys);
+    static void useRegionsOfParts(ArrayView<const Key> keys);
     static void loadLoginScreen();  // around the camera; both at once
     static void moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLoginScreen = false);  // x, y: the player's tile
 

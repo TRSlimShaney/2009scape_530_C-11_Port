@@ -3,12 +3,13 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Node.h"
 
 namespace rt4 {
 
 NodeTable::NodeTable(int size) {
-    nodes = Array<Ref<Node>>(size);
+    nodes = UniqueArray<Ref<Node>>(size);
     bucketCount = size;
     for (int i = 0; i < size; i++) {
         Ref<Node> node = nodes[i] = makeRef<Node>();

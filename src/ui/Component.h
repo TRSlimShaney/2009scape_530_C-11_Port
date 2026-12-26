@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/ObjectCache.h"
 #include "core/Text.h"
 #include "script/ScriptValue.h"
@@ -66,7 +67,7 @@ public:
     bool hasAlpha = false, isTiled = false, vFlip = false, hFlip = false;
     int outlineThickness = 0;
     int shadowColor = 0;
-    Array<int> clickMaskStart, clickMaskWidth;  // of each line of the sprite
+    UniqueArray<int> clickMaskStart, clickMaskWidth;  // of each line of the sprite
 
     int modelType = FROM_CACHE, activeModelType = FROM_CACHE;
     int modelId = 0, activeModelId = -1;
@@ -86,17 +87,17 @@ public:
     bool objDrawText = true;
 
     // ---- An inventory ----
-    Array<int> objTypes, objCounts;  // the items' numbers are one higher here
+    UniqueArray<int> objTypes, objCounts;  // the items' numbers are one higher here
     int invMarginX = 0, invMarginY = 0;
-    Array<int> invOffsetX, invOffsetY, invSprite;  // of the first slots
-    Array<Text> invOptions;
+    UniqueArray<int> invOffsetX, invOffsetY, invSprite;  // of the first slots
+    UniqueArray<Text> invOptions;
 
     // ---- What the user can do with it ----
     Ref<ServerActiveProperties> properties;  // unless the server has said something else
     int buttonType = 0;
     Text option;             // of an older one
-    Array<Text> ops;         // of a newer one
-    Array<int> opCursors;    // the mouse's, while one of the ops is on top
+    UniqueArray<Text> ops;         // of a newer one
+    UniqueArray<int> opCursors;    // the mouse's, while one of the ops is on top
     Text optionBase;         // what they are for
     Text useVerb, useName;   // when it can be used on something
     int targetCursor = -1, defaultTargetCursor = -1;
@@ -104,12 +105,12 @@ public:
     bool dragRenderBehavior = false;              // it stays within its layer, and isn't see-through
     int dragParentId = -1, dragParentChild = -1;  // what it can be dragged in, if a script says so
     Array<int8_t> keyCodes, keyModifiers;         // that do an option
-    Array<int> keyRepeatDelays, keyRepeatTimers;
+    UniqueArray<int> keyRepeatDelays, keyRepeatTimers;
     bool isHeld = false, isHovered = false;       // by the mouse, as its scripts know
 
     // ---- Older ones: small programs that calculate a value, and what makes it active ----
-    Array<Array<int>> valueScripts;
-    Array<int> comparisons, comparedWith;
+    UniqueArray<UniqueArray<int>> valueScripts;
+    UniqueArray<int> comparisons, comparedWith;
 
     // ---- Newer ones: scripts for when something happens ----
     bool hasScripts = false;
@@ -120,7 +121,7 @@ public:
     ScriptCall onVarpTransmit, onVarcTransmit, onVarcstrTransmit, onInvTransmit, onStatTransmit;
     ScriptCall onMsg, onFriendTransmit, onClanTransmit, onStockTransmit, onMiscTransmit;
     // Which of the variables and so on they are for
-    Array<int> varpTriggers, varcTriggers, varcstrTriggers, inventoryTriggers, statTriggers;
+    UniqueArray<int> varpTriggers, varcTriggers, varcstrTriggers, inventoryTriggers, statTriggers;
     // What they have seen of their changes
     int varpsSeen = 0, varcsSeen = 0, varcstrsSeen = 0, inventoriesSeen = 0, statsSeen = 0;
     int lastTransmitTimer = -1;
@@ -141,7 +142,7 @@ public:
     static bool loadFailed;
     Ref<Sprite> getSprite(bool active) const;
     Ref<Sprite> getInvSprite(int slot) const;
-    Ref<Font> getFont(const Array<Ref<IndexedSprite>>& nameIcons) const;
+    Ref<Font> getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) const;
     Ref<Model> getModel(const AnimationFrame& at, bool active, const Ref<PlayerAppearance>& appearance) const;
 
     static ObjectCache<Ref<Sprite>> sprites;

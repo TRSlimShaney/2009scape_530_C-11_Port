@@ -12,14 +12,14 @@ namespace rt4 {
 namespace {
 
 // Numbers in rising order, each written as the step from the one before. Returns the last, or -1.
-int readRising(Buffer& buffer, const Array<int>& numbers) {
+int readRising(Buffer& buffer, ArrayView<int> numbers) {
     int number = 0, last = -1;
     for (int& each : numbers) each = last = number += buffer.g2();
     return last;
 }
 
-Array<int> unnamed(int count) {
-    const Array<int> hashes(count);
+UniqueArray<int> unnamed(int count) {
+    UniqueArray<int> hashes(count);
     std::fill(hashes.begin(), hashes.end(), -1);
     return hashes;
 }
@@ -38,7 +38,7 @@ void Js5Index::decode(Buffer& buffer) {
     if (format == 6) version = buffer.g4();
     const bool hasNames = buffer.g1() != 0;
     size = buffer.g2();
-    groupIds = Array<int>(size);
+    groupIds = UniqueArray<int>(size);
     capacity = readRising(buffer, groupIds) + 1;
 
     if (hasNames) {
@@ -46,28 +46,28 @@ void Js5Index::decode(Buffer& buffer) {
         for (const int group : groupIds) groupNameHashes[group] = buffer.g4();
         groupNameHashTable = makeRef<IntHashTable>(groupNameHashes);
     }
-    groupChecksums = Array<int>(capacity);
+    groupChecksums = UniqueArray<int>(capacity);
     for (const int group : groupIds) groupChecksums[group] = buffer.g4();
-    groupVersions = Array<int>(capacity);
+    groupVersions = UniqueArray<int>(capacity);
     for (const int group : groupIds) groupVersions[group] = buffer.g4();
-    groupSizes = Array<int>(capacity);
+    groupSizes = UniqueArray<int>(capacity);
     for (const int group : groupIds) groupSizes[group] = buffer.g2();
-    groupCapacities = Array<int>(capacity);
-    fileIds = Array<Array<int>>(capacity);
+    groupCapacities = UniqueArray<int>(capacity);
+    fileIds = UniqueArray<UniqueArray<int>>(capacity);
     for (const int group : groupIds) {
-        const Array<int> files(groupSizes[group]);
+        UniqueArray<int> files(groupSizes[group]);
         groupCapacities[group] = readRising(buffer, files) + 1;
-        if (groupCapacities[group] != files.length()) fileIds[group] = files;
+        if (groupCapacities[group] != files.length()) fileIds[group] = std::move(files);
     }
     if (!hasNames) return;
 
-    fileNameHashes = Array<Array<int>>(capacity);
-    fileNameHashTables = Array<Ref<IntHashTable>>(capacity);
+    fileNameHashes = UniqueArray<UniqueArray<int>>(capacity);
+    fileNameHashTables = UniqueArray<Ref<IntHashTable>>(capacity);
     for (const int group : groupIds) {
-        const Array<int> hashes = unnamed(groupCapacities[group]);
+        UniqueArray<int> hashes = unnamed(groupCapacities[group]);
         for (int i = 0; i < groupSizes[group]; i++) hashes[fileId(group, i)] = buffer.g4();
-        fileNameHashes[group] = hashes;
         fileNameHashTables[group] = makeRef<IntHashTable>(hashes);
+        fileNameHashes[group] = std::move(hashes);
     }
 }
 

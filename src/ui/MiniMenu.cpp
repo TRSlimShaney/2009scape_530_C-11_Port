@@ -10,6 +10,7 @@
 #include "config/VarpDomain.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/LocalizedText.h"
 #include "core/Random.h"
 #include "graphics/Font.h"
@@ -294,7 +295,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     const Component& c = *component;
     Ref<Font> font = const_cast<Component*>(component)->getFont(Sprites::nameIcons);
     if (font == nullptr) font = Fonts::b12Full;
-    const Array<int> drawn(4);
+    UniqueArray<int> drawn(4);
     font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, *random, tooltipSeed, drawn);
     ScreenAreas::redraw(drawn[0], drawn[1], drawn[2], drawn[3]);
 }

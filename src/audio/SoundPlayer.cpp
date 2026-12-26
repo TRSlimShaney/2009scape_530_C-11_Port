@@ -76,9 +76,9 @@ void SoundPlayer::playAt(int tileX, int tileY, int range, int loops, int id, int
 }
 
 void SoundPlayer::playSeqSound(int yFine, const Ref<SeqType>& seqType, int xFine, bool self, int frame) {
-    if (waiting.size() >= MAX_WAITING || seqType->soundeffect == nullptr || frame >= seqType->soundeffect.length()) return;
-    const Array<int>& effect = seqType->soundeffect[frame];
-    if (effect == nullptr) return;
+    if (waiting.size() >= MAX_WAITING || seqType->soundeffect.empty() || frame >= seqType->soundeffect.length()) return;
+    const UniqueArray<int>& effect = seqType->soundeffect[frame];
+    if (effect.empty()) return;
     // The first number has the range and the loops too; the others are sounds to choose from.
     const int choice = effect.length() > 1 ? truncToInt((double)effect.length() * randomDouble()) : 0;
     const int id = choice > 0 ? effect[choice] : effect[0] >> 8;

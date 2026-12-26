@@ -13,6 +13,7 @@
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "graphics/GlRenderer.h"
@@ -31,9 +32,9 @@
 
 namespace rt4 {
 
-Array<Text> Player::options = Array<Text>(8);
-Array<int> Player::cursors = Array<int>(8);
-Array<bool> Player::secondaryOptions = Array<bool>(8);
+UniqueArray<Text> Player::options = UniqueArray<Text>(8);
+UniqueArray<int> Player::cursors = UniqueArray<int>(8);
+UniqueArray<bool> Player::secondaryOptions = UniqueArray<bool>(8);
 Text Player::password = "";
 Text Player::usernameInput = "";
 int Player::inTutorialIsland = 0;
@@ -65,8 +66,8 @@ int Player::getSize() const { return appearance == nullptr || appearance->npcId 
 
 Text Player::getName() const {
     Text name = username;
-    if (PlayerList::titlesBefore != nullptr) name = PlayerList::titlesBefore[titleIndex] + name;
-    if (PlayerList::titlesAfter != nullptr) name = name + PlayerList::titlesAfter[titleIndex];
+    if (!PlayerList::titlesBefore.empty()) name = PlayerList::titlesBefore[titleIndex] + name;
+    if (!PlayerList::titlesAfter.empty()) name = name + PlayerList::titlesAfter[titleIndex];
     return name;
 }
 

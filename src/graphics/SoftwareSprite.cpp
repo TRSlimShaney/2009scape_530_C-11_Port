@@ -225,7 +225,7 @@ void SoftwareAlphaSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight,
 
 void SoftwareAlphaSprite::renderAngled(int x, int y, int angle, int zoom) { drawAngled(*this, x, y, angle, zoom, PutOpacityBlended{256}); }
 
-void SoftwareSprite::drawClipped(int x, int y, const Array<int>& maskStarts, const Array<int>& maskWidths) {
+void SoftwareSprite::drawClipped(int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != maskStarts.length()) throw StateError();
     blit::copyMasked(pixels.data(), width, height, x + xOffset, y + yOffset, maskStarts, maskWidths, Put());
 }
@@ -238,7 +238,7 @@ void SoftwareSprite::drawRotatedFixed(int x, int y, double angle) {
         if (!area.nearest(0, 20)) return;
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, const Array<int>& maskStarts, const Array<int>& maskWidths) {
+void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     const int sine = (truncToInt(std::sin((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     const int cosine = (truncToInt(std::cos((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     TurnedArea area(*this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
@@ -246,7 +246,7 @@ void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anch
         if (!area.smooth(maskStarts[row], maskWidths[row], true)) return;
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, const Array<int>& maskStarts, const Array<int>& maskWidths) {
+void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     const int sine = truncToInt(std::sin((double)angle / 326.11) * 65536.0);
     const int cosine = truncToInt(std::cos((double)angle / 326.11) * 65536.0);
     TurnedArea area(*this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);

@@ -162,6 +162,28 @@ inline void fmt(std::string& s, const Array<T>& a) {
     s += ']';
 }
 
+template <typename T>
+inline void fmt(std::string& s, const UniqueArray<T>& a) {
+    if (a.empty()) { s += "null"; return; }
+    s += '[';
+    for (int i = 0; i < a.length(); i++) {
+        if (i > 0) s += ',';
+        fmt(s, a[i]);
+    }
+    s += ']';
+}
+
+// Lists of which the original had each one, also those without anything in them
+inline void fmtLists(std::string& s, const UniqueArray<UniqueArray<int>>& a) {
+    if (a.empty()) { s += "null"; return; }
+    for (int i = 0; i < a.length(); i++) {
+        s += i == 0 ? '[' : ',';
+        if (a[i].empty()) s += "[]";
+        else fmt(s, a[i]);
+    }
+    s += ']';
+}
+
 #include "gen/config_dump.inc"
 
 // ---- the lists, in client.java order ----

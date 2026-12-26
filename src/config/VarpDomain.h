@@ -2,15 +2,15 @@
 #define RT4_VARPDOMAIN_H
 
 #include "config/UpdateLog.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
 // The player's variables, as the server keeps them, and the varbits that are some bits of one.
 class VarpDomain {
 public:
-    static Array<int> varp;         // what the server said last
-    static Array<int> activeVarps;  // what the client goes by
+    static UniqueArray<int> varp;         // what the server said last
+    static UniqueArray<int> activeVarps;  // what the client goes by
     static UpdateLog updates;
     // Three that the client itself has a use for:
     static int chatEffectsDisabled;

@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include "audio/PcmStream.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -28,7 +28,7 @@ public:
 
     int getActiveChannelCount() override { return volume == 0 && fadeRemaining_ == 0 ? 0 : 1; }
     int getEffectiveVolume() override;
-    void read(const Array<int>& buffer, int offset, int frames) override;
+    void read(ArrayView<int> buffer, int offset, int frames) override;
     void skip(int frames) override;
 
     void setLoops(int loops) { loopCount = loops; }
@@ -59,10 +59,10 @@ private:
     bool enterSound();
     void leaveSound();
     bool wrapAround();
-    int play(const Array<int>& buffer, int frame, int endFrame, int limit, int sampleAtLimit);
-    int playFrames(const Array<int>& buffer, int frame, int endFrame, int limit, int sampleAtLimit);
+    int play(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit);
+    int playFrames(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit);
     template <typename SampleAt>
-    void mix(const Array<int>& buffer, int frame, int endFrame, const SampleAt& sampleAt);
+    void mix(ArrayView<int> buffer, int frame, int endFrame, const SampleAt& sampleAt);
 
     // The volumes at this moment (all three are kept up in mono and in stereo), and how much they
     // change with each frame while fading.

@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -22,20 +23,20 @@ public:
     int size = 0;      // how many groups there are
     int capacity = 0;  // one more than the highest number of a group
 
-    Array<int> groupIds;  // the numbers that are used
-    Array<int> groupChecksums;
-    Array<int> groupVersions;
-    Array<int> groupSizes;       // how many files there are
-    Array<int> groupCapacities;  // one more than the highest number of a file
-    Array<Array<int>> fileIds;   // null for a group that has all numbers from 0
+    UniqueArray<int> groupIds;  // the numbers that are used
+    UniqueArray<int> groupChecksums;
+    UniqueArray<int> groupVersions;
+    UniqueArray<int> groupSizes;       // how many files there are
+    UniqueArray<int> groupCapacities;  // one more than the highest number of a file
+    UniqueArray<UniqueArray<int>> fileIds;   // null for a group that has all numbers from 0
 
     // Names are only known by their hash. Null in an archive without names.
-    Array<int> groupNameHashes;
-    Array<Array<int>> fileNameHashes;
+    UniqueArray<int> groupNameHashes;
+    UniqueArray<UniqueArray<int>> fileNameHashes;
     Ref<IntHashTable> groupNameHashTable;
-    Array<Ref<IntHashTable>> fileNameHashTables;
+    UniqueArray<Ref<IntHashTable>> fileNameHashTables;
 
-    int fileId(int group, int i) const { return fileIds[group] == nullptr ? i : fileIds[group][i]; }
+    int fileId(int group, int i) const { return fileIds[group].empty() ? i : fileIds[group][i]; }
 
 private:
     void decode(Buffer& buffer);

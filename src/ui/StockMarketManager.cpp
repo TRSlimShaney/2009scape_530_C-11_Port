@@ -4,7 +4,7 @@
 
 namespace rt4 {
 
-Array<Ref<StockMarketOffer>> StockMarketManager::offers(6);
+UniqueArray<Ref<StockMarketOffer>> StockMarketManager::offers(6);
 int StockMarketManager::transmitAt = 0;
 
 StockMarketOffer::StockMarketOffer(Buffer& data) {

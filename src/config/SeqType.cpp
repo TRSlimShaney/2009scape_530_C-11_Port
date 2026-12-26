@@ -4,7 +4,7 @@
 
 #include "config/GlobalConfig.h"
 #include "config/SeqTypeList.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Buffer.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/AnimLoop.h"
@@ -52,7 +52,7 @@ Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int f
         next.frameset = afterLoop;
         next.frame = 0;
     }
-    if (usesSecondSet && seq.frameset != nullptr) {
+    if (usesSecondSet && !seq.frameset.empty()) {
         const auto second = [&seq](int i) { return i < seq.frameset.length() && seq.frameset[i] != 65535 ? FrameId(seq.frameset[i]) : FrameId(); };
         secondNow = second(frame);
         if (seq.tweens() && nextFrame != -1) secondNext = second(nextFrame);
@@ -105,15 +105,15 @@ Ref<Model> SeqType::animateSpotAnim(const Ref<Model>& model, int frame, int next
 }
 
 void SeqType::postDecode() {
-    const int usual = framegroup == nullptr ? 0 : 2;
+    const int usual = framegroup.empty() ? 0 : 2;
     if (looptype == -1) looptype = usual;
     if (movetype == -1) movetype = usual;
 }
 
 void SeqType::decodeField(int field, Buffer& buffer) {
     // The lower halves of all the numbers, then the upper ones
-    const auto readFrames = [&buffer](int count) -> Array<int> {
-        const Array<int> all = buffer.g2s(count);
+    const auto readFrames = [&buffer](int count) -> UniqueArray<int> {
+        UniqueArray<int> all = buffer.g2s(count);
         for (int& frame : all) frame += buffer.g2() << 16;
         return all;
     };
@@ -126,7 +126,7 @@ void SeqType::decodeField(int field, Buffer& buffer) {
         }
         case 2: replayoff = buffer.g2(); break;
         case 3:
-            framegroup = Array<bool>(256);
+            framegroup = UniqueArray<bool>(256);
             for (int count = buffer.g1(); count > 0; count--) framegroup[buffer.g1()] = true;
             break;
         case 4: stretches = true; break;
@@ -139,11 +139,11 @@ void SeqType::decodeField(int field, Buffer& buffer) {
         case 11: exactmove = buffer.g1(); break;
         case 12: frameset = readFrames(buffer.g1()); break;
         case 13:
-            soundeffect = Array<Array<int>>(buffer.g2());
-            for (Array<int>& sounds : soundeffect) {
+            soundeffect = UniqueArray<UniqueArray<int>>(buffer.g2());
+            for (UniqueArray<int>& sounds : soundeffect) {
                 const int count = buffer.g1();
                 if (count == 0) continue;
-                sounds = Array<int>(count);
+                sounds = UniqueArray<int>(count);
                 sounds[0] = buffer.g3();  // the others are used at random instead
                 for (int i = 1; i < count; i++) sounds[i] = buffer.g2();
             }

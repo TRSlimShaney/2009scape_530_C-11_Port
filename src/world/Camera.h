@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -60,7 +61,7 @@ public:
         int random, amplitude, frequency;
         int time;
     };
-    static Array<Shake> shakes;  // by what is shaken
+    static UniqueArray<Shake> shakes;  // by what is shaken
     static void shake();         // the view
 
     static void reset();    // for a new player; MiniMap, too

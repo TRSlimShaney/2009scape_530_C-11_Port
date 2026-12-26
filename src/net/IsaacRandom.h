@@ -4,14 +4,14 @@
 
 #include <cstdint>
 
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 
 namespace rt4 {
 
 class IsaacRandom {
 public:
-    explicit IsaacRandom(const Array<int>& seed);
+    explicit IsaacRandom(ArrayView<const int> seed);
 
     int getNextKey();
 

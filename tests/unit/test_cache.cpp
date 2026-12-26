@@ -32,8 +32,8 @@ namespace {
 std::string S(int64_t v) { return std::to_string((long long)v); }
 // java.util.zip.CRC32.getValue(): the same CRC, unsigned
 int64_t crc(const Array<int8_t>& b) { return (int64_t)(uint32_t)Buffer::crc32(b, b.length()); }
-int64_t crcInts(const Array<int>& a) {
-    if (a == nullptr) return -1;
+int64_t crcInts(ArrayView<const int> a) {
+    if (a.empty()) return -1;
     Array<int8_t> bytes(a.length() * 4);
     for (int i = 0; i < a.length(); i++) {
         bytes[i * 4] = (int8_t)rt4::ushr(a[i], 24);
@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
             check("A " + S(archive) + " crc=" + S(ix->checksum) + " ver=" + S(ix->version) + " size=" + S(ix->size) + " cap=" + S(ix->capacity) +
                   " ids=" + S(crcInts(ix->groupIds)) + " sums=" + S(crcInts(ix->groupChecksums)) + " vers=" + S(crcInts(ix->groupVersions)) +
                   " names=" + S(crcInts(ix->groupNameHashes)) + " sizes=" + S(crcInts(ix->groupSizes)) + " caps=" + S(crcInts(ix->groupCapacities)) +
-                  " name=" + S(ix->groupNameHashTable == nullptr ? -2 : ix->groupNameHashTable->get(ix->groupNameHashes == nullptr ? 0 : ix->groupNameHashes[ix->groupIds[0]])));
+                  " name=" + S(ix->groupNameHashTable == nullptr ? -2 : ix->groupNameHashTable->get(ix->groupNameHashes.empty() ? 0 : ix->groupNameHashes[ix->groupIds[0]])));
             for (int gi = 0; gi < ix->groupIds.length(); gi++) {
                 if (gi % parts != part) {
                     skip();
@@ -111,12 +111,12 @@ int main(int argc, char** argv) {
                 }
                 int g = ix->groupIds[gi];
                 const std::string start = "G " + S(archive) + " " + S(g) + " c=" + S(js5->getGroupCapacity(g)) +
-                                " fids=" + S(crcInts(ix->fileIds[g])) + " fnames=" + S(ix->fileNameHashes == nullptr ? -1 : crcInts(ix->fileNameHashes[g]));
+                                " fids=" + S(crcInts(ix->fileIds[g])) + " fnames=" + S(ix->fileNameHashes.empty() ? -1 : crcInts(ix->fileNameHashes[g]));
                 std::string s;
                 for (int attempt = 0;; attempt++) {
                     s = start;
                     try {
-                        Array<int> fileIds = js5->getFileIds(g);
+                        UniqueArray<int> fileIds = js5->getFileIds(g);
                         for (int fi = 0; fi < fileIds.length(); fi++) {
                             int file = fileIds[fi];
                             Array<int8_t> data = js5->fetchFile(g, file);

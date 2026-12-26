@@ -2,7 +2,7 @@
 #define RT4_BASTYPE_H
 
 #include "config/ConfigType.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -45,7 +45,7 @@ public:
         int angleX = 0, angleY = 0, angleZ = 0;
 
         void place(RawModel& model) const;
-        Array<int> matrix() const;  // for Model::applyMaskedAnimation; missing if it isn't placed
+        UniqueArray<int> matrix() const;  // for Model::applyMaskedAnimation; missing if it isn't placed
     };
     Part parts[12];
     bool placesParts() const;  // any of them

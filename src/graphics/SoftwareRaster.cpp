@@ -15,8 +15,8 @@ namespace rt4 {
 
 int SoftwareRaster::width;
 int SoftwareRaster::height;
-Array<int> SoftwareRaster::lineMaskStarts;
-Array<int> SoftwareRaster::lineMaskWidths;
+ArrayView<const int> SoftwareRaster::lineMaskStarts;
+ArrayView<const int> SoftwareRaster::lineMaskWidths;
 Array<int> SoftwareRaster::pixels;
 int SoftwareRaster::clipLeft = 0;
 int SoftwareRaster::clipTop = 0;
@@ -81,15 +81,15 @@ SoftwareRaster::SavedTarget::~SavedTarget() {
     clipBottom = bottom_;
 }
 
-void SoftwareRaster::setLineMasks(const Array<int>& starts, const Array<int>& widths) {
+void SoftwareRaster::setLineMasks(ArrayView<const int> starts, ArrayView<const int> widths) {
     if (starts.length() != clipBottom - clipTop || widths.length() != clipBottom - clipTop) throw ArgumentError();
     lineMaskStarts = starts;
     lineMaskWidths = widths;
 }
 
 void SoftwareRaster::clearLineMasks() {
-    lineMaskStarts = nullptr;
-    lineMaskWidths = nullptr;
+    lineMaskStarts = {};
+    lineMaskWidths = {};
 }
 
 void SoftwareRaster::drawHorizontalLine(int x, int y, int length, int color) { fillRect(x, y, length, 1, color); }
@@ -170,7 +170,7 @@ void SoftwareRaster::fillCircleAlpha(int x, int y, int radius, int color, int al
     }
 }
 
-void SoftwareRaster::clearMasked(int x, int y, const Array<int>& starts, const Array<int>& widths) {
+void SoftwareRaster::clearMasked(int x, int y, ArrayView<const int> starts, ArrayView<const int> widths) {
     for (int i = 0; i < starts.length(); i++) fillRow(x + starts[i], y + i, widths[i], 0);
 }
 

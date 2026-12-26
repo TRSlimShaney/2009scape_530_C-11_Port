@@ -114,7 +114,7 @@ bool Client::advertSuppressed = false;
 Text Client::settings;
 Client::State Client::state = STARTING;
 int Client::cycle = 0;
-Array<int16_t> Client::recolorPalette(256);
+UniqueArray<int16_t> Client::recolorPalette(256);
 Ref<MidiPcmStream> Client::musicStream;
 Ref<MixerPcmStream> Client::soundStream;
 
@@ -412,7 +412,7 @@ void Client::startSession() {
     MiniMenu::walkText = LocalizedText::WALKHERE;
     MiniMenu::clearSprites();
     MiniMenu::isStyled = false;
-    recolorPalette = Array<int16_t>(256);
+    recolorPalette = UniqueArray<int16_t>(256);
     GameView::isLoading = true;
     ScreenAreas::redrawAll();
     ClientProt::sendWindowDetails();

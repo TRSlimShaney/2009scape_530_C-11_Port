@@ -19,6 +19,7 @@
 #include "config/VarpDomain.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Errors.h"
 #include "core/Packet.h"
 #include "core/Random.h"
@@ -131,7 +132,7 @@ void sendLogin() {
     Packet& secret = *Protocol::outboundBuffer;
     Protocol::socket->read(Protocol::inboundBuffer->data.data(), 8);
     Protocol::inboundBuffer->offset = 0;
-    const Array<int> key(4);
+    UniqueArray<int> key(4);
     key[2] = Protocol::inboundBuffer->g4();
     key[3] = Protocol::inboundBuffer->g4();
     key[1] = randomNumber(9.9999999E7);

@@ -10,6 +10,7 @@
 #include "config/EnumType.h"
 #include "config/Preferences.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/Text.h"
@@ -77,9 +78,9 @@ Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
     s->intLocals = intLocals;
     s->intArgs = intArgs;
     const int n = (int)code.size();
-    s->opcodes = Array<int>(n);
-    s->intOperands = Array<int>(n);
-    s->stringOperands = Array<Text>(n);
+    s->opcodes = UniqueArray<int>(n);
+    s->intOperands = UniqueArray<int>(n);
+    s->stringOperands = UniqueArray<Text>(n);
     for (int i = 0; i < n; i++) {
         s->opcodes[i] = code[(size_t)i].first;
         s->intOperands[i] = code[(size_t)i].second;
@@ -257,16 +258,16 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
             Ref<ClientScript> turn = assemble(0, 0, code);
             retarget(m, *turn);
             const int n = cached->opcodes.length();
-            Array<int> opcodes(TURN + n), ints(TURN + n);
-            Array<Text> strings(TURN + n);
+            UniqueArray<int> opcodes(TURN + n), ints(TURN + n);
+            UniqueArray<Text> strings(TURN + n);
             for (int i = 0; i < TURN + n; i++) {
                 opcodes[i] = i < TURN ? turn->opcodes[i] : cached->opcodes[i - TURN];
                 ints[i] = i < TURN ? turn->intOperands[i] : cached->intOperands[i - TURN];
                 if (i >= TURN) strings[i] = cached->stringOperands[i - TURN];
             }
-            cached->opcodes = opcodes;
-            cached->intOperands = ints;
-            cached->stringOperands = strings;
+            cached->opcodes = std::move(opcodes);
+            cached->intOperands = std::move(ints);
+            cached->stringOperands = std::move(strings);
         }
     }
     return cached;

@@ -9,7 +9,7 @@ namespace rt4 {
 
 namespace {
 
-bool areReady(const Array<int>& models) {
+bool areReady(ArrayView<const int> models) {
     bool isReady = true;
     for (const int model : models) isReady &= model == -1 || IdkTypeList::modelsArchive->isFileReady(model, 0);
     return isReady;
@@ -25,13 +25,13 @@ void IdkType::decodeField(int field, Buffer& buffer) {
     else colors.decodeField(field, buffer);
 }
 
-bool IdkType::isBodyModelReady() const { return models == nullptr || areReady(models); }
+bool IdkType::isBodyModelReady() const { return models.empty() || areReady(models); }
 bool IdkType::isHeadModelReady() const { return areReady(headModels); }
 
 Ref<RawModel> IdkType::getBodyModel() const {
-    if (models == nullptr) return nullptr;
+    if (models.empty()) return nullptr;
     const int count = models.length();
-    Array<Ref<RawModel>> parts(count);
+    UniqueArray<Ref<RawModel>> parts(count);
     for (int i = 0; i < count; i++) parts[i] = RawModel::create(IdkTypeList::modelsArchive, models[i]);
     const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
     colors.applyWithoutPalette(*whole);
@@ -40,7 +40,7 @@ Ref<RawModel> IdkType::getBodyModel() const {
 
 Ref<RawModel> IdkType::getHeadModel() const {
     int count = 0;
-    Array<Ref<RawModel>> parts(headModels.length());
+    UniqueArray<Ref<RawModel>> parts(headModels.length());
     for (const int model : headModels) {
         if (model != -1) parts[count++] = RawModel::create(IdkTypeList::modelsArchive, model);
     }

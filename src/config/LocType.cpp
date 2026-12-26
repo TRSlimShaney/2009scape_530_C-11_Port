@@ -17,12 +17,12 @@ bool isModelReady(int model) { return LocTypeList::modelsArchive->isFileReady(mo
 
 bool LocType::isReady() const {
     bool isReady = true;
-    for (int i = 0; models != nullptr && i < models.length(); i++) isReady &= isModelReady(models[i]);
+    for (int i = 0; !models.empty() && i < models.length(); i++) isReady &= isModelReady(models[i]);
     return isReady;
 }
 
 bool LocType::isReady(int shape) const {
-    if (shapes == nullptr) return shape != CENTREPIECE_STRAIGHT || isReady();
+    if (shapes.empty()) return shape != CENTREPIECE_STRAIGHT || isReady();
     const int* const own = std::find(shapes.begin(), shapes.end(), shape);
     return own == shapes.end() || isModelReady(models[(int)(own - shapes.begin())]);
 }
@@ -33,14 +33,14 @@ Ref<LocType> LocType::getVariant() const {
 }
 
 bool LocType::hasAreaSound() const {
-    const auto hasSound = [](const LocType& type) { return type.bgsound != -1 || type.bgsounds != nullptr; };
+    const auto hasSound = [](const LocType& type) { return type.bgsound != -1 || !type.bgsounds.empty(); };
     if (!variants) return hasSound(*this);
     return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*LocTypeList::get(id)); });
 }
 
 void LocType::postDecode() {
     if (interactable == -1) {
-        const bool isCentrepiece = models != nullptr && (shapes == nullptr || shapes[0] == CENTREPIECE_STRAIGHT);
+        const bool isCentrepiece = !models.empty() && (shapes.empty() || shapes[0] == CENTREPIECE_STRAIGHT);
         const bool hasOp = std::any_of(ops.begin(), ops.end(), [](const Text& op) { return op != nullptr; });
         interactable = isCentrepiece || hasOp ? 1 : 0;
     }
@@ -51,12 +51,12 @@ void LocType::postDecode() {
 void LocType::decodeModels(Buffer& buffer, bool withShapes) {
     const int count = buffer.g1();
     if (count == 0) return;
-    if (models != nullptr && !SceneGraph::levelsHidden) {
+    if (!models.empty() && !SceneGraph::levelsHidden) {
         buffer.offset += count * (withShapes ? 3 : 2);
         return;
     }
-    models = Array<int>(count);
-    shapes = withShapes ? Array<int>(count) : Array<int>();
+    models = UniqueArray<int>(count);
+    shapes = withShapes ? UniqueArray<int>(count) : UniqueArray<int>();
     for (int i = 0; i < count; i++) {
         models[i] = buffer.g2();
         if (withShapes) shapes[i] = buffer.g1();

@@ -13,6 +13,7 @@
 #include "config/VarpDomain.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/HashTable.h"
 #include "graphics/GlRenderer.h"
 #include "net/ClientProt.h"
@@ -133,13 +134,13 @@ void pressKeys(Component& c) {
     if (c.keyCodes == nullptr) return;
     for (int i = 0; i < c.keyCodes.length(); i++) {
         if (!Keyboard::pressedKeys[c.keyCodes[i]]) {
-            if (c.keyRepeatTimers != nullptr) c.keyRepeatTimers[i] = 0;
+            if (!c.keyRepeatTimers.empty()) c.keyRepeatTimers[i] = 0;
             continue;
         }
-        if ((c.keyRepeatTimers != nullptr && Client::cycle < c.keyRepeatTimers[i]) || !areModifiersDown(c.keyModifiers[i])) continue;
+        if ((!c.keyRepeatTimers.empty() && Client::cycle < c.keyRepeatTimers[i]) || !areModifiersDown(c.keyModifiers[i])) continue;
         ClientProt::sendButtonClick("", -1, i + 1, c.id);
         const int delay = c.keyRepeatDelays[i];
-        if (c.keyRepeatTimers == nullptr) c.keyRepeatTimers = Array<int>(c.keyCodes.length());
+        if (c.keyRepeatTimers.empty()) c.keyRepeatTimers = UniqueArray<int>(c.keyCodes.length());
         c.keyRepeatTimers[i] = delay == 0 ? INT_MAX : Client::cycle + delay;
     }
 }
@@ -197,7 +198,7 @@ void addMouseScripts(const Ref<Component>& component, int x, int y, const MouseS
 }
 
 template <typename Log>
-void addIfNew(const Ref<Component>& component, const ScriptCall& script, const Log& log, int& reader, const Array<int>& ids) {
+void addIfNew(const Ref<Component>& component, const ScriptCall& script, const Log& log, int& reader, ArrayView<const int> ids) {
     if (script != nullptr && log.isNewTo(reader) && log.read(reader, ids)) add(s_others, component, script);
 }
 

@@ -66,29 +66,29 @@ struct Model::Frames {
 };
 
 void Model::applyAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, bool turnNormals) {
-    applyMaskedAnimation(frameset1, frame1, frameset2, frame2, time, duration, ALL_PARTS, turnNormals, nullptr);
+    applyMaskedAnimation(frameset1, frame1, frameset2, frame2, time, duration, ALL_PARTS, turnNormals, {});
 }
 
-void Model::applyMaskedAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, const Array<int>& matrix) {
+void Model::applyMaskedAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix) {
     if (frame1 == -1 || !startAnimation()) return;
-    applyFrames(Frames(frameset1, frame1, frameset2, frame2, time, duration), nullptr, false, turnNormals, partMask, matrix);
+    applyFrames(Frames(frameset1, frame1, frameset2, frame2, time, duration), {}, false, turnNormals, partMask, matrix);
     finishAnimation();
 }
 
 void Model::applyDualAnimation(const Ref<AnimFrameset>& framesetA1, int frameA1, const Ref<AnimFrameset>& framesetA2, int frameA2, int timeA, int durationA,
                                const Ref<AnimFrameset>& framesetB1, int frameB1, const Ref<AnimFrameset>& framesetB2, int frameB2, int timeB, int durationB,
-                               const Array<bool>& second, bool turnNormals) {
+                               ArrayView<const bool> second, bool turnNormals) {
     if (frameA1 == -1) return;
-    if (second == nullptr || frameB1 == -1) {
+    if (second.empty() || frameB1 == -1) {
         applyAnimation(framesetA1, frameA1, framesetA2, frameA2, timeA, durationA, turnNormals);
         return;
     }
     if (!startAnimation()) return;
     const Frames framesA(framesetA1, frameA1, framesetA2, frameA2, timeA, durationA);
     const Frames framesB(framesetB1, frameB1, framesetB2, frameB2, timeB, durationB, framesA.base);
-    applyFrames(framesA, second, false, turnNormals, ALL_PARTS, nullptr);
+    applyFrames(framesA, second, false, turnNormals, ALL_PARTS, {});
     originX_ = originY_ = originZ_ = 0;
-    applyFrames(framesB, second, true, turnNormals, ALL_PARTS, nullptr);
+    applyFrames(framesB, second, true, turnNormals, ALL_PARTS, {});
     finishAnimation();
 }
 
@@ -106,9 +106,9 @@ void Model::applyShadowAnimation(const Ref<AnimFrameset>& frameset, int frameInd
 }
 
 // The filter, if there is one, leaves out the transformations for which it doesn't have filterValue.
-void Model::applyFrames(const Frames& frames, const Array<bool>& filter, bool filterValue, bool turnNormals, int partMask, const Array<int>& matrix) {
+void Model::applyFrames(const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix) {
     const AnimBase& base = *frames.base;
-    const auto isWanted = [&](int index) { return filter == nullptr || filter[index] == filterValue || base.groups[index].type == ORIGIN; };
+    const auto isWanted = [&](int index) { return filter.empty() || filter[index] == filterValue || base.groups[index].type == ORIGIN; };
     const auto apply = [&](int type, int index, int x, int y, int z) {
         const AnimBase::Group& group = base.groups[index];
         transform(type, group.bones, x, y, z, turnNormals, partMask & group.parts, matrix);
@@ -206,7 +206,7 @@ Model::Rotation::Rotation(int angleX, int angleY, int angleZ)
       sinY_(MathUtils::sin[angleY]), cosY_(MathUtils::cos[angleY]),
       sinZ_(MathUtils::sin[angleZ]), cosZ_(MathUtils::cos[angleZ]) {}
 
-void Model::transform(int type, const Array<int>& bones, int x, int y, int z, bool turnNormals, int mask, const Array<int>& allMatrix) {
+void Model::transform(int type, const Array<int>& bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
     const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     int* const xs = vertexX.data();

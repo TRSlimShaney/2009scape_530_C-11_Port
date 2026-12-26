@@ -3,7 +3,7 @@
 #include <array>
 #include <cmath>
 
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -24,9 +24,9 @@ std::array<int, PlayerSkillXpTable::MAX_LEVEL> levelTable() {
 } // namespace
 
 UpdateLog PlayerSkillXpTable::updates;
-Array<int> PlayerSkillXpTable::baseLevels = Array<int>(25);
-Array<int> PlayerSkillXpTable::boostedLevels = Array<int>(25);
-Array<int> PlayerSkillXpTable::experience = Array<int>(25);
+UniqueArray<int> PlayerSkillXpTable::baseLevels = UniqueArray<int>(25);
+UniqueArray<int> PlayerSkillXpTable::boostedLevels = UniqueArray<int>(25);
+UniqueArray<int> PlayerSkillXpTable::experience = UniqueArray<int>(25);
 
 int PlayerSkillXpTable::experienceFor(int level) {
     static const std::array<int, MAX_LEVEL> table = levelTable();

@@ -8,7 +8,7 @@
 
 namespace rt4 {
 
-Array<int> Equipment::objIds;
+UniqueArray<int> Equipment::objIds;
 
 void Equipment::init() {
     std::vector<int> ids;
@@ -16,7 +16,7 @@ void Equipment::init() {
         const Ref<ObjType> type = ObjTypeList::get(id);
         if (type->man.body[0] >= 0 || type->woman.body[0] >= 0) ids.push_back(id);
     }
-    objIds = Array<int>((int)ids.size());
+    objIds = UniqueArray<int>((int)ids.size());
     std::copy(ids.begin(), ids.end(), objIds.begin());
 }
 

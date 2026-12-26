@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Errors.h"
 #include "config/VarcDomain.h"
 #include "config/VarpDomain.h"
@@ -165,8 +166,8 @@ void ScriptRun::step() {
 }
 
 void ScriptRun::run(const HookRequest& request, int mostInstructions) {
-    at_.numbers = Array<int>(at_.script->intLocals);
-    at_.texts = Array<Text>(at_.script->stringLocals);
+    at_.numbers = UniqueArray<int>(at_.script->intLocals);
+    at_.texts = UniqueArray<Text>(at_.script->stringLocals);
     setArguments(request);
     const int RETURN = 21;
     for (int done = 1; done <= mostInstructions; done++) {
@@ -180,21 +181,21 @@ void ScriptRun::call(int id) {
     Place callee;
     callee.script = ClientScriptList::get(id);
     callee.instruction = -1;
-    callee.numbers = Array<int>(callee.script->intLocals);
-    callee.texts = Array<Text>(callee.script->stringLocals);
+    callee.numbers = UniqueArray<int>(callee.script->intLocals);
+    callee.texts = UniqueArray<Text>(callee.script->stringLocals);
     const int numberCount = callee.script->intArgs, textCount = callee.script->stringArgs;
     const int* const given = numbers(numberCount);
     for (int i = 0; i < numberCount; i++) callee.numbers.at(i) = given[i];
     const Text* const givenTexts = texts(textCount);
     for (int i = 0; i < textCount; i++) callee.texts.at(i) = givenTexts[i];
     if ((int)callers_.size() >= MOST_CALLS) throw Error();
-    callers_.push_back(at_);
-    at_ = callee;
+    callers_.push_back(std::move(at_));
+    at_ = std::move(callee);
 }
 
 bool ScriptRun::finish() {
     if (callers_.empty()) return false;
-    at_ = callers_.back();
+    at_ = std::move(callers_.back());
     callers_.pop_back();
     return true;
 }

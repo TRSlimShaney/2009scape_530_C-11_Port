@@ -2,6 +2,7 @@
 #define RT4_NPCLIST_H
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -9,8 +10,8 @@ class Npc;
 
 class NpcList {
 public:
-    static Array<Ref<Npc>> npcs;
-    static Array<int> ids;  // of those around; the first "size"
+    static UniqueArray<Ref<Npc>> npcs;
+    static UniqueArray<int> ids;  // of those around; the first "size"
     static int size;
 
     static void update();

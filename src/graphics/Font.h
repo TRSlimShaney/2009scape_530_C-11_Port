@@ -5,12 +5,13 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
+#include "graphics/IndexedSprite.h"
 #include "core/Random.h"
 #include "core/Text.h"
 
 namespace rt4 {
 
-class IndexedSprite;
 class Js5;
 class SpriteFile;
 
@@ -24,7 +25,7 @@ public:
 
     static Text escape(const Text& text);  // with < and > as tags
 
-    void setNameIcons(const Array<Ref<IndexedSprite>>& icons) { nameIcons_ = icons; }
+    void setNameIcons(ArrayView<const Ref<IndexedSprite>> icons) { nameIcons_ = icons.clone(); }
 
     int getStringWidth(const Text& text) const;
     enum { NO_LIMIT = 0x7FFFFFFF };
@@ -44,7 +45,7 @@ private:
     void readKerning(const Array<int8_t>& data);
 
     std::vector<int8_t> kerning_;  // for each pair of characters; empty if there is none
-    Array<Ref<IndexedSprite>> nameIcons_;
+    UniqueArray<Ref<IndexedSprite>> nameIcons_;
 };
 
 // A font that can be drawn. y is the baseline of the (first) line; shadow is its color or -1.
@@ -68,7 +69,7 @@ public:
     // wider that made the text.
     int renderIrregular(const Text& text, int x, int y, Random& random, int seed);
     // bounds: null, or gets x, y, width and height of what was drawn
-    int renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, const Array<int>& bounds);
+    int renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, ArrayView<int> bounds);
 
 protected:
     struct Glyph {

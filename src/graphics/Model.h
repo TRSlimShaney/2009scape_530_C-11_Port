@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "graphics/Mesh.h"
 
 namespace rt4 {
@@ -40,11 +41,11 @@ public:
     // turnNormals: the light on it follows, where the renderer can do that.
     void applyAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, bool turnNormals);
     // Only for the parts in the mask; matrix (or null) is how the part was put on the model.
-    void applyMaskedAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, const Array<int>& matrix);
+    void applyMaskedAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix);
     // Two at once: "second" tells which transformations come from the second animation.
     void applyDualAnimation(const Ref<AnimFrameset>& framesetA1, int frameA1, const Ref<AnimFrameset>& framesetA2, int frameA2, int timeA, int durationA,
                             const Ref<AnimFrameset>& framesetB1, int frameB1, const Ref<AnimFrameset>& framesetB2, int frameB2, int timeB, int durationB,
-                            const Array<bool>& second, bool turnNormals);
+                            ArrayView<const bool> second, bool turnNormals);
     // What the shadow below an entity does of the entity's animation.
     void applyShadowAnimation(const Ref<AnimFrameset>& frameset, int frame);
 
@@ -135,8 +136,8 @@ private:
 
     struct Frames;
     bool startAnimation();
-    void applyFrames(const Frames& frames, const Array<bool>& filter, bool filterValue, bool turnNormals, int partMask, const Array<int>& matrix);
-    void transform(int type, const Array<int>& bones, int x, int y, int z, bool turnNormals, int mask, const Array<int>& matrix);
+    void applyFrames(const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix);
+    void transform(int type, const Array<int>& bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
     void transformAll(int type, int x, int y, int z);
     void transformByMatrix(int type, const Array<int>& bones, int x, int y, int z, int mask, const int* matrix);
     template <typename Function> bool forTriangles(const Array<int>& bones, int mask, Function function) const;

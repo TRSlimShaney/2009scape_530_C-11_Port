@@ -13,8 +13,8 @@
 
 namespace rt4 {
 
-Array<Ref<Npc>> NpcList::npcs = Array<Ref<Npc>>(32768);
-Array<int> NpcList::ids = Array<int>(32768);
+UniqueArray<Ref<Npc>> NpcList::npcs = UniqueArray<Ref<Npc>>(32768);
+UniqueArray<int> NpcList::ids = UniqueArray<int>(32768);
 int NpcList::size = 0;
 
 void NpcList::clear() {

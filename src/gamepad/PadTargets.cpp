@@ -76,8 +76,7 @@ bool fits(Kind kind) {
     return Selection::isUsableOn(kind == PLAYER ? Selection::PLAYERS : kind == NPC ? Selection::NPCS : kind == LOC ? Selection::LOCS : Selection::GROUND_ITEMS);
 }
 
-bool hasOption(const Array<Text>& ops, const Text& which = nullptr) {
-    if (ops == nullptr) return false;
+bool hasOption(ArrayView<const Text> ops, const Text& which = nullptr) {
     for (int i = 0; i < ops.length(); i++)
         if (ops[i] != nullptr && (which == nullptr || ops[i].equalsIgnoreCase(which))) return true;
     return false;

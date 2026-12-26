@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 
 namespace rt4 {
@@ -58,7 +59,7 @@ public:
     Text trim() const;
     Text reverse() const;
     Text replaceAll(const Text& search, const Text& replacement) const;
-    Array<Text> split(char separator) const;
+    UniqueArray<Text> split(char separator) const;
     Text toLowerCase() const;
     Text toSentenceCase() const;  // capitals only where a sentence starts, as chat is shown
     Text toTitleCase() const;     // a capital first, and after each _, which becomes a space

@@ -2,7 +2,7 @@
 #define RT4_QUICKCHATCATTYPE_H
 
 #include "config/ConfigType.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -13,8 +13,8 @@ class Buffer;
 class QuickChatCatType : public ConfigType {
 public:
     Text description;
-    Array<int> subcategories, subcategoryShortcuts;
-    Array<int> phrases, phraseShortcuts;
+    UniqueArray<int> subcategories, subcategoryShortcuts;
+    UniqueArray<int> phrases, phraseShortcuts;
 
     void postDecode() override;
     // The one with that key, or -1

@@ -40,7 +40,7 @@ struct AreaSound {
     Ref<SoundPcmStream> stream;
 
     // Locs also have some that are heard from time to time, one of them at a time.
-    Array<int> extraSounds;
+    UniqueArray<int> extraSounds;
     int minInterval = 0, maxInterval = 0;  // cycles
     int cyclesToExtra = 0;
     Ref<SoundPcmStream> extraStream;
@@ -65,7 +65,7 @@ struct LocSound : AreaSound {
     // How it looks at the moment
     void useType(const Ref<LocType>& type) {
         setSound(type == nullptr ? -1 : type->bgsound);
-        extraSounds = type == nullptr ? nullptr : type->bgsounds;
+        extraSounds = type == nullptr ? UniqueArray<int>() : type->bgsounds.clone();
         radius = type == nullptr ? 0 : type->bgsoundrange * 128;
         minInterval = type == nullptr ? 0 : type->bgsoundmin;
         maxInterval = type == nullptr ? 0 : type->bgsoundmax;
@@ -99,7 +99,7 @@ Ref<SoundPcmStream> play(int id, int volume, int loops) {
 }
 
 void AreaSound::hear(int cycles, int xFine, int yFine, int atLevel) {
-    if (sound == -1 && extraSounds == nullptr) return;
+    if (sound == -1 && extraSounds.empty()) return;
     int distance = std::max(0, std::max(xFine - maxX, minX - xFine)) + std::max(0, std::max(yFine - maxY, minY - yFine)) - 64;
     if (radius == 0 || distance > radius || Preferences::ambientSoundsVolume == 0 || atLevel != level) {
         stopAll();
@@ -114,7 +114,7 @@ void AreaSound::hear(int cycles, int xFine, int yFine, int atLevel) {
         extraStream->setVolume(volume);
         AudioLock lock;
         if (extraStream->finished) extraStream = nullptr;
-    } else if (extraSounds != nullptr && (cyclesToExtra -= cycles) <= 0) {
+    } else if (!extraSounds.empty() && (cyclesToExtra -= cycles) <= 0) {
         extraStream = play(extraSounds[truncToInt((double)extraSounds.length() * randomDouble())], volume, 0);
         if (extraStream != nullptr) cyclesToExtra = nextInterval();
     }
@@ -166,14 +166,14 @@ void AreaSoundManager::add(const Ref<LocType>& loc, int rotation, int level, int
     LocSound& sound = locSounds.back();
     const bool turned = (rotation & 1) != 0;
     sound.loc = loc;
-    sound.isMulti = loc->variants.ids != nullptr;
+    sound.isMulti = !loc->variants.ids.empty();
     sound.level = level;
     sound.minX = x * 128;
     sound.minY = y * 128;
     sound.maxX = (x + (turned ? loc->length : loc->width)) * 128;
     sound.maxY = (y + (turned ? loc->width : loc->length)) * 128;
     sound.useType(sound.isMulti ? loc->getVariant() : loc);
-    if (sound.extraSounds != nullptr) sound.cyclesToExtra = sound.nextInterval();
+    if (!sound.extraSounds.empty()) sound.cyclesToExtra = sound.nextInterval();
 }
 
 void AreaSoundManager::add(const Ref<Npc>& npc, int level) {
@@ -181,7 +181,7 @@ void AreaSoundManager::add(const Ref<Npc>& npc, int level) {
     NpcSound& sound = npcSounds.back();
     sound.entity = npc;
     sound.level = level;
-    sound.isMulti = npc->type->variants.ids != nullptr;
+    sound.isMulti = !npc->type->variants.ids.empty();
     const Ref<NpcType> type = sound.isMulti ? npc->type->getVariant() : npc->type;
     if (type == nullptr) return;
     sound.sound = npc->getSound();

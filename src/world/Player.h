@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 #include "world/PathingEntity.h"
 
@@ -16,9 +17,9 @@ class HostName;
 class Player : public PathingEntity {
 public:
     // What to do with other players, as the server told
-    static Array<Text> options;
-    static Array<int> cursors;
-    static Array<bool> secondaryOptions;
+    static UniqueArray<Text> options;
+    static UniqueArray<int> cursors;
+    static UniqueArray<bool> secondaryOptions;
     // Of the user
     static Text password;
     static Text usernameInput;

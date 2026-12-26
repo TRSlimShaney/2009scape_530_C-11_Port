@@ -97,7 +97,7 @@ int FontMetrics::tagCharacter(const Text& tag) {
 
 IndexedSprite* FontMetrics::nameIcon(const Text& tag) const {
     int icon;
-    if (!tag.startsWith("img=") || nameIcons_ == nullptr || !readNumber(tag.substring(4), 10, icon)) return nullptr;
+    if (!tag.startsWith("img=") || nameIcons_.empty() || !readNumber(tag.substring(4), 10, icon)) return nullptr;
     return icon >= 0 && icon < nameIcons_.length() ? nameIcons_[icon].get() : nullptr;
 }
 
@@ -419,7 +419,7 @@ int Font::renderIrregular(const Text& text, int x, int y, Random& random, int se
     return gaps;
 }
 
-int Font::renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, const Array<int>& bounds) {
+int Font::renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, ArrayView<int> bounds) {
     if (text == nullptr) return 0;
     random.setSeed(seed);
     Style style(color, shadow, (random.nextInt() & 0x1F) + 192);
@@ -431,7 +431,7 @@ int Font::renderIrregular(const Text& text, int x, int y, int width, int height,
     if (valign == 1) y += (height - topPadding_ - bottomPadding_) / 2;
     if (valign == 2) y += height - topPadding_ - bottomPadding_;
     render(text, x, y + topPadding_, style, xOffsets);
-    if (bounds != nullptr) {
+    if (!bounds.empty()) {
         bounds[0] = x;
         bounds[1] = y;
         bounds[2] = textWidth;

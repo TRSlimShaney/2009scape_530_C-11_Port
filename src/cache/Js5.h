@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -26,7 +27,7 @@ public:
     int getChecksum();  // throws without the index
     int capacity();     // one more than the highest number of a group; -1 without the index
     int getGroupCapacity(int group);
-    Array<int> getFileIds(int group);
+    UniqueArray<int> getFileIds(int group);
     int getGroupId(const Text& group);  // -1 when there is none
     void discardNames(bool groups);     // of the files, and of the groups too
 
@@ -42,7 +43,7 @@ public:
     int getPercentageComplete(int group);
     int getPercentageComplete(const Text& group) { return getPercentageComplete(getGroupId(group)); }
 
-    Array<int8_t> fetchFile(int group, int file, const Array<int>& key = Array<int>());  // a key for groups that are encrypted
+    Array<int8_t> fetchFile(int group, int file, ArrayView<const int> key = {});  // a key for groups that are encrypted
     Array<int8_t> fetchFile(const Text& group, const Text& file);
     Array<int8_t> fetchFile(int id);  // for archives with one file in each group, or with only one group
     Array<int8_t> peekFile(int group, int file);  // stays unpacked in any case
@@ -56,9 +57,9 @@ private:
     int getFileId(int group, const Text& file) const;
     void fetchGroup(int group);
     bool isUnpacked(int group, int file) const;
-    bool makeUnpacked(int group, int file, const Array<int>& key);
-    bool unpack(int group, const Array<int>& key);
-    Array<int8_t> uncompress(int group, const Array<int>& key) const;
+    bool makeUnpacked(int group, int file, ArrayView<const int> key);
+    bool unpack(int group, ArrayView<const int> key);
+    Array<int8_t> uncompress(int group, ArrayView<const int> key) const;
 
     const Ref<Js5ResourceProvider> provider_;
     const bool discardPacked_;

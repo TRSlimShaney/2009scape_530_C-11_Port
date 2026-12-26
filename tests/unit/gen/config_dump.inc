@@ -319,7 +319,7 @@ static void dump_EnumType(std::string& s, const rt4::Ref<rt4::EnumType>& o) {
 
 static void dump_QuickChatPhraseType(std::string& s, const rt4::Ref<rt4::QuickChatPhraseType>& o) {
     s += " automaticResponses="; fmt(s, o->automaticResponses);
-    s += " dynamicCommandParams="; fmt(s, o->dynamicCommandParams);
+    s += " dynamicCommandParams="; fmtLists(s, o->dynamicCommandParams);
     s += " dynamicCommandTypes="; fmt(s, o->dynamicCommandTypes);
     s += " searchable="; fmt(s, o->searchable);
     s += " textSegments="; fmt(s, o->textSegments);

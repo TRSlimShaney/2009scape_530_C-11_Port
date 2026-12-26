@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Node.h"
 
 namespace rt4 {
@@ -14,7 +15,7 @@ public:
     int64_t lastGetKey{};
     Ref<Node> iteratorCursor;
     int iteratorIndex = 0;
-    Array<Ref<Node>> nodes;
+    UniqueArray<Ref<Node>> nodes;
     int bucketCount{};
 
     explicit NodeTable(int size);
@@ -47,8 +48,8 @@ public:
     void put(const Ref<T>& node, int64_t key) { Base::put(node, key); }
 
     // All of them, in the table's order.
-    Array<Ref<T>> toArray() {
-        Array<Ref<T>> all(size());
+    UniqueArray<Ref<T>> toArray() {
+        UniqueArray<Ref<T>> all(size());
         int count = 0;
         for (Ref<T> node = head(); node != nullptr; node = next()) all[count++] = node;
         return all;

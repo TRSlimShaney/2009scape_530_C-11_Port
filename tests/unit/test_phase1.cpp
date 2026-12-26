@@ -210,7 +210,7 @@ static void strings() {
         try { b += " r36="; b += S(s.toNumber(36)); } catch (const std::exception& t) { b += " r36=" + err(t); }
         b += " idx=" + S(s.indexOf(P("o"))) + "," + S(s.indexOf(' ', 2));
         b += "," + S(s.indexOf(P("ll"), 1)) + "," + S(s.indexOf(P(""), 3));
-        Array<Text> parts = s.split(' ');
+        UniqueArray<Text> parts = s.split(' ');
         b += " split=" + S(parts.length());
         for (int i = 0; i < parts.length(); i++) b += ":" + js(parts[i]);
         b += " repl=" + js(s.replaceAll(P("l"), P("XYZ")));

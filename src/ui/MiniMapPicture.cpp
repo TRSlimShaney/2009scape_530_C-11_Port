@@ -9,6 +9,7 @@
 #include "config/MsiTypeList.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Random.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRenderer.h"
@@ -61,7 +62,7 @@ template <typename Draw> bool forTiles(int level, const Draw& draw) {
 
 // ---- The ground --------------------------------------------------------------------------------
 
-void drawGroundOf(const Array<int>& pixels, int level, int x, int y) {
+void drawGroundOf(ArrayView<int> pixels, int level, int x, int y) {
     // Where the overlay is, for each shape: a row of the tile in each digit, with its left pixel in the highest bit
     static const uint16_t SHAPES[] = {0x0000, 0xFFFF, 0x8CEF, 0xCC88, 0x3311, 0x77FF, 0xEEFF, 0xCCCC, 0x008C, 0xFF73, 0xFC88, 0x0377, 0x006F};
     const Ref<Tile>& tile = SceneGraph::tiles().at(level, x, y);
@@ -203,7 +204,7 @@ bool MiniMapPicture::update(int level) {
 }
 
 void MiniMapPicture::drawGround(int level) {
-    const Array<int>& pixels = s_unfinished->pixels;
+    const ArrayView<int> pixels = s_unfinished->pixels;
     std::fill(pixels.begin(), pixels.end(), 1);
     forTiles(level, [&pixels](int level, int x, int y) {
         drawGroundOf(pixels, level, x, y);

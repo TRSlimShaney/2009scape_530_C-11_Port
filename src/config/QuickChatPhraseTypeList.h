@@ -5,6 +5,7 @@
 
 #include "config/ConfigList.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -18,7 +19,7 @@ public:
 
     static void init(const Ref<Js5>& js5Archive2, const Ref<Js5>& js5Archive1);
     // Entries name others of their own archive by number: here from the start of it, afterwards as everywhere.
-    static void toArchiveOf(int id, const Array<int>& numbers);
+    static void toArchiveOf(int id, ArrayView<int> numbers);
 
 private:
     friend class ConfigList;

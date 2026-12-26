@@ -22,8 +22,8 @@ Array<int8_t> QuickChatPhraseTypeList::fetch(int id) {
     return id < 32768 ? archive->fetchFile(GROUP, id) : archive2->fetchFile(GROUP, id & 0x7FFF);
 }
 
-void QuickChatPhraseTypeList::toArchiveOf(int id, const Array<int>& numbers) {
-    if (id < 32768 || numbers == nullptr) return;
+void QuickChatPhraseTypeList::toArchiveOf(int id, ArrayView<int> numbers) {
+    if (id < 32768 || numbers.empty()) return;
     for (int& number : numbers) number |= 0x8000;
 }
 

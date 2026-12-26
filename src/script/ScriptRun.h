@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -55,8 +56,8 @@ public:
     // operand chooses. They stay when the script ends.
     Ref<Component>& active() const;
 
-    int& numberVariable(int index) const { return at_.numbers.at(index); }
-    Text& textVariable(int index) const { return at_.texts.at(index); }
+    int& numberVariable(int index) { return at_.numbers.at(index); }
+    Text& textVariable(int index) { return at_.texts.at(index); }
 
     void jump(int instructions) { at_.instruction += instructions; }
     void call(int script);
@@ -70,8 +71,8 @@ private:
     struct Place {
         Ref<ClientScript> script;
         int instruction;
-        Array<int> numbers;  // its variables
-        Array<Text> texts;
+        UniqueArray<int> numbers;  // its variables
+        UniqueArray<Text> texts;
     };
 
     void setArguments(const HookRequest& request);

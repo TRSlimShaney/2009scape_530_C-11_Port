@@ -478,7 +478,7 @@ void drawInventory(const Placed& p) {
         const int x = p.x + corner.x, y = p.y + corner.y;
         if (c.objTypes[slot] > 0) {
             drawItem(p, slot, x, y);
-        } else if (c.invSprite != nullptr && slot < WITH_BACKGROUND) {
+        } else if (!c.invSprite.empty() && slot < WITH_BACKGROUND) {
             const Ref<Sprite> background = c.getInvSprite(slot);
             if (background != nullptr) background->render(x, y);
             else redrawIfFailed(p.component);

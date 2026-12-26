@@ -12,6 +12,7 @@
 #include "audio/PcmStream.h"
 #include "audio/SoundPcmStream.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -35,8 +36,8 @@ public:
     void setVolume(int volume);  // 0 to 256
 
     void listParts(std::vector<PcmStream*>& parts) override { parts.push_back(&notes_); }
-    void read(const Array<int>& buffer, int offset, int frames) override { play(&buffer, offset, frames); }
-    void skip(int frames) override { play(nullptr, 0, frames); }
+    void read(ArrayView<int> buffer, int offset, int frames) override { play(buffer, offset, frames); }
+    void skip(int frames) override { play({}, 0, frames); }
 
 private:
     static const int PERCUSSION = 9;  // the channel of the drums
@@ -97,9 +98,9 @@ private:
     public:
         explicit Notes(MidiPcmStream& song) : song_(song) {}
         void listParts(std::vector<PcmStream*>& parts) override;
-        void read(const Array<int>& buffer, int offset, int frames) override { play(&buffer, offset, frames); }
-        void skip(int frames) override { play(nullptr, 0, frames); }
-        void play(const Array<int>* buffer, int offset, int frames);
+        void read(ArrayView<int> buffer, int offset, int frames) override { play(buffer, offset, frames); }
+        void skip(int frames) override { play({}, 0, frames); }
+        void play(ArrayView<int> buffer, int offset, int frames);
 
         std::vector<Ref<Note>> list;
         MixerPcmStream fading;  // sounds of notes that are gone
@@ -108,7 +109,7 @@ private:
         MidiPcmStream& song_;
     };
 
-    void play(const Array<int>* buffer, int offset, int frames);
+    void play(ArrayView<int> buffer, int offset, int frames);
     void advanceSequencer();
     void handleEvent(int event);
     void setController(int channel, int controller, int value);
@@ -128,8 +129,8 @@ private:
     int volumeOf(const Note& note) const;
     int panOf(const Note& note) const;
     void startSound(Note& note, int rate, int volume, int pan);
-    void playNote(Note& note, const Array<int>* buffer, int offset, int frames, int endOffset);
-    bool updateNote(Note& note, const Array<int>* buffer, int offset, int frames);
+    void playNote(Note& note, ArrayView<int> buffer, int offset, int frames, int endOffset);
+    bool updateNote(Note& note, ArrayView<int> buffer, int offset, int frames);
     void endNote(Note& note);
 
     std::array<Channel, 16> channels_;

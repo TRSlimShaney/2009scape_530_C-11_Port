@@ -3,6 +3,7 @@
 
 #include "audio/MusicPlayer.h"
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Errors.h"
 #include "audio/SoundPlayer.h"
 #include "client/Client.h"
@@ -62,7 +63,7 @@ template <typename Write> void sendSized(int opcode, Write write) {
 
 // ---- The player --------------------------------------------------------------------------------
 
-template <Array<int>* OF_SKILLS> void getOfSkill(ScriptRun& s) { s.push((*OF_SKILLS)[s.number()]); }
+template <UniqueArray<int>* OF_SKILLS> void getOfSkill(ScriptRun& s) { s.push((*OF_SKILLS)[s.number()]); }
 
 // Of a container and a place in it. Other players' containers have numbers of their own.
 template <int (*ASK)(int, int), bool IS_OTHERS> void askContainer(ScriptRun& s) {
@@ -344,7 +345,7 @@ void tell(ScriptRun& s) {
 const int MESSAGES = 100;
 
 // Of one of the last messages
-template <Array<Text>* LINES> void getLine(ScriptRun& s) {
+template <UniqueArray<Text>* LINES> void getLine(ScriptRun& s) {
     const int index = s.number();
     s.push(index < MESSAGES ? orNothing((*LINES)[index]) : Text(""));
 }
@@ -395,7 +396,7 @@ const ScriptInstruction CHAT[] = {
 struct {
     int id;
     Ref<QuickChatPhraseType> type;
-    Array<int> values;
+    UniqueArray<int> values;
 } phrase;
 
 void writePhrase(Packet& out) {
@@ -416,11 +417,10 @@ void setPhraseValue(ScriptRun& s) {
 }
 
 // Lists of a menu's or a phrase's: how many, and which
-template <typename Types, typename Type, Array<int> Type::* NUMBERS> void countOf(ScriptRun& s) {
-    const Array<int> all = (*Types::get(s.number())).*NUMBERS;
-    s.push(all == nullptr ? 0 : all.length());
+template <typename Types, typename Type, UniqueArray<int> Type::* NUMBERS> void countOf(ScriptRun& s) {
+    s.push(((*Types::get(s.number())).*NUMBERS).length());
 }
-template <typename Types, typename Type, Array<int> Type::* NUMBERS> void oneOf(ScriptRun& s) {
+template <typename Types, typename Type, UniqueArray<int> Type::* NUMBERS> void oneOf(ScriptRun& s) {
     const int* const n = s.numbers(2);
     s.push(((*Types::get(n[0])).*NUMBERS)[n[1]]);
 }
@@ -441,7 +441,7 @@ const ScriptInstruction QUICK_CHAT[] = {
     {5058, [](ScriptRun& s) {
         phrase.id = s.number();
         phrase.type = Phrases::get(phrase.id);
-        phrase.values = Array<int>(phrase.type->getDynamicCommandCount());
+        phrase.values = UniqueArray<int>(phrase.type->getDynamicCommandCount());
     }},
     {5059, sayPhrase<0>},
     {5060, [](ScriptRun& s) {

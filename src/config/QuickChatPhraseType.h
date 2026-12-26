@@ -2,7 +2,7 @@
 #define RT4_QUICKCHATPHRASETYPE_H
 
 #include "config/ConfigType.h"
-#include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
@@ -13,20 +13,20 @@ class Buffer;
 // pieces of its text is one, with a command that says what kind it is.
 class QuickChatPhraseType : public ConfigType {
 public:
-    Array<Text> textSegments;
-    Array<int> dynamicCommandTypes;
-    Array<Array<int>> dynamicCommandParams;
-    Array<int> automaticResponses;
+    UniqueArray<Text> textSegments;
+    UniqueArray<int> dynamicCommandTypes;
+    UniqueArray<UniqueArray<int>> dynamicCommandParams;
+    UniqueArray<int> automaticResponses;
     bool searchable = true;
 
     void postDecode() override;
-    int getDynamicCommandCount() const { return dynamicCommandTypes == nullptr ? 0 : dynamicCommandTypes.length(); }
+    int getDynamicCommandCount() const { return dynamicCommandTypes.empty() ? 0 : dynamicCommandTypes.length(); }
     int getDynamicCommand(int index) const;  // -1 when there is none
     int getDynamicCommandParam(int paramIndex, int commandIndex) const;
     Text getText() const;  // with dots for the values
 
     // A message with the phrase: its values, but not which phrase it is
-    void encodeMessage(Buffer& to, const Array<int>& values) const;
+    void encodeMessage(Buffer& to, ArrayView<const int> values) const;
     Text decodeMessage(Buffer& from) const;
 
 protected:
