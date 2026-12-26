@@ -122,7 +122,9 @@ the arrows, Enter and Esc do.
 
 The client blends every animation between its frames. Animation smoothing in the F10 menu can leave that to
 the animations the game's data marks for it ("Game's own"), or turn it off, so that all step from frame to
-frame. The `::tween` command still switches between the first two, until the client closes.
+frame. Where a sail or a wheel starts its loop over it turns on, rather than back as in the original, and
+arms no longer whirl around where the data writes the same pose in another way (firing a pot, for one). The
+`::tween` command still switches between the first two, until the client closes.
 
 ### Texture detail
 

@@ -3,6 +3,7 @@
 
 #include "config/ConfigType.h"
 #include "core/Array.h"
+#include "graphics/AnimFrameset.h"
 
 namespace rt4 {
 
@@ -47,6 +48,13 @@ public:
 
 protected:
     void decodeField(int field, Buffer& buffer) override;
+
+private:
+    // Not in the original: what to move to from the last frame when it repeats (graphics/AnimLoop.h). Null for the
+    // first of the repeat, as the original does.
+    Ref<AnimFrameset> afterLoop(const AnimBase* base) const;
+    mutable Ref<AnimFrameset> afterLoop_;
+    mutable const AnimBase* afterLoopOf_ = nullptr;  // for which it was made: they are loaded again at times
 };
 
 } // namespace rt4

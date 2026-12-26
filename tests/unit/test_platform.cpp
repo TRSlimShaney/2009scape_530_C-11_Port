@@ -40,6 +40,7 @@
 #include "gamepad/PadFocus.h"
 #include "gamepad/PadKeys.h"
 #include "gamepad/PadQueue.h"
+#include "graphics/AnimLoop.h"
 #include "gamepad/PadSettings.h"
 #include "gamepad/PadSky.h"
 #include "gamepad/PadTargets.h"
@@ -164,6 +165,44 @@ void tweening() {
     Preferences::decode(*makeRef<rt4::Buffer>(file->data));
     expect(file->data.length() == 45 && file->offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
     Preferences::tweening = 0;
+}
+
+// Sails that turn a quarter and start over
+void loops() {
+    using namespace rt4;
+    Array<int8_t> bytes(1 + 2 * 5);  // an origin and what turns or slides around it, without bones
+    bytes[0] = 2;
+    bytes[2] = transformation::ROTATE;
+    const auto baseOf = [&bytes](int type) {
+        bytes[2] = (int8_t)type;
+        return makeRef<AnimBase>(1, bytes);
+    };
+    const auto next = [](const Ref<AnimBase>& base, const std::vector<int>& values) {
+        std::vector<Ref<AnimFrame>> loop;
+        for (int value : values) {
+            const Ref<AnimFrame> frame = makeRef<AnimFrame>(Array<int8_t>(3), base);
+            if (value != 0) frame->moves.push_back(AnimFrame::Move{1, (int16_t)value, 0, 0, 0, 0});
+            loop.push_back(frame);
+        }
+        const Ref<AnimFrameset> after = continueLoop(loop);
+        if (after == nullptr) return -1;
+        const std::vector<AnimFrame::Move>& moves = after->frames[0]->moves;
+        return moves.size() == 1 && moves[0].group == 1 && moves[0].y == 0 && loop[0]->moves.size() == (values[0] != 0 ? 1u : 0u) ? (int)moves[0].x : -2;
+    };
+    const Ref<AnimBase> turning = baseOf(transformation::ROTATE), sliding = baseOf(transformation::MOVE);
+    expect(next(turning, {0, 64, 128, 192, 256, 320, 384, 448}) == 512, "sails turn on");
+    expect(next(turning, {448, 384, 320, 256}) == 192, "and the other way round");
+    expect(next(turning, {0, 256, 512, 768, 1024, 1280, 1536, 1792}) == -1, "a whole turn already does");
+    expect(next(turning, {0, 40, 80, 40}) == -1 && next(turning, {0, 1, 2, 400}) == -1, "what swings goes back");
+    expect(next(turning, {0, 64, 128}) == -1 && next(turning, {0, 0, 0, 0}) == -1, "too short, or still");
+    expect(next(turning, {0, 128, 256, 384, 512}) == 512, "a last frame that looks like the first stays");
+    expect(next(turning, {0, 512, 1024, 1536, 1}) == -1, "or is the first");
+    int arm[3] = {1543, 1024, 1031};  // of someone firing a pot
+    takeNearerAngles({1655, 0, 0}, arm);
+    expect(arm[0] == 1529 && arm[1] == 0 && arm[2] == 7, "an arm goes the short way");
+    takeNearerAngles({1655, 0, 0}, arm);
+    expect(arm[0] == 1529 && arm[1] == 0 && arm[2] == 7, "and stays with it");
+    expect(next(sliding, {10, 20, 30, 40}) == 50, "a belt slides on");
 }
 
 void smoothMotion() {
@@ -757,6 +796,7 @@ int run() {
     padTargets();
     padSky();
     padQueue();
+    loops();
     padFocus();
     padTyping();
     padSetup();

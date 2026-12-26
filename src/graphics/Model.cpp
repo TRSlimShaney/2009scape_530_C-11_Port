@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/IntUtils.h"
 #include "core/MathUtils.h"
 #include "graphics/AnimFrameset.h"
+#include "graphics/AnimLoop.h"
 #include "graphics/Rasteriser.h"
 
 namespace rt4 {
@@ -137,9 +139,11 @@ void Model::applyFrames(const Frames& frames, const Array<bool>& filter, bool fi
         if ((a.flags & 2) != 0 || (b.flags & 1) != 0) {
             // stays until the next frame
         } else if (type == ROTATE) {
-            x = (x + partWay(shortWay(a.x, b.x, 2048))) & 2047;
-            y = (y + partWay(shortWay(a.y, b.y, 2048))) & 2047;
-            z = (z + partWay(shortWay(a.z, b.z, 2048))) & 2047;
+            int to[3] = {b.x, b.y, b.z};
+            if (!GlobalConfig::keepsMistakes) takeNearerAngles({x, y, z}, to);
+            x = (x + partWay(shortWay(x, to[0], 2048))) & 2047;
+            y = (y + partWay(shortWay(y, to[1], 2048))) & 2047;
+            z = (z + partWay(shortWay(z, to[2], 2048))) & 2047;
         } else {
             x = type == COLOR ? (x + partWay(shortWay(a.x, b.x, 64))) & 63 : x + partWay(b.x - a.x);  // hues are on a circle
             y += partWay(b.y - a.y);

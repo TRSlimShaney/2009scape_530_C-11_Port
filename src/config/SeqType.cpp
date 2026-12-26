@@ -1,10 +1,13 @@
 #include "config/SeqType.h"
 
+#include <vector>
+
 #include "config/GlobalConfig.h"
 #include "config/SeqTypeList.h"
 #include "core/Array.h"
 #include "core/Buffer.h"
 #include "graphics/AnimFrameset.h"
+#include "graphics/AnimLoop.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
@@ -37,13 +40,17 @@ struct FrameId {
 };
 
 // An entity can have a second set of frames, which moves other parts of it.
-Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int frame, int nextFrame, int time, int quarters, bool usesSecondSet) {
+Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int frame, int nextFrame, int time, int quarters, bool usesSecondSet, const Ref<AnimFrameset>& afterLoop = nullptr) {
     const FrameId now(seq.frames[frame]);
     if (now.frameset == nullptr) return (model.get()->*copy)(true, true, true);
     FrameId next, secondNow, secondNext;
     if (seq.tweens() && nextFrame != -1 && nextFrame < seq.frames.length()) {
         next = FrameId(seq.frames[nextFrame]);
         nextFrame = next.frame;  // in the original this is then the number for the second set, too
+    }
+    if (afterLoop != nullptr && next.frameset != nullptr) {
+        next.frameset = afterLoop;
+        next.frame = 0;
     }
     if (usesSecondSet && seq.frameset != nullptr) {
         const auto second = [&seq](int i) { return i < seq.frameset.length() && seq.frameset[i] != 65535 ? FrameId(seq.frameset[i]) : FrameId(); };
@@ -68,7 +75,25 @@ Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int f
 } // namespace
 
 Ref<Model> SeqType::animateLoc(const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const {
-    return animate(*this, model, GlRenderer::enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false);
+    Ref<AnimFrameset> next;
+    if (tweens() && !GlobalConfig::keepsMistakes && frame == frames.length() - 1 && nextFrame == frames.length() - replayoff) {
+        const FrameId now(frames[frame]);
+        if (now.frameset != nullptr) next = afterLoop(now.frameset->frames[now.frame]->base.get());
+    }
+    return animate(*this, model, GlRenderer::enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false, next);
+}
+
+Ref<AnimFrameset> SeqType::afterLoop(const AnimBase* base) const {
+    if (afterLoopOf_ == base) return afterLoop_;
+    std::vector<Ref<AnimFrame>> loop;
+    for (int i = frames.length() - replayoff; i < frames.length(); i++) {
+        const FrameId id(frames[i]);
+        if (id.frameset == nullptr || id.frameset->frames[id.frame] == nullptr) return nullptr;  // not loaded yet
+        loop.push_back(id.frameset->frames[id.frame]);
+    }
+    afterLoop_ = continueLoop(loop);
+    afterLoopOf_ = base;
+    return afterLoop_;
 }
 
 Ref<Model> SeqType::animateEntity(const Ref<Model>& model, int frame, int nextFrame, int time) const {
