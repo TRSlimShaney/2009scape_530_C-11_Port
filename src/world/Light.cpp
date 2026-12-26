@@ -11,27 +11,27 @@ namespace rt4 {
 
 Array<int> Light::NOISE;
 
-Light::Light(Ref<Buffer> buf) {
+Light::Light(Buffer& buffer) {
     diffuse = Array<float>(4);
     if (NOISE == nullptr) {
         Light::init();
     }
-    level = buf->g1();
+    level = buffer.g1();
     extendsDown = (level & 0x10) != 0;
     extendsUp = (level & 0x8) != 0;
     level &= 0x7;
-    x = buf->g2();
-    y = buf->g2();
-    z = buf->g2();
-    radius = buf->g1();
+    x = buffer.g2();
+    y = buffer.g2();
+    z = buffer.g2();
+    radius = buffer.g1();
     computeAttenuation();
     spanProfile = Array<int16_t>(radius * 2 + 1);
     int i = 0;
     for (i = 0; i < spanProfile.length(); i++) {
-        spanProfile[i] = (int16_t)buf->g2();
+        spanProfile[i] = (int16_t)buffer.g2();
     }
-    color = Rasteriser::palette[buf->g2()];
-    int packed = buf->g1();
+    color = Rasteriser::palette[buffer.g2()];
+    int packed = buffer.g1();
     animationPhase = (packed & 0xE0) << 3;
     animationPreset = packed & 0x1F;
     if (animationPreset != 31) {

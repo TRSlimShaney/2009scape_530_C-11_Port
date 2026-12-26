@@ -1,130 +1,70 @@
 #include "world/LightMesh.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 
-#include "core/Buffer.h"
-#include "core/HashTable.h"
-#include "core/IntNode.h"
-#include "core/IntUtils.h"
-#include "core/Node.h"
-#include "graphics/GlRenderer.h"
+#include "core/Arithmetic.h"
 #include "graphics/GlBuffer.h"
-#include "world/Light.h"
+#include "graphics/GlRenderer.h"
 #include "platform/OpenGL.h"
+#include "world/Light.h"
 
 namespace rt4 {
+
+namespace {
+
+template <typename T>
+Ref<GlBuffer> upload(const std::vector<T>& from) {
+    Array<int8_t> bytes((int)(from.size() * sizeof(T)));
+    std::memcpy(bytes.data(), from.data(), bytes.length());
+    const Ref<GlBuffer> buffer = makeRef<GlBuffer>();
+    buffer->upload(bytes, bytes.length());
+    return buffer;
+}
+
+} // namespace
 
 LightMesh::LightMesh() = default;
 LightMesh::~LightMesh() = default;
 
-int LightMesh::addVertex(Ref<Light> light, int x, int y, int z, float normalX, float normalY, float normalZ) {
-    int64_t key = INT64_C(0);
-    if (((x & 0x7F) == 0) || ((z & 0x7F) == 0)) {
-        key = (int64_t)(x + (z << 16));
-        Ref<IntNode> cached = vertexCache->get(key);
-        if (cached != nullptr) {
-            return cached->value;
-        }
+int LightMesh::addVertex(const Light& light, int x, int y, int z, float normalX, float normalY, float normalZ) {
+    const int index = (int)vertices_.size();
+    if ((x & 0x7F) == 0 || (z & 0x7F) == 0) {
+        const auto added = shared_.insert(std::make_pair(x + (z << 16), index));
+        if (!added.second) return added.first->second;
     }
-    int color = light->color;
-    float dx = (float)(light->x - x);
-    float dy = (float)(light->y - y);
-    float dz = (float)(light->z - z);
-    float dist = (float)std::sqrt((double)(dx * dx + dy * dy + dz * dz));
-    float invDist = 1.0f / dist;
-    float dirX = dx * invDist;
-    float dirY = dy * invDist;
-    float dirZ = dz * invDist;
-    float attenuation = dist / (float)((light->radius << 7) + 64);
-    float falloff = 1.0f - attenuation * attenuation;
-    if (falloff < 0.0f) {
-        falloff = 0.0f;
-    }
-    float dot = dirX * normalX + dirY * normalY + dirZ * normalZ;
-    if (dot < 0.0f) {
-        dot = 0.0f;
-    }
-    float intensity = dot * falloff * 2.0f;
-    if (intensity > 1.0f) {
-        intensity = 1.0f;
-    }
-    int r = truncToInt(intensity * (float)((color >> 16) & 0xFF));
-    if (r > 255) {
-        r = 255;
-    }
-    int g = truncToInt(intensity * (float)((color >> 8) & 0xFF));
-    if (g > 255) {
-        g = 255;
-    }
-    int b = truncToInt(intensity * (float)(color & 0xFF));
-    if (b > 255) {
-        b = 255;
-    }
-    colorR[vertexCount] = (int8_t)r;
-    colorG[vertexCount] = (int8_t)g;
-    colorB[vertexCount] = (int8_t)b;
-    vertexX[vertexCount] = x;
-    vertexY[vertexCount] = y;
-    vertexZ[vertexCount] = z;
-    vertexCache->put(makeRef<IntNode>(vertexCount), key);
-    return vertexCount++;
+    const float dx = (float)(light.x - x), dy = (float)(light.y - y), dz = (float)(light.z - z);
+    const float distance = (float)std::sqrt((double)(dx * dx + dy * dy + dz * dz));
+    const float inverse = 1.0f / distance;
+    const float part = distance / (float)((light.radius << 7) + 64);
+    const float falloff = std::max(1.0f - part * part, 0.0f);
+    const float facing = std::max(dx * inverse * normalX + dy * inverse * normalY + dz * inverse * normalZ, 0.0f);
+    const float intensity = std::min(facing * falloff * 2.0f, 1.0f);
+    const auto channel = [&](int shift) { return (uint8_t)truncToInt(intensity * (float)(light.color >> shift & 0xFF)); };
+    vertices_.push_back({{channel(16), channel(8), channel(0), 255}, (float)x, (float)y, (float)z});
+    return index;
+}
+
+void LightMesh::addFan(const std::vector<int>& polygon) {
+    for (size_t i = 2; i < polygon.size(); i++) indices_.insert(indices_.end(), {polygon[0], polygon[i - 1], polygon[i]});
 }
 
 void LightMesh::upload() {
-    Ref<Buffer> idxBuf = makeRef<Buffer>(indexCount * 4);
-    Ref<Buffer> vtxBuf = makeRef<Buffer>(vertexCount * 16);
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        vtxBuf->p1((int)colorR[i]);
-        vtxBuf->p1((int)colorG[i]);
-        vtxBuf->p1((int)colorB[i]);
-        vtxBuf->p1(255);
-        vtxBuf->ipFloat((float)vertexX[i]);
-        vtxBuf->ipFloat((float)vertexY[i]);
-        vtxBuf->ipFloat((float)vertexZ[i]);
-    }
-    for (i = 0; i < indexCount; i++) {
-        idxBuf->ip4(indices[i]);
-    }
-    vertexBuffer = makeRef<GlBuffer>();
-    vertexBuffer->upload(vtxBuf->data, vtxBuf->offset);
-    indexBuffer = makeRef<GlBuffer>();
-    indexBuffer->upload(idxBuf->data, idxBuf->offset);
-    vertexX = nullptr;
-    vertexY = nullptr;
-    vertexZ = nullptr;
-    colorR = nullptr;
-    colorG = nullptr;
-    colorB = nullptr;
-    indices = nullptr;
-    vertexCache = nullptr;
-}
-
-void LightMesh::allocate() {
-    indices = Array<int>(indexCapacity);
-    vertexX = Array<int>(vertexCapacity);
-    vertexY = Array<int>(vertexCapacity);
-    vertexZ = Array<int>(vertexCapacity);
-    colorR = Array<int8_t>(vertexCapacity);
-    colorG = Array<int8_t>(vertexCapacity);
-    colorB = Array<int8_t>(vertexCapacity);
-    vertexCache = makeRef<HashTable<IntNode>>(ints::roundUpToPowerOf2(vertexCapacity));
+    vertexBuffer_ = rt4::upload(vertices_);
+    indexBuffer_ = rt4::upload(indices_);
+    indexCount_ = (int)indices_.size();
+    vertices_ = std::vector<Vertex>();
+    indices_ = std::vector<int>();
+    shared_ = std::unordered_map<int, int>();
 }
 
 void LightMesh::draw() {
-    vertexBuffer->bindArray();
-    glInterleavedArrays(GL_C4UB_V3F, 16, vertexBuffer->at(0));
+    vertexBuffer_->bindArray();
+    glInterleavedArrays(GL_C4UB_V3F, sizeof(Vertex), vertexBuffer_->at(0));
     GlRenderer::normalArrayChanged(false);
-    indexBuffer->bindElementArray();
-    glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, indexBuffer->at(0));
-}
-
-void LightMesh::addFan(Array<int> fan) {
-    for (int i = 1; i < fan.length() - 1; i++) {
-        indices[indexCount++] = fan[0];
-        indices[indexCount++] = fan[i];
-        indices[indexCount++] = fan[i + 1];
-    }
+    indexBuffer_->bindElementArray();
+    glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, indexBuffer_->at(0));
 }
 
 } // namespace rt4

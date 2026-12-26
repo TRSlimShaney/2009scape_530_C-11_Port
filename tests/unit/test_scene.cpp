@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -150,6 +151,7 @@
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/SceneGraph.h"
+#include "world/Terrain.h"
 #include "../support/JavaText.h"
 #include "platform/Net.h"
 
@@ -179,6 +181,14 @@ std::string hash3(const Array<Array<Array<T> > >& a) {
     for (int i = 0; i < a.length(); i++)
         for (int j = 0; j < a[i].length(); j++)
             for (int k = 0; k < a[i][j].length(); k++) h = fnv(h, a[i][j][k]);
+    return std::to_string((long long)h);
+}
+
+std::string hashGround(const Terrain& terrain, uint8_t (GroundLevel::*of)[GroundLevel::SIZE][GroundLevel::SIZE]) {
+    uint64_t h = FNV0;
+    for (const GroundLevel& level : terrain.levels)
+        for (const auto& row : level.*of)
+            for (const uint8_t id : row) h = fnv(h, (int8_t)id);
     return std::to_string((long long)h);
 }
 
@@ -1683,23 +1693,21 @@ int run(int argc, char** argv) {
             LightingManager::clearLightGrid();
             Atmosphere::clearEnvironments();
         }
-        SceneGraph::load(false);
-        LoginManager::readStaticTerrain(false);
+        const std::unique_ptr<Terrain> terrain(new Terrain(false));
+        LoginManager::readTerrain(*terrain);
         if (hd) Atmosphere::setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
-        LoginManager::readStaticLocs(false);
+        LoginManager::readLocs(*terrain);
         check("loaded heights=" + hash3(SceneGraph::surfaceTileHeights) + " flags=" + hash3(SceneGraph::renderFlags)
-              + " overlays=" + hash3(SceneGraph::tileOverlays) + " underlays=" + hash3(SceneGraph::tileUnderlays));
-        SceneGraph::buildScene(PathFinder::collisionMaps, false);
+              + " overlays=" + hashGround(*terrain, &GroundLevel::overlay) + " underlays=" + hashGround(*terrain, &GroundLevel::underlay));
+        terrain->build();
         if (hd) LightingManager::buildLightGrid();
         SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
-        SceneGraph::unload();
         if (underwater) {
             SceneGraph::setUnderwater(true);
-            SceneGraph::load(true);
-            LoginManager::readStaticTerrain(true);
-            LoginManager::readStaticLocs(true);
-            SceneGraph::buildScene(PathFinder::collisionMaps, true);
-            SceneGraph::unload();
+            const std::unique_ptr<Terrain> bed(new Terrain(true));
+            LoginManager::readTerrain(*bed);
+            LoginManager::readLocs(*bed);
+            bed->build();
             SceneGraph::setUnderwater(false);
         }
         if (hd) {

@@ -86,7 +86,7 @@ void Camera::clampCameraAngle() {
                 if (plane < 3 && (SceneGraph::renderFlags[1][i][j] & 0x2) == 2) {
                     plane++;
                 }
-                int heightDiff = (SceneGraph::occlusionHeights[plane][i][j] & 0xFF) * 8 + groundHeight - SceneGraph::tileHeights[plane][i][j];
+                int heightDiff = groundHeight - SceneGraph::tileHeights[plane][i][j];
                 if (heightDiff > maxHeight) {
                     maxHeight = heightDiff;
                 }

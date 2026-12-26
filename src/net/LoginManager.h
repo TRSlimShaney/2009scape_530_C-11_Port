@@ -13,6 +13,8 @@ class MapElementList;
 class Packet;
 class Sprite;
 
+class Terrain;
+
 class LoginManager {
 public:
     static Ref<Packet> buffer;
@@ -87,15 +89,13 @@ public:
     static void processLogout();
     static void loadRegion(int plane, int zoneY, int zoneX, int localTileY, bool fromLogin, int localTileX);
     static void reconnect();
-    static void readStaticLocs(bool underwater);
+    static void readTerrain(Terrain& terrain);
+    static void readLocs(Terrain& terrain);
     static void rebuildMap();
     static bool areLocModelsReady(int offsetX, int offsetY, Array<int8_t> data);
-    static void readDynamicLocs(bool underwater);
     static void decodeNpcFiles();
-    static void readDynamicTerrain(bool underwater);
     static void processInterface();
     static int getActiveCursorId();
-    static void readStaticTerrain(bool underwater);
     static void clearLoginScreenSprites();
 
     static void clinit();

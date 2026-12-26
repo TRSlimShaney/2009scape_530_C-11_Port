@@ -19,6 +19,7 @@
 #include "world/SceneGraph.h"
 #include "world/Scenery.h"
 #include "world/ShadowManager.h"
+#include "world/Terrain.h"
 #include "world/Wall.h"
 #include "world/WallDecor.h"
 
@@ -27,8 +28,6 @@ namespace rt4 {
 namespace {
 
 const int MAP_SIZE = 104;
-
-enum Reason { LOADING, LOADING_UNDERWATER, CHANGE };
 
 // One model of an object. Something on a wall can be moved away from it.
 struct Part {
@@ -71,15 +70,15 @@ int idOf(int64_t key) { return (int)ushr64(key, 32) & 0x7FFFFFFF; }
 bool hasFlag(int level, int x, int y, int flag) { return (SceneGraph::renderFlags[level][x][y] & flag) != 0; }
 
 // The corners of a tile, from the north-west one on clockwise
-void shadeCorner(int level, int x, int y, int corner) {
+void shadeCorner(GroundLevel& ground, int x, int y, int corner) {
     corner &= 3;
-    SceneGraph::shadowmap[level][x + (corner == 1 || corner == 2)][y + (corner == 0 || corner == 1)] = 50;
+    ground.shadow[x + (corner == 1 || corner == 2)][y + (corner == 0 || corner == 1)] = 50;
 }
 
 // A wall hides what is behind it. Its side: 0 is west, and on clockwise.
-void hideBehind(int level, int x, int y, int side) {
+void hideBehind(GroundLevel& ground, int x, int y, int side) {
     side &= 3;
-    SceneGraph::occludeFlags[level][x + (side == 2)][y + (side == 1)] |= side % 2 == 0 ? 1 : 2;
+    ground.hides[x + (side == 2)][y + (side == 1)] |= side % 2 == 0 ? GroundLevel::WEST_WALL : GroundLevel::SOUTH_WALL;
 }
 
 int64_t keyAt(int level, int layer, int x, int y) {
@@ -99,11 +98,10 @@ int wallThickness(int level, int x, int y) {
 }
 
 // groundLevel: whose ground it is on. A bridge is a level lower than its ground.
-void place(Reason reason, int level, int groundLevel, int x, int y, int id, int shape, int rotation, CollisionMap* collision) {
-    const bool loading = reason == LOADING, underwater = reason == LOADING_UNDERWATER;
-    if (loading && !SceneGraph::allLevelsAreVisible() && !hasFlag(0, x, y, 2)) {
-        if (hasFlag(level, x, y, 16) || SceneGraph::getRenderLevel(y, x, level) != SceneGraph::centralPlane) return;
-    }
+// terrain: the map that is being loaded, or null
+void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, int shape, int rotation, CollisionMap* collision) {
+    const bool underwater = terrain != nullptr && terrain->underwater, loading = terrain != nullptr && !underwater;
+    if (loading && !SceneGraph::isShown(level, x, y)) return;
     SceneGraph::firstVisibleLevel = std::min(SceneGraph::firstVisibleLevel, level);
     const Ref<LocType> type = LocTypeList::get(id);
     if (GlRenderer::enabled && type->render) return;
@@ -134,7 +132,7 @@ void place(Reason reason, int level, int groundLevel, int x, int y, int id, int 
 
     switch (shape) {
         case LocType::GROUNDDECOR:
-            if (reason != CHANGE && !Preferences::showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
+            if (terrain != nullptr && !Preferences::showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
             SceneGraph::setGroundDecor(level, x, y, site.height, build(first), key, type->clipped);
             if (type->blockwalk == 1 && collision != nullptr) collision->flags[x][y] |= CollisionMap::GROUND_DECOR;
             break;
@@ -147,7 +145,7 @@ void place(Reason reason, int level, int groundLevel, int x, int y, int id, int 
                 const int8_t shade = (int8_t)(model == nullptr ? 15 : std::min(model->bounds().radius / 4, 30));
                 for (int cornerX = x; cornerX <= x + site.width; cornerX++) {
                     for (int cornerY = y; cornerY <= y + site.length; cornerY++) {
-                        int8_t& at = SceneGraph::shadowmap[level][cornerX][cornerY];
+                        int8_t& at = terrain->levels[level].shadow[cornerX][cornerY];
                         at = std::max(at, shade);
                     }
                 }
@@ -166,12 +164,12 @@ void place(Reason reason, int level, int groundLevel, int x, int y, int id, int 
             const Ref<Entity> secondary = hasSecond ? build(parts.part[1]) : Ref<Entity>();
             SceneGraph::setWall(level, x, y, site.height, primary, secondary, (isCorner ? 16 : 1) << rotation, hasSecond ? 1 << parts.part[1].rotation : 0, key);
             if (loading && type->active && shape != LocType::WALL_L) {
-                shadeCorner(level, x, y, rotation);
-                if (!isCorner) shadeCorner(level, x, y, rotation + 3);
+                shadeCorner(terrain->levels[level], x, y, rotation);
+                if (!isCorner) shadeCorner(terrain->levels[level], x, y, rotation + 3);
             }
             if (loading && type->occlude && !isCorner) {
-                hideBehind(level, x, y, rotation);
-                if (hasSecond) hideBehind(level, x, y, rotation + 1);
+                hideBehind(terrain->levels[level], x, y, rotation);
+                if (hasSecond) hideBehind(terrain->levels[level], x, y, rotation + 1);
             }
             blockWall();
             if (type->walloff != 16 && !isCorner) SceneGraph::setWallDecoration(level, x, y, type->walloff);
@@ -198,7 +196,7 @@ void place(Reason reason, int level, int groundLevel, int x, int y, int id, int 
         default:  // roofs and diagonal walls
             SceneGraph::addEntity(level, x, y, site.height, 1, 1, build(first), key);
             if (loading && level > 0 && shape >= LocType::ROOF_STRAIGHT && shape <= LocType::ROOF_FLAT && shape != LocType::ROOF_DIAGONAL_WITH_ROOFEDGE) {
-                SceneGraph::occludeFlags[level][x][y] |= 4;
+                terrain->levels[level].hides[x][y] |= GroundLevel::FLOOR;
             }
             blockScenery();
             if (shape == LocType::WALL_DIAGONAL && type->walloff != 16) SceneGraph::setWallDecoration(level, x, y, type->walloff);
@@ -246,11 +244,11 @@ void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& c
 // Whether the ground there is a level higher than what is on it: a bridge
 bool isBridge(int x, int y) { return hasFlag(1, x, y, 2); }
 
-void loadOne(int level, int x, int y, int id, int shape, int rotation, bool underwater) {
+void loadOne(Terrain& terrain, int level, int x, int y, int id, int shape, int rotation) {
     if (x <= 0 || y <= 0 || x >= MAP_SIZE - 1 || y >= MAP_SIZE - 1) return;
     const int walkLevel = isBridge(x, y) ? level - 1 : level;
-    CollisionMap* const collision = underwater || walkLevel < 0 ? nullptr : PathFinder::collisionMaps[walkLevel].get();
-    place(underwater ? LOADING_UNDERWATER : LOADING, level, level, x, y, id, shape, rotation, collision);
+    CollisionMap* const collision = terrain.underwater || walkLevel < 0 ? nullptr : PathFinder::collisionMaps[walkLevel].get();
+    place(&terrain, level, level, x, y, id, shape, rotation, collision);
 }
 
 // Calls use(id, level, x, y, shape, rotation) for every object in a region's file.
@@ -294,13 +292,13 @@ int MapLocs::layerOf(int shape) {
     return shape < LocType::GROUNDDECOR ? SCENERY : GROUND_DECOR;
 }
 
-void MapLocs::load(const Array<int8_t>& data, int regionX, int regionY, bool underwater) {
-    forEach(data, [=](int id, int level, int x, int y, int shape, int rotation) { loadOne(level, regionX + x, regionY + y, id, shape, rotation, underwater); });
+void MapLocs::load(Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {
+    forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) { loadOne(terrain, level, regionX + x, regionY + y, id, shape, rotation); });
 }
 
-void MapLocs::loadChunk(const Array<int8_t>& data, const Chunk& chunk, bool underwater) {
+void MapLocs::loadChunk(Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk) {
     forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) {
-        if (level != chunk.level || x < chunk.x || x >= chunk.x + 8 || y < chunk.y || y >= chunk.y + 8) return;
+        if (!chunk.contains(level, x, y)) return;
         x &= 7;
         y &= 7;
         // Its south-west tile stays that after it is turned.
@@ -308,7 +306,7 @@ void MapLocs::loadChunk(const Array<int8_t>& data, const Chunk& chunk, bool unde
         const bool turned = rotation % 2 != 0;
         const int lastX = 8 - (turned ? type->length : type->width) - x, lastY = 8 - (turned ? type->width : type->length) - y;
         const int turnedX[] = {x, y, lastX, lastY}, turnedY[] = {y, lastX, lastY, x};
-        loadOne(chunk.toLevel, chunk.toX + turnedX[chunk.rotation], chunk.toY + turnedY[chunk.rotation], id, shape, (rotation + chunk.rotation) & 3, underwater);
+        loadOne(terrain, chunk.toLevel, chunk.toX + turnedX[chunk.rotation], chunk.toY + turnedY[chunk.rotation], id, shape, (rotation + chunk.rotation) & 3);
     });
 }
 
@@ -321,7 +319,7 @@ void MapLocs::replace(int level, int layer, int x, int y, int id, int shape, int
     const int groundLevel = level < 3 && isBridge(x, y) ? level + 1 : level;
     CollisionMap& collision = *PathFinder::collisionMaps[level];
     remove(level, groundLevel, layer, x, y, collision);
-    if (id >= 0) place(CHANGE, level, groundLevel, x, y, id, shape, rotation, &collision);
+    if (id >= 0) place(nullptr, level, groundLevel, x, y, id, shape, rotation, &collision);
 }
 
 void MapLocs::animate(int level, int layer, int x, int y, int shape, int rotation, int seqId) {

@@ -8,6 +8,8 @@
 namespace rt4 {
 
 class LocType;
+struct MapPart;
+class Terrain;
 
 // The tiles an object takes up, and the ground there
 struct LocSite {
@@ -29,14 +31,8 @@ public:
     static int layerOf(int shape);
 
     // From a file with a region of 64x64 tiles
-    static void load(const Array<int8_t>& data, int regionX, int regionY, bool underwater);
-    // An 8x8 part of a region, for a map that is put together from those
-    struct Chunk {
-        int level, x, y;  // in the region
-        int rotation;     // in quarters, clockwise
-        int toLevel, toX, toY;
-    };
-    static void loadChunk(const Array<int8_t>& data, const Chunk& chunk, bool underwater);
+    static void load(Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY);
+    static void loadChunk(Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk);
 
     // What is there goes away; an id of -1 leaves it empty.
     static void replace(int level, int layer, int x, int y, int id, int shape, int rotation);

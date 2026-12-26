@@ -1,40 +1,41 @@
 #ifndef RT4_LIGHTMESH_H
 #define RT4_LIGHTMESH_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+
+#include "core/Object.h"
 
 namespace rt4 {
 
-class IntNode;
 class GlBuffer;
-template <typename T> class HashTable;
 class Light;
 
+// The light that a lamp throws on the ground, drawn over it
 class LightMesh : public Object {
 public:
-    Array<int> indices;
-    Array<int8_t> colorG;
-    Array<int> vertexX;
-    Ref<GlBuffer> vertexBuffer;
-    Array<int> vertexZ;
-    Array<int> vertexY;
-    Array<int8_t> colorB;
-    int indexCapacity{};
-    Ref<GlBuffer> indexBuffer;
-    int vertexCount{};
-    Array<int8_t> colorR;
-    int indexCount{};
-    Ref<HashTable<IntNode>> vertexCache;
-    int vertexCapacity{};
-
     LightMesh();
-    virtual ~LightMesh();
+    ~LightMesh() override;
 
-    int addVertex(Ref<Light> light, int x, int y, int z, float normalX, float normalY, float normalZ);
-    void upload();
-    void allocate();
+    // Gives its index, which is that of one already there if they meet at a side of a tile.
+    int addVertex(const Light& light, int x, int y, int z, float normalX, float normalY, float normalZ);
+    void addFan(const std::vector<int>& polygon);
+    bool isEmpty() const { return indices_.empty(); }
+    void upload();  // after the last one
     void draw();
-    void addFan(Array<int> fan);
+
+private:
+    struct Vertex {
+        uint8_t color[4];
+        float x, y, z;
+    };
+
+    std::vector<Vertex> vertices_;
+    std::vector<int> indices_;
+    std::unordered_map<int, int> shared_;
+    int indexCount_ = 0;
+    Ref<GlBuffer> vertexBuffer_, indexBuffer_;
 };
 
 } // namespace rt4

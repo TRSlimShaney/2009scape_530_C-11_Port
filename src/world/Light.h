@@ -33,7 +33,7 @@ public:
     bool matchesStaticLightOverride = false;
     Array<float> diffuse;
 
-    explicit Light(Ref<Buffer> buf);
+    explicit Light(Buffer& buffer);
     virtual ~Light();
 
     static void init();

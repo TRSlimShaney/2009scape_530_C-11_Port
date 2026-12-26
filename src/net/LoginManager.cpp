@@ -21,11 +21,11 @@
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
 #include "core/Buffer.h"
-#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
 #include "core/Packet.h"
+#include "core/Text.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/Fonts.h"
@@ -36,8 +36,9 @@
 #include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
 #include "net/PrivilegedRequest.h"
-#include "net/Protocol.h"
 #include "net/SignLink.h"
+#include "ui/MapMarker.h"
+#include "net/Protocol.h"
 #include "net/WorldList.h"
 #include "script/Cs1ScriptRunner.h"
 #include "script/ScriptRunner.h"
@@ -48,7 +49,6 @@
 #include "ui/Keyboard.h"
 #include "ui/Map.h"
 #include "ui/MapList.h"
-#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
@@ -57,9 +57,9 @@
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
 #include "world/LightingManager.h"
+#include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
-#include "world/MapLocs.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
@@ -69,6 +69,7 @@
 #include "world/Shadow.h"
 #include "world/ShadowManager.h"
 #include "world/SpotAnimNode.h"
+#include "world/Terrain.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -797,21 +798,63 @@ void LoginManager::reconnect() {
     ClientProt::sendWindowDetails();
 }
 
-void LoginManager::readStaticLocs(bool underwater) {
-    int regionCount = mapFilesBuffer.length();
-    Array<Array<int8_t>> locFiles;
-    if (GlRenderer::enabled && underwater) {
-        locFiles = underWaterLocationsMapFilesBuffer;
-    } else {
-        locFiles = locationMapFilesBuffer;
-    }
-    for (int i = 0; i < regionCount; i++) {
-        Array<int8_t> locData = locFiles[i];
-        if (locData != nullptr) {
-            int baseX = (regionBitPacked[i] >> 8) * 64 - Camera::originX;
-            int baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
-            MapLocs::load(locData, baseX, baseY, underwater);
+namespace {
+
+// Calls use(chunk, files) for each 8x8 part of a map that is put together: with the index of its region, or
+// -1 if that isn't there
+template <typename Use>
+void forEachChunk(const Terrain& terrain, const Array<Array<int8_t>>& files, const Use& use) {
+    for (int level = 0; level < (int)terrain.levels.size(); level++) {
+        for (int x = 0; x < 13; x++) {
+            for (int y = 0; y < 13; y++) {
+                const int from = Protocol::buildAreaChunks[level][x][y];
+                const int fromLevel = from >> 24 & 3, fromX = from >> 14 & 1023, fromY = from >> 3 & 2047;
+                int region = -1;
+                if (from != -1 && (!terrain.underwater || fromLevel == 0)) {
+                    for (int i = 0; i < LoginManager::regionBitPacked.length() && region == -1; i++) {
+                        if (LoginManager::regionBitPacked[i] == ((fromX / 8) << 8) + fromY / 8 && files[i] != nullptr) region = i;
+                    }
+                }
+                use(MapPart{fromLevel, (fromX & 7) * 8, (fromY & 7) * 8, from >> 1 & 3, level, x * 8, y * 8}, region);
+            }
         }
+    }
+}
+
+int regionX(int region) { return (LoginManager::regionBitPacked[region] >> 8) * 64 - Camera::originX; }
+int regionY(int region) { return (LoginManager::regionBitPacked[region] & 0xFF) * 64 - Camera::originY; }
+
+} // namespace
+
+void LoginManager::readTerrain(Terrain& terrain) {
+    const Array<Array<int8_t>>& files = terrain.underwater ? underWaterMapFilesBuffer : mapFilesBuffer;
+    if (SceneGraph::dynamicMapRegion) {
+        forEachChunk(terrain, files, [&](const MapPart& chunk, int region) {
+            if (region != -1) terrain.readChunk(files[region], chunk);
+            else terrain.setEmpty(chunk.toLevel, chunk.toX, chunk.toY, 8);
+        });
+        return;
+    }
+    for (int i = 0; i < files.length(); i++) {
+        if (files[i] != nullptr) terrain.read(files[i], regionX(i), regionY(i));
+    }
+    if (SceneGraph::centralZoneY >= 800) return;
+    for (int i = 0; i < files.length(); i++) {
+        if (files[i] != nullptr) continue;
+        for (int level = 0; level < (int)terrain.levels.size(); level++) terrain.setEmpty(level, regionX(i), regionY(i), 64);
+    }
+}
+
+void LoginManager::readLocs(Terrain& terrain) {
+    const Array<Array<int8_t>>& files = terrain.underwater ? underWaterLocationsMapFilesBuffer : locationMapFilesBuffer;
+    if (SceneGraph::dynamicMapRegion) {
+        forEachChunk(terrain, files, [&](const MapPart& chunk, int region) {
+            if (region != -1) MapLocs::loadChunk(terrain, files[region], chunk);
+        });
+        return;
+    }
+    for (int i = 0; i < files.length(); i++) {
+        if (files[i] != nullptr) MapLocs::load(terrain, files[i], regionX(i), regionY(i));
     }
 }
 
@@ -946,67 +989,30 @@ void LoginManager::rebuildMap() {
         Atmosphere::clearEnvironments();
     }
     ClientProt::ping(true);
-    SceneGraph::load(false);
-    if (!SceneGraph::dynamicMapRegion) {
-        readStaticTerrain(false);
+    {
+        Terrain terrain(false);
+        readTerrain(terrain);
         ClientProt::ping(true);
-        if (GlRenderer::enabled) {
-            i = PlayerList::self->movementQueueX[0] >> 3;
-            chunkX = PlayerList::self->movementQueueY[0] >> 3;
-            Atmosphere::setLightPosition(i, chunkX);
-        }
-        readStaticLocs(false);
-        if (npcSpawnsFilesBuffer != nullptr) {
-            decodeNpcFiles();
-        }
-    }
-    if (SceneGraph::dynamicMapRegion) {
-        readDynamicTerrain(false);
-        ClientProt::ping(true);
-        if (GlRenderer::enabled) {
-            i = PlayerList::self->movementQueueX[0] >> 3;
-            chunkX = PlayerList::self->movementQueueY[0] >> 3;
-            Atmosphere::setLightPosition(i, chunkX);
-        }
-        readDynamicLocs(false);
-    }
-    client::unload();
-    ClientProt::ping(true);
-    SceneGraph::buildScene(PathFinder::collisionMaps, false);
-    if (GlRenderer::enabled) {
-        LightingManager::buildLightGrid();
-    }
-    ClientProt::ping(true);
-    i = SceneGraph::firstVisibleLevel;
-    if (i > Player::plane) {
-        i = Player::plane;
-    }
-    if (i < Player::plane - 1) {
-    }
-    if (SceneGraph::allLevelsAreVisible()) {
-        SceneGraph::setBaseLevel(0);
-    } else {
-        SceneGraph::setBaseLevel(SceneGraph::firstVisibleLevel);
-    }
-    SceneGraph::unload();
-    if (GlRenderer::enabled && hasUnderWaterMap) {
-        SceneGraph::setUnderwater(true);
-        SceneGraph::load(true);
-        if (!SceneGraph::dynamicMapRegion) {
-            readStaticTerrain(true);
-            ClientProt::ping(true);
-            readStaticLocs(true);
-        }
-        if (SceneGraph::dynamicMapRegion) {
-            readDynamicTerrain(true);
-            ClientProt::ping(true);
-            readDynamicLocs(true);
-        }
+        if (GlRenderer::enabled) Atmosphere::setLightPosition(PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3);
+        readLocs(terrain);
+        if (!SceneGraph::dynamicMapRegion && npcSpawnsFilesBuffer != nullptr) decodeNpcFiles();
         client::unload();
         ClientProt::ping(true);
-        SceneGraph::buildScene(PathFinder::collisionMaps, true);
+        terrain.build();
+    }
+    if (GlRenderer::enabled) LightingManager::buildLightGrid();
+    ClientProt::ping(true);
+    SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
+    if (GlRenderer::enabled && hasUnderWaterMap) {
+        SceneGraph::setUnderwater(true);
+        Terrain terrain(true);
+        readTerrain(terrain);
         ClientProt::ping(true);
-        SceneGraph::unload();
+        readLocs(terrain);
+        client::unload();
+        ClientProt::ping(true);
+        terrain.build();
+        ClientProt::ping(true);
         SceneGraph::setUnderwater(false);
     }
     if (GlRenderer::enabled) {
@@ -1113,40 +1119,6 @@ bool LoginManager::areLocModelsReady(int offsetX, int offsetY, Array<int8_t> dat
     }
 }
 
-void LoginManager::readDynamicLocs(bool underwater) {
-    int8_t levelCount = 0;
-    Array<Array<int8_t>> locFiles;
-    if (GlRenderer::enabled && underwater) {
-        locFiles = underWaterLocationsMapFilesBuffer;
-        levelCount = (int8_t)1;
-    } else {
-        levelCount = (int8_t)4;
-        locFiles = locationMapFilesBuffer;
-    }
-    for (int level = 0; level < levelCount; level++) {
-        for (int chunkX = 0; chunkX < 13; chunkX++) {
-            for (int chunkY = 0; chunkY < 13; chunkY++) {
-                int chunkData = Protocol::buildAreaChunks[level][chunkX][chunkY];
-                if (chunkData != -1) {
-                    int srcLevel = (chunkData >> 24) & 0x3;
-                    if (!underwater || (srcLevel == 0)) {
-                        int rotation = (chunkData >> 1) & 0x3;
-                        int srcChunkX = (chunkData >> 14) & 0x3FF;
-                        int srcChunkY = (chunkData >> 3) & 0x7FF;
-                        int packedRegion = srcChunkY / 8 + ((srcChunkX / 8) << 8);
-                        for (int regionIdx = 0; regionIdx < regionBitPacked.length(); regionIdx++) {
-                            if (regionBitPacked[regionIdx] == packedRegion && locFiles[regionIdx] != nullptr) {
-                                MapLocs::loadChunk(locFiles[regionIdx], {srcLevel, (srcChunkX & 7) * 8, (srcChunkY & 7) * 8, rotation, level, chunkX * 8, chunkY * 8}, underwater);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 void LoginManager::decodeNpcFiles() {
     int regionCount = npcSpawnsFilesBuffer.length();
     for (int i = 0; i < regionCount; i++) {
@@ -1187,45 +1159,6 @@ void LoginManager::decodeNpcFiles() {
                     }
                     npc->basTypeId = npc->type->bastypeid;
                     npc->teleport(npc->getSize(), tileX, tileY, true);
-                }
-            }
-        }
-    }
-}
-
-void LoginManager::readDynamicTerrain(bool underwater) {
-    int8_t levelCount = 0;
-    Array<Array<int8_t>> terrainFiles;
-    if (GlRenderer::enabled && underwater) {
-        levelCount = (int8_t)1;
-        terrainFiles = underWaterMapFilesBuffer;
-    } else {
-        terrainFiles = mapFilesBuffer;
-        levelCount = (int8_t)4;
-    }
-    for (int level = 0; level < levelCount; level++) {
-        for (int chunkX = 0; chunkX < 13; chunkX++) {
-            for (int chunkY = 0; chunkY < 13; chunkY++) {
-                int chunkData = Protocol::buildAreaChunks[level][chunkX][chunkY];
-                bool found = false;
-                if (chunkData != -1) {
-                    int srcLevel = (chunkData >> 24) & 0x3;
-                    if (!underwater || (srcLevel == 0)) {
-                        int srcChunkY = (chunkData >> 3) & 0x7FF;
-                        int rotation = (chunkData >> 1) & 0x3;
-                        int srcChunkX = (chunkData >> 14) & 0x3FF;
-                        int packedRegion = ((srcChunkX / 8) << 8) + srcChunkY / 8;
-                        for (int regionIdx = 0; regionIdx < regionBitPacked.length(); regionIdx++) {
-                            if (regionBitPacked[regionIdx] == packedRegion && terrainFiles[regionIdx] != nullptr) {
-                                SceneGraph::readDynamicTerrain(rotation, chunkX * 8, level, PathFinder::collisionMaps, chunkY * 8, terrainFiles[regionIdx], srcLevel, (srcChunkY & 0x7) * 8, (srcChunkX & 0x7) * 8, underwater);
-                                found = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (!found) {
-                    SceneGraph::clearTerrainRegion(level, chunkY * 8, chunkX * 8, 8, 8);
                 }
             }
         }
@@ -1315,41 +1248,6 @@ void LoginManager::processInterface() {
 
 int LoginManager::getActiveCursorId() {
     return Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && MiniMenu::size > 2 ? MiniMenu::cursors[MiniMenu::size - 2] : MiniMenu::cursors[MiniMenu::size - 1];
-}
-
-void LoginManager::readStaticTerrain(bool underwater) {
-    int8_t levelCount = 0;
-    Array<Array<int8_t>> terrainFiles;
-    if (GlRenderer::enabled && underwater) {
-        levelCount = (int8_t)1;
-        terrainFiles = underWaterMapFilesBuffer;
-    } else {
-        levelCount = (int8_t)4;
-        terrainFiles = mapFilesBuffer;
-    }
-    int regionCount = terrainFiles.length();
-    int i = 0;
-    int baseX = 0;
-    int baseY = 0;
-    Array<int8_t> terrainData;
-    for (i = 0; i < regionCount; i++) {
-        baseX = (regionBitPacked[i] >> 8) * 64 - Camera::originX;
-        baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
-        terrainData = terrainFiles[i];
-        if (terrainData != nullptr) {
-            SceneGraph::readTerrain(PathFinder::collisionMaps, underwater, SceneGraph::centralZoneX * 8 - 48, baseY, baseX, (SceneGraph::centralZoneY - 6) * 8, terrainData);
-        }
-    }
-    for (i = 0; i < regionCount; i++) {
-        baseX = (regionBitPacked[i] >> 8) * 64 - Camera::originX;
-        baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
-        terrainData = terrainFiles[i];
-        if (terrainData == nullptr && SceneGraph::centralZoneY < 800) {
-            for (int level = 0; level < levelCount; level++) {
-                SceneGraph::clearTerrainRegion(level, baseY, baseX, 64, 64);
-            }
-        }
-    }
 }
 
 void LoginManager::clearLoginScreenSprites() {
