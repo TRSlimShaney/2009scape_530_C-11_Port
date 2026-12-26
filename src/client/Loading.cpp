@@ -175,7 +175,7 @@ bool loadMaterials(Text& text) {
         text = T::MAINLOAD90 + Text::number(materials->getPercentageComplete()) + "%";
         return false;
     }
-    Rasteriser::textures = makeRef<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !Preferences::highDetailTextures);
+    Rasteriser::textures = makeOwned<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !Preferences::highDetailTextures);
     DisplayMode::useBrightness();
     return true;
 }

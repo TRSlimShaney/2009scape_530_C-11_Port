@@ -15,7 +15,7 @@
 
 namespace rt4 {
 
-Ref<Textures> Rasteriser::textures;
+Owned<Textures> Rasteriser::textures;
 UniqueArray<int> Rasteriser::palette = UniqueArray<int>(65536);
 int Rasteriser::width, Rasteriser::height;
 int Rasteriser::centerX, Rasteriser::centerY;

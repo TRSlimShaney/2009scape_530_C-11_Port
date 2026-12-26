@@ -199,13 +199,13 @@ void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& c
     const bool blocks = type->blockwalk != 0;
     Ref<Entity> entities[2];
     if (layer == MapLocs::WALL) {
-        if (const Ref<Wall> wall = SceneGraph::removeWall(level, x, y)) {
+        if (const Owned<Wall> wall = SceneGraph::removeWall(level, x, y)) {
             entities[0] = wall->primary;
             entities[1] = wall->secondary;
         }
         if (blocks) collision.setWall(x, y, shape, rotation, type->blockrange, false);
     } else if (layer == MapLocs::WALL_DECOR) {
-        if (const Ref<WallDecor> decor = SceneGraph::removeWallDecor(level, x, y)) {
+        if (const Owned<WallDecor> decor = SceneGraph::removeWallDecor(level, x, y)) {
             entities[0] = decor->primary;
             entities[1] = decor->secondary;
         }
@@ -214,7 +214,7 @@ void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& c
         const bool turned = rotation % 2 != 0;
         if (blocks) collision.setScenery(x, y, turned ? type->length : type->width, turned ? type->width : type->length, type->blockrange, false);
     } else {
-        if (const Ref<GroundDecor> decor = SceneGraph::removeGroundDecor(level, x, y)) entities[0] = decor->entity;
+        if (const Owned<GroundDecor> decor = SceneGraph::removeGroundDecor(level, x, y)) entities[0] = decor->entity;
         if (type->blockwalk == 1) collision.flags.at(x, y) &= ~CollisionMap::GROUND_DECOR;
     }
 

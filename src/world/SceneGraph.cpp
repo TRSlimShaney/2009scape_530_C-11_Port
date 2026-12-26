@@ -127,8 +127,8 @@ Ref<Scenery> makeScenery(int level, int xFine, int yFine, int zFine, const Ref<E
 }
 
 template <typename Thing>
-Ref<Thing> makeInMiddle(int x, int y, int zFine, int64_t key) {
-    const Ref<Thing> thing = makeRef<Thing>();
+Owned<Thing> makeInMiddle(int x, int y, int zFine, int64_t key) {
+    Owned<Thing> thing = makeOwned<Thing>();
     thing->xFine = x * 128 + 64;
     thing->yFine = y * 128 + 64;
     thing->zFine = zFine;
@@ -187,8 +187,8 @@ void mergeDecorNormals(const Ref<Entity>& entity, int level, int x, int y) {
 
 void SceneGraph::clear() {
     for (Map* const map : {&surface, &underwater}) {
-        map->tiles.fill(nullptr);
-        for (std::vector<Ref<GlTile>>& level : map->meshes) level.clear();
+        map->tiles.clear();
+        for (std::vector<Owned<GlTile>>& level : map->meshes) level.clear();
     }
     s_moving.clear();
     Occlusion::clear();
@@ -197,12 +197,12 @@ void SceneGraph::clear() {
 void SceneGraph::init(int tileVisibility, bool withUnderwater) {
     clear();
     visibility = tileVisibility;
-    surface.tiles = LevelGrids<Ref<Tile>>(4, SIZE, SIZE);
+    surface.tiles = LevelGrids<Owned<Tile>>(4, SIZE, SIZE);
     surface.heights = LevelGrids<int>(4, SIZE + 1, SIZE + 1);
     underwater = Map();
     tileWaterData = Grid<int>();
     if (withUnderwater) {
-        underwater.tiles = LevelGrids<Ref<Tile>>(1, SIZE, SIZE);
+        underwater.tiles = LevelGrids<Owned<Tile>>(1, SIZE, SIZE);
         underwater.heights = LevelGrids<int>(1, SIZE + 1, SIZE + 1);
         tileWaterData = Grid<int>(SIZE, SIZE);
     }
@@ -219,7 +219,7 @@ void SceneGraph::setBaseLevel(int level) {
     startLevel = level;
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) {
-            if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeRef<Tile>(level, x, y);
+            if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeOwned<Tile>(level, x, y);
         }
     }
 }
@@ -249,15 +249,15 @@ int SceneGraph::getTileHeight(int level, int xFine, int yFine) {
 
 Tile& SceneGraph::makeTile(int level, int x, int y) {
     for (int l = level; l >= 0; l--) {
-        if (tiles().at(l, x, y) == nullptr) tiles().at(l, x, y) = makeRef<Tile>(l, x, y);
+        if (tiles().at(l, x, y) == nullptr) tiles().at(l, x, y) = makeOwned<Tile>(l, x, y);
     }
     return *tiles().at(level, x, y);
 }
 
 void SceneGraph::bridgeTile(int x, int y) {
-    const Ref<Tile> below = tiles().at(0, x, y);
+    Owned<Tile> below = std::move(tiles().at(0, x, y));
     for (int level = 0; level < 3; level++) {
-        tiles().at(level, x, y) = tiles().at(level + 1, x, y);
+        tiles().at(level, x, y) = std::move(tiles().at(level + 1, x, y));
         Tile* const tile = tileAt(level, x, y);
         if (tile == nullptr) continue;
         tile->drawLevel--;
@@ -267,7 +267,7 @@ void SceneGraph::bridgeTile(int x, int y) {
         }
     }
     tiles().at(3, x, y) = nullptr;
-    makeTile(0, x, y).underBridge = below;
+    makeTile(0, x, y).underBridge = std::move(below);
 }
 
 void SceneGraph::mergeNormals() {
@@ -344,24 +344,24 @@ bool SceneGraph::hasKey(int level, int x, int y, int64_t key) {
 
 void SceneGraph::setWall(int level, int x, int y, int zFine, const Ref<Entity>& primary, const Ref<Entity>& secondary, int primaryFlags, int secondaryFlags, int64_t key) {
     if (primary == nullptr && secondary == nullptr) return;
-    const Ref<Wall> wall = makeInMiddle<Wall>(x, y, zFine, key);
+    Owned<Wall> wall = makeInMiddle<Wall>(x, y, zFine, key);
     wall->primary = primary;
     wall->secondary = secondary;
     wall->primaryFlags = primaryFlags;
     wall->secondaryFlags = secondaryFlags;
-    makeTile(level, x, y).wall = wall;
+    makeTile(level, x, y).wall = std::move(wall);
 }
 
 void SceneGraph::setWallDecor(int level, int x, int y, int zFine, const Ref<Entity>& primary, const Ref<Entity>& secondary, int flags, int rotation, int xOffset, int yOffset, int64_t key) {
     if (primary == nullptr) return;
-    const Ref<WallDecor> decor = makeInMiddle<WallDecor>(x, y, zFine, key);
+    Owned<WallDecor> decor = makeInMiddle<WallDecor>(x, y, zFine, key);
     decor->primary = primary;
     decor->secondary = secondary;
     decor->flags = flags;
     decor->rotation = rotation;
     decor->xOffset = xOffset;
     decor->yOffset = yOffset;
-    makeTile(level, x, y).wallDecor = decor;
+    makeTile(level, x, y).wallDecor = std::move(decor);
 }
 
 void SceneGraph::moveWallDecor(int level, int x, int y, int wallThickness) {
@@ -373,11 +373,11 @@ void SceneGraph::moveWallDecor(int level, int x, int y, int wallThickness) {
 
 void SceneGraph::setGroundDecor(int level, int x, int y, int zFine, const Ref<Entity>& entity, int64_t key, bool flat) {
     if (entity == nullptr) return;
-    const Ref<GroundDecor> decor = makeInMiddle<GroundDecor>(x, y, zFine, key);
+    Owned<GroundDecor> decor = makeInMiddle<GroundDecor>(x, y, zFine, key);
     decor->entity = entity;
     decor->flat = flat;
-    if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeRef<Tile>(level, x, y);
-    tiles().at(level, x, y)->groundDecor = decor;
+    if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeOwned<Tile>(level, x, y);
+    tiles().at(level, x, y)->groundDecor = std::move(decor);
 }
 
 bool SceneGraph::addScenery(int level, int x, int y, int zFine, int width, int length, const Ref<Entity>& entity, int64_t key) {
@@ -390,19 +390,19 @@ bool SceneGraph::addScenery(int level, int x, int y, int zFine, int width, int l
     return putOn(scenery);
 }
 
-Ref<Wall> SceneGraph::removeWall(int level, int x, int y) {
+Owned<Wall> SceneGraph::removeWall(int level, int x, int y) {
     Tile* const tile = tileAt(level, x, y);
-    return tile == nullptr ? Ref<Wall>() : std::move(tile->wall);
+    return tile == nullptr ? Owned<Wall>() : std::move(tile->wall);
 }
 
-Ref<WallDecor> SceneGraph::removeWallDecor(int level, int x, int y) {
+Owned<WallDecor> SceneGraph::removeWallDecor(int level, int x, int y) {
     Tile* const tile = tileAt(level, x, y);
-    return tile == nullptr ? Ref<WallDecor>() : std::move(tile->wallDecor);
+    return tile == nullptr ? Owned<WallDecor>() : std::move(tile->wallDecor);
 }
 
-Ref<GroundDecor> SceneGraph::removeGroundDecor(int level, int x, int y) {
+Owned<GroundDecor> SceneGraph::removeGroundDecor(int level, int x, int y) {
     Tile* const tile = tileAt(level, x, y);
-    return tile == nullptr ? Ref<GroundDecor>() : std::move(tile->groundDecor);
+    return tile == nullptr ? Owned<GroundDecor>() : std::move(tile->groundDecor);
 }
 
 Ref<Scenery> SceneGraph::removeScenery(int level, int x, int y) {
@@ -412,11 +412,11 @@ Ref<Scenery> SceneGraph::removeScenery(int level, int x, int y) {
 }
 
 void SceneGraph::setObjStack(int level, int x, int y, int zFine, const Ref<Entity>& primary, int64_t key, const Ref<Entity>& secondary, const Ref<Entity>& tertiary) {
-    const Ref<ObjStackEntity> items = makeInMiddle<ObjStackEntity>(x, y, zFine, key);
+    Owned<ObjStackEntity> items = makeInMiddle<ObjStackEntity>(x, y, zFine, key);
     items->primary = primary;
     items->secondary = secondary;
     items->tertiary = tertiary;
-    if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeRef<Tile>(level, x, y);
+    if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeOwned<Tile>(level, x, y);
     Tile& tile = *tiles().at(level, x, y);
     int top = 0;  // of the highest thing there that items can lie on
     for (int i = 0; i < tile.sceneryLen; i++) {
@@ -425,7 +425,7 @@ void SceneGraph::setObjStack(int level, int x, int y, int zFine, const Ref<Entit
         if (minY != -32768) top = std::min(top, minY);
     }
     items->heightOffset = -top;
-    tile.objStack = items;
+    tile.objStack = std::move(items);
 }
 
 void SceneGraph::removeObjStack(int level, int x, int y) {

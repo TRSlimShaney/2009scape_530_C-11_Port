@@ -6,13 +6,14 @@
 
 #include "config/Animation.h"
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
 class RawModel;
 
 // What a player looks like
-class PlayerAppearance : public Object {
+class PlayerAppearance {
 public:
     // Each part of the body is an item (OBJ and its id), a kind of hair, beard, clothes and so on (KIT and
     // its id), or nothing (0).
@@ -24,7 +25,7 @@ public:
     static const int FEATURES = 8;
     static const int MALE_FEATURES[FEATURES], FEMALE_FEATURES[FEATURES], FEATURE_PARTS[FEATURES];
 
-    static Ref<PlayerAppearance> DEFAULT;
+    static Owned<PlayerAppearance> DEFAULT;
 
     int npcId = 0;  // what the player looks like instead, or -1
     int64_t checksum = 0;

@@ -6,9 +6,9 @@
 
 namespace rt4 {
 
-Ref<FrameBuffer> FrameBuffer::create(int width, int height) {
+Owned<FrameBuffer> FrameBuffer::create(int width, int height) {
     // One pixel more than the picture has, as in the original
-    Ref<FrameBuffer> frameBuffer = makeRef<FrameBuffer>(Array<int>(width * height + 1), width, height);
+    Owned<FrameBuffer> frameBuffer = makeOwned<FrameBuffer>(Array<int>(width * height + 1), width, height);
     frameBuffer->makeTarget();
     return frameBuffer;
 }

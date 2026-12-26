@@ -27,9 +27,9 @@ public:
     MidiPcmStream();
 
     // Loads what the song's instruments need. Returns false as long as something is missing.
-    bool loadInstruments(const Ref<Song>& song, Js5& archive, SoundBank& sounds);
+    bool loadInstruments(Song& song, Js5& archive, SoundBank& sounds);
     void clearInstruments();
-    void playSong(const Ref<Song>& song);
+    void playSong(Song& song);
     void stop();
     bool isPlaying();
     int getVolume();

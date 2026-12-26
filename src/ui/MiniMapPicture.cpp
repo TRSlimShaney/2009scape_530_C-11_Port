@@ -65,7 +65,7 @@ template <typename Draw> bool forTiles(int level, const Draw& draw) {
 void drawGroundOf(ArrayView<int> pixels, int level, int x, int y) {
     // Where the overlay is, for each shape: a row of the tile in each digit, with its left pixel in the highest bit
     static const uint16_t SHAPES[] = {0x0000, 0xFFFF, 0x8CEF, 0xCC88, 0x3311, 0x77FF, 0xEEFF, 0xCCCC, 0x008C, 0xFF73, 0xFC88, 0x0377, 0x006F};
-    const Ref<Tile>& tile = SceneGraph::tiles().at(level, x, y);
+    const Owned<Tile>& tile = SceneGraph::tiles().at(level, x, y);
     if (tile == nullptr || tile->ground == nullptr) return;
     const GroundTile& ground = *tile->ground;
     const bool isPlain = ground.shape == GroundTile::PLAIN;

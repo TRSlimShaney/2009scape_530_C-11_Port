@@ -2,6 +2,7 @@
 #define RT4_MIDIPLAYER_H
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -36,10 +37,10 @@ private:
 
     static Ref<MidiPcmStream> stream;
     static Borrowed<Js5> instrumentArchive, vorbisArchive, synthArchive;
-    static Ref<SoundBank> sounds;
+    static Owned<SoundBank> sounds;
     static Borrowed<Js5> songArchive;  // of the next song; null: none
     static int songGroup;
-    static Ref<Song> song;
+    static Owned<Song> song;
     static int volume;    // of the next song
     static int fadeStep;  // of the old one, each cycle
 };

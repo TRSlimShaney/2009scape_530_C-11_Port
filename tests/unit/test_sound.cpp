@@ -112,16 +112,16 @@ const int SONG_SECONDS = 2, SONG_SECONDS_TITLE = 30, SONG_STEP = 1;
 std::string song(Js5& songs, Js5& instruments, Js5& vorbis, Js5& synth, int group, int seconds) {
     std::string b;
     try {
-        Ref<Song> song = Song::create(songs, group, 0);
+        Owned<Song> song = Song::create(songs, group, 0);
         if (song == nullptr) return "null";
         Ref<MidiPcmStream> stream = makeRef<MidiPcmStream>();
-        Ref<SoundBank> bank = makeRef<SoundBank>(synth, vorbis);
+        Owned<SoundBank> bank = makeOwned<SoundBank>(synth, vorbis);
         int tries = 0;
-        while (!stream->loadInstruments(song, instruments, *bank)) {
+        while (!stream->loadInstruments(*song, instruments, *bank)) {
             if (++tries > 100) return "notready";
         }
         stream->setVolume(255);
-        stream->playSong(song);
+        stream->playSong(*song);
         Array<int> buf(256);
         int chunks = GlobalConfig::AUDIO_SAMPLE_RATE / 256;
         for (int s = 0; s < seconds; s++) {
@@ -170,7 +170,7 @@ int main(int argc, char** argv) {
                 if (skip()) continue;
                 std::string r;
                 try {
-                    Ref<VorbisSound> v = VorbisSound::create(vorbis, g, f);
+                    Owned<VorbisSound> v = VorbisSound::create(vorbis, g, f);
                     r = v == nullptr ? "null" : pcm(v->toPcmSound());
                 } catch (const std::exception& t) {
                     r = threw(t);
@@ -188,7 +188,7 @@ int main(int argc, char** argv) {
                 if (skip()) continue;
                 std::string r;
                 try {
-                    Ref<SynthSound> s = SynthSound::create(synth, g, f);
+                    Owned<SynthSound> s = SynthSound::create(synth, g, f);
                     r = s == nullptr ? "null" : pcm(s->toPcmSound()) + " startOffset=" + std::to_string(s->takeDelay());
                 } catch (const std::exception& t) {
                     r = threw(t);

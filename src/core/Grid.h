@@ -25,6 +25,7 @@ public:
     const T& at(int x, int y) const { return cells_[indexOf(x, y)]; }
 
     void fill(const T& value) { std::fill(cells_.begin(), cells_.end(), value); }
+    void clear() { for (T& cell : cells_) cell = T(); }
     void fillColumn(int x, const T& value) {
         T* const first = &at(x, 0);
         std::fill(first, first + length_, value);
@@ -47,7 +48,12 @@ template <typename T>
 class LevelGrids {
 public:
     LevelGrids() {}
-    LevelGrids(int levels, int width, int length) : levels_(levels, Grid<T>(width, length)) {}
+    LevelGrids(int levels, int width, int length) {
+        levels_.reserve(levels);
+        for (int level = 0; level < levels; level++) levels_.emplace_back(width, length);
+    }
+    LevelGrids(LevelGrids&& other) : levels_(std::move(other.levels_)) {}
+    LevelGrids& operator=(LevelGrids&& other) { levels_ = std::move(other.levels_); return *this; }
 
     int levels() const { return (int)levels_.size(); }
     bool empty() const { return levels_.empty(); }
@@ -59,6 +65,9 @@ public:
 
     void fill(const T& value) {
         for (Grid<T>& level : levels_) level.fill(value);
+    }
+    void clear() {
+        for (Grid<T>& level : levels_) level.clear();
     }
     typename std::vector<Grid<T>>::iterator begin() { return levels_.begin(); }
     typename std::vector<Grid<T>>::iterator end() { return levels_.end(); }

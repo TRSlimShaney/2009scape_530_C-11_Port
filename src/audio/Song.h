@@ -6,6 +6,7 @@
 #include <map>
 
 #include "core/Array.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -13,10 +14,10 @@ class Buffer;
 class Js5;
 
 // A song from the cache, where it is packed in a way of its own, turned back into a MIDI file.
-class Song : public Object {
+class Song {
 public:
     explicit Song(Buffer& packed);
-    static Ref<Song> create(Js5& archive, int group, int file);  // null while it is being downloaded
+    static Owned<Song> create(Js5& archive, int group, int file);  // null while it is being downloaded
 
     // The instruments that are played, and which keys of each
     const std::map<int, std::array<bool, 128>>& getPrograms();

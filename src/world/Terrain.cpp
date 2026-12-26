@@ -90,7 +90,7 @@ void addLight(Light& light) {
     light.onBridge = (SceneGraph::renderFlags.at(1, x, y) & 2) != 0;
     // The original client also loses its place on the map here, so that most shine on nothing.
     light.y = SceneGraph::tileHeights().at(light.level, x, y) - light.y;
-    Lights::add(light);
+    Lights::add(std::move(light));
 }
 
 // How the colours of this visit to the map differ from what they should be
@@ -372,7 +372,7 @@ void Terrain::buildLevel(int level) {
 
             Tile& tile = SceneGraph::makeTile(level, x, y);
             if (overlay == nullptr) {
-                tile.ground = makeRef<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
+                tile.ground = makeOwned<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
                 if (GlRenderer::enabled && level > 0 && underlayCastsShadow) {
                     ShadowMap::addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
                 }
@@ -396,7 +396,7 @@ void Terrain::buildLevel(int level) {
             for (int i = 0; i < 4; i++) over.at[i] = colors::shadeOverlay(hsl, light[i]);
 
             const int shape = ground.shape[x][y] + GroundTile::PLAIN, rotation = ground.rotation[x][y];
-            tile.ground = makeRef<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
+            tile.ground = makeOwned<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
             if (GlRenderer::enabled && level > 0) {
                 ShadowMap::addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
             }

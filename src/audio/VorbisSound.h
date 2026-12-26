@@ -6,16 +6,17 @@
 
 #include "audio/PcmSound.h"
 #include "core/Array.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
 class Js5;
 
 // A sound compressed with Vorbis: mono, and without the headers, which all sounds share.
-class VorbisSound : public Object {
+class VorbisSound {
 public:
     explicit VorbisSound(const Array<int8_t>& data);
-    static Ref<VorbisSound> create(Js5& archive, int group, int file);  // null while something is being downloaded
+    static Owned<VorbisSound> create(Js5& archive, int group, int file);  // null while something is being downloaded
 
     // Decodes it, as far as the budget of samples lasts if there is one; the next call goes on from
     // there. Returns null as long as it isn't done.

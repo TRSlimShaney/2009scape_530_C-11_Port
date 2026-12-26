@@ -132,7 +132,7 @@ void Player::decodeAppearance(Buffer& buffer) {
     }
     soundRadius = newRadius;
 
-    if (appearance == nullptr) appearance = makeRef<PlayerAppearance>();
+    if (appearance == nullptr) appearance = makeOwned<PlayerAppearance>();
     const bool changesShape = appearance->npcId != npcId;
     appearance->set(colors, npcId, (flags & 1) != 0, parts, basTypeId);
     if (changesShape) {

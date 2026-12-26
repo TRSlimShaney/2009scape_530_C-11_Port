@@ -46,7 +46,7 @@ VorbisSound::VorbisSound(const Array<int8_t>& data) {
     }
 }
 
-Ref<VorbisSound> VorbisSound::create(Js5& archive, int group, int file) {
+Owned<VorbisSound> VorbisSound::create(Js5& archive, int group, int file) {
     if (setup == nullptr) {
         const Array<int8_t> header = archive.fetchFile(0, 0);
         if (header == nullptr) {
@@ -56,7 +56,7 @@ Ref<VorbisSound> VorbisSound::create(Js5& archive, int group, int file) {
         setup = new VorbisSetup(header);
     }
     const Array<int8_t> data = archive.fetchFile(group, file);
-    return data == nullptr ? nullptr : makeRef<VorbisSound>(data);
+    return data == nullptr ? nullptr : makeOwned<VorbisSound>(data);
 }
 
 Ref<PcmSound> VorbisSound::toPcmSound(int* budget) {

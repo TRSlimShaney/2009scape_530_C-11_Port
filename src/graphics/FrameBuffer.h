@@ -2,16 +2,17 @@
 #define RT4_FRAMEBUFFER_H
 
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/Object.h"
 
 namespace rt4 {
 
 // The picture the software renderer draws, 0x00RRGGBB, and what puts it on the window
-class FrameBuffer : public Object {
+class FrameBuffer {
 public:
     FrameBuffer(const Array<int>& pixels, int width, int height) : pixels(pixels), width(width), height(height) {}
 
-    static Ref<FrameBuffer> create(int width, int height);  // a new one that is drawn to from now on
+    static Owned<FrameBuffer> create(int width, int height);  // a new one that is drawn to from now on
 
     void makeTarget();
     void show() const;  // on the canvas

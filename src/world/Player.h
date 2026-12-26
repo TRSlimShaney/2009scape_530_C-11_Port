@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/UniqueArray.h"
 #include "core/Text.h"
 #include "world/PathingEntity.h"
@@ -32,7 +33,7 @@ public:
     static int64_t name37;
     static Ref<HostName> lastLogin;  // from which computer
 
-    Ref<PlayerAppearance> appearance;  // null until it is known
+    Owned<PlayerAppearance> appearance;  // null until it is known
     Text username;
     int prayerHeadIcon = -1, skullHeadIcon = -1;
     int titleIndex = 0;

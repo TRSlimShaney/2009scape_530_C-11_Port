@@ -87,8 +87,8 @@ void Lights::clear() {
     s_area = NOWHERE;
 }
 
-void Lights::add(const Light& light) {
-    if (all.size() < 255) all.push_back(light);
+void Lights::add(Light light) {
+    if (all.size() < 255) all.push_back(std::move(light));
     else reportError("Number of lights added exceeds maximum!");
 }
 

@@ -274,7 +274,7 @@ int run(int argc, char** argv) {
     MsiTypeList::init(a[2], a[8]);
     Equipment::init();
     Sprites::load(a[8]);
-    Rasteriser::textures = makeRef<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+    Rasteriser::textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
     if (hd) Rasteriser::textures->setCapacity(200);
     rt4::seedRandomDouble(530LL);
     Rasteriser::setBrightness(0.7f);

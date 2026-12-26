@@ -454,7 +454,7 @@ Ref<Model> modelFromCache(int id, const AnimationFrame& at) {
 
 } // namespace
 
-Ref<Model> Component::getModel(const AnimationFrame& at, bool active, const Ref<PlayerAppearance>& appearance) const {
+Ref<Model> Component::getModel(const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const {
     loadFailed = false;
     const int id = active ? activeModelId : modelId;
     Ref<Model> model;

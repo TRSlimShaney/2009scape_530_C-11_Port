@@ -6,6 +6,7 @@
 
 #include "audio/PcmSound.h"
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -14,11 +15,11 @@ class Js5;
 class SynthInstrument;
 
 // A sound effect, made up of up to ten instruments that each play one tone.
-class SynthSound : public Object {
+class SynthSound {
 public:
     explicit SynthSound(Buffer& data);
     ~SynthSound();
-    static Ref<SynthSound> create(Js5& archive, int group, int file);  // null while it is being downloaded
+    static Owned<SynthSound> create(Js5& archive, int group, int file);  // null while it is being downloaded
 
     Ref<PcmSound> toPcmSound() const;
     int takeDelay();  // removes the silence from the start, and returns how many game ticks that were

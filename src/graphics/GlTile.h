@@ -14,7 +14,7 @@ namespace rt4 {
 class GlBuffer;
 
 // The ground of one level that has the same texture, as one mesh for OpenGL
-class GlTile : public Node {
+class GlTile {
 public:
     const int texture;  // or -1
     const float textureScale;
@@ -23,7 +23,7 @@ public:
     const int underwaterColor;
 
     GlTile(int texture, float textureScale, bool blend, bool underwater, int underwaterColor);
-    ~GlTile() override;
+    ~GlTile();
 
     // color: 0xRRGGBBAA; depth: under water, as part of that at which nothing can be seen. Gives its index,
     // which is that of one already there if they meet at a side of a tile.

@@ -14,7 +14,7 @@ public:
 
     static void setup();  // in a new OpenGL context
     static void clear();
-    static void add(const Light& light);
+    static void add(Light light);
     static void build();  // after the last one
     static void animate(int cycle, bool isStill);
 

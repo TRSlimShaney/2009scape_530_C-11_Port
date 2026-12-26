@@ -1504,7 +1504,7 @@ int run(int argc, char** argv) {
     if (game) rt4::seedRandomDouble(529LL);
     if (hd) initGl(a[8], a[13]);
     if (game) {
-        SoftwareRaster::frameBuffer = makeRef<FrameBuffer>(pixels, W, H);
+        SoftwareRaster::frameBuffer = makeOwned<FrameBuffer>(pixels, W, H);
         if (!hd) {
             Sprites::init(a[8]);
             Fonts::init(a[8]);
@@ -1553,7 +1553,7 @@ int run(int argc, char** argv) {
 
         if (timed > 0) Client::cycle = 0;  // or what was built before the clock is set back would start in the future
         clearCaches();
-        Rasteriser::textures = makeRef<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+        Rasteriser::textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
         if (hd) Rasteriser::textures->setCapacity(200);
         rt4::seedRandomDouble(530LL);
         Rasteriser::setBrightness(hd && Preferences::highDetailLighting ? 0.7f : 0.8f);

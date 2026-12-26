@@ -2,6 +2,7 @@
 #define RT4_SOFTWARERASTER_H
 
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/UniqueArray.h"
 
 namespace rt4 {
@@ -13,7 +14,7 @@ class SoftwareRaster {
 public:
     static Array<int> pixels;  // 0x00RRGGBB
     static int width, height;
-    static Ref<FrameBuffer> frameBuffer;  // the game's own picture, for the window
+    static Owned<FrameBuffer> frameBuffer;  // the game's own picture, for the window
 
     static int clipLeft, clipTop, clipRight, clipBottom;
     // Null, or for each row of the clip where the part starts that text is drawn in, and how long it is

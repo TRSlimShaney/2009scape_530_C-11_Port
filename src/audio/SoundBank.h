@@ -6,6 +6,7 @@
 
 #include "audio/PcmSound.h"
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -14,7 +15,7 @@ class VorbisSound;
 
 // The sounds that the instruments of a song play. Each call may decode as many samples as the
 // budget has left, so that loading a song doesn't hold up the game: a sound is null until it is done.
-class SoundBank : public Object {
+class SoundBank {
 public:
     SoundBank(Js5& synthArchive, Js5& vorbisArchive);
     ~SoundBank();
@@ -25,7 +26,7 @@ public:
 private:
     Js5 &synthArchive_, &vorbisArchive_;
     std::unordered_map<int, Ref<PcmSound>> synthSounds_, vorbisSounds_;
-    std::unordered_map<int, Ref<VorbisSound>> decoding_;
+    std::unordered_map<int, Owned<VorbisSound>> decoding_;
 };
 
 } // namespace rt4

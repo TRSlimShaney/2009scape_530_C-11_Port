@@ -8,7 +8,7 @@
 namespace rt4 {
 
 // The ground of a tile: triangles of the underlay (grass, earth) and the overlay on it (path, water)
-class GroundTile : public Object {
+class GroundTile {
 public:
     static const int PLAIN = 1;  // the shape with just one of them
 

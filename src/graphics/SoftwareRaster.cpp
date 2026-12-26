@@ -22,7 +22,7 @@ int SoftwareRaster::clipLeft = 0;
 int SoftwareRaster::clipTop = 0;
 int SoftwareRaster::clipRight = 0;
 int SoftwareRaster::clipBottom = 0;
-Ref<FrameBuffer> SoftwareRaster::frameBuffer;
+Owned<FrameBuffer> SoftwareRaster::frameBuffer;
 
 namespace {
 

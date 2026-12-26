@@ -194,7 +194,7 @@ void setNpcHead(Packet& in, int) {
 void setPlayerHead(Packet& in, int) {
     const int verifyId = in.ig2add(), component = in.img4();
     Protocol::setVerifyId(verifyId);
-    const Ref<PlayerAppearance>& appearance = PlayerList::self->appearance;
+    const Owned<PlayerAppearance>& appearance = PlayerList::self->appearance;
     Change::fromServer(Change::MODEL, component, Component::PLAYER_HEAD, -1, appearance == nullptr ? 0 : appearance->getAppearanceHash());
 }
 

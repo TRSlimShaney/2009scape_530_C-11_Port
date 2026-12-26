@@ -1,6 +1,7 @@
 #include "world/GroundMesh.h"
 
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -186,11 +187,11 @@ public:
 
     void addUnderlays();
     void addOverlays();
-    std::vector<Ref<GlTile>> takeMeshes();
+    std::vector<Owned<GlTile>> takeMeshes();
     void lightUp(Light& light) const;
 
 private:
-    typedef std::map<int64_t, Ref<GlTile>> Meshes;  // in the order in which they are drawn
+    typedef std::map<int64_t, Owned<GlTile>> Meshes;  // in the order in which they are drawn
 
     GroundLevel& ground;
     const GroundColors& colors;
@@ -211,8 +212,8 @@ private:
     }
     GlTile& meshOf(const FloType& type) {
         const int64_t key = (((int64_t)type.texture + 1) << 16) + type.textureScale + ((int64_t)type.textureBrightness << 56) + ((int64_t)type.waterColor << 32);
-        Ref<GlTile>& mesh = meshes[key];
-        if (mesh == nullptr) mesh = makeRef<GlTile>(type.texture, (float)type.textureScale, true, false, type.waterColor);
+        Owned<GlTile>& mesh = meshes[key];
+        if (mesh == nullptr) mesh = makeOwned<GlTile>(type.texture, (float)type.textureScale, true, false, type.waterColor);
         return *mesh;
     }
     int addPoint(GlTile& mesh, int x, int y, Point at, const CornerColors& corners, bool clear) const {
@@ -272,8 +273,8 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
     for (int i = 0; i < 4; i++) {
         if (std::find(material, material + i, material[i]) != material + i) continue;
         const int texture = (material[i] >> 16) - 1;
-        Ref<GlTile>& mesh = meshes[(int64_t)material[i] << 32 | (water & 0xFFFFFF)];
-        if (mesh == nullptr) mesh = makeRef<GlTile>(texture, (float)(material[i] & 0xFFFF), false, underwater, water & 0xFFFFFF);
+        Owned<GlTile>& mesh = meshes[(int64_t)material[i] << 32 | (water & 0xFFFFFF)];
+        if (mesh == nullptr) mesh = makeOwned<GlTile>(texture, (float)(material[i] & 0xFFFF), false, underwater, water & 0xFFFFFF);
         uint32_t corner[4];
         for (int j = 0; j < 4; j++) {
             const int rgb = rgbOf(texture, colors.underlay[cornerX[j]][cornerY[j]], colors.light[cornerX[j]][cornerY[j]]);
@@ -395,11 +396,11 @@ void Builder::addFadingNeighbors(int x, int y) {
     }
 }
 
-std::vector<Ref<GlTile>> Builder::takeMeshes() {
-    std::vector<Ref<GlTile>> result;
-    for (const Meshes::value_type& mesh : meshes) {
+std::vector<Owned<GlTile>> Builder::takeMeshes() {
+    std::vector<Owned<GlTile>> result;
+    for (Meshes::value_type& mesh : meshes) {
         mesh.second->upload();
-        result.push_back(mesh.second);
+        result.push_back(std::move(mesh.second));
     }
     meshes.clear();
     return result;
@@ -447,7 +448,7 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
 }
 
 void Builder::lightUp(Light& light) const {
-    const Ref<LightMesh> mesh = makeRef<LightMesh>();
+    Owned<LightMesh> mesh = makeOwned<LightMesh>();
     light.anyTile(0, SIZE, 0, SIZE, [&](int x, int y) {
         const Polygon* polygons[2];
         int rotation;
@@ -465,7 +466,7 @@ void Builder::lightUp(Light& light) const {
     });
     if (mesh->isEmpty()) return;
     mesh->upload();
-    light.mesh = mesh;
+    light.mesh = std::move(mesh);
 }
 
 } // namespace
@@ -473,11 +474,11 @@ void Builder::lightUp(Light& light) const {
 void buildGroundMeshes(GroundLevel& ground, const GroundColors& colors, int level, bool underwater) {
     const std::unique_ptr<Builder> builder(new Builder(ground, colors, level, underwater));
     builder->addUnderlays();
-    std::vector<Ref<GlTile>> meshes = builder->takeMeshes();
+    std::vector<Owned<GlTile>> meshes = builder->takeMeshes();
     if (!underwater) {
         builder->addOverlays();
-        const std::vector<Ref<GlTile>> overlays = builder->takeMeshes();
-        meshes.insert(meshes.end(), overlays.begin(), overlays.end());
+        std::vector<Owned<GlTile>> overlays = builder->takeMeshes();
+        std::move(overlays.begin(), overlays.end(), std::back_inserter(meshes));
     }
     SceneGraph::meshes()[level] = std::move(meshes);
     if (underwater) return;

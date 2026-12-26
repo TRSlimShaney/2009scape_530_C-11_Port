@@ -14,10 +14,10 @@ MidiPlayer::State MidiPlayer::state = MidiPlayer::READY;
 bool MidiPlayer::jingle = false;
 Ref<MidiPcmStream> MidiPlayer::stream;
 Borrowed<Js5> MidiPlayer::instrumentArchive, MidiPlayer::vorbisArchive, MidiPlayer::synthArchive;
-Ref<SoundBank> MidiPlayer::sounds;
+Owned<SoundBank> MidiPlayer::sounds;
 Borrowed<Js5> MidiPlayer::songArchive;
 int MidiPlayer::songGroup;
-Ref<Song> MidiPlayer::song;
+Owned<Song> MidiPlayer::song;
 int MidiPlayer::volume;
 int MidiPlayer::fadeStep;
 
@@ -72,10 +72,10 @@ bool MidiPlayer::startIfLoaded() {
     try {
         if (song == nullptr) song = Song::create(songArchive, songGroup, 0);
         if (song == nullptr) return false;
-        if (sounds == nullptr) sounds = makeRef<SoundBank>(synthArchive, vorbisArchive);
-        if (!stream->loadInstruments(song, instrumentArchive, *sounds)) return false;
+        if (sounds == nullptr) sounds = makeOwned<SoundBank>(synthArchive, vorbisArchive);
+        if (!stream->loadInstruments(*song, instrumentArchive, *sounds)) return false;
         stream->setVolume(volume);
-        stream->playSong(song);
+        stream->playSong(*song);
         finishLoading();
         return true;
     } catch (const std::exception& error) {

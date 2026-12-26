@@ -30,11 +30,11 @@ struct TextureInfo {
 };
 
 // The game's textures, made as they are needed; the ones used last are kept.
-class Textures : public Object {
+class Textures {
 public:
     // Archives: one with a file for each texture, one with all the infos, and the sprites
     Textures(Js5& definitions, Js5& infos, Js5& sprites, int capacity, bool lowDetail);
-    ~Textures() override;
+    ~Textures();
 
     int count() const { return infos_.length(); }
     const TextureInfo& info(int id) const { return infos_[id]; }

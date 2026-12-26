@@ -31,7 +31,7 @@ struct Effect {
     int delay;  // cycles
     int range;  // tiles; negative: it comes from no place
     int tileX, tileY;
-    Ref<SynthSound> sound;
+    Owned<SynthSound> sound;
 
     int volume() const {
         if (range < 0) return Preferences::soundEffectVolume;

@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/UniqueArray.h"
 
 namespace rt4 {
@@ -14,7 +15,7 @@ class Textures;
 // Their coordinates are from the corner of that clip.
 class Rasteriser {
 public:
-    static Ref<Textures> textures;
+    static Owned<Textures> textures;
     // 0xRRGGBB of the game's own colors: hue (6 bits), saturation (3), lightness (7)
     static UniqueArray<int> palette;
     static void setBrightness(float brightness);  // 1 is dark, less is brighter

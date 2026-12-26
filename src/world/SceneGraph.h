@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Grid.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -24,18 +25,18 @@ public:
     static const int SIZE = 104;
 
     struct Map {
-        LevelGrids<Ref<Tile>> tiles;           // null where nothing is
+        LevelGrids<Owned<Tile>> tiles;           // null where nothing is
         LevelGrids<int> heights;               // of the tiles' south-west corners; empty before a map is loaded
-        std::vector<Ref<GlTile>> meshes[4];    // the ground in HD, of each level
+        std::vector<Owned<GlTile>> meshes[4];    // the ground in HD, of each level
     };
     static Map surface;
     static Map underwater;  // with a single level, or without any
     static bool hasUnderwater();
 
     // The one that is being loaded or drawn
-    static LevelGrids<Ref<Tile>>& tiles() { return shown->tiles; }
+    static LevelGrids<Owned<Tile>>& tiles() { return shown->tiles; }
     static LevelGrids<int>& tileHeights() { return shown->heights; }
-    static std::vector<Ref<GlTile>>* meshes() { return shown->meshes; }
+    static std::vector<Owned<GlTile>>* meshes() { return shown->meshes; }
     static void setUnderwater(bool underwater);
     static bool isUnderwater() { return shown == &underwater; }
     static int levels();
@@ -78,9 +79,9 @@ public:
     static void moveWallDecor(int level, int x, int y, int wallThickness);  // in 16ths of the usual
     static void setGroundDecor(int level, int x, int y, int zFine, const Ref<Entity>& entity, int64_t key, bool flat);
     static bool addScenery(int level, int x, int y, int zFine, int width, int length, const Ref<Entity>& entity, int64_t key);
-    static Ref<Wall> removeWall(int level, int x, int y);
-    static Ref<WallDecor> removeWallDecor(int level, int x, int y);
-    static Ref<GroundDecor> removeGroundDecor(int level, int x, int y);
+    static Owned<Wall> removeWall(int level, int x, int y);
+    static Owned<WallDecor> removeWallDecor(int level, int x, int y);
+    static Owned<GroundDecor> removeGroundDecor(int level, int x, int y);
     static Ref<Scenery> removeScenery(int level, int x, int y);
 
     static void setObjStack(int level, int x, int y, int zFine, const Ref<Entity>& primary, int64_t key, const Ref<Entity>& secondary, const Ref<Entity>& tertiary);

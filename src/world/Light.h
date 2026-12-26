@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 #include "world/LightMesh.h"
 
 namespace rt4 {
@@ -20,7 +21,7 @@ struct Light {
     bool onBridge = false;
     int x, y, z;
     int color;  // 0xRRGGBB
-    Ref<LightMesh> mesh;  // what it lights on the ground; null if nothing
+    Owned<LightMesh> mesh;  // what it lights on the ground; null if nothing
 
     // The tiles it reaches: up to a number of tiles from its own on either side, with a range for each row
     struct Row { int first, count; };  // counted from the west side

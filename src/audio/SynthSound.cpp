@@ -29,11 +29,11 @@ SynthSound::SynthSound(Buffer& data) {
 
 SynthSound::~SynthSound() = default;
 
-Ref<SynthSound> SynthSound::create(Js5& archive, int group, int file) {
+Owned<SynthSound> SynthSound::create(Js5& archive, int group, int file) {
     const Array<int8_t> bytes = archive.fetchFile(group, file);
     if (bytes == nullptr) return nullptr;
     Buffer data(bytes);
-    return makeRef<SynthSound>(data);
+    return makeOwned<SynthSound>(data);
 }
 
 Ref<PcmSound> SynthSound::toPcmSound() const {

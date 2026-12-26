@@ -35,7 +35,7 @@ Ref<PcmSound> SoundBank::getSynthSound(int id, int& budget) {
     if (known != synthSounds_.end()) return known->second;
     if (budget <= 0) return nullptr;
     const Place place(synthArchive_, id);
-    const Ref<SynthSound> synth = SynthSound::create(synthArchive_, place.group, place.file);
+    const Owned<SynthSound> synth = SynthSound::create(synthArchive_, place.group, place.file);
     if (synth == nullptr) return nullptr;
     const Ref<PcmSound> sound = synth->toPcmSound();
     budget -= sound->samples.length();
@@ -46,7 +46,7 @@ Ref<PcmSound> SoundBank::getVorbisSound(int id, int& budget) {
     const auto known = vorbisSounds_.find(id);
     if (known != vorbisSounds_.end()) return known->second;
     if (budget <= 0) return nullptr;
-    Ref<VorbisSound>& vorbis = decoding_[id];
+    Owned<VorbisSound>& vorbis = decoding_[id];
     if (vorbis == nullptr) {
         const Place place(vorbisArchive_, id);
         vorbis = VorbisSound::create(vorbisArchive_, place.group, place.file);

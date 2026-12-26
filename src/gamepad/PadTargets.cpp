@@ -125,7 +125,7 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
 }
 
 void addLocs(int x, int y) {
-    const Ref<Tile> tile = SceneGraph::tiles().at(Player::plane, x, y);
+    const Owned<Tile>& tile = SceneGraph::tiles().at(Player::plane, x, y);
     if (tile == nullptr) return;
     const int middleX = x * 128 + 64, middleY = y * 128 + 64;
     if (tile->wall != nullptr) addLoc(tile->wall->key, x, y, middleX, middleY, 180, x, y, x + 1, y + 1);

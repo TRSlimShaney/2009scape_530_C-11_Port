@@ -89,7 +89,7 @@ std::list<NpcSound> npcSounds;
 std::list<PlayerSound> playerSounds;
 
 Ref<SoundPcmStream> play(int id, int volume, int loops) {
-    const Ref<SynthSound> sound = SynthSound::create(Archives::all[Archives::SOUNDS], id, 0);
+    const Owned<SynthSound> sound = SynthSound::create(Archives::all[Archives::SOUNDS], id, 0);
     if (sound == nullptr) return nullptr;
     const Ref<SoundPcmStream> stream = SoundPcmStream::create(sound->toPcmSound(), volume);
     if (stream == nullptr) return nullptr;

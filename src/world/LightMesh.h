@@ -13,10 +13,10 @@ class GlBuffer;
 struct Light;
 
 // The light that a lamp throws on the ground, drawn over it
-class LightMesh : public Object {
+class LightMesh {
 public:
     LightMesh();
-    ~LightMesh() override;
+    ~LightMesh();
 
     // Gives its index, which is that of one already there if they meet at a side of a tile.
     int addVertex(const Light& light, int x, int y, int z, float normalX, float normalY, float normalZ);

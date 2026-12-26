@@ -143,7 +143,7 @@ public:
     Ref<Sprite> getSprite(bool active) const;
     Ref<Sprite> getInvSprite(int slot) const;
     Ref<Font> getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) const;
-    Ref<Model> getModel(const AnimationFrame& at, bool active, const Ref<PlayerAppearance>& appearance) const;
+    Ref<Model> getModel(const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const;
 
     static ObjectCache<Ref<Sprite>> sprites;
     static ObjectCache<Ref<Model>> models;

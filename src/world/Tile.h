@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 #include "world/Entity.h"
 #include "world/GroundTile.h"
 
@@ -18,14 +19,14 @@ enum Side {
 // What stands on a tile. xFine and yFine are its place on the map in 128ths of a tile, zFine is its
 // height, going down. The key says what it is, for the mouse; 0 is nothing.
 
-struct Wall : Object {
+struct Wall {
     Ref<Entity> primary, secondary;       // the second is for a corner of two walls
     int primaryFlags = 0, secondaryFlags = 0;  // the Side of each
     int xFine = 0, yFine = 0, zFine = 0;
     int64_t key = 0;
 };
 
-struct WallDecor : Object {
+struct WallDecor {
     static const int DIAGONAL = 256;
 
     Ref<Entity> primary, secondary;  // the second is seen from behind a diagonal wall
@@ -36,7 +37,7 @@ struct WallDecor : Object {
     int64_t key = 0;
 };
 
-struct GroundDecor : Object {
+struct GroundDecor {
     Ref<Entity> entity;
     int xFine = 0, yFine = 0, zFine = 0;
     int64_t key = 0;
@@ -44,7 +45,7 @@ struct GroundDecor : Object {
 };
 
 // Items on the ground; the three most valuable are shown.
-struct ObjStackEntity : Object {
+struct ObjStackEntity {
     Ref<Entity> primary, secondary, tertiary;
     int xFine = 0, yFine = 0, zFine = 0;
     int heightOffset = 0;  // of the table they lie on
@@ -64,7 +65,7 @@ struct Scenery : Object {
     bool isLoc() const { return (key >> 29 & 3) == 2; }  // and not somebody passing by
 };
 
-class Tile : public Object {
+class Tile {
 public:
     static const int MAX_SCENERY = 5;
 
@@ -74,12 +75,12 @@ public:
     int level;      // of its ground
     int drawLevel;  // where it is kept: what is on a bridge is a level lower
 
-    Ref<GroundTile> ground;
-    Ref<Wall> wall;
-    Ref<WallDecor> wallDecor;
-    Ref<GroundDecor> groundDecor;
-    Ref<ObjStackEntity> objStack;
-    Ref<Tile> underBridge;
+    Owned<GroundTile> ground;
+    Owned<Wall> wall;
+    Owned<WallDecor> wallDecor;
+    Owned<GroundDecor> groundDecor;
+    Owned<ObjStackEntity> objStack;
+    Owned<Tile> underBridge;
     Ref<Scenery> scenery[MAX_SCENERY];
     int sceneryLen = 0;
     int scenerySides[MAX_SCENERY] = {};  // on which each goes on to the next tile

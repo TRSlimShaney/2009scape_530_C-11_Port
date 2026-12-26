@@ -417,7 +417,7 @@ void lightScenery(const Tile& tile, const Scenery& scenery) {
 // Whether something behind it has yet to be drawn. Throws for a tile that isn't there, which the end of a
 // bridge can have.
 bool mustWait(const Tile& tile, const Scenery& scenery) {
-    const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[tile.drawLevel];
+    const Grid<Owned<Tile>>& tiles = SceneGraph::tiles()[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
             if (tiles.at(x, y) == nullptr) throw NullError();
@@ -438,7 +438,7 @@ void drawScenery(const Tile& tile, Scenery& scenery) {
         drawEntity(tile, scenery, scenery.entity, scenery.orientation);
     }
     // The other tiles may have waited for it.
-    const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[tile.drawLevel];
+    const Grid<Owned<Tile>>& tiles = SceneGraph::tiles()[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
             Tile* const part = tiles.at(x, y).get();
@@ -584,7 +584,7 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
 bool SceneRenderer::drawTiles(bool isForced) {
     const int visibility = SceneGraph::visibility;
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
-        const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[level];
+        const Grid<Owned<Tile>>& tiles = SceneGraph::tiles()[level];
         const auto drawAt = [&](int x, int y) {
             if (x < fromX || x >= toX || y < fromY || y >= toY) return;
             if (isUntouched(indexOf(level, x, y))) drawTile(tiles.at(x, y).get(), isForced);
@@ -632,7 +632,7 @@ void SceneRenderer::prepareTiles(int playerX, int playerY) {
     std::fill(std::begin(s_states), std::end(s_states), 0);
     std::fill(std::begin(s_cornerSides), std::end(s_cornerSides), 0);
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
-        const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[level];
+        const Grid<Owned<Tile>>& tiles = SceneGraph::tiles()[level];
         for (int x = fromX; x < toX; x++) {
             for (int y = fromY; y < toY; y++) {
                 const Tile* const tile = tiles.at(x, y).get();
@@ -654,7 +654,7 @@ void drawBottomMeshes() {
     Materials::darkenSurface();
     Materials::beginBottom();
     s_waterColor = s_waterDepth = -1;
-    for (const Ref<GlTile>& mesh : SceneGraph::meshes()[0]) {
+    for (const Owned<GlTile>& mesh : SceneGraph::meshes()[0]) {
         setWaterColor(mesh->underwaterColor);
         mesh->renderTiles(251.5f - (mesh->blend ? 1.0f : 0.5f), false);
     }
@@ -663,7 +663,7 @@ void drawBottomMeshes() {
 
 void drawGroundMeshes() {
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
-        for (const Ref<GlTile>& mesh : SceneGraph::meshes()[level]) {
+        for (const Owned<GlTile>& mesh : SceneGraph::meshes()[level]) {
             if (mesh->texture != -1 && Preferences::highWaterDetail && Rasteriser::textures->info(mesh->texture).material == Materials::WATER) {
                 Materials::setWaterColor(mesh->underwaterColor);
             }

@@ -52,11 +52,11 @@ MidiPcmStream::MidiPcmStream() : notes_(*this) {
 
 // ---- called by the game --------------------------------------------------------------------
 
-bool MidiPcmStream::loadInstruments(const Ref<Song>& song, Js5& archive, SoundBank& sounds) {
+bool MidiPcmStream::loadInstruments(Song& song, Js5& archive, SoundBank& sounds) {
     AudioLock lock;
     bool complete = true;
     int budget = SAMPLE_RATE;  // samples to decode in this call
-    for (const auto& program : song->getPrograms()) {
+    for (const auto& program : song.getPrograms()) {
         Ref<MidiInstrument>& instrument = instruments_[program.first];
         if (instrument == nullptr) instrument = MidiInstrument::load(archive, program.first);
         if (instrument == nullptr || !instrument->loadSounds(sounds, program.second, budget)) complete = false;
@@ -69,10 +69,10 @@ void MidiPcmStream::clearInstruments() {
     instruments_.clear();
 }
 
-void MidiPcmStream::playSong(const Ref<Song>& song) {
+void MidiPcmStream::playSong(Song& song) {
     AudioLock lock;
     stop();
-    decoder_.open(song->midiBytes);
+    decoder_.open(song.midiBytes);
     if (!decoder_.isOpen()) return;
     time_ = 0;
     track_ = decoder_.getNextTrack();
