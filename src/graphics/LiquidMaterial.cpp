@@ -79,9 +79,9 @@ public:
         glActiveTexture(GL_TEXTURE1);
         glMatrixMode(GL_TEXTURE);
         // The camera's view the other way round
-        glTranslatef((float)MaterialState::cameraX, (float)MaterialState::cameraHeight, (float)MaterialState::cameraY);
-        glRotatef(-((float)MaterialState::cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
-        glRotatef(-((float)MaterialState::cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
+        glTranslatef(MaterialState::cameraX, MaterialState::cameraHeight, MaterialState::cameraY);
+        glRotatef(-(MaterialState::cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(-(MaterialState::cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
         glRotatef(-180.0f, 1.0f, 0.0f, 0.0f);
         glMatrixMode(GL_MODELVIEW);
         const int time = GlRenderer::animationClock;

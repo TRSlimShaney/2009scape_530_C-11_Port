@@ -22,6 +22,11 @@ public:
     };
     static View view;
     static void getDegrees(float& pitch, float& yaw);  // of the view, but more exact
+    // What OpenGL's view is more than the whole numbers of view; all 0 without SmoothMotion, and in SD
+    struct Exact {
+        double x, y, height, pitch, yaw;
+    };
+    static Exact more;
 
     // FOLLOW: a little behind the player, at the angles the user wishes
     static int followedX, followedY;
@@ -64,6 +69,10 @@ public:
     static void update();         // for one cycle
     static void updateForLogin();  // the same behind the login screen
     static void placeBehindPlayer(int viewportHeight);  // the view, if it is for FOLLOW
+
+    // For SmoothMotion
+    static void beforeStep();
+    static void placeSmoothly(int viewportHeight);  // the view, on its way from where it was before the step
 };
 
 } // namespace rt4

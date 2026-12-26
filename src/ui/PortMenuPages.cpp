@@ -134,6 +134,16 @@ Row animationRow() {
     return row;
 }
 
+Row motionRow() {
+    Row row("Smooth movement", Preferences::smoothMotion ? "On" : "Off",
+            Preferences::smoothMotion ? "People and the camera move in every frame" : "They move 50 times a second, as in the original");
+    row.change = [](int) {
+        Preferences::smoothMotion = !Preferences::smoothMotion;
+        Preferences::write();
+    };
+    return row;
+}
+
 Row frameLimitRow() {
     static const int LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
     const int limit = Preferences::frameLimit;
@@ -148,7 +158,7 @@ Row frameLimitRow() {
 }
 
 Rows settingsRows() {
-    Rows rows = {smaaRow(), textureRow(), scalingRow(), hudRow(), animationRow(), frameLimitRow()};
+    Rows rows = {smaaRow(), textureRow(), scalingRow(), hudRow(), animationRow(), motionRow(), frameLimitRow()};
 
     rows.push_back(Row("Window size", Pages::isFullScreen() ? "Full screen" : nameOf(Pages::windowSize()), "Enter: choose a size"));
     rows.back().isUsable = !Pages::isFullScreen();

@@ -34,6 +34,14 @@ Standard detail (SD) is drawn by the processor (`SoftwareRaster`, `Rasteriser`, 
 (HD) with OpenGL (`GlRenderer`, `GlModel`, `Materials`). Both stand behind the same `Model`, `Sprite` and
 `Font`.
 
+## Smooth movement
+
+The game moves in 50 steps a second. `SmoothMotion` remembers where people and the camera were before each step,
+and while the scene is drawn they are put on the way from there to where they are; then they are put back, so the
+game, and what the server is told, never know. It shows them up to 20 ms late. In HD the camera has fractions as
+well (`Camera::more`): everything placed on the picture has to use them, or it shakes. "Smooth movement" in the
+port's menu turns it off. Tests don't run the game's loop, and without that it is off.
+
 ## Drawing speed
 
 HD waits for the graphics driver's own thread, not for the graphics card. What was measured on an AMD card:

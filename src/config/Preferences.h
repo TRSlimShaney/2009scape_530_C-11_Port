@@ -54,6 +54,7 @@ public:
     static bool sdScaling;  // the SD picture enlarged to the window (platform/Scaling.h)
     static int hudScale;  // HD's interfaces, in percent (GameShell::placeCanvas)
     static int tweening;  // SeqType::Tweening
+    static bool smoothMotion;  // SmoothMotion
 
     static bool sentToServer;  // whether the server knows them as they are
 

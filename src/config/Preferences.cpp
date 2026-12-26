@@ -50,6 +50,7 @@ int Preferences::textureDetail = 1;
 bool Preferences::sdScaling = true;
 int Preferences::hudScale = 100;
 int Preferences::tweening = 0;
+bool Preferences::smoothMotion = true;
 bool Preferences::sentToServer = true;
 
 namespace {
@@ -60,7 +61,7 @@ const int VERSION = 11;
 const int LENGTHS[VERSION + 1] = {19, 23, 22, 23, 24, 28, 28, 29, 30, 31, 32, 33};  // of each version, after its number
 
 // How long the file is with each of the port's own settings, which come after the original's
-enum { JAVA = 34, SMAA = 35, WINDOW = 41, TEXTURES = 42, SCALING = 43, HUD = 44, TWEENING = 45 };
+enum { JAVA = 34, SMAA = 35, WINDOW = 41, TEXTURES = 42, SCALING = 43, HUD = 44, TWEENING = 45, MOTION = 46 };
 
 struct Reader {
     Buffer& buffer;
@@ -144,6 +145,7 @@ template <typename File> void exchangeOwn(File file, int length) {
         file.byte(P::tweening);
         if (P::tweening > 2) P::tweening = 0;
     }
+    if (length >= MOTION) file.flag(P::smoothMotion);
 }
 
 } // namespace
@@ -164,10 +166,10 @@ void Preferences::decode(Buffer& buffer) {
 
 Ref<Buffer> Preferences::encode(int64_t atLeast) {
     // The original's length until one of the port's own settings is chosen
-    const int needed = tweening != 0 ? TWEENING : hudScale != 100 ? HUD : !sdScaling ? SCALING : textureDetail != 1 ? TEXTURES
+    const int needed = !smoothMotion ? MOTION : tweening != 0 ? TWEENING : hudScale != 100 ? HUD : !sdScaling ? SCALING : textureDetail != 1 ? TEXTURES
                      : frameLimit != 0 || windowWidth != 0 ? WINDOW : smaa != -1 ? SMAA : JAVA;
-    int length = TWEENING;
-    for (const int each : {HUD, SCALING, TEXTURES, WINDOW, SMAA, JAVA}) {
+    int length = MOTION;
+    for (const int each : {TWEENING, HUD, SCALING, TEXTURES, WINDOW, SMAA, JAVA}) {
         if (each >= needed && each >= atLeast) length = each;
     }
     const Ref<Buffer> buffer = makeRef<Buffer>(length);

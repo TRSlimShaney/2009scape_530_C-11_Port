@@ -21,6 +21,7 @@ public:
     static int width, height;
     static int centerX, centerY;  // what the camera looks at
     static int screenLowerX, screenUpperX, screenLowerY, screenUpperY;  // the edges, from there
+    static int screenMargin;  // what is this far outside may still be seen, as OpenGL's view is more exact than the numbers here
     static void prepare();
     static void setCenter(int x, int y);  // on the whole picture
     static void resetCenter();            // to the middle of the clip

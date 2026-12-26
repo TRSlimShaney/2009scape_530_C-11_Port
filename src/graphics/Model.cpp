@@ -424,12 +424,13 @@ bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitc
     if (view.nearest >= maxDepth) return false;
     const int middleX = (z * cameraYawSin + x * cameraYawCos) >> 16;
     const int left = (middleX - radius) << 9, right = (middleX + radius) << 9;
-    if (right / view.farthest <= Rasteriser::screenLowerX || left / view.farthest >= Rasteriser::screenUpperX) return false;
+    const int margin = Rasteriser::screenMargin;
+    if (right / view.farthest <= Rasteriser::screenLowerX - margin || left / view.farthest >= Rasteriser::screenUpperX + margin) return false;
     const int middleY = (y * pitchCos - ahead * pitchSin) >> 16;
     const int bottom = (middleY + ((radius * pitchSin + box.maxY * pitchCos) >> 16)) << 9;
-    if (bottom / view.farthest <= Rasteriser::screenLowerY) return false;
+    if (bottom / view.farthest <= Rasteriser::screenLowerY - margin) return false;
     const int top = (middleY + ((-radius * pitchSin + box.minY * pitchCos) >> 16)) << 9;
-    if (top / view.farthest >= Rasteriser::screenUpperY) return false;
+    if (top / view.farthest >= Rasteriser::screenUpperY + margin) return false;
 
     view.isTurned = yaw != 0;
     view.yawSin = MathUtils::sin[yaw];

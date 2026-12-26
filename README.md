@@ -68,7 +68,7 @@ and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is ch
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
 Press F10 on any screen for the port's own settings: SMAA, texture detail, the SD picture's size, the HUD's
-scale, animation smoothing, a frame rate limit, the window size and the server. The arrows, Enter and Esc or
+scale, animation smoothing, smooth movement, a frame rate limit, the window size and the server. The arrows, Enter and Esc or
 the mouse work it, and what you choose is saved. The limit is the display's refresh rate until you choose
 one; `-DclientFps=<n>` goes over it.
 

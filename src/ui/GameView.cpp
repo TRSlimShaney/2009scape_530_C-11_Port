@@ -1,5 +1,6 @@
 #include "ui/GameView.h"
 
+#include <cmath>
 #include <algorithm>
 
 #include "cache/Js5NetQueue.h"
@@ -22,6 +23,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Textures.h"
+#include "platform/OpenGL.h"
 #include "ui/Cross.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
@@ -37,6 +39,7 @@
 #include "world/PlayerList.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
+#include "world/SmoothMotion.h"
 #include "world/SceneRenderer.h"
 
 namespace rt4 {
@@ -71,6 +74,9 @@ void prepareHd() {
     float pitchDegrees, yawDegrees;
     Camera::getDegrees(pitchDegrees, yawDegrees);
     GlRenderer::setupPerspectiveView(x, y, width, height, width / 2 + x, height / 2 + y, pitchDegrees, yawDegrees, GameView::zoom, GameView::zoom);
+    const Camera::Exact& more = Camera::more;
+    if (more.x != 0 || more.y != 0 || more.height != 0) glTranslatef((float)-more.x, (float)-more.height, (float)-more.y);
+    Rasteriser::screenMargin = SmoothMotion::isOn() ? 6 : 0;
 }
 
 void drawHd(const SceneRenderer::Camera& camera) {
@@ -83,7 +89,8 @@ void drawHd(const SceneRenderer::Camera& camera) {
     const int fogColor = Atmosphere::update(GameLoop::undrawnCycles, zoneX, zoneY, Preferences::brightness);
     Lights::animate(Client::cycle, !Preferences::flickeringEffectsOn);
     GlRenderer::clearColorAndDepthBuffers(fogColor);
-    Materials::setCamera(camera.pitch, camera.yaw, camera.x, camera.y, camera.height);
+    const Camera::Exact& more = Camera::more;
+    Materials::setCamera(camera.pitch + more.pitch, camera.yaw + more.yaw, camera.x + more.x, camera.y + more.y, camera.height + more.height);
     GlRenderer::animationClock = Client::cycle;
     SceneRenderer::draw(camera, self.xFine >> 7, self.yFine >> 7);
     GameView::isDepthUsed = true;
@@ -142,6 +149,11 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
 
 void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWithoutPeople) {
     frame++;
+    fit(left, top, boxWidth, boxHeight, true);
+    const Camera::View trueView = Camera::view;
+    Camera::placeSmoothly(height);
+    const Camera::View steadyView = Camera::view;
+    const SmoothMotion::Scope smoothly;
     Crowd::begin();
     if (!isWithoutPeople) {
         Crowd::addSelf();
@@ -151,9 +163,6 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     Crowd::addNpcs(false);
     if (!isWithoutPeople) Effects::addProjectilesToScene(GameLoop::undrawnCycles);
     Effects::addSpotsToScene(GameLoop::undrawnCycles);
-    fit(left, top, boxWidth, boxHeight, true);
-    Camera::placeBehindPlayer(height);
-    const Camera::View steadyView = Camera::view;
     Camera::shake();
     Roofs::update();
     if (GlRenderer::enabled) {
@@ -161,6 +170,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     } else {
         SoftwareRaster::setClip(x, y, x + width, y + height);
         Rasteriser::prepare();
+        Rasteriser::screenMargin = 0;
     }
     preparePicking();
     const SceneRenderer::Camera camera = {Camera::view.x, Camera::view.y, Camera::view.height, Camera::view.pitch, Camera::view.yaw};
@@ -176,6 +186,12 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     Cross::draw();
     Player::setTutorialIsland();
     Camera::view = steadyView;
+    const struct Restore {
+        const Camera::View& to;
+        ~Restore() {
+            if (Camera::mode != Camera::FOLLOW) Camera::view = to;
+        }
+    } restore = {trueView};
     if (isLoading && Archives::netQueue->getUrgentRequestCount() == 0) isLoading = false;
     if (isLoading) {
         Raster::fillRect(x, y, width, height, 0);
@@ -194,6 +210,16 @@ GameView::Spot GameView::project(int xFine, int yFine, int above) {
     if (xFine < 128 || yFine < 128 || xFine > 13056 || yFine > 13056) return nowhere;
     const int dx = xFine - Camera::view.x, dy = yFine - Camera::view.y;
     const int dz = SceneGraph::getTileHeight(Player::plane, xFine, yFine) - above - Camera::view.height;
+    if (SmoothMotion::isOn() && GlRenderer::enabled) {
+        // As exact as what is under it, or it would shake against that
+        const Camera::Exact& more = Camera::more;
+        const double toRadians = 3.141592653589793 / 1024, pitch = (Camera::view.pitch + more.pitch) * toRadians, yaw = (Camera::view.yaw + more.yaw) * toRadians;
+        const double x = dx - more.x, y = dy - more.y, z = dz - more.height;
+        const double right = x * std::cos(yaw) + y * std::sin(yaw), ahead = y * std::cos(yaw) - x * std::sin(yaw);
+        const double down = z * std::cos(pitch) - ahead * std::sin(pitch), depth = ahead * std::cos(pitch) + z * std::sin(pitch);
+        if (depth < 50) return nowhere;
+        return {(int)std::floor(zoom * 2 * right / depth + 0.5) + (width >> 1), (int)std::floor(zoom * 2 * down / depth + 0.5) + (height >> 1), true};
+    }
     const int sinPitch = MathUtils::sin[Camera::view.pitch], cosPitch = MathUtils::cos[Camera::view.pitch];
     const int sinYaw = MathUtils::sin[Camera::view.yaw], cosYaw = MathUtils::cos[Camera::view.yaw];
     const int right = (dx * cosYaw + dy * sinYaw) >> 16, ahead = (dy * cosYaw - dx * sinYaw) >> 16;

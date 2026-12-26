@@ -13,7 +13,8 @@ public:
     Timer() { reset(); }
 
     void reset();
-    int count(int interval);  // the steps since the last call, from 1 to 10; the interval is in milliseconds
+    int count(int interval);  // the steps that are due since the last call, 10 at most; the interval is in milliseconds
+    int64_t untilNext() const;  // nanoseconds, less than 0 if it is late
 
 private:
     int64_t next_;  // when the next step is due, in nanoseconds

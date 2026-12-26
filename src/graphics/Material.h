@@ -59,7 +59,7 @@ struct NoiseTexture {
 struct MaterialState {
     static NoiseTexture ridges, streaks;
 
-    static int cameraX, cameraY, cameraHeight, cameraPitch, cameraYaw;
+    static float cameraX, cameraY, cameraHeight, cameraPitch, cameraYaw;
     static void applyCamera();  // the view from the camera, times OpenGL's matrix
 
     static float waterColor[4];

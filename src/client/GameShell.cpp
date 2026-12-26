@@ -30,6 +30,7 @@
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/SmoothMotion.h"
 
 namespace rt4 {
 
@@ -252,14 +253,16 @@ void GameShell::run() {
 }
 
 void GameShell::loop() {
-    int64_t lastUpdate = 0, lastDraw = 0;  // the last one was due then
-    int64_t lastFrame = 0;                 // and really was then
+    int64_t lastDraw = 0;   // the last one was due then
+    int64_t lastFrame = 0;  // and really was then
     while (!s_isLeaving) {
-        const int64_t now = MonotonicClock::nanoseconds(), sinceUpdate = now - lastUpdate, sinceDraw = now - lastDraw;
-        platform::sleep(std::min(STEP * 1000000 - sinceUpdate, s_frameTime - sinceDraw) / 1000000);
-        if (sinceUpdate >= STEP * 1000000) {
-            for (int steps = timer->count(STEP); steps > 0; steps--) updateGame();
-            lastUpdate = now;
+        const int64_t now = MonotonicClock::nanoseconds(), sinceDraw = now - lastDraw;
+        platform::sleep(std::min(timer->untilNext(), s_frameTime - sinceDraw) / 1000000);
+        // The original counted from when it last looked, which was late by some of a frame: in one of eight frames
+        // two steps came at once.
+        for (int steps = timer->count(STEP); steps > 0; steps--) {
+            SmoothMotion::beforeStep();
+            updateGame();
         }
         if (sinceDraw < s_frameTime) continue;
         const int64_t due = s_frameTime;  // it can change on the way
@@ -267,6 +270,7 @@ void GameShell::loop() {
         lastFrame = now;
         PadControls::frame((double)renderDelta / SECOND);  // not in the original
         turnCamera();
+        SmoothMotion::setPart(1.0 - (double)timer->untilNext() / (STEP * 1000000));
         redraw();
         platform::noteFrame();
         // The original waited a whole frame from however late the last one was, so the rate fell short of the limit and

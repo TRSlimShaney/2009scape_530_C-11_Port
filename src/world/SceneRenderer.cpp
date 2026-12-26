@@ -115,8 +115,9 @@ bool isColumnInView(int x, int y, int viewDistance) {
         screenY[i] = divide(((heights[i] * s_cosPitch - ahead * s_sinPitch) >> 16) << 9, distance[i]);
     }
     const auto areOutside = [](const int* values, int min, int max) { return std::max(values[0], values[1]) < min || std::min(values[0], values[1]) > max; };
-    return !areOutside(distance, NEAREST, viewDistance) && !areOutside(screenX, Rasteriser::screenLowerX, Rasteriser::screenUpperX) &&
-           !areOutside(screenY, Rasteriser::screenLowerY, Rasteriser::screenUpperY);
+    const int margin = Rasteriser::screenMargin;
+    return !areOutside(distance, NEAREST, viewDistance) && !areOutside(screenX, Rasteriser::screenLowerX - margin, Rasteriser::screenUpperX + margin) &&
+           !areOutside(screenY, Rasteriser::screenLowerY - margin, Rasteriser::screenUpperY + margin);
 }
 
 void findTilesInView() {

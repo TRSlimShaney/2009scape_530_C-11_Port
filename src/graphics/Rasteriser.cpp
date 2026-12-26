@@ -20,6 +20,7 @@ Array<int> Rasteriser::palette = Array<int>(65536);
 int Rasteriser::width, Rasteriser::height;
 int Rasteriser::centerX, Rasteriser::centerY;
 int Rasteriser::screenLowerX, Rasteriser::screenUpperX, Rasteriser::screenLowerY, Rasteriser::screenUpperY;
+int Rasteriser::screenMargin = 0;
 int Rasteriser::alpha = 0;
 bool Rasteriser::smoothShading = false;
 bool Rasteriser::replacedTexture = false;

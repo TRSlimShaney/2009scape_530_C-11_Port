@@ -25,6 +25,12 @@ public:
     int xFine = 0, yFine = 0;  // of its middle
     int tileHeight = 0;        // of the ground there
     int currentAngle = 0, targetAngle = 0;
+    struct Before {
+        bool isKnown;
+        int x, y;  // in the world
+        int angle;
+    };
+    Before before = {false, 0, 0, 0};  // the last step, for SmoothMotion
     int turnSpeed = 32;
     int size = 1;  // in tiles
     int basTypeId = -1;

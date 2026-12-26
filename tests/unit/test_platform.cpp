@@ -13,6 +13,13 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 
+#include "client/Client.h"
+#include "core/MonotonicClock.h"
+#include "core/Timer.h"
+#include "world/Camera.h"
+#include "world/Player.h"
+#include "world/PlayerList.h"
+#include "world/SmoothMotion.h"
 #include "core/Array.h"
 #include "core/QuickExit.h"
 #include "platform/Gamepad.h"
@@ -155,6 +162,61 @@ void tweening() {
     Preferences::decode(*makeRef<rt4::Buffer>(file->data));
     expect(file->data.length() == 45 && file->offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
     Preferences::tweening = 0;
+}
+
+void smoothMotion() {
+    using namespace rt4;
+    Preferences::smoothMotion = false;
+    const Ref<rt4::Buffer> file = Preferences::encode();
+    Preferences::smoothMotion = true;
+    Preferences::decode(*makeRef<rt4::Buffer>(file->data));
+    expect(file->data.length() == 46 && file->offset == 46 && !Preferences::smoothMotion, "smooth movement read back");
+    Preferences::smoothMotion = true;
+
+    // Halfway through a step
+    const Ref<Player> self = makeRef<Player>();
+    const Ref<Player> wasSelf = PlayerList::self;
+    const auto wasState = Client::state;
+    PlayerList::self = self;
+    Client::state = Client::PLAYING;
+    self->xFine = 1000, self->yFine = 2000, self->currentAngle = 2040;
+    {
+        const SmoothMotion::Scope scope;
+        expect(!SmoothMotion::isOn() && self->xFine == 1000, "nothing is smoothed without the game's loop");
+    }
+    SmoothMotion::beforeStep();
+    SmoothMotion::setPart(0.5);
+    self->xFine = 1008, self->yFine = 1996, self->currentAngle = 8;
+    {
+        const SmoothMotion::Scope scope;
+        expect(self->xFine == 1004 && self->yFine == 1998 && self->currentAngle == 0, "drawn halfway");
+    }
+    expect(self->xFine == 1008 && self->yFine == 1996 && self->currentAngle == 8, "and back where it is");
+    self->xFine = 1008 - 10 * 128;
+    Camera::originX += 10;
+    {
+        const SmoothMotion::Scope scope;
+        expect(self->xFine == 1004 - 10 * 128, "also when the map begins somewhere else");
+    }
+    Camera::originX -= 10;
+    {
+        const SmoothMotion::Scope scope;
+        expect(self->xFine == 1008 - 10 * 128, "but it doesn't slide where it jumped to");
+    }
+    Client::state = wasState;
+    PlayerList::self = wasSelf;
+
+    // Steps that are looked for late come at their times all the same
+    Timer timer;
+    int steps = 0;
+    const int64_t start = MonotonicClock::nanoseconds();
+    while (MonotonicClock::nanoseconds() - start < INT64_C(150000000)) {
+        steps += timer.count(20);
+        platform::sleep(3);
+    }
+    steps += timer.count(20);
+    const int due = (int)((MonotonicClock::nanoseconds() - start) / 20000000) + 1;
+    expect(std::abs(steps - due) <= 1, "the game's steps: " + std::to_string(steps) + " of " + std::to_string(due));
 }
 
 // A controller of SDL's own making, plugged in and out.
@@ -647,6 +709,7 @@ int run() {
     scaling();
     hudScale();
     tweening();
+    smoothMotion();
     gamepad();
     padWalking();
     padTargets();

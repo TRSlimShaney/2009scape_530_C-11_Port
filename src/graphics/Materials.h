@@ -30,7 +30,7 @@ public:
     static int depthTextureUnit();
     static void darkenSurface();  // draws the water's surface in the color of deep water
 
-    static void setCamera(int pitch, int yaw, int x, int y, int height);
+    static void setCamera(double pitch, double yaw, double x, double y, double height);
     static void setWaterColor(int rgb);
     static void setWaterDepth(int depth);  // at which nothing can be seen any more
     static void getWaterFogColor(float rgba[4]);

@@ -15,6 +15,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
+#include "world/SmoothMotion.h"
 
 namespace rt4 {
 
@@ -94,6 +95,11 @@ void Projectile::advance(int cycles) {
     }
 }
 
+Projectile::Place Projectile::before(double cycles) const {
+    const double bend = path.elevation == -1 ? 0.0 : acceleration_ * 0.5 * cycles * cycles;
+    return {truncToInt(x - velocityX_ * cycles), truncToInt(y - velocityY_ * cycles), truncToInt(height - velocityUp_ * cycles + bend)};
+}
+
 void Effects::clear() {
     projectiles.clear();
     spots.clear();
@@ -124,7 +130,9 @@ void Effects::addProjectilesToScene(int cycles) {
             projectile->aimAt(entity->xFine, entity->yFine, height, Client::cycle);
         }
         projectile->advance(cycles);
-        SceneGraph::addMoving(Player::plane, truncToInt(projectile->x), truncToInt(projectile->y), truncToInt(projectile->height), 60, projectile, projectile->yaw, -1, false);
+        // Not from before it was shot
+        const Projectile::Place place = projectile->before(Client::cycle > projectile->start ? 1.0 - SmoothMotion::part() : 0.0);
+        SceneGraph::addMoving(Player::plane, place.x, place.y, place.height, 60, projectile, projectile->yaw, -1, false);
     }
 }
 

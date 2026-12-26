@@ -23,19 +23,19 @@ namespace rt4 {
 bool NoiseTexture::hasDepth;
 NoiseTexture MaterialState::ridges;
 NoiseTexture MaterialState::streaks;
-int MaterialState::cameraX;
-int MaterialState::cameraY;
-int MaterialState::cameraHeight;
-int MaterialState::cameraPitch;
-int MaterialState::cameraYaw;
+float MaterialState::cameraX;
+float MaterialState::cameraY;
+float MaterialState::cameraHeight;
+float MaterialState::cameraPitch;
+float MaterialState::cameraYaw;
 float MaterialState::waterColor[4] = {0.073f, 0.169f, 0.24f, 1.0f};
 int MaterialState::waterDepth = 128;
 
 void MaterialState::applyCamera() {
     glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
-    glRotatef((float)cameraPitch * 360.0f / 2048.0f, 1.0f, 0.0f, 0.0f);
-    glRotatef((float)cameraYaw * 360.0f / 2048.0f, 0.0f, 1.0f, 0.0f);
-    glTranslatef((float)-cameraX, (float)-cameraHeight, (float)-cameraY);
+    glRotatef(cameraPitch * 360.0f / 2048.0f, 1.0f, 0.0f, 0.0f);
+    glRotatef(cameraYaw * 360.0f / 2048.0f, 0.0f, 1.0f, 0.0f);
+    glTranslatef(-cameraX, -cameraHeight, -cameraY);
 }
 
 namespace {
@@ -185,12 +185,12 @@ void Materials::darkenSurface() {
     GlRenderer::enableDepthMask();
 }
 
-void Materials::setCamera(int pitch, int yaw, int x, int y, int height) {
-    MaterialState::cameraPitch = pitch;
-    MaterialState::cameraYaw = yaw;
-    MaterialState::cameraX = x;
-    MaterialState::cameraY = y;
-    MaterialState::cameraHeight = height;
+void Materials::setCamera(double pitch, double yaw, double x, double y, double height) {
+    MaterialState::cameraPitch = (float)pitch;
+    MaterialState::cameraYaw = (float)yaw;
+    MaterialState::cameraX = (float)x;
+    MaterialState::cameraY = (float)y;
+    MaterialState::cameraHeight = (float)height;
 }
 
 void Materials::setWaterColor(int rgb) {

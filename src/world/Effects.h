@@ -62,6 +62,11 @@ public:
     // Where it has to be at the end
     void aimAt(int toX, int toY, int toHeight, int cycle);
     void advance(int cycles);
+    // Where it was, not much earlier
+    struct Place {
+        int x, y, height;
+    };
+    Place before(double cycles) const;
 
 private:
     bool isMoving_ = false;

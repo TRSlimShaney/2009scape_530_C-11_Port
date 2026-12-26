@@ -25,7 +25,7 @@ public:
         GlRenderer::resetTextureMatrix();
         lists_.begin();
         const float farthest = (float)GlobalConfig::VIEW_DISTANCE - GlobalConfig::VIEW_FADE_DISTANCE;
-        float nearest = 2662.4001f + (float)(MaterialState::cameraPitch - 128) * 0.5f;
+        float nearest = 2662.4001f + (MaterialState::cameraPitch - 128.0f) * 0.5f;
         if (nearest >= farthest) nearest = farthest - 1.0f;
         texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 0.0f, 1.0f / (nearest - farthest), nearest / (nearest - farthest));
         glPopMatrix();
