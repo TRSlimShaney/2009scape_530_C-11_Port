@@ -94,7 +94,7 @@ Beside those:
 - `RT4_TRACE=<part of an error's name>`, or `*`, prints the stack for errors. `crash` and `terminate` do for
   those.
 - `-Drt4.control=<file>` plays input from a file and takes pictures; `src/platform/TestControl.cpp` has the
-  commands. `-DclientHomeOverride=<folder>/` keeps such a run away from your own settings.
+  commands. `-Drt4.frameTimes=<file>` writes when each frame was done. `-DclientHomeOverride=<folder>/` keeps such a run away from your own settings.
 
 ## Where it differs from the Java client
 
@@ -129,7 +129,5 @@ classes. `ReflectionCheck` answers those as a client without them would.
 
 ## Not tried yet
 
-- Full screen at a size other than the desktop's, and full screen and the mouse wheel at all since the window code was
-  rewritten.
 - Linux and macOS, beyond keeping their paths in the build. SMAA needs OpenGL 3.3 with the old functions, which
   macOS doesn't have.
