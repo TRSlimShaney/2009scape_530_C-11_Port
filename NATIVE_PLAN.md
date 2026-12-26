@@ -83,7 +83,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 13. **Arrays.** `std::vector` or `std::array` where there is one owner, a plain view where code only looks. `graphics` first (418 uses), then `world`, `config`, and the rest. Models that share their vertices on purpose keep doing so, but say so.
 14. **References.** Write down who owns what in each folder, then convert it: `graphics`, `world`, `ui`, `config`, `audio`, `cache`, then the small ones. `Ref` stays only where lifetime is truly shared, such as caches and work handed to other threads, with the reason noted.
 15. **Global state.** Group it into objects owned by one `Client` and passed in: `world`, `ui`, `net`, `graphics`, then settings. Fixed text (107 lines in `LocalizedText`) becomes one table that is loaded once.
-16. **Overflow.** Build with a detector that reports every overflow, run all tests and a live session, and mark each place that needs wrapping with helpers in `core/Arithmetic.h`. Read the hash, random, cipher, sound and drawing code by hand, too.
+16. **Overflow.** Build with a detector that reports every overflow, run all tests and a live session, and mark each place that needs wrapping with helpers in `core/Arithmetic.h`. Read the hash, random, cipher, sound and drawing code by hand, too. When the detector finds nothing more, remove `-fwrapv`, in a commit of its own so that it is easy to take back. The detector build then stays as a regular check, run like the memory-error build.
 17. **Checks.** Go through the 19 files that catch these errors. Bad cache and network data gets rejected where it is read, so nothing further in depends on catching a null or a bad index.
 18. **Finish.** Update `DESIGN.md`, count again, and compare speed with step 11.
 
@@ -95,10 +95,13 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 
 ### Risks
 - **Use after free** is the biggest: steps 13 and 14 remove what prevents it today. Hence one folder at a time, owners first.
-- **A missed overflow** could show up as a rare, odd bug. I suggest keeping `-fwrapv` on as a safety net even after step 16.
+- **A missed overflow** could show up as a rare, odd bug once `-fwrapv` is gone, since the compiler may then assume it never happens. The detector only sees code that runs, so what the tests and live sessions don't reach is read by hand before the flag goes.
 - **Leaving the checks out** gains little and turns a bug into memory damage. I suggest `RT4_CHECKED` stays on in what you play, even after step 17.
 - It is large, with little to see in the game. It can stop after any step.
 
+### Decided
+- `-fwrapv` is removed, at the end of step 16.
+
 ### Questions for you
-- **Keep `-fwrapv` and the checks on as safety nets?** I suggest yes. The code would no longer need them.
+- **Keep the null and bounds checks on as a safety net?** I suggest yes. The code would no longer need them.
 - **Is building with Microsoft's compiler a goal?** If so, I'd add that build to step 16; it isn't installed here.
