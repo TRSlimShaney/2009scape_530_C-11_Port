@@ -25,6 +25,8 @@ void keepArguments(char** argv);  // main's, for that
 void startAgainIfAsked();         // exit()'s
 
 void noteFrame();  // that it is done, for -Drt4.frameTimes (TestControl.cpp)
+// Whether -Drt4.control and -Drt4.click may play input: not on a public server, where that would be a bot.
+void allowPlayedInput(bool isAllowed);
 void sleep(int64_t milliseconds);  // not at all for 0 or less
 
 // ---- the first display ----

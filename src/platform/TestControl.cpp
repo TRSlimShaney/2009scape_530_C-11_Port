@@ -3,10 +3,12 @@
 //   -Drt4.click=x,y@ms[;x,y@ms...]: left clicks in the window, ms after the start
 //   -Drt4.control=<file>: plays the commands appended to a file while the client runs, one a line, in order.
 //   -Drt4.frameTimes=<file>: writes when each frame was done, in microseconds, one a line
+// Input is not played on a public server (allowPlayedInput); wait, shot and quit are.
 // Each command is given time to reach the game (a click needs the mouse there a cycle before):
 //   move x y | click x y [right] | drag x1 y1 x2 y2 | key <SDL key name> [ms] | text <words>
 //   pad <button> [ms] | hold <button> | release <button> | stick left|right <x> <y> <ms> (-1 to 1, up positive)
 //   wheel <x> <y> <turns> (positive is up) | wait <ms> | shot <file.png> | quit
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -32,6 +34,20 @@ Uint32 s_buttons = 0;  // of the mouse, held
 
 void later(Uint32 delay, const std::function<void()>& run) { s_steps.push_back(Step{delay, run}); }
 
+std::atomic<bool> s_isAllowed(true);
+
+bool mayPlay() {
+    if (s_isAllowed) return true;
+    static bool isTold = false;
+    if (!isTold) std::printf("platform: input isn't played on this server\n");
+    isTold = true;
+    return false;
+}
+
+void play(const SDL_Event& e) {
+    if (mayPlay()) handleEvent(e);
+}
+
 void moveMouse(int x, int y) {
     SDL_Event e = {};
     e.type = SDL_MOUSEMOTION;
@@ -39,7 +55,7 @@ void moveMouse(int x, int y) {
     e.motion.state = s_buttons;
     e.motion.x = x;
     e.motion.y = y;
-    handleEvent(e);
+    play(e);
 }
 
 void pressMouse(int x, int y, Uint8 button, bool isDown) {
@@ -52,7 +68,7 @@ void pressMouse(int x, int y, Uint8 button, bool isDown) {
     e.button.x = x;
     e.button.y = y;
     s_buttons = isDown ? s_buttons | SDL_BUTTON(button) : s_buttons & ~(Uint32)SDL_BUTTON(button);
-    handleEvent(e);
+    play(e);
 }
 
 void pressKey(SDL_Keycode key, bool isDown) {
@@ -60,7 +76,7 @@ void pressKey(SDL_Keycode key, bool isDown) {
     e.type = isDown ? SDL_KEYDOWN : SDL_KEYUP;
     e.key.windowID = s_window;
     e.key.keysym.sym = key;
-    handleEvent(e);
+    play(e);
 }
 
 void type(char c) {
@@ -68,10 +84,11 @@ void type(char c) {
     e.type = SDL_TEXTINPUT;
     e.text.windowID = s_window;
     e.text.text[0] = c;
-    handleEvent(e);
+    play(e);
 }
 
 void pressPad(const std::string& button, bool isDown) {
+    if (!mayPlay()) return;
     if (!Gamepad::press(button, isDown)) std::printf("platform: unknown button %s\n", button.c_str());
 }
 
@@ -131,8 +148,8 @@ bool queueCommand(const std::string& line) {
         int time = 0;
         if (std::sscanf(rest.c_str(), "%7s %f %f %d", side, &right, &up, &time) != 4) return false;
         const std::string stick = side;
-        later(20, [=] { Gamepad::move(stick, right, up); });
-        later((Uint32)time, [=] { Gamepad::move(stick, 0, 0); });
+        later(20, [=] { if (mayPlay()) Gamepad::move(stick, right, up); });
+        later((Uint32)time, [=] { if (mayPlay()) Gamepad::move(stick, 0, 0); });
     } else if (name == "wheel" && numbers == 3) {
         later(0, [=] { moveMouse(x, y); });
         later(60, [=] {
@@ -140,7 +157,7 @@ bool queueCommand(const std::string& line) {
             e.type = SDL_MOUSEWHEEL;
             e.wheel.windowID = s_window;
             e.wheel.y = x2;
-            handleEvent(e);
+            play(e);
         });
     } else if (name == "wait") {
         later((Uint32)std::atoi(rest.c_str()), [] {});
@@ -215,6 +232,8 @@ bool isOver(const char* option, const char* otherwise, Uint32 elapsed) {
 }
 
 } // namespace
+
+void allowPlayedInput(bool isAllowed) { s_isAllowed = isAllowed; }
 
 void noteFrame() {
     static std::FILE* const file = [] {

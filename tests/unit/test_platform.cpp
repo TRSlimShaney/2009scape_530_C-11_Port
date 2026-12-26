@@ -14,6 +14,8 @@
 #include <SDL.h>
 
 #include "client/Client.h"
+#include "ui/PortMenuPages.h"
+#include "config/GlobalJsonConfig.h"
 #include "core/MonotonicClock.h"
 #include "core/Timer.h"
 #include "world/Camera.h"
@@ -369,6 +371,9 @@ void padSky() {
     expect(PadSettings::parse(PadSettings::format(v)).sky, "and kept");
     v.queue = false;
     expect(PadSettings::parse("").queue && !PadSettings::parse(PadSettings::format(v)).queue, "the queue is on unless turned off");
+    v = PadSettings::Values();
+    v.doors = false;
+    expect(PadSettings::parse("").doors && !PadSettings::parse(PadSettings::format(v)).doors && PadSettings::parse(PadSettings::format(v)).queue, "doors are opened unless turned off");
 }
 
 // When a queued action counts as finished, and where it is once another part of the map is loaded.
@@ -474,6 +479,43 @@ void serverList() {
     expect(again.size() == 3 && chosen == 1 && again[0].name == "First one" && again[2].toString() == "host.three:43595", "written and read back");
     ServerList::parseFile("", again, chosen);
     expect(again.empty() && chosen == ServerList::DEFAULT, "an empty one");
+
+    // On the public servers nothing is done for the player, whatever is set.
+    for (const char* host : {"2009scape.org", "play.2009scape.org", "test.2009scape.org", "PLAY.2009Scape.ORG", "play.2009scape.org.", " play.2009scape.org "})
+        expect(ServerList::isPublicHost(host), std::string("public: ") + host);
+    for (const char* host : {"", "127.0.0.1", "my2009scape.org", "2009scape.org.example.com", "2009scape.com", "org"})
+        expect(!ServerList::isPublicHost(host), std::string("not public: ") + host);
+    using rt4::Client;
+    using rt4::GlobalJsonConfig;
+    using rt4::PadSettings;
+    const auto game = Client::gameServer, list = Client::worldListServer;
+    const Ref<GlobalJsonConfig> config = GlobalJsonConfig::instance;
+    const auto isAutomatic = [] { return PadSettings::opensDoors() || PadSettings::queuesActions(); };
+    GlobalJsonConfig::instance = nullptr;
+    PadSettings::now() = PadSettings::Values();
+    Client::gameServer.host = Client::worldListServer.host = "127.0.0.1";
+    expect(PadSettings::opensDoors() && PadSettings::queuesActions(), "both on another server");
+    PadSettings::now().doors = false;
+    expect(!PadSettings::opensDoors() && PadSettings::queuesActions(), "each has its setting");
+    PadSettings::now().doors = true;
+    PadSettings::now().queue = false;
+    expect(PadSettings::opensDoors() && !PadSettings::queuesActions(), "and the other");
+    PadSettings::now().queue = true;
+    Client::gameServer.host = "play.2009scape.org";
+    expect(!isAutomatic() && PadSettings::now().doors && PadSettings::now().queue, "neither on the public one, and the settings stay");
+    rt4::PortMenuPages::page = rt4::PortMenuPages::GAMEPAD;
+    for (const auto& row : rt4::PortMenuPages::rows())
+        if (row.label == "Open doors" || row.label == "Action queue") expect(row.value == "Off on this server" && !row.isUsable, row.label + " in the menu");
+    Client::gameServer.host = "10.0.0.1";
+    Client::worldListServer.host = "play.2009scape.org";
+    expect(!isAutomatic(), "nor on a world from its list");
+    Client::worldListServer.host = "127.0.0.1";
+    GlobalJsonConfig::instance = makeRef<GlobalJsonConfig>();
+    GlobalJsonConfig::instance->ip_management = "test.2009scape.org";
+    expect(!isAutomatic(), "nor if config.json names it");
+    GlobalJsonConfig::instance = config;
+    Client::gameServer = game;
+    Client::worldListServer = list;
 }
 
 void portPreferences() {

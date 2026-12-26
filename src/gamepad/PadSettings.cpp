@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <map>
 #include "core/PortFile.h"
+#include "net/ServerList.h"
 
 namespace rt4 {
 
@@ -29,7 +30,7 @@ void use() {
 
 } // namespace
 
-PadSettings::Values::Values() : sky(false), queue(true), cameraSpeed(100), deadZone(20), invertTilt(false), vibration(true) {
+PadSettings::Values::Values() : sky(false), queue(true), doors(true), cameraSpeed(100), deadZone(20), invertTilt(false), vibration(true) {
     for (int i = 0; i < Gamepad::BUTTONS; i++) buttons[i] = i;
 }
 
@@ -43,6 +44,10 @@ void PadSettings::stepButton(Values& v, int button, int by) {
 }
 
 PadSettings::Values& PadSettings::now() { return s_now; }
+
+bool PadSettings::opensDoors() { return s_now.doors && !ServerList::isPublic(); }
+
+bool PadSettings::queuesActions() { return s_now.queue && !ServerList::isPublic(); }
 
 void PadSettings::load() {
     s_now = parse(PortFile::read(FILE_NAME));
@@ -58,6 +63,7 @@ std::string PadSettings::format(const Values& v) {
     std::string s;
     s += std::string("leftStick=") + (v.sky ? "sky" : "direct") + "\n";
     s += std::string("actionQueue=") + (v.queue ? "on" : "off") + "\n";
+    s += std::string("openDoors=") + (v.doors ? "on" : "off") + "\n";
     s += "cameraSpeed=" + std::to_string(v.cameraSpeed) + "\n";
     s += std::string("invertTilt=") + (v.invertTilt ? "on" : "off") + "\n";
     s += "deadZone=" + std::to_string(v.deadZone) + "\n";
@@ -86,6 +92,7 @@ PadSettings::Values PadSettings::parse(const std::string& text) {
     Values v;
     v.sky = found["leftStick"] == "sky";
     v.queue = found["actionQueue"] != "off";
+    v.doors = found["openDoors"] != "off";
     v.cameraSpeed = number(found["cameraSpeed"], 25, 300, v.cameraSpeed);
     v.deadZone = number(found["deadZone"], 5, 50, v.deadZone);
     v.invertTilt = found["invertTilt"] == "on";

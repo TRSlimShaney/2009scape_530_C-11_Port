@@ -84,6 +84,22 @@ void ServerList::remove(int index) {
 
 bool ServerList::restartNeeded() { return current().toString() != s_running.toString(); }
 
+bool ServerList::isPublicHost(const std::string& host) {
+    static const std::string DOMAIN_NAME = "2009scape.org";
+    std::string name = trimmed(host);
+    if (!name.empty() && name.back() == '.') name.pop_back();
+    for (char& c : name)
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+    if (name.size() < DOMAIN_NAME.size() || name.compare(name.size() - DOMAIN_NAME.size(), std::string::npos, DOMAIN_NAME) != 0) return false;
+    return name.size() == DOMAIN_NAME.size() || name[name.size() - DOMAIN_NAME.size() - 1] == '.';
+}
+
+bool ServerList::isPublic() {
+    if (isPublicHost(Client::gameServer.host) || isPublicHost(Client::worldListServer.host)) return true;
+    const Ref<GlobalJsonConfig>& config = GlobalJsonConfig::instance;
+    return config != nullptr && (isPublicHost(config->ip_management) || isPublicHost(config->ip_address));
+}
+
 bool ServerList::parse(const std::string& name, const std::string& address, const std::string& port, Server& server) {
     std::string host = trimmed(address), number = trimmed(port);
     const size_t colon = host.find(':');

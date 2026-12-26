@@ -17,6 +17,7 @@ public:
         Shortcut shortcuts[4];  // on the D-pad: up, down, left, right, as Overlay::Key
         bool sky;  // the left stick moves the sky cursor (PadSky.h), rather than the player
         bool queue;  // and with it, what is chosen while the player is busy waits its turn (PadQueue.h)
+        bool doors;  // the left stick opens those it walks the player into (PadWalk.h)
         int cameraSpeed, deadZone;  // percent: of the usual speed, and of the sticks' way
         bool invertTilt, vibration;
         int buttons[platform::Gamepad::BUTTONS];  // Gamepad::assign
@@ -24,6 +25,10 @@ public:
     };
 
     static Values& now();
+    // What the port may do by itself, beyond an action for each press: as it is set, and never on the public
+    // server. Ask these rather than the values.
+    static bool opensDoors();
+    static bool queuesActions();
     // Swaps the button for one thing with the one by steps from it.
     static void stepButton(Values& values, int button, int by);
     static void load();

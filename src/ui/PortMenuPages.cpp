@@ -287,12 +287,21 @@ Row padRow(const std::string& label, const std::string& value, const std::string
     return row;
 }
 
+// Something the port does by itself. isFor: with the way the left stick is set now
+Row automaticRow(const std::string& label, bool isOn, bool isFor, const std::string& otherwise, const std::string& hint, const std::function<void(PadSettings::Values&, int)>& change) {
+    const bool isPublic = ServerList::isPublic();
+    Row row = padRow(label, isPublic ? "Off on this server" : isFor ? onOff(isOn) : otherwise, isPublic ? "2009scape's public servers: one press, one action" : hint, change);
+    row.isUsable = isFor && !isPublic;
+    return row;
+}
+
 Rows padRows() {
     typedef PadSettings::Values Values;
     const Values& now = PadSettings::now();
     Rows rows = {
         padRow("Left stick", now.sky ? "Sky cursor" : "Walks", now.sky ? "Moves a marker over the ground, to act from there" : "Walks the way it is pushed", [](Values&, int) { PadSky::toggle(); }),
-        padRow("Action queue", now.sky ? onOff(now.queue) : "Sky cursor only", "What you choose while busy waits its turn", [](Values& v, int) { v.queue = !v.queue; }),
+        automaticRow("Open doors", now.doors, !now.sky, "Walking only", "Walking into a closed door or gate opens it", [](Values& v, int) { v.doors = !v.doors; }),
+        automaticRow("Action queue", now.queue, now.sky, "Sky cursor only", "What you choose while busy waits its turn", [](Values& v, int) { v.queue = !v.queue; }),
         padRow("Camera speed", percent(now.cameraSpeed), "Of the right stick", [](Values& v, int by) { v.cameraSpeed = std::max(25, std::min(300, v.cameraSpeed + by * 25)); }),
         padRow("Invert camera tilt", onOff(now.invertTilt), "On: up looks down", [](Values& v, int) { v.invertTilt = !v.invertTilt; }),
         padRow("Stick dead zone", percent(now.deadZone), "Larger if something moves with the sticks let go", [](Values& v, int by) { v.deadZone = std::max(5, std::min(50, v.deadZone + by * 5)); }),
@@ -301,7 +310,6 @@ Rows padRows() {
             if (v.vibration) Gamepad::rumble(0.6f, 200);
         }),
     };
-    rows[1].isUsable = now.sky;
     rows.push_back(Row("Buttons", "", "Enter: choose which button does what"));
     leadsTo(rows.back(), Pages::BUTTONS);
     addBack(rows, "Back");

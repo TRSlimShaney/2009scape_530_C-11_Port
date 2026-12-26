@@ -9,6 +9,7 @@
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "core/Arithmetic.h"
+#include "gamepad/PadSettings.h"
 #include "gamepad/PadTargets.h"
 #include "platform/Gamepad.h"
 #include "ui/Cross.h"
@@ -84,10 +85,10 @@ int openOption(int64_t key) {
     return -1;
 }
 
-// The closed door between a tile and the next one that way; 0 for none.
+// The closed door between a tile and the next one that way; 0 for none, or if it is for the player to open.
 int64_t doorAt(int x, int y, int dx, int dy) {
     const int toX = x + dx, toY = y + dy;
-    if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return 0;
+    if (!PadSettings::opensDoors() || toX < 0 || toY < 0 || toX > 103 || toY > 103) return 0;
     const int side = dx < 0 ? 0 : dy > 0 ? 1 : dx > 0 ? 2 : 3;  // a wall's angle: the side of its tile it is on
     const int64_t here = SceneGraph::getKey(Player::plane, MapLocs::WALL, x, y), there = SceneGraph::getKey(Player::plane, MapLocs::WALL, toX, toY);
     if (((int)here >> 20 & 3) == side && openOption(here) != -1) return here;

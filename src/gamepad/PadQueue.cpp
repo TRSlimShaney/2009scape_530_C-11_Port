@@ -93,7 +93,7 @@ bool PadQueue::Entry::rebase(int toX, int toY) {
     return true;
 }
 
-bool PadQueue::on() { return PadSettings::now().sky && PadSettings::now().queue && PadControls::playing(); }
+bool PadQueue::on() { return PadSettings::now().sky && PadSettings::queuesActions() && PadControls::playing(); }
 
 bool PadQueue::busy() { return on() && (s_isDoing || !s_waiting.empty() || acting()); }
 

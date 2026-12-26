@@ -446,6 +446,7 @@ void Client::reloadForRenderer() {
 }
 
 void Client::mainLoop() {
+    platform::allowPlayedInput(!ServerList::isPublic());  // not in the original
     if (state == FAILED) return;
     if (++cycle % 1000 == 1) seedTooltips();
     const char* const problem = Archives::update();
