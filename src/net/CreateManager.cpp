@@ -117,7 +117,7 @@ void CreateManager::checkInfo(int year, int country, int day, int month) {
 }
 
 void CreateManager::createAccount(int day, int country, int month, const Text& password, int64_t name, int year) {
-    Buffer secret(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
+    Buffer secret(GlobalConfig::MOST_ENCRYPTED);
     secret.p1(10);
     secret.p2(randomNumber(99999.0));
     secret.p2(530);

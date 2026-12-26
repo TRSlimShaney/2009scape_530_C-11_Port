@@ -11,6 +11,7 @@ public:
     static const char* const EXTENDED_CONFIG_PATH;
     static const char* const DEFAULT_HOSTNAME;
     static const RsaKey& rsaKey();
+    static const int MOST_ENCRYPTED = 130;  // bytes, with it: a length, a sign and 1024 bits
 
     enum : int {
         DEFAULT_PORT = 43594,

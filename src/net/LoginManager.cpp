@@ -378,7 +378,7 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
     hopErrors = 0;
     reply = NONE_YET;
     hopStep = HOP_CONNECT;
-    Buffer secret(128);
+    Buffer secret(GlobalConfig::MOST_ENCRYPTED);
     secret.p1(10);
     secret.p2(randomNumber(99999.0));
     secret.p2(REVISION);

@@ -147,6 +147,14 @@ void account() {
     run(5);
     expect(network.ports == Bytes({43594, 443}) && CreateManager::reply == 2, "the other port is tried when one fails");
     expect(network.received.size() > 2 && network.received[0] == 36 && network.received[1] == (int)network.received.size() - 2, "a new account is asked for");
+    size_t longest = 0;
+    for (int i = 0; i < 200; i++) {  // the random numbers in it make some a byte longer
+        network.answer = {2};
+        CreateManager::createAccount(1, 2, 3, "secret", Text("bob").toBase37(), 1980);
+        run(5);
+        longest = std::max(longest, network.received.size());
+    }
+    expect(longest == 2 + 130 && CreateManager::reply == 2, "whatever its length is when encrypted: " + std::to_string(longest));
     network.refusedPorts = {43594, 443};
     CreateManager::checkInfo(1990, 77, 5, 11);
     run(5);
