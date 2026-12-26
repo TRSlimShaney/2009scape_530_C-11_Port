@@ -48,7 +48,6 @@ public:
     static int pressedSlotIndex;
     static Text walkText;
     static int minimapWalkState;
-    static int pickResultCount;
     static int defaultCursorId;
     static int selectedObjSlot;
     static int targetParamId;

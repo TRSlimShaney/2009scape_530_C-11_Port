@@ -528,7 +528,7 @@ void client::reloadResourcesOnDisplayModeChange() {
     Rasteriser::textures->clear();
     LightingManager::lightCount = 0;
     LightingManager::lights = Array<Ref<Light>>(255);
-    GlModel::initCopyTargets();
+    GlModel::resetCopyTargets();
     ShadowManager::destroy();
     Sprites::clear();
     WorldMap::clear(false);

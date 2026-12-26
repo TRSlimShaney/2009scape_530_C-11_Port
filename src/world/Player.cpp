@@ -193,69 +193,26 @@ void Player::invalidateGlModels() {
     if (!GlRenderer::enabled || LoginManager::glModelsInvalidated) {
         return;
     }
-    Array<Array<Array<Ref<Tile>>>> allTiles = SceneGraph::tiles;
-    for (int p = 0; p < allTiles.length(); p++) {
-        Array<Array<Ref<Tile>>> planeTiles = allTiles[p];
-        for (int x = 0; x < planeTiles.length(); x++) {
-            for (int y = 0; y < planeTiles[x].length(); y++) {
-                Ref<Tile> tile = planeTiles[x][y];
-                if (tile != nullptr) {
-                    Ref<GlModel> glModel;
-                    if (tile->groundDecor != nullptr && instanceOf<GlModel>(tile->groundDecor->entity)) {
-                        glModel = castRef<GlModel>(tile->groundDecor->entity);
-                        if ((tile->groundDecor->key & INT64_MIN) == INT64_C(0)) {
-                            glModel->uploadBuffers(false, true, true, false, true, true);
-                        } else {
-                            glModel->uploadBuffers(true, true, true, true, true, true);
-                        }
-                    }
-                    if (tile->wallDecor != nullptr) {
-                        if (instanceOf<GlModel>(tile->wallDecor->primary)) {
-                            glModel = castRef<GlModel>(tile->wallDecor->primary);
-                            if ((tile->wallDecor->key & INT64_MIN) == INT64_C(0)) {
-                                glModel->uploadBuffers(false, true, true, false, true, true);
-                            } else {
-                                glModel->uploadBuffers(true, true, true, true, true, true);
-                            }
-                        }
-                        if (instanceOf<GlModel>(tile->wallDecor->secondary)) {
-                            glModel = castRef<GlModel>(tile->wallDecor->secondary);
-                            if ((INT64_MIN & tile->wallDecor->key) == INT64_C(0)) {
-                                glModel->uploadBuffers(false, true, true, false, true, true);
-                            } else {
-                                glModel->uploadBuffers(true, true, true, true, true, true);
-                            }
-                        }
-                    }
-                    if (tile->wall != nullptr) {
-                        if (instanceOf<GlModel>(tile->wall->primary)) {
-                            glModel = castRef<GlModel>(tile->wall->primary);
-                            if ((tile->wall->key & INT64_MIN) == INT64_C(0)) {
-                                glModel->uploadBuffers(false, true, true, false, true, true);
-                            } else {
-                                glModel->uploadBuffers(true, true, true, true, true, true);
-                            }
-                        }
-                        if (instanceOf<GlModel>(tile->wall->secondary)) {
-                            glModel = castRef<GlModel>(tile->wall->secondary);
-                            if ((INT64_MIN & tile->wall->key) == INT64_C(0)) {
-                                glModel->uploadBuffers(false, true, true, false, true, true);
-                            } else {
-                                glModel->uploadBuffers(true, true, true, true, true, true);
-                            }
-                        }
-                    }
-                    for (int i = 0; i < tile->sceneryLen; i++) {
-                        if (instanceOf<GlModel>(tile->scenery[i]->entity)) {
-                            Ref<GlModel> sceneryModel = castRef<GlModel>(tile->scenery[i]->entity);
-                            if ((INT64_MIN & tile->scenery[i]->key) == INT64_C(0)) {
-                                sceneryModel->uploadBuffers(false, true, true, false, true, true);
-                            } else {
-                                sceneryModel->uploadBuffers(true, true, true, true, true, true);
-                            }
-                        }
-                    }
+    const auto release = [](const Ref<Entity>& entity, int64_t key) {
+        if (!instanceOf<GlModel>(entity)) return;
+        int parts = GlModel::COLORS | GlModel::NORMALS | GlModel::BONES;
+        if (key < 0) parts |= GlModel::VERTICES | GlModel::TRIANGLES;  // the pointer is not looked for on it
+        castRef<GlModel>(entity)->release(parts, true);
+    };
+    for (const Array<Array<Ref<Tile>>>& plane : SceneGraph::tiles) {
+        for (const Array<Ref<Tile>>& column : plane) {
+            for (const Ref<Tile>& tile : column) {
+                if (tile == nullptr) continue;
+                if (tile->groundDecor != nullptr) release(tile->groundDecor->entity, tile->groundDecor->key);
+                if (tile->wallDecor != nullptr) {
+                    release(tile->wallDecor->primary, tile->wallDecor->key);
+                    release(tile->wallDecor->secondary, tile->wallDecor->key);
                 }
+                if (tile->wall != nullptr) {
+                    release(tile->wall->primary, tile->wall->key);
+                    release(tile->wall->secondary, tile->wall->key);
+                }
+                for (int i = 0; i < tile->sceneryLen; i++) release(tile->scenery[i]->entity, tile->scenery[i]->key);
             }
         }
     }
@@ -501,10 +458,10 @@ void Player::render(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch,
         }
     } else {
         if (shadowModel != nullptr) {
-            bodyModel = (castRef<SoftwareModel>(bodyModel))->mergeWith(shadowModel);
+            bodyModel = (castRef<SoftwareModel>(bodyModel))->joinedWith(shadowModel);
         }
         if (attachmentModel != nullptr) {
-            bodyModel = (castRef<SoftwareModel>(bodyModel))->mergeWith(attachmentModel);
+            bodyModel = (castRef<SoftwareModel>(bodyModel))->joinedWith(attachmentModel);
         }
         bodyModel->pickable = true;
         bodyModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, particleSystem);

@@ -96,7 +96,6 @@ int MiniMenu::targetCursorId;
 int MiniMenu::pressedSlotIndex = 0;
 Text MiniMenu::walkText;
 int MiniMenu::minimapWalkState = 0;
-int MiniMenu::pickResultCount = 0;
 int MiniMenu::defaultCursorId = -1;
 int MiniMenu::selectedObjSlot;
 int MiniMenu::targetParamId;
@@ -1146,8 +1145,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
         }
     }
     int64_t lastKey = INT64_C(-1);
-    for (i = 0; i < pickResultCount; i++) {
-        int64_t pickKey = Model::pickResults[i];
+    for (const int64_t pickKey : Model::picked) {
         x = (int)pickKey & 0x7F;
         int entityType = ((int)pickKey >> 29) & 0x3;
         int entityId = (int)ushr64(pickKey, 32) & 2147483647;

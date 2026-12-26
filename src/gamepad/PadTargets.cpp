@@ -210,11 +210,11 @@ const Target* choose() {
 
 // Lists it as the game does what is under the pointer.
 void list(const Target& t) {
-    const int size = MiniMenu::size, picked = MiniMenu::pickResultCount;
-    Model::pickResults[0] = t.key;
-    MiniMenu::pickResultCount = 1;
+    const int size = MiniMenu::size;
+    std::vector<int64_t> picked = {t.key};
+    picked.swap(Model::picked);
     MiniMenu::addEntries(s_top, s_width, s_height, s_left, s_y, s_x);
-    MiniMenu::pickResultCount = picked;
+    picked.swap(Model::picked);
     for (int i = MiniMenu::size - 1; i >= size; i--) {
         const int16_t action = MiniMenu::actions[i];
         // the ground under the pointer, which there is none of

@@ -916,9 +916,9 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 temp5 = (MathUtils::sin[component->modelXAngle] * component->modelZoom) >> 16;
                                                 temp6 = (component->modelZoom * MathUtils::cos[component->modelXAngle]) >> 16;
                                                 if (component->if3) {
-                                                    model->setCamera(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + temp5 + memory, component->modelZOffset + temp6, INT64_C(-1));
+                                                    model->draw(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + temp5 + memory, component->modelZOffset + temp6, INT64_C(-1));
                                                 } else {
-                                                    model->setCamera(component->modelYAngle, 0, component->modelXAngle, 0, temp5, temp6, INT64_C(-1));
+                                                    model->draw(component->modelYAngle, 0, component->modelXAngle, 0, temp5, temp6, INT64_C(-1));
                                                 }
                                                 if (component->modelTransparent) {
                                                     GlRenderer::enableDepthMask();
@@ -928,11 +928,11 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 temp5 = (MathUtils::sin[component->modelXAngle] * component->modelZoom) >> 16;
                                                 temp6 = (component->modelZoom * MathUtils::cos[component->modelXAngle]) >> 16;
                                                 if (!component->if3) {
-                                                    model->setCamera(component->modelYAngle, 0, component->modelXAngle, 0, temp5, temp6, INT64_C(-1));
+                                                    model->draw(component->modelYAngle, 0, component->modelXAngle, 0, temp5, temp6, INT64_C(-1));
                                                 } else if (component->modelOrtho) {
-                                                    (castRef<SoftwareModel>(model))->renderOnInterface(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + memory + temp5, temp6 + component->modelZOffset, component->modelZoom);
+                                                    (castRef<SoftwareModel>(model))->drawWithoutPerspective(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + memory + temp5, temp6 + component->modelZOffset, component->modelZoom);
                                                 } else {
-                                                    model->setCamera(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + temp5 + memory, temp6 + component->modelZOffset, INT64_C(-1));
+                                                    model->draw(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + temp5 + memory, temp6 + component->modelZOffset, INT64_C(-1));
                                                 }
                                                 Rasteriser::prepareOffsets();
                                             }

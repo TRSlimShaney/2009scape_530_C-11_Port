@@ -194,7 +194,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     if (newMode > 0 && currentMode == 0) {
         GameShell::thread->setPriority(5);
         SoftwareRaster::frameBuffer = nullptr;
-        SoftwareModel::enableDepthSortMode();
+        SoftwareModel::sortsByQuicksort = true;
         Rasteriser::textures->setCapacity(200);
         if (Preferences::highDetailLighting) {
             Rasteriser::setBrightness(0.7f);
@@ -207,7 +207,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         } else {
             SoftwareRaster::frameBuffer = FrameBuffer::create(765, 503);
         }
-        SoftwareModel::enableBucketSortMode();
+        SoftwareModel::sortsByQuicksort = false;
         ParticleSystem::quit();
         Rasteriser::textures->setCapacity(20);
         if (Preferences::highDetailLighting) {

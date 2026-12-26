@@ -41,9 +41,8 @@ public:
     SeqType();
     virtual ~SeqType();
 
-    Ref<Model> animateLocSoftware(int frame, int nextFrame, Ref<Model> model, int locInfo, int tweenDelta);
+    Ref<Model> animateLoc(int frame, int nextFrame, int tweenDelta, int rotation, const Ref<Model>& model);
     Ref<Model> animateEntity(Ref<Model> model, int nextFrame, int tweenDelta, int frame);
-    Ref<Model> animateLocGl(int nextFrame, int frame, int tweenDelta, int locInfo, Ref<Model> model);
     void postDecode() override;
     Ref<Model> animateSpotAnim(int nextFrame, int tweenDelta, int frame, Ref<Model> model);
 

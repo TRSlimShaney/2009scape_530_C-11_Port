@@ -1,152 +1,128 @@
 #ifndef RT4_GLMODEL_H
 #define RT4_GLMODEL_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 #include "graphics/Model.h"
 
 namespace rt4 {
 
-class Buffer;
-class Entity;
-class GlBoundingBox;
 class GlBuffer;
-class GlModelRecoloring;
 class GlVertexBufferObject;
-class ParticleSystem;
 class RawModel;
 class SoftwareIndexedSprite;
 
+// A model for OpenGL. Its vertices are copied for every colour and direction they are seen with
+// ("corners"), since OpenGL wants one of each per vertex.
+//
+// What is drawn is in buffers, made from the arrays when it is first drawn, and again when they are
+// marked as no longer valid. A model that doesn't change any more can do without the arrays then.
 class GlModel : public Model {
 public:
-    static bool arbVboSupported;
-    static Ref<Buffer> tempBuffer;
-    static Ref<GlModel> entityCopyScratch;
-    static Ref<GlModel> entityCopyTarget;
-    static Ref<GlModel> animCopyScratch;
-    static Ref<GlModel> animCopyTarget;
-    static Ref<GlModel> locCopyScratch;
-    static Ref<GlModel> locCopyTarget;
-    static Array<int> pickVertexScreenY;
-    static Array<int> pickVertexScreenX;
-    static bool originValid;
-    static float sphericalU;
-    static Array<int64_t> aLongArray10;
-    static Array<int8_t> streamBytes;
-    static float planarV;
-    static int originX;
-    static float sphericalV;
-    static int originZ;
-    static float cylindricalU;
-    static float planarU;
-    static int originY;
-    static float cylindricalV;
-    static int pickScreenX;
-    Array<int16_t> triangleColors;
-    Array<int16_t> normalX;
-    Array<int16_t> triangleVertexA;
-    Ref<GlVertexBufferObject> interleavedVbo;
-    Array<int16_t> triangleSources;
-    Ref<GlBuffer> colorBuffer;
-    Ref<GlBuffer> normalsBuffer;
-    Array<int8_t> triangleAlpha;
-    Ref<GlBuffer> texCoordBuffer;
-    int16_t contrast{};
-    Array<int8_t> triangleBones;
-    Array<int> vertexX;
-    Array<float> vertexS;
-    Array<Array<int>> boneVertices;
-    Array<int16_t> normalY;
-    Array<int16_t> triangleTextures;
-    Array<int16_t> vertexLookup;
-    Array<Array<int>> boneTriangles;
-    Array<int16_t> triangleVertexB;
-    Array<int16_t> triangleVertexC;
-    Array<int16_t> vertexSources;
-    Ref<GlBoundingBox> bounds;
-    Array<int16_t> normalZ;
-    Array<int> vertexOffsets;
-    Ref<GlBuffer> vertexBuffer;
-    Array<int> textureGroupOffsets;
-    Array<int16_t> normalMagnitude;
-    Ref<GlModelRecoloring> recoloring;
-    Array<int> vertexBones;
-    Array<int> vertexY;
-    Ref<GlBuffer> indexBuffer;
-    Array<float> vertexT;
-    Array<int> vertexZ;
-    int16_t ambient{};
-    bool mergeable = false;
-    int vertexCount = 0;
-    int uniqueVertexCount = 0;
-    int8_t updateFlags = (int8_t)0;
-    int8_t deferredReleaseFlags = (int8_t)0;
-    int triangleCount = 0;
+    static bool streamsFromCard;  // buffers for models that are animated are on the graphics card
+    static void resetCopyTargets();  // for a new OpenGL context
 
     GlModel();
-    GlModel(Ref<RawModel> model, int ambience, int contrast, bool sortByPriority);
+    GlModel(RawModel& model, int ambient, int contrast, bool sortsByPriority);
     virtual ~GlModel();
 
-    using Model::alignToTerrain;
-    static int getDominantAxis(float x, float y, float z);
-    static void calculateCylindricalUV(int vx, int vy, int vz, int cx, int cy, int cz, Array<float> matrix, float scale, int direction, float speed);
-    static int packColorToRGBA(int color, int16_t texture, int lightness, int8_t alpha);
-    static Array<float> buildTextureTransformMatrix(int faceP, int faceM, int faceN, int rotation, float scaleX, float scaleY, float scaleZ);
-    static void calculateSphericalUV(int vx, int vy, int vz, int cx, int cy, int cz, Array<float> matrix, int direction, float speed);
-    static void calculatePlanarUV(int vx, int vy, int vz, int cx, int cy, int cz, int axis, Array<float> matrix, int direction, float speed, float transU, float transV);
-    static void initCopyTargets();
-    virtual Ref<Model> copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) override;
-    virtual void render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneY, int sceneZ, int64_t key, int plane, Ref<ParticleSystem> particleSystem) override;
-    void rotateClockwiseAll();
-    int getAmbientIntensity();
-    virtual void rotateZ(int angle) override;
-    virtual int getMaxX() override;
-    virtual int getMaxZ() override;
-    virtual bool canMerge() override;
-    virtual int getMinZ() override;
-    virtual void translate(int dx, int dy, int dz) override;
-    virtual Ref<Model> copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) override;
-    virtual void mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool recolor) override;
-    virtual void setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, int offsetZ, int64_t key) override;
-    int16_t findOrCreateVertex(Ref<RawModel> model, int vertexIndex, int64_t key, int normalX, int normalY, int normalZ, int normalMagnitude, float u, float v);
-    virtual void rotateY(int angle) override;
-    virtual void transformMaskedBone(int transformType, Array<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, Array<int> matrix) override;
-    virtual int getMinY() override;
-    void createBones();
-    void setDiffuseIntensity(int value);
-    void rotate180All();
-    virtual void resize(int scaleX, int scaleY, int scaleZ) override;
-    virtual Ref<Model> copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) override;
-    virtual void rotate180() override;
-    void buildIndexBuffer();
-    void setAmbientIntensity(int value);
-    virtual bool hasAnimationBones() override;
-    void retexture(int16_t oldTexture, int16_t newTexture);
-    void calculateBounds();
-    void recolor(int16_t oldColor, int16_t newColor);
-    void alignToTerrain(int type, int blendFactor, Ref<GlModel> model, Array<Array<int>> tileHeights, Array<Array<int>> renderHeights, int sceneX, int baseHeight, int sceneZ);
-    void uploadBuffers(bool releaseVertices, bool releaseColors, bool releaseNormals, bool buildIndex, bool releaseBones, bool pack);
-    void packInterleavedVertexData(bool useVbo, bool packVertices, bool packColors, bool packNormals, bool packTexCoords);
-    Ref<Model> copyToTarget(bool shareAlpha, bool shareColors, bool shareNormals, Ref<GlModel> target, Ref<GlModel> scratch);
-    virtual Ref<Entity> createModel() override;
-    int getDiffuseIntensity();
-    void rotateCounterClockwiseAll();
-    Ref<GlModel> deepCopy(bool shareXZ, bool shareY, bool shareColors, bool shareAlpha, bool shareNormals, bool shareNormalsValid, bool shareColorBuffer, bool shareTriangles, bool shareTextures);
-    virtual void rotateCounterClockwise() override;
-    bool pointWithinTriangle(int pointX, int pointY, int y0, int y1, int y2, int x0, int x1, int x2);
-    virtual int getLengthXZ() override;
-    virtual void transformBone(int transformType, Array<int> labels, int transformX, int transformY, int transformZ, bool delayed) override;
-    virtual void transformShadowBone(int transformType, int transformX, int transformY, int transformZ) override;
-    virtual int getMinX() override;
-    void ensureBuffersAndDraw();
-    virtual void resetAfterAnimation() override;
-    void mirrorZ();
-    virtual void rotateX(int angle) override;
-    void rotate45Degrees();
-    Ref<SoftwareIndexedSprite> projectShadow(Ref<SoftwareIndexedSprite> sprite);
-    virtual void rotateClockwise() override;
+    bool isMergeable = false;  // see mergeNormals
 
-    static void clinit();
+    // What a copy won't have in common with this model, so that it needs its own
+    struct Changes {
+        bool horizontal = false;  // the places of vertices
+        bool vertical = false;
+        bool colors = false;
+        bool textures = false;
+        bool triangles = false;
+        bool normals = false;
+        bool merges = false;  // the normals will be, later on
+        bool ambient = false;
+        bool contrast = false;
+    };
+    Ref<GlModel> copyWith(const Changes& changes) const;
+    virtual Ref<Model> copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) override;
+    virtual Ref<Model> copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) override;
+    virtual Ref<Model> copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) override;
+
+    virtual void turnQuarters(int clockwise, bool turnNormals) override;
+    void rotateEighth();  // with the normals
+    void mirrorZ();
+    virtual void resize(int scaleX, int scaleY, int scaleZ) override;
+    void recolor(int16_t from, int16_t to);
+    void retexture(int16_t from, int16_t to);
+    int ambient() const { return ambient_; }
+    int contrast() const { return contrast_; }
+    void setAmbient(int ambient);
+    void setContrast(int contrast);
+    // original: the bounds from before it was animated
+    void putOnTerrain(int skew, int amount, const Bounds& original, const HeightMap& heights, const HeightMap& above, int x, int y, int z);
+    void createBones();
+    virtual void verticesChanged() override;
+
+    virtual bool canMerge() override;
+    virtual void mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool hideShared) override;
+    virtual Ref<Entity> createModel() override;  // when merging is done
+
+    enum Part : int { VERTICES = 1, COLORS = 2, NORMALS = 4, TEXTURE_COORDINATES = 8, TRIANGLES = 16, BONES = 32 };
+    // Lets go of these arrays, and of the texture coordinates in any case, once they are in buffers.
+    // now: without waiting for it to be drawn. What is let go can't be changed any more.
+    void release(int parts, bool now);
+
+    // Its shadow on the ground, from the light of the area, in eighths; in this sprite if it is large
+    // enough.
+    Ref<SoftwareIndexedSprite> createShadow(const Ref<SoftwareIndexedSprite>& reusable);
+    virtual void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane, Ref<ParticleSystem> particles) override;
+    virtual void draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
+
+private:
+    struct Normals {
+        Array<int16_t> x, y, z;
+        // How many faces they are the sum of; 0 for one face alone. Without lighting by OpenGL, this
+        // becomes -1 - the light on it when that is worked out.
+        Array<int16_t> faces;
+
+        Normals clone() const;
+        void add(int corner, const Normals& other, int otherCorner);
+    };
+    struct CopyTarget;
+
+    int cornerCount_ = 0;
+    // The corners of vertex i are in vertexCorners_, plus 1, from vertexStarts_[i] on; up to a 0 or the
+    // start of the next.
+    Array<int> vertexStarts_;
+    Array<int16_t> vertexCorners_;
+    Array<int16_t> triangleA_, triangleB_, triangleC_;
+    Array<int> textureStarts_;  // the first triangle of each run with the same texture, and the end
+    Array<float> cornerU_, cornerV_;
+    Normals normals_, mergedNormals_;
+    Array<int> vertexBones_, triangleBones_;  // until createBones
+    int16_t ambient_ = 0;
+    int16_t contrast_ = 0;
+
+    Ref<GlBuffer> vertexBuffer_, colorBuffer_, textureBuffer_, indexBuffer_;
+    Ref<GlBuffer> normalBuffer_;  // only with lighting by OpenGL
+    Ref<GlVertexBufferObject> streamed_;
+    int streamedParts_ = 0;  // of a copy that is changed for each frame
+    int releasedParts_ = 0;  // after it is next drawn
+
+    static CopyTarget s_locCopy, s_entityCopy, s_animationCopy;
+    Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool shareNormals) const;
+
+    virtual void alphaChanged() override;
+    virtual void colorsChanged() override;
+    virtual void turnNormals(const Array<int>& bones, int mask, const Rotation& rotation) override;
+    void normalsChanged();
+
+    template <typename Function> void forCorners(int vertex, Function function) const;
+    int cornerWithNormal(int vertex) const;
+    int addCorner(int vertex, int64_t kind, std::vector<int64_t>& kinds);
+    int invalidParts() const;
+    void forget(int parts);
+    void pack(int parts, bool stream);
+    void packColors(uint8_t* bytes, int stride);
+    int lightOn(int corner, int lightX, int lightY, int lightZ, int ambient, int strength);
+    void packTriangles();
+    void pickTriangles(const View& view, int64_t key) const;
+    void drawBuffers();
 };
 
 } // namespace rt4

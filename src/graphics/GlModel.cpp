@@ -1,3140 +1,786 @@
 #include "graphics/GlModel.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
+#include "core/Arithmetic.h"
 #include "core/Arrays.h"
-#include "core/Buffer.h"
 #include "core/ColorUtils.h"
 #include "core/MathUtils.h"
 #include "graphics/Atmosphere.h"
-#include "graphics/GlBoundingBox.h"
 #include "graphics/GlBuffer.h"
-#include "graphics/GlModelRecoloring.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlVertexBufferObject.h"
-#include "graphics/IndexedSprite.h"
 #include "graphics/Materials.h"
-#include "graphics/Model.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareIndexedSprite.h"
+#include "graphics/TextureCoordinates.h"
 #include "graphics/Textures.h"
-#include "graphics/TriangleNormal.h"
-#include "graphics/VertexNormal.h"
-#include "ui/MiniMenu.h"
-#include "world/Entity.h"
-#include "world/ParticleSystem.h"
-#include "jvm/JavaExternals.h"
 #include "platform/OpenGL.h"
+#include "world/ParticleSystem.h"
 
 namespace rt4 {
 
-bool GlModel::arbVboSupported;
-Ref<Buffer> GlModel::tempBuffer;
-Ref<GlModel> GlModel::entityCopyScratch;
-Ref<GlModel> GlModel::entityCopyTarget;
-Ref<GlModel> GlModel::animCopyScratch;
-Ref<GlModel> GlModel::animCopyTarget;
-Ref<GlModel> GlModel::locCopyScratch;
-Ref<GlModel> GlModel::locCopyTarget;
-Array<int> GlModel::pickVertexScreenY = Array<int>(1);
-Array<int> GlModel::pickVertexScreenX = Array<int>(1);
-bool GlModel::originValid = false;
-float GlModel::sphericalU;
-Array<int64_t> GlModel::aLongArray10;
-Array<int8_t> GlModel::streamBytes;
-float GlModel::planarV;
-int GlModel::originX;
-float GlModel::sphericalV;
-int GlModel::originZ;
-float GlModel::cylindricalU;
-float GlModel::planarU;
-int GlModel::originY;
-float GlModel::cylindricalV;
-int GlModel::pickScreenX = 0;
+bool GlModel::streamsFromCard;
 
-GlModel::GlModel() = default;
+struct GlModel::CopyTarget {
+    Ref<GlModel> model = makeRef<GlModel>();
+    Array<int8_t> alpha;
+    Array<int16_t> colors;
+    Normals normals;
+    Ref<GlBuffer> vertexBuffer = makeRef<GlBuffer>();
+    Ref<GlBuffer> colorBuffer = makeRef<GlBuffer>();
+    Ref<GlBuffer> normalBuffer = makeRef<GlBuffer>();
+};
 
-GlModel::GlModel(Ref<RawModel> model, int ambience, int contrast, bool sortByPriority) {
-    Array<int> triOrder = Array<int>(model->triangleCount);
-    vertexOffsets = Array<int>(model->vertexCount + 1);
-    for (int i = 0; i < model->triangleCount; i++) {
-        if (((model->triangleInfo == nullptr) || (model->triangleInfo[i] != 2)) && ((model->triangleTextures == nullptr) || (model->triangleTextures[i] == -1) || !Rasteriser::textures->info(model->triangleTextures[i] & 0xFFFF).flipped)) {
-            triOrder[triangleCount++] = i;
-            vertexOffsets[model->triangleVertexA[i]]++;
-            vertexOffsets[model->triangleVertexB[i]]++;
-            vertexOffsets[model->triangleVertexC[i]]++;
-        }
-    }
-    Array<int64_t> sortKeys = Array<int64_t>(triangleCount);
-    int j = 0;
-    int k = 0;
-    int sortKey = 0;
-    int offset = 0;
-    for (j = 0; j < triangleCount; j++) {
-        k = triOrder[j];
-        sortKey = 0;
-        int8_t texGroup = (int8_t)0;
-        int materialType = 0;
-        int animationType = 0;
-        int16_t texture = (int16_t)-1;
-        if (model->triangleTextures != nullptr) {
-            texture = model->triangleTextures[k];
-            if (texture != -1) {
-                materialType = Rasteriser::textures->info(texture & 0xFFFF).material;
-                animationType = Rasteriser::textures->info(texture & 0xFFFF).materialArgument;
-            }
-        }
-        bool hasTransparency = (model->triangleAlpha != nullptr && model->triangleAlpha[k] != 0) || (texture != -1 && !Rasteriser::textures->info(texture & 0xFFFF).opaque);
-        if ((sortByPriority || hasTransparency) && model->trianglePriorities != nullptr) {
-            sortKey += model->trianglePriorities[k] << 17;
-        }
-        if (hasTransparency) {
-            sortKey += 65536;
-        }
-        sortKey += (materialType & 0xFF) << 8;
-        sortKey += animationType & 0xFF;
-        offset = texGroup + ((texture & 0xFFFF) << 16);
-        int packedIdx = offset + (j & 0xFFFF);
-        sortKeys[j] = ((int64_t)sortKey << 32) + (int64_t)packedIdx;
-    }
-    sortByKey(sortKeys, triOrder);
-    vertexCount = model->vertexCount;
-    vertexX = model->vertexX;
-    vertexY = model->vertexY;
-    vertexZ = model->vertexZ;
-    vertexBones = model->vertexBones;
-    vertexSources = model->vertexSources;
-    j = triangleCount * 3;
-    this->normalX = Array<int16_t>(j);
-    this->normalY = Array<int16_t>(j);
-    this->normalZ = Array<int16_t>(j);
-    normalMagnitude = Array<int16_t>(j);
-    vertexS = Array<float>(j);
-    vertexT = Array<float>(j);
-    triangleColors = Array<int16_t>(triangleCount);
-    triangleAlpha = Array<int8_t>(triangleCount);
-    triangleVertexA = Array<int16_t>(triangleCount);
-    triangleVertexB = Array<int16_t>(triangleCount);
-    triangleVertexC = Array<int16_t>(triangleCount);
-    triangleTextures = Array<int16_t>(triangleCount);
-    if (model->triangleBones != nullptr) {
-        triangleBones = Array<int8_t>(triangleCount);
-    }
-    if (model->triangleSources != nullptr) {
-        triangleSources = Array<int16_t>(triangleCount);
-    }
-    bounds = makeRef<GlBoundingBox>();
-    vertexBuffer = makeRef<GlBuffer>();
-    colorBuffer = makeRef<GlBuffer>();
-    if (Preferences::highDetailLighting) {
-        normalsBuffer = makeRef<GlBuffer>();
-    }
-    texCoordBuffer = makeRef<GlBuffer>();
-    indexBuffer = makeRef<GlBuffer>();
-    ambient = (int16_t)ambience;
-    this->contrast = (int16_t)contrast;
-    vertexLookup = Array<int16_t>(j);
-    aLongArray10 = Array<int64_t>(j);
-    k = 0;
-    for (sortKey = 0; sortKey < model->vertexCount; sortKey++) {
-        offset = vertexOffsets[sortKey];
-        vertexOffsets[sortKey] = k;
-        k += offset;
-    }
-    vertexOffsets[model->vertexCount] = k;
-    Array<int> centerX = nullptr;
-    Array<int> centerY = nullptr;
-    Array<int> centerZ = nullptr;
-    Array<Array<float>> matrices = nullptr;
-    int vz = 0;
-    int n = 0;
-    float scaleU = 0;
-    float scaleW = 0;
-    float scaleV = 0;
-    if (model->triangleTextureIndex != nullptr) {
-        n = model->texturedCount;
-        Array<int> minBoundsX = Array<int>(n);
-        Array<int> maxBoundsX = Array<int>(n);
-        Array<int> minBoundsY = Array<int>(n);
-        Array<int> maxBoundsY = Array<int>(n);
-        Array<int> minBoundsZ = Array<int>(n);
-        Array<int> maxBoundsZ = Array<int>(n);
-        int m = 0;
-        for (m = 0; m < n; m++) {
-            minBoundsX[m] = 2147483647;
-            maxBoundsX[m] = -2147483647;
-            minBoundsY[m] = 2147483647;
-            maxBoundsY[m] = -2147483647;
-            minBoundsZ[m] = 2147483647;
-            maxBoundsZ[m] = -2147483647;
-        }
-        for (m = 0; m < triangleCount; m++) {
-            int origTriIdx = triOrder[m];
-            if (model->triangleTextureIndex[origTriIdx] != -1) {
-                int texGroupIdx = model->triangleTextureIndex[origTriIdx] & 0xFF;
-                for (int v = 0; v < 3; v++) {
-                    int vertIdx = 0;
-                    if (v == 0) {
-                        vertIdx = model->triangleVertexA[origTriIdx];
-                    } else if (v == 1) {
-                        vertIdx = model->triangleVertexB[origTriIdx];
-                    } else {
-                        vertIdx = model->triangleVertexC[origTriIdx];
-                    }
-                    int vx = model->vertexX[vertIdx];
-                    int vy = model->vertexY[vertIdx];
-                    vz = model->vertexZ[vertIdx];
-                    if (vx < minBoundsX[texGroupIdx]) {
-                        minBoundsX[texGroupIdx] = vx;
-                    }
-                    if (vx > maxBoundsX[texGroupIdx]) {
-                        maxBoundsX[texGroupIdx] = vx;
-                    }
-                    if (vy < minBoundsY[texGroupIdx]) {
-                        minBoundsY[texGroupIdx] = vy;
-                    }
-                    if (vy > maxBoundsY[texGroupIdx]) {
-                        maxBoundsY[texGroupIdx] = vy;
-                    }
-                    if (vz < minBoundsZ[texGroupIdx]) {
-                        minBoundsZ[texGroupIdx] = vz;
-                    }
-                    if (vz > maxBoundsZ[texGroupIdx]) {
-                        maxBoundsZ[texGroupIdx] = vz;
-                    }
-                }
-            }
-        }
-        centerX = Array<int>(n);
-        centerY = Array<int>(n);
-        centerZ = Array<int>(n);
-        matrices = Array<Array<float>>(n);
-        for (m = 0; m < n; m++) {
-            int8_t textureType = model->textureTypes[m];
-            if (textureType > 0) {
-                centerX[m] = (minBoundsX[m] + maxBoundsX[m]) / 2;
-                centerY[m] = (minBoundsY[m] + maxBoundsY[m]) / 2;
-                centerZ[m] = (minBoundsZ[m] + maxBoundsZ[m]) / 2;
-                if (textureType == 1) {
-                    int16_t scaleXRaw = model->texturesScaleX[m];
-                    if (scaleXRaw == 0) {
-                        scaleU = 1.0f;
-                        scaleV = 1.0f;
-                    } else if (scaleXRaw > 0) {
-                        scaleU = 1.0f;
-                        scaleV = (float)scaleXRaw / 1024.0f;
-                    } else {
-                        scaleV = 1.0f;
-                        scaleU = (float)(-scaleXRaw) / 1024.0f;
-                    }
-                    scaleW = 64.0f / (float)(model->texturesScaleY[m] & 0xFFFF);
-                } else if (textureType == 2) {
-                    scaleU = 64.0f / (float)(model->texturesScaleX[m] & 0xFFFF);
-                    scaleW = 64.0f / (float)(model->texturesScaleY[m] & 0xFFFF);
-                    scaleV = 64.0f / (float)(model->texturesScaleZ[m] & 0xFFFF);
-                } else {
-                    scaleU = (float)model->texturesScaleX[m] / 1024.0f;
-                    scaleW = (float)model->texturesScaleY[m] / 1024.0f;
-                    scaleV = (float)model->texturesScaleZ[m] / 1024.0f;
-                }
-                matrices[m] = buildTextureTransformMatrix((int)model->textureFacesP[m], (int)model->textureFacesM[m], (int)model->textureFacesN[m], model->textureRotationY[m] & 0xFF, scaleU, scaleW, scaleV);
-            }
-        }
-    }
-    int color = 0;
-    int16_t tex = 0;
-    for (n = 0; n < triangleCount; n++) {
-        int origIdx = triOrder[n];
-        color = model->triangleColors[origIdx] & 0xFFFF;
-        if (model->triangleTextures == nullptr) {
-            tex = (int16_t)-1;
-        } else {
-            tex = model->triangleTextures[origIdx];
-        }
-        int texIdx = 0;
-        if (model->triangleTextureIndex == nullptr) {
-            texIdx = -1;
-        } else {
-            texIdx = (int)model->triangleTextureIndex[origIdx];
-        }
-        int alpha = 0;
-        if (model->triangleAlpha == nullptr) {
-            alpha = 0;
-        } else {
-            alpha = model->triangleAlpha[origIdx] & 0xFF;
-        }
-        float uA = 0.0f;
-        float vA = 0.0f;
-        float uB = 0.0f;
-        scaleU = 0.0f;
-        scaleW = 0.0f;
-        scaleV = 0.0f;
-        int8_t wrapB = (int8_t)0;
-        int8_t wrapC = (int8_t)0;
-        vz = 0;
-        int8_t texType = 0;
-        int vertC = 0;
-        int cy = 0;
-        if (tex != -1) {
-            if (texIdx == -1) {
-                uA = 0.0f;
-                vA = 1.0f;
-                uB = 1.0f;
-                scaleU = 1.0f;
-                wrapB = (int8_t)1;
-                scaleW = 0.0f;
-                scaleV = 0.0f;
-                wrapC = (int8_t)2;
-            } else {
-                texIdx &= 0xFF;
-                texType = model->textureTypes[texIdx];
-                int vertA = 0;
-                int vertB = 0;
-                float pz = 0;
-                float edgeAx = 0;
-                float edgeAy = 0;
-                float dBz = 0;
-                float dCx = 0;
-                float dCy = 0;
-                float dCz = 0;
-                float crossX = 0;
-                float crossY = 0;
-                if (texType == 0) {
-                    vertA = model->triangleVertexA[origIdx];
-                    vertB = model->triangleVertexB[origIdx];
-                    vertC = model->triangleVertexC[origIdx];
-                    int16_t faceP = model->textureFacesP[texIdx];
-                    int16_t faceM = model->textureFacesM[texIdx];
-                    int16_t faceN = model->textureFacesN[texIdx];
-                    float px = (float)model->vertexX[faceP];
-                    float py = (float)model->vertexY[faceP];
-                    pz = (float)model->vertexZ[faceP];
-                    edgeAx = (float)model->vertexX[faceM] - px;
-                    edgeAy = (float)model->vertexY[faceM] - py;
-                    float edgeAz = (float)model->vertexZ[faceM] - pz;
-                    float edgeBx = (float)model->vertexX[faceN] - px;
-                    float edgeBy = (float)model->vertexY[faceN] - py;
-                    float edgeBz = (float)model->vertexZ[faceN] - pz;
-                    float dAx = (float)model->vertexX[vertA] - px;
-                    float dAy = (float)model->vertexY[vertA] - py;
-                    float dAz = (float)model->vertexZ[vertA] - pz;
-                    float dBx = (float)model->vertexX[vertB] - px;
-                    float dBy = (float)model->vertexY[vertB] - py;
-                    dBz = (float)model->vertexZ[vertB] - pz;
-                    dCx = (float)model->vertexX[vertC] - px;
-                    dCy = (float)model->vertexY[vertC] - py;
-                    dCz = (float)model->vertexZ[vertC] - pz;
-                    crossX = edgeAy * edgeBz - edgeAz * edgeBy;
-                    crossY = edgeAz * edgeBx - edgeAx * edgeBz;
-                    float crossZ = edgeAx * edgeBy - edgeAy * edgeBx;
-                    float invRowX = edgeBy * crossZ - edgeBz * crossY;
-                    float invRowY = edgeBz * crossX - edgeBx * crossZ;
-                    float invRowZ = edgeBx * crossY - edgeBy * crossX;
-                    float invDet = 1.0f / (invRowX * edgeAx + invRowY * edgeAy + invRowZ * edgeAz);
-                    uA = (invRowX * dAx + invRowY * dAy + invRowZ * dAz) * invDet;
-                    uB = (invRowX * dBx + invRowY * dBy + invRowZ * dBz) * invDet;
-                    scaleW = (invRowX * dCx + invRowY * dCy + invRowZ * dCz) * invDet;
-                    float invRow2X = edgeAy * crossZ - edgeAz * crossY;
-                    float invRow2Y = edgeAz * crossX - edgeAx * crossZ;
-                    float invRow2Z = edgeAx * crossY - edgeAy * crossX;
-                    float invDet2 = 1.0f / (invRow2X * edgeBx + invRow2Y * edgeBy + invRow2Z * edgeBz);
-                    vA = (invRow2X * dAx + invRow2Y * dAy + invRow2Z * dAz) * invDet2;
-                    scaleU = (invRow2X * dBx + invRow2Y * dBy + invRow2Z * dBz) * invDet2;
-                    scaleV = (invRow2X * dCx + invRow2Y * dCy + invRow2Z * dCz) * invDet2;
-                } else {
-                    vertA = model->triangleVertexA[origIdx];
-                    vertB = model->triangleVertexB[origIdx];
-                    vertC = model->triangleVertexC[origIdx];
-                    int cx = centerX[texIdx];
-                    cy = centerY[texIdx];
-                    int cz = centerZ[texIdx];
-                    Array<float> matrix = matrices[texIdx];
-                    int8_t direction = model->textureDirection[texIdx];
-                    pz = (float)model->textureSpeed[texIdx] / 256.0f;
-                    if (texType == 1) {
-                        edgeAx = (float)(model->texturesScaleZ[texIdx] & 0xFFFF) / 1024.0f;
-                        calculateCylindricalUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, matrix, edgeAx, (int)direction, pz);
-                        uA = cylindricalU;
-                        vA = cylindricalV;
-                        calculateCylindricalUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, matrix, edgeAx, (int)direction, pz);
-                        uB = cylindricalU;
-                        scaleU = cylindricalV;
-                        calculateCylindricalUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, matrix, edgeAx, (int)direction, pz);
-                        scaleW = cylindricalU;
-                        scaleV = cylindricalV;
-                        edgeAy = edgeAx / 2.0f;
-                        if ((direction & 0x1) == 0) {
-                            if (uB - uA > edgeAy) {
-                                uB -= edgeAx;
-                                wrapB = (int8_t)1;
-                            } else if (uA - uB > edgeAy) {
-                                uB += edgeAx;
-                                wrapB = (int8_t)2;
-                            }
-                            if (scaleW - uA > edgeAy) {
-                                scaleW -= edgeAx;
-                                wrapC = (int8_t)1;
-                            } else if (uA - scaleW > edgeAy) {
-                                scaleW += edgeAx;
-                                wrapC = (int8_t)2;
-                            }
-                        } else {
-                            if (scaleU - vA > edgeAy) {
-                                scaleU -= edgeAx;
-                                wrapB = (int8_t)1;
-                            } else if (vA - scaleU > edgeAy) {
-                                scaleU += edgeAx;
-                                wrapB = (int8_t)2;
-                            }
-                            if (scaleV - vA > edgeAy) {
-                                scaleV -= edgeAx;
-                                wrapC = (int8_t)1;
-                            } else if (vA - scaleV > edgeAy) {
-                                scaleV += edgeAx;
-                                wrapC = (int8_t)2;
-                            }
-                        }
-                    } else if (texType == 2) {
-                        edgeAx = (float)model->textureTransU[texIdx] / 256.0f;
-                        edgeAy = (float)model->textureTransV[texIdx] / 256.0f;
-                        int abx = model->vertexX[vertB] - model->vertexX[vertA];
-                        int aby = model->vertexY[vertB] - model->vertexY[vertA];
-                        int abz = model->vertexZ[vertB] - model->vertexZ[vertA];
-                        int acx = model->vertexX[vertC] - model->vertexX[vertA];
-                        int acy = model->vertexY[vertC] - model->vertexY[vertA];
-                        int acz = model->vertexZ[vertC] - model->vertexZ[vertA];
-                        int normalX = aby * acz - acy * abz;
-                        int normalY = abz * acx - acz * abx;
-                        int normalZ = abx * acy - acx * aby;
-                        dBz = 64.0f / (float)(model->texturesScaleX[texIdx] & 0xFFFF);
-                        dCx = 64.0f / (float)(model->texturesScaleY[texIdx] & 0xFFFF);
-                        dCy = 64.0f / (float)(model->texturesScaleZ[texIdx] & 0xFFFF);
-                        dCz = ((float)normalX * matrix[0] + (float)normalY * matrix[1] + (float)normalZ * matrix[2]) / dBz;
-                        crossX = ((float)normalX * matrix[3] + (float)normalY * matrix[4] + (float)normalZ * matrix[5]) / dCx;
-                        crossY = ((float)normalX * matrix[6] + (float)normalY * matrix[7] + (float)normalZ * matrix[8]) / dCy;
-                        vz = getDominantAxis(dCz, crossX, crossY);
-                        calculatePlanarUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, vz, matrix, (int)direction, pz, edgeAx, edgeAy);
-                        uA = planarU;
-                        vA = planarV;
-                        calculatePlanarUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, vz, matrix, (int)direction, pz, edgeAx, edgeAy);
-                        uB = planarU;
-                        scaleU = planarV;
-                        calculatePlanarUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, vz, matrix, (int)direction, pz, edgeAx, edgeAy);
-                        scaleW = planarU;
-                        scaleV = planarV;
-                    } else if (texType == 3) {
-                        calculateSphericalUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, matrix, (int)direction, pz);
-                        uA = sphericalU;
-                        vA = sphericalV;
-                        calculateSphericalUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, matrix, (int)direction, pz);
-                        uB = sphericalU;
-                        scaleU = sphericalV;
-                        calculateSphericalUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, matrix, (int)direction, pz);
-                        scaleW = sphericalU;
-                        scaleV = sphericalV;
-                        if ((direction & 0x1) == 0) {
-                            if (uB - uA > 0.5f) {
-                                uB--;
-                                wrapB = (int8_t)1;
-                            } else if (uA - uB > 0.5f) {
-                                uB++;
-                                wrapB = (int8_t)2;
-                            }
-                            if (scaleW - uA > 0.5f) {
-                                scaleW--;
-                                wrapC = (int8_t)1;
-                            } else if (uA - scaleW > 0.5f) {
-                                scaleW++;
-                                wrapC = (int8_t)2;
-                            }
-                        } else {
-                            if (scaleU - vA > 0.5f) {
-                                scaleU--;
-                                wrapB = (int8_t)1;
-                            } else if (vA - scaleU > 0.5f) {
-                                scaleU++;
-                                wrapB = (int8_t)2;
-                            }
-                            if (scaleV - vA > 0.5f) {
-                                scaleV--;
-                                wrapC = (int8_t)1;
-                            } else if (vA - scaleV > 0.5f) {
-                                scaleV++;
-                                wrapC = (int8_t)2;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        model->calculateNormals();
-        if (model->triangleInfo == nullptr) {
-            texType = (int8_t)0;
-        } else {
-            texType = model->triangleInfo[origIdx];
-        }
-        if (texType == 0) {
-            int64_t normalKey = (int64_t)(texIdx << 2) + (((int64_t)(vz << 24) + (int64_t)(color << 8) + (int64_t)alpha) << 32);
-            vertC = model->triangleVertexA[origIdx];
-            Ref<VertexNormal> normalA = model->vertexNormals[vertC];
-            triangleVertexA[n] = findOrCreateVertex(model, vertC, normalKey, normalA->x, normalA->y, normalA->z, normalA->magnitude, uA, vA);
-            cy = model->triangleVertexB[origIdx];
-            Ref<VertexNormal> normalB = model->vertexNormals[cy];
-            triangleVertexB[n] = findOrCreateVertex(model, cy, normalKey + (int64_t)wrapB, normalB->x, normalB->y, normalB->z, normalB->magnitude, uB, scaleU);
-            int vertIdxC = model->triangleVertexC[origIdx];
-            Ref<VertexNormal> normalC = model->vertexNormals[vertIdxC];
-            triangleVertexC[n] = findOrCreateVertex(model, vertIdxC, normalKey + (int64_t)wrapC, normalC->x, normalC->y, normalC->z, normalC->magnitude, scaleW, scaleV);
-        } else if (texType == 1) {
-            Ref<TriangleNormal> triNormal = model->triangleNormals[origIdx];
-            int64_t flatKey = (int64_t)((texIdx << 2) + (triNormal->x > 0 ? 1024 : 2048) + ((triNormal->y + 256) << 12) + ((triNormal->z + 256) << 22)) + (((int64_t)(vz << 24) + (int64_t)(color << 8) + (int64_t)alpha) << 32);
-            triangleVertexA[n] = findOrCreateVertex(model, model->triangleVertexA[origIdx], flatKey, triNormal->x, triNormal->y, triNormal->z, 0, uA, vA);
-            triangleVertexB[n] = findOrCreateVertex(model, model->triangleVertexB[origIdx], flatKey + (int64_t)wrapB, triNormal->x, triNormal->y, triNormal->z, 0, uB, scaleU);
-            triangleVertexC[n] = findOrCreateVertex(model, model->triangleVertexC[origIdx], flatKey + (int64_t)wrapC, triNormal->x, triNormal->y, triNormal->z, 0, scaleW, scaleV);
-        }
-        if (model->triangleTextures == nullptr) {
-            triangleTextures[n] = (int16_t)-1;
-        } else {
-            triangleTextures[n] = model->triangleTextures[origIdx];
-        }
-        if (triangleBones != nullptr) {
-            triangleBones[n] = (int8_t)model->triangleBones[origIdx];
-        }
-        triangleColors[n] = model->triangleColors[origIdx];
-        if (model->triangleAlpha != nullptr) {
-            triangleAlpha[n] = model->triangleAlpha[origIdx];
-        }
-        if (model->triangleSources != nullptr) {
-            triangleSources[n] = model->triangleSources[origIdx];
-        }
-    }
-    n = 0;
-    int16_t lastTexture = (int16_t)-10000;
-    for (color = 0; color < triangleCount; color++) {
-        tex = triangleTextures[color];
-        if (tex != lastTexture) {
-            n++;
-            lastTexture = tex;
-        }
-    }
-    textureGroupOffsets = Array<int>(n + 1);
-    n = 0;
-    lastTexture = (int16_t)-10000;
-    for (color = 0; color < triangleCount; color++) {
-        tex = triangleTextures[color];
-        if (tex != lastTexture) {
-            textureGroupOffsets[n++] = color;
-            lastTexture = tex;
-        }
-    }
-    textureGroupOffsets[n] = triangleCount;
-    aLongArray10 = nullptr;
-    this->normalX = copyOf(this->normalX, uniqueVertexCount);
-    this->normalY = copyOf(this->normalY, uniqueVertexCount);
-    this->normalZ = copyOf(this->normalZ, uniqueVertexCount);
-    normalMagnitude = copyOf(normalMagnitude, uniqueVertexCount);
-    vertexS = copyOf(vertexS, uniqueVertexCount);
-    vertexT = copyOf(vertexT, uniqueVertexCount);
+GlModel::CopyTarget GlModel::s_locCopy, GlModel::s_entityCopy, GlModel::s_animationCopy;
+
+namespace {
+
+const float DEGREES = 360.0f / 2048.0f;
+
+std::vector<uint8_t> s_bytes;     // vertices on their way to a buffer
+Array<int8_t> s_streamedBytes;    // or that are drawn from here
+struct ScreenPoint {
+    int x, y;
+};
+std::vector<ScreenPoint> s_points;  // of each corner, for picking and shadows
+
+template <typename T>
+Array<T> toArray(const std::vector<T>& values) {
+    Array<T> array((int)values.size());
+    std::copy(values.begin(), values.end(), array.begin());
+    return array;
 }
 
+void putFloats(uint8_t* bytes, float a, float b, float c) {
+    const float values[3] = {a, b, c};
+    std::memcpy(bytes, values, sizeof values);
+}
+
+// A colour of the game in this light, on a texture (or -1).
+void putColor(uint8_t* bytes, int hsl, int16_t texture, int light, int8_t alpha) {
+    const int rgb = Rasteriser::palette[colors::shade(hsl, light)];
+    int channels[3] = {rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF};
+    if (texture != -1) {
+        const TextureInfo& info = Rasteriser::textures->info(texture & 0xFFFF);
+        const int gray = light < 0 ? 0 : light > 127 ? 255 : light * 2;
+        for (int& channel : channels) {
+            if (info.grayness != 0) channel = (gray * info.grayness + channel * (256 - info.grayness)) >> 8;
+            if (info.light != 0) channel = std::min(channel * (info.light + 256), 65535) >> 8;
+        }
+    }
+    for (int i = 0; i < 3; i++) bytes[i] = (uint8_t)channels[i];
+    bytes[3] = (uint8_t)(255 - (alpha & 0xFF));
+}
+
+} // namespace
+
+GlModel::Normals GlModel::Normals::clone() const { return {copyOf(x), copyOf(y), copyOf(z), copyOf(faces)}; }
+
+void GlModel::Normals::add(int corner, const Normals& other, int otherCorner) {
+    x[corner] += other.x[otherCorner];
+    y[corner] += other.y[otherCorner];
+    z[corner] += other.z[otherCorner];
+    faces[corner] += other.faces[otherCorner];
+}
+
+GlModel::GlModel() : Model(true) {}
 GlModel::~GlModel() = default;
 
-int GlModel::getDominantAxis(float x, float y, float z) {
-    float absX = x < 0.0f ? -x : x;
-    float absY = y < 0.0f ? -y : y;
-    float absZ = z < 0.0f ? -z : z;
-    if (absY > absX && absY > absZ) {
-        return y > 0.0f ? 0 : 1;
-    } else if (absZ > absX && absZ > absY) {
-        return z > 0.0f ? 2 : 3;
-    } else if (x > 0.0f) {
-        return 4;
+void GlModel::resetCopyTargets() {
+    s_locCopy = CopyTarget();
+    s_entityCopy = CopyTarget();
+    s_animationCopy = CopyTarget();
+}
+
+template <typename Function>
+void GlModel::forCorners(int vertex, Function function) const {
+    const int end = vertexStarts_[vertex + 1];
+    for (int i = vertexStarts_[vertex]; i < end && vertexCorners_[i] != 0; i++) function(vertexCorners_[i] - 1);
+}
+
+GlModel::GlModel(RawModel& raw, int ambient, int contrast, bool sortsByPriority) : Model(true), ambient_((int16_t)ambient), contrast_((int16_t)contrast) {
+    const auto textureOf = [&raw](int triangle) -> int16_t { return raw.triangleTextures ? raw.triangleTextures[triangle] : (int16_t)-1; };
+
+    // The triangles to draw, sorted so that the ones that can be drawn together are.
+    std::vector<int> seen;
+    vertexStarts_ = Array<int>(raw.vertexCount + 1);
+    for (int i = 0; i < raw.triangleCount; i++) {
+        if (raw.triangleTypes && raw.triangleTypes[i] == RawModel::HIDDEN) continue;
+        if (textureOf(i) != -1 && Rasteriser::textures->info(textureOf(i) & 0xFFFF).flipped) continue;
+        seen.push_back(i);
+        for (const int vertex : {raw.triangleA[i], raw.triangleB[i], raw.triangleC[i]}) vertexStarts_[vertex]++;
+    }
+    triangleCount = (int)seen.size();
+    std::vector<int64_t> keys(triangleCount);
+    for (int i = 0; i < triangleCount; i++) {
+        const int triangle = seen[i];
+        const int16_t texture = textureOf(triangle);
+        const TextureInfo* const info = texture == -1 ? nullptr : &Rasteriser::textures->info(texture & 0xFFFF);
+        const bool transparent = (raw.triangleAlpha && raw.triangleAlpha[triangle] != 0) || (info && !info->opaque);
+        int first = transparent ? 1 << 16 : 0;
+        if ((sortsByPriority || transparent) && raw.trianglePriorities) first += raw.trianglePriorities[triangle] << 17;
+        if (info) first += (info->material & 0xFF) << 8 | (info->materialArgument & 0xFF);
+        const int then = ((texture & 0xFFFF) << 16) + (i & 0xFFFF);
+        keys[i] = ((int64_t)first << 32) + then;
+    }
+    std::sort(keys.begin(), keys.end());
+    std::vector<int> triangles(triangleCount);
+    for (int i = 0; i < triangleCount; i++) triangles[i] = seen[(int)(keys[i] & 0xFFFF)];
+
+    vertexCount = raw.vertexCount;
+    vertexX = raw.vertexX;
+    vertexY = raw.vertexY;
+    vertexZ = raw.vertexZ;
+    vertexSources = raw.vertexSources;
+    vertexBones_ = raw.vertexBones;
+    int cornerPlaces = 0;
+    for (int& start : vertexStarts_) {
+        const int count = start;
+        start = cornerPlaces;
+        cornerPlaces += count;
+    }
+    vertexCorners_ = Array<int16_t>(cornerPlaces);
+    triangleA_ = Array<int16_t>(triangleCount);
+    triangleB_ = Array<int16_t>(triangleCount);
+    triangleC_ = Array<int16_t>(triangleCount);
+    triangleColors = Array<int16_t>(triangleCount);
+    triangleAlpha = Array<int8_t>(triangleCount);
+    triangleTextures = Array<int16_t>(triangleCount);
+    if (raw.triangleBones) triangleBones_ = Array<int>(triangleCount);
+    if (raw.triangleSources) triangleSources = Array<int16_t>(triangleCount);
+    vertexBuffer_ = makeRef<GlBuffer>();
+    colorBuffer_ = makeRef<GlBuffer>();
+    textureBuffer_ = makeRef<GlBuffer>();
+    indexBuffer_ = makeRef<GlBuffer>();
+    if (Preferences::highDetailLighting) normalBuffer_ = makeRef<GlBuffer>();
+
+    raw.calculateNormals();
+    const TextureCoordinates coordinates(raw, triangles);
+    std::vector<int64_t> kinds(cornerPlaces);
+    std::vector<int16_t> normalX, normalY, normalZ, faces;
+    std::vector<float> cornerU, cornerV;
+    std::vector<int> textureStarts;
+    for (int i = 0; i < triangleCount; i++) {
+        const int triangle = triangles[i];
+        const int16_t texture = triangleTextures[i] = textureOf(triangle);
+        if (i == 0 || texture != triangleTextures[i - 1]) textureStarts.push_back(i);
+        triangleColors[i] = raw.triangleColors[triangle];
+        if (raw.triangleAlpha) triangleAlpha[i] = raw.triangleAlpha[triangle];
+        if (triangleBones_) triangleBones_[i] = raw.triangleBones[triangle];
+        if (triangleSources) triangleSources[i] = raw.triangleSources[triangle];
+
+        const int8_t type = raw.triangleTypes ? raw.triangleTypes[triangle] : (int8_t)RawModel::SMOOTH;
+        if (type != RawModel::SMOOTH && type != RawModel::FLAT) continue;
+        const bool flat = type == RawModel::FLAT;
+        TextureCoordinates::Corners at;
+        int mapping = raw.triangleMappings ? raw.triangleMappings[triangle] : -1;
+        if (texture != -1) {
+            at = coordinates.of(triangle);
+            if (mapping != -1) mapping &= 0xFF;
+        }
+        // Corners of the same kind on one vertex are the same corner.
+        const int colorKind = (at.side << 24) + ((triangleColors[i] & 0xFFFF) << 8) + (triangleAlpha[i] & 0xFF);
+        int placeKind = mapping << 2;
+        if (flat) {
+            const Normal& normal = raw.triangleNormals[triangle];
+            placeKind += (normal.x > 0 ? 1024 : 2048) + ((normal.y + 256) << 12) + ((normal.z + 256) << 22);
+        }
+        const int64_t kind = ((int64_t)colorKind << 32) + placeKind;
+        const int vertices[3] = {raw.triangleA[triangle], raw.triangleB[triangle], raw.triangleC[triangle]};
+        int16_t* const corners[3] = {&triangleA_[i], &triangleB_[i], &triangleC_[i]};
+        for (int j = 0; j < 3; j++) {
+            const int corner = addCorner(vertices[j], kind + at.moved[j], kinds);
+            *corners[j] = (int16_t)corner;
+            if (corner < (int)faces.size()) continue;
+            const Normal& normal = flat ? raw.triangleNormals[triangle] : raw.vertexNormals[vertices[j]];
+            normalX.push_back((int16_t)normal.x);
+            normalY.push_back((int16_t)normal.y);
+            normalZ.push_back((int16_t)normal.z);
+            faces.push_back((int16_t)(flat ? 0 : normal.faces));
+            cornerU.push_back(at.u[j]);
+            cornerV.push_back(at.v[j]);
+        }
+    }
+    textureStarts.push_back(triangleCount);
+    textureStarts_ = toArray(textureStarts);
+    normals_ = {toArray(normalX), toArray(normalY), toArray(normalZ), toArray(faces)};
+    cornerU_ = toArray(cornerU);
+    cornerV_ = toArray(cornerV);
+}
+
+// The corner of this kind; a new one if the vertex has none yet.
+int GlModel::addCorner(int vertex, int64_t kind, std::vector<int64_t>& kinds) {
+    int i = vertexStarts_[vertex];
+    while (vertexCorners_[i] != 0) {
+        if (kinds[i] == kind) return vertexCorners_[i] - 1;
+        i++;
+    }
+    kinds[i] = kind;
+    vertexCorners_[i] = (int16_t)++cornerCount_;
+    return cornerCount_ - 1;
+}
+
+Ref<GlModel> GlModel::copyWith(const Changes& changes) const {
+    const bool lit = Preferences::highDetailLighting;
+    const Ref<GlModel> result = makeRef<GlModel>();
+    GlModel& copy = *result;
+    copy.vertexCount = vertexCount;
+    copy.triangleCount = triangleCount;
+    copy.cornerCount_ = cornerCount_;
+    copy.vertexX = changes.horizontal ? copyOf(vertexX) : vertexX;
+    copy.vertexZ = changes.horizontal ? copyOf(vertexZ) : vertexZ;
+    copy.vertexY = changes.vertical ? copyOf(vertexY) : vertexY;
+    if (!changes.horizontal && !changes.vertical) {
+        copy.vertexBuffer_ = vertexBuffer_;
+        copy.bounds_ = bounds_;
     } else {
-        return 5;
+        copy.vertexBuffer_ = makeRef<GlBuffer>();
     }
-}
-
-void GlModel::calculateCylindricalUV(int vx, int vy, int vz, int cx, int cy, int cz, Array<float> matrix, float scale, int direction, float speed) {
-    int dx = vx - cx;
-    int dy = vy - cy;
-    int dz = vz - cz;
-    float tx = (float)dx * matrix[0] + (float)dy * matrix[1] + (float)dz * matrix[2];
-    float ty = (float)dx * matrix[3] + (float)dy * matrix[4] + (float)dz * matrix[5];
-    float tz = (float)dx * matrix[6] + (float)dy * matrix[7] + (float)dz * matrix[8];
-    float u = (float)std::atan2((double)tx, (double)tz) / 6.2831855f + 0.5f;
-    if (scale != 1.0f) {
-        u *= scale;
-    }
-    float v = ty + speed + 0.5f;
-    float temp = 0;
-    if (direction == 1) {
-        temp = u;
-        u = -v;
-        v = temp;
-    } else if (direction == 2) {
-        u = -u;
-        v = -v;
-    } else if (direction == 3) {
-        temp = u;
-        u = v;
-        v = -temp;
-    }
-    cylindricalU = u;
-    cylindricalV = v;
-}
-
-int GlModel::packColorToRGBA(int color, int16_t texture, int lightness, int8_t alpha) {
-    int rgb = Rasteriser::palette[colors::shade(color, lightness)];
-    if (texture != -1) {
-        int brightness = Rasteriser::textures->info(texture & 0xFFFF).grayness;
-        int white = 0;
-        int blended = 0;
-        if (brightness != 0) {
-            if (lightness < 0) {
-                white = 0;
-            } else if (lightness > 127) {
-                white = 16777215;
-            } else {
-                white = lightness * 131586;
-            }
-            if (brightness == 256) {
-                rgb = white;
-            } else {
-                blended = 256 - brightness;
-                rgb = ((((white & 0xFF00FF) * brightness + (rgb & 0xFF00FF) * blended) & -16711936) + (((white & 0xFF00) * brightness + (rgb & 0xFF00) * blended) & 0xFF0000)) >> 8;
-            }
-        }
-        white = Rasteriser::textures->info(texture & 0xFFFF).light;
-        if (white != 0) {
-            white += 256;
-            int red = ((rgb >> 16) & 0xFF) * white;
-            if (red > 65535) {
-                red = 65535;
-            }
-            blended = ((rgb >> 8) & 0xFF) * white;
-            if (blended > 65535) {
-                blended = 65535;
-            }
-            int blue = (rgb & 0xFF) * white;
-            if (blue > 65535) {
-                blue = 65535;
-            }
-            rgb = ((red & 0xFF00) << 8) + (blended & 0xFF00) + (blue >> 8);
-        }
-    }
-    return (rgb << 8) + (255 - (alpha & 0xFF));
-}
-
-Array<float> GlModel::buildTextureTransformMatrix(int faceP, int faceM, int faceN, int rotation, float scaleX, float scaleY, float scaleZ) {
-    Array<float> yawMatrix = Array<float>(9);
-    Array<float> result = Array<float>(9);
-    float cos = (float)std::cos((double)((float)rotation * 0.024543693f));
-    float sin = (float)std::sin((double)((float)rotation * 0.024543693f));
-    yawMatrix[0] = cos;
-    yawMatrix[1] = 0.0f;
-    yawMatrix[2] = sin;
-    yawMatrix[3] = 0.0f;
-    yawMatrix[4] = 1.0f;
-    yawMatrix[5] = 0.0f;
-    yawMatrix[6] = -sin;
-    yawMatrix[7] = 0.0f;
-    yawMatrix[8] = cos;
-    Array<float> tiltMatrix = Array<float>(9);
-    float nz = 1.0f;
-    float nx = 0.0f;
-    float ny = (float)faceM / 32767.0f;
-    float sinTilt = -((float)std::sqrt((double)(1.0f - ny * ny)));
-    float oneMinusCos = 1.0f - ny;
-    float magnitude = (float)std::sqrt((double)(faceP * faceP + faceN * faceN));
-    if (magnitude == 0.0f && ny == 0.0f) {
-        result = yawMatrix;
-    } else {
-        if (magnitude != 0.0f) {
-            nz = (float)(-faceN) / magnitude;
-            nx = (float)faceP / magnitude;
-        }
-        tiltMatrix[0] = ny + nz * nz * oneMinusCos;
-        tiltMatrix[1] = nx * sinTilt;
-        tiltMatrix[2] = nx * nz * oneMinusCos;
-        tiltMatrix[3] = -nx * sinTilt;
-        tiltMatrix[4] = ny;
-        tiltMatrix[5] = nz * sinTilt;
-        tiltMatrix[6] = nz * nx * oneMinusCos;
-        tiltMatrix[7] = -nz * sinTilt;
-        tiltMatrix[8] = ny + nx * nx * oneMinusCos;
-        result[0] = yawMatrix[0] * tiltMatrix[0] + yawMatrix[1] * tiltMatrix[3] + yawMatrix[2] * tiltMatrix[6];
-        result[1] = yawMatrix[0] * tiltMatrix[1] + yawMatrix[1] * tiltMatrix[4] + yawMatrix[2] * tiltMatrix[7];
-        result[2] = yawMatrix[0] * tiltMatrix[2] + yawMatrix[1] * tiltMatrix[5] + yawMatrix[2] * tiltMatrix[8];
-        result[3] = yawMatrix[3] * tiltMatrix[0] + yawMatrix[4] * tiltMatrix[3] + yawMatrix[5] * tiltMatrix[6];
-        result[4] = yawMatrix[3] * tiltMatrix[1] + yawMatrix[4] * tiltMatrix[4] + yawMatrix[5] * tiltMatrix[7];
-        result[5] = yawMatrix[3] * tiltMatrix[2] + yawMatrix[4] * tiltMatrix[5] + yawMatrix[5] * tiltMatrix[8];
-        result[6] = yawMatrix[6] * tiltMatrix[0] + yawMatrix[7] * tiltMatrix[3] + yawMatrix[8] * tiltMatrix[6];
-        result[7] = yawMatrix[6] * tiltMatrix[1] + yawMatrix[7] * tiltMatrix[4] + yawMatrix[8] * tiltMatrix[7];
-        result[8] = yawMatrix[6] * tiltMatrix[2] + yawMatrix[7] * tiltMatrix[5] + yawMatrix[8] * tiltMatrix[8];
-    }
-    result[0] *= scaleX;
-    result[1] *= scaleX;
-    result[2] *= scaleX;
-    result[3] *= scaleY;
-    result[4] *= scaleY;
-    result[5] *= scaleY;
-    result[6] *= scaleZ;
-    result[7] *= scaleZ;
-    result[8] *= scaleZ;
+    copy.triangleColors = changes.colors ? copyOf(triangleColors) : triangleColors;
+    copy.triangleAlpha = triangleAlpha;
+    const bool sharesColors = !changes.colors && !changes.ambient && (lit || (!changes.contrast && !changes.normals));
+    copy.colorBuffer_ = sharesColors ? colorBuffer_ : makeRef<GlBuffer>();
+    copy.normals_ = changes.normals ? normals_.clone() : normals_;
+    if (lit) copy.normalBuffer_ = changes.normals || changes.merges || changes.contrast ? makeRef<GlBuffer>() : normalBuffer_;
+    copy.cornerU_ = cornerU_;
+    copy.cornerV_ = cornerV_;
+    copy.textureBuffer_ = textureBuffer_;
+    copy.triangleA_ = changes.triangles ? copyOf(triangleA_) : triangleA_;
+    copy.triangleB_ = changes.triangles ? copyOf(triangleB_) : triangleB_;
+    copy.triangleC_ = changes.triangles ? copyOf(triangleC_) : triangleC_;
+    copy.indexBuffer_ = changes.triangles ? makeRef<GlBuffer>() : indexBuffer_;
+    copy.triangleTextures = changes.textures ? copyOf(triangleTextures) : triangleTextures;
+    copy.textureStarts_ = textureStarts_;
+    copy.vertexBones_ = vertexBones_;
+    copy.triangleBones_ = triangleBones_;
+    copy.boneVertices = boneVertices;
+    copy.boneTriangles = boneTriangles;
+    copy.vertexCorners_ = vertexCorners_;
+    copy.vertexStarts_ = vertexStarts_;
+    copy.vertexSources = vertexSources;
+    copy.triangleSources = triangleSources;
+    copy.ambient_ = ambient_;
+    copy.contrast_ = contrast_;
     return result;
 }
 
-void GlModel::calculateSphericalUV(int vx, int vy, int vz, int cx, int cy, int cz, Array<float> matrix, int direction, float speed) {
-    int dx = vx - cx;
-    int dy = vy - cy;
-    int dz = vz - cz;
-    float tx = (float)dx * matrix[0] + (float)dy * matrix[1] + (float)dz * matrix[2];
-    float ty = (float)dx * matrix[3] + (float)dy * matrix[4] + (float)dz * matrix[5];
-    float tz = (float)dx * matrix[6] + (float)dy * matrix[7] + (float)dz * matrix[8];
-    float magnitude = (float)std::sqrt((double)(tx * tx + ty * ty + tz * tz));
-    float u = (float)std::atan2((double)tx, (double)tz) / 6.2831855f + 0.5f;
-    float v = (float)std::asin((double)(ty / magnitude)) / 3.1415927f + speed + 0.5f;
-    float temp = 0;
-    if (direction == 1) {
-        temp = u;
-        u = -v;
-        v = temp;
-    } else if (direction == 2) {
-        u = -u;
-        v = -v;
-    } else if (direction == 3) {
-        temp = u;
-        u = v;
-        v = -temp;
+Ref<Model> GlModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool shareNormals) const {
+    GlModel& copy = *target.model;
+    copy.vertexCount = vertexCount;
+    copy.triangleCount = triangleCount;
+    copy.cornerCount_ = cornerCount_;
+    copy.ambient_ = ambient_;
+    copy.contrast_ = contrast_;
+    copy.streamedParts_ = VERTICES | (shareAlpha && shareColors ? 0 : COLORS) | (shareNormals ? 0 : NORMALS);
+    if (!copy.vertexX || copy.vertexX.length() < vertexCount) {
+        copy.vertexX = Array<int>(vertexCount + 100);
+        copy.vertexY = Array<int>(vertexCount + 100);
+        copy.vertexZ = Array<int>(vertexCount + 100);
     }
-    sphericalU = u;
-    sphericalV = v;
-}
-
-void GlModel::calculatePlanarUV(int vx, int vy, int vz, int cx, int cy, int cz, int axis, Array<float> matrix, int direction, float speed, float transU, float transV) {
-    int dx = vx - cx;
-    int dy = vy - cy;
-    int dz = vz - cz;
-    float tx = (float)dx * matrix[0] + (float)dy * matrix[1] + (float)dz * matrix[2];
-    float ty = (float)dx * matrix[3] + (float)dy * matrix[4] + (float)dz * matrix[5];
-    float tz = (float)dx * matrix[6] + (float)dy * matrix[7] + (float)dz * matrix[8];
-    float u = 0;
-    float v = 0;
-    if (axis == 0) {
-        u = tx + speed + 0.5f;
-        v = transV + 0.5f - tz;
-    } else if (axis == 1) {
-        u = tx + speed + 0.5f;
-        v = tz + transV + 0.5f;
-    } else if (axis == 2) {
-        u = speed + 0.5f - tx;
-        v = transU + 0.5f - ty;
-    } else if (axis == 3) {
-        u = tx + speed + 0.5f;
-        v = transU + 0.5f - ty;
-    } else if (axis == 4) {
-        u = tz + transV + 0.5f;
-        v = transU + 0.5f - ty;
+    copyElements(vertexX, 0, copy.vertexX, 0, vertexCount);
+    copyElements(vertexY, 0, copy.vertexY, 0, vertexCount);
+    copyElements(vertexZ, 0, copy.vertexZ, 0, vertexCount);
+    copy.vertexBuffer_ = target.vertexBuffer;
+    copy.verticesChanged();
+    if (shareAlpha) {
+        copy.triangleAlpha = triangleAlpha;
     } else {
-        u = transV + 0.5f - tz;
-        v = transU + 0.5f - ty;
+        if (!target.alpha || target.alpha.length() < triangleCount) target.alpha = Array<int8_t>(triangleCount + 100);
+        copy.triangleAlpha = target.alpha;
+        copyElements(triangleAlpha, 0, copy.triangleAlpha, 0, triangleCount);
     }
-    float temp = 0;
-    if (direction == 1) {
-        temp = u;
-        u = -v;
-        v = temp;
-    } else if (direction == 2) {
-        u = -u;
-        v = -v;
-    } else if (direction == 3) {
-        temp = u;
-        u = v;
-        v = -temp;
+    if (shareColors) {
+        copy.triangleColors = triangleColors;
+    } else {
+        if (!target.colors || target.colors.length() < triangleCount) target.colors = Array<int16_t>(triangleCount + 100);
+        copy.triangleColors = target.colors;
+        copyElements(triangleColors, 0, copy.triangleColors, 0, triangleCount);
     }
-    planarU = u;
-    planarV = v;
-}
-
-void GlModel::initCopyTargets() {
-    entityCopyScratch = makeRef<GlModel>();
-    entityCopyTarget = makeRef<GlModel>();
-    animCopyScratch = makeRef<GlModel>();
-    animCopyTarget = makeRef<GlModel>();
-    locCopyScratch = makeRef<GlModel>();
-    locCopyTarget = makeRef<GlModel>();
-}
-
-Ref<Model> GlModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyToTarget(shareAlpha, shareColors, shareNormals, animCopyTarget, animCopyScratch);
-}
-
-void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneY, int sceneZ, int64_t key, int plane, Ref<ParticleSystem> particleSystem) {
-    if (uniqueVertexCount == 0) {
-        return;
+    if (shareAlpha && shareColors) {
+        copy.colorBuffer_ = colorBuffer_;
+    } else {
+        copy.colorBuffer_ = target.colorBuffer;
+        copy.colorBuffer_->valid = false;
     }
-    if (!bounds->valid) {
-        calculateBounds();
-    }
-    int16_t cylinderRadius = bounds->cylinderRadius;
-    int16_t minY = bounds->minY;
-    int16_t maxY = bounds->maxY;
-    int rotatedZ = (sceneZ * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
-    int projectedDepth = (sceneY * sinCameraPitch + rotatedZ * cosCameraPitch) >> 16;
-    int nearClip = projectedDepth + ((cylinderRadius * cosCameraPitch + maxY * sinCameraPitch) >> 16);
-    if (nearClip <= 50) {
-        return;
-    }
-    int farClip = projectedDepth + ((-cylinderRadius * cosCameraPitch + minY * sinCameraPitch) >> 16);
-    if (farClip >= GlobalConfig::VIEW_DISTANCE) {
-        return;
-    }
-    int projectedX = (sceneZ * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
-    int rightEdge = (projectedX + cylinderRadius) << 9;
-    if (divide(rightEdge, nearClip) <= Rasteriser::screenLowerX) {
-        return;
-    }
-    int leftEdge = (projectedX - cylinderRadius) << 9;
-    if (divide(leftEdge, nearClip) >= Rasteriser::screenUpperX) {
-        return;
-    }
-    int projectedY = (sceneY * cosCameraPitch - rotatedZ * sinCameraPitch) >> 16;
-    int topEdge = (projectedY + ((cylinderRadius * sinCameraPitch + maxY * cosCameraPitch) >> 16)) << 9;
-    if (divide(topEdge, nearClip) <= Rasteriser::screenLowerY) {
-        return;
-    }
-    int bottomEdge = (projectedY + ((-cylinderRadius * sinCameraPitch + minY * cosCameraPitch) >> 16)) << 9;
-    if (divide(bottomEdge, nearClip) >= Rasteriser::screenUpperY) {
-        return;
-    }
-    int sinYaw = 0;
-    int cosYaw = 0;
-    if (yaw != 0) {
-        sinYaw = MathUtils::sin[yaw];
-        cosYaw = MathUtils::cos[yaw];
-    }
-    bool roofVisibilityLocPick = false;
-    bool miniMenuPick = key > INT64_C(0);
-    if ((miniMenuPick || roofVisibilityLocPick) && RawModel::allowInput && farClip > 0) {
-        int minScreenX = 0;
-        int maxScreenX = 0;
-        if (projectedX > 0) {
-            minScreenX = divide(leftEdge, nearClip);
-            maxScreenX = divide(rightEdge, farClip);
-        } else {
-            minScreenX = divide(leftEdge, farClip);
-            maxScreenX = divide(rightEdge, nearClip);
+    if (shareNormals || !normals_.x) {
+        copy.normals_ = normals_;
+        copy.normalBuffer_ = normalBuffer_;
+    } else {
+        Normals& to = target.normals;
+        if (!to.x || to.x.length() < cornerCount_) {
+            const int length = cornerCount_ + 100;
+            to = {Array<int16_t>(length), Array<int16_t>(length), Array<int16_t>(length), Array<int16_t>(length)};
         }
-        int minScreenY = 0;
-        int maxScreenY = 0;
-        if (projectedY > 0) {
-            minScreenY = divide(bottomEdge, nearClip);
-            maxScreenY = divide(topEdge, farClip);
-        } else {
-            minScreenY = divide(bottomEdge, farClip);
-            maxScreenY = divide(topEdge, nearClip);
-        }
-        if (pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
-            minScreenX = 999999;
-            maxScreenX = -999999;
-            minScreenY = 999999;
-            maxScreenY = -999999;
-            int16_t boundsMinX = bounds->minX;
-            int16_t boundsMaxX = bounds->maxX;
-            int16_t boundsMinZ = bounds->minZ;
-            int16_t boundsMaxZ = bounds->maxZ;
-            Array<int> cornersX = Array<int>{(int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX};
-            Array<int> cornersZ = Array<int>{(int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ, (int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ};
-            Array<int> cornersY = Array<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
-            int ci = 0;
-            int cx = 0;
-            int cy = 0;
-            int cz = 0;
-            int temp = 0;
-            int screenX = 0;
-            int screenY = 0;
-            for (ci = 0; ci < 8; ci++) {
-                cx = cornersX[ci];
-                cy = cornersY[ci];
-                cz = cornersZ[ci];
-                if (yaw != 0) {
-                    temp = (cz * sinYaw + cx * cosYaw) >> 16;
-                    cz = (cz * cosYaw - cx * sinYaw) >> 16;
-                    cx = temp;
-                }
-                cx += sceneX;
-                cy += sceneY;
-                cz += sceneZ;
-                temp = (cz * sinCameraYaw + cx * cosCameraYaw) >> 16;
-                cz = (cz * cosCameraYaw - cx * sinCameraYaw) >> 16;
-                cx = temp;
-                temp = (cy * cosCameraPitch - cz * sinCameraPitch) >> 16;
-                cz = (cy * sinCameraPitch + cz * cosCameraPitch) >> 16;
-                if (cz > 0) {
-                    screenX = divide(cx << 9, cz);
-                    screenY = divide(temp << 9, cz);
-                    if (screenX < minScreenX) {
-                        minScreenX = screenX;
-                    }
-                    if (screenX > maxScreenX) {
-                        maxScreenX = screenX;
-                    }
-                    if (screenY < minScreenY) {
-                        minScreenY = screenY;
-                    }
-                    if (screenY > maxScreenY) {
-                        maxScreenY = screenY;
-                    }
-                }
-            }
-            if (pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
-                if (pickable) {
-                    if (miniMenuPick) {
-                        Model::pickResults[MiniMenu::pickResultCount++] = key;
-                    }
-                    if (roofVisibilityLocPick) {
-                    }
-                } else {
-                    if ((vertexX == nullptr) || (vertexY == nullptr) || (vertexZ == nullptr) || (vertexOffsets == nullptr) || (vertexLookup == nullptr) || (triangleVertexA == nullptr) || (triangleVertexB == nullptr) || (triangleVertexC == nullptr)) {
-                        if (roofVisibilityLocPick) {
-                        }
-                    } else {
-                        if (pickVertexScreenX.length() < uniqueVertexCount) {
-                            pickVertexScreenX = Array<int>(uniqueVertexCount);
-                            pickVertexScreenY = Array<int>(uniqueVertexCount);
-                        }
-                        ci = 0;
-                        while (true) {
-                            if (ci >= vertexCount) {
-                                ci = 0;
-                                while (true) {
-                                    if (ci >= triangleCount) {
-                                        goto processRoofCheck_break1;
-                                    }
-                                    int16_t triA = triangleVertexA[ci];
-                                    int16_t triB = triangleVertexB[ci];
-                                    int16_t triC = triangleVertexC[ci];
-                                    if (pointWithinTriangle(pickScreenX, RawModel::pickScreenY, pickVertexScreenY[triA], pickVertexScreenY[triB], pickVertexScreenY[triC], pickVertexScreenX[triA], pickVertexScreenX[triB], pickVertexScreenX[triC])) {
-                                        if (miniMenuPick) {
-                                            Model::pickResults[MiniMenu::pickResultCount++] = key;
-                                        }
-                                        if (roofVisibilityLocPick) {
-                                        }
-                                        goto processRoofCheck_break1;
-                                    }
-                                    ci++;
-                                }
-                            }
-                            cx = vertexX[ci];
-                            cy = vertexY[ci];
-                            cz = vertexZ[ci];
-                            if (yaw != 0) {
-                                temp = (cz * sinYaw + cx * cosYaw) >> 16;
-                                cz = (cz * cosYaw - cx * sinYaw) >> 16;
-                                cx = temp;
-                            }
-                            cx += sceneX;
-                            cy += sceneY;
-                            cz += sceneZ;
-                            temp = (cz * sinCameraYaw + cx * cosCameraYaw) >> 16;
-                            cz = (cz * cosCameraYaw - cx * sinCameraYaw) >> 16;
-                            cx = temp;
-                            temp = (cy * cosCameraPitch - cz * sinCameraPitch) >> 16;
-                            cz = (cy * sinCameraPitch + cz * cosCameraPitch) >> 16;
-                            if (cz < 50) {
-                                break;
-                            }
-                            screenX = divide(cx << 9, cz);
-                            screenY = divide(temp << 9, cz);
-                            int offsetStart = vertexOffsets[ci];
-                            int offsetEnd = vertexOffsets[ci + 1];
-                            for (int oi = offsetStart; oi < offsetEnd; oi++) {
-                                int uniqueIdx = vertexLookup[oi] - 1;
-                                if (uniqueIdx == -1) {
-                                    break;
-                                }
-                                pickVertexScreenX[uniqueIdx] = screenX;
-                                pickVertexScreenY[uniqueIdx] = screenY;
-                            }
-                            ci++;
-                        }
-                        processRoofCheck_break1:;
-                    }
-                }
-            }
-        }
+        copyElements(normals_.x, 0, to.x, 0, cornerCount_);
+        copyElements(normals_.y, 0, to.y, 0, cornerCount_);
+        copyElements(normals_.z, 0, to.z, 0, cornerCount_);
+        copyElements(normals_.faces, 0, to.faces, 0, cornerCount_);
+        copy.normals_ = to;
+        copy.normalBuffer_ = Preferences::highDetailLighting ? target.normalBuffer : nullptr;
+        copy.normalsChanged();
     }
-    glPushMatrix();
-    glTranslatef((float)sceneX, (float)sceneY, (float)sceneZ);
-    glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
-    ensureBuffersAndDraw();
-    glRotatef((float)(-yaw) * 0.17578125f, 0.0f, 1.0f, 0.0f);
-    glTranslatef((float)(-sceneX), (float)(-sceneY), (float)(-sceneZ));
-    glPopMatrix();
-}
-
-void GlModel::rotateClockwiseAll() {
-    if (normalX == nullptr) {
-        rotateClockwise();
-        return;
-    }
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        int temp = vertexZ[i];
-        vertexZ[i] = vertexX[i];
-        vertexX[i] = -temp;
-    }
-    for (i = 0; i < uniqueVertexCount; i++) {
-        int16_t tempN = normalZ[i];
-        normalZ[i] = normalX[i];
-        normalX[i] = (int16_t)(-tempN);
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-    if (normalsBuffer != nullptr) {
-        normalsBuffer->valid = false;
-    }
-}
-
-int GlModel::getAmbientIntensity() {
-    return (int)ambient;
-}
-
-void GlModel::rotateZ(int angle) {
-    int sinAngle = MathUtils::sin[angle];
-    int cosAngle = MathUtils::cos[angle];
-    for (int i = 0; i < vertexCount; i++) {
-        int newX = (vertexY[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
-        vertexY[i] = (vertexY[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
-        vertexX[i] = newX;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-}
-
-int GlModel::getMaxX() {
-    if (!bounds->valid) {
-        calculateBounds();
-    }
-    return (int)bounds->maxX;
-}
-
-int GlModel::getMaxZ() {
-    if (!bounds->valid) {
-        calculateBounds();
-    }
-    return (int)bounds->maxZ;
-}
-
-bool GlModel::canMerge() {
-    return mergeable && vertexX != nullptr && normalX != nullptr;
-}
-
-int GlModel::getMinZ() {
-    if (!bounds->valid) {
-        calculateBounds();
-    }
-    return (int)bounds->minZ;
-}
-
-void GlModel::translate(int dx, int dy, int dz) {
-    for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] += dx;
-        vertexY[i] += dy;
-        vertexZ[i] += dz;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
+    copy.cornerU_ = cornerU_;
+    copy.cornerV_ = cornerV_;
+    copy.textureBuffer_ = textureBuffer_;
+    copy.triangleA_ = triangleA_;
+    copy.triangleB_ = triangleB_;
+    copy.triangleC_ = triangleC_;
+    copy.indexBuffer_ = indexBuffer_;
+    copy.triangleTextures = triangleTextures;
+    copy.textureStarts_ = textureStarts_;
+    copy.vertexBones_ = vertexBones_;
+    copy.triangleBones_ = triangleBones_;
+    copy.boneVertices = boneVertices;
+    copy.boneTriangles = boneTriangles;
+    copy.vertexCorners_ = vertexCorners_;
+    copy.vertexStarts_ = vertexStarts_;
+    copy.vertexSources = vertexSources;
+    copy.triangleSources = triangleSources;
+    copy.pickable = pickable;
+    return target.model;
 }
 
 Ref<Model> GlModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyToTarget(shareAlpha, shareColors, shareNormals, locCopyTarget, locCopyScratch);
+    return copyTo(s_locCopy, shareAlpha, shareColors, shareNormals);
 }
 
-void GlModel::mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool recolor) {
-    Ref<GlModel> otherModel = castRef<GlModel>(other);
-    if ((triangleCount == 0) || (otherModel->triangleCount == 0)) {
-        return;
-    }
-    int otherVertexCount = otherModel->vertexCount;
-    Array<int> otherVertexX = otherModel->vertexX;
-    Array<int> otherVertexY = otherModel->vertexY;
-    Array<int> otherVertexZ = otherModel->vertexZ;
-    Array<int16_t> otherNormalX = otherModel->normalX;
-    Array<int16_t> otherNormalY = otherModel->normalY;
-    Array<int16_t> otherNormalZ = otherModel->normalZ;
-    Array<int16_t> otherNormalMag = otherModel->normalMagnitude;
-    Array<int16_t> recolorSrc;
-    Array<int16_t> recolorDst;
-    Array<int16_t> retextureSrc;
-    Array<int16_t> retextureDst;
-    if (recoloring == nullptr) {
-        recolorSrc = nullptr;
-        recolorDst = nullptr;
-        retextureSrc = nullptr;
-        retextureDst = nullptr;
-    } else {
-        recolorSrc = recoloring->recolorSrc;
-        recolorDst = recoloring->recolorDst;
-        retextureSrc = recoloring->retextureSrc;
-        retextureDst = recoloring->retextureDst;
-    }
-    Array<int16_t> otherRecolorSrc;
-    Array<int16_t> otherRecolorDst;
-    Array<int16_t> otherRetextureSrc;
-    Array<int16_t> otherRetextureDst;
-    if (otherModel->recoloring == nullptr) {
-        otherRecolorSrc = nullptr;
-        otherRecolorDst = nullptr;
-        otherRetextureSrc = nullptr;
-        otherRetextureDst = nullptr;
-    } else {
-        otherRecolorSrc = otherModel->recoloring->recolorSrc;
-        otherRecolorDst = otherModel->recoloring->recolorDst;
-        otherRetextureSrc = otherModel->recoloring->retextureSrc;
-        otherRetextureDst = otherModel->recoloring->retextureDst;
-    }
-    Array<int> otherOffsets = otherModel->vertexOffsets;
-    Array<int16_t> otherLookup = otherModel->vertexLookup;
-    if (!otherModel->bounds->valid) {
-        otherModel->calculateBounds();
-    }
-    int16_t otherMinY = otherModel->bounds->minY;
-    int16_t otherMaxY = otherModel->bounds->maxY;
-    int16_t otherMinX = otherModel->bounds->minX;
-    int16_t otherMaxX = otherModel->bounds->maxX;
-    int16_t otherMinZ = otherModel->bounds->minZ;
-    int16_t otherMaxZ = otherModel->bounds->maxZ;
-    for (int i = 0; i < vertexCount; i++) {
-        int dy = vertexY[i] - offsetY;
-        if (dy >= otherMinY && dy <= otherMaxY) {
-            int dx = vertexX[i] - offsetX;
-            if (dx >= otherMinX && dx <= otherMaxX) {
-                int dz = vertexZ[i] - offsetZ;
-                if (dz >= otherMinZ && dz <= otherMaxZ) {
-                    int thisUniqueIdx = -1;
-                    int startOff = vertexOffsets[i];
-                    int endOff = vertexOffsets[i + 1];
-                    int j = 0;
-                    for (j = startOff; j < endOff; j++) {
-                        thisUniqueIdx = vertexLookup[j] - 1;
-                        if ((thisUniqueIdx == -1) || (normalMagnitude[thisUniqueIdx] != 0)) {
-                            break;
-                        }
-                    }
-                    if (thisUniqueIdx != -1) {
-                        for (j = 0; j < otherVertexCount; j++) {
-                            if (dx == otherVertexX[j] && dz == otherVertexZ[j] && dy == otherVertexY[j]) {
-                                int otherUniqueIdx = -1;
-                                startOff = otherOffsets[j];
-                                endOff = otherOffsets[j + 1];
-                                for (int k = startOff; k < endOff; k++) {
-                                    otherUniqueIdx = otherLookup[k] - 1;
-                                    if ((otherUniqueIdx == -1) || (otherNormalMag[otherUniqueIdx] != 0)) {
-                                        break;
-                                    }
-                                }
-                                if (otherUniqueIdx != -1) {
-                                    if (recolorSrc == nullptr) {
-                                        recoloring = makeRef<GlModelRecoloring>();
-                                        recolorSrc = recoloring->recolorSrc = copyOf(normalX);
-                                        recolorDst = recoloring->recolorDst = copyOf(normalY);
-                                        retextureSrc = recoloring->retextureSrc = copyOf(normalZ);
-                                        retextureDst = recoloring->retextureDst = copyOf(normalMagnitude);
-                                    }
-                                    if (otherRecolorSrc == nullptr) {
-                                        Ref<GlModelRecoloring> otherRecoloring = otherModel->recoloring = makeRef<GlModelRecoloring>();
-                                        otherRecolorSrc = otherRecoloring->recolorSrc = copyOf(otherNormalX);
-                                        otherRecolorDst = otherRecoloring->recolorDst = copyOf(otherNormalY);
-                                        otherRetextureSrc = otherRecoloring->retextureSrc = copyOf(otherNormalZ);
-                                        otherRetextureDst = otherRecoloring->retextureDst = copyOf(otherNormalMag);
-                                    }
-                                    int16_t nx = normalX[thisUniqueIdx];
-                                    int16_t ny = normalY[thisUniqueIdx];
-                                    int16_t nz = normalZ[thisUniqueIdx];
-                                    int16_t nm = normalMagnitude[thisUniqueIdx];
-                                    startOff = otherOffsets[j];
-                                    endOff = otherOffsets[j + 1];
-                                    int ri = 0;
-                                    int uniqueIdx = 0;
-                                    for (ri = startOff; ri < endOff; ri++) {
-                                        uniqueIdx = otherLookup[ri] - 1;
-                                        if (uniqueIdx == -1) {
-                                            break;
-                                        }
-                                        if (otherRetextureDst[uniqueIdx] != 0) {
-                                            otherRecolorSrc[uniqueIdx] += nx;
-                                            otherRecolorDst[uniqueIdx] += ny;
-                                            otherRetextureSrc[uniqueIdx] += nz;
-                                            otherRetextureDst[uniqueIdx] += nm;
-                                        }
-                                    }
-                                    nx = otherNormalX[otherUniqueIdx];
-                                    ny = otherNormalY[otherUniqueIdx];
-                                    nz = otherNormalZ[otherUniqueIdx];
-                                    nm = otherNormalMag[otherUniqueIdx];
-                                    startOff = vertexOffsets[i];
-                                    endOff = vertexOffsets[i + 1];
-                                    for (ri = startOff; ri < endOff; ri++) {
-                                        uniqueIdx = vertexLookup[ri] - 1;
-                                        if (uniqueIdx == -1) {
-                                            break;
-                                        }
-                                        if (retextureDst[uniqueIdx] != 0) {
-                                            recolorSrc[uniqueIdx] += nx;
-                                            recolorDst[uniqueIdx] += ny;
-                                            retextureSrc[uniqueIdx] += nz;
-                                            retextureDst[uniqueIdx] += nm;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+Ref<Model> GlModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyTo(s_entityCopy, shareAlpha, shareColors, shareNormals);
 }
 
-void GlModel::setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, int offsetZ, int64_t key) {
-    if (uniqueVertexCount == 0) {
-        return;
-    }
-    glPushMatrix();
-    if (pitch != 0) {
-        glRotatef((float)pitch * 0.17578125f, 1.0f, 0.0f, 0.0f);
-    }
-    glTranslatef((float)offsetX, (float)offsetY, (float)offsetZ);
-    if (yaw != 0) {
-        glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
-    }
-    if (roll != 0) {
-        glRotatef((float)(-roll) * 0.17578125f, 0.0f, 0.0f, 1.0f);
-    }
-    ensureBuffersAndDraw();
-    glPopMatrix();
+Ref<Model> GlModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyTo(s_animationCopy, shareAlpha, shareColors, shareNormals);
 }
 
-int16_t GlModel::findOrCreateVertex(Ref<RawModel> model, int vertexIndex, int64_t key, int normalX, int normalY, int normalZ, int normalMagnitude, float u, float v) {
-    int startOffset = vertexOffsets[vertexIndex];
-    int endOffset = vertexOffsets[vertexIndex + 1];
-    int insertIdx = 0;
-    for (int i = startOffset; i < endOffset; i++) {
-        int16_t existing = vertexLookup[i];
-        if (existing == 0) {
-            insertIdx = i;
-            break;
-        }
-        if (aLongArray10[i] == key) {
-            return (int16_t)(existing - 1);
-        }
-    }
-    vertexLookup[insertIdx] = (int16_t)(uniqueVertexCount + 1);
-    aLongArray10[insertIdx] = key;
-    this->normalX[uniqueVertexCount] = (int16_t)normalX;
-    this->normalY[uniqueVertexCount] = (int16_t)normalY;
-    this->normalZ[uniqueVertexCount] = (int16_t)normalZ;
-    this->normalMagnitude[uniqueVertexCount] = (int16_t)normalMagnitude;
-    vertexS[uniqueVertexCount] = u;
-    vertexT[uniqueVertexCount] = v;
-    return (int16_t)(uniqueVertexCount++);
+void GlModel::verticesChanged() {
+    Mesh::verticesChanged();
+    if (vertexBuffer_) vertexBuffer_->valid = false;
 }
 
-void GlModel::rotateY(int angle) {
-    int sinAngle = MathUtils::sin[angle];
-    int cosAngle = MathUtils::cos[angle];
-    for (int i = 0; i < vertexCount; i++) {
-        int newX = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
-        vertexZ[i] = (vertexZ[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
-        vertexX[i] = newX;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
+void GlModel::normalsChanged() {
+    if (normalBuffer_) normalBuffer_->valid = false;
 }
 
-void GlModel::transformMaskedBone(int transformType, Array<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, Array<int> matrix) {
-    int labelCount = labels.length();
-    int count = 0;
-    int i = 0;
-    int j = 0;
-    int vertIdx = 0;
-    int rz = 0;
-    if (transformType == 0) {
-        transformX <<= 4;
-        transformY <<= 4;
-        transformZ <<= 4;
-        count = 0;
-        originX = 0;
-        originY = 0;
-        originZ = 0;
-        for (i = 0; i < labelCount; i++) {
-            rz = labels[i];
-            if (rz < this->boneVertices.length()) {
-                Array<int> boneVerts = this->boneVertices[rz];
-                for (j = 0; j < boneVerts.length(); j++) {
-                    vertIdx = boneVerts[j];
-                    if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
-                        originX += vertexX[vertIdx];
-                        originY += vertexY[vertIdx];
-                        originZ += vertexZ[vertIdx];
-                        count++;
-                    }
-                }
-            }
-        }
-        if (count > 0) {
-            originX = divide(originX, count) + transformX;
-            originY = divide(originY, count) + transformY;
-            originZ = divide(originZ, count) + transformZ;
-            originValid = true;
-        } else {
-            originX = transformX;
-            originY = transformY;
-            originZ = transformZ;
-        }
-        return;
+void GlModel::alphaChanged() { colorBuffer_->valid = false; }
+void GlModel::colorsChanged() { colorBuffer_->valid = false; }
+
+void GlModel::turnQuarters(int clockwise, bool turnNormals) {
+    Model::turnQuarters(clockwise, turnNormals);
+    if (!turnNormals || !normals_.x || clockwise == 0) return;
+    for (int i = 0; i < cornerCount_; i++) {
+        const int16_t x = normals_.x[i], z = normals_.z[i];
+        normals_.x[i] = clockwise == 1 ? (int16_t)-z : clockwise == 2 ? (int16_t)-x : z;
+        normals_.z[i] = clockwise == 1 ? x : clockwise == 2 ? (int16_t)-z : (int16_t)-x;
     }
-    Array<int> verts;
-    int k = 0;
-    if (transformType == 1) {
-        if (matrix != nullptr) {
-            count = (matrix[0] * transformX + matrix[1] * transformY + matrix[2] * transformZ + 16384) >> 15;
-            i = (matrix[3] * transformX + matrix[4] * transformY + matrix[5] * transformZ + 16384) >> 15;
-            rz = (matrix[6] * transformX + matrix[7] * transformY + matrix[8] * transformZ + 16384) >> 15;
-            transformX = count;
-            transformY = i;
-            transformZ = rz;
-        }
-        transformX <<= 4;
-        transformY <<= 4;
-        transformZ <<= 4;
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < this->boneVertices.length()) {
-                verts = this->boneVertices[i];
-                for (k = 0; k < verts.length(); k++) {
-                    j = verts[k];
-                    if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
-                        vertexX[j] += transformX;
-                        vertexY[j] += transformY;
-                        vertexZ[j] += transformZ;
-                    }
-                }
-            }
-        }
-        return;
-    }
-    int rx = 0;
-    int ry = 0;
-    int rResult = 0;
-    int sinAngle = 0;
-    int cosAngle = 0;
-    int rotTemp = 0;
-    int sinZ = 0;
-    int cosTimeSinZ = 0;
-    int sinTimesZ = 0;
-    int relY = 0;
-    int relZ = 0;
-    int pivotX = 0;
-    int pivotZ = 0;
-    int mi = 0;
-    int mj = 0;
-    int sum = 0;
-    Array<int> finalMatrix;
-    int fi = 0;
-    int fj = 0;
-    int fk = 0;
-    int li = 0;
-    int boneId = 0;
-    if (transformType == 2) {
-        if (matrix == nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < this->boneVertices.length()) {
-                    verts = this->boneVertices[i];
-                    for (k = 0; k < verts.length(); k++) {
-                        j = verts[k];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
-                            vertexX[j] -= originX;
-                            vertexY[j] -= originY;
-                            vertexZ[j] -= originZ;
-                            if (transformZ != 0) {
-                                vertIdx = MathUtils::sin[transformZ];
-                                rx = MathUtils::cos[transformZ];
-                                ry = (vertexY[j] * vertIdx + vertexX[j] * rx + 32767) >> 16;
-                                vertexY[j] = (vertexY[j] * rx + 32767 - vertexX[j] * vertIdx) >> 16;
-                                vertexX[j] = ry;
-                            }
-                            if (transformX != 0) {
-                                vertIdx = MathUtils::sin[transformX];
-                                rx = MathUtils::cos[transformX];
-                                ry = (vertexY[j] * rx + 32767 - vertexZ[j] * vertIdx) >> 16;
-                                vertexZ[j] = (vertexY[j] * vertIdx + vertexZ[j] * rx + 32767) >> 16;
-                                vertexY[j] = ry;
-                            }
-                            if (transformY != 0) {
-                                vertIdx = MathUtils::sin[transformY];
-                                rx = MathUtils::cos[transformY];
-                                ry = (vertexZ[j] * vertIdx + vertexX[j] * rx + 32767) >> 16;
-                                vertexZ[j] = (vertexZ[j] * rx + 32767 - vertexX[j] * vertIdx) >> 16;
-                                vertexX[j] = ry;
-                            }
-                            vertexX[j] += originX;
-                            vertexY[j] += originY;
-                            vertexZ[j] += originZ;
-                        }
-                    }
-                }
-            }
-            if (delayed && normalX != nullptr) {
-                for (count = 0; count < labelCount; count++) {
-                    i = labels[count];
-                    if (i < this->boneVertices.length()) {
-                        verts = this->boneVertices[i];
-                        for (k = 0; k < verts.length(); k++) {
-                            j = verts[k];
-                            if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
-                                vertIdx = vertexOffsets[j];
-                                rx = vertexOffsets[j + 1];
-                                for (ry = vertIdx; ry < rx; ry++) {
-                                    rResult = vertexLookup[ry] - 1;
-                                    if (rResult == -1) {
-                                        break;
-                                    }
-                                    if (transformZ != 0) {
-                                        sinAngle = MathUtils::sin[transformZ];
-                                        cosAngle = MathUtils::cos[transformZ];
-                                        rotTemp = (normalY[rResult] * sinAngle + normalX[rResult] * cosAngle + 32767) >> 16;
-                                        normalY[rResult] = (int16_t)((normalY[rResult] * cosAngle + 32767 - normalX[rResult] * sinAngle) >> 16);
-                                        normalX[rResult] = (int16_t)rotTemp;
-                                    }
-                                    if (transformX != 0) {
-                                        sinAngle = MathUtils::sin[transformX];
-                                        cosAngle = MathUtils::cos[transformX];
-                                        rotTemp = (normalY[rResult] * cosAngle + 32767 - normalZ[rResult] * sinAngle) >> 16;
-                                        normalZ[rResult] = (int16_t)((normalY[rResult] * sinAngle + normalZ[rResult] * cosAngle + 32767) >> 16);
-                                        normalY[rResult] = (int16_t)rotTemp;
-                                    }
-                                    if (transformY != 0) {
-                                        sinAngle = MathUtils::sin[transformY];
-                                        cosAngle = MathUtils::cos[transformY];
-                                        rotTemp = (normalZ[rResult] * sinAngle + normalX[rResult] * cosAngle + 32767) >> 16;
-                                        normalZ[rResult] = (int16_t)((normalZ[rResult] * cosAngle + 32767 - normalX[rResult] * sinAngle) >> 16);
-                                        normalX[rResult] = (int16_t)rotTemp;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (normalsBuffer != nullptr) {
-                    normalsBuffer->valid = false;
-                }
-            }
-        } else {
-            count = matrix[9] << 4;
-            i = matrix[10] << 4;
-            rz = matrix[11] << 4;
-            k = matrix[12] << 4;
-            j = matrix[13] << 4;
-            vertIdx = matrix[14] << 4;
-            if (originValid) {
-                rx = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
-                ry = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
-                rResult = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
-                rx += k;
-                ry += j;
-                rResult += vertIdx;
-                originX = rx;
-                originY = ry;
-                originZ = rResult;
-                originValid = false;
-            }
-            Array<int> rotMatrix = Array<int>(9);
-            ry = MathUtils::cos[transformX] >> 1;
-            rResult = MathUtils::sin[transformX] >> 1;
-            sinAngle = MathUtils::cos[transformY] >> 1;
-            cosAngle = MathUtils::sin[transformY] >> 1;
-            rotTemp = MathUtils::cos[transformZ] >> 1;
-            sinZ = MathUtils::sin[transformZ] >> 1;
-            cosTimeSinZ = (rResult * rotTemp + 16384) >> 15;
-            sinTimesZ = (rResult * sinZ + 16384) >> 15;
-            rotMatrix[0] = (sinAngle * rotTemp + cosAngle * sinTimesZ + 16384) >> 15;
-            rotMatrix[1] = (-sinAngle * sinZ + cosAngle * cosTimeSinZ + 16384) >> 15;
-            rotMatrix[2] = (cosAngle * ry + 16384) >> 15;
-            rotMatrix[3] = (ry * sinZ + 16384) >> 15;
-            rotMatrix[4] = (ry * rotTemp + 16384) >> 15;
-            rotMatrix[5] = -rResult;
-            rotMatrix[6] = (-cosAngle * rotTemp + sinAngle * sinTimesZ + 16384) >> 15;
-            rotMatrix[7] = (cosAngle * sinZ + sinAngle * cosTimeSinZ + 16384) >> 15;
-            rotMatrix[8] = (sinAngle * ry + 16384) >> 15;
-            int relX = (rotMatrix[0] * -originX + rotMatrix[1] * -originY + rotMatrix[2] * -originZ + 16384) >> 15;
-            relY = (rotMatrix[3] * -originX + rotMatrix[4] * -originY + rotMatrix[5] * -originZ + 16384) >> 15;
-            relZ = (rotMatrix[6] * -originX + rotMatrix[7] * -originY + rotMatrix[8] * -originZ + 16384) >> 15;
-            pivotX = relX + originX;
-            int pivotY = relY + originY;
-            pivotZ = relZ + originZ;
-            Array<int> composedMatrix = Array<int>(9);
-            for (mi = 0; mi < 3; mi++) {
-                for (mj = 0; mj < 3; mj++) {
-                    sum = 0;
-                    for (int mk = 0; mk < 3; mk++) {
-                        sum += rotMatrix[mi * 3 + mk] * matrix[mj * 3 + mk];
-                    }
-                    composedMatrix[mi * 3 + mj] = (sum + 16384) >> 15;
-                }
-            }
-            mi = (rotMatrix[0] * k + rotMatrix[1] * j + rotMatrix[2] * vertIdx + 16384) >> 15;
-            mj = (rotMatrix[3] * k + rotMatrix[4] * j + rotMatrix[5] * vertIdx + 16384) >> 15;
-            sum = (rotMatrix[6] * k + rotMatrix[7] * j + rotMatrix[8] * vertIdx + 16384) >> 15;
-            mi += pivotX;
-            mj += pivotY;
-            sum += pivotZ;
-            finalMatrix = Array<int>(9);
-            for (fi = 0; fi < 3; fi++) {
-                for (fj = 0; fj < 3; fj++) {
-                    fk = 0;
-                    for (li = 0; li < 3; li++) {
-                        fk += matrix[fi * 3 + li] * composedMatrix[fj + li * 3];
-                    }
-                    finalMatrix[fi * 3 + fj] = (fk + 16384) >> 15;
-                }
-            }
-            fi = (matrix[0] * mi + matrix[1] * mj + matrix[2] * sum + 16384) >> 15;
-            fj = (matrix[3] * mi + matrix[4] * mj + matrix[5] * sum + 16384) >> 15;
-            fk = (matrix[6] * mi + matrix[7] * mj + matrix[8] * sum + 16384) >> 15;
-            fi += count;
-            fj += i;
-            fk += rz;
-            for (li = 0; li < labelCount; li++) {
-                boneId = labels[li];
-                if (boneId < this->boneVertices.length()) {
-                    Array<int> boneVertices = this->boneVertices[boneId];
-                    for (int bi = 0; bi < boneVertices.length(); bi++) {
-                        int vi = boneVertices[bi];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[vi]) != 0)) {
-                            int newX = (finalMatrix[0] * vertexX[vi] + finalMatrix[1] * vertexY[vi] + finalMatrix[2] * vertexZ[vi] + 16384) >> 15;
-                            int newY = (finalMatrix[3] * vertexX[vi] + finalMatrix[4] * vertexY[vi] + finalMatrix[5] * vertexZ[vi] + 16384) >> 15;
-                            int newZ = (finalMatrix[6] * vertexX[vi] + finalMatrix[7] * vertexY[vi] + finalMatrix[8] * vertexZ[vi] + 16384) >> 15;
-                            int finalX = newX + fi;
-                            int finalY = newY + fj;
-                            int finalZ = newZ + fk;
-                            vertexX[vi] = finalX;
-                            vertexY[vi] = finalY;
-                            vertexZ[vi] = finalZ;
-                        }
-                    }
-                }
-            }
-        }
-    } else if (transformType == 3) {
-        if (matrix == nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < this->boneVertices.length()) {
-                    verts = this->boneVertices[i];
-                    for (k = 0; k < verts.length(); k++) {
-                        j = verts[k];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
-                            vertexX[j] -= originX;
-                            vertexY[j] -= originY;
-                            vertexZ[j] -= originZ;
-                            vertexX[j] = (vertexX[j] * transformX) >> 7;
-                            vertexY[j] = (vertexY[j] * transformY) >> 7;
-                            vertexZ[j] = (vertexZ[j] * transformZ) >> 7;
-                            vertexX[j] += originX;
-                            vertexY[j] += originY;
-                            vertexZ[j] += originZ;
-                        }
-                    }
-                }
-            }
-        } else {
-            count = matrix[9] << 4;
-            i = matrix[10] << 4;
-            rz = matrix[11] << 4;
-            k = matrix[12] << 4;
-            j = matrix[13] << 4;
-            vertIdx = matrix[14] << 4;
-            if (originValid) {
-                rx = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
-                ry = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
-                rResult = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
-                rx += k;
-                ry += j;
-                rResult += vertIdx;
-                originX = rx;
-                originY = ry;
-                originZ = rResult;
-                originValid = false;
-            }
-            rx = (transformX << 15) >> 7;
-            ry = (transformY << 15) >> 7;
-            rResult = (transformZ << 15) >> 7;
-            sinAngle = (rx * -originX + 16384) >> 15;
-            cosAngle = (ry * -originY + 16384) >> 15;
-            rotTemp = (rResult * -originZ + 16384) >> 15;
-            sinZ = sinAngle + originX;
-            cosTimeSinZ = cosAngle + originY;
-            sinTimesZ = rotTemp + originZ;
-            Array<int> scaleMatrix = Array<int>{(rx * matrix[0] + 16384) >> 15, (rx * matrix[3] + 16384) >> 15, (rx * matrix[6] + 16384) >> 15, (ry * matrix[1] + 16384) >> 15, (ry * matrix[4] + 16384) >> 15, (ry * matrix[7] + 16384) >> 15, (rResult * matrix[2] + 16384) >> 15, (rResult * matrix[5] + 16384) >> 15, (rResult * matrix[8] + 16384) >> 15};
-            relY = (rx * k + 16384) >> 15;
-            relZ = (ry * j + 16384) >> 15;
-            pivotX = (rResult * vertIdx + 16384) >> 15;
-            int scalePivotX = relY + sinZ;
-            int scalePivotY = relZ + cosTimeSinZ;
-            int scalePivotZ = pivotX + sinTimesZ;
-            Array<int> scaleComposed = Array<int>(9);
-            int si = 0;
-            for (pivotZ = 0; pivotZ < 3; pivotZ++) {
-                for (si = 0; si < 3; si++) {
-                    mi = 0;
-                    for (mj = 0; mj < 3; mj++) {
-                        mi += matrix[pivotZ * 3 + mj] * scaleMatrix[si + mj * 3];
-                    }
-                    scaleComposed[pivotZ * 3 + si] = (mi + 16384) >> 15;
-                }
-            }
-            pivotZ = (matrix[0] * scalePivotX + matrix[1] * scalePivotY + matrix[2] * scalePivotZ + 16384) >> 15;
-            si = (matrix[3] * scalePivotX + matrix[4] * scalePivotY + matrix[5] * scalePivotZ + 16384) >> 15;
-            mi = (matrix[6] * scalePivotX + matrix[7] * scalePivotY + matrix[8] * scalePivotZ + 16384) >> 15;
-            pivotZ += count;
-            si += i;
-            mi += rz;
-            for (mj = 0; mj < labelCount; mj++) {
-                sum = labels[mj];
-                if (sum < this->boneVertices.length()) {
-                    finalMatrix = this->boneVertices[sum];
-                    for (fi = 0; fi < finalMatrix.length(); fi++) {
-                        fj = finalMatrix[fi];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[fj]) != 0)) {
-                            fk = (scaleComposed[0] * vertexX[fj] + scaleComposed[1] * vertexY[fj] + scaleComposed[2] * vertexZ[fj] + 16384) >> 15;
-                            li = (scaleComposed[3] * vertexX[fj] + scaleComposed[4] * vertexY[fj] + scaleComposed[5] * vertexZ[fj] + 16384) >> 15;
-                            boneId = (scaleComposed[6] * vertexX[fj] + scaleComposed[7] * vertexY[fj] + scaleComposed[8] * vertexZ[fj] + 16384) >> 15;
-                            int resultX = fk + pivotZ;
-                            int resultY = li + si;
-                            int resultZ = boneId + mi;
-                            vertexX[fj] = resultX;
-                            vertexY[fj] = resultY;
-                            vertexZ[fj] = resultZ;
-                        }
-                    }
-                }
-            }
-        }
-    } else if (transformType == 5) {
-        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < boneTriangles.length()) {
-                    verts = boneTriangles[i];
-                    for (k = 0; k < verts.length(); k++) {
-                        j = verts[k];
-                        if ((triangleSources == nullptr) || ((mask & triangleSources[j]) != 0)) {
-                            vertIdx = (triangleAlpha[j] & 0xFF) + transformX * 8;
-                            if (vertIdx < 0) {
-                                vertIdx = 0;
-                            } else if (vertIdx > 255) {
-                                vertIdx = 255;
-                            }
-                            triangleAlpha[j] = (int8_t)vertIdx;
-                        }
-                    }
-                    if (verts.length() > 0) {
-                        colorBuffer->valid = false;
-                    }
-                }
-            }
-        }
-    } else if (transformType == 7 && boneTriangles != nullptr) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneTriangles.length()) {
-                verts = boneTriangles[i];
-                for (k = 0; k < verts.length(); k++) {
-                    j = verts[k];
-                    if ((triangleSources == nullptr) || ((mask & triangleSources[j]) != 0)) {
-                        vertIdx = triangleColors[j] & 0xFFFF;
-                        rx = (vertIdx >> 10) & 0x3F;
-                        ry = (vertIdx >> 7) & 0x7;
-                        rResult = vertIdx & 0x7F;
-                        int newHue = (rx + transformX) & 0x3F;
-                        ry += transformY / 4;
-                        if (ry < 0) {
-                            ry = 0;
-                        } else if (ry > 7) {
-                            ry = 7;
-                        }
-                        rResult += transformZ;
-                        if (rResult < 0) {
-                            rResult = 0;
-                        } else if (rResult > 127) {
-                            rResult = 127;
-                        }
-                        triangleColors[j] = (int16_t)((newHue << 10) | (ry << 7) | rResult);
-                    }
-                }
-                if (verts.length() > 0) {
-                    colorBuffer->valid = false;
-                }
-            }
-        }
-    }
+    normalsChanged();
 }
 
-int GlModel::getMinY() {
-    if (!bounds->valid) {
-        calculateBounds();
+void GlModel::rotateEighth() {
+    rotateY(256);
+    if (!normals_.x) return;
+    const int sin = MathUtils::sin[256], cos = MathUtils::cos[256];
+    for (int i = 0; i < cornerCount_; i++) {
+        const int x = normals_.x[i], z = normals_.z[i];
+        normals_.x[i] = (int16_t)((z * sin + x * cos) >> 16);
+        normals_.z[i] = (int16_t)((z * cos - x * sin) >> 16);
     }
-    return (int)bounds->minY;
+    normalsChanged();
 }
 
-void GlModel::createBones() {
-    Array<int> counts;
-    int maxBone = 0;
-    int count = 0;
-    int i = 0;
-    int boneId = 0;
-    if (vertexBones != nullptr) {
-        counts = Array<int>(256);
-        maxBone = 0;
-        for (i = 0; i < vertexCount; i++) {
-            boneId = vertexBones[i] & 0xFF;
-            count = counts[boneId]++;
-            if (boneId > maxBone) {
-                maxBone = boneId;
-            }
-        }
-        boneVertices = Array<Array<int>>(maxBone + 1);
-        for (i = 0; i <= maxBone; i++) {
-            boneVertices[i] = Array<int>(counts[i]);
-            counts[i] = 0;
-        }
-        i = 0;
-        while (i < vertexCount) {
-            boneId = vertexBones[i] & 0xFF;
-            boneVertices[boneId][counts[boneId]++] = i++;
-        }
-        vertexBones = nullptr;
+void GlModel::mirrorZ() {
+    for (int i = 0; i < vertexCount; i++) vertexZ[i] = -vertexZ[i];
+    if (normals_.z) {
+        for (int i = 0; i < cornerCount_; i++) normals_.z[i] = (int16_t)-normals_.z[i];
     }
-    if (triangleBones == nullptr) {
-        return;
-    }
-    counts = Array<int>(256);
-    maxBone = 0;
-    for (i = 0; i < triangleCount; i++) {
-        boneId = triangleBones[i] & 0xFF;
-        count = counts[boneId]++;
-        if (boneId > maxBone) {
-            maxBone = boneId;
-        }
-    }
-    boneTriangles = Array<Array<int>>(maxBone + 1);
-    for (i = 0; i <= maxBone; i++) {
-        boneTriangles[i] = Array<int>(counts[i]);
-        counts[i] = 0;
-    }
-    i = 0;
-    while (i < triangleCount) {
-        boneId = triangleBones[i] & 0xFF;
-        boneTriangles[boneId][counts[boneId]++] = i++;
-    }
-    triangleBones = nullptr;
-}
-
-void GlModel::setDiffuseIntensity(int value) {
-    contrast = (int16_t)value;
-    if (normalsBuffer != nullptr) {
-        normalsBuffer->valid = false;
-    }
-}
-
-void GlModel::rotate180All() {
-    if (normalX == nullptr) {
-        rotate180();
-        return;
-    }
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        vertexX[i] = -vertexX[i];
-        vertexZ[i] = -vertexZ[i];
-    }
-    for (i = 0; i < uniqueVertexCount; i++) {
-        normalX[i] = (int16_t)(-normalX[i]);
-        normalZ[i] = (int16_t)(-normalZ[i]);
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-    if (normalsBuffer != nullptr) {
-        normalsBuffer->valid = false;
-    }
+    for (int i = 0; i < triangleCount; i++) std::swap(triangleA_[i], triangleC_[i]);
+    verticesChanged();
+    normalsChanged();
+    indexBuffer_->valid = false;
 }
 
 void GlModel::resize(int scaleX, int scaleY, int scaleZ) {
     for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] = (vertexX[i] * scaleX) >> 7;
-        vertexY[i] = (vertexY[i] * scaleY) >> 7;
-        vertexZ[i] = (vertexZ[i] * scaleZ) >> 7;
+        vertexX[i] = vertexX[i] * scaleX >> 7;
+        vertexY[i] = vertexY[i] * scaleY >> 7;
+        vertexZ[i] = vertexZ[i] * scaleZ >> 7;
     }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
+    verticesChanged();
 }
 
-Ref<Model> GlModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyToTarget(shareAlpha, shareColors, shareNormals, entityCopyTarget, entityCopyScratch);
+void GlModel::recolor(int16_t from, int16_t to) {
+    std::replace(triangleColors.begin(), triangleColors.begin() + triangleCount, from, to);
+    colorBuffer_->valid = false;
 }
 
-void GlModel::rotate180() {
+void GlModel::retexture(int16_t from, int16_t to) {
+    std::replace(triangleTextures.begin(), triangleTextures.begin() + triangleCount, from, to);
+    static const TextureInfo none = TextureInfo();
+    const TextureInfo& before = from == -1 ? none : Rasteriser::textures->info(from & 0xFFFF);
+    const TextureInfo& after = to == -1 ? none : Rasteriser::textures->info(to & 0xFFFF);
+    if (before.grayness != after.grayness || before.light != after.light) colorBuffer_->valid = false;
+}
+
+void GlModel::setAmbient(int ambient) {
+    ambient_ = (int16_t)ambient;
+    colorBuffer_->valid = false;
+}
+
+void GlModel::setContrast(int contrast) {
+    contrast_ = (int16_t)contrast;
+    normalsChanged();
+}
+
+void GlModel::putOnTerrain(int skew, int amount, const Bounds& original, const HeightMap& heights, const HeightMap& above, int x, int y, int z) {
+    if (!isOnSlope(skew, original, heights, above, x, y, z)) return;
+    if (skew == hillskew::TILT) tiltToTerrain(heights, x, y, z, (amount & 0xFF) * 4, (amount >> 8 & 0xFF) * 4);
+    else skewToTerrain(skew, amount, original, vertexY, heights, above, x, y, z);
+}
+
+void GlModel::createBones() {
+    if (vertexBones_) boneVertices = groupByBone(vertexBones_, vertexCount);
+    if (triangleBones_) boneTriangles = groupByBone(triangleBones_, triangleCount);
+    vertexBones_ = nullptr;
+    triangleBones_ = nullptr;
+}
+
+void GlModel::turnNormals(const Array<int>& bones, int mask, const Rotation& rotation) {
+    if (!normals_.x) return;
+    forVertices(bones, mask, [&](int vertex) {
+        forCorners(vertex, [&](int corner) { rotation.apply(normals_.x[corner], normals_.y[corner], normals_.z[corner]); });
+    });
+    normalsChanged();
+}
+
+bool GlModel::canMerge() { return isMergeable && vertexX && normals_.x; }
+
+// The first with a normal of more than one face; or the last if none has; -1 without corners.
+int GlModel::cornerWithNormal(int vertex) const {
+    int found = -1;
+    const int end = vertexStarts_[vertex + 1];
+    for (int i = vertexStarts_[vertex]; i < end; i++) {
+        found = vertexCorners_[i] - 1;
+        if (found == -1 || normals_.faces[found] != 0) break;
+    }
+    return found;
+}
+
+// Where vertices of the two are at the same place, they are lit as if they were one model.
+void GlModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int offsetZ, bool) {
+    const Ref<GlModel> kept = castRef<GlModel>(entity);
+    GlModel& other = *kept;
+    if (triangleCount == 0 || other.triangleCount == 0) return;
+    const Bounds& box = other.bounds();
+    const int* const otherX = other.vertexX.data();
+    const int* const otherY = other.vertexY.data();
+    const int* const otherZ = other.vertexZ.data();
+    const auto addTo = [](GlModel& model, int vertex, const Normals& normals, int from) {
+        if (!model.mergedNormals_.x) model.mergedNormals_ = model.normals_.clone();
+        model.forCorners(vertex, [&](int corner) {
+            if (model.mergedNormals_.faces[corner] != 0) model.mergedNormals_.add(corner, normals, from);
+        });
+    };
     for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] = -vertexX[i];
-        vertexZ[i] = -vertexZ[i];
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-}
-
-void GlModel::buildIndexBuffer() {
-    if (tempBuffer->data.length() < uniqueVertexCount * 12) {
-        tempBuffer = makeRef<Buffer>((uniqueVertexCount + 100) * 12);
-    } else {
-        tempBuffer->offset = 0;
-    }
-    int i = 0;
-    for (i = 0; i < triangleCount; i++) {
-        tempBuffer->ip4((int)triangleVertexA[i]);
-        tempBuffer->ip4((int)triangleVertexB[i]);
-        tempBuffer->ip4((int)triangleVertexC[i]);
-    }
-    // tempBuffer is used again, so without a card's buffer to copy it to it needs a copy
-    indexBuffer->upload(GlRenderer::arbVboSupported ? tempBuffer->data : tempBuffer->data.clone(), tempBuffer->offset);
-}
-
-void GlModel::setAmbientIntensity(int value) {
-    ambient = (int16_t)value;
-    colorBuffer->valid = false;
-}
-
-bool GlModel::hasAnimationBones() {
-    if (boneVertices == nullptr) {
-        return false;
-    }
-    for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] <<= 4;
-        vertexY[i] <<= 4;
-        vertexZ[i] <<= 4;
-    }
-    originX = 0;
-    originY = 0;
-    originZ = 0;
-    return true;
-}
-
-void GlModel::retexture(int16_t oldTexture, int16_t newTexture) {
-    int i = 0;
-    for (i = 0; i < triangleCount; i++) {
-        if (triangleTextures[i] == oldTexture) {
-            triangleTextures[i] = newTexture;
+        const int x = vertexX[i] - offsetX, y = vertexY[i] - offsetY, z = vertexZ[i] - offsetZ;
+        if (y < box.minY || y > box.maxY || x < box.minX || x > box.maxX || z < box.minZ || z > box.maxZ) continue;
+        const int corner = cornerWithNormal(i);
+        if (corner == -1) continue;
+        for (int j = 0; j < other.vertexCount; j++) {
+            if (otherX[j] != x || otherZ[j] != z || otherY[j] != y) continue;
+            const int otherCorner = other.cornerWithNormal(j);
+            if (otherCorner == -1) continue;
+            addTo(other, j, normals_, corner);
+            addTo(*this, i, other.normals_, otherCorner);
         }
     }
-    i = 0;
-    int oldSpeed = 0;
-    if (oldTexture != -1) {
-        i = Rasteriser::textures->info(oldTexture & 0xFFFF).grayness;
-        oldSpeed = Rasteriser::textures->info(oldTexture & 0xFFFF).light;
-    }
-    int newBrightness = 0;
-    int newSpeed = 0;
-    if (newTexture != -1) {
-        newBrightness = Rasteriser::textures->info(newTexture & 0xFFFF).grayness;
-        newSpeed = Rasteriser::textures->info(newTexture & 0xFFFF).light;
-    }
-    if ((i != newBrightness) || (oldSpeed != newSpeed)) {
-        colorBuffer->valid = false;
-    }
-}
-
-void GlModel::calculateBounds() {
-    int minX = 32767;
-    int minY = 32767;
-    int minZ = 32767;
-    int maxX = -32768;
-    int maxY = -32768;
-    int maxZ = -32768;
-    int maxCylinderRadiusSquared = 0;
-    int maxSphereRadiusSquared = 0;
-    for (int i = 0; i < vertexCount; i++) {
-        int x = vertexX[i];
-        int y = vertexY[i];
-        int z = vertexZ[i];
-        if (x < minX) {
-            minX = x;
-        }
-        if (x > maxX) {
-            maxX = x;
-        }
-        if (y < minY) {
-            minY = y;
-        }
-        if (y > maxY) {
-            maxY = y;
-        }
-        if (z < minZ) {
-            minZ = z;
-        }
-        if (z > maxZ) {
-            maxZ = z;
-        }
-        int cylinderRadiusSquared = x * x + z * z;
-        if (cylinderRadiusSquared > maxCylinderRadiusSquared) {
-            maxCylinderRadiusSquared = cylinderRadiusSquared;
-        }
-        int sphereRadiusSquared = x * x + z * z + y * y;
-        if (sphereRadiusSquared > maxSphereRadiusSquared) {
-            maxSphereRadiusSquared = sphereRadiusSquared;
-        }
-    }
-    bounds->minX = (int16_t)minX;
-    bounds->maxX = (int16_t)maxX;
-    bounds->minY = (int16_t)minY;
-    bounds->maxY = (int16_t)maxY;
-    bounds->minZ = (int16_t)minZ;
-    bounds->maxZ = (int16_t)maxZ;
-    bounds->cylinderRadius = (int16_t)truncToInt(std::sqrt((double)maxCylinderRadiusSquared) + 0.99);
-    std::sqrt((double)maxSphereRadiusSquared);
-    bounds->valid = true;
-}
-
-void GlModel::recolor(int16_t oldColor, int16_t newColor) {
-    for (int i = 0; i < triangleCount; i++) {
-        if (triangleColors[i] == oldColor) {
-            triangleColors[i] = newColor;
-        }
-    }
-    colorBuffer->valid = false;
-}
-
-void GlModel::alignToTerrain(int type, int blendFactor, Ref<GlModel> model, Array<Array<int>> tileHeights, Array<Array<int>> renderHeights, int sceneX, int baseHeight, int sceneZ) {
-    if (!model->bounds->valid) {
-        model->calculateBounds();
-    }
-    int minX = sceneX + model->bounds->minX;
-    int maxX = sceneX + model->bounds->maxX;
-    int minZ = sceneZ + model->bounds->minZ;
-    int maxZ = sceneZ + model->bounds->maxZ;
-    if (((type == 1) || (type == 2) || (type == 3) || (type == 5)) && ((minX < 0) || ((maxX + 128) >> 7 >= tileHeights.length()) || (minZ < 0) || ((maxZ + 128) >> 7 >= tileHeights[0].length()))) {
-        return;
-    }
-    if ((type == 4) || (type == 5)) {
-        if (renderHeights == nullptr) {
-            return;
-        }
-        if ((minX < 0) || ((maxX + 128) >> 7 >= renderHeights.length()) || (minZ < 0) || ((maxZ + 128) >> 7 >= renderHeights[0].length())) {
-            return;
-        }
-    } else {
-        minX >>= 7;
-        maxX = (maxX + 127) >> 7;
-        minZ >>= 7;
-        maxZ = (maxZ + 127) >> 7;
-        if (tileHeights[minX][minZ] == baseHeight && tileHeights[maxX][minZ] == baseHeight && tileHeights[minX][maxZ] == baseHeight && tileHeights[maxX][maxZ] == baseHeight) {
-            return;
-        }
-    }
-    int i = 0;
-    int wx = 0;
-    int wz = 0;
-    int fracX = 0;
-    int fracZ = 0;
-    int tileX = 0;
-    int tileZ = 0;
-    int heightNW = 0;
-    int heightSW = 0;
-    int heightInterp = 0;
-    if (type == 1) {
-        for (i = 0; i < vertexCount; i++) {
-            wx = vertexX[i] + sceneX;
-            wz = vertexZ[i] + sceneZ;
-            fracX = wx & 0x7F;
-            fracZ = wz & 0x7F;
-            tileX = wx >> 7;
-            tileZ = wz >> 7;
-            heightNW = (tileHeights[tileX][tileZ] * (128 - fracX) + tileHeights[tileX + 1][tileZ] * fracX) >> 7;
-            heightSW = (tileHeights[tileX][tileZ + 1] * (128 - fracX) + tileHeights[tileX + 1][tileZ + 1] * fracX) >> 7;
-            heightInterp = (heightNW * (128 - fracZ) + heightSW * fracZ) >> 7;
-            vertexY[i] = vertexY[i] + heightInterp - baseHeight;
-        }
-    } else {
-        int heightSW2 = 0;
-        int interpHeight = 0;
-        if (type == 2) {
-            int16_t minBoundsY = model->bounds->minY;
-            for (wx = 0; wx < vertexCount; wx++) {
-                wz = divide(vertexY[wx] << 16, minBoundsY);
-                if (wz < blendFactor) {
-                    fracX = vertexX[wx] + sceneX;
-                    fracZ = vertexZ[wx] + sceneZ;
-                    tileX = fracX & 0x7F;
-                    tileZ = fracZ & 0x7F;
-                    heightNW = fracX >> 7;
-                    heightSW = fracZ >> 7;
-                    heightInterp = (tileHeights[heightNW][heightSW] * (128 - tileX) + tileHeights[heightNW + 1][heightSW] * tileX) >> 7;
-                    heightSW2 = (tileHeights[heightNW][heightSW + 1] * (128 - tileX) + tileHeights[heightNW + 1][heightSW + 1] * tileX) >> 7;
-                    interpHeight = (heightInterp * (128 - tileZ) + heightSW2 * tileZ) >> 7;
-                    vertexY[wx] += divide((interpHeight - baseHeight) * (blendFactor - wz), blendFactor);
-                }
-            }
-        } else if (type == 3) {
-            i = (blendFactor & 0xFF) * 4;
-            wx = ((blendFactor >> 8) & 0xFF) * 4;
-            alignToTerrain(tileHeights, sceneX, baseHeight, sceneZ, i, wx);
-        } else if (type == 4) {
-            i = model->bounds->maxY - model->bounds->minY;
-            for (wx = 0; wx < vertexCount; wx++) {
-                wz = vertexX[wx] + sceneX;
-                fracX = vertexZ[wx] + sceneZ;
-                fracZ = wz & 0x7F;
-                tileX = fracX & 0x7F;
-                tileZ = wz >> 7;
-                heightNW = fracX >> 7;
-                heightSW = (renderHeights[tileZ][heightNW] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW] * fracZ) >> 7;
-                heightInterp = (renderHeights[tileZ][heightNW + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW + 1] * fracZ) >> 7;
-                heightSW2 = (heightSW * (128 - tileX) + heightInterp * tileX) >> 7;
-                vertexY[wx] = vertexY[wx] + heightSW2 + i - baseHeight;
-            }
-        } else if (type == 5) {
-            i = model->bounds->maxY - model->bounds->minY;
-            for (wx = 0; wx < vertexCount; wx++) {
-                wz = vertexX[wx] + sceneX;
-                fracX = vertexZ[wx] + sceneZ;
-                fracZ = wz & 0x7F;
-                tileX = fracX & 0x7F;
-                tileZ = wz >> 7;
-                heightNW = fracX >> 7;
-                heightSW = (tileHeights[tileZ][heightNW] * (128 - fracZ) + tileHeights[tileZ + 1][heightNW] * fracZ) >> 7;
-                heightInterp = (tileHeights[tileZ][heightNW + 1] * (128 - fracZ) + tileHeights[tileZ + 1][heightNW + 1] * fracZ) >> 7;
-                heightSW2 = (heightSW * (128 - tileX) + heightInterp * tileX) >> 7;
-                heightSW = (renderHeights[tileZ][heightNW] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW] * fracZ) >> 7;
-                heightInterp = (renderHeights[tileZ][heightNW + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW + 1] * fracZ) >> 7;
-                interpHeight = (heightSW * (128 - tileX) + heightInterp * tileX) >> 7;
-                int heightDiff = heightSW2 - interpHeight;
-                vertexY[wx] = ((divide(vertexY[wx] << 8, i) * heightDiff) >> 8) - (baseHeight - heightSW2);
-            }
-        }
-    }
-    vertexBuffer->valid = false;
-    bounds->valid = false;
-}
-
-void GlModel::uploadBuffers(bool releaseVertices, bool releaseColors, bool releaseNormals, bool buildIndex, bool releaseBones, bool pack) {
-    if (updateFlags != 0) {
-        throw jvm::IllegalArgumentException();
-    } else if (uniqueVertexCount != 0) {
-        if (pack) {
-            bool needsColorUpdate = !colorBuffer->valid && (releaseColors || (releaseNormals && !Preferences::highDetailLighting));
-            packInterleavedVertexData(false, !vertexBuffer->valid && releaseVertices, needsColorUpdate, normalsBuffer != nullptr && !normalsBuffer->valid && releaseNormals, !texCoordBuffer->valid);
-            if (!indexBuffer->valid && buildIndex && releaseColors) {
-                buildIndexBuffer();
-            }
-        }
-        if (releaseVertices) {
-            if (vertexBuffer->valid) {
-                if (!bounds->valid) {
-                    calculateBounds();
-                }
-                vertexX = nullptr;
-                vertexY = nullptr;
-                vertexZ = nullptr;
-                vertexLookup = nullptr;
-                vertexOffsets = nullptr;
-            } else {
-                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x1);
-            }
-        }
-        if (releaseColors) {
-            if (colorBuffer->valid) {
-                triangleColors = nullptr;
-                triangleAlpha = nullptr;
-            } else {
-                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x2);
-            }
-        }
-        if (releaseNormals && Preferences::highDetailLighting) {
-            if (normalsBuffer->valid) {
-                normalX = nullptr;
-                normalY = nullptr;
-                normalZ = nullptr;
-                normalMagnitude = nullptr;
-            } else {
-                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x4);
-            }
-        }
-        if (texCoordBuffer->valid) {
-            vertexS = nullptr;
-            vertexT = nullptr;
-        } else {
-            deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x8);
-        }
-        if (buildIndex && releaseColors) {
-            if (indexBuffer->valid && colorBuffer->valid) {
-                triangleVertexA = nullptr;
-                triangleVertexB = nullptr;
-                triangleVertexC = nullptr;
-            } else {
-                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x10);
-            }
-        }
-        if (releaseBones) {
-            vertexBones = nullptr;
-            triangleBones = nullptr;
-            boneVertices = nullptr;
-            boneTriangles = nullptr;
-        }
-    }
-}
-
-void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool packColors, bool packNormals, bool packTexCoords) {
-    int stride = 0;
-    if (packVertices) {
-        vertexBuffer->pointer = 0;
-        stride += 12;
-    }
-    if (packColors) {
-        colorBuffer->pointer = stride;
-        stride += 4;
-    }
-    if (packNormals) {
-        normalsBuffer->pointer = stride;
-        stride += 12;
-    }
-    if (packTexCoords) {
-        texCoordBuffer->pointer = stride;
-        stride += 8;
-    }
-    if (stride == 0) {
-        return;
-    }
-    if (tempBuffer->data.length() < uniqueVertexCount * stride) {
-        tempBuffer = makeRef<Buffer>((uniqueVertexCount + 100) * stride);
-    } else {
-        tempBuffer->offset = 0;
-    }
-    int i = 0;
-    int bitsX = 0;
-    int bitsY = 0;
-    int bitsZ = 0;
-    int startOff = 0;
-    int endOff = 0;
-    int oi = 0;
-    if (packVertices) {
-        int uniqueIdx = 0;
-        for (i = 0; i < vertexCount; i++) {
-            bitsX = bitsOf((float)vertexX[i]);
-            bitsY = bitsOf((float)vertexY[i]);
-            bitsZ = bitsOf((float)vertexZ[i]);
-            startOff = vertexOffsets[i];
-            endOff = vertexOffsets[i + 1];
-            for (oi = startOff; oi < endOff; oi++) {
-                uniqueIdx = vertexLookup[oi] - 1;
-                if (uniqueIdx == -1) {
-                    break;
-                }
-                tempBuffer->offset = uniqueIdx * stride;
-                tempBuffer->ip4(bitsX);
-                tempBuffer->ip4(bitsY);
-                tempBuffer->ip4(bitsZ);
-            }
-        }
-    }
-    if (packColors) {
-        if (Preferences::highDetailLighting) {
-            for (i = 0; i < triangleCount; i++) {
-                bitsX = packColorToRGBA((int)triangleColors[i], triangleTextures[i], (int)ambient, triangleAlpha[i]);
-                tempBuffer->offset = colorBuffer->pointer + triangleVertexA[i] * stride;
-                tempBuffer->p4(bitsX);
-                tempBuffer->offset = colorBuffer->pointer + triangleVertexB[i] * stride;
-                tempBuffer->p4(bitsX);
-                tempBuffer->offset = colorBuffer->pointer + triangleVertexC[i] * stride;
-                tempBuffer->p4(bitsX);
-            }
-        } else {
-            i = truncToInt(Atmosphere::lightPosition[0]);
-            bitsX = truncToInt(Atmosphere::lightPosition[1]);
-            bitsY = truncToInt(Atmosphere::lightPosition[2]);
-            bitsZ = truncToInt(std::sqrt((double)(i * i + bitsX * bitsX + bitsY * bitsY)));
-            startOff = truncToInt((float)ambient * 1.3f);
-            endOff = (contrast * bitsZ) >> 8;
-            for (oi = 0; oi < triangleCount; oi++) {
-                int16_t vertA = triangleVertexA[oi];
-                int16_t magA = normalMagnitude[vertA];
-                int lightnessA = 0;
-                if (magA < 0) {
-                    lightnessA = -magA - 1;
-                } else {
-                    if (magA == 0) {
-                        lightnessA = startOff + divide(i * normalX[vertA] + bitsX * normalY[vertA] + bitsY * normalZ[vertA], endOff + endOff / 2);
-                    } else {
-                        lightnessA = startOff + divide(i * normalX[vertA] + bitsX * normalY[vertA] + bitsY * normalZ[vertA], endOff * magA);
-                    }
-                    if (lightnessA < 0) {
-                        lightnessA = 0;
-                    } else if (lightnessA > 16384) {
-                        lightnessA = 16384;
-                    }
-                    normalMagnitude[vertA] = (int16_t)(-lightnessA - 1);
-                }
-                int16_t vertB = triangleVertexB[oi];
-                int16_t magB = normalMagnitude[vertB];
-                int lightnessB = 0;
-                if (magB < 0) {
-                    lightnessB = -magB - 1;
-                } else {
-                    if (magB == 0) {
-                        lightnessB = startOff + divide(i * normalX[vertB] + bitsX * normalY[vertB] + bitsY * normalZ[vertB], endOff + endOff / 2);
-                    } else {
-                        lightnessB = startOff + divide(i * normalX[vertB] + bitsX * normalY[vertB] + bitsY * normalZ[vertB], endOff * magB);
-                    }
-                    if (lightnessB < 0) {
-                        lightnessB = 0;
-                    } else if (lightnessB > 16384) {
-                        lightnessB = 16384;
-                    }
-                    normalMagnitude[vertB] = (int16_t)(-lightnessB - 1);
-                }
-                int16_t vertC = triangleVertexC[oi];
-                int16_t magC = normalMagnitude[vertC];
-                int lightnessC = 0;
-                if (magC < 0) {
-                    lightnessC = -magC - 1;
-                } else {
-                    if (magC == 0) {
-                        lightnessC = startOff + divide(i * normalX[vertC] + bitsX * normalY[vertC] + bitsY * normalZ[vertC], endOff + endOff / 2);
-                    } else {
-                        lightnessC = startOff + divide(i * normalX[vertC] + bitsX * normalY[vertC] + bitsY * normalZ[vertC], endOff * magC);
-                    }
-                    if (lightnessC < 0) {
-                        lightnessC = 0;
-                    } else if (lightnessC > 16384) {
-                        lightnessC = 16384;
-                    }
-                    normalMagnitude[vertC] = (int16_t)(-lightnessC - 1);
-                }
-                int colorA = packColorToRGBA((int)triangleColors[oi], triangleTextures[oi], lightnessA, triangleAlpha[oi]);
-                int colorB = packColorToRGBA((int)triangleColors[oi], triangleTextures[oi], lightnessB, triangleAlpha[oi]);
-                int colorC = packColorToRGBA((int)triangleColors[oi], triangleTextures[oi], lightnessC, triangleAlpha[oi]);
-                tempBuffer->offset = colorBuffer->pointer + vertA * stride;
-                tempBuffer->p4(colorA);
-                tempBuffer->offset = colorBuffer->pointer + vertB * stride;
-                tempBuffer->p4(colorB);
-                tempBuffer->offset = colorBuffer->pointer + vertC * stride;
-                tempBuffer->p4(colorC);
-            }
-            normalX = nullptr;
-            normalY = nullptr;
-            normalZ = nullptr;
-        }
-    }
-    if (packNormals) {
-        float normalScale = 3.0f / (float)contrast;
-        float normalScaleZero = 3.0f / (float)(contrast + contrast / 2);
-        tempBuffer->offset = normalsBuffer->pointer;
-        int16_t magnitude = 0;
-        float adjustedScale = 0;
-        for (bitsY = 0; bitsY < uniqueVertexCount; bitsY++) {
-            magnitude = normalMagnitude[bitsY];
-            if (magnitude == 0) {
-                tempBuffer->ipFloat((float)normalX[bitsY] * normalScaleZero);
-                tempBuffer->ipFloat((float)normalY[bitsY] * normalScaleZero);
-                tempBuffer->ipFloat((float)normalZ[bitsY] * normalScaleZero);
-            } else {
-                adjustedScale = normalScale / (float)magnitude;
-                tempBuffer->ipFloat((float)normalX[bitsY] * adjustedScale);
-                tempBuffer->ipFloat((float)normalY[bitsY] * adjustedScale);
-                tempBuffer->ipFloat((float)normalZ[bitsY] * adjustedScale);
-            }
-            tempBuffer->offset += stride - 12;
-        }
-    }
-    if (packTexCoords) {
-        tempBuffer->offset = texCoordBuffer->pointer;
-        for (i = 0; i < uniqueVertexCount; i++) {
-            tempBuffer->ipFloat(vertexS[i]);
-            tempBuffer->ipFloat(vertexT[i]);
-            tempBuffer->offset += stride - 8;
-        }
-    }
-    tempBuffer->offset = stride * uniqueVertexCount;
-    const int size = tempBuffer->offset;
-    Ref<GlVertexBufferObject> vbo;
-    Array<int8_t> bytes;
-    if (useVbo && arbVboSupported) {
-        if (interleavedVbo == nullptr) interleavedVbo = makeRef<GlVertexBufferObject>(true);
-        interleavedVbo->update(tempBuffer->data.data(), size);
-        vbo = interleavedVbo;
-    } else if (useVbo) {
-        if (streamBytes == nullptr || streamBytes.length() < size) streamBytes = Array<int8_t>(size + stride * 100);
-        copyElements(tempBuffer->data, 0, streamBytes, 0, size);
-        bytes = streamBytes;
-    } else if (GlRenderer::arbVboSupported) {
-        vbo = makeRef<GlVertexBufferObject>();
-        vbo->set(tempBuffer->data.data(), size);
-    } else {
-        bytes = Array<int8_t>(size);
-        copyElements(tempBuffer->data, 0, bytes, 0, size);
-    }
-    if (packVertices) vertexBuffer->set(vbo, bytes, stride);
-    if (packColors) colorBuffer->set(vbo, bytes, stride);
-    if (packNormals) normalsBuffer->set(vbo, bytes, stride);
-    if (packTexCoords) texCoordBuffer->set(vbo, bytes, stride);
-}
-
-Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool shareNormals, Ref<GlModel> target, Ref<GlModel> scratch) {
-    target->vertexCount = vertexCount;
-    target->uniqueVertexCount = uniqueVertexCount;
-    target->triangleCount = triangleCount;
-    target->ambient = ambient;
-    target->contrast = contrast;
-    target->updateFlags = (int8_t)((shareAlpha && shareColors ? 0 : 2) | 0x1 | (shareNormals ? 0 : 4));
-    if ((target->vertexX == nullptr) || (target->vertexX.length() < vertexCount)) {
-        target->vertexX = Array<int>(vertexCount + 100);
-        target->vertexY = Array<int>(vertexCount + 100);
-        target->vertexZ = Array<int>(vertexCount + 100);
-    }
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        target->vertexX[i] = vertexX[i];
-        target->vertexY[i] = vertexY[i];
-        target->vertexZ[i] = vertexZ[i];
-    }
-    if (target->vertexBuffer == nullptr) {
-        target->vertexBuffer = makeRef<GlBuffer>();
-    }
-    target->vertexBuffer->valid = false;
-    if (target->bounds == nullptr) {
-        target->bounds = makeRef<GlBoundingBox>();
-    }
-    target->bounds->valid = false;
-    if (shareAlpha) {
-        target->triangleAlpha = triangleAlpha;
-    } else {
-        if ((scratch->triangleAlpha == nullptr) || (scratch->triangleAlpha.length() < triangleCount)) {
-            scratch->triangleAlpha = Array<int8_t>(triangleCount + 100);
-        }
-        target->triangleAlpha = scratch->triangleAlpha;
-        for (i = 0; i < triangleCount; i++) {
-            target->triangleAlpha[i] = triangleAlpha[i];
-        }
-    }
-    if (shareColors) {
-        target->triangleColors = triangleColors;
-    } else {
-        if ((scratch->triangleColors == nullptr) || (scratch->triangleColors.length() < triangleCount)) {
-            scratch->triangleColors = Array<int16_t>(triangleCount + 100);
-        }
-        target->triangleColors = scratch->triangleColors;
-        for (i = 0; i < triangleCount; i++) {
-            target->triangleColors[i] = triangleColors[i];
-        }
-    }
-    if (shareAlpha && shareColors) {
-        target->colorBuffer = colorBuffer;
-    } else {
-        if (scratch->colorBuffer == nullptr) {
-            scratch->colorBuffer = makeRef<GlBuffer>();
-        }
-        target->colorBuffer = scratch->colorBuffer;
-        target->colorBuffer->valid = false;
-    }
-    if (shareNormals || (normalX == nullptr)) {
-        target->normalX = normalX;
-        target->normalY = normalY;
-        target->normalZ = normalZ;
-        target->normalMagnitude = normalMagnitude;
-        target->normalsBuffer = normalsBuffer;
-    } else {
-        if ((scratch->normalX == nullptr) || (scratch->normalX.length() < uniqueVertexCount)) {
-            scratch->normalX = Array<int16_t>(uniqueVertexCount + 100);
-            scratch->normalY = Array<int16_t>(uniqueVertexCount + 100);
-            scratch->normalZ = Array<int16_t>(uniqueVertexCount + 100);
-            scratch->normalMagnitude = Array<int16_t>(uniqueVertexCount + 100);
-        }
-        target->normalX = scratch->normalX;
-        target->normalY = scratch->normalY;
-        target->normalZ = scratch->normalZ;
-        target->normalMagnitude = scratch->normalMagnitude;
-        for (i = 0; i < uniqueVertexCount; i++) {
-            target->normalX[i] = normalX[i];
-            target->normalY[i] = normalY[i];
-            target->normalZ[i] = normalZ[i];
-            target->normalMagnitude[i] = normalMagnitude[i];
-        }
-        if (Preferences::highDetailLighting) {
-            if (scratch->normalsBuffer == nullptr) {
-                scratch->normalsBuffer = makeRef<GlBuffer>();
-            }
-            target->normalsBuffer = scratch->normalsBuffer;
-            target->normalsBuffer->valid = false;
-        } else {
-            target->normalsBuffer = nullptr;
-        }
-    }
-    target->vertexS = vertexS;
-    target->vertexT = vertexT;
-    target->vertexBones = vertexBones;
-    target->boneVertices = boneVertices;
-    target->triangleVertexA = triangleVertexA;
-    target->triangleVertexB = triangleVertexB;
-    target->triangleVertexC = triangleVertexC;
-    target->triangleTextures = triangleTextures;
-    target->triangleBones = triangleBones;
-    target->boneTriangles = boneTriangles;
-    target->texCoordBuffer = texCoordBuffer;
-    target->indexBuffer = indexBuffer;
-    target->textureGroupOffsets = textureGroupOffsets;
-    target->vertexLookup = vertexLookup;
-    target->vertexOffsets = vertexOffsets;
-    target->pickable = pickable;
-    target->vertexSources = vertexSources;
-    target->triangleSources = triangleSources;
-    return target;
 }
 
 Ref<Entity> GlModel::createModel() {
-    mergeable = false;
-    if (recoloring != nullptr) {
-        normalX = recoloring->recolorSrc;
-        normalY = recoloring->recolorDst;
-        normalZ = recoloring->retextureSrc;
-        normalMagnitude = recoloring->retextureDst;
-        recoloring = nullptr;
+    isMergeable = false;
+    if (mergedNormals_.x) {
+        normals_ = mergedNormals_;
+        mergedNormals_ = Normals();
     }
     return Ref<Entity>(this);
 }
 
-int GlModel::getDiffuseIntensity() {
-    return (int)contrast;
+void GlModel::forget(int parts) {
+    if (parts & VERTICES) {
+        vertexX = vertexY = vertexZ = nullptr;
+        vertexCorners_ = nullptr;
+        vertexStarts_ = nullptr;
+    }
+    if (parts & COLORS) {
+        triangleColors = nullptr;
+        triangleAlpha = nullptr;
+    }
+    if (parts & NORMALS) normals_ = Normals();
+    if (parts & TEXTURE_COORDINATES) cornerU_ = cornerV_ = nullptr;
+    if (parts & TRIANGLES) triangleA_ = triangleB_ = triangleC_ = nullptr;
 }
 
-void GlModel::rotateCounterClockwiseAll() {
-    if (normalX == nullptr) {
-        rotateCounterClockwise();
-        return;
-    }
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        int temp = vertexX[i];
-        vertexX[i] = vertexZ[i];
-        vertexZ[i] = -temp;
-    }
-    for (i = 0; i < uniqueVertexCount; i++) {
-        int16_t tempN = normalX[i];
-        normalX[i] = normalZ[i];
-        normalZ[i] = (int16_t)(-tempN);
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-    if (normalsBuffer != nullptr) {
-        normalsBuffer->valid = false;
-    }
+int GlModel::invalidParts() const {
+    return (vertexBuffer_->valid ? 0 : VERTICES) | (colorBuffer_->valid ? 0 : COLORS) | (!normalBuffer_ || normalBuffer_->valid ? 0 : NORMALS) |
+           (textureBuffer_->valid ? 0 : TEXTURE_COORDINATES) | (indexBuffer_->valid ? 0 : TRIANGLES);
 }
 
-Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool shareAlpha, bool shareNormals, bool shareNormalsValid, bool shareColorBuffer, bool shareTriangles, bool shareTextures) {
-    Ref<GlModel> model = makeRef<GlModel>();
-    model->vertexCount = vertexCount;
-    model->uniqueVertexCount = uniqueVertexCount;
-    model->triangleCount = triangleCount;
-    if (shareXZ) {
-        model->vertexX = vertexX;
-        model->vertexZ = vertexZ;
-    } else {
-        model->vertexX = copyOf(vertexX);
-        model->vertexZ = copyOf(vertexZ);
+void GlModel::release(int parts, bool now) {
+    if (cornerCount_ == 0) return;
+    const bool lit = Preferences::highDetailLighting;
+    parts |= TEXTURE_COORDINATES;
+    if (now) {
+        // The colours need the normals, unless OpenGL does the lighting.
+        const int needed = parts | (parts & NORMALS && !lit ? COLORS : 0);
+        pack(needed & invalidParts() & ~TRIANGLES, false);
+        if (needed & invalidParts() & TRIANGLES) packTriangles();
     }
-    if (shareY) {
-        model->vertexY = vertexY;
-    } else {
-        model->vertexY = copyOf(vertexY);
-    }
-    if (shareXZ && shareY) {
-        model->vertexBuffer = vertexBuffer;
-        model->bounds = bounds;
-    } else {
-        model->vertexBuffer = makeRef<GlBuffer>();
-        model->bounds = makeRef<GlBoundingBox>();
-    }
-    if (shareColors) {
-        model->triangleColors = triangleColors;
-    } else {
-        model->triangleColors = copyOf(triangleColors);
-    }
-    model->triangleAlpha = triangleAlpha;
-    if (shareColors && shareAlpha && ((shareColorBuffer && shareNormals) || Preferences::highDetailLighting)) {
-        model->colorBuffer = colorBuffer;
-    } else {
-        model->colorBuffer = makeRef<GlBuffer>();
-    }
-    if (shareNormals) {
-        model->normalX = normalX;
-        model->normalY = normalY;
-        model->normalZ = normalZ;
-        model->normalMagnitude = normalMagnitude;
-    } else {
-        model->normalX = copyOf(normalX);
-        model->normalY = copyOf(normalY);
-        model->normalZ = copyOf(normalZ);
-        model->normalMagnitude = copyOf(normalMagnitude);
-    }
-    if (!Preferences::highDetailLighting) {
-        model->normalsBuffer = nullptr;
-    } else if (shareNormals && shareNormalsValid && shareColorBuffer) {
-        model->normalsBuffer = normalsBuffer;
-    } else {
-        model->normalsBuffer = makeRef<GlBuffer>();
-    }
-    model->vertexS = vertexS;
-    model->vertexT = vertexT;
-    model->texCoordBuffer = texCoordBuffer;
-    if (shareTriangles) {
-        model->triangleVertexA = triangleVertexA;
-        model->triangleVertexB = triangleVertexB;
-        model->triangleVertexC = triangleVertexC;
-        model->indexBuffer = indexBuffer;
-    } else {
-        model->triangleVertexA = copyOf(triangleVertexA);
-        model->triangleVertexB = copyOf(triangleVertexB);
-        model->triangleVertexC = copyOf(triangleVertexC);
-        model->indexBuffer = makeRef<GlBuffer>();
-    }
-    if (shareTextures) {
-        model->triangleTextures = triangleTextures;
-    } else {
-        model->triangleTextures = copyOf(triangleTextures);
-    }
-    model->vertexBones = vertexBones;
-    model->boneVertices = boneVertices;
-    model->triangleBones = triangleBones;
-    model->boneTriangles = boneTriangles;
-    model->textureGroupOffsets = textureGroupOffsets;
-    model->vertexLookup = vertexLookup;
-    model->vertexOffsets = vertexOffsets;
-    model->ambient = ambient;
-    model->contrast = contrast;
-    model->vertexSources = vertexSources;
-    model->triangleSources = triangleSources;
-    return model;
-}
-
-void GlModel::rotateCounterClockwise() {
-    for (int i = 0; i < vertexCount; i++) {
-        int temp = vertexX[i];
-        vertexX[i] = vertexZ[i];
-        vertexZ[i] = -temp;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-}
-
-bool GlModel::pointWithinTriangle(int pointX, int pointY, int y0, int y1, int y2, int x0, int x1, int x2) {
-    if (pointY < y0 && pointY < y1 && pointY < y2) {
-        return false;
-    } else if (pointY > y0 && pointY > y1 && pointY > y2) {
-        return false;
-    } else if (pointX < x0 && pointX < x1 && pointX < x2) {
-        return false;
-    } else {
-        return (pointX <= x0) || (pointX <= x1) || (pointX <= x2);
+    if (!lit) parts &= ~NORMALS;
+    int waiting = invalidParts();
+    if (waiting & COLORS) waiting |= TRIANGLES;  // they tell which corner has which colour
+    if (parts & VERTICES & ~waiting) bounds();
+    forget(parts & ~waiting);
+    releasedParts_ |= parts & waiting & ~BONES;
+    if (parts & BONES) {
+        vertexBones_ = nullptr;
+        triangleBones_ = nullptr;
+        boneVertices = nullptr;
+        boneTriangles = nullptr;
     }
 }
 
-int GlModel::getLengthXZ() {
-    if (!bounds->valid) {
-        calculateBounds();
-    }
-    return (int)bounds->cylinderRadius;
-}
-
-void GlModel::transformBone(int transformType, Array<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
-    int labelCount = labels.length();
-    int count = 0;
-    int i = 0;
-    int j = 0;
-    int vertIdx = 0;
-    int scaledX = 0;
-    int scaledY = 0;
-    int scaledZ = 0;
-    if (transformType == 0) {
-        scaledX = transformX << 4;
-        scaledY = transformY << 4;
-        scaledZ = transformZ << 4;
-        count = 0;
-        originX = 0;
-        originY = 0;
-        originZ = 0;
-        for (i = 0; i < labelCount; i++) {
-            int label = labels[i];
-            if (label < boneVertices.length()) {
-                Array<int> boneVerts = boneVertices[label];
-                for (j = 0; j < boneVerts.length(); j++) {
-                    vertIdx = boneVerts[j];
-                    originX += vertexX[vertIdx];
-                    originY += vertexY[vertIdx];
-                    originZ += vertexZ[vertIdx];
-                    count++;
-                }
-            }
+// Puts these parts, one corner after the other, in a buffer; stream: one that is used again.
+void GlModel::pack(int parts, bool stream) {
+    int stride = 0;
+    const auto place = [&](int part, const Ref<GlBuffer>& buffer, int size) {
+        if (!(parts & part)) return;
+        buffer->pointer = stride;
+        stride += size;
+    };
+    place(VERTICES, vertexBuffer_, 12);
+    place(COLORS, colorBuffer_, 4);
+    place(NORMALS, normalBuffer_, 12);
+    place(TEXTURE_COORDINATES, textureBuffer_, 8);
+    if (stride == 0) return;
+    const int size = cornerCount_ * stride;
+    if ((int)s_bytes.size() < size) s_bytes.resize(size + 100 * stride);
+    if (parts & VERTICES) {
+        for (int i = 0; i < vertexCount; i++) {
+            const float x = (float)vertexX[i], y = (float)vertexY[i], z = (float)vertexZ[i];
+            forCorners(i, [&](int corner) { putFloats(&s_bytes[corner * stride], x, y, z); });
         }
-        if (count > 0) {
-            originX = divide(originX, count) + scaledX;
-            originY = divide(originY, count) + scaledY;
-            originZ = divide(originZ, count) + scaledZ;
-        } else {
-            originX = scaledX;
-            originY = scaledY;
-            originZ = scaledZ;
+    }
+    if (parts & COLORS) packColors(&s_bytes[colorBuffer_->pointer], stride);
+    if (parts & NORMALS) {
+        const float scale = 3.0f / (float)contrast_;
+        const float flatScale = 3.0f / (float)(contrast_ + contrast_ / 2);
+        uint8_t* bytes = &s_bytes[normalBuffer_->pointer];
+        for (int i = 0; i < cornerCount_; i++, bytes += stride) {
+            const int faces = normals_.faces[i];
+            const float by = faces == 0 ? flatScale : scale / (float)faces;
+            putFloats(bytes, (float)normals_.x[i] * by, (float)normals_.y[i] * by, (float)normals_.z[i] * by);
+        }
+    }
+    if (parts & TEXTURE_COORDINATES) {
+        uint8_t* bytes = &s_bytes[textureBuffer_->pointer];
+        for (int i = 0; i < cornerCount_; i++, bytes += stride) {
+            const float values[2] = {cornerU_[i], cornerV_[i]};
+            std::memcpy(bytes, values, sizeof values);
+        }
+    }
+
+    Ref<GlVertexBufferObject> card;
+    Array<int8_t> bytes;
+    if (stream && streamsFromCard) {
+        if (!streamed_) streamed_ = makeRef<GlVertexBufferObject>(true);
+        streamed_->update(s_bytes.data(), size);
+        card = streamed_;
+    } else if (stream) {
+        if (!s_streamedBytes || s_streamedBytes.length() < size) s_streamedBytes = Array<int8_t>(size + stride * 100);
+        std::memcpy(s_streamedBytes.data(), s_bytes.data(), size);
+        bytes = s_streamedBytes;
+    } else if (GlRenderer::arbVboSupported) {
+        card = makeRef<GlVertexBufferObject>();
+        card->set(s_bytes.data(), size);
+    } else {
+        bytes = Array<int8_t>(size);
+        std::memcpy(bytes.data(), s_bytes.data(), size);
+    }
+    if (parts & VERTICES) vertexBuffer_->set(card, bytes, stride);
+    if (parts & COLORS) colorBuffer_->set(card, bytes, stride);
+    if (parts & NORMALS) normalBuffer_->set(card, bytes, stride);
+    if (parts & TEXTURE_COORDINATES) textureBuffer_->set(card, bytes, stride);
+}
+
+void GlModel::packColors(uint8_t* bytes, int stride) {
+    if (Preferences::highDetailLighting) {
+        for (int i = 0; i < triangleCount; i++) {
+            uint8_t* const first = bytes + triangleA_[i] * stride;
+            putColor(first, triangleColors[i], triangleTextures[i], ambient_, triangleAlpha[i]);
+            for (const int corner : {triangleB_[i], triangleC_[i]}) std::memcpy(bytes + corner * stride, first, 4);
         }
         return;
     }
-    Array<int> verts;
-    int k = 0;
-    if (transformType == 1) {
-        scaledX = transformX << 4;
-        scaledY = transformY << 4;
-        scaledZ = transformZ << 4;
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneVertices.length()) {
-                verts = boneVertices[i];
-                for (k = 0; k < verts.length(); k++) {
-                    j = verts[k];
-                    vertexX[j] += scaledX;
-                    vertexY[j] += scaledY;
-                    vertexZ[j] += scaledZ;
-                }
-            }
-        }
-        return;
-    }
-    int cosAngle = 0;
-    int temp = 0;
-    int lookupIdx = 0;
-    if (transformType == 2) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneVertices.length()) {
-                verts = boneVertices[i];
-                for (k = 0; k < verts.length(); k++) {
-                    j = verts[k];
-                    vertexX[j] -= originX;
-                    vertexY[j] -= originY;
-                    vertexZ[j] -= originZ;
-                    if (transformZ != 0) {
-                        vertIdx = MathUtils::sin[transformZ];
-                        cosAngle = MathUtils::cos[transformZ];
-                        temp = (vertexY[j] * vertIdx + vertexX[j] * cosAngle + 32767) >> 16;
-                        vertexY[j] = (vertexY[j] * cosAngle + 32767 - vertexX[j] * vertIdx) >> 16;
-                        vertexX[j] = temp;
-                    }
-                    if (transformX != 0) {
-                        vertIdx = MathUtils::sin[transformX];
-                        cosAngle = MathUtils::cos[transformX];
-                        temp = (vertexY[j] * cosAngle + 32767 - vertexZ[j] * vertIdx) >> 16;
-                        vertexZ[j] = (vertexY[j] * vertIdx + vertexZ[j] * cosAngle + 32767) >> 16;
-                        vertexY[j] = temp;
-                    }
-                    if (transformY != 0) {
-                        vertIdx = MathUtils::sin[transformY];
-                        cosAngle = MathUtils::cos[transformY];
-                        temp = (vertexZ[j] * vertIdx + vertexX[j] * cosAngle + 32767) >> 16;
-                        vertexZ[j] = (vertexZ[j] * cosAngle + 32767 - vertexX[j] * vertIdx) >> 16;
-                        vertexX[j] = temp;
-                    }
-                    vertexX[j] += originX;
-                    vertexY[j] += originY;
-                    vertexZ[j] += originZ;
-                }
-            }
-        }
-        if (delayed && normalX != nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < boneVertices.length()) {
-                    verts = boneVertices[i];
-                    for (k = 0; k < verts.length(); k++) {
-                        j = verts[k];
-                        vertIdx = vertexOffsets[j];
-                        cosAngle = vertexOffsets[j + 1];
-                        for (temp = vertIdx; temp < cosAngle; temp++) {
-                            lookupIdx = vertexLookup[temp] - 1;
-                            if (lookupIdx == -1) {
-                                break;
-                            }
-                            int sinAngle = 0;
-                            int cosAngle2 = 0;
-                            int rotResult = 0;
-                            if (transformZ != 0) {
-                                sinAngle = MathUtils::sin[transformZ];
-                                cosAngle2 = MathUtils::cos[transformZ];
-                                rotResult = (normalY[lookupIdx] * sinAngle + normalX[lookupIdx] * cosAngle2 + 32767) >> 16;
-                                normalY[lookupIdx] = (int16_t)((normalY[lookupIdx] * cosAngle2 + 32767 - normalX[lookupIdx] * sinAngle) >> 16);
-                                normalX[lookupIdx] = (int16_t)rotResult;
-                            }
-                            if (transformX != 0) {
-                                sinAngle = MathUtils::sin[transformX];
-                                cosAngle2 = MathUtils::cos[transformX];
-                                rotResult = (normalY[lookupIdx] * cosAngle2 + 32767 - normalZ[lookupIdx] * sinAngle) >> 16;
-                                normalZ[lookupIdx] = (int16_t)((normalY[lookupIdx] * sinAngle + normalZ[lookupIdx] * cosAngle2 + 32767) >> 16);
-                                normalY[lookupIdx] = (int16_t)rotResult;
-                            }
-                            if (transformY != 0) {
-                                sinAngle = MathUtils::sin[transformY];
-                                cosAngle2 = MathUtils::cos[transformY];
-                                rotResult = (normalZ[lookupIdx] * sinAngle + normalX[lookupIdx] * cosAngle2 + 32767) >> 16;
-                                normalZ[lookupIdx] = (int16_t)((normalZ[lookupIdx] * cosAngle2 + 32767 - normalX[lookupIdx] * sinAngle) >> 16);
-                                normalX[lookupIdx] = (int16_t)rotResult;
-                            }
-                        }
-                    }
-                }
-            }
-            if (normalsBuffer != nullptr) {
-                normalsBuffer->valid = false;
-            }
-        }
-    } else if (transformType == 3) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneVertices.length()) {
-                verts = boneVertices[i];
-                for (k = 0; k < verts.length(); k++) {
-                    j = verts[k];
-                    vertexX[j] -= originX;
-                    vertexY[j] -= originY;
-                    vertexZ[j] -= originZ;
-                    vertexX[j] = (vertexX[j] * transformX) >> 7;
-                    vertexY[j] = (vertexY[j] * transformY) >> 7;
-                    vertexZ[j] = (vertexZ[j] * transformZ) >> 7;
-                    vertexX[j] += originX;
-                    vertexY[j] += originY;
-                    vertexZ[j] += originZ;
-                }
-            }
-        }
-    } else if (transformType == 5) {
-        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < boneTriangles.length()) {
-                    verts = boneTriangles[i];
-                    for (k = 0; k < verts.length(); k++) {
-                        j = verts[k];
-                        vertIdx = (triangleAlpha[j] & 0xFF) + transformX * 8;
-                        if (vertIdx < 0) {
-                            vertIdx = 0;
-                        } else if (vertIdx > 255) {
-                            vertIdx = 255;
-                        }
-                        triangleAlpha[j] = (int8_t)vertIdx;
-                    }
-                    if (verts.length() > 0) {
-                        colorBuffer->valid = false;
-                    }
-                }
-            }
-        }
-    } else if (transformType == 7 && boneTriangles != nullptr) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneTriangles.length()) {
-                verts = boneTriangles[i];
-                for (k = 0; k < verts.length(); k++) {
-                    j = verts[k];
-                    vertIdx = triangleColors[j] & 0xFFFF;
-                    cosAngle = (vertIdx >> 10) & 0x3F;
-                    temp = (vertIdx >> 7) & 0x7;
-                    lookupIdx = vertIdx & 0x7F;
-                    int newHue = (cosAngle + transformX) & 0x3F;
-                    temp += transformY / 4;
-                    if (temp < 0) {
-                        temp = 0;
-                    } else if (temp > 7) {
-                        temp = 7;
-                    }
-                    lookupIdx += transformZ;
-                    if (lookupIdx < 0) {
-                        lookupIdx = 0;
-                    } else if (lookupIdx > 127) {
-                        lookupIdx = 127;
-                    }
-                    triangleColors[j] = (int16_t)((newHue << 10) | (temp << 7) | lookupIdx);
-                }
-                if (verts.length() > 0) {
-                    colorBuffer->valid = false;
-                }
-            }
+    const int lightX = truncToInt(Atmosphere::lightPosition[0]);
+    const int lightY = truncToInt(Atmosphere::lightPosition[1]);
+    const int lightZ = truncToInt(Atmosphere::lightPosition[2]);
+    const int length = truncToInt(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
+    const int ambient = truncToInt((float)ambient_ * 1.3f);
+    const int strength = contrast_ * length >> 8;
+    for (int i = 0; i < triangleCount; i++) {
+        for (const int corner : {triangleA_[i], triangleB_[i], triangleC_[i]}) {
+            const int light = lightOn(corner, lightX, lightY, lightZ, ambient, strength);
+            putColor(bytes + corner * stride, triangleColors[i], triangleTextures[i], light, triangleAlpha[i]);
         }
     }
+    normals_.x = normals_.y = normals_.z = nullptr;
 }
 
-void GlModel::transformShadowBone(int transformType, int transformX, int transformY, int transformZ) {
-    int i = 0;
-    int sinAngle = 0;
-    if (transformType == 0) {
-        i = 0;
-        originX = 0;
-        originY = 0;
-        originZ = 0;
-        for (sinAngle = 0; sinAngle < vertexCount; sinAngle++) {
-            originX += vertexX[sinAngle];
-            originY += vertexY[sinAngle];
-            originZ += vertexZ[sinAngle];
-            i++;
-        }
-        if (i > 0) {
-            originX = divide(originX, i) + transformX;
-            originY = divide(originY, i) + transformY;
-            originZ = divide(originZ, i) + transformZ;
-        } else {
-            originX = transformX;
-            originY = transformY;
-            originZ = transformZ;
-        }
-    } else if (transformType == 1) {
-        for (i = 0; i < vertexCount; i++) {
-            vertexX[i] += transformX;
-            vertexY[i] += transformY;
-            vertexZ[i] += transformZ;
-        }
-    } else {
-        int cosAngle = 0;
-        int temp = 0;
-        if (transformType == 2) {
-            for (i = 0; i < vertexCount; i++) {
-                vertexX[i] -= originX;
-                vertexY[i] -= originY;
-                vertexZ[i] -= originZ;
-                if (transformZ != 0) {
-                    sinAngle = MathUtils::sin[transformZ];
-                    cosAngle = MathUtils::cos[transformZ];
-                    temp = (vertexY[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
-                    vertexY[i] = (vertexY[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
-                    vertexX[i] = temp;
-                }
-                if (transformX != 0) {
-                    sinAngle = MathUtils::sin[transformX];
-                    cosAngle = MathUtils::cos[transformX];
-                    temp = (vertexY[i] * cosAngle + 32767 - vertexZ[i] * sinAngle) >> 16;
-                    vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle + 32767) >> 16;
-                    vertexY[i] = temp;
-                }
-                if (transformY != 0) {
-                    sinAngle = MathUtils::sin[transformY];
-                    cosAngle = MathUtils::cos[transformY];
-                    temp = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
-                    vertexZ[i] = (vertexZ[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
-                    vertexX[i] = temp;
-                }
-                vertexX[i] += originX;
-                vertexY[i] += originY;
-                vertexZ[i] += originZ;
-            }
-        } else if (transformType == 3) {
-            for (i = 0; i < vertexCount; i++) {
-                vertexX[i] -= originX;
-                vertexY[i] -= originY;
-                vertexZ[i] -= originZ;
-                vertexX[i] = vertexX[i] * transformX / 128;
-                vertexY[i] = vertexY[i] * transformY / 128;
-                vertexZ[i] = vertexZ[i] * transformZ / 128;
-                vertexX[i] += originX;
-                vertexY[i] += originY;
-                vertexZ[i] += originZ;
-            }
-        } else if (transformType == 5) {
-            for (i = 0; i < triangleCount; i++) {
-                sinAngle = (triangleAlpha[i] & 0xFF) + transformX * 8;
-                if (sinAngle < 0) {
-                    sinAngle = 0;
-                } else if (sinAngle > 255) {
-                    sinAngle = 255;
-                }
-                triangleAlpha[i] = (int8_t)sinAngle;
-            }
-            colorBuffer->valid = false;
-        } else if (transformType == 7) {
-            for (i = 0; i < triangleCount; i++) {
-                sinAngle = triangleColors[i] & 0xFFFF;
-                cosAngle = (sinAngle >> 10) & 0x3F;
-                temp = (sinAngle >> 7) & 0x7;
-                int lightness = sinAngle & 0x7F;
-                int newHue = (cosAngle + transformX) & 0x3F;
-                temp += transformY / 4;
-                if (temp < 0) {
-                    temp = 0;
-                } else if (temp > 7) {
-                    temp = 7;
-                }
-                lightness += transformZ;
-                if (lightness < 0) {
-                    lightness = 0;
-                } else if (lightness > 127) {
-                    lightness = 127;
-                }
-                triangleColors[i] = (int16_t)((newHue << 10) | (temp << 7) | lightness);
-            }
-            colorBuffer->valid = false;
-        }
+int GlModel::lightOn(int corner, int lightX, int lightY, int lightZ, int ambient, int strength) {
+    int16_t& faces = normals_.faces[corner];
+    if (faces >= 0) {
+        const int divisor = faces == 0 ? strength + strength / 2 : strength * faces;
+        const int light = ambient + divide(lightX * normals_.x[corner] + lightY * normals_.y[corner] + lightZ * normals_.z[corner], divisor);
+        faces = (int16_t)(-1 - std::min(std::max(light, 0), 16384));
     }
+    return -1 - faces;
 }
 
-int GlModel::getMinX() {
-    if (!bounds->valid) {
-        calculateBounds();
+void GlModel::packTriangles() {
+    const Array<int8_t> bytes(triangleCount * 12);
+    int32_t* const numbers = reinterpret_cast<int32_t*>(bytes.data());
+    for (int i = 0; i < triangleCount; i++) {
+        numbers[i * 3] = triangleA_[i];
+        numbers[i * 3 + 1] = triangleB_[i];
+        numbers[i * 3 + 2] = triangleC_[i];
     }
-    return (int)bounds->minX;
+    indexBuffer_->upload(bytes, triangleCount * 12);
 }
 
-void GlModel::ensureBuffersAndDraw() {
-    if (triangleCount == 0) {
-        return;
-    }
-    if (updateFlags != 0) {
-        packInterleavedVertexData(true, !vertexBuffer->valid && (updateFlags & 0x1) != 0, !colorBuffer->valid && (updateFlags & 0x2) != 0, normalsBuffer != nullptr && !normalsBuffer->valid && (updateFlags & 0x4) != 0, false);
-    }
-    packInterleavedVertexData(false, !vertexBuffer->valid, !colorBuffer->valid, normalsBuffer != nullptr && !normalsBuffer->valid, !texCoordBuffer->valid);
-    if (!indexBuffer->valid) {
-        buildIndexBuffer();
-    }
-    if (deferredReleaseFlags != 0) {
-        if ((deferredReleaseFlags & 0x1) != 0) {
-            vertexX = nullptr;
-            vertexY = nullptr;
-            vertexZ = nullptr;
-            vertexLookup = nullptr;
-            vertexOffsets = nullptr;
-        }
-        if ((deferredReleaseFlags & 0x2) != 0) {
-            triangleColors = nullptr;
-            triangleAlpha = nullptr;
-        }
-        if ((deferredReleaseFlags & 0x4) != 0) {
-            normalX = nullptr;
-            normalY = nullptr;
-            normalZ = nullptr;
-            normalMagnitude = nullptr;
-        }
-        if ((deferredReleaseFlags & 0x8) != 0) {
-            vertexS = nullptr;
-            vertexT = nullptr;
-        }
-        if ((deferredReleaseFlags & 0x10) != 0) {
-            triangleVertexA = nullptr;
-            triangleVertexB = nullptr;
-            triangleVertexC = nullptr;
-        }
-        deferredReleaseFlags = (int8_t)0;
-    }
+void GlModel::drawBuffers() {
+    if (triangleCount == 0) return;
+    pack(invalidParts() & streamedParts_, true);
+    pack(invalidParts() & ~TRIANGLES, false);
+    if (!indexBuffer_->valid) packTriangles();
+    forget(releasedParts_);
+    releasedParts_ = 0;
+
     // Most often several are in the same buffer.
     const GlBuffer* bound = nullptr;
     const auto bind = [&bound](const GlBuffer& buffer) {
-        if (bound == nullptr || bound->vbo != buffer.vbo) buffer.bindArray();
+        if (!bound || bound->vbo != buffer.vbo) buffer.bindArray();
         bound = &buffer;
     };
-    bind(*vertexBuffer);
-    glVertexPointer(3, GL_FLOAT, vertexBuffer->stride, vertexBuffer->at(0));
-    bind(*colorBuffer);
-    glColorPointer(4, GL_UNSIGNED_BYTE, colorBuffer->stride, colorBuffer->at(0));
+    bind(*vertexBuffer_);
+    glVertexPointer(3, GL_FLOAT, vertexBuffer_->stride, vertexBuffer_->at(0));
+    bind(*colorBuffer_);
+    glColorPointer(4, GL_UNSIGNED_BYTE, colorBuffer_->stride, colorBuffer_->at(0));
     if (Preferences::highDetailLighting) {
-        bind(*normalsBuffer);
-        glNormalPointer(GL_FLOAT, normalsBuffer->stride, normalsBuffer->at(0));
+        bind(*normalBuffer_);
+        glNormalPointer(GL_FLOAT, normalBuffer_->stride, normalBuffer_->at(0));
     }
-    bind(*texCoordBuffer);
-    glTexCoordPointer(2, GL_FLOAT, texCoordBuffer->stride, texCoordBuffer->at(0));
-    indexBuffer->bindElementArray();
-    int groupCount = textureGroupOffsets.length() - 1;
-    for (int i = 0; i < groupCount; i++) {
-        int startOffset = textureGroupOffsets[i];
-        int endOffset = textureGroupOffsets[i + 1];
-        int16_t texture = triangleTextures[startOffset];
+    bind(*textureBuffer_);
+    glTexCoordPointer(2, GL_FLOAT, textureBuffer_->stride, textureBuffer_->at(0));
+    indexBuffer_->bindElementArray();
+    for (int i = 0; i + 1 < textureStarts_.length(); i++) {
+        const int start = textureStarts_[i], end = textureStarts_[i + 1];
+        const int16_t texture = triangleTextures[start];
         if (texture == -1) {
             GlRenderer::setTextureId(-1);
             Materials::clear();
         } else {
             Rasteriser::textures->bind(texture & 0xFFFF);
         }
-        glDrawElements(GL_TRIANGLES, (endOffset - startOffset) * 3, GL_UNSIGNED_INT, indexBuffer->at(startOffset * 12));
+        glDrawElements(GL_TRIANGLES, (end - start) * 3, GL_UNSIGNED_INT, indexBuffer_->at(start * 12));
     }
 }
 
-void GlModel::resetAfterAnimation() {
+// The key counts if the pointer is near a triangle; not if part of the model is behind the camera.
+void GlModel::pickTriangles(const View& view, int64_t key) const {
+    if (!vertexX || !vertexStarts_ || !triangleA_) return;
+    if ((int)s_points.size() < cornerCount_) s_points.resize(cornerCount_ + 100);
     for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] = (vertexX[i] + 7) >> 4;
-        vertexY[i] = (vertexY[i] + 7) >> 4;
-        vertexZ[i] = (vertexZ[i] + 7) >> 4;
+        int x = vertexX[i], y = vertexY[i], z = vertexZ[i];
+        view.apply(x, y, z);
+        if (z < 50) return;
+        const ScreenPoint point = {(x << 9) / z, (y << 9) / z};
+        forCorners(i, [&point](int corner) { s_points[corner] = point; });
     }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-}
-
-void GlModel::mirrorZ() {
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        vertexZ[i] = -vertexZ[i];
-    }
-    if (normalZ != nullptr) {
-        for (i = 0; i < uniqueVertexCount; i++) {
-            normalZ[i] = (int16_t)(-normalZ[i]);
-        }
-    }
-    for (i = 0; i < triangleCount; i++) {
-        int16_t temp = triangleVertexA[i];
-        triangleVertexA[i] = triangleVertexC[i];
-        triangleVertexC[i] = temp;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-    if (normalsBuffer != nullptr) {
-        normalsBuffer->valid = false;
-    }
-    indexBuffer->valid = false;
-}
-
-void GlModel::rotateX(int angle) {
-    int sinAngle = MathUtils::sin[angle];
-    int cosAngle = MathUtils::cos[angle];
-    for (int i = 0; i < vertexCount; i++) {
-        int newY = (vertexY[i] * cosAngle - vertexZ[i] * sinAngle) >> 16;
-        vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle) >> 16;
-        vertexY[i] = newY;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-}
-
-void GlModel::rotate45Degrees() {
-    if (normalX == nullptr) {
-        rotateY(256);
+    for (int i = 0; i < triangleCount; i++) {
+        const ScreenPoint& a = s_points[triangleA_[i]];
+        const ScreenPoint& b = s_points[triangleB_[i]];
+        const ScreenPoint& c = s_points[triangleC_[i]];
+        if (!isNearTriangle(pickX, pickY, a.x, a.y, b.x, b.y, c.x, c.y)) continue;
+        picked.push_back(key);
         return;
     }
-    int sinAngle = MathUtils::sin[256];
-    int cosAngle = MathUtils::cos[256];
-    int i = 0;
-    int newX = 0;
-    for (i = 0; i < vertexCount; i++) {
-        newX = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
-        vertexZ[i] = (vertexZ[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
-        vertexX[i] = newX;
-    }
-    for (i = 0; i < uniqueVertexCount; i++) {
-        newX = (normalZ[i] * sinAngle + normalX[i] * cosAngle) >> 16;
-        normalZ[i] = (int16_t)((normalZ[i] * cosAngle - normalX[i] * sinAngle) >> 16);
-        normalX[i] = (int16_t)newX;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-    if (normalsBuffer != nullptr) {
-        normalsBuffer->valid = false;
-    }
 }
 
-Ref<SoftwareIndexedSprite> GlModel::projectShadow(Ref<SoftwareIndexedSprite> sprite) {
-    if (uniqueVertexCount == 0) {
-        return nullptr;
+void GlModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int, Ref<ParticleSystem>) {
+    if (cornerCount_ == 0) return;
+    View view;
+    bool mayPick;
+    if (!isVisible(view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, GlobalConfig::VIEW_DISTANCE, key > 0)) return;
+    if (mayPick) {
+        if (pickable) picked.push_back(key);
+        else pickTriangles(view, key);
     }
-    if (!bounds->valid) {
-        calculateBounds();
-    }
-    int minX = 0;
-    int maxX = 0;
-    if (Atmosphere::lightX > 0) {
-        minX = (bounds->minX - ((bounds->maxY * Atmosphere::lightX) >> 8)) >> 3;
-        maxX = (bounds->maxX - ((bounds->minY * Atmosphere::lightX) >> 8)) >> 3;
-    } else {
-        minX = (bounds->minX - ((bounds->minY * Atmosphere::lightX) >> 8)) >> 3;
-        maxX = (bounds->maxX - ((bounds->maxY * Atmosphere::lightX) >> 8)) >> 3;
-    }
-    int minZ = 0;
-    int maxZ = 0;
-    if (Atmosphere::lightZ > 0) {
-        minZ = (bounds->minZ - ((bounds->maxY * Atmosphere::lightZ) >> 8)) >> 3;
-        maxZ = (bounds->maxZ - ((bounds->minY * Atmosphere::lightZ) >> 8)) >> 3;
-    } else {
-        minZ = (bounds->minZ - ((bounds->minY * Atmosphere::lightZ) >> 8)) >> 3;
-        maxZ = (bounds->maxZ - ((bounds->maxY * Atmosphere::lightZ) >> 8)) >> 3;
-    }
-    int width = maxX + 1 - minX;
-    int height = maxZ + 1 - minZ;
-    Ref<SoftwareIndexedSprite> shadow;
-    if ((sprite == nullptr) || (sprite->pixels.length() < width * height)) {
+    glPushMatrix();
+    glTranslatef((float)x, (float)y, (float)z);
+    glRotatef((float)yaw * DEGREES, 0.0f, 1.0f, 0.0f);
+    drawBuffers();
+    glPopMatrix();
+}
+
+void GlModel::draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t) {
+    if (cornerCount_ == 0) return;
+    glPushMatrix();
+    if (pitch != 0) glRotatef((float)pitch * DEGREES, 1.0f, 0.0f, 0.0f);
+    glTranslatef((float)x, (float)y, (float)z);
+    if (yaw != 0) glRotatef((float)yaw * DEGREES, 0.0f, 1.0f, 0.0f);
+    if (roll != 0) glRotatef((float)-roll * DEGREES, 0.0f, 0.0f, 1.0f);
+    drawBuffers();
+    glPopMatrix();
+}
+
+Ref<SoftwareIndexedSprite> GlModel::createShadow(const Ref<SoftwareIndexedSprite>& reusable) {
+    if (cornerCount_ == 0) return nullptr;
+    const Bounds& box = bounds();
+    const int lightX = Atmosphere::lightX, lightZ = Atmosphere::lightZ;
+    // The higher up (the lower y), the farther it falls.
+    const auto edge = [](int at, int y, int light) { return (at - (y * light >> 8)) >> 3; };
+    const int minX = edge(box.minX, lightX > 0 ? box.maxY : box.minY, lightX);
+    const int maxX = edge(box.maxX, lightX > 0 ? box.minY : box.maxY, lightX);
+    const int minZ = edge(box.minZ, lightZ > 0 ? box.maxY : box.minY, lightZ);
+    const int maxZ = edge(box.maxZ, lightZ > 0 ? box.minY : box.maxY, lightZ);
+    const int width = maxX + 1 - minX, height = maxZ + 1 - minZ;
+    Ref<SoftwareIndexedSprite> shadow = reusable;
+    if (!shadow || shadow->pixels.length() < width * height) {
         shadow = makeRef<SoftwareIndexedSprite>(width, height);
     } else {
-        shadow = sprite;
-        sprite->innerWidth = sprite->width = width;
-        sprite->innerHeight = sprite->height = height;
-        sprite->clear();
+        shadow->innerWidth = shadow->width = width;
+        shadow->innerHeight = shadow->height = height;
+        shadow->clear();
     }
     shadow->xOffset = minX;
     shadow->yOffset = minZ;
-    if (pickVertexScreenX.length() < uniqueVertexCount) {
-        pickVertexScreenX = Array<int>(uniqueVertexCount);
-        pickVertexScreenY = Array<int>(uniqueVertexCount);
+    if ((int)s_points.size() < cornerCount_) s_points.resize(cornerCount_ + 100);
+    for (int i = 0; i < vertexCount; i++) {
+        const ScreenPoint point = {edge(vertexX[i], vertexY[i], lightX) - minX, edge(vertexZ[i], vertexY[i], lightZ) - minZ};
+        forCorners(i, [&point](int corner) { s_points[corner] = point; });
     }
-    int i = 0;
-    int endOff = 0;
-    int oi = 0;
-    int uniqueIdx = 0;
-    for (i = 0; i < vertexCount; i++) {
-        int projX = ((vertexX[i] - ((vertexY[i] * Atmosphere::lightX) >> 8)) >> 3) - minX;
-        int projZ = ((vertexZ[i] - ((vertexY[i] * Atmosphere::lightZ) >> 8)) >> 3) - minZ;
-        int startOff = vertexOffsets[i];
-        endOff = vertexOffsets[i + 1];
-        for (oi = startOff; oi < endOff; oi++) {
-            uniqueIdx = vertexLookup[oi] - 1;
-            if (uniqueIdx == -1) {
-                break;
-            }
-            pickVertexScreenX[uniqueIdx] = projX;
-            pickVertexScreenY[uniqueIdx] = projZ;
-        }
-    }
-    for (i = 0; i < triangleCount; i++) {
-        if (triangleAlpha[i] <= 128) {
-            int16_t triA = triangleVertexA[i];
-            int16_t triB = triangleVertexB[i];
-            int16_t triC = triangleVertexC[i];
-            endOff = pickVertexScreenX[triA];
-            oi = pickVertexScreenX[triB];
-            uniqueIdx = pickVertexScreenX[triC];
-            int zA = pickVertexScreenY[triA];
-            int zB = pickVertexScreenY[triB];
-            int zC = pickVertexScreenY[triC];
-            if ((endOff - oi) * (zB - zC) - (zB - zA) * (uniqueIdx - oi) > 0) {
-                Rasteriser::fillSpriteTriangle(shadow->pixels, zA, zB, zC, endOff, oi, uniqueIdx, width);
-            }
-        }
+    for (int i = 0; i < triangleCount; i++) {
+        const ScreenPoint& a = s_points[triangleA_[i]];
+        const ScreenPoint& b = s_points[triangleB_[i]];
+        const ScreenPoint& c = s_points[triangleC_[i]];
+        if ((a.x - b.x) * (b.y - c.y) - (b.y - a.y) * (c.x - b.x) <= 0) continue;
+        Rasteriser::fillSpriteTriangle(shadow->pixels, a.y, b.y, c.y, a.x, b.x, c.x, width);
     }
     return shadow;
-}
-
-void GlModel::rotateClockwise() {
-    for (int i = 0; i < vertexCount; i++) {
-        int temp = vertexZ[i];
-        vertexZ[i] = vertexX[i];
-        vertexX[i] = -temp;
-    }
-    bounds->valid = false;
-    vertexBuffer->valid = false;
-}
-
-void GlModel::clinit() {
-    tempBuffer = makeRef<Buffer>(10000);
-    entityCopyScratch = makeRef<GlModel>();
-    entityCopyTarget = makeRef<GlModel>();
-    animCopyScratch = makeRef<GlModel>();
-    animCopyTarget = makeRef<GlModel>();
-    locCopyScratch = makeRef<GlModel>();
-    locCopyTarget = makeRef<GlModel>();
 }
 
 } // namespace rt4

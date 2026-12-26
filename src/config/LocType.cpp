@@ -119,7 +119,7 @@ Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
                     return nullptr;
                 }
                 if (mirrored) {
-                    rawModel->negateZAndReverseFaces();
+                    rawModel->mirrorZ();
                 }
                 LocTypeList::rawModelCache.put(rawModel, (int64_t)modelId);
             }
@@ -152,7 +152,7 @@ Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
                 return nullptr;
             }
             if (mirrored) {
-                rawModel->negateZAndReverseFaces();
+                rawModel->mirrorZ();
             }
             LocTypeList::rawModelCache.put(rawModel, (int64_t)i);
         }
@@ -161,18 +161,18 @@ Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
     resized = (resizex != 128) || (resizey != 128) || (resizez != 128);
     bool translated = false;
     translated = (xoff != 0) || (yoff != 0) || (zoff != 0);
-    Ref<RawModel> copy = makeRef<RawModel>(rawModel, rotation == 0 && !resized && !translated, recol_s == nullptr, retex_s == nullptr, true);
+    Ref<RawModel> copy = rawModel->copy(rotation == 0 && !resized && !translated, recol_s == nullptr, retex_s == nullptr);
     if (shape == 4 && rotation > 3) {
-        copy->rotate256();
+        copy->rotateY(256);
         copy->translate(45, 0, -45);
     }
     int rotationQuadrant = rotation & 0x3;
     if (rotationQuadrant == 1) {
-        copy->swapXz();
+        copy->rotateCounterClockwise();
     } else if (rotationQuadrant == 2) {
-        copy->negateXz();
+        copy->rotate180();
     } else if (rotationQuadrant == 3) {
-        copy->rotateCounterClockwiseXY();
+        copy->rotateClockwise();
     }
     int j = 0;
     if (recol_s != nullptr) {
@@ -472,7 +472,7 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
             if (modelIndex > 1) {
                 rawModel = makeRef<RawModel>(tempModels, modelIndex);
             }
-            glModel = makeRef<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
+            glModel = makeRef<GlModel>(*rawModel, ambientIntensity, diffuseIntensity, animated);
             LocTypeList::rawModelCache.put(glModel, cacheKey);
         }
     } else {
@@ -497,7 +497,7 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
             if (rawModel == nullptr) {
                 return nullptr;
             }
-            glModel = makeRef<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
+            glModel = makeRef<GlModel>(*rawModel, ambientIntensity, diffuseIntensity, animated);
             LocTypeList::rawModelCache.put(glModel, (int64_t)modelId);
         }
     }
@@ -507,22 +507,24 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
     }
     bool noVerticalTransform = resizey == 128 && yoff == 0;
     bool noTransform = rotation == 0 && resizex == 128 && resizez == 128 && xoff == 0 && zoff == 0 && !mirrored;
-    Ref<GlModel> copy = glModel->deepCopy(noTransform, noVerticalTransform, recol_s == nullptr, glModel->getAmbientIntensity() == ambientIntensity, rotation == 0 && !mirrored, true, diffuseIntensity == glModel->getDiffuseIntensity(), !mirrored, retex_s == nullptr);
+    GlModel::Changes changes;
+    changes.horizontal = !noTransform;
+    changes.vertical = !noVerticalTransform;
+    changes.colors = recol_s != nullptr;
+    changes.textures = retex_s != nullptr;
+    changes.triangles = mirrored;
+    changes.normals = rotation != 0 || mirrored;
+    changes.ambient = glModel->ambient() != ambientIntensity;
+    changes.contrast = glModel->contrast() != diffuseIntensity;
+    Ref<GlModel> copy = glModel->copyWith(changes);
     if (mirrored) {
         copy->mirrorZ();
     }
     if (shape == 4 && rotation > 3) {
-        copy->rotate45Degrees();
+        copy->rotateEighth();
         copy->translate(45, 0, -45);
     }
-    int rotationQuadrant = rotation & 0x3;
-    if (rotationQuadrant == 1) {
-        copy->rotateCounterClockwiseAll();
-    } else if (rotationQuadrant == 2) {
-        copy->rotate180All();
-    } else if (rotationQuadrant == 3) {
-        copy->rotateClockwiseAll();
-    }
+    copy->turnQuarters(-rotation & 0x3, true);
     if (recol_s != nullptr) {
         for (i = 0; i < recol_s.length(); i++) {
             copy->recolor(recol_s[i], recol_d[i]);
@@ -539,11 +541,11 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
     if ((xoff != 0) || (yoff != 0) || (zoff != 0)) {
         copy->translate(xoff, yoff, zoff);
     }
-    if (ambientIntensity != copy->getAmbientIntensity()) {
-        copy->setAmbientIntensity(ambientIntensity);
+    if (ambientIntensity != copy->ambient()) {
+        copy->setAmbient(ambientIntensity);
     }
-    if (copy->getDiffuseIntensity() != diffuseIntensity) {
-        copy->setDiffuseIntensity(diffuseIntensity);
+    if (copy->contrast() != diffuseIntensity) {
+        copy->setContrast(diffuseIntensity);
     }
     return copy;
 }
@@ -570,7 +572,7 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, Array<Array<int
                 glModel->rotateY(256);
             }
             if (castShadow) {
-                shadow = glModel->projectShadow(shadowSprite);
+                shadow = glModel->createShadow(shadowSprite);
             } else {
                 shadow = nullptr;
             }
@@ -583,13 +585,20 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, Array<Array<int
             shadow = entity->sprite;
         }
         bool mergeVertexColors = computeVertexColors & shareLight;
-        Ref<GlModel> copy = glModel->deepCopy(hillskewType != 3, hillskewType == 0, true, true, true, !mergeVertexColors, true, true, true);
-        if (hillskewType != 0) {
-            copy->alignToTerrain((int)hillskewType, (int)hillskewAmount, glModel, heightmap, overlayHeightmap, tileX, tileY, plane);
+        GlModel::Changes changes;
+        changes.horizontal = hillskewType == hillskew::TILT;
+        changes.vertical = hillskewType != hillskew::NONE;
+        changes.merges = mergeVertexColors;
+        Ref<GlModel> copy = glModel->copyWith(changes);
+        if (hillskewType != hillskew::NONE) {
+            copy->putOnTerrain(hillskewType, hillskewAmount, glModel->bounds(), heightmap, overlayHeightmap, tileX, tileY, plane);
         }
-        copy->uploadBuffers(interactable == 0 && !dynamic, true, true, interactable == 0, true, false);
+        int parts = GlModel::COLORS | GlModel::NORMALS | GlModel::BONES;
+        if (interactable == 0) parts |= GlModel::TRIANGLES;
+        if (interactable == 0 && !dynamic) parts |= GlModel::VERTICES;
+        copy->release(parts, false);
         tempLocEntity->model = copy;
-        copy->mergeable = mergeVertexColors;
+        copy->isMergeable = mergeVertexColors;
         tempLocEntity->sprite = shadow;
         return tempLocEntity;
     }
@@ -612,9 +621,9 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, Array<Array<int
             tempLocEntity->model = nullptr;
             return tempLocEntity;
         }
-        rawModel->resetBones();
+        rawModel->removeBones();
         if (shape == 10 && rotation > 3) {
-            rawModel->rotate256();
+            rawModel->rotateY(256);
         }
         if (sharedLight) {
             rawModel->ambient = (int16_t)(ambient + 64);
@@ -622,18 +631,18 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, Array<Array<int
             rawModel->contrast = (int16_t)(contrast * 5 + 768);
             rawModel->calculateNormals();
         } else {
-            cachedEntity = makeRef<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
+            cachedEntity = makeRef<SoftwareModel>(*rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
         }
         LocTypeList::staticEntityCache.put(cachedEntity, cacheKey);
     }
     if (sharedLight) {
-        cachedEntity = (castRef<RawModel>(cachedEntity))->shallowCopy();
+        cachedEntity = (castRef<RawModel>(cachedEntity))->copyForMerging();
     }
     if (hillskewType != 0) {
         if (instanceOf<SoftwareModel>(cachedEntity)) {
-            cachedEntity = (castRef<SoftwareModel>(cachedEntity))->alignToTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane, true);
+            cachedEntity = (castRef<SoftwareModel>(cachedEntity))->onTerrain(hillskewType, hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane, false);
         } else if (instanceOf<RawModel>(cachedEntity)) {
-            cachedEntity = (castRef<RawModel>(cachedEntity))->placeOnTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane);
+            cachedEntity = (castRef<RawModel>(cachedEntity))->copyOnTerrain(hillskewType, hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane);
         }
     }
     tempLocEntity->model = cachedEntity;
@@ -654,13 +663,13 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
             if (rawModel == nullptr) {
                 return nullptr;
             }
-            softModel = makeRef<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
+            softModel = makeRef<SoftwareModel>(*rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
             LocTypeList::animatedEntityCache.put(softModel, cacheKey);
         }
         bool copied = false;
         if (seqType != nullptr) {
             copied = true;
-            softModel = castRef<SoftwareModel>(seqType->animateLocSoftware(currentFrame, delayClock, softModel, rotation, tweenFrame));
+            softModel = castRef<SoftwareModel>(seqType->animateLoc(currentFrame, delayClock, tweenFrame, rotation, softModel));
         }
         if (shape == 10 && rotation > 3) {
             if (!copied) {
@@ -673,7 +682,7 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
             if (!copied) {
                 softModel = castRef<SoftwareModel>(softModel->copyForLoc(true, true, true));
             }
-            softModel = softModel->alignToTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane, false);
+            softModel = softModel->onTerrain(hillskewType, hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane, true);
         }
         tempLocEntity->model = softModel;
         return tempLocEntity;
@@ -690,13 +699,13 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
             return nullptr;
         }
         cachedModel->createBones();
-        cachedModel->uploadBuffers(false, false, false, false, false, true);
+        cachedModel->release(0, true);
         LocTypeList::animatedEntityCache.put(cachedModel, cacheKey);
     }
     bool copied = false;
     Ref<GlModel> glModel = cachedModel;
     if (seqType != nullptr) {
-        glModel = castRef<GlModel>(seqType->animateLocGl(delayClock, currentFrame, tweenFrame, rotation, cachedModel));
+        glModel = castRef<GlModel>(seqType->animateLoc(currentFrame, delayClock, tweenFrame, rotation, cachedModel));
         copied = true;
     }
     if (shape == 10 && rotation > 3) {
@@ -707,7 +716,7 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
         glModel->rotateY(256);
     }
     if (castShadow) {
-        tempLocEntity->sprite = glModel->projectShadow(shadowSprite);
+        tempLocEntity->sprite = glModel->createShadow(shadowSprite);
     } else {
         tempLocEntity->sprite = nullptr;
     }
@@ -715,7 +724,7 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
         if (!copied) {
             glModel = castRef<GlModel>(glModel->copyForLoc(true, true, true));
         }
-        glModel->alignToTerrain((int)hillskewType, (int)hillskewAmount, cachedModel, heightmap, overlayHeightmap, tileX, tileY, plane);
+        glModel->putOnTerrain(hillskewType, hillskewAmount, cachedModel->bounds(), heightmap, overlayHeightmap, tileX, tileY, plane);
     }
     tempLocEntity->model = glModel;
     return tempLocEntity;

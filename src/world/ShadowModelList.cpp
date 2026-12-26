@@ -4,13 +4,8 @@
 #include "config/SeqTypeList.h"
 #include "core/MathUtils.h"
 #include "graphics/AnimFrameset.h"
-#include "graphics/GlBoundingBox.h"
-#include "graphics/GlBuffer.h"
-#include "graphics/GlModel.h"
-#include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
-#include "graphics/SoftwareModel.h"
 #include "world/Player.h"
 #include "world/SceneGraph.h"
 #include "jvm/JavaExternals.h"
@@ -49,8 +44,8 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
             segmentCount = (int8_t)21;
         }
         Array<int> ringRadii = Array<int>{64, 96, 128};
-        Ref<RawModel> rawModel = makeRef<RawModel>(segmentCount * 3 + 1, -segmentCount + segmentCount * 3 * 2, 0);
-        maxZ = rawModel->addOrReuseGroundVertex(0, 0);
+        Ref<RawModel> rawModel = makeRef<RawModel>(segmentCount * 3 + 1, -segmentCount + segmentCount * 3 * 2);
+        maxZ = rawModel->addGroundVertex(0, 0);
         Array<Array<int>> ringVertices = newArray2D<int>(3, segmentCount);
         for (maxX = 0; maxX < 3; maxX++) {
             minZ = ringRadii[maxX];
@@ -59,7 +54,7 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
                 int segAngle = divide(seg << 11, segmentCount);
                 int z = (fineZ + MathUtils::cos[segAngle] * i) >> 16;
                 v = (fineX + MathUtils::sin[segAngle] * minZ) >> 16;
-                ringVertices[maxX][seg] = rawModel->addOrReuseGroundVertex(v, z);
+                ringVertices[maxX][seg] = rawModel->addGroundVertex(v, z);
             }
         }
         for (maxX = 0; maxX < 3; maxX++) {
@@ -83,11 +78,11 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
     int minX = -halfExtent;
     int boundsMinZ = -halfExtent;
     int boundsMaxX = halfExtent;
-    int modelMinX = model->getMinX();
+    int modelMinX = model->bounds().minX;
     Ref<AnimFrameset> animFrameset = nullptr;
-    maxX = model->getMaxX();
-    minZ = model->getMinZ();
-    i = model->getMaxZ();
+    maxX = model->bounds().maxX;
+    minZ = model->bounds().minZ;
+    i = model->bounds().maxZ;
     if (seq != nullptr) {
         int frameId = seq->frames[frame];
         animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
@@ -133,23 +128,11 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
     if (angle != 0) {
         shadowModel->rotateY(angle);
     }
-    if (GlRenderer::enabled) {
-        Ref<GlModel> glModel = castRef<GlModel>(shadowModel);
-        if ((SceneGraph::getTileHeight(Player::plane, fineX + modelMinX, minZ + fineZ) != centerHeight) || (SceneGraph::getTileHeight(Player::plane, maxX + fineX, fineZ - -i) != centerHeight)) {
-            for (v = 0; v < glModel->vertexCount; v++) {
-                glModel->vertexY[v] += SceneGraph::getTileHeight(Player::plane, glModel->vertexX[v] + fineX, fineZ + glModel->vertexZ[v]) - centerHeight;
-            }
-            glModel->bounds->valid = false;
-            glModel->vertexBuffer->valid = false;
+    if ((SceneGraph::getTileHeight(Player::plane, fineX + modelMinX, fineZ + minZ) != centerHeight) || (SceneGraph::getTileHeight(Player::plane, fineX + maxX, fineZ + i) != centerHeight)) {
+        for (v = 0; v < shadowModel->vertexCount; v++) {
+            shadowModel->vertexY[v] += SceneGraph::getTileHeight(Player::plane, fineX + shadowModel->vertexX[v], fineZ + shadowModel->vertexZ[v]) - centerHeight;
         }
-    } else {
-        Ref<SoftwareModel> swModel = castRef<SoftwareModel>(shadowModel);
-        if ((SceneGraph::getTileHeight(Player::plane, fineX + modelMinX, fineZ - -minZ) != centerHeight) || (centerHeight != SceneGraph::getTileHeight(Player::plane, fineX + maxX, fineZ - -i))) {
-            for (v = 0; v < swModel->vertexCount; v++) {
-                swModel->vertexY[v] += SceneGraph::getTileHeight(Player::plane, fineX + swModel->vertexX[v], fineZ + swModel->vertexZ[v]) - centerHeight;
-            }
-            swModel->boundsValid = false;
-        }
+        shadowModel->verticesChanged();
     }
     return shadowModel;
 }

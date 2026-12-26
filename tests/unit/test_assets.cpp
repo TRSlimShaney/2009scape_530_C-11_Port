@@ -110,6 +110,8 @@ void fmt(std::string& s, const Array<int64_t>& a) { hashArray(s, a); }
 void fmt(std::string& s, const Array<float>& a) { hashArray(s, a); }
 void fmt(std::string& s, const Array<double>& a) { hashArray(s, a); }
 
+void fmt(std::string& s, const Array<rt4::Normal>& a) { s += a == nullptr ? "null" : "normals"; }  // a file has none
+
 #include "gen/asset_dump_decl.inc"
 
 template <typename T>
@@ -127,6 +129,67 @@ void fmt(std::string& s, const Array<T>& a) {
 }
 
 #include "gen/asset_dump.inc"
+
+// The Java client kept what TextureMapping holds in an array each. Some had only as many elements as
+// there are mappings of the types that use them.
+template <typename T, typename Get>
+Array<T> mappingValues(const Array<TextureMapping>& mappings, int fromType, int toType, Get get) {
+    int count = 0;
+    for (int i = 0; mappings && i < mappings.length(); i++) count += mappings[i].type >= fromType && mappings[i].type <= toType;
+    if (count == 0) return nullptr;
+    Array<T> values(count);
+    for (int i = 0; i < count; i++) values[i] = get(mappings[i]);
+    return values;
+}
+
+static void dump_RawModel(std::string& s, const Ref<RawModel>& o) {
+    s += "ambient="; fmt(s, o->ambient);
+    s += " boneTriangles="; fmt(s, Array<int>());
+    s += " boneVertices="; fmt(s, Array<int>());
+    s += " boundsValid="; fmt(s, o->lastBounds().valid);
+    s += " contrast="; fmt(s, o->contrast);
+    s += " maxX="; fmt(s, o->lastBounds().maxX);
+    s += " maxY="; fmt(s, o->lastBounds().maxY);
+    s += " maxZ="; fmt(s, o->lastBounds().maxZ);
+    s += " mergedNormals="; fmt(s, o->mergedNormals);
+    s += " minX="; fmt(s, o->lastBounds().minX);
+    s += " minY="; fmt(s, o->lastBounds().minY);
+    s += " minZ="; fmt(s, o->lastBounds().minZ);
+    s += " priority="; fmt(s, o->priority);
+    s += " textureDirection="; fmt(s, mappingValues<int8_t>(o->mappings, 1, 3, [](const TextureMapping& m) { return m.direction; }));
+    s += " textureFacesM="; fmt(s, mappingValues<int16_t>(o->mappings, 0, 3, [](const TextureMapping& m) { return m.m; }));
+    s += " textureFacesN="; fmt(s, mappingValues<int16_t>(o->mappings, 0, 3, [](const TextureMapping& m) { return m.n; }));
+    s += " textureFacesP="; fmt(s, mappingValues<int16_t>(o->mappings, 0, 3, [](const TextureMapping& m) { return m.p; }));
+    s += " textureRotationY="; fmt(s, mappingValues<int8_t>(o->mappings, 1, 3, [](const TextureMapping& m) { return m.rotation; }));
+    s += " textureSpeed="; fmt(s, mappingValues<int8_t>(o->mappings, 1, 3, [](const TextureMapping& m) { return m.shift; }));
+    s += " textureTransU="; fmt(s, mappingValues<int8_t>(o->mappings, 2, 2, [](const TextureMapping& m) { return m.shiftU; }));
+    s += " textureTransV="; fmt(s, mappingValues<int8_t>(o->mappings, 2, 2, [](const TextureMapping& m) { return m.shiftV; }));
+    s += " textureTypes="; fmt(s, mappingValues<int8_t>(o->mappings, 0, 3, [](const TextureMapping& m) { return m.type; }));
+    s += " texturedCount="; fmt(s, o->mappings ? o->mappings.length() : 0);
+    s += " texturesScaleX="; fmt(s, mappingValues<int16_t>(o->mappings, 1, 3, [](const TextureMapping& m) { return m.scaleX; }));
+    s += " texturesScaleY="; fmt(s, mappingValues<int16_t>(o->mappings, 1, 3, [](const TextureMapping& m) { return m.scaleY; }));
+    s += " texturesScaleZ="; fmt(s, mappingValues<int16_t>(o->mappings, 1, 3, [](const TextureMapping& m) { return m.scaleZ; }));
+    s += " triangleAlpha="; fmt(s, o->triangleAlpha);
+    s += " triangleBones="; fmt(s, o->triangleBones);
+    s += " triangleColors="; fmt(s, o->triangleColors);
+    s += " triangleCount="; fmt(s, o->triangleCount);
+    s += " triangleInfo="; fmt(s, o->triangleTypes);
+    s += " triangleNormals="; fmt(s, o->triangleNormals);
+    s += " trianglePriorities="; fmt(s, o->trianglePriorities);
+    s += " triangleSources="; fmt(s, o->triangleSources);
+    s += " triangleTextureIndex="; fmt(s, o->triangleMappings);
+    s += " triangleTextures="; fmt(s, o->triangleTextures);
+    s += " triangleVertexA="; fmt(s, o->triangleA);
+    s += " triangleVertexB="; fmt(s, o->triangleB);
+    s += " triangleVertexC="; fmt(s, o->triangleC);
+    s += " vertexBones="; fmt(s, o->vertexBones);
+    s += " vertexCount="; fmt(s, o->vertexCount);
+    s += " vertexNormals="; fmt(s, o->vertexNormals);
+    s += " vertexSources="; fmt(s, o->vertexSources);
+    s += " vertexX="; fmt(s, o->vertexX);
+    s += " vertexY="; fmt(s, o->vertexY);
+    s += " vertexZ="; fmt(s, o->vertexZ);
+}
 
 // ---- the lists, in AssetOracle order ----
 
@@ -197,8 +260,6 @@ int run(int argc, char** argv) {
 
     step = "clinit";
     LocalizedText::setLanguage(0);
-    RawModel::clinit();
-    SoftwareModel::clinit();
 
     step = "open";
     diskCache.open(argv[1]);

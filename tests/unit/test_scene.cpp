@@ -463,7 +463,7 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     GlRenderer::createTextures();
     GlRenderer::initState();
     glClear(GL_COLOR_BUFFER_BIT);
-    SoftwareModel::enableDepthSortMode();
+    SoftwareModel::sortsByQuicksort = true;
     ShadowManager::init();
     ParticleSystem::load();
     Sprites::init(a8);
@@ -1419,7 +1419,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         }
         uint64_t h = hashPixels(hd, pixels);
         check("menu " + std::to_string(p) + " interface=" + std::to_string(probe[0]) + " mouse=" + std::to_string(probe[3]) + ","
-              + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(MiniMenu::pickResultCount) + " size="
+              + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(Model::picked.size()) + " size="
               + std::to_string(MiniMenu::size) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + ".ppm", pixels);
         for (int i = 0; i < MiniMenu::size; i++) {

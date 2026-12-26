@@ -325,17 +325,17 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         Rasteriser::prepare();
     }
     if (Cs1ScriptRunner::isMenuOpen || (interfaceMouseX < left) || (interfaceMouseX >= width + left) || (top > interfaceMouseY) || (height + top <= interfaceMouseY)) {
-        RawModel::allowInput = false;
-        MiniMenu::pickResultCount = 0;
+        Model::pickEnabled = false;
+        Model::picked.clear();
     } else {
-        RawModel::allowInput = true;
-        MiniMenu::pickResultCount = 0;
+        Model::pickEnabled = true;
+        Model::picked.clear();
         shakeOffset = Rasteriser::screenUpperX;
         int screenLowerY = Rasteriser::screenLowerY;
         i = Rasteriser::screenLowerX;
-        GlModel::pickScreenX = i + divide((shakeOffset - i) * (-left + interfaceMouseX), width);
+        Model::pickX = i + divide((shakeOffset - i) * (-left + interfaceMouseX), width);
         int screenUpperY = Rasteriser::screenUpperY;
-        RawModel::pickScreenY = divide((screenUpperY - screenLowerY) * (interfaceMouseY - top), height) + screenLowerY;
+        Model::pickY = divide((screenUpperY - screenLowerY) * (interfaceMouseY - top), height) + screenLowerY;
     }
     int8_t roofCycle = getRoofRemovalMode() == 2 ? (int8_t)renderCycle : (int8_t)1;
     if (GlRenderer::enabled) {

@@ -1,1538 +1,576 @@
 #include "graphics/RawModel.h"
 
 #include <cmath>
+#include <vector>
 
 #include "cache/Js5.h"
+#include "core/Arithmetic.h"
 #include "core/Arrays.h"
 #include "core/Buffer.h"
-#include "core/MathUtils.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/Model.h"
 #include "graphics/SoftwareModel.h"
-#include "graphics/TriangleNormal.h"
-#include "graphics/VertexNormal.h"
-#include "world/Entity.h"
 #include "world/ParticleSystem.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int> RawModel::SIN;
-Array<int> RawModel::COS;
-Array<int> RawModel::mergedVertexTagsA = Array<int>(10000);
-Array<int> RawModel::mergedVertexTagsB = Array<int>(10000);
-int RawModel::mergeGeneration = 0;
-int RawModel::pickScreenY = 0;
-bool RawModel::allowInput = false;
+namespace {
 
-RawModel::RawModel() = default;
+// The part of a file that starts at "offset", which then moves on past it.
+Buffer takePart(const Array<int8_t>& bytes, int& offset, int size) {
+    Buffer part(bytes);
+    part.offset = offset;
+    offset += size;
+    return part;
+}
 
-RawModel::RawModel(Array<int8_t> src) {
-    if (src[src.length() - 1] == -1 && src[src.length() - 2] == -1) {
-        decodeNew(src);
-    } else {
-        decodeOld(src);
+void decodeVertices(RawModel& model, Buffer& flags, Buffer& xs, Buffer& ys, Buffer& zs) {
+    int x = 0, y = 0, z = 0;
+    for (int i = 0; i < model.vertexCount; i++) {
+        const int changed = flags.g1();
+        if (changed & 1) x += xs.gsmart();
+        if (changed & 2) y += ys.gsmart();
+        if (changed & 4) z += zs.gsmart();
+        model.vertexX[i] = x;
+        model.vertexY[i] = y;
+        model.vertexZ[i] = z;
     }
 }
 
-RawModel::RawModel(int vertexCount, int triangleCount, int texturedTriangleCount) {
-    vertexX = Array<int>(vertexCount);
-    vertexY = Array<int>(vertexCount);
-    vertexZ = Array<int>(vertexCount);
-    vertexBones = Array<int>(vertexCount);
-    triangleVertexA = Array<int>(triangleCount);
-    triangleVertexB = Array<int>(triangleCount);
-    triangleVertexC = Array<int>(triangleCount);
-    triangleInfo = Array<int8_t>(triangleCount);
-    trianglePriorities = Array<int8_t>(triangleCount);
-    triangleAlpha = Array<int8_t>(triangleCount);
-    triangleColors = Array<int16_t>(triangleCount);
-    triangleTextures = Array<int16_t>(triangleCount);
-    triangleTextureIndex = Array<int8_t>(triangleCount);
-    triangleBones = Array<int>(triangleCount);
-}
-
-RawModel::RawModel(Array<Ref<RawModel>> models, int count) {
-    bool keepInfo = false;
-    bool keepPriorities = false;
-    bool keepAlpha = false;
-    bool keepBones = false;
-    bool keepTextures = false;
-    bool keepTextureIndex = false;
-    vertexCount = 0;
-    triangleCount = 0;
-    texturedCount = 0;
-    priority = (int8_t)-1;
-    int i = 0;
-    for (i = 0; i < count; i++) {
-        Ref<RawModel> model = models[i];
-        if (model != nullptr) {
-            vertexCount += model->vertexCount;
-            triangleCount += model->triangleCount;
-            texturedCount += model->texturedCount;
-            if (model->trianglePriorities == nullptr) {
-                if (priority == -1) {
-                    priority = model->priority;
-                }
-                if (priority != model->priority) {
-                    keepPriorities = true;
-                }
-            } else {
-                keepPriorities = true;
-            }
-            keepInfo |= model->triangleInfo != nullptr;
-            keepAlpha |= model->triangleAlpha != nullptr;
-            keepBones |= model->triangleBones != nullptr;
-            keepTextures |= model->triangleTextures != nullptr;
-            keepTextureIndex |= model->triangleTextureIndex != nullptr;
+// Most triangles share an edge with the one before.
+void decodeTriangles(RawModel& model, Buffer& types, Buffer& corners) {
+    int a = 0, b = 0, c = 0;
+    int last = 0;
+    for (int i = 0; i < model.triangleCount; i++) {
+        const int type = types.g1();
+        if (type < 1 || type > 4) continue;
+        if (type == 1) {
+            a = last += corners.gsmart();
+            b = last += corners.gsmart();
+        } else if (type == 2) {
+            b = c;
+        } else if (type == 3) {
+            a = c;
+        } else {
+            std::swap(a, b);
         }
+        c = last += corners.gsmart();
+        model.triangleA[i] = a;
+        model.triangleB[i] = b;
+        model.triangleC[i] = c;
     }
-    vertexX = Array<int>(vertexCount);
-    vertexY = Array<int>(vertexCount);
-    vertexZ = Array<int>(vertexCount);
+}
+
+void decodeCorners(TextureMapping& mapping, Buffer& in) {
+    mapping.p = (int16_t)in.g2();
+    mapping.m = (int16_t)in.g2();
+    mapping.n = (int16_t)in.g2();
+}
+
+void makeArrays(RawModel& model) {
+    model.vertexX = Array<int>(model.vertexCount);
+    model.vertexY = Array<int>(model.vertexCount);
+    model.vertexZ = Array<int>(model.vertexCount);
+    model.triangleA = Array<int>(model.triangleCount);
+    model.triangleB = Array<int>(model.triangleCount);
+    model.triangleC = Array<int>(model.triangleCount);
+    model.triangleColors = Array<int16_t>(model.triangleCount);
+}
+
+} // namespace
+
+RawModel::RawModel(const Array<int8_t>& bytes) {
+    const int size = bytes.length();
+    if (bytes[size - 1] == -1 && bytes[size - 2] == -1) decode(bytes);
+    else decodeOld(bytes);
+}
+
+RawModel::RawModel(int maxVertices, int maxTriangles) {
+    vertexX = Array<int>(maxVertices);
+    vertexY = Array<int>(maxVertices);
+    vertexZ = Array<int>(maxVertices);
+    triangleA = Array<int>(maxTriangles);
+    triangleB = Array<int>(maxTriangles);
+    triangleC = Array<int>(maxTriangles);
+    triangleTypes = Array<int8_t>(maxTriangles);
+    trianglePriorities = Array<int8_t>(maxTriangles);
+    triangleAlpha = Array<int8_t>(maxTriangles);
+    triangleColors = Array<int16_t>(maxTriangles);
+    triangleTextures = Array<int16_t>(maxTriangles);
+    triangleMappings = Array<int8_t>(maxTriangles);
+    vertexBones = Array<int>(maxVertices);
+    triangleBones = Array<int>(maxTriangles);
+}
+
+RawModel::RawModel(const Array<Ref<RawModel>>& models, int count) {
+    bool types = false, priorities = false, alpha = false, bones = false, textures = false, mapped = false;
+    int mappingCount = 0;
+    priority = -1;
+    for (int i = 0; i < count; i++) {
+        const RawModel* const model = models[i].get();
+        if (!model) continue;
+        vertexCount += model->vertexCount;
+        triangleCount += model->triangleCount;
+        mappingCount += model->mappings ? model->mappings.length() : 0;
+        if (model->trianglePriorities) {
+            priorities = true;
+        } else {
+            if (priority == -1) priority = model->priority;
+            if (priority != model->priority) priorities = true;
+        }
+        types |= (bool)model->triangleTypes;
+        alpha |= (bool)model->triangleAlpha;
+        bones |= (bool)model->triangleBones;
+        textures |= (bool)model->triangleTextures;
+        mapped |= (bool)model->triangleMappings;
+    }
+    makeArrays(*this);
     vertexBones = Array<int>(vertexCount);
     vertexSources = Array<int16_t>(vertexCount);
-    triangleVertexA = Array<int>(triangleCount);
-    triangleVertexB = Array<int>(triangleCount);
-    triangleVertexC = Array<int>(triangleCount);
-    if (keepInfo) {
-        triangleInfo = Array<int8_t>(triangleCount);
-    }
-    if (keepPriorities) {
-        trianglePriorities = Array<int8_t>(triangleCount);
-    }
-    if (keepAlpha) {
-        triangleAlpha = Array<int8_t>(triangleCount);
-    }
-    if (keepBones) {
-        triangleBones = Array<int>(triangleCount);
-    }
-    if (keepTextures) {
-        triangleTextures = Array<int16_t>(triangleCount);
-    }
-    if (keepTextureIndex) {
-        triangleTextureIndex = Array<int8_t>(triangleCount);
-    }
-    triangleColors = Array<int16_t>(triangleCount);
     triangleSources = Array<int16_t>(triangleCount);
-    if (texturedCount > 0) {
-        textureTypes = Array<int8_t>(texturedCount);
-        textureFacesP = Array<int16_t>(texturedCount);
-        textureFacesM = Array<int16_t>(texturedCount);
-        textureFacesN = Array<int16_t>(texturedCount);
-        texturesScaleX = Array<int16_t>(texturedCount);
-        texturesScaleY = Array<int16_t>(texturedCount);
-        texturesScaleZ = Array<int16_t>(texturedCount);
-        textureRotationY = Array<int8_t>(texturedCount);
-        textureDirection = Array<int8_t>(texturedCount);
-        textureSpeed = Array<int8_t>(texturedCount);
-        textureTransU = Array<int8_t>(texturedCount);
-        textureTransV = Array<int8_t>(texturedCount);
-    }
+    if (types) triangleTypes = Array<int8_t>(triangleCount);
+    if (priorities) trianglePriorities = Array<int8_t>(triangleCount);
+    if (alpha) triangleAlpha = Array<int8_t>(triangleCount);
+    if (bones) triangleBones = Array<int>(triangleCount);
+    if (textures) triangleTextures = Array<int16_t>(triangleCount);
+    if (mapped) triangleMappings = Array<int8_t>(triangleCount);
+    if (mappingCount > 0) mappings = Array<TextureMapping>(mappingCount);
+
     vertexCount = 0;
     triangleCount = 0;
-    texturedCount = 0;
-    for (i = 0; i < count; i++) {
-        int16_t sourceBit = (int16_t)shl(0x1, i);
-        Ref<RawModel> other = models[i];
-        if (other != nullptr) {
-            int t = 0;
-            for (t = 0; t < other->triangleCount; t++) {
-                if (keepInfo && other->triangleInfo != nullptr) {
-                    triangleInfo[triangleCount] = other->triangleInfo[t];
-                }
-                if (keepPriorities) {
-                    if (other->trianglePriorities == nullptr) {
-                        trianglePriorities[triangleCount] = other->priority;
-                    } else {
-                        trianglePriorities[triangleCount] = other->trianglePriorities[t];
-                    }
-                }
-                if (keepAlpha && other->triangleAlpha != nullptr) {
-                    triangleAlpha[triangleCount] = other->triangleAlpha[t];
-                }
-                if (keepBones && other->triangleBones != nullptr) {
-                    triangleBones[triangleCount] = other->triangleBones[t];
-                }
-                if (keepTextures) {
-                    if (other->triangleTextures == nullptr) {
-                        triangleTextures[triangleCount] = (int16_t)-1;
-                    } else {
-                        triangleTextures[triangleCount] = other->triangleTextures[t];
-                    }
-                }
-                if (keepTextureIndex) {
-                    if ((other->triangleTextureIndex == nullptr) || (other->triangleTextureIndex[t] == -1)) {
-                        triangleTextureIndex[triangleCount] = (int8_t)-1;
-                    } else {
-                        triangleTextureIndex[triangleCount] = (int8_t)(other->triangleTextureIndex[t] + texturedCount);
-                    }
-                }
-                triangleColors[triangleCount] = other->triangleColors[t];
-                triangleSources[triangleCount] = sourceBit;
-                triangleVertexA[triangleCount] = addVertex(other, other->triangleVertexA[t], sourceBit);
-                triangleVertexB[triangleCount] = addVertex(other, other->triangleVertexB[t], sourceBit);
-                triangleVertexC[triangleCount] = addVertex(other, other->triangleVertexC[t], sourceBit);
-                triangleCount++;
+    mappingCount = 0;
+    for (int i = 0; i < count; i++) {
+        if (!models[i]) continue;
+        const RawModel& model = *models[i];
+        const int16_t source = (int16_t)shl(1, i);
+        for (int j = 0; j < model.triangleCount; j++) {
+            const int t = triangleCount++;
+            if (model.triangleTypes) triangleTypes[t] = model.triangleTypes[j];
+            if (priorities) trianglePriorities[t] = model.trianglePriorities ? model.trianglePriorities[j] : model.priority;
+            if (model.triangleAlpha) triangleAlpha[t] = model.triangleAlpha[j];
+            if (model.triangleBones) triangleBones[t] = model.triangleBones[j];
+            if (textures) triangleTextures[t] = model.triangleTextures ? model.triangleTextures[j] : (int16_t)-1;
+            if (mapped) {
+                const bool own = !model.triangleMappings || model.triangleMappings[j] == -1;
+                triangleMappings[t] = own ? (int8_t)-1 : (int8_t)(model.triangleMappings[j] + mappingCount);
             }
-            for (t = 0; t < other->texturedCount; t++) {
-                int8_t type = textureTypes[texturedCount] = other->textureTypes[t];
-                if (type == 0) {
-                    textureFacesP[texturedCount] = (int16_t)addVertex(other, (int)other->textureFacesP[t], sourceBit);
-                    textureFacesM[texturedCount] = (int16_t)addVertex(other, (int)other->textureFacesM[t], sourceBit);
-                    textureFacesN[texturedCount] = (int16_t)addVertex(other, (int)other->textureFacesN[t], sourceBit);
-                } else if (type >= 1 && type <= 3) {
-                    textureFacesP[texturedCount] = other->textureFacesP[t];
-                    textureFacesM[texturedCount] = other->textureFacesM[t];
-                    textureFacesN[texturedCount] = other->textureFacesN[t];
-                    texturesScaleX[texturedCount] = other->texturesScaleX[t];
-                    texturesScaleY[texturedCount] = other->texturesScaleY[t];
-                    texturesScaleZ[texturedCount] = other->texturesScaleZ[t];
-                    textureRotationY[texturedCount] = other->textureRotationY[t];
-                    textureDirection[texturedCount] = other->textureDirection[t];
-                    textureSpeed[texturedCount] = other->textureSpeed[t];
-                } else if (type == 2) {
-                    textureTransU[texturedCount] = other->textureTransU[t];
-                    textureTransV[texturedCount] = other->textureTransV[t];
-                }
-                texturedCount++;
+            triangleColors[t] = model.triangleColors[j];
+            triangleSources[t] = source;
+            triangleA[t] = addVertex(model, model.triangleA[j], source);
+            triangleB[t] = addVertex(model, model.triangleB[j], source);
+            triangleC[t] = addVertex(model, model.triangleC[j], source);
+        }
+        for (int j = 0; model.mappings && j < model.mappings.length(); j++) {
+            TextureMapping& mapping = mappings[mappingCount++];
+            mapping = model.mappings[j];
+            if (mapping.type == TextureMapping::FLAT) {
+                mapping.p = (int16_t)addVertex(model, mapping.p, source);
+                mapping.m = (int16_t)addVertex(model, mapping.m, source);
+                mapping.n = (int16_t)addVertex(model, mapping.n, source);
             }
+            mapping.shiftU = mapping.shiftV = 0;  // the game loses these
         }
     }
 }
 
-RawModel::RawModel(Ref<RawModel> other, bool reuseVertices, bool reuseColors, bool reuseTextures, bool reuseNormals) {
-    vertexCount = other->vertexCount;
-    triangleCount = other->triangleCount;
-    texturedCount = other->texturedCount;
-    if (reuseVertices) {
-        vertexX = other->vertexX;
-        vertexY = other->vertexY;
-        vertexZ = other->vertexZ;
-    } else {
-        vertexX = Array<int>(vertexCount);
-        vertexY = Array<int>(vertexCount);
-        vertexZ = Array<int>(vertexCount);
-        copyElements(other->vertexX, 0, vertexX, 0, vertexCount);
-        copyElements(other->vertexY, 0, vertexY, 0, vertexCount);
-        copyElements(other->vertexZ, 0, vertexZ, 0, vertexCount);
-    }
-    if (reuseColors) {
-        triangleColors = other->triangleColors;
-    } else {
-        triangleColors = Array<int16_t>(triangleCount);
-        copyElements(other->triangleColors, 0, triangleColors, 0, triangleCount);
-    }
-    if (reuseTextures || (other->triangleTextures == nullptr)) {
-        triangleTextures = other->triangleTextures;
-    } else {
-        triangleTextures = Array<int16_t>(triangleCount);
-        copyElements(other->triangleTextures, 0, triangleTextures, 0, triangleCount);
-    }
-    triangleAlpha = other->triangleAlpha;
-    triangleVertexA = other->triangleVertexA;
-    triangleVertexB = other->triangleVertexB;
-    triangleVertexC = other->triangleVertexC;
-    triangleInfo = other->triangleInfo;
-    trianglePriorities = other->trianglePriorities;
-    triangleTextureIndex = other->triangleTextureIndex;
-    priority = other->priority;
-    textureTypes = other->textureTypes;
-    textureFacesP = other->textureFacesP;
-    textureFacesM = other->textureFacesM;
-    textureFacesN = other->textureFacesN;
-    texturesScaleX = other->texturesScaleX;
-    texturesScaleY = other->texturesScaleY;
-    texturesScaleZ = other->texturesScaleZ;
-    textureRotationY = other->textureRotationY;
-    textureDirection = other->textureDirection;
-    textureSpeed = other->textureSpeed;
-    textureTransU = other->textureTransU;
-    textureTransV = other->textureTransV;
-    vertexBones = other->vertexBones;
-    triangleBones = other->triangleBones;
-    boneVertices = other->boneVertices;
-    boneTriangles = other->boneTriangles;
-    vertexNormals = other->vertexNormals;
-    triangleNormals = other->triangleNormals;
-    mergedNormals = other->mergedNormals;
-    ambient = other->ambient;
-    contrast = other->contrast;
-}
-
-RawModel::~RawModel() = default;
-
-int RawModel::interpolateHeight(Array<Array<int>> heightmap, int fineX, int fineZ) {
-    int tileX = fineX >> 7;
-    int tileZ = fineZ >> 7;
-    if ((tileX < 0) || (tileZ < 0) || (tileX >= heightmap.length()) || (tileZ >= heightmap[0].length())) {
-        return 0;
-    }
-    int fracX = fineX & 0x7F;
-    int fracZ = fineZ & 0x7F;
-    int topInterp = (heightmap[tileX][tileZ] * (128 - fracX) + heightmap[tileX + 1][tileZ] * fracX) >> 7;
-    int bottomInterp = (heightmap[tileX][tileZ + 1] * (128 - fracX) + heightmap[tileX + 1][tileZ + 1] * fracX) >> 7;
-    return (topInterp * (128 - fracZ) + bottomInterp * fracZ) >> 7;
-}
-
-Ref<RawModel> RawModel::create(Ref<Js5> archive, int id) {
-    Array<int8_t> data = archive->fetchFile(id, 0);
-    return data == nullptr ? Ref<RawModel>() : makeRef<RawModel>(data);
-}
-
-void RawModel::negateXz() {
-    for (int v = 0; v < vertexCount; v++) {
-        vertexX[v] = -vertexX[v];
-        vertexZ[v] = -vertexZ[v];
-    }
-    invalidate();
-}
-
-void RawModel::swapXz() {
-    for (int v = 0; v < vertexCount; v++) {
-        int temp = vertexX[v];
-        vertexX[v] = vertexZ[v];
-        vertexZ[v] = -temp;
-    }
-    invalidate();
-}
-
-void RawModel::rotate(int theta) {
-    int sin = SIN[theta];
-    int cos = COS[theta];
-    for (int v = 0; v < vertexCount; v++) {
-        int temp = (vertexY[v] * sin + vertexX[v] * cos) >> 16;
-        vertexY[v] = (vertexY[v] * cos - vertexX[v] * sin) >> 16;
-        vertexX[v] = temp;
-    }
-    invalidate();
-}
-
-void RawModel::calculateBounds() {
-    if (boundsValid) {
-        return;
-    }
-    boundsValid = true;
-    int minX = 32767;
-    int minY = 32767;
-    int minZ = 32767;
-    int maxX = -32768;
-    int maxY = -32768;
-    int maxZ = -32768;
-    for (int v = 0; v < vertexCount; v++) {
-        int x = vertexX[v];
-        int y = vertexY[v];
-        int z = vertexZ[v];
-        if (x < minX) {
-            minX = x;
-        }
-        if (x > maxX) {
-            maxX = x;
-        }
-        if (y < minY) {
-            minY = y;
-        }
-        if (y > maxY) {
-            maxY = y;
-        }
-        if (z < minZ) {
-            minZ = z;
-        }
-        if (z > maxZ) {
-            maxZ = z;
-        }
-    }
-    this->minX = (int16_t)minX;
-    this->maxX = (int16_t)maxX;
-    this->minY = (int16_t)minY;
-    this->maxY = (int16_t)maxY;
-    this->minZ = (int16_t)minZ;
-    this->maxZ = (int16_t)maxZ;
-}
-
-void RawModel::resize(int x, int y, int z) {
-    for (int v = 0; v < vertexCount; v++) {
-        vertexX[v] = vertexX[v] * x / 128;
-        vertexY[v] = vertexY[v] * y / 128;
-        vertexZ[v] = vertexZ[v] * z / 128;
-    }
-    invalidate();
-}
-
-Ref<Entity> RawModel::createModel() {
-    return createModel((int)ambient, (int)contrast, -50, -10, -50);
-}
-
-int RawModel::addVertex(Ref<RawModel> m, int vertex, int16_t source) {
-    int x = m->vertexX[vertex];
-    int y = m->vertexY[vertex];
-    int z = m->vertexZ[vertex];
+int RawModel::addVertex(const RawModel& from, int vertex, int16_t source) {
+    const int x = from.vertexX[vertex], y = from.vertexY[vertex], z = from.vertexZ[vertex];
+    const int* const xs = vertexX.data();
     for (int i = 0; i < vertexCount; i++) {
-        if (x == vertexX[i] && y == vertexY[i] && z == vertexZ[i]) {
+        if (xs[i] == x && vertexY[i] == y && vertexZ[i] == z) {
             vertexSources[i] |= source;
             return i;
         }
     }
-    vertexX[vertexCount] = x;
-    vertexY[vertexCount] = y;
-    vertexZ[vertexCount] = z;
-    vertexSources[vertexCount] = source;
-    if (m->vertexBones != nullptr) {
-        vertexBones[vertexCount] = m->vertexBones[vertex];
+    const int added = vertexCount++;
+    vertexX[added] = x;
+    vertexY[added] = y;
+    vertexZ[added] = z;
+    vertexSources[added] = source;
+    if (from.vertexBones) vertexBones[added] = from.vertexBones[vertex];
+    return added;
+}
+
+Ref<RawModel> RawModel::create(const Ref<Js5>& archive, int id) {
+    const Array<int8_t> bytes = archive->fetchFile(id, 0);
+    return bytes ? makeRef<RawModel>(bytes) : Ref<RawModel>();
+}
+
+// The size of each part follows from the numbers at the end of the file.
+void RawModel::decode(const Array<int8_t>& bytes) {
+    Buffer sizes(bytes);
+    sizes.offset = bytes.length() - 23;
+    vertexCount = sizes.g2();
+    triangleCount = sizes.g2();
+    const int mappingCount = sizes.g1();
+    const bool hasTypes = sizes.g1() & 1;  // 2: particles follow, which this client has none of
+    const int allPriority = sizes.g1();    // 255: each has its own
+    const bool hasAlpha = sizes.g1() == 1;
+    const bool hasTriangleBones = sizes.g1() == 1;
+    const bool hasTextures = sizes.g1() == 1;
+    const bool hasVertexBones = sizes.g1() == 1;
+    const int xSize = sizes.g2();
+    const int ySize = sizes.g2();
+    const int zSize = sizes.g2();
+    const int cornersSize = sizes.g2();
+    const int triangleMappingsSize = sizes.g2();
+
+    makeArrays(*this);
+    int offset = 0;
+    int flatCount = 0, shapedCount = 0, cubeCount = 0;
+    if (mappingCount > 0) {
+        mappings = Array<TextureMapping>(mappingCount);
+        Buffer types = takePart(bytes, offset, mappingCount);
+        for (TextureMapping& mapping : mappings) {
+            mapping.type = types.g1b();
+            if (mapping.type == TextureMapping::FLAT) flatCount++;
+            else if (mapping.type >= TextureMapping::CYLINDER && mapping.type <= TextureMapping::SPHERE) shapedCount++;
+            if (mapping.type == TextureMapping::CUBE) cubeCount++;
+        }
     }
+    Buffer vertexFlags = takePart(bytes, offset, vertexCount);
+    Buffer types = takePart(bytes, offset, hasTypes ? triangleCount : 0);
+    Buffer cornerTypes = takePart(bytes, offset, triangleCount);
+    Buffer priorities = takePart(bytes, offset, allPriority == 255 ? triangleCount : 0);
+    Buffer bones = takePart(bytes, offset, hasTriangleBones ? triangleCount : 0);
+    Buffer ofVertices = takePart(bytes, offset, hasVertexBones ? vertexCount : 0);
+    Buffer alphas = takePart(bytes, offset, hasAlpha ? triangleCount : 0);
+    Buffer corners = takePart(bytes, offset, cornersSize);
+    Buffer textures = takePart(bytes, offset, hasTextures ? triangleCount * 2 : 0);
+    Buffer textureMappings = takePart(bytes, offset, triangleMappingsSize);
+    Buffer colors = takePart(bytes, offset, triangleCount * 2);
+    Buffer xs = takePart(bytes, offset, xSize);
+    Buffer ys = takePart(bytes, offset, ySize);
+    Buffer zs = takePart(bytes, offset, zSize);
+    Buffer flatCorners = takePart(bytes, offset, flatCount * 6);
+    Buffer axes = takePart(bytes, offset, shapedCount * 6);
+    Buffer scales = takePart(bytes, offset, shapedCount * 6);
+    Buffer rotations = takePart(bytes, offset, shapedCount);
+    Buffer directions = takePart(bytes, offset, shapedCount);
+    Buffer shifts = takePart(bytes, offset, shapedCount + cubeCount * 2);
+
+    decodeVertices(*this, vertexFlags, xs, ys, zs);
+    if (hasVertexBones) {
+        vertexBones = Array<int>(vertexCount);
+        for (int& bone : vertexBones) bone = ofVertices.g1();
+    }
+    for (int16_t& color : triangleColors) color = (int16_t)colors.g2();
+    if (hasTypes) {
+        triangleTypes = Array<int8_t>(triangleCount);
+        for (int8_t& type : triangleTypes) type = types.g1b();
+    }
+    if (allPriority == 255) {
+        trianglePriorities = Array<int8_t>(triangleCount);
+        for (int8_t& each : trianglePriorities) each = priorities.g1b();
+    } else {
+        priority = (int8_t)allPriority;
+    }
+    if (hasAlpha) {
+        triangleAlpha = Array<int8_t>(triangleCount);
+        for (int8_t& alpha : triangleAlpha) alpha = alphas.g1b();
+    }
+    if (hasTriangleBones) {
+        triangleBones = Array<int>(triangleCount);
+        for (int& bone : triangleBones) bone = bones.g1();
+    }
+    if (hasTextures) {
+        triangleTextures = Array<int16_t>(triangleCount);
+        for (int16_t& texture : triangleTextures) texture = (int16_t)(textures.g2() - 1);
+        if (mappingCount > 0) {
+            triangleMappings = Array<int8_t>(triangleCount);
+            for (int i = 0; i < triangleCount; i++) {
+                triangleMappings[i] = triangleTextures[i] == -1 ? (int8_t)-1 : (int8_t)(textureMappings.g1() - 1);
+            }
+        }
+    }
+    decodeTriangles(*this, cornerTypes, corners);
+    for (int i = 0; i < mappingCount; i++) {
+        TextureMapping& mapping = mappings[i];
+        if (mapping.type == TextureMapping::FLAT) {
+            decodeCorners(mapping, flatCorners);
+        } else if (mapping.type >= TextureMapping::CYLINDER && mapping.type <= TextureMapping::SPHERE) {
+            decodeCorners(mapping, axes);
+            mapping.scaleX = (int16_t)scales.g2();
+            mapping.scaleY = (int16_t)scales.g2();
+            mapping.scaleZ = (int16_t)scales.g2();
+            mapping.rotation = rotations.g1b();
+            mapping.direction = directions.g1b();
+            mapping.shift = shifts.g1b();
+            if (mapping.type == TextureMapping::CUBE) {
+                mapping.shiftU = shifts.g1b();
+                mapping.shiftV = shifts.g1b();
+            }
+        }
+    }
+}
+
+void RawModel::decodeOld(const Array<int8_t>& bytes) {
+    Buffer sizes(bytes);
+    sizes.offset = bytes.length() - 18;
+    vertexCount = sizes.g2();
+    triangleCount = sizes.g2();
+    const int mappingCount = sizes.g1();
+    const bool hasFlags = sizes.g1() == 1;
+    const int allPriority = sizes.g1();
+    const bool hasAlpha = sizes.g1() == 1;
+    const bool hasTriangleBones = sizes.g1() == 1;
+    const bool hasVertexBones = sizes.g1() == 1;
+    const int xSize = sizes.g2();
+    const int ySize = sizes.g2();
+    const int zSize = sizes.g2();
+    const int cornersSize = sizes.g2();
+
+    int offset = 0;
+    Buffer vertexFlags = takePart(bytes, offset, vertexCount);
+    Buffer cornerTypes = takePart(bytes, offset, triangleCount);
+    Buffer priorities = takePart(bytes, offset, allPriority == 255 ? triangleCount : 0);
+    Buffer bones = takePart(bytes, offset, hasTriangleBones ? triangleCount : 0);
+    Buffer flags = takePart(bytes, offset, hasFlags ? triangleCount : 0);
+    Buffer ofVertices = takePart(bytes, offset, hasVertexBones ? vertexCount : 0);
+    Buffer alphas = takePart(bytes, offset, hasAlpha ? triangleCount : 0);
+    Buffer corners = takePart(bytes, offset, cornersSize);
+    Buffer colors = takePart(bytes, offset, triangleCount * 2);
+    Buffer flatCorners = takePart(bytes, offset, mappingCount * 6);
+    Buffer xs = takePart(bytes, offset, xSize);
+    Buffer ys = takePart(bytes, offset, ySize);
+    Buffer zs = takePart(bytes, offset, zSize);
+
+    makeArrays(*this);
+    decodeVertices(*this, vertexFlags, xs, ys, zs);
+    if (hasVertexBones) {
+        vertexBones = Array<int>(vertexCount);
+        for (int& bone : vertexBones) bone = ofVertices.g1();
+    }
+    for (int16_t& color : triangleColors) color = (int16_t)colors.g2();
+    bool anyFlat = false, anyTexture = false;
+    if (hasFlags) {
+        triangleTypes = Array<int8_t>(triangleCount);
+        triangleMappings = Array<int8_t>(triangleCount);
+        triangleTextures = Array<int16_t>(triangleCount);
+        for (int i = 0; i < triangleCount; i++) {
+            const int flag = flags.g1();
+            triangleTypes[i] = flag & 1 ? FLAT : SMOOTH;
+            anyFlat |= (flag & 1) != 0;
+            if (flag & 2) {
+                triangleMappings[i] = (int8_t)(flag >> 2);
+                triangleTextures[i] = triangleColors[i];
+                triangleColors[i] = 127;
+                anyTexture |= triangleTextures[i] != -1;
+            } else {
+                triangleMappings[i] = -1;
+                triangleTextures[i] = -1;
+            }
+        }
+    }
+    if (allPriority == 255) {
+        trianglePriorities = Array<int8_t>(triangleCount);
+        for (int8_t& each : trianglePriorities) each = priorities.g1b();
+    } else {
+        priority = (int8_t)allPriority;
+    }
+    if (hasAlpha) {
+        triangleAlpha = Array<int8_t>(triangleCount);
+        for (int8_t& alpha : triangleAlpha) alpha = alphas.g1b();
+    }
+    if (hasTriangleBones) {
+        triangleBones = Array<int>(triangleCount);
+        for (int& bone : triangleBones) bone = bones.g1();
+    }
+    decodeTriangles(*this, cornerTypes, corners);
+    if (mappingCount > 0) {
+        mappings = Array<TextureMapping>(mappingCount);
+        for (TextureMapping& mapping : mappings) decodeCorners(mapping, flatCorners);
+    }
+    if (hasFlags) {
+        // A mapping by the triangle's own corners needn't be one.
+        bool anyMapping = false;
+        for (int i = 0; i < triangleCount; i++) {
+            if (triangleMappings[i] == -1) continue;
+            const TextureMapping& mapping = mappings[triangleMappings[i] & 0xFF];
+            if ((mapping.p & 0xFFFF) == triangleA[i] && (mapping.m & 0xFFFF) == triangleB[i] && (mapping.n & 0xFFFF) == triangleC[i]) {
+                triangleMappings[i] = -1;
+            } else {
+                anyMapping = true;
+            }
+        }
+        if (!anyMapping) triangleMappings = nullptr;
+    }
+    if (!anyTexture) triangleTextures = nullptr;
+    if (!anyFlat) triangleTypes = nullptr;
+}
+
+Ref<RawModel> RawModel::copy(bool shareVertices, bool shareColors, bool shareTextures) const {
+    const Ref<RawModel> copy = makeRef<RawModel>(*this);
+    if (!shareVertices) {
+        copy->vertexX = vertexX.clone();
+        copy->vertexY = vertexY.clone();
+        copy->vertexZ = vertexZ.clone();
+    }
+    if (!shareColors) copy->triangleColors = triangleColors.clone();
+    if (!shareTextures) copy->triangleTextures = copyOf(triangleTextures);
+    return copy;
+}
+
+Ref<RawModel> RawModel::copyForMerging() const {
+    const Ref<RawModel> copy = makeRef<RawModel>(*this);
+    copy->triangleTypes = copyOf(triangleTypes);  // some become HIDDEN
+    copy->mergedNormals = nullptr;
+    return copy;
+}
+
+Ref<RawModel> RawModel::copyOnTerrain(int skew, int amount, const HeightMap& heights, const HeightMap& above, int x, int y, int z) {
+    if (!isOnSlope(skew, bounds(), heights, above, x, y, z)) return Ref<RawModel>(this);
+    const Ref<RawModel> copy = makeRef<RawModel>(*this);
+    if (skew == hillskew::TILT) {
+        copy->vertexX = vertexX.clone();
+        copy->vertexY = vertexY.clone();
+        copy->vertexZ = vertexZ.clone();
+        // The original game tilts this model and not the copy, so it stands straight; kept as it was.
+        tiltToTerrain(heights, x, y, z, (amount & 0xFF) * 4, (amount >> 8 & 0xFF) * 4);
+        return copy;
+    }
+    copy->vertexY = Array<int>(vertexCount);
+    copy->skewToTerrain(skew, amount, bounds(), vertexY, heights, above, x, y, z);
+    copy->vertexNormals = vertexNormals;  // still those of level ground
+    copy->mergedNormals = mergedNormals;
+    copy->triangleNormals = triangleNormals;
+    return copy;
+}
+
+int RawModel::addGroundVertex(int x, int z) {
+    for (int i = 0; i < vertexCount; i++) {
+        if (vertexX[i] == x && vertexY[i] == 0 && vertexZ[i] == z) return i;
+    }
+    vertexX[vertexCount] = x;
+    vertexZ[vertexCount] = z;
     return vertexCount++;
 }
 
-void RawModel::alignToTerrain(Array<Array<int>> heightmap, int centerX, int baseHeight, int centerZ, int sizeX, int sizeZ) {
-    int negHalfX = -sizeX / 2;
-    int negHalfZ = -sizeZ / 2;
-    int heightSW = interpolateHeight(heightmap, centerX + negHalfX, centerZ + negHalfZ);
-    int halfX = sizeX / 2;
-    int negHalfZ2 = -sizeZ / 2;
-    int heightSE = interpolateHeight(heightmap, centerX + halfX, centerZ + negHalfZ2);
-    int negHalfX2 = -sizeX / 2;
-    int halfZ = sizeZ / 2;
-    int heightNW = interpolateHeight(heightmap, centerX + negHalfX2, centerZ + halfZ);
-    int halfX2 = sizeX / 2;
-    int halfZ2 = sizeZ / 2;
-    int heightNE = interpolateHeight(heightmap, centerX + halfX2, centerZ + halfZ2);
-    int minSouth = heightSW < heightSE ? heightSW : heightSE;
-    int minNorth = heightNW < heightNE ? heightNW : heightNE;
-    int minEast = heightSE < heightNE ? heightSE : heightNE;
-    int minWest = heightSW < heightNW ? heightSW : heightNW;
-    if (sizeZ != 0) {
-        int rollAngle = truncToInt(std::atan2((double)(minSouth - minNorth), (double)sizeZ) * 325.95) & 0x7FF;
-        if (rollAngle != 0) {
-            rotateX(rollAngle);
-        }
-    }
-    if (sizeX != 0) {
-        int pitchAngle = truncToInt(std::atan2((double)(minWest - minEast), (double)sizeX) * 325.95) & 0x7FF;
-        if (pitchAngle != 0) {
-            rotate(pitchAngle);
-        }
-    }
-    int avgHeight = heightSW + heightNE;
-    if (heightSE + heightNW < avgHeight) {
-        avgHeight = heightSE + heightNW;
-    }
-    avgHeight = (avgHeight >> 1) - baseHeight;
-    if (avgHeight != 0) {
-        translate(0, avgHeight, 0);
-    }
-}
-
-void RawModel::render(int yaw, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int offsetX, int offsetY, int offsetZ, int64_t key, int bitset, Ref<ParticleSystem> particleSystem) {
-}
-
-void RawModel::calculateNormals() {
-    if (vertexNormals != nullptr) {
-        return;
-    }
-    vertexNormals = Array<Ref<VertexNormal>>(vertexCount);
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        vertexNormals[i] = makeRef<VertexNormal>();
-    }
-    for (i = 0; i < triangleCount; i++) {
-        int vA = triangleVertexA[i];
-        int vB = triangleVertexB[i];
-        int vC = triangleVertexC[i];
-        int dxAB = vertexX[vB] - vertexX[vA];
-        int dyAB = vertexY[vB] - vertexY[vA];
-        int dzAB = vertexZ[vB] - vertexZ[vA];
-        int dxAC = vertexX[vC] - vertexX[vA];
-        int dyAC = vertexY[vC] - vertexY[vA];
-        int dzAC = vertexZ[vC] - vertexZ[vA];
-        int nx = dyAB * dzAC - dyAC * dzAB;
-        int ny = dzAB * dxAC - dzAC * dxAB;
-        int nz = 0;
-        for (nz = dxAB * dyAC - dxAC * dyAB; (nx > 8192) || (ny > 8192) || (nz > 8192) || (nx < -8192) || (ny < -8192) || (nz < -8192); nz >>= 1) {
-            nx >>= 1;
-            ny >>= 1;
-        }
-        int length = truncToInt(std::sqrt((double)(nx * nx + ny * ny + nz * nz)));
-        if (length <= 0) {
-            length = 1;
-        }
-        nx = divide(nx * 256, length);
-        ny = divide(ny * 256, length);
-        nz = divide(nz * 256, length);
-        int8_t info = 0;
-        if (triangleInfo == nullptr) {
-            info = (int8_t)0;
-        } else {
-            info = triangleInfo[i];
-        }
-        if (info == 0) {
-            Ref<VertexNormal> n1 = vertexNormals[vA];
-            n1->x += nx;
-            n1->y += ny;
-            n1->z += nz;
-            n1->magnitude++;
-            Ref<VertexNormal> n2 = vertexNormals[vB];
-            n2->x += nx;
-            n2->y += ny;
-            n2->z += nz;
-            n2->magnitude++;
-            Ref<VertexNormal> n3 = vertexNormals[vC];
-            n3->x += nx;
-            n3->y += ny;
-            n3->z += nz;
-            n3->magnitude++;
-        } else if (info == 1) {
-            if (triangleNormals == nullptr) {
-                triangleNormals = Array<Ref<TriangleNormal>>(triangleCount);
-            }
-            Ref<TriangleNormal> n = triangleNormals[i] = makeRef<TriangleNormal>();
-            n->x = nx;
-            n->y = ny;
-            n->z = nz;
-        }
-    }
-}
-
-void RawModel::retexture(int16_t src, int16_t dest) {
-    if (triangleTextures == nullptr) {
-        return;
-    }
-    for (int i = 0; i < triangleCount; i++) {
-        if (triangleTextures[i] == src) {
-            triangleTextures[i] = dest;
-        }
-    }
-}
-
-Ref<RawModel> RawModel::placeOnTerrain(int orientation, int sizeParam, Array<Array<int>> heightmap, Array<Array<int>> heightmap2, int fineX, int baseHeight, int fineZ) {
-    calculateBounds();
-    int westEdge = fineX + minX;
-    int eastEdge = fineX + maxX;
-    int southEdge = fineZ + minZ;
-    int northEdge = fineZ + maxZ;
-    if (((orientation == 1) || (orientation == 2) || (orientation == 3) || (orientation == 5)) && ((westEdge < 0) || ((eastEdge + 128) >> 7 >= heightmap.length()) || (southEdge < 0) || ((northEdge + 128) >> 7 >= heightmap[0].length()))) {
-        return Ref<RawModel>(this);
-    }
-    if ((orientation == 4) || (orientation == 5)) {
-        if (heightmap2 == nullptr) {
-            return Ref<RawModel>(this);
-        }
-        if ((westEdge < 0) || ((eastEdge + 128) >> 7 >= heightmap2.length()) || (southEdge < 0) || ((northEdge + 128) >> 7 >= heightmap2[0].length())) {
-            return Ref<RawModel>(this);
-        }
-    } else {
-        westEdge >>= 7;
-        eastEdge = (eastEdge + 127) >> 7;
-        southEdge >>= 7;
-        northEdge = (northEdge + 127) >> 7;
-        if (heightmap[westEdge][southEdge] == baseHeight && heightmap[eastEdge][southEdge] == baseHeight && heightmap[westEdge][northEdge] == baseHeight && heightmap[eastEdge][northEdge] == baseHeight) {
-            return Ref<RawModel>(this);
-        }
-    }
-    Ref<RawModel> m = makeRef<RawModel>();
-    m->vertexCount = vertexCount;
-    m->triangleCount = triangleCount;
-    m->texturedCount = texturedCount;
-    m->triangleVertexA = triangleVertexA;
-    m->triangleVertexB = triangleVertexB;
-    m->triangleVertexC = triangleVertexC;
-    m->triangleInfo = triangleInfo;
-    m->trianglePriorities = trianglePriorities;
-    m->triangleAlpha = triangleAlpha;
-    m->triangleTextureIndex = triangleTextureIndex;
-    m->triangleColors = triangleColors;
-    m->triangleTextures = triangleTextures;
-    m->priority = priority;
-    m->textureTypes = textureTypes;
-    m->textureFacesP = textureFacesP;
-    m->textureFacesM = textureFacesM;
-    m->textureFacesN = textureFacesN;
-    m->texturesScaleX = texturesScaleX;
-    m->texturesScaleY = texturesScaleY;
-    m->texturesScaleZ = texturesScaleZ;
-    m->textureRotationY = textureRotationY;
-    m->textureDirection = textureDirection;
-    m->textureSpeed = textureSpeed;
-    m->textureTransU = textureTransU;
-    m->textureTransV = textureTransV;
-    m->vertexBones = vertexBones;
-    m->triangleBones = triangleBones;
-    m->boneVertices = boneVertices;
-    m->boneTriangles = boneTriangles;
-    m->ambient = ambient;
-    m->contrast = contrast;
-    m->vertexNormals = vertexNormals;
-    m->triangleNormals = triangleNormals;
-    m->mergedNormals = mergedNormals;
-    if (orientation == 3) {
-        m->vertexX = copyOf(vertexX);
-        m->vertexY = copyOf(vertexY);
-        m->vertexZ = copyOf(vertexZ);
-    } else {
-        m->vertexX = vertexX;
-        m->vertexY = Array<int>(m->vertexCount);
-        m->vertexZ = vertexZ;
-    }
-    int v = 0;
-    int vx = 0;
-    int vz = 0;
-    int fracX = 0;
-    int fracZ = 0;
-    int tileX = 0;
-    int tileZ = 0;
-    int topInterp = 0;
-    int bottomInterp = 0;
-    int interpHeight = 0;
-    if (orientation == 1) {
-        for (v = 0; v < m->vertexCount; v++) {
-            vx = vertexX[v] + fineX;
-            vz = vertexZ[v] + fineZ;
-            fracX = vx & 0x7F;
-            fracZ = vz & 0x7F;
-            tileX = vx >> 7;
-            tileZ = vz >> 7;
-            topInterp = (heightmap[tileX][tileZ] * (128 - fracX) + heightmap[tileX + 1][tileZ] * fracX) >> 7;
-            bottomInterp = (heightmap[tileX][tileZ + 1] * (128 - fracX) + heightmap[tileX + 1][tileZ + 1] * fracX) >> 7;
-            interpHeight = (topInterp * (128 - fracZ) + bottomInterp * fracZ) >> 7;
-            m->vertexY[v] = vertexY[v] + interpHeight - baseHeight;
-        }
-    } else {
-        int finalHeight = 0;
-        if (orientation == 2) {
-            for (v = 0; v < m->vertexCount; v++) {
-                vx = divide(vertexY[v] << 16, minY);
-                if (vx < sizeParam) {
-                    vz = vertexX[v] + fineX;
-                    fracX = vertexZ[v] + fineZ;
-                    fracZ = vz & 0x7F;
-                    tileX = fracX & 0x7F;
-                    tileZ = vz >> 7;
-                    topInterp = fracX >> 7;
-                    bottomInterp = (heightmap[tileZ][topInterp] * (128 - fracZ) + heightmap[tileZ + 1][topInterp] * fracZ) >> 7;
-                    interpHeight = (heightmap[tileZ][topInterp + 1] * (128 - fracZ) + heightmap[tileZ + 1][topInterp + 1] * fracZ) >> 7;
-                    finalHeight = (bottomInterp * (128 - tileX) + interpHeight * tileX) >> 7;
-                    m->vertexY[v] = vertexY[v] + divide((finalHeight - baseHeight) * (sizeParam - vx), sizeParam);
-                } else {
-                    m->vertexY[v] = vertexY[v];
-                }
-            }
-        } else if (orientation == 3) {
-            v = (sizeParam & 0xFF) * 4;
-            vx = ((sizeParam >> 8) & 0xFF) * 4;
-            alignToTerrain(heightmap, fineX, baseHeight, fineZ, v, vx);
-        } else if (orientation == 4) {
-            v = maxY - minY;
-            for (vx = 0; vx < vertexCount; vx++) {
-                vz = vertexX[vx] + fineX;
-                fracX = vertexZ[vx] + fineZ;
-                fracZ = vz & 0x7F;
-                tileX = fracX & 0x7F;
-                tileZ = vz >> 7;
-                topInterp = fracX >> 7;
-                bottomInterp = (heightmap2[tileZ][topInterp] * (128 - fracZ) + heightmap2[tileZ + 1][topInterp] * fracZ) >> 7;
-                interpHeight = (heightmap2[tileZ][topInterp + 1] * (128 - fracZ) + heightmap2[tileZ + 1][topInterp + 1] * fracZ) >> 7;
-                finalHeight = (bottomInterp * (128 - tileX) + interpHeight * tileX) >> 7;
-                m->vertexY[vx] = vertexY[vx] + finalHeight + v - baseHeight;
-            }
-        } else if (orientation == 5) {
-            v = maxY - minY;
-            for (vx = 0; vx < vertexCount; vx++) {
-                vz = vertexX[vx] + fineX;
-                fracX = vertexZ[vx] + fineZ;
-                fracZ = vz & 0x7F;
-                tileX = fracX & 0x7F;
-                tileZ = vz >> 7;
-                topInterp = fracX >> 7;
-                bottomInterp = (heightmap[tileZ][topInterp] * (128 - fracZ) + heightmap[tileZ + 1][topInterp] * fracZ) >> 7;
-                interpHeight = (heightmap[tileZ][topInterp + 1] * (128 - fracZ) + heightmap[tileZ + 1][topInterp + 1] * fracZ) >> 7;
-                finalHeight = (bottomInterp * (128 - tileX) + interpHeight * tileX) >> 7;
-                bottomInterp = (heightmap2[tileZ][topInterp] * (128 - fracZ) + heightmap2[tileZ + 1][topInterp] * fracZ) >> 7;
-                interpHeight = (heightmap2[tileZ][topInterp + 1] * (128 - fracZ) + heightmap2[tileZ + 1][topInterp + 1] * fracZ) >> 7;
-                int bridgeHeight = (bottomInterp * (128 - tileX) + interpHeight * tileX) >> 7;
-                int heightDiff = finalHeight - bridgeHeight;
-                m->vertexY[vx] = ((divide(vertexY[vx] << 8, v) * heightDiff) >> 8) - (baseHeight - finalHeight);
-            }
-        }
-    }
-    boundsValid = false;
-    return m;
-}
-
-Ref<SoftwareModel> RawModel::createSoftwareModel(int ambient, int contrast) {
-    return makeRef<SoftwareModel>(Ref<RawModel>(this), ambient, contrast, -50, -10, -50);
-}
-
-void RawModel::updateModel(int yaw, int x, int y, int z, int bitset) {
-}
-
-void RawModel::translate(int x, int y, int z) {
-    for (int v = 0; v < vertexCount; v++) {
-        vertexX[v] += x;
-        vertexY[v] += y;
-        vertexZ[v] += z;
-    }
-    invalidate();
-}
-
-void RawModel::negateZAndReverseFaces() {
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        vertexZ[i] = -vertexZ[i];
-    }
-    for (i = 0; i < triangleCount; i++) {
-        int temp = triangleVertexA[i];
-        triangleVertexA[i] = triangleVertexC[i];
-        triangleVertexC[i] = temp;
-    }
-    invalidate();
-}
-
-bool RawModel::canMerge() {
-    return true;
-}
-
-void RawModel::decodeNew(Array<int8_t> src) {
-    Ref<Buffer> buffer1 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer2 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer3 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer4 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer5 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer6 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer7 = makeRef<Buffer>(src);
-    buffer1->offset = src.length() - 23;
-    int vertexCount = buffer1->g2();
-    int triangleCount = buffer1->g2();
-    int texturedCount = buffer1->g1();
-    int hasInfo = buffer1->g1();
-    bool hasTriangleInfo = (hasInfo & 0x1) == 1;
-    bool hasParticleEmitters = (hasInfo & 0x2) == 2;
-    int priority = buffer1->g1();
-    int hasAlpha = buffer1->g1();
-    int hasTriangleBones = buffer1->g1();
-    int hasTextures = buffer1->g1();
-    int hasVertexBones = buffer1->g1();
-    int dxDataLength = buffer1->g2();
-    int dyDataLength = buffer1->g2();
-    int dzDataLength = buffer1->g2();
-    int vertexIndexDataLength = buffer1->g2();
-    int triangleTextureDataLength = buffer1->g2();
-    int simpleTextureFaceCount = 0;
-    int complexTextureFaceCount = 0;
-    int cubeTextureFaceCount = 0;
-    if (texturedCount > 0) {
-        textureTypes = Array<int8_t>(texturedCount);
-        buffer1->offset = 0;
-        for (int i = 0; i < texturedCount; i++) {
-            int8_t type = textureTypes[i] = buffer1->g1b();
-            if (type == 0) {
-                simpleTextureFaceCount++;
-            } else if (type >= 1 && type <= 3) {
-                complexTextureFaceCount++;
-            }
-            if (type == 2) {
-                cubeTextureFaceCount++;
-            }
-        }
-    }
-    int offset = texturedCount + vertexCount;
-    int triangleInfoDataOffset = offset;
-    if (hasTriangleInfo) {
-        offset += triangleCount;
-    }
-    int triangleTypeDataOffset = offset;
-    offset += triangleCount;
-    int trianglePriorityDataOffset = offset;
-    if (priority == 255) {
-        offset += triangleCount;
-    }
-    int triangleBonesDataOffset = offset;
-    if (hasTriangleBones == 1) {
-        offset += triangleCount;
-    }
-    int vertexBonesDataOffset = offset;
-    if (hasVertexBones == 1) {
-        offset += vertexCount;
-    }
-    int triangleAlphaDataOffset = offset;
-    if (hasAlpha == 1) {
-        offset += triangleCount;
-    }
-    int vertexIndexDataOffset = offset;
-    offset += vertexIndexDataLength;
-    int triangleTexturesDataOffset = offset;
-    if (hasTextures == 1) {
-        offset += triangleCount * 2;
-    }
-    int triangleTextureIndexDataOffset = offset;
-    offset += triangleTextureDataLength;
-    int triangleColorDataOffset = offset;
-    offset += triangleCount * 2;
-    int dxDataOffset = offset;
-    offset += dxDataLength;
-    int dyDataOffset = offset;
-    offset += dyDataLength;
-    int dzDataOffset = offset;
-    offset += dzDataLength;
-    int simplePmnDataOffset = offset;
-    offset += simpleTextureFaceCount * 6;
-    int complexPmnDataOffset = offset;
-    offset += complexTextureFaceCount * 6;
-    int complexScaleDataOffset = offset;
-    offset += complexTextureFaceCount * 6;
-    int complexRotationDataOffset = offset;
-    offset += complexTextureFaceCount;
-    int cube1DataOffset = offset;
-    offset += complexTextureFaceCount;
-    int cube2DataOffset = offset;
-    offset += complexTextureFaceCount + cubeTextureFaceCount * 2;
-    this->vertexCount = vertexCount;
-    this->triangleCount = triangleCount;
-    this->texturedCount = texturedCount;
-    vertexX = Array<int>(vertexCount);
-    vertexY = Array<int>(vertexCount);
-    vertexZ = Array<int>(vertexCount);
-    triangleVertexA = Array<int>(triangleCount);
-    triangleVertexB = Array<int>(triangleCount);
-    triangleVertexC = Array<int>(triangleCount);
-    if (hasVertexBones == 1) {
-        vertexBones = Array<int>(vertexCount);
-    }
-    if (hasTriangleInfo) {
-        triangleInfo = Array<int8_t>(triangleCount);
-    }
-    if (priority == 255) {
-        trianglePriorities = Array<int8_t>(triangleCount);
-    } else {
-        this->priority = (int8_t)priority;
-    }
-    if (hasAlpha == 1) {
-        triangleAlpha = Array<int8_t>(triangleCount);
-    }
-    if (hasTriangleBones == 1) {
-        triangleBones = Array<int>(triangleCount);
-    }
-    if (hasTextures == 1) {
-        triangleTextures = Array<int16_t>(triangleCount);
-    }
-    if (hasTextures == 1 && texturedCount > 0) {
-        triangleTextureIndex = Array<int8_t>(triangleCount);
-    }
-    triangleColors = Array<int16_t>(triangleCount);
-    if (texturedCount > 0) {
-        textureFacesP = Array<int16_t>(texturedCount);
-        textureFacesM = Array<int16_t>(texturedCount);
-        textureFacesN = Array<int16_t>(texturedCount);
-        if (complexTextureFaceCount > 0) {
-            texturesScaleX = Array<int16_t>(complexTextureFaceCount);
-            texturesScaleY = Array<int16_t>(complexTextureFaceCount);
-            texturesScaleZ = Array<int16_t>(complexTextureFaceCount);
-            textureRotationY = Array<int8_t>(complexTextureFaceCount);
-            textureDirection = Array<int8_t>(complexTextureFaceCount);
-            textureSpeed = Array<int8_t>(complexTextureFaceCount);
-        }
-        if (cubeTextureFaceCount > 0) {
-            textureTransU = Array<int8_t>(cubeTextureFaceCount);
-            textureTransV = Array<int8_t>(cubeTextureFaceCount);
-        }
-    }
-    buffer1->offset = texturedCount;
-    buffer2->offset = dxDataOffset;
-    buffer3->offset = dyDataOffset;
-    buffer4->offset = dzDataOffset;
-    buffer5->offset = vertexBonesDataOffset;
-    int prevVertexX = 0;
-    int prevVertexY = 0;
-    int prevVertexZ = 0;
-    for (int v = 0; v < vertexCount; v++) {
-        int flags = buffer1->g1();
-        int dx = 0;
-        if ((flags & 0x1) != 0) {
-            dx = buffer2->gsmart();
-        }
-        int dy = 0;
-        if ((flags & 0x2) != 0) {
-            dy = buffer3->gsmart();
-        }
-        int dz = 0;
-        if ((flags & 0x4) != 0) {
-            dz = buffer4->gsmart();
-        }
-        vertexX[v] = prevVertexX + dx;
-        vertexY[v] = prevVertexY + dy;
-        vertexZ[v] = prevVertexZ + dz;
-        prevVertexX = vertexX[v];
-        prevVertexY = vertexY[v];
-        prevVertexZ = vertexZ[v];
-        if (hasVertexBones == 1) {
-            vertexBones[v] = buffer5->g1();
-        }
-    }
-    buffer1->offset = triangleColorDataOffset;
-    buffer2->offset = triangleInfoDataOffset;
-    buffer3->offset = trianglePriorityDataOffset;
-    buffer4->offset = triangleAlphaDataOffset;
-    buffer5->offset = triangleBonesDataOffset;
-    buffer6->offset = triangleTexturesDataOffset;
-    buffer7->offset = triangleTextureIndexDataOffset;
-    for (int t = 0; t < triangleCount; t++) {
-        triangleColors[t] = (int16_t)buffer1->g2();
-        if (hasTriangleInfo) {
-            triangleInfo[t] = buffer2->g1b();
-        }
-        if (priority == 255) {
-            trianglePriorities[t] = buffer3->g1b();
-        }
-        if (hasAlpha == 1) {
-            triangleAlpha[t] = buffer4->g1b();
-        }
-        if (hasTriangleBones == 1) {
-            triangleBones[t] = buffer5->g1();
-        }
-        if (hasTextures == 1) {
-            triangleTextures[t] = (int16_t)(buffer6->g2() - 1);
-        }
-        if (triangleTextureIndex != nullptr) {
-            if (triangleTextures[t] == -1) {
-                triangleTextureIndex[t] = (int8_t)-1;
-            } else {
-                triangleTextureIndex[t] = (int8_t)(buffer7->g1() - 1);
-            }
-        }
-    }
-    buffer1->offset = vertexIndexDataOffset;
-    buffer2->offset = triangleTypeDataOffset;
-    int a = 0;
-    int b = 0;
-    int c = 0;
-    int last = 0;
-    for (int t = 0; t < triangleCount; t++) {
-        int type = buffer2->g1();
-        if (type == 1) {
-            a = buffer1->gsmart() + last;
-            b = buffer1->gsmart() + a;
-            c = buffer1->gsmart() + b;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b;
-            triangleVertexC[t] = c;
-        } else if (type == 2) {
-            b = c;
-            c = buffer1->gsmart() + last;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b;
-            triangleVertexC[t] = c;
-        } else if (type == 3) {
-            a = c;
-            c = buffer1->gsmart() + last;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b;
-            triangleVertexC[t] = c;
-        } else if (type == 4) {
-            int b0 = a;
-            a = b;
-            b = b0;
-            c = buffer1->gsmart() + last;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b0;
-            triangleVertexC[t] = c;
-        }
-    }
-    buffer1->offset = simplePmnDataOffset;
-    buffer2->offset = complexPmnDataOffset;
-    buffer3->offset = complexScaleDataOffset;
-    buffer4->offset = complexRotationDataOffset;
-    buffer5->offset = cube1DataOffset;
-    buffer6->offset = cube2DataOffset;
-    for (int t = 0; t < texturedCount; t++) {
-        int type = textureTypes[t] & 0xFF;
-        if (type == 0) {
-            textureFacesP[t] = (int16_t)buffer1->g2();
-            textureFacesM[t] = (int16_t)buffer1->g2();
-            textureFacesN[t] = (int16_t)buffer1->g2();
-        } else if (type == 1) {
-            textureFacesP[t] = (int16_t)buffer2->g2();
-            textureFacesM[t] = (int16_t)buffer2->g2();
-            textureFacesN[t] = (int16_t)buffer2->g2();
-            texturesScaleX[t] = (int16_t)buffer3->g2();
-            texturesScaleY[t] = (int16_t)buffer3->g2();
-            texturesScaleZ[t] = (int16_t)buffer3->g2();
-            textureRotationY[t] = buffer4->g1b();
-            textureDirection[t] = buffer5->g1b();
-            textureSpeed[t] = buffer6->g1b();
-        } else if (type == 2) {
-            textureFacesP[t] = (int16_t)buffer2->g2();
-            textureFacesM[t] = (int16_t)buffer2->g2();
-            textureFacesN[t] = (int16_t)buffer2->g2();
-            texturesScaleX[t] = (int16_t)buffer3->g2();
-            texturesScaleY[t] = (int16_t)buffer3->g2();
-            texturesScaleZ[t] = (int16_t)buffer3->g2();
-            textureRotationY[t] = buffer4->g1b();
-            textureDirection[t] = buffer5->g1b();
-            textureSpeed[t] = buffer6->g1b();
-            textureTransU[t] = buffer6->g1b();
-            textureTransV[t] = buffer6->g1b();
-        } else if (type == 3) {
-            textureFacesP[t] = (int16_t)buffer2->g2();
-            textureFacesM[t] = (int16_t)buffer2->g2();
-            textureFacesN[t] = (int16_t)buffer2->g2();
-            texturesScaleX[t] = (int16_t)buffer3->g2();
-            texturesScaleY[t] = (int16_t)buffer3->g2();
-            texturesScaleZ[t] = (int16_t)buffer3->g2();
-            textureRotationY[t] = buffer4->g1b();
-            textureDirection[t] = buffer5->g1b();
-            textureSpeed[t] = buffer6->g1b();
-        }
-    }
-    if (hasParticleEmitters) {
-        buffer1->offset = offset;
-        int particleEmittersLen = buffer1->g1();
-        if (particleEmittersLen > 0) {
-            buffer1->offset += particleEmittersLen * 4;
-        }
-        int particleEffectorsLen = buffer1->g1();
-        if (particleEffectorsLen > 0) {
-            buffer1->offset += particleEffectorsLen * 4;
-        }
-    }
-}
-
-Ref<RawModel> RawModel::shallowCopy() {
-    Ref<RawModel> m = makeRef<RawModel>();
-    if (triangleInfo != nullptr) {
-        m->triangleInfo = Array<int8_t>(triangleCount);
-        copyElements(triangleInfo, 0, m->triangleInfo, 0, triangleCount);
-    }
-    m->vertexCount = vertexCount;
-    m->triangleCount = triangleCount;
-    m->texturedCount = texturedCount;
-    m->vertexX = vertexX;
-    m->vertexY = vertexY;
-    m->vertexZ = vertexZ;
-    m->triangleVertexA = triangleVertexA;
-    m->triangleVertexB = triangleVertexB;
-    m->triangleVertexC = triangleVertexC;
-    m->trianglePriorities = trianglePriorities;
-    m->triangleAlpha = triangleAlpha;
-    m->triangleTextureIndex = triangleTextureIndex;
-    m->triangleColors = triangleColors;
-    m->triangleTextures = triangleTextures;
-    m->priority = priority;
-    m->textureTypes = textureTypes;
-    m->textureFacesP = textureFacesP;
-    m->textureFacesM = textureFacesM;
-    m->textureFacesN = textureFacesN;
-    m->texturesScaleX = texturesScaleX;
-    m->texturesScaleY = texturesScaleY;
-    m->texturesScaleZ = texturesScaleZ;
-    m->textureRotationY = textureRotationY;
-    m->textureDirection = textureDirection;
-    m->textureSpeed = textureSpeed;
-    m->textureTransU = textureTransU;
-    m->textureTransV = textureTransV;
-    m->vertexBones = vertexBones;
-    m->triangleBones = triangleBones;
-    m->boneVertices = boneVertices;
-    m->boneTriangles = boneTriangles;
-    m->vertexNormals = vertexNormals;
-    m->triangleNormals = triangleNormals;
-    m->ambient = ambient;
-    m->contrast = contrast;
-    return m;
-}
-
-int RawModel::addTriangle(int vertexA, int vertexB, int vertexC, int16_t color, int8_t alpha) {
-    triangleVertexA[triangleCount] = vertexA;
-    triangleVertexB[triangleCount] = vertexB;
-    triangleVertexC[triangleCount] = vertexC;
-    triangleInfo[triangleCount] = (int8_t)1;
-    triangleTextureIndex[triangleCount] = (int8_t)-1;
+void RawModel::addTriangle(int a, int b, int c, int16_t color, int8_t alpha) {
+    triangleA[triangleCount] = a;
+    triangleB[triangleCount] = b;
+    triangleC[triangleCount] = c;
+    triangleTypes[triangleCount] = FLAT;
+    triangleMappings[triangleCount] = -1;
     triangleColors[triangleCount] = color;
-    triangleTextures[triangleCount] = (int16_t)-1;
+    triangleTextures[triangleCount] = -1;
     triangleAlpha[triangleCount] = alpha;
-    return triangleCount++;
+    triangleCount++;
 }
 
-void RawModel::rotateX(int angle) {
-    int sin = SIN[angle];
-    int cos = COS[angle];
-    for (int v = 0; v < vertexCount; v++) {
-        int temp = (vertexY[v] * cos - vertexZ[v] * sin) >> 16;
-        vertexZ[v] = (vertexY[v] * sin + vertexZ[v] * cos) >> 16;
-        vertexY[v] = temp;
-    }
-    invalidate();
+void RawModel::mirrorZ() {
+    for (int i = 0; i < vertexCount; i++) vertexZ[i] = -vertexZ[i];
+    for (int i = 0; i < triangleCount; i++) std::swap(triangleA[i], triangleC[i]);
+    verticesChanged();
 }
 
-void RawModel::invalidate() {
+void RawModel::recolor(int16_t from, int16_t to) {
+    std::replace(triangleColors.begin(), triangleColors.begin() + triangleCount, from, to);
+}
+
+void RawModel::retexture(int16_t from, int16_t to) {
+    if (triangleTextures) std::replace(triangleTextures.begin(), triangleTextures.begin() + triangleCount, from, to);
+}
+
+void RawModel::removeBones() {
+    vertexBones = nullptr;
+    triangleBones = nullptr;
+}
+
+void RawModel::verticesChanged() {
+    Mesh::verticesChanged();
     vertexNormals = nullptr;
     mergedNormals = nullptr;
     triangleNormals = nullptr;
-    boundsValid = false;
+}
+
+void RawModel::calculateNormals() {
+    if (vertexNormals) return;
+    vertexNormals = Array<Normal>(vertexCount);
+    for (int i = 0; i < triangleCount; i++) {
+        const int a = triangleA[i], b = triangleB[i], c = triangleC[i];
+        const int abX = vertexX[b] - vertexX[a], abY = vertexY[b] - vertexY[a], abZ = vertexZ[b] - vertexZ[a];
+        const int acX = vertexX[c] - vertexX[a], acY = vertexY[c] - vertexY[a], acZ = vertexZ[c] - vertexZ[a];
+        int x = abY * acZ - acY * abZ;
+        int y = abZ * acX - acZ * abX;
+        int z = abX * acY - acX * abY;
+        while (x > 8192 || y > 8192 || z > 8192 || x < -8192 || y < -8192 || z < -8192) {
+            x >>= 1;
+            y >>= 1;
+            z >>= 1;
+        }
+        const int length = std::max(1, (int)std::sqrt((double)(x * x + y * y + z * z)));
+        Normal normal;
+        normal.x = x * 256 / length;
+        normal.y = y * 256 / length;
+        normal.z = z * 256 / length;
+        const int8_t type = triangleTypes ? triangleTypes[i] : SMOOTH;
+        if (type == SMOOTH) {
+            normal.faces = 1;
+            vertexNormals[a].add(normal);
+            vertexNormals[b].add(normal);
+            vertexNormals[c].add(normal);
+        } else if (type == FLAT) {
+            if (!triangleNormals) triangleNormals = Array<Normal>(triangleCount);
+            triangleNormals[i] = normal;
+        }
+    }
+}
+
+void RawModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int offsetZ, bool hideShared) {
+    const Ref<RawModel> kept = castRef<RawModel>(entity);
+    RawModel& other = *kept;
+    const Bounds& box = other.bounds();
+    other.calculateNormals();
+    static std::vector<char> shared, otherShared;  // which vertices
+    shared.assign(vertexCount, 0);
+    otherShared.assign(other.vertexCount, 0);
+    int count = 0;
+    const int* const otherX = other.vertexX.data();
+    const int* const otherY = other.vertexY.data();
+    const int* const otherZ = other.vertexZ.data();
+    for (int i = 0; i < vertexCount; i++) {
+        const Normal& normal = vertexNormals[i];
+        if (normal.faces == 0) continue;
+        const int x = vertexX[i] - offsetX, y = vertexY[i] - offsetY, z = vertexZ[i] - offsetZ;
+        if (y < box.minY || y > box.maxY || x < box.minX || x > box.maxX || z < box.minZ || z > box.maxZ) continue;
+        for (int j = 0; j < other.vertexCount; j++) {
+            if (otherX[j] != x || otherZ[j] != z || otherY[j] != y) continue;
+            const Normal& otherNormal = other.vertexNormals[j];
+            if (otherNormal.faces == 0) continue;
+            if (!mergedNormals) mergedNormals = vertexNormals.clone();
+            if (!other.mergedNormals) other.mergedNormals = other.vertexNormals.clone();
+            mergedNormals[i].add(otherNormal);
+            other.mergedNormals[j].add(normal);
+            shared[i] = 1;
+            otherShared[j] = 1;
+            count++;
+        }
+    }
+    if (count < 3 || !hideShared) return;
+    // What lies between two models can't be seen.
+    const auto hide = [](RawModel& model, const std::vector<char>& isShared) {
+        for (int i = 0; i < model.triangleCount; i++) {
+            if (!isShared[model.triangleA[i]] || !isShared[model.triangleB[i]] || !isShared[model.triangleC[i]]) continue;
+            if (!model.triangleTypes) model.triangleTypes = Array<int8_t>(model.triangleCount);
+            model.triangleTypes[i] = HIDDEN;
+        }
+    };
+    hide(*this, shared);
+    hide(other, otherShared);
 }
 
 Ref<Model> RawModel::createModel(int ambient, int contrast, int lightX, int lightY, int lightZ) {
-    if (GlRenderer::enabled) {
-        Ref<GlModel> model = makeRef<GlModel>(Ref<RawModel>(this), ambient, contrast, true);
-        model->createBones();
-        return model;
-    } else {
-        return makeRef<SoftwareModel>(Ref<RawModel>(this), ambient, contrast, lightX, lightY, lightZ);
-    }
+    if (!GlRenderer::enabled) return makeRef<SoftwareModel>(*this, ambient, contrast, lightX, lightY, lightZ);
+    const Ref<GlModel> model = makeRef<GlModel>(*this, ambient, contrast, true);
+    model->createBones();
+    return model;
 }
 
-int RawModel::getMinY() {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    return (int)minY;
-}
+Ref<Entity> RawModel::createModel() { return createModel(ambient, contrast, -50, -10, -50); }
 
-void RawModel::resetBones() {
-    vertexBones = nullptr;
-    triangleBones = nullptr;
-    boneVertices = nullptr;
-    boneTriangles = nullptr;
-}
-
-void RawModel::mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool markTriangles) {
-    Ref<RawModel> m = castRef<RawModel>(other);
-    m->calculateBounds();
-    m->calculateNormals();
-    mergeGeneration++;
-    int mergeCount = 0;
-    Array<int> otherVertexX = m->vertexX;
-    int otherVertexCount = m->vertexCount;
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        Ref<VertexNormal> normal = vertexNormals[i];
-        if (normal->magnitude != 0) {
-            int adjustedY = vertexY[i] - offsetY;
-            if (adjustedY >= m->minY && adjustedY <= m->maxY) {
-                int adjustedX = vertexX[i] - offsetX;
-                if (adjustedX >= m->minX && adjustedX <= m->maxX) {
-                    int adjustedZ = vertexZ[i] - offsetZ;
-                    if (adjustedZ >= m->minZ && adjustedZ <= m->maxZ) {
-                        for (int j = 0; j < otherVertexCount; j++) {
-                            Ref<VertexNormal> otherNormal = m->vertexNormals[j];
-                            if (adjustedX == otherVertexX[j] && adjustedZ == m->vertexZ[j] && adjustedY == m->vertexY[j] && otherNormal->magnitude != 0) {
-                                if (mergedNormals == nullptr) {
-                                    mergedNormals = Array<Ref<VertexNormal>>(vertexCount);
-                                }
-                                if (m->mergedNormals == nullptr) {
-                                    m->mergedNormals = Array<Ref<VertexNormal>>(otherVertexCount);
-                                }
-                                Ref<VertexNormal> merged = mergedNormals[i];
-                                if (merged == nullptr) {
-                                    merged = mergedNormals[i] = makeRef<VertexNormal>(normal);
-                                }
-                                Ref<VertexNormal> otherMerged = m->mergedNormals[j];
-                                if (otherMerged == nullptr) {
-                                    otherMerged = m->mergedNormals[j] = makeRef<VertexNormal>(otherNormal);
-                                }
-                                merged->x += otherNormal->x;
-                                merged->y += otherNormal->y;
-                                merged->z += otherNormal->z;
-                                merged->magnitude += otherNormal->magnitude;
-                                otherMerged->x += normal->x;
-                                otherMerged->y += normal->y;
-                                otherMerged->z += normal->z;
-                                otherMerged->magnitude += normal->magnitude;
-                                mergeCount++;
-                                mergedVertexTagsA[i] = mergeGeneration;
-                                mergedVertexTagsB[j] = mergeGeneration;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if ((mergeCount < 3) || !markTriangles) {
-        return;
-    }
-    for (i = 0; i < triangleCount; i++) {
-        if (mergedVertexTagsA[triangleVertexA[i]] == mergeGeneration && RawModel::mergedVertexTagsA[triangleVertexB[i]] == mergeGeneration && RawModel::mergedVertexTagsA[triangleVertexC[i]] == mergeGeneration) {
-            if (triangleInfo == nullptr) {
-                triangleInfo = Array<int8_t>(triangleCount);
-            }
-            triangleInfo[i] = (int8_t)2;
-        }
-    }
-    for (i = 0; i < m->triangleCount; i++) {
-        if (mergedVertexTagsB[m->triangleVertexA[i]] == mergeGeneration && RawModel::mergedVertexTagsB[m->triangleVertexB[i]] == mergeGeneration && RawModel::mergedVertexTagsB[m->triangleVertexC[i]] == mergeGeneration) {
-            if (m->triangleInfo == nullptr) {
-                m->triangleInfo = Array<int8_t>(m->triangleCount);
-            }
-            m->triangleInfo[i] = (int8_t)2;
-        }
-    }
-}
-
-void RawModel::rotate256() {
-    int sin = SIN[256];
-    int cos = COS[256];
-    for (int i = 0; i < vertexCount; i++) {
-        int y = (vertexZ[i] * sin + vertexX[i] * cos) >> 16;
-        vertexZ[i] = (vertexZ[i] * cos - vertexX[i] * sin) >> 16;
-        vertexX[i] = y;
-    }
-    invalidate();
-}
-
-void RawModel::createBones() {
-    Array<int> bonesLen;
-    int maxBone = 0;
-    int temp = 0;
-    int i = 0;
-    int bone = 0;
-    if (vertexBones != nullptr) {
-        bonesLen = Array<int>(256);
-        maxBone = 0;
-        for (i = 0; i < vertexCount; i++) {
-            bone = vertexBones[i];
-            temp = bonesLen[bone]++;
-            if (bone > maxBone) {
-                maxBone = bone;
-            }
-        }
-        boneVertices = Array<Array<int>>(maxBone + 1);
-        for (i = 0; i <= maxBone; i++) {
-            boneVertices[i] = Array<int>(bonesLen[i]);
-            bonesLen[i] = 0;
-        }
-        i = 0;
-        while (i < vertexCount) {
-            bone = vertexBones[i];
-            boneVertices[bone][bonesLen[bone]++] = i++;
-        }
-        vertexBones = nullptr;
-    }
-    if (triangleBones == nullptr) {
-        return;
-    }
-    bonesLen = Array<int>(256);
-    maxBone = 0;
-    for (i = 0; i < triangleCount; i++) {
-        bone = triangleBones[i];
-        temp = bonesLen[bone]++;
-        if (bone > maxBone) {
-            maxBone = bone;
-        }
-    }
-    boneTriangles = Array<Array<int>>(maxBone + 1);
-    for (i = 0; i <= maxBone; i++) {
-        boneTriangles[i] = Array<int>(bonesLen[i]);
-        bonesLen[i] = 0;
-    }
-    i = 0;
-    while (i < triangleCount) {
-        bone = triangleBones[i];
-        boneTriangles[bone][bonesLen[bone]++] = i++;
-    }
-    triangleBones = nullptr;
-}
-
-void RawModel::rotateXYZ(int rotX, int rotY, int rotZ) {
-    int sin = 0;
-    int cos = 0;
-    int v = 0;
-    int temp = 0;
-    if (rotZ != 0) {
-        sin = SIN[rotZ];
-        cos = COS[rotZ];
-        for (v = 0; v < vertexCount; v++) {
-            temp = (vertexY[v] * sin + vertexX[v] * cos) >> 16;
-            vertexY[v] = (vertexY[v] * cos - vertexX[v] * sin) >> 16;
-            vertexX[v] = temp;
-        }
-    }
-    if (rotX != 0) {
-        sin = SIN[rotX];
-        cos = COS[rotX];
-        for (v = 0; v < vertexCount; v++) {
-            temp = (vertexY[v] * cos - vertexZ[v] * sin) >> 16;
-            vertexZ[v] = (vertexY[v] * sin + vertexZ[v] * cos) >> 16;
-            vertexY[v] = temp;
-        }
-    }
-    if (rotY == 0) {
-        return;
-    }
-    sin = SIN[rotY];
-    cos = COS[rotY];
-    for (v = 0; v < vertexCount; v++) {
-        temp = (vertexZ[v] * sin + vertexX[v] * cos) >> 16;
-        vertexZ[v] = (vertexZ[v] * cos - vertexX[v] * sin) >> 16;
-        vertexX[v] = temp;
-    }
-}
-
-int RawModel::addOrReuseGroundVertex(int x, int z) {
-    for (int i = 0; i < vertexCount; i++) {
-        if (vertexX[i] == x && vertexY[i] == 0 && vertexZ[i] == z) {
-            return i;
-        }
-    }
-    vertexX[vertexCount] = x;
-    vertexY[vertexCount] = 0;
-    vertexZ[vertexCount] = z;
-    return vertexCount++;
-}
-
-void RawModel::recolor(int16_t src, int16_t dest) {
-    for (int i = 0; i < triangleCount; i++) {
-        if (triangleColors[i] == src) {
-            triangleColors[i] = dest;
-        }
-    }
-}
-
-void RawModel::decodeOld(Array<int8_t> src) {
-    bool hasTriangleInfo = false;
-    bool hasTextures = false;
-    Ref<Buffer> buffer1 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer2 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer3 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer4 = makeRef<Buffer>(src);
-    Ref<Buffer> buffer5 = makeRef<Buffer>(src);
-    buffer1->offset = src.length() - 18;
-    int vertexCount = buffer1->g2();
-    int triangleCount = buffer1->g2();
-    int texturedCount = buffer1->g1();
-    int hasInfo = buffer1->g1();
-    int hasPriorities = buffer1->g1();
-    int hasAlpha = buffer1->g1();
-    int hasTriangleBones = buffer1->g1();
-    int hasVertexBones = buffer1->g1();
-    int dxDataLength = buffer1->g2();
-    int dyDataLength = buffer1->g2();
-    int dzDataLength = buffer1->g2();
-    int vertexIndexDataLength = buffer1->g2();
-    int offset = vertexCount;
-    int triangleTypeDataOffset = offset;
-    offset += triangleCount;
-    int trianglePriorityDataOffset = offset;
-    if (hasPriorities == 255) {
-        offset += triangleCount;
-    }
-    int triangleBonesDataOffset = offset;
-    if (hasTriangleBones == 1) {
-        offset += triangleCount;
-    }
-    int triangleInfoDataOffset = offset;
-    if (hasInfo == 1) {
-        offset += triangleCount;
-    }
-    int vertexBonesOffset = offset;
-    if (hasVertexBones == 1) {
-        offset += vertexCount;
-    }
-    int triangleAlphaDataOffset = offset;
-    if (hasAlpha == 1) {
-        offset += triangleCount;
-    }
-    int vertexIndexDataOffset = offset;
-    offset += vertexIndexDataLength;
-    int triangleColorDataOffset = offset;
-    offset += triangleCount * 2;
-    int pmnDataOffset = offset;
-    offset += texturedCount * 6;
-    int dxDataOffset = offset;
-    offset += dxDataLength;
-    int dyDataOffset = offset;
-    offset += dyDataLength;
-    int dzDataOffset = offset;
-    this->vertexCount = vertexCount;
-    this->triangleCount = triangleCount;
-    this->texturedCount = texturedCount;
-    vertexX = Array<int>(vertexCount);
-    vertexY = Array<int>(vertexCount);
-    vertexZ = Array<int>(vertexCount);
-    triangleVertexA = Array<int>(triangleCount);
-    triangleVertexB = Array<int>(triangleCount);
-    triangleVertexC = Array<int>(triangleCount);
-    if (texturedCount > 0) {
-        textureTypes = Array<int8_t>(texturedCount);
-        textureFacesP = Array<int16_t>(texturedCount);
-        textureFacesM = Array<int16_t>(texturedCount);
-        textureFacesN = Array<int16_t>(texturedCount);
-    }
-    if (hasVertexBones == 1) {
-        vertexBones = Array<int>(vertexCount);
-    }
-    if (hasInfo == 1) {
-        triangleInfo = Array<int8_t>(triangleCount);
-        triangleTextureIndex = Array<int8_t>(triangleCount);
-        triangleTextures = Array<int16_t>(triangleCount);
-    }
-    if (hasPriorities == 255) {
-        trianglePriorities = Array<int8_t>(triangleCount);
-    } else {
-        priority = (int8_t)hasPriorities;
-    }
-    if (hasAlpha == 1) {
-        triangleAlpha = Array<int8_t>(triangleCount);
-    }
-    if (hasTriangleBones == 1) {
-        triangleBones = Array<int>(triangleCount);
-    }
-    triangleColors = Array<int16_t>(triangleCount);
-    buffer1->offset = 0;
-    buffer2->offset = dxDataOffset;
-    buffer3->offset = dyDataOffset;
-    buffer4->offset = dzDataOffset;
-    buffer5->offset = vertexBonesOffset;
-    int prevVertexX = 0;
-    int prevVertexY = 0;
-    int prevVertexZ = 0;
-    for (int v = 0; v < vertexCount; v++) {
-        int flags = buffer1->g1();
-        int dx = 0;
-        if ((flags & 0x1) != 0) {
-            dx = buffer2->gsmart();
-        }
-        int dy = 0;
-        if ((flags & 0x2) != 0) {
-            dy = buffer3->gsmart();
-        }
-        int dz = 0;
-        if ((flags & 0x4) != 0) {
-            dz = buffer4->gsmart();
-        }
-        vertexX[v] = prevVertexX + dx;
-        vertexY[v] = prevVertexY + dy;
-        vertexZ[v] = prevVertexZ + dz;
-        prevVertexX = vertexX[v];
-        prevVertexY = vertexY[v];
-        prevVertexZ = vertexZ[v];
-        if (hasVertexBones == 1) {
-            vertexBones[v] = buffer5->g1();
-        }
-    }
-    buffer1->offset = triangleColorDataOffset;
-    buffer2->offset = triangleInfoDataOffset;
-    buffer3->offset = trianglePriorityDataOffset;
-    buffer4->offset = triangleAlphaDataOffset;
-    buffer5->offset = triangleBonesDataOffset;
-    for (int t = 0; t < triangleCount; t++) {
-        triangleColors[t] = (int16_t)buffer1->g2();
-        if (hasInfo == 1) {
-            int flags = buffer2->g1();
-            if ((flags & 0x1) == 1) {
-                triangleInfo[t] = (int8_t)1;
-                hasTriangleInfo = true;
-            } else {
-                triangleInfo[t] = (int8_t)0;
-            }
-            if ((flags & 0x2) == 2) {
-                triangleTextureIndex[t] = (int8_t)(flags >> 2);
-                triangleTextures[t] = triangleColors[t];
-                triangleColors[t] = (int16_t)127;
-                if (triangleTextures[t] != -1) {
-                    hasTextures = true;
-                }
-            } else {
-                triangleTextureIndex[t] = (int8_t)-1;
-                triangleTextures[t] = (int16_t)-1;
-            }
-        }
-        if (hasPriorities == 255) {
-            trianglePriorities[t] = buffer3->g1b();
-        }
-        if (hasAlpha == 1) {
-            triangleAlpha[t] = buffer4->g1b();
-        }
-        if (hasTriangleBones == 1) {
-            triangleBones[t] = buffer5->g1();
-        }
-    }
-    buffer1->offset = vertexIndexDataOffset;
-    buffer2->offset = triangleTypeDataOffset;
-    int a = 0;
-    int b = 0;
-    int c = 0;
-    int last = 0;
-    for (int t = 0; t < triangleCount; t++) {
-        int type = buffer2->g1();
-        if (type == 1) {
-            a = buffer1->gsmart() + last;
-            b = buffer1->gsmart() + a;
-            c = buffer1->gsmart() + b;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b;
-            triangleVertexC[t] = c;
-        } else if (type == 2) {
-            b = c;
-            c = buffer1->gsmart() + last;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b;
-            triangleVertexC[t] = c;
-        } else if (type == 3) {
-            a = c;
-            c = buffer1->gsmart() + last;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b;
-            triangleVertexC[t] = c;
-        } else if (type == 4) {
-            int b0 = a;
-            a = b;
-            b = b0;
-            c = buffer1->gsmart() + last;
-            last = c;
-            triangleVertexA[t] = a;
-            triangleVertexB[t] = b0;
-            triangleVertexC[t] = c;
-        }
-    }
-    buffer1->offset = pmnDataOffset;
-    for (int t = 0; t < texturedCount; t++) {
-        textureTypes[t] = (int8_t)0;
-        textureFacesP[t] = (int16_t)buffer1->g2();
-        textureFacesM[t] = (int16_t)buffer1->g2();
-        textureFacesN[t] = (int16_t)buffer1->g2();
-    }
-    if (triangleTextureIndex != nullptr) {
-        bool hasFaceTextures = false;
-        for (int i = 0; i < triangleCount; i++) {
-            int index = triangleTextureIndex[i] & 0xFF;
-            if (index != 255) {
-                if ((textureFacesP[index] & 0xFFFF) == triangleVertexA[i] && (textureFacesM[index] & 0xFFFF) == triangleVertexB[i] && (textureFacesN[index] & 0xFFFF) == triangleVertexC[i]) {
-                    triangleTextureIndex[i] = (int8_t)-1;
-                } else {
-                    hasFaceTextures = true;
-                }
-            }
-        }
-        if (!hasFaceTextures) {
-            triangleTextureIndex = nullptr;
-        }
-    }
-    if (!hasTextures) {
-        triangleTextures = nullptr;
-    }
-    if (!hasTriangleInfo) {
-        triangleInfo = nullptr;
-    }
-}
-
-void RawModel::rotateCounterClockwiseXY() {
-    for (int v = 0; v < vertexCount; v++) {
-        int temp = vertexZ[v];
-        vertexZ[v] = vertexX[v];
-        vertexX[v] = -temp;
-    }
-    invalidate();
-}
-
-void RawModel::clinit() {
-    SIN = MathUtils::sin;
-    COS = MathUtils::cos;
+Ref<SoftwareModel> RawModel::createSoftwareModel(int ambient, int contrast) {
+    return makeRef<SoftwareModel>(*this, ambient, contrast, -50, -10, -50);
 }
 
 } // namespace rt4

@@ -2464,7 +2464,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
             if (loc->active && added && lowmem) {
                 int shadowSize = 15;
                 if (instanceOf<Model>(entity)) {
-                    shadowSize = (castRef<Model>(entity))->getLengthXZ() / 4;
+                    shadowSize = (castRef<Model>(entity))->bounds().radius / 4;
                     if (shadowSize > 30) {
                         shadowSize = 30;
                     }

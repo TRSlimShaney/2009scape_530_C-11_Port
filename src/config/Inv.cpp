@@ -199,7 +199,7 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
         }
         int pitchcos = (MathUtils::cos[objType->xAngle2D] * zoom) >> 16;
         int pitchsin = (MathUtils::sin[objType->xAngle2D] * zoom) >> 16;
-        model->setCamera(objType->yAngle2D, objType->zAngle2D, objType->xAngle2D, objType->xOffset2D, pitchsin + objType->yOffset2D - model->getMinY() / 2, objType->yOffset2D + pitchcos, INT64_C(-1));
+        model->draw(objType->yAngle2D, objType->zAngle2D, objType->xAngle2D, objType->xOffset2D, pitchsin + objType->yOffset2D - model->getMinY() / 2, objType->yOffset2D + pitchcos, INT64_C(-1));
         if (state >= 1) {
             canvas->drawOutline(1);
             if (state >= 2) {

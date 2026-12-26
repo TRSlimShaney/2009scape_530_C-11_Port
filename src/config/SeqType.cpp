@@ -24,58 +24,30 @@ int SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; 
 SeqType::SeqType() = default;
 SeqType::~SeqType() = default;
 
-Ref<Model> SeqType::animateLocSoftware(int frame, int nextFrame, Ref<Model> model, int locInfo, int tweenDelta) {
-    int delay = frameDelay[frame];
-    int frameId = frames[frame];
-    Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    int frameIdx = frameId & 0xFFFF;
-    if (animFrameset == nullptr) {
-        return model->copyForLoc(true, true, true);
+Ref<Model> SeqType::animateLoc(int frame, int nextFrame, int tweenDelta, int rotation, const Ref<Model>& model) {
+    const auto copyOf = [&model](bool shareAlpha, bool shareColors, bool shareNormals) {
+        return GlRenderer::enabled ? model->copyForEntity(shareAlpha, shareColors, shareNormals) : model->copyForLoc(shareAlpha, shareColors, shareNormals);
+    };
+    const int delay = frameDelay[frame];
+    const Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frames[frame] >> 16);
+    frame = frames[frame] & 0xFFFF;
+    if (animFrameset == nullptr) return copyOf(true, true, true);
+    Ref<AnimFrameset> nextAnimFrameset;
+    if (tweens() && nextFrame != -1 && nextFrame < frames.length()) {
+        nextAnimFrameset = SeqTypeList::getAnimFrameset(frames[nextFrame] >> 16);
+        nextFrame = frames[nextFrame] & 0xFFFF;
     }
-    int rotation = locInfo & 0x3;
-    Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (tweens() && nextFrame != -1 && frames.length() > nextFrame) {
-        int nextFrameId = frames[nextFrame];
-        nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
-        nextFrame = nextFrameId & 0xFFFF;
+    bool shareAlpha = !animFrameset->isAlphaTransformed(frame);
+    bool shareColors = !animFrameset->isColorTransformed(frame);
+    if (nextAnimFrameset != nullptr) {
+        shareAlpha &= !nextAnimFrameset->isAlphaTransformed(nextFrame);
+        shareColors &= !nextAnimFrameset->isColorTransformed(nextFrame);
     }
-    Ref<Model> copy;
-    if (nextAnimFrameset == nullptr) {
-        copy = model->copyForLoc(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms);
-    } else {
-        copy = model->copyForLoc((!animFrameset->isAlphaTransformed(frameIdx)) & !nextAnimFrameset->isAlphaTransformed(nextFrame), (!animFrameset->isColorTransformed(frameIdx)) & !nextAnimFrameset->isColorTransformed(nextFrame), !hasModelTransforms);
-    }
-    if (GlRenderer::enabled && hasModelTransforms) {
-        if (rotation == 1) {
-            (castRef<GlModel>(copy))->rotateClockwiseAll();
-        } else if (rotation == 2) {
-            (castRef<GlModel>(copy))->rotate180All();
-        } else if (rotation == 3) {
-            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
-        }
-    } else if (rotation == 1) {
-        copy->rotateClockwise();
-    } else if (rotation == 2) {
-        copy->rotate180();
-    } else if (rotation == 3) {
-        copy->rotateCounterClockwise();
-    }
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
-    if (GlRenderer::enabled && hasModelTransforms) {
-        if (rotation == 1) {
-            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
-        } else if (rotation == 2) {
-            (castRef<GlModel>(copy))->rotate180All();
-        } else if (rotation == 3) {
-            (castRef<GlModel>(copy))->rotateClockwiseAll();
-        }
-    } else if (rotation == 1) {
-        copy->rotateCounterClockwise();
-    } else if (rotation == 2) {
-        copy->rotate180();
-    } else if (rotation == 3) {
-        copy->rotateClockwise();
-    }
+    const Ref<Model> copy = copyOf(shareAlpha, shareColors, !hasModelTransforms);
+    // The animation is for a loc that isn't turned.
+    copy->turnQuarters(rotation & 0x3, hasModelTransforms);
+    copy->applyAnimation(animFrameset, frame, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
+    copy->turnQuarters(-rotation & 0x3, hasModelTransforms);
     return copy;
 }
 
@@ -131,61 +103,6 @@ Ref<Model> SeqType::animateEntity(Ref<Model> model, int nextFrame, int tweenDelt
     copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
     if (secondaryFrameset != nullptr) {
         copy->applyAnimation(secondaryFrameset, secondaryFrameIdx, secondaryNextFrameset, secondaryNextFrameIdx, tweenDelta - 1, delay, hasModelTransforms);
-    }
-    return copy;
-}
-
-Ref<Model> SeqType::animateLocGl(int nextFrame, int frame, int tweenDelta, int locInfo, Ref<Model> model) {
-    int delay = frameDelay[frame];
-    int frameId = frames[frame];
-    Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    int frameIdx = frameId & 0xFFFF;
-    if (animFrameset == nullptr) {
-        return model->copyForEntity(true, true, true);
-    }
-    int rotation = locInfo & 0x3;
-    Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (tweens() && nextFrame != -1 && nextFrame < frames.length()) {
-        int nextFrameId = frames[nextFrame];
-        nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
-        nextFrame = nextFrameId & 0xFFFF;
-    }
-    Ref<Model> copy;
-    if (nextAnimFrameset == nullptr) {
-        copy = model->copyForEntity(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms);
-    } else {
-        copy = model->copyForEntity((!animFrameset->isAlphaTransformed(frameIdx)) & !nextAnimFrameset->isAlphaTransformed(nextFrame), (!animFrameset->isColorTransformed(frameIdx)) & !nextAnimFrameset->isColorTransformed(nextFrame), !hasModelTransforms);
-    }
-    if (hasModelTransforms && GlRenderer::enabled) {
-        if (rotation == 1) {
-            (castRef<GlModel>(copy))->rotateClockwiseAll();
-        } else if (rotation == 2) {
-            (castRef<GlModel>(copy))->rotate180All();
-        } else if (rotation == 3) {
-            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
-        }
-    } else if (rotation == 1) {
-        copy->rotateClockwise();
-    } else if (rotation == 2) {
-        copy->rotate180();
-    } else if (rotation == 3) {
-        copy->rotateCounterClockwise();
-    }
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
-    if (hasModelTransforms && GlRenderer::enabled) {
-        if (rotation == 1) {
-            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
-        } else if (rotation == 2) {
-            (castRef<GlModel>(copy))->rotate180All();
-        } else if (rotation == 3) {
-            (castRef<GlModel>(copy))->rotateClockwiseAll();
-        }
-    } else if (rotation == 1) {
-        copy->rotateCounterClockwise();
-    } else if (rotation == 2) {
-        copy->rotate180();
-    } else if (rotation == 3) {
-        copy->rotateClockwise();
     }
     return copy;
 }

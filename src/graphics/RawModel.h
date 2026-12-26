@@ -1,119 +1,103 @@
 #ifndef RT4_RAWMODEL_H
 #define RT4_RAWMODEL_H
 
-#include "jvm/jvm.h"
-#include "world/Entity.h"
+#include "graphics/Mesh.h"
 
 namespace rt4 {
 
 class Js5;
 class Model;
-class ParticleSystem;
 class SoftwareModel;
-class TriangleNormal;
-class VertexNormal;
 
-class RawModel : public Entity {
+// The sum of the directions of the faces around a vertex, or the direction of one face.
+struct Normal {
+    int x = 0, y = 0, z = 0;
+    int faces = 0;
+
+    void add(const Normal& other) {
+        x += other.x;
+        y += other.y;
+        z += other.z;
+        faces += other.faces;
+    }
+};
+
+// How a texture is put on the triangles that refer to it.
+struct TextureMapping {
+    enum Type : int8_t { FLAT, CYLINDER, CUBE, SPHERE };
+
+    int8_t type = FLAT;
+    int16_t p = 0, m = 0, n = 0;  // FLAT: the vertices at its corners. Others: the direction of its axis
+    int16_t scaleX = 0, scaleY = 0, scaleZ = 0;
+    int8_t rotation = 0;   // around the axis
+    int8_t direction = 0;  // quarter turns of the picture
+    int8_t shift = 0;
+    int8_t shiftU = 0, shiftV = 0;  // CUBE only
+};
+
+// A model as it is in the cache, before light falls on it.
+class RawModel : public Mesh {
 public:
-    static Array<int> SIN;
-    static Array<int> COS;
-    static Array<int> mergedVertexTagsA;
-    static Array<int> mergedVertexTagsB;
-    static int mergeGeneration;
-    static int pickScreenY;
-    static bool allowInput;
-    Array<int8_t> triangleAlpha;
-    int16_t maxY{};
-    Array<int8_t> textureRotationY;
-    Array<int16_t> textureFacesM;
-    Array<int> triangleBones;
-    int16_t minX{};
-    Array<int16_t> texturesScaleZ;
-    Array<int8_t> textureTransU;
-    int16_t minY{};
-    Array<int16_t> triangleSources;
-    Array<Array<int>> boneTriangles;
-    Array<int8_t> textureTypes;
-    Array<int16_t> triangleTextures;
-    Array<int8_t> triangleInfo;
+    enum TriangleType : int8_t { SMOOTH, FLAT, HIDDEN, BLACK };
+
+    // An array is missing when no vertex or triangle has a value of its own.
     Array<int> vertexBones;
-    int texturedCount{};
-    Array<int> triangleVertexC;
-    Array<int> triangleVertexA;
-    Array<int8_t> triangleTextureIndex;
-    Array<int8_t> textureDirection;
-    Array<int8_t> textureTransV;
-    Array<int16_t> triangleColors;
-    Array<Ref<VertexNormal>> vertexNormals;
-    int16_t maxX{};
-    int16_t maxZ{};
-    int16_t contrast{};
-    Array<int8_t> textureSpeed;
-    Array<int> triangleVertexB;
-    int16_t ambient{};
-    int16_t minZ{};
-    Array<int> vertexY;
-    Array<int16_t> texturesScaleY;
-    Array<Ref<VertexNormal>> mergedNormals;
-    Array<int16_t> textureFacesP;
-    Array<int> vertexX;
-    Array<Ref<TriangleNormal>> triangleNormals;
-    Array<int16_t> texturesScaleX;
+    Array<int16_t> vertexSources;  // the models it was put together from that have the vertex, a bit each
+    Array<int> triangleA, triangleB, triangleC;
+    Array<int8_t> triangleTypes;
     Array<int8_t> trianglePriorities;
-    Array<Array<int>> boneVertices;
-    Array<int16_t> textureFacesN;
-    Array<int> vertexZ;
-    Array<int16_t> vertexSources;
-    bool boundsValid = false;
-    int triangleCount = 0;
-    int8_t priority = (int8_t)0;
-    int vertexCount = 0;
+    int8_t priority = 0;  // of all triangles, if they have none of their own
+    Array<int8_t> triangleAlpha;
+    Array<int16_t> triangleColors;
+    Array<int16_t> triangleTextures;
+    Array<int8_t> triangleMappings;  // -1 if the triangle's own corners are the texture's
+    Array<int> triangleBones;
+    Array<int16_t> triangleSources;
+    Array<TextureMapping> mappings;
 
-    RawModel();
-    explicit RawModel(Array<int8_t> src);
-    RawModel(int vertexCount, int triangleCount, int texturedTriangleCount);
-    RawModel(Array<Ref<RawModel>> models, int count);
-    RawModel(Ref<RawModel> other, bool reuseVertices, bool reuseColors, bool reuseTextures, bool reuseNormals);
-    virtual ~RawModel();
+    Array<Normal> vertexNormals;    // see calculateNormals
+    Array<Normal> mergedNormals;    // the same with those of models that touch this one; missing if none do
+    Array<Normal> triangleNormals;  // of the FLAT triangles
+    int16_t ambient = 0;
+    int16_t contrast = 0;
 
-    using Entity::createModel;
-    static int interpolateHeight(Array<Array<int>> heightmap, int fineX, int fineZ);
-    static Ref<RawModel> create(Ref<Js5> archive, int id);
-    void negateXz();
-    void swapXz();
-    void rotate(int theta);
-    void calculateBounds();
-    void resize(int x, int y, int z);
-    virtual Ref<Entity> createModel() override;
-    int addVertex(Ref<RawModel> m, int vertex, int16_t source);
-    void alignToTerrain(Array<Array<int>> heightmap, int centerX, int baseHeight, int centerZ, int sizeX, int sizeZ);
-    virtual void render(int yaw, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int offsetX, int offsetY, int offsetZ, int64_t key, int bitset, Ref<ParticleSystem> particleSystem) override;
+    explicit RawModel(const Array<int8_t>& bytes);
+    RawModel(int maxVertices, int maxTriangles);  // empty, for addTriangle
+    RawModel(const Array<Ref<RawModel>>& models, int count);  // put together; some may be null
+    RawModel(const RawModel& other) = default;  // shares everything
+
+    static Ref<RawModel> create(const Ref<Js5>& archive, int id);  // null if it isn't there (yet)
+
+    // A copy that has its own of what is going to change.
+    Ref<RawModel> copy(bool shareVertices, bool shareColors, bool shareTextures) const;
+    Ref<RawModel> copyForMerging() const;
+    Ref<RawModel> copyOnTerrain(int skew, int amount, const HeightMap& heights, const HeightMap& above, int x, int y, int z);
+
+    int addGroundVertex(int x, int z);  // or the one that is there already
+    void addTriangle(int a, int b, int c, int16_t color, int8_t alpha);
+    void mirrorZ();
+    void recolor(int16_t from, int16_t to);
+    void retexture(int16_t from, int16_t to);
+    void removeBones();
+    virtual void verticesChanged() override;
+
     void calculateNormals();
-    void retexture(int16_t src, int16_t dest);
-    Ref<RawModel> placeOnTerrain(int orientation, int sizeParam, Array<Array<int>> heightmap, Array<Array<int>> heightmap2, int fineX, int baseHeight, int fineZ);
-    Ref<SoftwareModel> createSoftwareModel(int ambient, int contrast);
-    virtual void updateModel(int yaw, int x, int y, int z, int bitset) override;
-    void translate(int x, int y, int z);
-    void negateZAndReverseFaces();
-    virtual bool canMerge() override;
-    void decodeNew(Array<int8_t> src);
-    Ref<RawModel> shallowCopy();
-    int addTriangle(int vertexA, int vertexB, int vertexC, int16_t color, int8_t alpha);
-    void rotateX(int angle);
-    void invalidate();
-    Ref<Model> createModel(int ambient, int contrast, int lightX, int lightY, int lightZ);
-    virtual int getMinY() override;
-    void resetBones();
-    virtual void mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool markTriangles) override;
-    void rotate256();
-    void createBones();
-    void rotateXYZ(int rotX, int rotY, int rotZ);
-    int addOrReuseGroundVertex(int x, int z);
-    void recolor(int16_t src, int16_t dest);
-    void decodeOld(Array<int8_t> src);
-    void rotateCounterClockwiseXY();
+    virtual bool canMerge() override { return true; }
+    virtual void mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool hideShared) override;
 
-    static void clinit();
+    // Lit from this direction, for the current renderer
+    Ref<Model> createModel(int ambient, int contrast, int lightX, int lightY, int lightZ);
+    virtual Ref<Entity> createModel() override;
+    Ref<SoftwareModel> createSoftwareModel(int ambient, int contrast);
+
+    // It is only drawn after createModel.
+    virtual void updateModel(int, int, int, int, int) override {}
+    virtual void render(int, int, int, int, int, int, int, int, int64_t, int, Ref<ParticleSystem>) override {}
+
+private:
+    void decode(const Array<int8_t>& bytes);
+    void decodeOld(const Array<int8_t>& bytes);
+    int addVertex(const RawModel& from, int vertex, int16_t source);
 };
 
 } // namespace rt4

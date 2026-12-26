@@ -317,7 +317,7 @@ Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType
         }
         model->pickable = true;
         if (GlRenderer::enabled) {
-            (castRef<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
+            (castRef<GlModel>(model))->release(0, true);
         }
         ObjTypeList::models.put(model, (int64_t)id);
     }

@@ -105,7 +105,7 @@ void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int co
     }
     if (!GlRenderer::enabled) {
         if (model != nullptr) {
-            body = (castRef<SoftwareModel>(body))->mergeWith(model);
+            body = (castRef<SoftwareModel>(body))->joinedWith(model);
         }
         if (type->size == 1) {
             body->pickable = true;

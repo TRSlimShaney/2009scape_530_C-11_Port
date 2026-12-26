@@ -2,13 +2,8 @@
 
 #include "cache/Js5.h"
 #include "client/client.h"
-#include "graphics/GlBoundingBox.h"
-#include "graphics/GlBuffer.h"
-#include "graphics/GlModel.h"
-#include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
-#include "graphics/SoftwareModel.h"
 #include "world/Player.h"
 #include "world/SceneGraph.h"
 #include "jvm/JavaExternals.h"
@@ -40,32 +35,18 @@ Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, R
         model = rawModel->createModel(64, 768, -50, -10, -50);
         models.put(model, cacheKey);
     }
-    int minX = baseModel->getMinX();
-    int maxX = baseModel->getMaxX();
-    int minZ = baseModel->getMinZ();
-    int maxZ = baseModel->getMaxZ();
+    const Bounds& area = baseModel->bounds();
+    const auto rise = [&](int atX, int atY) { return SceneGraph::getTileHeight(Player::plane, x + atX, y + atY) - baseHeight; };
+    const bool isOnSlope = rise(area.minX, area.minZ) != 0 || rise(area.maxX, area.maxZ) != 0;
     model = model->copyForAnimation(true, true, true);
     if (rotation != 0) {
         model->rotateY(rotation);
     }
-    int i = 0;
-    if (GlRenderer::enabled) {
-        Ref<GlModel> glModel = castRef<GlModel>(model);
-        if ((baseHeight != SceneGraph::getTileHeight(Player::plane, x + minX, y + minZ)) || (baseHeight != SceneGraph::getTileHeight(Player::plane, x + maxX, maxZ + y))) {
-            for (i = 0; i < glModel->vertexCount; i++) {
-                glModel->vertexY[i] += SceneGraph::getTileHeight(Player::plane, glModel->vertexX[i] + x, glModel->vertexZ[i] + y) - baseHeight;
-            }
-            glModel->vertexBuffer->valid = false;
-            glModel->bounds->valid = false;
+    if (isOnSlope) {
+        for (int i = 0; i < model->vertexCount; i++) {
+            model->vertexY[i] += rise(model->vertexX[i], model->vertexZ[i]);
         }
-    } else {
-        Ref<SoftwareModel> swModel = castRef<SoftwareModel>(model);
-        if ((baseHeight != SceneGraph::getTileHeight(Player::plane, minX + x, minZ + y)) || (baseHeight != SceneGraph::getTileHeight(Player::plane, x + maxX, maxZ + y))) {
-            for (i = 0; i < swModel->vertexCount; i++) {
-                swModel->vertexY[i] += SceneGraph::getTileHeight(Player::plane, x + swModel->vertexX[i], swModel->vertexZ[i] + y) - baseHeight;
-            }
-            swModel->boundsValid = false;
-        }
+        model->verticesChanged();
     }
     return model;
 }

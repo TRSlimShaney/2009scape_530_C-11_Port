@@ -1,2288 +1,570 @@
 #include "graphics/SoftwareModel.h"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
+#include "core/Arithmetic.h"
 #include "core/Arrays.h"
 #include "core/ColorUtils.h"
 #include "core/MathUtils.h"
-#include "graphics/GlModel.h"
-#include "graphics/Model.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
 #include "graphics/Textures.h"
-#include "graphics/TriangleNormal.h"
-#include "graphics/VertexNormal.h"
-#include "ui/MiniMenu.h"
 #include "world/ParticleSystem.h"
-#include "world/Player.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftwareModel> SoftwareModel::locCopyTarget;
-Ref<SoftwareModel> SoftwareModel::entityCopyTarget;
-Ref<SoftwareModel> SoftwareModel::animCopyTarget;
-Array<bool> SoftwareModel::projectTriangle = Array<bool>(4096);
-Array<int> SoftwareModel::priorityTriangleCounts = Array<int>(12);
-Array<int> SoftwareModel::clippedScreenX = Array<int>(10);
-Array<int> SoftwareModel::vertexDepth = Array<int>(4096);
-Array<int> SoftwareModel::projectSceneZ = Array<int>(4096);
-Array<int> SoftwareModel::normalTrianglePriority = Array<int>(4096);
-Array<int> SoftwareModel::clippedScreenY = Array<int>(10);
-Array<int> SoftwareModel::projectSceneY = Array<int>(4096);
-Array<int> SoftwareModel::vertexScreenY = Array<int>(4096);
-Array<int> SoftwareModel::clippedLightness = Array<int>(10);
-Array<bool> SoftwareModel::testTriangleX = Array<bool>(4096);
-Array<Array<int>> SoftwareModel::priorityTriangles = newArray2D<int>(12, 4096);
-Array<int> SoftwareModel::highTrianglePriority = Array<int>(4096);
-Array<int> SoftwareModel::vertexScreenX = Array<int>(4096);
-Array<int> SoftwareModel::lowTrianglePriority = Array<int>(12);
-Array<int> SoftwareModel::projectSceneX = Array<int>(4096);
-Array<int> SoftwareModel::deferredTriangles = Array<int>(8192);
-Array<Array<int>> SoftwareModel::overflowBucketTriangles;
-bool SoftwareModel::useDepthSort = false;
-Array<int> SoftwareModel::locCopyFaceColorA = Array<int>(1);
-Array<int16_t> SoftwareModel::locCopyColors = Array<int16_t>(1);
-Array<int8_t> SoftwareModel::locCopyAlpha = Array<int8_t>(1);
-Array<int> SoftwareModel::locCopyFaceColorB = Array<int>(1);
-Array<int> SoftwareModel::locCopyFaceColorC = Array<int>(1);
-int SoftwareModel::originZ;
-int SoftwareModel::originY;
-int SoftwareModel::originX;
-Array<int> SoftwareModel::triangleDepths;
-Array<int> SoftwareModel::depthTriangles;
-Array<Array<int>> SoftwareModel::bucketTriangles;
-Array<int> SoftwareModel::bucketCounts;
-Array<int> SoftwareModel::overflowBucketCounts;
-Array<int> SoftwareModel::entityCopyFaceColorC = Array<int>(1);
-Array<int> SoftwareModel::entityCopyFaceColorA = Array<int>(1);
-Array<int8_t> SoftwareModel::entityCopyAlpha = Array<int8_t>(1);
-Array<int> SoftwareModel::entityCopyFaceColorB = Array<int>(1);
-Array<int16_t> SoftwareModel::entityCopyColors = Array<int16_t>(1);
-Array<int> SoftwareModel::animCopyFaceColorC = Array<int>(1);
-Array<int16_t> SoftwareModel::animCopyColors = Array<int16_t>(1);
-Array<int> SoftwareModel::animCopyFaceColorA = Array<int>(1);
-Array<int8_t> SoftwareModel::animCopyAlpha = Array<int8_t>(1);
-Array<int> SoftwareModel::animCopyFaceColorB = Array<int>(1);
-bool SoftwareModel::originValid = false;
-int SoftwareModel::overflowBucketCount = 0;
+bool SoftwareModel::sortsByQuicksort = false;
 
-SoftwareModel::SoftwareModel() = default;
+namespace {
 
-SoftwareModel::SoftwareModel(Ref<RawModel> model, int ambience, int contrast, int lightX, int lightY, int lightZ) {
-    model->calculateNormals();
-    model->createBones();
-    vertexCount = model->vertexCount;
-    vertexX = model->vertexX;
-    vertexY = model->vertexY;
-    vertexZ = model->vertexZ;
-    triangleCount = model->triangleCount;
-    triangleVertexA = model->triangleVertexA;
-    triangleVertexB = model->triangleVertexB;
-    triangleVertexC = model->triangleVertexC;
-    trianglePriorities = model->trianglePriorities;
-    triangleAlpha = model->triangleAlpha;
-    priority = model->priority;
-    triangleColors = model->triangleColors;
-    boneVertices = model->boneVertices;
-    boneTriangles = model->boneTriangles;
-    triangleSources = model->triangleSources;
-    vertexSources = model->vertexSources;
-    int lightMagnitude = truncToInt(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
-    int contrastLight = (contrast * lightMagnitude) >> 8;
-    faceColorA = Array<int>(triangleCount);
-    faceColorB = Array<int>(triangleCount);
-    triangleInfo = Array<int>(triangleCount);
-    int i = 0;
-    if (model->triangleTextures == nullptr) {
-        triangleTextures = nullptr;
-    } else {
+enum : int { NEAR_DEPTH = 50, MAX_DEPTHS = 1600 };
+
+// Where the model that is being drawn has its vertices
+struct DrawnVertex {
+    int x, y, z;           // seen from the camera
+    int screenX, screenY;  // if z >= NEAR_DEPTH
+    int depth;             // from the middle of the model
+};
+std::vector<DrawnVertex> s_vertices;
+bool s_clips;  // whether vertices can be behind the camera
+
+// Its triangles that can be seen, from back to front
+struct DrawnTriangle {
+    int triangle;
+    int depth;
+};
+std::vector<DrawnTriangle> s_triangles;
+
+// For sorting them: with a list for each depth
+struct Depths {
+    int first[MAX_DEPTHS], last[MAX_DEPTHS];
+    std::vector<int> next;  // by the triangle
+} s_depths;
+Array<int> s_keys, s_values;
+
+void makeRoom(int vertexCount, int triangleCount) {
+    if ((int)s_vertices.size() < vertexCount) s_vertices.resize(vertexCount + 100);
+    if ((int)s_depths.next.size() < triangleCount) s_depths.next.resize(triangleCount + 100);
+}
+
+bool isOffScreen(int x) { return x < 0 || x > Rasteriser::width; }
+
+} // namespace
+
+struct SoftwareModel::CopyTarget {
+    Ref<SoftwareModel> model = makeRef<SoftwareModel>();
+    Array<int8_t> alpha;
+    Array<int16_t> colors;
+    Array<int> colorA, colorB, colorC;
+};
+
+SoftwareModel::SoftwareModel(RawModel& raw, int ambient, int contrast, int lightX, int lightY, int lightZ) : Model(false) {
+    raw.calculateNormals();
+    if (raw.vertexBones) boneVertices = groupByBone(raw.vertexBones, raw.vertexCount);
+    if (raw.triangleBones) boneTriangles = groupByBone(raw.triangleBones, raw.triangleCount);
+    vertexCount = raw.vertexCount;
+    triangleCount = raw.triangleCount;
+    vertexX = raw.vertexX;
+    vertexY = raw.vertexY;
+    vertexZ = raw.vertexZ;
+    vertexSources = raw.vertexSources;
+    triangleSources = raw.triangleSources;
+    triangleA_ = raw.triangleA;
+    triangleB_ = raw.triangleB;
+    triangleC_ = raw.triangleC;
+    triangleAlpha = raw.triangleAlpha;
+    triangleColors = raw.triangleColors;
+    priorities_ = raw.trianglePriorities;
+    priority_ = raw.priority;
+
+    if (raw.triangleTextures) {
         triangleTextures = Array<int16_t>(triangleCount);
-        for (i = 0; i < triangleCount; i++) {
-            int16_t texture = model->triangleTextures[i];
-            if (texture != -1 && Rasteriser::textures->info((int)texture).repeating) {
-                triangleTextures[i] = texture;
-            } else {
-                triangleTextures[i] = (int16_t)-1;
-            }
+        for (int i = 0; i < triangleCount; i++) {
+            const int16_t texture = raw.triangleTextures[i];
+            triangleTextures[i] = texture != -1 && Rasteriser::textures->info(texture).repeating ? texture : (int16_t)-1;
         }
     }
-    if (model->texturedCount > 0 && model->triangleTextureIndex != nullptr) {
-        Array<int> texRefCounts = Array<int>(model->texturedCount);
-        int texIdx = 0;
-        for (texIdx = 0; texIdx < triangleCount; texIdx++) {
-            if (model->triangleTextureIndex[texIdx] != -1) {
-                texRefCounts[model->triangleTextureIndex[texIdx] & 0xFF]++;
-            }
+    if (raw.mappings && raw.triangleMappings) {
+        // Only the planes that are used
+        std::vector<int> newNumbers(raw.mappings.length(), -1);
+        for (int i = 0; i < triangleCount; i++) {
+            if (raw.triangleMappings[i] != -1) newNumbers[raw.triangleMappings[i] & 0xFF] = 0;
         }
-        texturedFaceCount = 0;
-        for (texIdx = 0; texIdx < model->texturedCount; texIdx++) {
-            if (texRefCounts[texIdx] > 0 && model->textureTypes[texIdx] == 0) {
-                texturedFaceCount++;
-            }
+        int count = 0;
+        for (int i = 0; i < raw.mappings.length(); i++) {
+            if (raw.mappings[i].type != TextureMapping::FLAT) newNumbers[i] = -1;
+            else if (newNumbers[i] == 0) newNumbers[i] = count++;
         }
-        textureFacesP = Array<int>(texturedFaceCount);
-        textureFacesM = Array<int>(texturedFaceCount);
-        textureFacesN = Array<int>(texturedFaceCount);
-        texIdx = 0;
-        int j = 0;
-        for (j = 0; j < model->texturedCount; j++) {
-            if (texRefCounts[j] > 0 && model->textureTypes[j] == 0) {
-                textureFacesP[texIdx] = model->textureFacesP[j] & 0xFFFF;
-                textureFacesM[texIdx] = model->textureFacesM[j] & 0xFFFF;
-                textureFacesN[texIdx] = model->textureFacesN[j] & 0xFFFF;
-                texRefCounts[j] = texIdx++;
-            } else {
-                texRefCounts[j] = -1;
-            }
+        planes_ = Array<TexturePlane>(count);
+        for (int i = 0; i < raw.mappings.length(); i++) {
+            const TextureMapping& mapping = raw.mappings[i];
+            if (newNumbers[i] != -1) planes_[newNumbers[i]] = {mapping.p & 0xFFFF, mapping.m & 0xFFFF, mapping.n & 0xFFFF};
         }
-        triangleTextureIndex = Array<int8_t>(triangleCount);
-        for (j = 0; j < triangleCount; j++) {
-            if (model->triangleTextureIndex[j] == -1) {
-                triangleTextureIndex[j] = (int8_t)-1;
-            } else {
-                triangleTextureIndex[j] = (int8_t)texRefCounts[model->triangleTextureIndex[j] & 0xFF];
-                if (triangleTextureIndex[j] == -1 && triangleTextures != nullptr) {
-                    triangleTextures[j] = (int16_t)-1;
-                }
-            }
+        trianglePlanes_ = Array<int8_t>(triangleCount);
+        for (int i = 0; i < triangleCount; i++) {
+            const int8_t old = raw.triangleMappings[i];
+            trianglePlanes_[i] = old == -1 ? (int8_t)-1 : (int8_t)newNumbers[old & 0xFF];
+            if (old != -1 && trianglePlanes_[i] == -1 && triangleTextures) triangleTextures[i] = -1;
         }
     }
-    for (i = 0; i < triangleCount; i++) {
-        int8_t renderType = 0;
-        if (model->triangleInfo == nullptr) {
-            renderType = (int8_t)0;
-        } else {
-            renderType = model->triangleInfo[i];
-        }
-        int8_t alpha = 0;
-        if (model->triangleAlpha == nullptr) {
-            alpha = (int8_t)0;
-        } else {
-            alpha = model->triangleAlpha[i];
-        }
-        int16_t textureId = 0;
-        if (triangleTextures == nullptr) {
-            textureId = (int16_t)-1;
-        } else {
-            textureId = triangleTextures[i];
-        }
-        if (alpha == -2) {
-            renderType = (int8_t)3;
-        }
-        if (alpha == -1) {
-            renderType = (int8_t)2;
-        }
-        Ref<VertexNormal> normal;
-        int lightness = 0;
-        Ref<TriangleNormal> faceNormal;
-        if (textureId == -1) {
-            if (renderType == 0) {
-                int color = model->triangleColors[i] & 0xFFFF;
-                if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexA[i]] == nullptr)) {
-                    normal = model->vertexNormals[triangleVertexA[i]];
-                } else {
-                    normal = model->mergedNormals[triangleVertexA[i]];
-                }
-                lightness = (ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude)) << 17;
-                faceColorA[i] = lightness | colors::shade(color, lightness >> 17);
-                if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexB[i]] == nullptr)) {
-                    normal = model->vertexNormals[triangleVertexB[i]];
-                } else {
-                    normal = model->mergedNormals[triangleVertexB[i]];
-                }
-                lightness = (ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude)) << 17;
-                faceColorB[i] = lightness | colors::shade(color, lightness >> 17);
-                if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexC[i]] == nullptr)) {
-                    normal = model->vertexNormals[triangleVertexC[i]];
-                } else {
-                    normal = model->mergedNormals[triangleVertexC[i]];
-                }
-                lightness = (ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude)) << 17;
-                triangleInfo[i] = lightness | colors::shade(color, lightness >> 17);
-            } else if (renderType == 1) {
-                faceNormal = model->triangleNormals[i];
-                lightness = (ambience + divide(lightX * faceNormal->x + lightY * faceNormal->y + lightZ * faceNormal->z, contrastLight + contrastLight / 2)) << 17;
-                faceColorA[i] = lightness | colors::shade(model->triangleColors[i] & 0xFFFF, lightness >> 17);
-                triangleInfo[i] = -1;
-            } else if (renderType == 3) {
-                faceColorA[i] = 128;
-                triangleInfo[i] = -1;
-            } else {
-                triangleInfo[i] = -2;
-            }
-        } else if (renderType == 0) {
-            if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexA[i]] == nullptr)) {
-                normal = model->vertexNormals[triangleVertexA[i]];
-            } else {
-                normal = model->mergedNormals[triangleVertexA[i]];
-            }
-            lightness = ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude);
-            faceColorA[i] = colors::clampLightness(lightness);
-            if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexB[i]] == nullptr)) {
-                normal = model->vertexNormals[triangleVertexB[i]];
-            } else {
-                normal = model->mergedNormals[triangleVertexB[i]];
-            }
-            lightness = ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude);
-            faceColorB[i] = colors::clampLightness(lightness);
-            if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexC[i]] == nullptr)) {
-                normal = model->vertexNormals[triangleVertexC[i]];
-            } else {
-                normal = model->mergedNormals[triangleVertexC[i]];
-            }
-            lightness = ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude);
-            triangleInfo[i] = colors::clampLightness(lightness);
-        } else if (renderType == 1) {
-            faceNormal = model->triangleNormals[i];
-            lightness = ambience + divide(lightX * faceNormal->x + lightY * faceNormal->y + lightZ * faceNormal->z, contrastLight + contrastLight / 2);
-            faceColorA[i] = colors::clampLightness(lightness);
-            triangleInfo[i] = -1;
-        } else {
-            triangleInfo[i] = -2;
-        }
-    }
-}
 
-SoftwareModel::SoftwareModel(Array<Ref<SoftwareModel>> models, int count) {
-    bool hasPriorities = false;
-    bool hasAlpha = false;
-    bool hasTextures = false;
-    bool hasTextureIndex = false;
-    vertexCount = 0;
-    triangleCount = 0;
-    texturedFaceCount = 0;
-    priority = (int8_t)-1;
-    int i = 0;
-    Ref<SoftwareModel> subModel;
-    for (i = 0; i < count; i++) {
-        subModel = models[i];
-        if (subModel != nullptr) {
-            vertexCount += subModel->vertexCount;
-            triangleCount += subModel->triangleCount;
-            texturedFaceCount += subModel->texturedFaceCount;
-            if (subModel->trianglePriorities == nullptr) {
-                if (priority == -1) {
-                    priority = subModel->priority;
-                }
-                if (priority != subModel->priority) {
-                    hasPriorities = true;
-                }
-            } else {
-                hasPriorities = true;
-            }
-            hasAlpha |= subModel->triangleAlpha != nullptr;
-            hasTextures |= subModel->triangleTextures != nullptr;
-            hasTextureIndex |= subModel->triangleTextureIndex != nullptr;
-        }
-    }
-    vertexX = Array<int>(vertexCount);
-    vertexY = Array<int>(vertexCount);
-    vertexZ = Array<int>(vertexCount);
-    triangleVertexA = Array<int>(triangleCount);
-    triangleVertexB = Array<int>(triangleCount);
-    triangleVertexC = Array<int>(triangleCount);
-    faceColorA = Array<int>(triangleCount);
-    faceColorB = Array<int>(triangleCount);
-    triangleInfo = Array<int>(triangleCount);
-    if (hasPriorities) {
-        trianglePriorities = Array<int8_t>(triangleCount);
-    }
-    if (hasAlpha) {
-        triangleAlpha = Array<int8_t>(triangleCount);
-    }
-    if (hasTextures) {
-        triangleTextures = Array<int16_t>(triangleCount);
-    }
-    if (hasTextureIndex) {
-        triangleTextureIndex = Array<int8_t>(triangleCount);
-    }
-    if (texturedFaceCount > 0) {
-        textureFacesP = Array<int>(texturedFaceCount);
-        textureFacesM = Array<int>(texturedFaceCount);
-        textureFacesN = Array<int>(texturedFaceCount);
-    }
-    triangleColors = Array<int16_t>(triangleCount);
-    vertexCount = 0;
-    triangleCount = 0;
-    texturedFaceCount = 0;
-    for (i = 0; i < count; i++) {
-        subModel = models[i];
-        if (subModel != nullptr) {
-            int j = 0;
-            for (j = 0; j < subModel->triangleCount; j++) {
-                triangleVertexA[triangleCount] = subModel->triangleVertexA[j] + vertexCount;
-                triangleVertexB[triangleCount] = subModel->triangleVertexB[j] + vertexCount;
-                triangleVertexC[triangleCount] = subModel->triangleVertexC[j] + vertexCount;
-                faceColorA[triangleCount] = subModel->faceColorA[j];
-                faceColorB[triangleCount] = subModel->faceColorB[j];
-                triangleInfo[triangleCount] = subModel->triangleInfo[j];
-                triangleColors[triangleCount] = subModel->triangleColors[j];
-                if (hasPriorities) {
-                    if (subModel->trianglePriorities == nullptr) {
-                        trianglePriorities[triangleCount] = subModel->priority;
-                    } else {
-                        trianglePriorities[triangleCount] = subModel->trianglePriorities[j];
-                    }
-                }
-                if (hasAlpha && subModel->triangleAlpha != nullptr) {
-                    triangleAlpha[triangleCount] = subModel->triangleAlpha[j];
-                }
-                if (hasTextures) {
-                    if (subModel->triangleTextures == nullptr) {
-                        triangleTextures[triangleCount] = (int16_t)-1;
-                    } else {
-                        triangleTextures[triangleCount] = subModel->triangleTextures[j];
-                    }
-                }
-                if (hasTextureIndex) {
-                    if ((subModel->triangleTextureIndex == nullptr) || (subModel->triangleTextureIndex[j] == -1)) {
-                        triangleTextureIndex[triangleCount] = (int8_t)-1;
-                    } else {
-                        triangleTextureIndex[triangleCount] = (int8_t)(subModel->triangleTextureIndex[j] + texturedFaceCount);
-                    }
-                }
-                triangleCount++;
-            }
-            for (j = 0; j < subModel->texturedFaceCount; j++) {
-                textureFacesP[texturedFaceCount] = subModel->textureFacesP[j] + vertexCount;
-                textureFacesM[texturedFaceCount] = subModel->textureFacesM[j] + vertexCount;
-                textureFacesN[texturedFaceCount] = subModel->textureFacesN[j] + vertexCount;
-                texturedFaceCount++;
-            }
-            for (j = 0; j < subModel->vertexCount; j++) {
-                vertexX[vertexCount] = subModel->vertexX[j];
-                vertexY[vertexCount] = subModel->vertexY[j];
-                vertexZ[vertexCount] = subModel->vertexZ[j];
-                vertexCount++;
-            }
-        }
-    }
-}
-
-SoftwareModel::~SoftwareModel() = default;
-
-void SoftwareModel::enableDepthSortMode() {
-    useDepthSort = true;
-    triangleDepths = Array<int>(4096);
-    depthTriangles = Array<int>(4096);
-    bucketCounts = nullptr;
-    bucketTriangles = nullptr;
-    overflowBucketCounts = nullptr;
-    overflowBucketTriangles = nullptr;
-}
-
-void SoftwareModel::enableBucketSortMode() {
-    useDepthSort = false;
-    triangleDepths = nullptr;
-    depthTriangles = nullptr;
-    bucketCounts = Array<int>(1600);
-    bucketTriangles = newArray2D<int>(1600, 64);
-    overflowBucketCounts = Array<int>(32);
-    overflowBucketTriangles = newArray2D<int>(32, 512);
-}
-
-void SoftwareModel::drawTriangle(int index) {
-    if (projectTriangle[index]) {
-        drawProjectedTriangle(index);
-        return;
-    }
-    int a = triangleVertexA[index];
-    int b = triangleVertexB[index];
-    int c = triangleVertexC[index];
-    Rasteriser::testX = testTriangleX[index];
-    if (triangleAlpha == nullptr) {
-        Rasteriser::alpha = 0;
-    } else {
-        Rasteriser::alpha = triangleAlpha[index] & 0xFF;
-    }
-    if (triangleTextures != nullptr && triangleTextures[index] != -1) {
-        int tA = 0;
-        int tB = 0;
-        int tC = 0;
-        if ((triangleTextureIndex == nullptr) || (triangleTextureIndex[index] == -1)) {
-            tA = a;
-            tB = b;
-            tC = c;
-        } else {
-            int texIdx = triangleTextureIndex[index] & 0xFF;
-            tA = textureFacesP[texIdx];
-            tB = textureFacesM[texIdx];
-            tC = textureFacesN[texIdx];
-        }
-        if (triangleInfo[index] == -1) {
-            Rasteriser::fillTexturedAlphaTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[tA], projectSceneX[tB], projectSceneX[tC], projectSceneY[tA], projectSceneY[tB], projectSceneY[tC], projectSceneZ[tA], projectSceneZ[tB], projectSceneZ[tC], (int)triangleTextures[index]);
-        } else {
-            Rasteriser::fillTexturedAlphaTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], faceColorA[index], faceColorB[index], triangleInfo[index], projectSceneX[tA], projectSceneX[tB], projectSceneX[tC], projectSceneY[tA], projectSceneY[tB], projectSceneY[tC], projectSceneZ[tA], projectSceneZ[tB], projectSceneZ[tC], (int)triangleTextures[index]);
-        }
-    } else if (triangleInfo[index] == -1) {
-        Rasteriser::fillTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], Rasteriser::palette[faceColorA[index] & 0xFFFF]);
-    } else {
-        Rasteriser::fillGouraudTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], faceColorA[index] & 0xFFFF, faceColorB[index] & 0xFFFF, triangleInfo[index] & 0xFFFF);
-    }
-}
-
-void SoftwareModel::rotate180() {
-    for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] = -vertexX[i];
-        vertexZ[i] = -vertexZ[i];
-    }
-    boundsValid = false;
-}
-
-void SoftwareModel::recalculateTriangleColors() {
+    const int length = (int)std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ));
+    const int strength = contrast * length >> 8;
+    const Array<Normal>& normals = raw.mergedNormals ? raw.mergedNormals : raw.vertexNormals;
+    const auto lightOn = [&](const Normal& normal, int divisor) {
+        return ambient + divide(lightX * normal.x + lightY * normal.y + lightZ * normal.z, divisor);
+    };
+    colorA_ = Array<int>(triangleCount);
+    colorB_ = Array<int>(triangleCount);
+    colorC_ = Array<int>(triangleCount);
     for (int i = 0; i < triangleCount; i++) {
-        int16_t texture = triangleTextures == nullptr ? (int16_t)-1 : triangleTextures[i];
-        if (texture == -1) {
-            int color = triangleColors[i] & 0xFFFF;
-            int packed = 0;
-            if (triangleInfo[i] == -1) {
-                packed = faceColorA[i] & -131072;
-                faceColorA[i] = packed | colors::shade(color, packed >> 17);
-            } else if (triangleInfo[i] != -2) {
-                packed = faceColorA[i] & -131072;
-                faceColorA[i] = packed | colors::shade(color, packed >> 17);
-                packed = faceColorB[i] & -131072;
-                faceColorB[i] = packed | colors::shade(color, packed >> 17);
-                packed = triangleInfo[i] & -131072;
-                triangleInfo[i] = packed | colors::shade(color, packed >> 17);
-            }
-        }
-    }
-}
-
-int SoftwareModel::getMinZ() {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    return (int)minZ;
-}
-
-int SoftwareModel::getMinY() {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    return (int)minY;
-}
-
-Ref<Model> SoftwareModel::copy(bool shareAlpha, bool shareColors, Ref<SoftwareModel> model, Array<int8_t> alphaBuffer, Array<int16_t> colorsBuffer, Array<int> faceColorABuffer, Array<int> faceColorBBuffer, Array<int> infoBuffer) {
-    model->vertexCount = vertexCount;
-    model->triangleCount = triangleCount;
-    model->texturedFaceCount = texturedFaceCount;
-    if ((model->vertexX == nullptr) || (model->vertexX.length() < vertexCount)) {
-        model->vertexX = Array<int>(vertexCount + 100);
-        model->vertexY = Array<int>(vertexCount + 100);
-        model->vertexZ = Array<int>(vertexCount + 100);
-    }
-    int i = 0;
-    for (i = 0; i < vertexCount; i++) {
-        model->vertexX[i] = vertexX[i];
-        model->vertexY[i] = vertexY[i];
-        model->vertexZ[i] = vertexZ[i];
-    }
-    if (shareAlpha) {
-        model->triangleAlpha = triangleAlpha;
-    } else {
-        model->triangleAlpha = alphaBuffer;
-        if (triangleAlpha == nullptr) {
-            for (i = 0; i < triangleCount; i++) {
-                model->triangleAlpha[i] = (int8_t)0;
-            }
+        int type = raw.triangleTypes ? raw.triangleTypes[i] : RawModel::SMOOTH;
+        const int8_t alpha = raw.triangleAlpha ? raw.triangleAlpha[i] : (int8_t)0;
+        if (alpha == -2) type = RawModel::BLACK;
+        if (alpha == -1) type = RawModel::HIDDEN;
+        const bool textured = triangleTextures && triangleTextures[i] != -1;
+        const int hsl = raw.triangleColors[i] & 0xFFFF;
+        const auto shade = [&](int light) {
+            if (textured) return colors::clampLightness(light);
+            const int high = light << 17;
+            return high | colors::shade(hsl, high >> 17);
+        };
+        if (type == RawModel::SMOOTH) {
+            const auto shadeCorner = [&](int vertex) { return shade(lightOn(normals[vertex], strength * normals[vertex].faces)); };
+            colorA_[i] = shadeCorner(triangleA_[i]);
+            colorB_[i] = shadeCorner(triangleB_[i]);
+            colorC_[i] = shadeCorner(triangleC_[i]);
+        } else if (type == RawModel::FLAT) {
+            colorA_[i] = shade(lightOn(raw.triangleNormals[i], strength + strength / 2));
+            colorC_[i] = FLAT;
+        } else if (type == RawModel::BLACK && !textured) {
+            colorA_[i] = 128;
+            colorC_[i] = FLAT;
         } else {
-            for (i = 0; i < triangleCount; i++) {
-                model->triangleAlpha[i] = triangleAlpha[i];
+            colorC_[i] = HIDDEN;
+        }
+    }
+}
+
+Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
+    const Ref<SoftwareModel> second = castRef<SoftwareModel>(other);
+    const SoftwareModel* const parts[] = {this, second.get()};
+    const Ref<SoftwareModel> joined = makeRef<SoftwareModel>();
+    SoftwareModel& all = *joined;
+    bool priorities = false, alpha = false, textures = false, planes = false;
+    int planeCount = 0;
+    all.priority_ = -1;
+    for (const SoftwareModel* part : parts) {
+        all.vertexCount += part->vertexCount;
+        all.triangleCount += part->triangleCount;
+        planeCount += part->planes_ ? part->planes_.length() : 0;
+        if (part->priorities_) {
+            priorities = true;
+        } else {
+            if (all.priority_ == -1) all.priority_ = part->priority_;
+            if (all.priority_ != part->priority_) priorities = true;
+        }
+        alpha |= (bool)part->triangleAlpha;
+        textures |= (bool)part->triangleTextures;
+        planes |= (bool)part->trianglePlanes_;
+    }
+    all.vertexX = Array<int>(all.vertexCount);
+    all.vertexY = Array<int>(all.vertexCount);
+    all.vertexZ = Array<int>(all.vertexCount);
+    all.triangleA_ = Array<int>(all.triangleCount);
+    all.triangleB_ = Array<int>(all.triangleCount);
+    all.triangleC_ = Array<int>(all.triangleCount);
+    all.colorA_ = Array<int>(all.triangleCount);
+    all.colorB_ = Array<int>(all.triangleCount);
+    all.colorC_ = Array<int>(all.triangleCount);
+    all.triangleColors = Array<int16_t>(all.triangleCount);
+    if (priorities) all.priorities_ = Array<int8_t>(all.triangleCount);
+    if (alpha) all.triangleAlpha = Array<int8_t>(all.triangleCount);
+    if (textures) all.triangleTextures = Array<int16_t>(all.triangleCount);
+    if (planes) all.trianglePlanes_ = Array<int8_t>(all.triangleCount);
+    if (planeCount > 0) all.planes_ = Array<TexturePlane>(planeCount);
+    int vertices = 0, triangles = 0;
+    planeCount = 0;
+    for (const SoftwareModel* part : parts) {
+        const int count = part->triangleCount;
+        copyElements(part->vertexX, 0, all.vertexX, vertices, part->vertexCount);
+        copyElements(part->vertexY, 0, all.vertexY, vertices, part->vertexCount);
+        copyElements(part->vertexZ, 0, all.vertexZ, vertices, part->vertexCount);
+        copyElements(part->colorA_, 0, all.colorA_, triangles, count);
+        copyElements(part->colorB_, 0, all.colorB_, triangles, count);
+        copyElements(part->colorC_, 0, all.colorC_, triangles, count);
+        copyElements(part->triangleColors, 0, all.triangleColors, triangles, count);
+        if (part->triangleAlpha) copyElements(part->triangleAlpha, 0, all.triangleAlpha, triangles, count);
+        for (int i = 0; i < count; i++) {
+            const int to = triangles + i;
+            all.triangleA_[to] = part->triangleA_[i] + vertices;
+            all.triangleB_[to] = part->triangleB_[i] + vertices;
+            all.triangleC_[to] = part->triangleC_[i] + vertices;
+            if (priorities) all.priorities_[to] = part->priorities_ ? part->priorities_[i] : part->priority_;
+            if (textures) all.triangleTextures[to] = part->triangleTextures ? part->triangleTextures[i] : (int16_t)-1;
+            if (planes) {
+                const bool own = !part->trianglePlanes_ || part->trianglePlanes_[i] == -1;
+                all.trianglePlanes_[to] = own ? (int8_t)-1 : (int8_t)(part->trianglePlanes_[i] + planeCount);
             }
         }
+        for (int i = 0; part->planes_ && i < part->planes_.length(); i++) {
+            const TexturePlane& plane = part->planes_[i];
+            all.planes_[planeCount++] = {plane.p + vertices, plane.m + vertices, plane.n + vertices};
+        }
+        vertices += part->vertexCount;
+        triangles += count;
+    }
+    return joined;
+}
+
+Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const {
+    SoftwareModel& copy = *target.model;
+    if (!copy.vertexX || copy.vertexX.length() < vertexCount) {
+        copy.vertexX = Array<int>(vertexCount + 100);
+        copy.vertexY = Array<int>(vertexCount + 100);
+        copy.vertexZ = Array<int>(vertexCount + 100);
+    }
+    copy.vertexCount = vertexCount;
+    copy.triangleCount = triangleCount;
+    copyElements(vertexX, 0, copy.vertexX, 0, vertexCount);
+    copyElements(vertexY, 0, copy.vertexY, 0, vertexCount);
+    copyElements(vertexZ, 0, copy.vertexZ, 0, vertexCount);
+    if (shareAlpha) {
+        copy.triangleAlpha = triangleAlpha;
+    } else {
+        if (!target.alpha || target.alpha.length() < triangleCount) target.alpha = Array<int8_t>(triangleCount + 100);
+        copy.triangleAlpha = target.alpha;
+        if (triangleAlpha) copyElements(triangleAlpha, 0, copy.triangleAlpha, 0, triangleCount);
+        else fillSpan(copy.triangleAlpha, 0, triangleCount, (int8_t)0);
     }
     if (shareColors) {
-        model->triangleColors = triangleColors;
-        model->faceColorA = faceColorA;
-        model->faceColorB = faceColorB;
-        model->triangleInfo = triangleInfo;
+        copy.triangleColors = triangleColors;
+        copy.colorA_ = colorA_;
+        copy.colorB_ = colorB_;
+        copy.colorC_ = colorC_;
     } else {
-        model->triangleColors = colorsBuffer;
-        model->faceColorA = faceColorABuffer;
-        model->faceColorB = faceColorBBuffer;
-        model->triangleInfo = infoBuffer;
-        for (i = 0; i < triangleCount; i++) {
-            model->triangleColors[i] = triangleColors[i];
-            model->faceColorA[i] = faceColorA[i];
-            model->faceColorB[i] = faceColorB[i];
-            model->triangleInfo[i] = triangleInfo[i];
+        if (!target.colors || target.colors.length() < triangleCount) {
+            target.colors = Array<int16_t>(triangleCount + 100);
+            target.colorA = Array<int>(triangleCount + 100);
+            target.colorB = Array<int>(triangleCount + 100);
+            target.colorC = Array<int>(triangleCount + 100);
         }
+        copy.triangleColors = target.colors;
+        copy.colorA_ = target.colorA;
+        copy.colorB_ = target.colorB;
+        copy.colorC_ = target.colorC;
+        copyElements(triangleColors, 0, copy.triangleColors, 0, triangleCount);
+        copyElements(colorA_, 0, copy.colorA_, 0, triangleCount);
+        copyElements(colorB_, 0, copy.colorB_, 0, triangleCount);
+        copyElements(colorC_, 0, copy.colorC_, 0, triangleCount);
     }
-    model->triangleVertexA = triangleVertexA;
-    model->triangleVertexB = triangleVertexB;
-    model->triangleVertexC = triangleVertexC;
-    model->trianglePriorities = trianglePriorities;
-    model->triangleTextureIndex = triangleTextureIndex;
-    model->triangleTextures = triangleTextures;
-    model->priority = priority;
-    model->textureFacesP = textureFacesP;
-    model->textureFacesM = textureFacesM;
-    model->textureFacesN = textureFacesN;
-    model->boneVertices = boneVertices;
-    model->boneTriangles = boneTriangles;
-    model->vertexSources = vertexSources;
-    model->triangleSources = triangleSources;
-    model->pickable = pickable;
-    model->boundsValid = false;
-    return model;
+    copy.triangleA_ = triangleA_;
+    copy.triangleB_ = triangleB_;
+    copy.triangleC_ = triangleC_;
+    copy.priorities_ = priorities_;
+    copy.priority_ = priority_;
+    copy.triangleTextures = triangleTextures;
+    copy.trianglePlanes_ = trianglePlanes_;
+    copy.planes_ = planes_;
+    copy.boneVertices = boneVertices;
+    copy.boneTriangles = boneTriangles;
+    copy.vertexSources = vertexSources;
+    copy.triangleSources = triangleSources;
+    copy.pickable = pickable;
+    copy.verticesChanged();
+    return target.model;
 }
 
-void SoftwareModel::rotateX(int angle) {
-    int sinAngle = MathUtils::sin[angle];
-    int cosAngle = MathUtils::cos[angle];
-    for (int i = 0; i < vertexCount; i++) {
-        int newY = (vertexY[i] * cosAngle - vertexZ[i] * sinAngle) >> 16;
-        vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle) >> 16;
-        vertexY[i] = newY;
-    }
-    boundsValid = false;
+Ref<Model> SoftwareModel::copyForLoc(bool shareAlpha, bool shareColors, bool) {
+    static CopyTarget target;
+    return copyTo(target, shareAlpha, shareColors);
 }
 
-bool SoftwareModel::hasAnimationBones() {
-    if (boneVertices == nullptr) {
-        return false;
-    } else {
-        originX = 0;
-        originY = 0;
-        originZ = 0;
-        return true;
-    }
+Ref<Model> SoftwareModel::copyForEntity(bool shareAlpha, bool shareColors, bool) {
+    static CopyTarget target;
+    return copyTo(target, shareAlpha, shareColors);
 }
 
-void SoftwareModel::rotateZ(int angle) {
-    int sinAngle = MathUtils::sin[angle];
-    int cosAngle = MathUtils::cos[angle];
-    for (int i = 0; i < vertexCount; i++) {
-        int newX = (vertexY[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
-        vertexY[i] = (vertexY[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
-        vertexX[i] = newX;
-    }
-    boundsValid = false;
+Ref<Model> SoftwareModel::copyForAnimation(bool shareAlpha, bool shareColors, bool) {
+    static CopyTarget target;
+    return copyTo(target, shareAlpha, shareColors);
 }
 
-void SoftwareModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneZ, int sceneY, int64_t key, int plane, Ref<ParticleSystem> particleSystem) {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    int a = (sceneY * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
-    int b = (sceneZ * sinCameraPitch + a * cosCameraPitch) >> 16;
-    int c = b + ((lengthXZ * cosCameraPitch + maxY * sinCameraPitch) >> 16);
-    int d = b + ((-lengthXZ * cosCameraPitch + minY * sinCameraPitch) >> 16);
-    if ((c <= 50) || (d >= 3500)) {
-        return;
-    }
-    int e = (sceneY * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
-    int minScreenX = (e + lengthXZ) << 9;
-    if (divide(minScreenX, c) <= Rasteriser::screenLowerX) {
-        return;
-    }
-    int maxScreenX = (e - lengthXZ) << 9;
-    if (divide(maxScreenX, c) >= Rasteriser::screenUpperX) {
-        return;
-    }
-    int f = (sceneZ * cosCameraPitch - a * sinCameraPitch) >> 16;
-    int minScreenY = (f + ((lengthXZ * sinCameraPitch + maxY * cosCameraPitch) >> 16)) << 9;
-    if (divide(minScreenY, c) <= Rasteriser::screenLowerY) {
-        return;
-    }
-    int maxScreenY = (f + ((-lengthXZ * sinCameraPitch + minY * cosCameraPitch) >> 16)) << 9;
-    if (divide(maxScreenY, c) >= Rasteriser::screenUpperY) {
-        return;
-    }
-    bool project1 = false;
-    bool project2 = d <= 50;
-    bool project = project2 || (texturedFaceCount > 0);
-    int cx = Rasteriser::centerX;
-    int cy = Rasteriser::centerY;
-    int yawsin = 0;
-    int yawcos = 0;
-    if (yaw != 0) {
-        yawsin = MathUtils::sin[yaw];
-        yawcos = MathUtils::cos[yaw];
-    }
-    bool needsPicking = false;
-    int v = 0;
-    int x = 0;
-    int y = 0;
-    int z = 0;
-    bool roofVisibilityLocPick = false;
-    bool miniMenuPick = key > INT64_C(0);
-    if ((miniMenuPick || roofVisibilityLocPick) && RawModel::allowInput && d > 0) {
-        if (e > 0) {
-            v = divide(maxScreenX, c);
-            y = divide(minScreenX, d);
-        } else {
-            v = divide(maxScreenX, d);
-            y = divide(minScreenX, c);
+Ref<SoftwareModel> SoftwareModel::onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap& above, int x, int y, int z, bool mayChange) {
+    if (!isOnSlope(skew, bounds(), heights, above, x, y, z)) return Ref<SoftwareModel>(this);
+    const Bounds box = bounds();
+    const Array<int> fromY = vertexY;
+    const Ref<SoftwareModel> result = mayChange ? Ref<SoftwareModel>(this) : makeRef<SoftwareModel>(*this);
+    if (skew == hillskew::TILT) {
+        if (!mayChange) {
+            result->vertexX = vertexX.clone();
+            result->vertexY = vertexY.clone();
+            result->vertexZ = vertexZ.clone();
         }
-        if (f > 0) {
-            x = divide(maxScreenY, c);
-            z = divide(minScreenY, d);
-        } else {
-            x = divide(maxScreenY, d);
-            z = divide(minScreenY, c);
-        }
-        if (GlModel::pickScreenX >= v && GlModel::pickScreenX <= y && RawModel::pickScreenY >= x && RawModel::pickScreenY <= z) {
-            v = 999999;
-            y = -999999;
-            x = 999999;
-            z = -999999;
-            Array<int> cornersX = Array<int>{(int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX};
-            Array<int> cornersZ = Array<int>{(int)minZ, (int)minZ, (int)maxZ, (int)maxZ, (int)minZ, (int)minZ, (int)maxZ, (int)maxZ};
-            Array<int> cornersY = Array<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
-            for (int ci = 0; ci < 8; ci++) {
-                int bx = cornersX[ci];
-                int by = cornersY[ci];
-                int bz = cornersZ[ci];
-                int temp = 0;
-                if (yaw != 0) {
-                    temp = (bz * yawsin + bx * yawcos) >> 16;
-                    bz = (bz * yawcos - bx * yawsin) >> 16;
-                    bx = temp;
-                }
-                bx += sceneX;
-                by += sceneZ;
-                bz += sceneY;
-                temp = (bz * sinCameraYaw + bx * cosCameraYaw) >> 16;
-                bz = (bz * cosCameraYaw - bx * sinCameraYaw) >> 16;
-                bx = temp;
-                temp = (by * cosCameraPitch - bz * sinCameraPitch) >> 16;
-                bz = (by * sinCameraPitch + bz * cosCameraPitch) >> 16;
-                if (bz > 0) {
-                    int sx = divide(bx << 9, bz);
-                    int sy = divide(temp << 9, bz);
-                    if (sx < v) {
-                        v = sx;
-                    }
-                    if (sx > y) {
-                        y = sx;
-                    }
-                    if (sy < x) {
-                        x = sy;
-                    }
-                    if (sy > z) {
-                        z = sy;
-                    }
-                }
-            }
-            if (GlModel::pickScreenX >= v && GlModel::pickScreenX <= y && RawModel::pickScreenY >= x && RawModel::pickScreenY <= z) {
-                if (pickable) {
-                    if (miniMenuPick) {
-                        Model::pickResults[MiniMenu::pickResultCount++] = key;
-                    }
-                    if (roofVisibilityLocPick) {
-                    }
-                } else {
-                    needsPicking = true;
-                }
-            }
-        }
-    }
-    for (v = 0; v < vertexCount; v++) {
-        x = vertexX[v];
-        y = vertexY[v];
-        z = vertexZ[v];
-        int w = 0;
-        if (yaw != 0) {
-            w = (z * yawsin + x * yawcos) >> 16;
-            z = (z * yawcos - x * yawsin) >> 16;
-            x = w;
-        }
-        x += sceneX;
-        y += sceneZ;
-        z += sceneY;
-        w = (z * sinCameraYaw + x * cosCameraYaw) >> 16;
-        z = (z * cosCameraYaw - x * sinCameraYaw) >> 16;
-        x = w;
-        w = (y * cosCameraPitch - z * sinCameraPitch) >> 16;
-        z = (y * sinCameraPitch + z * cosCameraPitch) >> 16;
-        vertexDepth[v] = z - b;
-        if (z >= 50) {
-            vertexScreenX[v] = cx + divide(x << 9, z);
-            vertexScreenY[v] = cy + divide(w << 9, z);
-        } else {
-            vertexScreenX[v] = -5000;
-            project1 = true;
-        }
-        if (project) {
-            projectSceneX[v] = x;
-            projectSceneY[v] = w;
-            projectSceneZ[v] = z;
-        }
-    }
-    try {
-        draw(project1, needsPicking, key, b - d, c - d + 2, plane, particleSystem);
-    } catch (const jvm::Exception& ex) {
-        jvm::printStackTrace(ex);
-    }
-}
-
-Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor, Array<Array<int>> tileHeights, Array<Array<int>> renderHeights, int sceneX, int baseHeight, int sceneZ, bool makeCopy) {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    int worldMinX = sceneX + minX;
-    int worldMaxX = sceneX + maxX;
-    int worldMinZ = sceneZ + minZ;
-    int worldMaxZ = sceneZ + maxZ;
-    if (((type == 1) || (type == 2) || (type == 3) || (type == 5)) && ((worldMinX < 0) || ((worldMaxX + 128) >> 7 >= tileHeights.length()) || (worldMinZ < 0) || ((worldMaxZ + 128) >> 7 >= tileHeights[0].length()))) {
-        return Ref<SoftwareModel>(this);
-    }
-    if ((type == 4) || (type == 5)) {
-        if (renderHeights == nullptr) {
-            return Ref<SoftwareModel>(this);
-        }
-        if ((worldMinX < 0) || ((worldMaxX + 128) >> 7 >= renderHeights.length()) || (worldMinZ < 0) || ((worldMaxZ + 128) >> 7 >= renderHeights[0].length())) {
-            return Ref<SoftwareModel>(this);
-        }
+        result->tiltToTerrain(heights, x, y, z, (amount & 0xFF) * 4, (amount >> 8 & 0xFF) * 4);
     } else {
-        worldMinX >>= 7;
-        worldMaxX = (worldMaxX + 127) >> 7;
-        worldMinZ >>= 7;
-        worldMaxZ = (worldMaxZ + 127) >> 7;
-        if (tileHeights[worldMinX][worldMinZ] == baseHeight && tileHeights[worldMaxX][worldMinZ] == baseHeight && tileHeights[worldMinX][worldMaxZ] == baseHeight && tileHeights[worldMaxX][worldMaxZ] == baseHeight) {
-            return Ref<SoftwareModel>(this);
-        }
+        if (!mayChange) result->vertexY = Array<int>(vertexCount);
+        result->skewToTerrain(skew, amount, box, fromY, heights, above, x, y, z);
     }
-    Ref<SoftwareModel> result;
-    if (makeCopy) {
-        result = makeRef<SoftwareModel>();
-        result->vertexCount = vertexCount;
-        result->triangleCount = triangleCount;
-        result->texturedFaceCount = texturedFaceCount;
-        result->triangleVertexA = triangleVertexA;
-        result->triangleVertexB = triangleVertexB;
-        result->triangleVertexC = triangleVertexC;
-        result->faceColorA = faceColorA;
-        result->faceColorB = faceColorB;
-        result->triangleInfo = triangleInfo;
-        result->trianglePriorities = trianglePriorities;
-        result->triangleTextureIndex = triangleTextureIndex;
-        result->triangleTextures = triangleTextures;
-        result->triangleColors = triangleColors;
-        result->triangleAlpha = triangleAlpha;
-        result->priority = priority;
-        result->textureFacesP = textureFacesP;
-        result->textureFacesM = textureFacesM;
-        result->textureFacesN = textureFacesN;
-        result->boneVertices = boneVertices;
-        result->boneTriangles = boneTriangles;
-        result->vertexSources = vertexSources;
-        result->triangleSources = triangleSources;
-        result->pickable = pickable;
-        if (type == 3) {
-            result->vertexX = copyOf(vertexX);
-            result->vertexY = copyOf(vertexY);
-            result->vertexZ = copyOf(vertexZ);
-        } else {
-            result->vertexX = vertexX;
-            result->vertexY = Array<int>(result->vertexCount);
-            result->vertexZ = vertexZ;
-        }
-    } else {
-        result = Ref<SoftwareModel>(this);
-    }
-    int v = 0;
-    int wx = 0;
-    int wz = 0;
-    int fracX = 0;
-    int fracZ = 0;
-    int tileX = 0;
-    int tileZ = 0;
-    int heightA = 0;
-    int heightB = 0;
-    int height = 0;
-    if (type == 1) {
-        for (v = 0; v < result->vertexCount; v++) {
-            wx = vertexX[v] + sceneX;
-            wz = vertexZ[v] + sceneZ;
-            fracX = wx & 0x7F;
-            fracZ = wz & 0x7F;
-            tileX = wx >> 7;
-            tileZ = wz >> 7;
-            heightA = (tileHeights[tileX][tileZ] * (128 - fracX) + tileHeights[tileX + 1][tileZ] * fracX) >> 7;
-            heightB = (tileHeights[tileX][tileZ + 1] * (128 - fracX) + tileHeights[tileX + 1][tileZ + 1] * fracX) >> 7;
-            height = (heightA * (128 - fracZ) + heightB * fracZ) >> 7;
-            result->vertexY[v] = vertexY[v] + height - baseHeight;
-        }
-    } else {
-        int interpHeight = 0;
-        if (type == 2) {
-            for (v = 0; v < result->vertexCount; v++) {
-                wx = divide(vertexY[v] << 16, minY);
-                if (wx < blendFactor) {
-                    wz = vertexX[v] + sceneX;
-                    fracX = vertexZ[v] + sceneZ;
-                    fracZ = wz & 0x7F;
-                    tileX = fracX & 0x7F;
-                    tileZ = wz >> 7;
-                    heightA = fracX >> 7;
-                    heightB = (tileHeights[tileZ][heightA] * (128 - fracZ) + tileHeights[tileZ + 1][heightA] * fracZ) >> 7;
-                    height = (tileHeights[tileZ][heightA + 1] * (128 - fracZ) + tileHeights[tileZ + 1][heightA + 1] * fracZ) >> 7;
-                    interpHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
-                    result->vertexY[v] = vertexY[v] + divide((interpHeight - baseHeight) * (blendFactor - wx), blendFactor);
-                } else {
-                    result->vertexY[v] = vertexY[v];
-                }
-            }
-        } else if (type == 3) {
-            v = (blendFactor & 0xFF) * 4;
-            wx = ((blendFactor >> 8) & 0xFF) * 4;
-            result->alignToTerrain(tileHeights, sceneX, baseHeight, sceneZ, v, wx);
-        } else if (type == 4) {
-            v = maxY - minY;
-            for (wx = 0; wx < vertexCount; wx++) {
-                wz = vertexX[wx] + sceneX;
-                fracX = vertexZ[wx] + sceneZ;
-                fracZ = wz & 0x7F;
-                tileX = fracX & 0x7F;
-                tileZ = wz >> 7;
-                heightA = fracX >> 7;
-                heightB = (renderHeights[tileZ][heightA] * (128 - fracZ) + renderHeights[tileZ + 1][heightA] * fracZ) >> 7;
-                height = (renderHeights[tileZ][heightA + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightA + 1] * fracZ) >> 7;
-                interpHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
-                result->vertexY[wx] = vertexY[wx] + interpHeight + v - baseHeight;
-            }
-        } else if (type == 5) {
-            v = maxY - minY;
-            for (wx = 0; wx < vertexCount; wx++) {
-                wz = vertexX[wx] + sceneX;
-                fracX = vertexZ[wx] + sceneZ;
-                fracZ = wz & 0x7F;
-                tileX = fracX & 0x7F;
-                tileZ = wz >> 7;
-                heightA = fracX >> 7;
-                heightB = (tileHeights[tileZ][heightA] * (128 - fracZ) + tileHeights[tileZ + 1][heightA] * fracZ) >> 7;
-                height = (tileHeights[tileZ][heightA + 1] * (128 - fracZ) + tileHeights[tileZ + 1][heightA + 1] * fracZ) >> 7;
-                interpHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
-                heightB = (renderHeights[tileZ][heightA] * (128 - fracZ) + renderHeights[tileZ + 1][heightA] * fracZ) >> 7;
-                height = (renderHeights[tileZ][heightA + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightA + 1] * fracZ) >> 7;
-                int renderHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
-                int heightDiff = interpHeight - renderHeight;
-                result->vertexY[wx] = ((divide(vertexY[wx] << 8, v) * heightDiff) >> 8) - (baseHeight - interpHeight);
-            }
-        }
-    }
-    result->boundsValid = false;
     return result;
 }
 
-void SoftwareModel::rotateCounterClockwise() {
+// Colours that an animation changed get their light back.
+void SoftwareModel::finishAnimation() {
+    Model::finishAnimation();
+    if (!shadesOutdated_) return;
+    shadesOutdated_ = false;
+    for (int i = 0; i < triangleCount; i++) {
+        if ((triangleTextures && triangleTextures[i] != -1) || colorC_[i] == HIDDEN) continue;
+        const int hsl = triangleColors[i] & 0xFFFF;
+        const auto shadeAgain = [hsl](int& color) {
+            const int light = color >> 17;
+            color = light << 17 | colors::shade(hsl, light);
+        };
+        shadeAgain(colorA_[i]);
+        if (colorC_[i] == FLAT) continue;
+        shadeAgain(colorB_[i]);
+        shadeAgain(colorC_[i]);
+    }
+}
+
+void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int, Ref<ParticleSystem>) {
+    View view;
+    bool mayPick;
+    if (!isVisible(view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, 3500, key > 0)) return;
+    if (mayPick && pickable) {
+        picked.push_back(key);
+        mayPick = false;
+    }
+    makeRoom(vertexCount, triangleCount);
+    const int centerX = Rasteriser::centerX, centerY = Rasteriser::centerY;
+    bool anyBehind = false;
     for (int i = 0; i < vertexCount; i++) {
-        int temp = vertexX[i];
-        vertexX[i] = vertexZ[i];
-        vertexZ[i] = -temp;
-    }
-    boundsValid = false;
-}
-
-void SoftwareModel::setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, int offsetZ, int64_t key) {
-    try {
-        if (!boundsValid) {
-            calculateBounds();
-        }
-        int cx = Rasteriser::centerX;
-        int cy = Rasteriser::centerY;
-        int sinZero = MathUtils::sin[0];
-        int cosZero = MathUtils::cos[0];
-        int sinYaw = MathUtils::sin[yaw];
-        int cosYaw = MathUtils::cos[yaw];
-        int sinRoll = MathUtils::sin[roll];
-        int cosRoll = MathUtils::cos[roll];
-        int sinPitch = MathUtils::sin[pitch];
-        int cosPitch = MathUtils::cos[pitch];
-        int cameraDist = (offsetY * sinPitch + offsetZ * cosPitch) >> 16;
-        for (int v = 0; v < vertexCount; v++) {
-            int x = vertexX[v];
-            int y = vertexY[v];
-            int z = vertexZ[v];
-            int temp = 0;
-            if (roll != 0) {
-                temp = (y * sinRoll + x * cosRoll) >> 16;
-                y = (y * cosRoll - x * sinRoll) >> 16;
-                x = temp;
-            }
-            if (yaw != 0) {
-                temp = (z * sinYaw + x * cosYaw) >> 16;
-                z = (z * cosYaw - x * sinYaw) >> 16;
-                x = temp;
-            }
-            x += offsetX;
-            y += offsetY;
-            z += offsetZ;
-            temp = (y * cosPitch - z * sinPitch) >> 16;
-            z = (y * sinPitch + z * cosPitch) >> 16;
-            vertexDepth[v] = z - cameraDist;
-            vertexScreenX[v] = cx + divide(x << 9, z);
-            vertexScreenY[v] = cy + divide(temp << 9, z);
-            if (texturedFaceCount > 0) {
-                projectSceneX[v] = x;
-                projectSceneY[v] = temp;
-                projectSceneZ[v] = z;
-            }
-        }
-        draw(false, (key >= INT64_C(0)) || false, key, (int)lengthXYZ, lengthXYZ << 1, Player::plane, nullptr);
-    } catch (const jvm::RuntimeException&) {
-    }
-}
-
-void SoftwareModel::drawProjectedTriangle(int index) {
-    int cx = Rasteriser::centerX;
-    int cy = Rasteriser::centerY;
-    int clipCount = 0;
-    int vertA = triangleVertexA[index];
-    int vertB = triangleVertexB[index];
-    int vertC = triangleVertexC[index];
-    int depthA = projectSceneZ[vertA];
-    int depthB = projectSceneZ[vertB];
-    int depthC = projectSceneZ[vertC];
-    if (triangleAlpha == nullptr) {
-        Rasteriser::alpha = 0;
-    } else {
-        Rasteriser::alpha = triangleAlpha[index] & 0xFF;
-    }
-    int xA = 0;
-    int xB = 0;
-    int xC = 0;
-    int yA = 0;
-    if (depthA >= 50) {
-        clippedScreenX[0] = vertexScreenX[vertA];
-        clippedScreenY[0] = vertexScreenY[vertA];
-        clipCount++;
-        clippedLightness[0] = faceColorA[index] & 0xFFFF;
-    } else {
-        xA = projectSceneX[vertA];
-        xB = projectSceneY[vertA];
-        xC = faceColorA[index] & 0xFFFF;
-        if (depthC >= 50) {
-            yA = (50 - depthA) * MathUtils::reciprocal16[depthC - depthA];
-            clippedScreenX[0] = cx + ((xA + (((projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
-            clippedScreenY[0] = cy + ((xB + (((projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
-            clipCount++;
-            clippedLightness[0] = xC + ((((triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
-        }
-        if (depthB >= 50) {
-            yA = (50 - depthA) * MathUtils::reciprocal16[depthB - depthA];
-            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
-            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
-            clippedLightness[clipCount++] = xC + ((((faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
-        }
-    }
-    if (depthB >= 50) {
-        clippedScreenX[clipCount] = vertexScreenX[vertB];
-        clippedScreenY[clipCount] = vertexScreenY[vertB];
-        clippedLightness[clipCount++] = faceColorB[index] & 0xFFFF;
-    } else {
-        xA = projectSceneX[vertB];
-        xB = projectSceneY[vertB];
-        xC = faceColorB[index] & 0xFFFF;
-        if (depthA >= 50) {
-            yA = (50 - depthB) * MathUtils::reciprocal16[depthA - depthB];
-            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
-            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
-            clippedLightness[clipCount++] = xC + ((((faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);
-        }
-        if (depthC >= 50) {
-            yA = (50 - depthB) * MathUtils::reciprocal16[depthC - depthB];
-            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
-            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
-            clippedLightness[clipCount++] = xC + ((((triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
-        }
-    }
-    if (depthC >= 50) {
-        clippedScreenX[clipCount] = vertexScreenX[vertC];
-        clippedScreenY[clipCount] = vertexScreenY[vertC];
-        clippedLightness[clipCount++] = triangleInfo[index] & 0xFFFF;
-    } else {
-        xA = projectSceneX[vertC];
-        xB = projectSceneY[vertC];
-        xC = triangleInfo[index] & 0xFFFF;
-        if (depthB >= 50) {
-            yA = (50 - depthC) * MathUtils::reciprocal16[depthB - depthC];
-            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
-            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
-            clippedLightness[clipCount++] = xC + ((((faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
-        }
-        if (depthA >= 50) {
-            yA = (50 - depthC) * MathUtils::reciprocal16[depthA - depthC];
-            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
-            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
-            clippedLightness[clipCount++] = xC + ((((faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);
-        }
-    }
-    xA = clippedScreenX[0];
-    xB = clippedScreenX[1];
-    xC = clippedScreenX[2];
-    yA = clippedScreenY[0];
-    int yB = clippedScreenY[1];
-    int yC = clippedScreenY[2];
-    Rasteriser::testX = false;
-    int texVertA = 0;
-    int texVertB = 0;
-    int texVertC = 0;
-    int texIdx = 0;
-    if (clipCount == 3) {
-        if ((xA < 0) || (xB < 0) || (xC < 0) || (xA > Rasteriser::width) || (xB > Rasteriser::width) || (xC > Rasteriser::width)) {
-            Rasteriser::testX = true;
-        }
-        if (triangleTextures != nullptr && triangleTextures[index] != -1) {
-            if ((triangleTextureIndex == nullptr) || (triangleTextureIndex[index] == -1)) {
-                texVertA = vertA;
-                texVertB = vertB;
-                texVertC = vertC;
-            } else {
-                texIdx = triangleTextureIndex[index] & 0xFF;
-                texVertA = textureFacesP[texIdx];
-                texVertB = textureFacesM[texIdx];
-                texVertC = textureFacesN[texIdx];
-            }
-            if (triangleInfo[index] == -1) {
-                Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)triangleTextures[index]);
-            } else {
-                Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)triangleTextures[index]);
-            }
-        } else if (triangleInfo[index] == -1) {
-            Rasteriser::fillTriangle(yA, yB, yC, xA, xB, xC, Rasteriser::palette[faceColorA[index] & 0xFFFF]);
+        DrawnVertex& vertex = s_vertices[i];
+        vertex.x = vertexX[i];
+        vertex.y = vertexY[i];
+        vertex.z = vertexZ[i];
+        view.apply(vertex.x, vertex.y, vertex.z);
+        vertex.depth = vertex.z - view.depth;
+        if (vertex.z >= NEAR_DEPTH) {
+            vertex.screenX = centerX + (vertex.x << 9) / vertex.z;
+            vertex.screenY = centerY + (vertex.y << 9) / vertex.z;
         } else {
-            Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2]);
+            anyBehind = true;
         }
     }
-    if (clipCount != 4) {
+    drawTriangles(key, mayPick, view.depth - view.nearest, view.farthest - view.nearest + 2, anyBehind);
+}
+
+// Sets the vertices seen from a camera that looks at x, y, z.
+void SoftwareModel::turnForDrawing(int yaw, int roll, int pitch, int x, int y, int z) const {
+    makeRoom(vertexCount, triangleCount);
+    const int yawSin = MathUtils::sin[yaw], yawCos = MathUtils::cos[yaw];
+    const int rollSin = MathUtils::sin[roll], rollCos = MathUtils::cos[roll];
+    const int pitchSin = MathUtils::sin[pitch], pitchCos = MathUtils::cos[pitch];
+    const int middle = (y * pitchSin + z * pitchCos) >> 16;
+    for (int i = 0; i < vertexCount; i++) {
+        int atX = vertexX[i], atY = vertexY[i], atZ = vertexZ[i];
+        if (roll != 0) {
+            const int turned = (atY * rollSin + atX * rollCos) >> 16;
+            atY = (atY * rollCos - atX * rollSin) >> 16;
+            atX = turned;
+        }
+        if (yaw != 0) {
+            const int turned = (atZ * yawSin + atX * yawCos) >> 16;
+            atZ = (atZ * yawCos - atX * yawSin) >> 16;
+            atX = turned;
+        }
+        atX += x;
+        atY += y;
+        atZ += z;
+        DrawnVertex& vertex = s_vertices[i];
+        vertex.x = atX;
+        vertex.y = (atY * pitchCos - atZ * pitchSin) >> 16;
+        vertex.z = (atY * pitchSin + atZ * pitchCos) >> 16;
+        vertex.depth = vertex.z - middle;
+    }
+}
+
+void SoftwareModel::draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t key) {
+    turnForDrawing(yaw, roll, pitch, x, y, z);
+    for (int i = 0; i < vertexCount; i++) {
+        DrawnVertex& vertex = s_vertices[i];
+        if (vertex.z == 0) return;  // the original game stopped here with a division by zero
+        vertex.screenX = Rasteriser::centerX + (vertex.x << 9) / vertex.z;
+        vertex.screenY = Rasteriser::centerY + (vertex.y << 9) / vertex.z;
+    }
+    const int reach = bounds().reach;
+    drawTriangles(key, key >= 0, reach, reach * 2, false);
+}
+
+void SoftwareModel::drawWithoutPerspective(int yaw, int roll, int pitch, int x, int y, int z, int zoom) {
+    if (zoom == 0) return;
+    turnForDrawing(yaw, roll, pitch, x, y, z);
+    for (int i = 0; i < vertexCount; i++) {
+        DrawnVertex& vertex = s_vertices[i];
+        vertex.screenX = Rasteriser::centerX + divide(vertex.x << 9, zoom);
+        vertex.screenY = Rasteriser::centerY + divide(vertex.y << 9, zoom);
+    }
+    const int reach = bounds().reach;
+    drawTriangles(0, false, reach, reach * 2, false);
+}
+
+// Draws those that face the camera. A triangle's depth plus depthOffset is from 0 up to maxDepth.
+void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int maxDepth, bool mayBeBehind) const {
+    if (maxDepth >= MAX_DEPTHS) return;
+    s_triangles.clear();
+    s_clips = mayBeBehind;
+    if (!sortsByQuicksort) std::fill(s_depths.first, s_depths.first + MAX_DEPTHS, -1);
+    const int pointX = pickX + Rasteriser::centerX, pointY = pickY + Rasteriser::centerY;
+    for (int i = 0; i < triangleCount; i++) {
+        if (colorC_[i] == HIDDEN) continue;
+        const DrawnVertex& a = s_vertices[triangleA_[i]];
+        const DrawnVertex& b = s_vertices[triangleB_[i]];
+        const DrawnVertex& c = s_vertices[triangleC_[i]];
+        if (mayBeBehind && (a.z < NEAR_DEPTH || b.z < NEAR_DEPTH || c.z < NEAR_DEPTH)) {
+            const int abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z;
+            const int cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
+            const int normalX = abY * cbZ - abZ * cbY;
+            const int normalY = abZ * cbX - abX * cbZ;
+            const int normalZ = abX * cbY - abY * cbX;
+            if (b.x * normalX + b.y * normalY + b.z * normalZ <= 0) continue;
+        } else {
+            if (picks && isNearTriangle(pointX, pointY, a.screenX, a.screenY, b.screenX, b.screenY, c.screenX, c.screenY)) {
+                picked.push_back(key);
+                picks = false;
+            }
+            if ((a.screenX - b.screenX) * (c.screenY - b.screenY) - (a.screenY - b.screenY) * (c.screenX - b.screenX) <= 0) continue;
+        }
+        const int depth = (a.depth + b.depth + c.depth) / 3;
+        if (sortsByQuicksort) {
+            s_triangles.push_back({i, depth});
+            continue;
+        }
+        const int index = depth + depthOffset;
+        if (index < 0 || index >= MAX_DEPTHS) return;
+        if (s_depths.first[index] == -1) s_depths.first[index] = i;
+        else s_depths.next[s_depths.last[index]] = i;
+        s_depths.last[index] = i;
+        s_depths.next[i] = -1;
+    }
+    if (sortsByQuicksort) {
+        const int count = (int)s_triangles.size();
+        if (!s_keys || s_keys.length() < count) {
+            s_keys = Array<int>(count + 1000);
+            s_values = Array<int>(count + 1000);
+        }
+        for (int i = 0; i < count; i++) {
+            s_keys[i] = s_triangles[i].depth;
+            s_values[i] = s_triangles[i].triangle;
+        }
+        sortByKeyDescending(s_keys, s_values, count);
+        for (int i = 0; i < count; i++) s_triangles[i] = {s_values[i], s_keys[i]};
+    } else {
+        for (int depth = maxDepth - 1; depth >= 0; depth--) {
+            for (int i = s_depths.first[depth]; i != -1; i = s_depths.next[i]) s_triangles.push_back({i, depth});
+        }
+    }
+    drawSorted();
+}
+
+// Those with a higher priority come over the others, even if they are farther away: what a player holds
+// is in front of the body. Priorities 10 and 11 are different: they come at the depth they have among
+// the others, which is told by the average of a few of the groups.
+void SoftwareModel::drawSorted() const {
+    if (!priorities_) {
+        for (const DrawnTriangle& each : s_triangles) drawTriangle(each.triangle);
         return;
     }
-    if ((xA < 0) || (xB < 0) || (xC < 0) || (xA > Rasteriser::width) || (xB > Rasteriser::width) || (xC > Rasteriser::width) || (clippedScreenX[3] < 0) || (clippedScreenX[3] > Rasteriser::width)) {
-        Rasteriser::testX = true;
+    enum : int { LOW_GROUPS = 10, GROUPS = 12 };
+    static std::vector<int> groups[LOW_GROUPS];
+    static std::vector<DrawnTriangle> between;
+    int depths[LOW_GROUPS] = {};
+    for (std::vector<int>& group : groups) group.clear();
+    between.clear();
+    for (const DrawnTriangle& each : s_triangles) {
+        const int priority = priorities_[each.triangle];
+        if (priority == LOW_GROUPS) between.push_back(each);
+        if (priority < 0 || priority >= LOW_GROUPS) continue;
+        groups[priority].push_back(each.triangle);
+        depths[priority] += each.depth;
     }
-    if (triangleTextures != nullptr && triangleTextures[index] != -1) {
-        if ((triangleTextureIndex == nullptr) || (triangleTextureIndex[index] == -1)) {
-            texVertA = vertA;
-            texVertB = vertB;
-            texVertC = vertC;
-        } else {
-            texIdx = triangleTextureIndex[index] & 0xFF;
-            texVertA = textureFacesP[texIdx];
-            texVertB = textureFacesM[texIdx];
-            texVertC = textureFacesN[texIdx];
-        }
-        int16_t texture = triangleTextures[index];
-        if (triangleInfo[index] == -1) {
-            Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
-            Rasteriser::fillTexturedAlphaTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
-        } else {
-            Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
-            Rasteriser::fillTexturedAlphaTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], clippedLightness[0], clippedLightness[2], clippedLightness[3], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
-        }
-    } else if (triangleInfo[index] == -1) {
-        texVertA = Rasteriser::palette[faceColorA[index] & 0xFFFF];
-        Rasteriser::fillTriangle(yA, yB, yC, xA, xB, xC, texVertA);
-        Rasteriser::fillTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], texVertA);
-    } else {
-        Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2]);
-        Rasteriser::fillGouraudTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], clippedLightness[0], clippedLightness[2], clippedLightness[3]);
+    for (const DrawnTriangle& each : s_triangles) {
+        if (priorities_[each.triangle] == GROUPS - 1) between.push_back(each);
     }
+    const auto averageDepth = [&](int one, int other) {
+        const int count = (int)(groups[one].size() + groups[other].size());
+        return count == 0 ? 0 : (depths[one] + depths[other]) / count;
+    };
+    size_t next = 0;
+    const auto drawBetweenBehind = [&](int depth) {
+        while (next < between.size() && between[next].depth > depth) drawTriangle(between[next++].triangle);
+    };
+    for (int priority = 0; priority < LOW_GROUPS; priority++) {
+        if (priority == 0) drawBetweenBehind(averageDepth(1, 2));
+        else if (priority == 3) drawBetweenBehind(averageDepth(3, 4));
+        else if (priority == 5) drawBetweenBehind(averageDepth(6, 8));
+        for (const int triangle : groups[priority]) drawTriangle(triangle);
+    }
+    while (next < between.size()) drawTriangle(between[next++].triangle);
 }
 
-int SoftwareModel::getMaxZ() {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    return (int)maxZ;
-}
+void SoftwareModel::drawTriangle(int i) const {
+    Rasteriser::alpha = triangleAlpha ? triangleAlpha[i] & 0xFF : 0;
+    const DrawnVertex* const vertices[] = {&s_vertices[triangleA_[i]], &s_vertices[triangleB_[i]], &s_vertices[triangleC_[i]]};
+    const bool flat = colorC_[i] == FLAT;
+    const int colors[] = {colorA_[i], flat ? colorA_[i] : colorB_[i], flat ? colorA_[i] : colorC_[i]};
 
-void SoftwareModel::resize(int scaleX, int scaleY, int scaleZ) {
-    for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] = vertexX[i] * scaleX / 128;
-        vertexY[i] = vertexY[i] * scaleY / 128;
-        vertexZ[i] = vertexZ[i] * scaleZ / 128;
-    }
-    boundsValid = false;
-}
-
-Ref<Model> SoftwareModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
-    if (!shareAlpha && SoftwareModel::animCopyAlpha.length() < triangleCount) {
-        animCopyAlpha = Array<int8_t>(triangleCount + 100);
-    }
-    if (!shareColors && SoftwareModel::animCopyColors.length() < triangleCount) {
-        animCopyFaceColorA = Array<int>(triangleCount + 100);
-        animCopyFaceColorB = Array<int>(triangleCount + 100);
-        animCopyFaceColorC = Array<int>(triangleCount + 100);
-        animCopyColors = Array<int16_t>(triangleCount + 100);
-    }
-    return copy(shareAlpha, shareColors, animCopyTarget, animCopyAlpha, animCopyColors, animCopyFaceColorA, animCopyFaceColorB, animCopyFaceColorC);
-}
-
-int SoftwareModel::getLengthXZ() {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    return (int)lengthXZ;
-}
-
-Ref<Model> SoftwareModel::mergeWith(Ref<Model> source) {
-    return makeRef<SoftwareModel>(Array<Ref<SoftwareModel>>{Ref<SoftwareModel>(this), castRef<SoftwareModel>(source)}, 2);
-}
-
-int SoftwareModel::getMaxX() {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    return (int)maxX;
-}
-
-void SoftwareModel::resetAfterAnimation() {
-    if (colorsModified) {
-        recalculateTriangleColors();
-        colorsModified = false;
-    }
-    boundsValid = false;
-}
-
-void SoftwareModel::rotateY(int angle) {
-    int sinAngle = MathUtils::sin[angle];
-    int cosAngle = MathUtils::cos[angle];
-    for (int i = 0; i < vertexCount; i++) {
-        int newX = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
-        vertexZ[i] = (vertexZ[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
-        vertexX[i] = newX;
-    }
-    boundsValid = false;
-}
-
-void SoftwareModel::transformBone(int transformType, Array<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
-    int labelCount = labels.length();
+    // What is too close to the camera is cut off, which can leave four corners.
+    struct Corner {
+        int x, y;
+        int color;
+    } corners[4];
     int count = 0;
-    int i = 0;
-    int vertIdx = 0;
-    int sinAngle = 0;
-    if (transformType == 0) {
-        count = 0;
-        originX = 0;
-        originY = 0;
-        originZ = 0;
-        for (i = 0; i < labelCount; i++) {
-            int label = labels[i];
-            if (label < boneVertices.length()) {
-                Array<int> vertices = boneVertices[label];
-                for (vertIdx = 0; vertIdx < vertices.length(); vertIdx++) {
-                    sinAngle = vertices[vertIdx];
-                    originX += vertexX[sinAngle];
-                    originY += vertexY[sinAngle];
-                    originZ += vertexZ[sinAngle];
-                    count++;
-                }
-            }
+    const bool clips = s_clips && (vertices[0]->z < NEAR_DEPTH || vertices[1]->z < NEAR_DEPTH || vertices[2]->z < NEAR_DEPTH);
+    for (int at = 0; at < 3; at++) {
+        const DrawnVertex& vertex = *vertices[at];
+        if (!clips || vertex.z >= NEAR_DEPTH) {
+            corners[count++] = {vertex.screenX, vertex.screenY, colors[at] & 0xFFFF};
+            continue;
         }
-        if (count > 0) {
-            originX = divide(originX, count) + transformX;
-            originY = divide(originY, count) + transformY;
-            originZ = divide(originZ, count) + transformZ;
+        const auto cut = [&](int other) {
+            const DrawnVertex& end = *vertices[other];
+            if (end.z < NEAR_DEPTH) return;
+            const int color = colors[at] & 0xFFFF;
+            const int part = (NEAR_DEPTH - vertex.z) * MathUtils::reciprocal16[end.z - vertex.z];
+            const int x = vertex.x + (((end.x - vertex.x) * part) >> 16);
+            const int y = vertex.y + (((end.y - vertex.y) * part) >> 16);
+            corners[count++] = {Rasteriser::centerX + (x << 9) / NEAR_DEPTH, Rasteriser::centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16)};
+        };
+        cut((at + 2) % 3);
+        cut((at + 1) % 3);
+    }
+    if (count < 3) return;
+    Rasteriser::testX = isOffScreen(corners[0].x) || isOffScreen(corners[1].x) || isOffScreen(corners[2].x) || (count == 4 && isOffScreen(corners[3].x));
+
+    const int16_t texture = triangleTextures ? triangleTextures[i] : (int16_t)-1;
+    const DrawnVertex* p = vertices[0];
+    const DrawnVertex* m = vertices[1];
+    const DrawnVertex* n = vertices[2];
+    if (texture != -1 && trianglePlanes_ && trianglePlanes_[i] != -1) {
+        const TexturePlane& plane = planes_[trianglePlanes_[i] & 0xFF];
+        p = &s_vertices[plane.p];
+        m = &s_vertices[plane.m];
+        n = &s_vertices[plane.n];
+    }
+    for (int last = 2; last < count; last++) {
+        const Corner& a = corners[0];
+        const Corner& b = corners[last - 1];
+        const Corner& c = corners[last];
+        if (texture != -1) {
+            Rasteriser::fillTexturedAlphaTriangle(a.y, b.y, c.y, a.x, b.x, c.x, a.color, b.color, c.color, p->x, m->x, n->x, p->y, m->y, n->y, p->z, m->z, n->z, texture);
+        } else if (flat) {
+            Rasteriser::fillTriangle(a.y, b.y, c.y, a.x, b.x, c.x, Rasteriser::palette[colorA_[i] & 0xFFFF]);
         } else {
-            originX = transformX;
-            originY = transformY;
-            originZ = transformZ;
-        }
-        return;
-    }
-    Array<int> boneVerts;
-    int k = 0;
-    if (transformType == 1) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneVertices.length()) {
-                boneVerts = boneVertices[i];
-                for (k = 0; k < boneVerts.length(); k++) {
-                    vertIdx = boneVerts[k];
-                    vertexX[vertIdx] += transformX;
-                    vertexY[vertIdx] += transformY;
-                    vertexZ[vertIdx] += transformZ;
-                }
-            }
-        }
-        return;
-    }
-    int cosAngle = 0;
-    int temp = 0;
-    if (transformType == 2) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneVertices.length()) {
-                boneVerts = boneVertices[i];
-                for (k = 0; k < boneVerts.length(); k++) {
-                    vertIdx = boneVerts[k];
-                    vertexX[vertIdx] -= originX;
-                    vertexY[vertIdx] -= originY;
-                    vertexZ[vertIdx] -= originZ;
-                    if (transformZ != 0) {
-                        sinAngle = MathUtils::sin[transformZ];
-                        cosAngle = MathUtils::cos[transformZ];
-                        temp = (vertexY[vertIdx] * sinAngle + vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                        vertexY[vertIdx] = (vertexY[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * sinAngle) >> 16;
-                        vertexX[vertIdx] = temp;
-                    }
-                    if (transformX != 0) {
-                        sinAngle = MathUtils::sin[transformX];
-                        cosAngle = MathUtils::cos[transformX];
-                        temp = (vertexY[vertIdx] * cosAngle + 32767 - vertexZ[vertIdx] * sinAngle) >> 16;
-                        vertexZ[vertIdx] = (vertexY[vertIdx] * sinAngle + vertexZ[vertIdx] * cosAngle + 32767) >> 16;
-                        vertexY[vertIdx] = temp;
-                    }
-                    if (transformY != 0) {
-                        sinAngle = MathUtils::sin[transformY];
-                        cosAngle = MathUtils::cos[transformY];
-                        temp = (vertexZ[vertIdx] * sinAngle + vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                        vertexZ[vertIdx] = (vertexZ[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * sinAngle) >> 16;
-                        vertexX[vertIdx] = temp;
-                    }
-                    vertexX[vertIdx] += originX;
-                    vertexY[vertIdx] += originY;
-                    vertexZ[vertIdx] += originZ;
-                }
-            }
-        }
-    } else if (transformType == 3) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneVertices.length()) {
-                boneVerts = boneVertices[i];
-                for (k = 0; k < boneVerts.length(); k++) {
-                    vertIdx = boneVerts[k];
-                    vertexX[vertIdx] -= originX;
-                    vertexY[vertIdx] -= originY;
-                    vertexZ[vertIdx] -= originZ;
-                    vertexX[vertIdx] = vertexX[vertIdx] * transformX / 128;
-                    vertexY[vertIdx] = vertexY[vertIdx] * transformY / 128;
-                    vertexZ[vertIdx] = vertexZ[vertIdx] * transformZ / 128;
-                    vertexX[vertIdx] += originX;
-                    vertexY[vertIdx] += originY;
-                    vertexZ[vertIdx] += originZ;
-                }
-            }
-        }
-    } else if (transformType == 5) {
-        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < boneTriangles.length()) {
-                    boneVerts = boneTriangles[i];
-                    for (k = 0; k < boneVerts.length(); k++) {
-                        vertIdx = boneVerts[k];
-                        sinAngle = (triangleAlpha[vertIdx] & 0xFF) + transformX * 8;
-                        if (sinAngle < 0) {
-                            sinAngle = 0;
-                        } else if (sinAngle > 255) {
-                            sinAngle = 255;
-                        }
-                        triangleAlpha[vertIdx] = (int8_t)sinAngle;
-                    }
-                }
-            }
-        }
-    } else if (transformType == 7 && boneTriangles != nullptr) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneTriangles.length()) {
-                boneVerts = boneTriangles[i];
-                for (k = 0; k < boneVerts.length(); k++) {
-                    vertIdx = boneVerts[k];
-                    sinAngle = triangleColors[vertIdx] & 0xFFFF;
-                    cosAngle = (sinAngle >> 10) & 0x3F;
-                    temp = (sinAngle >> 7) & 0x7;
-                    int lightness = sinAngle & 0x7F;
-                    int newHue = (cosAngle + transformX) & 0x3F;
-                    temp += transformY;
-                    if (temp < 0) {
-                        temp = 0;
-                    } else if (temp > 7) {
-                        temp = 7;
-                    }
-                    lightness += transformZ;
-                    if (lightness < 0) {
-                        lightness = 0;
-                    } else if (lightness > 127) {
-                        lightness = 127;
-                    }
-                    triangleColors[vertIdx] = (int16_t)((newHue << 10) | (temp << 7) | lightness);
-                }
-                colorsModified = true;
-            }
-        }
-    }
-}
-
-bool SoftwareModel::pointWithinTriangle(int x, int y, int yA, int yB, int yC, int xA, int xB, int xC) {
-    if (y < yA && y < yB && y < yC) {
-        return false;
-    } else if (y > yA && y > yB && y > yC) {
-        return false;
-    } else if (x < xA && x < xB && x < xC) {
-        return false;
-    } else {
-        return (x <= xA) || (x <= xB) || (x <= xC);
-    }
-}
-
-Ref<Model> SoftwareModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
-    if (!shareAlpha && SoftwareModel::entityCopyAlpha.length() < triangleCount) {
-        entityCopyAlpha = Array<int8_t>(triangleCount + 100);
-    }
-    if (!shareColors && SoftwareModel::entityCopyColors.length() < triangleCount) {
-        entityCopyFaceColorA = Array<int>(triangleCount + 100);
-        entityCopyFaceColorB = Array<int>(triangleCount + 100);
-        entityCopyFaceColorC = Array<int>(triangleCount + 100);
-        entityCopyColors = Array<int16_t>(triangleCount + 100);
-    }
-    return copy(shareAlpha, shareColors, entityCopyTarget, entityCopyAlpha, entityCopyColors, entityCopyFaceColorA, entityCopyFaceColorB, entityCopyFaceColorC);
-}
-
-void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOffset, int maxDepth, int roofHidePlane, Ref<ParticleSystem> particleSystem) {
-    if (maxDepth >= 1600) {
-        return;
-    }
-    int sortCount = 0;
-    int deferredCount = 0;
-    int i = 0;
-    if (!useDepthSort) {
-        for (i = 0; i < 1600; i++) {
-            bucketCounts[i] = 0;
-        }
-        for (i = 0; i < 32; i++) {
-            overflowBucketCounts[i] = 0;
-        }
-        overflowBucketCount = 0;
-    }
-    int vertA = 0;
-    int vertB = 0;
-    int pri = 0;
-    int screenXA = 0;
-    int screenXB = 0;
-    int depth = 0;
-    int p = 0;
-    int n = 0;
-    int m = 0;
-    for (i = 0; i < triangleCount; i++) {
-        if (triangleInfo[i] != -2) {
-            vertA = triangleVertexA[i];
-            vertB = triangleVertexB[i];
-            pri = triangleVertexC[i];
-            screenXA = vertexScreenX[vertA];
-            screenXB = vertexScreenX[vertB];
-            int screenXC = vertexScreenX[pri];
-            if (projected && ((screenXA == -5000) || (screenXB == -5000) || (screenXC == -5000))) {
-                depth = projectSceneX[vertA];
-                p = projectSceneX[vertB];
-                n = projectSceneX[pri];
-                int sceneYA = projectSceneY[vertA];
-                m = projectSceneY[vertB];
-                int sceneYC = projectSceneY[pri];
-                int sceneZA = projectSceneZ[vertA];
-                int sceneZB = projectSceneZ[vertB];
-                int sceneZC = projectSceneZ[pri];
-                depth -= p;
-                int dx2 = n - p;
-                int dy1 = sceneYA - m;
-                int dy2 = sceneYC - m;
-                int dz1 = sceneZA - sceneZB;
-                int dz2 = sceneZC - sceneZB;
-                int normalX = dy1 * dz2 - dz1 * dy2;
-                int normalY = dz1 * dx2 - depth * dz2;
-                int normalZ = depth * dy2 - dy1 * dx2;
-                if (p * normalX + m * normalY + sceneZB * normalZ > 0) {
-                    projectTriangle[i] = true;
-                    if (useDepthSort) {
-                        triangleDepths[sortCount] = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3;
-                        depthTriangles[sortCount++] = i;
-                    } else {
-                        int bucketIdx = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3 + depthOffset;
-                        if (bucketCounts[bucketIdx] < 64) {
-                            bucketTriangles[bucketIdx][bucketCounts[bucketIdx]++] = i;
-                        } else {
-                            int overflow = bucketCounts[bucketIdx];
-                            if (overflow == 64) {
-                                if (overflowBucketCount == 512) {
-                                    continue;
-                                }
-                                bucketCounts[bucketIdx] = overflow = overflowBucketCount++ + 65;
-                            }
-                            overflow -= 65;
-                            overflowBucketTriangles[overflow][overflowBucketCounts[overflow]++] = i;
-                        }
-                    }
-                }
-            } else {
-                if (picking && pointWithinTriangle(GlModel::pickScreenX + Rasteriser::centerX, RawModel::pickScreenY + Rasteriser::centerY, vertexScreenY[vertA], vertexScreenY[vertB], vertexScreenY[pri], screenXA, screenXB, screenXC)) {
-                    if (key >= INT64_C(0)) {
-                        Model::pickResults[MiniMenu::pickResultCount++] = key;
-                    }
-                    if (false) {
-                    }
-                    picking = false;
-                }
-                if ((screenXA - screenXB) * (vertexScreenY[pri] - vertexScreenY[vertB]) - (vertexScreenY[vertA] - vertexScreenY[vertB]) * (screenXC - screenXB) > 0) {
-                    projectTriangle[i] = false;
-                    testTriangleX[i] = (screenXA < 0) || (screenXB < 0) || (screenXC < 0) || (screenXA > Rasteriser::width) || (screenXB > Rasteriser::width) || (screenXC > Rasteriser::width);
-                    if (useDepthSort) {
-                        triangleDepths[sortCount] = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3;
-                        depthTriangles[sortCount++] = i;
-                    } else {
-                        depth = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3 + depthOffset;
-                        if (bucketCounts[depth] < 64) {
-                            bucketTriangles[depth][bucketCounts[depth]++] = i;
-                        } else {
-                            p = bucketCounts[depth];
-                            if (p == 64) {
-                                if (overflowBucketCount == 512) {
-                                    continue;
-                                }
-                                bucketCounts[depth] = p = overflowBucketCount++ + 65;
-                            }
-                            p -= 65;
-                            overflowBucketTriangles[p][overflowBucketCounts[p]++] = i;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (useDepthSort) {
-        sortByKeyDescending(triangleDepths, depthTriangles, sortCount);
-        if (trianglePriorities == nullptr) {
-            for (i = 0; i < sortCount; i++) {
-                drawTriangle(depthTriangles[i]);
-            }
-            return;
-        }
-        for (i = 0; i < 12; i++) {
-            priorityTriangleCounts[i] = 0;
-            lowTrianglePriority[i] = 0;
-        }
-        for (i = 0; i < sortCount; i++) {
-            vertA = depthTriangles[i];
-            vertB = triangleDepths[i];
-            int8_t t = trianglePriorities[vertA];
-            screenXA = priorityTriangleCounts[t]++;
-            priorityTriangles[t][screenXA] = vertA;
-            if (t < 10) {
-                lowTrianglePriority[t] += vertB;
-            } else if (t == 10) {
-                normalTrianglePriority[screenXA] = vertB;
-            } else {
-                highTrianglePriority[screenXA] = vertB;
-            }
-        }
-    } else {
-        Array<int> triBuffer;
-        if (trianglePriorities == nullptr) {
-            for (i = maxDepth - 1; i >= 0; i--) {
-                vertA = bucketCounts[i];
-                if (vertA > 0) {
-                    vertB = vertA > 64 ? 64 : vertA;
-                    triBuffer = bucketTriangles[i];
-                    for (screenXA = 0; screenXA < vertB; screenXA++) {
-                        screenXB = triBuffer[screenXA];
-                        if (screenXB < 65536) {
-                            drawTriangle(triBuffer[screenXA]);
-                        }
-                    }
-                }
-                if (vertA > 64) {
-                    vertB = bucketCounts[i] - 64 - 1;
-                    triBuffer = overflowBucketTriangles[vertB];
-                    for (screenXA = 0; screenXA < overflowBucketCounts[vertB]; screenXA++) {
-                        screenXB = triBuffer[screenXA];
-                        if (screenXB < 65536) {
-                            drawTriangle(triBuffer[screenXA]);
-                        }
-                    }
-                }
-            }
-            return;
-        }
-        for (i = 0; i < 12; i++) {
-            priorityTriangleCounts[i] = 0;
-            lowTrianglePriority[i] = 0;
-        }
-        for (i = maxDepth - 1; i >= 0; i--) {
-            vertA = bucketCounts[i];
-            int8_t triPriority = 0;
-            if (vertA > 0) {
-                if (vertA > 64) {
-                    vertB = 64;
-                } else {
-                    vertB = vertA;
-                }
-                triBuffer = bucketTriangles[i];
-                for (screenXA = 0; screenXA < vertB; screenXA++) {
-                    screenXB = triBuffer[screenXA];
-                    if (screenXB < 65536) {
-                        triPriority = trianglePriorities[screenXB];
-                        depth = priorityTriangleCounts[triPriority]++;
-                        priorityTriangles[triPriority][depth] = screenXB;
-                        if (triPriority < 10) {
-                            lowTrianglePriority[triPriority] += i;
-                        } else if (triPriority == 10) {
-                            normalTrianglePriority[depth] = i;
-                        } else {
-                            highTrianglePriority[depth] = i;
-                        }
-                    } else {
-                        deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
-                    }
-                }
-            }
-            if (vertA > 64) {
-                vertB = bucketCounts[i] - 64 - 1;
-                triBuffer = overflowBucketTriangles[vertB];
-                for (screenXA = 0; screenXA < overflowBucketCounts[vertB]; screenXA++) {
-                    screenXB = triBuffer[screenXA];
-                    if (screenXB < 65536) {
-                        triPriority = trianglePriorities[screenXB];
-                        depth = priorityTriangleCounts[triPriority]++;
-                        priorityTriangles[triPriority][depth] = screenXB;
-                        if (triPriority < 10) {
-                            lowTrianglePriority[triPriority] += i;
-                        } else if (triPriority == 10) {
-                            normalTrianglePriority[depth] = i;
-                        } else {
-                            highTrianglePriority[depth] = i;
-                        }
-                    } else {
-                        deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
-                    }
-                }
-            }
-        }
-    }
-    int minPriority = 0;
-    if ((priorityTriangleCounts[1] > 0) || (priorityTriangleCounts[2] > 0)) {
-        minPriority = divide(lowTrianglePriority[1] + lowTrianglePriority[2], priorityTriangleCounts[1] + priorityTriangleCounts[2]);
-    }
-    int halfPriority = 0;
-    if ((priorityTriangleCounts[3] > 0) || (priorityTriangleCounts[4] > 0)) {
-        halfPriority = divide(lowTrianglePriority[3] + lowTrianglePriority[4], priorityTriangleCounts[3] + priorityTriangleCounts[4]);
-    }
-    int maxPriority = 0;
-    if ((priorityTriangleCounts[6] > 0) || (priorityTriangleCounts[8] > 0)) {
-        maxPriority = divide(lowTrianglePriority[6] + lowTrianglePriority[8], priorityTriangleCounts[6] + priorityTriangleCounts[8]);
-    }
-    int t = 0;
-    int priorityTriangleCount = priorityTriangleCounts[10];
-    Array<int> triangles = priorityTriangles[10];
-    Array<int> priorities = normalTrianglePriority;
-    if (priorityTriangleCount == 0) {
-        t = 0;
-        priorityTriangleCount = priorityTriangleCounts[11];
-        triangles = priorityTriangles[11];
-        priorities = highTrianglePriority;
-    }
-    if (priorityTriangleCount > 0) {
-        pri = priorities[0];
-    } else {
-        pri = -1000;
-    }
-    for (p = 0; p < 10; p++) {
-        while (p == 0 && pri > minPriority) {
-            drawTriangle(triangles[t++]);
-            if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
-                t = 0;
-                priorityTriangleCount = priorityTriangleCounts[11];
-                triangles = priorityTriangles[11];
-                priorities = highTrianglePriority;
-            }
-            if (t < priorityTriangleCount) {
-                pri = priorities[t];
-            } else {
-                pri = -1000;
-            }
-        }
-        while (p == 3 && pri > halfPriority) {
-            drawTriangle(triangles[t++]);
-            if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
-                t = 0;
-                priorityTriangleCount = priorityTriangleCounts[11];
-                triangles = priorityTriangles[11];
-                priorities = highTrianglePriority;
-            }
-            if (t < priorityTriangleCount) {
-                pri = priorities[t];
-            } else {
-                pri = -1000;
-            }
-        }
-        while (p == 5 && pri > maxPriority) {
-            drawTriangle(triangles[t++]);
-            if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
-                t = 0;
-                priorityTriangleCount = priorityTriangleCounts[11];
-                triangles = priorityTriangles[11];
-                priorities = highTrianglePriority;
-            }
-            if (t < priorityTriangleCount) {
-                pri = priorities[t];
-            } else {
-                pri = -1000;
-            }
-        }
-        n = priorityTriangleCounts[p];
-        Array<int> tris = priorityTriangles[p];
-        for (m = 0; m < n; m++) {
-            drawTriangle(tris[m]);
-        }
-    }
-    while (pri != -1000) {
-        drawTriangle(triangles[t++]);
-        if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
-            t = 0;
-            triangles = priorityTriangles[11];
-            priorityTriangleCount = priorityTriangleCounts[11];
-            priorities = highTrianglePriority;
-        }
-        if (t < priorityTriangleCount) {
-            pri = priorities[t];
-        } else {
-            pri = -1000;
-        }
-    }
-}
-
-void SoftwareModel::rotateClockwise() {
-    for (int i = 0; i < vertexCount; i++) {
-        int temp = vertexZ[i];
-        vertexZ[i] = vertexX[i];
-        vertexX[i] = -temp;
-    }
-    boundsValid = false;
-}
-
-void SoftwareModel::renderOnInterface(int yaw, int roll, int pitch, int offsetX, int offsetY, int offsetZ, int zoom) {
-    try {
-        if (!boundsValid) {
-            calculateBounds();
-        }
-        int cx = Rasteriser::centerX;
-        int cy = Rasteriser::centerY;
-        int sinZero = MathUtils::sin[0];
-        int cosZero = MathUtils::cos[0];
-        int sinYaw = MathUtils::sin[yaw];
-        int cosYaw = MathUtils::cos[yaw];
-        int sinRoll = MathUtils::sin[roll];
-        int cosRoll = MathUtils::cos[roll];
-        int sinPitch = MathUtils::sin[pitch];
-        int cosPitch = MathUtils::cos[pitch];
-        int cameraDist = (offsetY * sinPitch + offsetZ * cosPitch) >> 16;
-        for (int v = 0; v < vertexCount; v++) {
-            int x = vertexX[v];
-            int y = vertexY[v];
-            int z = vertexZ[v];
-            int temp = 0;
-            if (roll != 0) {
-                temp = (y * sinRoll + x * cosRoll) >> 16;
-                y = (y * cosRoll - x * sinRoll) >> 16;
-                x = temp;
-            }
-            if (yaw != 0) {
-                temp = (z * sinYaw + x * cosYaw) >> 16;
-                z = (z * cosYaw - x * sinYaw) >> 16;
-                x = temp;
-            }
-            x += offsetX;
-            y += offsetY;
-            z += offsetZ;
-            temp = (y * cosPitch - z * sinPitch) >> 16;
-            z = (y * sinPitch + z * cosPitch) >> 16;
-            vertexDepth[v] = z - cameraDist;
-            vertexScreenX[v] = cx + divide(x << 9, zoom);
-            vertexScreenY[v] = cy + divide(temp << 9, zoom);
-            if (texturedFaceCount > 0) {
-                projectSceneX[v] = x;
-                projectSceneY[v] = temp;
-                projectSceneZ[v] = z;
-            }
-        }
-        draw(false, false, INT64_C(0), (int)lengthXYZ, lengthXYZ << 1, Player::plane, nullptr);
-    } catch (const jvm::RuntimeException&) {
-    }
-}
-
-void SoftwareModel::calculateBounds() {
-    int minX = 32767;
-    int minY = 32767;
-    int minZ = 32767;
-    int maxX = -32768;
-    int maxY = -32768;
-    int maxZ = -32768;
-    int maxRadiusXZ = 0;
-    int maxRadiusXYZ = 0;
-    for (int v = 0; v < vertexCount; v++) {
-        int x = vertexX[v];
-        int y = vertexY[v];
-        int z = vertexZ[v];
-        if (x < minX) {
-            minX = x;
-        }
-        if (x > maxX) {
-            maxX = x;
-        }
-        if (y < minY) {
-            minY = y;
-        }
-        if (y > maxY) {
-            maxY = y;
-        }
-        if (z < minZ) {
-            minZ = z;
-        }
-        if (z > maxZ) {
-            maxZ = z;
-        }
-        int radiusSq = x * x + z * z;
-        if (radiusSq > maxRadiusXZ) {
-            maxRadiusXZ = radiusSq;
-        }
-        radiusSq += y * y;
-        if (radiusSq > maxRadiusXYZ) {
-            maxRadiusXYZ = radiusSq;
-        }
-    }
-    this->minX = (int16_t)minX;
-    this->maxX = (int16_t)maxX;
-    this->minY = (int16_t)minY;
-    this->maxY = (int16_t)maxY;
-    this->minZ = (int16_t)minZ;
-    this->maxZ = (int16_t)maxZ;
-    lengthXZ = (int16_t)truncToInt(std::sqrt((double)maxRadiusXZ) + 0.99);
-    lengthXYZ = (int16_t)truncToInt(std::sqrt((double)maxRadiusXYZ) + 0.99);
-    boundsValid = true;
-}
-
-int SoftwareModel::getMinX() {
-    if (!boundsValid) {
-        calculateBounds();
-    }
-    return (int)minX;
-}
-
-void SoftwareModel::transformMaskedBone(int transformType, Array<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, Array<int> matrix) {
-    int labelCount = labels.length();
-    int count = 0;
-    int i = 0;
-    int vertIdx = 0;
-    int value = 0;
-    int label = 0;
-    if (transformType == 0) {
-        count = 0;
-        originX = 0;
-        originY = 0;
-        originZ = 0;
-        for (i = 0; i < labelCount; i++) {
-            label = labels[i];
-            if (label < boneVertices.length()) {
-                Array<int> vertices = boneVertices[label];
-                for (vertIdx = 0; vertIdx < vertices.length(); vertIdx++) {
-                    value = vertices[vertIdx];
-                    if ((vertexSources == nullptr) || ((mask & vertexSources[value]) != 0)) {
-                        originX += vertexX[value];
-                        originY += vertexY[value];
-                        originZ += vertexZ[value];
-                        count++;
-                    }
-                }
-            }
-        }
-        if (count > 0) {
-            originX = divide(originX, count) + transformX;
-            originY = divide(originY, count) + transformY;
-            originZ = divide(originZ, count) + transformZ;
-            originValid = true;
-        } else {
-            originX = transformX;
-            originY = transformY;
-            originZ = transformZ;
-        }
-        return;
-    }
-    Array<int> boneVerts;
-    int k = 0;
-    if (transformType == 1) {
-        if (matrix != nullptr) {
-            count = (matrix[0] * transformX + matrix[1] * transformY + matrix[2] * transformZ + 16384) >> 15;
-            i = (matrix[3] * transformX + matrix[4] * transformY + matrix[5] * transformZ + 16384) >> 15;
-            label = (matrix[6] * transformX + matrix[7] * transformY + matrix[8] * transformZ + 16384) >> 15;
-            transformX = count;
-            transformY = i;
-            transformZ = label;
-        }
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneVertices.length()) {
-                boneVerts = boneVertices[i];
-                for (k = 0; k < boneVerts.length(); k++) {
-                    vertIdx = boneVerts[k];
-                    if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
-                        vertexX[vertIdx] += transformX;
-                        vertexY[vertIdx] += transformY;
-                        vertexZ[vertIdx] += transformZ;
-                    }
-                }
-            }
-        }
-        return;
-    }
-    int cosAngle = 0;
-    int rotA = 0;
-    int rotB = 0;
-    int cosY = 0;
-    int sinY = 0;
-    int cosZ = 0;
-    int sinZ = 0;
-    int sinXcosZ = 0;
-    int sinXsinZ = 0;
-    int py = 0;
-    int pz = 0;
-    int tx = 0;
-    int tz = 0;
-    int ox = 0;
-    int oy = 0;
-    int oz = 0;
-    Array<int> boneVerts2;
-    int m = 0;
-    int vi = 0;
-    int rx = 0;
-    int ry = 0;
-    int rz = 0;
-    if (transformType == 2) {
-        if (matrix == nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < boneVertices.length()) {
-                    boneVerts = boneVertices[i];
-                    for (k = 0; k < boneVerts.length(); k++) {
-                        vertIdx = boneVerts[k];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
-                            vertexX[vertIdx] -= originX;
-                            vertexY[vertIdx] -= originY;
-                            vertexZ[vertIdx] -= originZ;
-                            if (transformZ != 0) {
-                                value = MathUtils::sin[transformZ];
-                                cosAngle = MathUtils::cos[transformZ];
-                                rotA = (vertexY[vertIdx] * value + vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                                vertexY[vertIdx] = (vertexY[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * value) >> 16;
-                                vertexX[vertIdx] = rotA;
-                            }
-                            if (transformX != 0) {
-                                value = MathUtils::sin[transformX];
-                                cosAngle = MathUtils::cos[transformX];
-                                rotA = (vertexY[vertIdx] * cosAngle + 32767 - vertexZ[vertIdx] * value) >> 16;
-                                vertexZ[vertIdx] = (vertexY[vertIdx] * value + vertexZ[vertIdx] * cosAngle + 32767) >> 16;
-                                vertexY[vertIdx] = rotA;
-                            }
-                            if (transformY != 0) {
-                                value = MathUtils::sin[transformY];
-                                cosAngle = MathUtils::cos[transformY];
-                                rotA = (vertexZ[vertIdx] * value + vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                                vertexZ[vertIdx] = (vertexZ[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * value) >> 16;
-                                vertexX[vertIdx] = rotA;
-                            }
-                            vertexX[vertIdx] += originX;
-                            vertexY[vertIdx] += originY;
-                            vertexZ[vertIdx] += originZ;
-                        }
-                    }
-                }
-            }
-        } else {
-            count = matrix[9];
-            i = matrix[10];
-            label = matrix[11];
-            k = matrix[12];
-            vertIdx = matrix[13];
-            value = matrix[14];
-            if (originValid) {
-                cosAngle = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
-                rotA = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
-                rotB = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
-                cosAngle += k;
-                rotA += vertIdx;
-                rotB += value;
-                originX = cosAngle;
-                originY = rotA;
-                originZ = rotB;
-                originValid = false;
-            }
-            Array<int> rotMatrix = Array<int>(9);
-            rotA = MathUtils::cos[transformX] >> 1;
-            rotB = MathUtils::sin[transformX] >> 1;
-            cosY = MathUtils::cos[transformY] >> 1;
-            sinY = MathUtils::sin[transformY] >> 1;
-            cosZ = MathUtils::cos[transformZ] >> 1;
-            sinZ = MathUtils::sin[transformZ] >> 1;
-            sinXcosZ = (rotB * cosZ + 16384) >> 15;
-            sinXsinZ = (rotB * sinZ + 16384) >> 15;
-            rotMatrix[0] = (cosY * cosZ + sinY * sinXsinZ + 16384) >> 15;
-            rotMatrix[1] = (-cosY * sinZ + sinY * sinXcosZ + 16384) >> 15;
-            rotMatrix[2] = (sinY * rotA + 16384) >> 15;
-            rotMatrix[3] = (rotA * sinZ + 16384) >> 15;
-            rotMatrix[4] = (rotA * cosZ + 16384) >> 15;
-            rotMatrix[5] = -rotB;
-            rotMatrix[6] = (-sinY * cosZ + cosY * sinXsinZ + 16384) >> 15;
-            rotMatrix[7] = (sinY * sinZ + cosY * sinXcosZ + 16384) >> 15;
-            rotMatrix[8] = (cosY * rotA + 16384) >> 15;
-            int px = (rotMatrix[0] * -originX + rotMatrix[1] * -originY + rotMatrix[2] * -originZ + 16384) >> 15;
-            py = (rotMatrix[3] * -originX + rotMatrix[4] * -originY + rotMatrix[5] * -originZ + 16384) >> 15;
-            pz = (rotMatrix[6] * -originX + rotMatrix[7] * -originY + rotMatrix[8] * -originZ + 16384) >> 15;
-            tx = px + originX;
-            int ty = py + originY;
-            tz = pz + originZ;
-            Array<int> combinedMatrix = Array<int>(9);
-            for (ox = 0; ox < 3; ox++) {
-                for (oy = 0; oy < 3; oy++) {
-                    oz = 0;
-                    for (int l = 0; l < 3; l++) {
-                        oz += rotMatrix[ox * 3 + l] * matrix[oy * 3 + l];
-                    }
-                    combinedMatrix[ox * 3 + oy] = (oz + 16384) >> 15;
-                }
-            }
-            ox = (rotMatrix[0] * k + rotMatrix[1] * vertIdx + rotMatrix[2] * value + 16384) >> 15;
-            oy = (rotMatrix[3] * k + rotMatrix[4] * vertIdx + rotMatrix[5] * value + 16384) >> 15;
-            oz = (rotMatrix[6] * k + rotMatrix[7] * vertIdx + rotMatrix[8] * value + 16384) >> 15;
-            ox += tx;
-            oy += ty;
-            oz += tz;
-            boneVerts2 = Array<int>(9);
-            for (m = 0; m < 3; m++) {
-                for (vi = 0; vi < 3; vi++) {
-                    rx = 0;
-                    for (ry = 0; ry < 3; ry++) {
-                        rx += matrix[m * 3 + ry] * combinedMatrix[vi + ry * 3];
-                    }
-                    boneVerts2[m * 3 + vi] = (rx + 16384) >> 15;
-                }
-            }
-            m = (matrix[0] * ox + matrix[1] * oy + matrix[2] * oz + 16384) >> 15;
-            vi = (matrix[3] * ox + matrix[4] * oy + matrix[5] * oz + 16384) >> 15;
-            rx = (matrix[6] * ox + matrix[7] * oy + matrix[8] * oz + 16384) >> 15;
-            m += count;
-            vi += i;
-            rx += label;
-            for (ry = 0; ry < labelCount; ry++) {
-                rz = labels[ry];
-                if (rz < boneVertices.length()) {
-                    Array<int> vertArray = boneVertices[rz];
-                    for (int n = 0; n < vertArray.length(); n++) {
-                        int vIdx = vertArray[n];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[vIdx]) != 0)) {
-                            int newX = (boneVerts2[0] * vertexX[vIdx] + boneVerts2[1] * vertexY[vIdx] + boneVerts2[2] * vertexZ[vIdx] + 16384) >> 15;
-                            int newY = (boneVerts2[3] * vertexX[vIdx] + boneVerts2[4] * vertexY[vIdx] + boneVerts2[5] * vertexZ[vIdx] + 16384) >> 15;
-                            int newZ = (boneVerts2[6] * vertexX[vIdx] + boneVerts2[7] * vertexY[vIdx] + boneVerts2[8] * vertexZ[vIdx] + 16384) >> 15;
-                            int finalX = newX + m;
-                            int finalY = newY + vi;
-                            int finalZ = newZ + rx;
-                            vertexX[vIdx] = finalX;
-                            vertexY[vIdx] = finalY;
-                            vertexZ[vIdx] = finalZ;
-                        }
-                    }
-                }
-            }
-        }
-    } else if (transformType == 3) {
-        if (matrix == nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < boneVertices.length()) {
-                    boneVerts = boneVertices[i];
-                    for (k = 0; k < boneVerts.length(); k++) {
-                        vertIdx = boneVerts[k];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
-                            vertexX[vertIdx] -= originX;
-                            vertexY[vertIdx] -= originY;
-                            vertexZ[vertIdx] -= originZ;
-                            vertexX[vertIdx] = vertexX[vertIdx] * transformX / 128;
-                            vertexY[vertIdx] = vertexY[vertIdx] * transformY / 128;
-                            vertexZ[vertIdx] = vertexZ[vertIdx] * transformZ / 128;
-                            vertexX[vertIdx] += originX;
-                            vertexY[vertIdx] += originY;
-                            vertexZ[vertIdx] += originZ;
-                        }
-                    }
-                }
-            }
-        } else {
-            count = matrix[9];
-            i = matrix[10];
-            label = matrix[11];
-            k = matrix[12];
-            vertIdx = matrix[13];
-            value = matrix[14];
-            if (originValid) {
-                cosAngle = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
-                rotA = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
-                rotB = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
-                cosAngle += k;
-                rotA += vertIdx;
-                rotB += value;
-                originX = cosAngle;
-                originY = rotA;
-                originZ = rotB;
-                originValid = false;
-            }
-            cosAngle = (transformX << 15) >> 7;
-            rotA = (transformY << 15) >> 7;
-            rotB = (transformZ << 15) >> 7;
-            cosY = (cosAngle * -originX + 16384) >> 15;
-            sinY = (rotA * -originY + 16384) >> 15;
-            cosZ = (rotB * -originZ + 16384) >> 15;
-            sinZ = cosY + originX;
-            sinXcosZ = sinY + originY;
-            sinXsinZ = cosZ + originZ;
-            Array<int> scaleMatrix = Array<int>{(cosAngle * matrix[0] + 16384) >> 15, (cosAngle * matrix[3] + 16384) >> 15, (cosAngle * matrix[6] + 16384) >> 15, (rotA * matrix[1] + 16384) >> 15, (rotA * matrix[4] + 16384) >> 15, (rotA * matrix[7] + 16384) >> 15, (rotB * matrix[2] + 16384) >> 15, (rotB * matrix[5] + 16384) >> 15, (rotB * matrix[8] + 16384) >> 15};
-            py = (cosAngle * k + 16384) >> 15;
-            pz = (rotA * vertIdx + 16384) >> 15;
-            tx = (rotB * value + 16384) >> 15;
-            int offX = py + sinZ;
-            int offY = pz + sinXcosZ;
-            int offZ = tx + sinXsinZ;
-            Array<int> resultMatrix = Array<int>(9);
-            int m2 = 0;
-            for (tz = 0; tz < 3; tz++) {
-                for (m2 = 0; m2 < 3; m2++) {
-                    ox = 0;
-                    for (oy = 0; oy < 3; oy++) {
-                        ox += matrix[tz * 3 + oy] * scaleMatrix[m2 + oy * 3];
-                    }
-                    resultMatrix[tz * 3 + m2] = (ox + 16384) >> 15;
-                }
-            }
-            tz = (matrix[0] * offX + matrix[1] * offY + matrix[2] * offZ + 16384) >> 15;
-            m2 = (matrix[3] * offX + matrix[4] * offY + matrix[5] * offZ + 16384) >> 15;
-            ox = (matrix[6] * offX + matrix[7] * offY + matrix[8] * offZ + 16384) >> 15;
-            tz += count;
-            m2 += i;
-            ox += label;
-            for (oy = 0; oy < labelCount; oy++) {
-                oz = labels[oy];
-                if (oz < boneVertices.length()) {
-                    boneVerts2 = boneVertices[oz];
-                    for (m = 0; m < boneVerts2.length(); m++) {
-                        vi = boneVerts2[m];
-                        if ((vertexSources == nullptr) || ((mask & vertexSources[vi]) != 0)) {
-                            rx = (resultMatrix[0] * vertexX[vi] + resultMatrix[1] * vertexY[vi] + resultMatrix[2] * vertexZ[vi] + 16384) >> 15;
-                            ry = (resultMatrix[3] * vertexX[vi] + resultMatrix[4] * vertexY[vi] + resultMatrix[5] * vertexZ[vi] + 16384) >> 15;
-                            rz = (resultMatrix[6] * vertexX[vi] + resultMatrix[7] * vertexY[vi] + resultMatrix[8] * vertexZ[vi] + 16384) >> 15;
-                            int outX = rx + tz;
-                            int outY = ry + m2;
-                            int outZ = rz + ox;
-                            vertexX[vi] = outX;
-                            vertexY[vi] = outY;
-                            vertexZ[vi] = outZ;
-                        }
-                    }
-                }
-            }
-        }
-    } else if (transformType == 5) {
-        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
-            for (count = 0; count < labelCount; count++) {
-                i = labels[count];
-                if (i < boneTriangles.length()) {
-                    boneVerts = boneTriangles[i];
-                    for (k = 0; k < boneVerts.length(); k++) {
-                        vertIdx = boneVerts[k];
-                        if ((triangleSources == nullptr) || ((mask & triangleSources[vertIdx]) != 0)) {
-                            value = (triangleAlpha[vertIdx] & 0xFF) + transformX * 8;
-                            if (value < 0) {
-                                value = 0;
-                            } else if (value > 255) {
-                                value = 255;
-                            }
-                            triangleAlpha[vertIdx] = (int8_t)value;
-                        }
-                    }
-                }
-            }
-        }
-    } else if (transformType == 7 && boneTriangles != nullptr) {
-        for (count = 0; count < labelCount; count++) {
-            i = labels[count];
-            if (i < boneTriangles.length()) {
-                boneVerts = boneTriangles[i];
-                for (k = 0; k < boneVerts.length(); k++) {
-                    vertIdx = boneVerts[k];
-                    if ((triangleSources == nullptr) || ((mask & triangleSources[vertIdx]) != 0)) {
-                        value = triangleColors[vertIdx] & 0xFFFF;
-                        cosAngle = (value >> 10) & 0x3F;
-                        rotA = (value >> 7) & 0x7;
-                        rotB = value & 0x7F;
-                        int newHue = (cosAngle + transformX) & 0x3F;
-                        rotA += transformY;
-                        if (rotA < 0) {
-                            rotA = 0;
-                        } else if (rotA > 7) {
-                            rotA = 7;
-                        }
-                        rotB += transformZ;
-                        if (rotB < 0) {
-                            rotB = 0;
-                        } else if (rotB > 127) {
-                            rotB = 127;
-                        }
-                        triangleColors[vertIdx] = (int16_t)((newHue << 10) | (rotA << 7) | rotB);
-                    }
-                }
-                colorsModified = true;
-            }
-        }
-    }
-}
-
-void SoftwareModel::transformShadowBone(int transformType, int transformX, int transformY, int transformZ) {
-    int i = 0;
-    int sinAngle = 0;
-    if (transformType == 0) {
-        i = 0;
-        originX = 0;
-        originY = 0;
-        originZ = 0;
-        for (sinAngle = 0; sinAngle < vertexCount; sinAngle++) {
-            originX += vertexX[sinAngle];
-            originY += vertexY[sinAngle];
-            originZ += vertexZ[sinAngle];
-            i++;
-        }
-        if (i > 0) {
-            originX = divide(originX, i) + transformX;
-            originY = divide(originY, i) + transformY;
-            originZ = divide(originZ, i) + transformZ;
-        } else {
-            originX = transformX;
-            originY = transformY;
-            originZ = transformZ;
-        }
-    } else if (transformType == 1) {
-        for (i = 0; i < vertexCount; i++) {
-            vertexX[i] += transformX;
-            vertexY[i] += transformY;
-            vertexZ[i] += transformZ;
-        }
-    } else {
-        int cosAngle = 0;
-        int temp = 0;
-        if (transformType == 2) {
-            for (i = 0; i < vertexCount; i++) {
-                vertexX[i] -= originX;
-                vertexY[i] -= originY;
-                vertexZ[i] -= originZ;
-                if (transformZ != 0) {
-                    sinAngle = MathUtils::sin[transformZ];
-                    cosAngle = MathUtils::cos[transformZ];
-                    temp = (vertexY[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
-                    vertexY[i] = (vertexY[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
-                    vertexX[i] = temp;
-                }
-                if (transformX != 0) {
-                    sinAngle = MathUtils::sin[transformX];
-                    cosAngle = MathUtils::cos[transformX];
-                    temp = (vertexY[i] * cosAngle + 32767 - vertexZ[i] * sinAngle) >> 16;
-                    vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle + 32767) >> 16;
-                    vertexY[i] = temp;
-                }
-                if (transformY != 0) {
-                    sinAngle = MathUtils::sin[transformY];
-                    cosAngle = MathUtils::cos[transformY];
-                    temp = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
-                    vertexZ[i] = (vertexZ[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
-                    vertexX[i] = temp;
-                }
-                vertexX[i] += originX;
-                vertexY[i] += originY;
-                vertexZ[i] += originZ;
-            }
-        } else if (transformType == 3) {
-            for (i = 0; i < vertexCount; i++) {
-                vertexX[i] -= originX;
-                vertexY[i] -= originY;
-                vertexZ[i] -= originZ;
-                vertexX[i] = vertexX[i] * transformX / 128;
-                vertexY[i] = vertexY[i] * transformY / 128;
-                vertexZ[i] = vertexZ[i] * transformZ / 128;
-                vertexX[i] += originX;
-                vertexY[i] += originY;
-                vertexZ[i] += originZ;
-            }
-        } else if (transformType == 5) {
-            for (i = 0; i < triangleCount; i++) {
-                sinAngle = (triangleAlpha[i] & 0xFF) + transformX * 8;
-                if (sinAngle < 0) {
-                    sinAngle = 0;
-                } else if (sinAngle > 255) {
-                    sinAngle = 255;
-                }
-                triangleAlpha[i] = (int8_t)sinAngle;
-            }
-        } else if (transformType == 7) {
-            for (i = 0; i < triangleCount; i++) {
-                sinAngle = triangleColors[i] & 0xFFFF;
-                cosAngle = (sinAngle >> 10) & 0x3F;
-                temp = (sinAngle >> 7) & 0x7;
-                int lightness = sinAngle & 0x7F;
-                int newHue = (cosAngle + transformX) & 0x3F;
-                temp += transformY;
-                if (temp < 0) {
-                    temp = 0;
-                } else if (temp > 7) {
-                    temp = 7;
-                }
-                lightness += transformZ;
-                if (lightness < 0) {
-                    lightness = 0;
-                } else if (lightness > 127) {
-                    lightness = 127;
-                }
-                triangleColors[i] = (int16_t)((newHue << 10) | (temp << 7) | lightness);
-            }
-            colorsModified = true;
-        }
-    }
-}
-
-void SoftwareModel::translate(int dx, int dy, int dz) {
-    for (int i = 0; i < vertexCount; i++) {
-        vertexX[i] += dx;
-        vertexY[i] += dy;
-        vertexZ[i] += dz;
-    }
-    boundsValid = false;
-}
-
-Ref<Model> SoftwareModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
-    if (!shareAlpha && SoftwareModel::locCopyAlpha.length() < triangleCount) {
-        locCopyAlpha = Array<int8_t>(triangleCount + 100);
-    }
-    if (!shareColors && SoftwareModel::locCopyColors.length() < triangleCount) {
-        locCopyFaceColorA = Array<int>(triangleCount + 100);
-        locCopyFaceColorB = Array<int>(triangleCount + 100);
-        locCopyFaceColorC = Array<int>(triangleCount + 100);
-        locCopyColors = Array<int16_t>(triangleCount + 100);
-    }
-    return copy(shareAlpha, shareColors, locCopyTarget, locCopyAlpha, locCopyColors, locCopyFaceColorA, locCopyFaceColorB, locCopyFaceColorC);
-}
-
-void SoftwareModel::clinit() {
-    locCopyTarget = makeRef<SoftwareModel>();
-    entityCopyTarget = makeRef<SoftwareModel>();
-    animCopyTarget = makeRef<SoftwareModel>();
-    {
-        if (useDepthSort) {
-            triangleDepths = Array<int>(4096);
-            depthTriangles = Array<int>(4096);
-        } else {
-            bucketCounts = Array<int>(1600);
-            bucketTriangles = newArray2D<int>(1600, 64);
-            overflowBucketCounts = Array<int>(32);
-            overflowBucketTriangles = newArray2D<int>(32, 512);
+            Rasteriser::fillGouraudTriangle(a.y, b.y, c.y, a.x, b.x, c.x, a.color, b.color, c.color);
         }
     }
 }

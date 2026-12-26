@@ -173,7 +173,9 @@ Ref<Model> NpcType::getBodyModel(Array<Ref<SlotAnimation>> seqs, int tweenFrame1
                         matrix[11] = translateZ;
                     }
                     if ((rotateX != 0) || (rotateY != 0) || (frameGroupId != 0)) {
-                        rawModels[i]->rotateXYZ(rotateX, rotateY, frameGroupId);
+                        rawModels[i]->rotateZ(frameGroupId);
+                        rawModels[i]->rotateX(rotateX);
+                        rawModels[i]->rotateY(rotateY);
                     }
                     if ((frame != 0) || (tweenFrame != 0) || (translateZ != 0)) {
                         rawModels[i]->translate(frame, tweenFrame, translateZ);
@@ -203,7 +205,7 @@ Ref<Model> NpcType::getBodyModel(Array<Ref<SlotAnimation>> seqs, int tweenFrame1
         }
         model = rawModel->createModel(ambient + 64, contrast + 850, -30, -50, -30);
         if (GlRenderer::enabled) {
-            (castRef<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
+            (castRef<GlModel>(model))->release(0, true);
         }
         NpcTypeList::models.put(model, (int64_t)id);
     }

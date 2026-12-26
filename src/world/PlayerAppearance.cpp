@@ -458,7 +458,9 @@ Ref<Model> PlayerAppearance::getBodyModel(Array<Ref<SlotAnimation>> slotAnims, i
                             matrix[10] = translateY;
                         }
                         if ((rotateY != 0) || (rotateX != 0) || (rotateZ != 0)) {
-                            models[slotIndex]->rotateXYZ(rotateY, rotateX, rotateZ);
+                            models[slotIndex]->rotateZ(rotateZ);
+                            models[slotIndex]->rotateX(rotateY);
+                            models[slotIndex]->rotateY(rotateX);
                         }
                         if ((translateX != 0) || (translateY != 0) || (translateZ != 0)) {
                             models[slotIndex]->translate(translateX, translateY, translateZ);
@@ -477,7 +479,7 @@ Ref<Model> PlayerAppearance::getBodyModel(Array<Ref<SlotAnimation>> slotAnims, i
             }
             model = combined->createModel(64, 850, -30, -50, -30);
             if (GlRenderer::enabled) {
-                (castRef<GlModel>(model))->uploadBuffers(false, false, true, false, false, true);
+                (castRef<GlModel>(model))->release(GlModel::NORMALS, true);
             }
             bodyModels.put(model, cacheKey);
             prevChecksum = cacheKey;

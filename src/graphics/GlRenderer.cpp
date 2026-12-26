@@ -154,7 +154,7 @@ bool GlRenderer::checkContext() {
         }
         if (model >= 7000 && model <= 7999) arbVboSupported = false;
         if (model >= 7000 && model <= 9250) extTexture3dSupported = false;
-        GlModel::arbVboSupported = arbVboSupported;  // on others it stays false, as in Java
+        GlModel::streamsFromCard = arbVboSupported;  // on others it stays false, as in Java
     }
     return true;
 }

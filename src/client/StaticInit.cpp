@@ -31,7 +31,6 @@ void clinitAll() {
     Cheat::clinit();
     Component::clinit();
     GameShell::clinit();
-    GlModel::clinit();
     Keyboard::clinit();
     LocalizedText::setLanguage(0);
     LoginManager::clinit();
@@ -39,11 +38,9 @@ void clinitAll() {
     ParticleSystem::clinit();
     PlayerAppearance::clinit();
     Protocol::clinit();
-    RawModel::clinit();
     SceneGraph::clinit();
     ScriptRunner::clinit();
     SignLink::clinit();
-    SoftwareModel::clinit();
     WorldMap::clinit();
     WorldMapFont::clinit();
 }
