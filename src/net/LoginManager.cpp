@@ -56,7 +56,7 @@
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
-#include "world/LightingManager.h"
+#include "world/Lights.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -67,8 +67,7 @@
 #include "world/ProjAnimNode.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
-#include "world/Shadow.h"
-#include "world/ShadowManager.h"
+#include "world/ShadowMap.h"
 #include "world/SpotAnimNode.h"
 #include "world/Terrain.h"
 #include "jvm/JavaExternals.h"
@@ -760,7 +759,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
     if (GlRenderer::enabled && fromLogin && ((std::abs(deltaX) > 104) || (std::abs(deltaY) > 104))) {
         Atmosphere::finishFade();
     }
-    LightingManager::minimapRenderedPlane = -1;
+    MiniMap::renderedLevel = -1;
     SceneGraph::spotanims->clear();
     SceneGraph::projectiles->clear();
 }
@@ -862,8 +861,8 @@ void LoginManager::readLocs(Terrain& terrain) {
 void LoginManager::checkPlaneChange() {
     if (!SceneGraph::allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
         loadRegion(Player::plane, SceneGraph::centralZoneY, SceneGraph::centralZoneX, PlayerList::self->movementQueueY[0], false, PlayerList::self->movementQueueX[0]);
-    } else if (Player::plane != LightingManager::minimapRenderedPlane && MiniMap::renderMap(Player::plane)) {
-        LightingManager::minimapRenderedPlane = Player::plane;
+    } else if (Player::plane != MiniMap::renderedLevel && MiniMap::renderMap(Player::plane)) {
+        MiniMap::renderedLevel = Player::plane;
         Roofs::reset();
     }
 }
@@ -985,17 +984,8 @@ void LoginManager::rebuildMap() {
     }
     AreaSoundManager::clear(false);
     if (GlRenderer::enabled) {
-        ShadowManager::shadowMapImage->clear();
-        for (i = 0; i < 13; i++) {
-            for (chunkX = 0; chunkX < 13; chunkX++) {
-                ShadowManager::shadows[i][chunkX]->outputToSprite = true;
-            }
-        }
-    }
-    if (GlRenderer::enabled) {
-        LightingManager::clearLightGrid();
-    }
-    if (GlRenderer::enabled) {
+        ShadowMap::clear();
+        Lights::clear();
         Atmosphere::clearEnvironments();
     }
     ClientProt::ping(true);
@@ -1010,7 +1000,7 @@ void LoginManager::rebuildMap() {
         ClientProt::ping(true);
         terrain.build();
     }
-    if (GlRenderer::enabled) LightingManager::buildLightGrid();
+    if (GlRenderer::enabled) Lights::build();
     ClientProt::ping(true);
     SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
     if (GlRenderer::enabled && hasUnderWaterMap) {
@@ -1025,13 +1015,7 @@ void LoginManager::rebuildMap() {
         ClientProt::ping(true);
         SceneGraph::setUnderwater(false);
     }
-    if (GlRenderer::enabled) {
-        for (chunkX = 0; chunkX < 13; chunkX++) {
-            for (chunkY = 0; chunkY < 13; chunkY++) {
-                ShadowManager::shadows[chunkX][chunkY]->buildShadowMesh(SceneGraph::tileHeights[0], chunkX * 8, chunkY * 8);
-            }
-        }
-    }
+    if (GlRenderer::enabled) ShadowMap::setGround(SceneGraph::tileHeights[0]);
     for (chunkX = 0; chunkX < 104; chunkX++) {
         for (chunkY = 0; chunkY < 104; chunkY++) {
             Protocol::spawnGroundObject(chunkY, chunkX);

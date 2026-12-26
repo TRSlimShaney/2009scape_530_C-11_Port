@@ -68,6 +68,7 @@ Array<int> MiniMap::locY = Array<int>(1000);
 Array<Ref<MapMarker>> MiniMap::hintMapMarkers = Array<Ref<MapMarker>>(4);
 Ref<SoftwareSprite> MiniMap::softwareSprite;
 Ref<Sprite> MiniMap::sprite;
+int MiniMap::renderedLevel = -1;
 int MiniMap::locs = 0;
 int MiniMap::state = 0;
 int MiniMap::zoomOffset = 0;

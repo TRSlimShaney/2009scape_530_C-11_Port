@@ -20,12 +20,12 @@
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
 #include "ui/MiniMenu.h"
-#include "world/LightingManager.h"
+#include "world/Lights.h"
 #include "world/Occlusion.h"
 #include "world/ParticleSystem.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
-#include "world/ShadowManager.h"
+#include "world/ShadowMap.h"
 #include "world/Tile.h"
 
 namespace rt4 {
@@ -153,11 +153,15 @@ void setDepthLayer(float layer) {
 }
 
 void lightFrom(int level, int x, int y) {
-    if (GlRenderer::enabled) LightingManager::updateLightsForTile(s_camera.x, s_camera.height, s_camera.y, level, x, y);
+    if (GlRenderer::enabled) Lights::shineOn(level, x, y);
 }
 
+// A wall before the scenery is lit from the next tile.
 void lightWall(const Tile& tile, int side) {
-    if (GlRenderer::enabled) LightingManager::updateLightsForWallPiece(side, s_camera.x, s_camera.height, s_camera.y, tile.level, tile.x, tile.y);
+    const bool isWest = side == WEST || side == NORTH_WEST || side == SOUTH_WEST, isEast = side == EAST || side == NORTH_EAST || side == SOUTH_EAST;
+    const bool isSouth = side == SOUTH || side == SOUTH_WEST || side == SOUTH_EAST, isNorth = side == NORTH || side == NORTH_WEST || side == NORTH_EAST;
+    const int x = tile.x + isEast - isWest, y = tile.y + isNorth - isSouth;
+    if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) lightFrom(tile.level, x, y);
 }
 
 template <typename Thing>
@@ -356,7 +360,7 @@ void lightScenery(const Tile& tile, const Scenery& scenery) {
     if (!GlRenderer::enabled) return;
     const int level = tile.drawLevel, x = tile.x, y = tile.y;
     if ((scenery.key >> 14 & 63) != 9) {
-        LightingManager::updateLightsForRegion(s_camera.x, s_camera.height, s_camera.y, level, scenery.xMin, scenery.yMin, scenery.xMax, scenery.yMax);
+        Lights::shineOn(level, scenery.xMin, scenery.yMin, scenery.xMax, scenery.yMax);
         return;
     }
     // A diagonal wall: not by lights that are only behind it
@@ -365,7 +369,7 @@ void lightScenery(const Tile& tile, const Scenery& scenery) {
     const bool isTurned = (scenery.key >> 20 & 1) != 0;
     const int nextY = dy > (isTurned ? -dx : dx) ? y - 1 : y + 1;
     const int nextX = (nextY < y) == isTurned ? x - 1 : x + 1;
-    LightingManager::pruneInactiveLights(level, x, nextY, nextX, y);
+    Lights::keepThoseAt(level, x, nextY, nextX, y);
 }
 
 // Whether something behind it has yet to be drawn. Throws for a tile that isn't there, which the end of a
@@ -616,10 +620,10 @@ void drawGroundMeshes() {
         }
         if (level == 0 && Preferences::sceneryShadowsType > 0) {
             GlRenderer::setDepthLayer(101.5f);
-            ShadowManager::renderShadowMapGL();
+            ShadowMap::draw();
         }
     }
-    LightingManager::renderLightMeshes(SceneGraph::tiles);
+    Lights::drawOnGround();
 }
 
 // The surface, or the ground under water
@@ -667,6 +671,7 @@ void SceneRenderer::draw(const Camera& camera, int playerX, int playerY) {
     toX = std::min(s_cameraX + SceneGraph::visibility, SIZE);
     toY = std::min(s_cameraY + SceneGraph::visibility, SIZE);
     findTilesInView();
+    Lights::setCamera(s_camera.x, s_camera.y, s_camera.height);
     Occlusion::setCamera(s_camera.x, s_camera.y, s_camera.height);
     if (SceneGraph::hasUnderwater()) {
         s_underwater = true;
@@ -680,7 +685,7 @@ void SceneRenderer::draw(const Camera& camera, int playerX, int playerY) {
                 Materials::setWaterDepth(ushr(s_skippedWater, 24) << 3);
                 s_hasSkippedWater = false;
             }
-            LightingManager::resetActiveLights();
+            Lights::turnOff();
         }
         SceneGraph::setUnderwater(false);
     }

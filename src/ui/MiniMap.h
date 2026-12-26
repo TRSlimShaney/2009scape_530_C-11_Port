@@ -14,6 +14,7 @@ class Sprite;
 
 class MiniMap {
 public:
+    static int renderedLevel;  // or -1
     static Array<Array<int>> tileShapeMasks;
     static Array<Array<int>> tileShapeRotations;
     static Array<int> locId;

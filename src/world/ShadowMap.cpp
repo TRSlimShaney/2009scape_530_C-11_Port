@@ -1,0 +1,242 @@
+#include "world/ShadowMap.h"
+
+#include <algorithm>
+#include <cstring>
+#include <memory>
+#include <vector>
+
+#include "graphics/Atmosphere.h"
+#include "graphics/GlBuffer.h"
+#include "graphics/GlCleaner.h"
+#include "graphics/GlRenderer.h"
+#include "graphics/Materials.h"
+#include "graphics/SoftwareIndexedSprite.h"
+#include "graphics/Sprites.h"
+#include "platform/OpenGL.h"
+#include "world/GroundTile.h"
+#include "world/SceneRenderer.h"
+
+namespace rt4 {
+
+namespace {
+
+const int PARTS = 13;        // on each side of the map, of 8 tiles
+const int PART_SIZE = 128;   // in pixels
+const int STRIDE = PARTS * PART_SIZE + 2;  // with a border all around
+
+std::vector<int8_t> s_counts;  // empty if there is no shadow map
+
+int8_t* countAt(int x, int y) { return &s_counts[y * STRIDE + x]; }
+
+Ref<GlBuffer> upload(const void* from, int size) {
+    Array<int8_t> bytes(size);
+    std::memcpy(bytes.data(), from, size);
+    const Ref<GlBuffer> buffer = makeRef<GlBuffer>();
+    buffer->upload(bytes, size);
+    return buffer;
+}
+
+// A part of the map, with a texture over its ground
+class Part {
+public:
+    Part() : texture_(platform::OpenGl::newTexture()), context_(GlCleaner::contextId) {
+        GlCleaner::onCardTexture += BYTES;
+        GlRenderer::setTextureId(texture_);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    }
+    ~Part() { GlCleaner::deleteTexture(texture_, BYTES, context_); }
+    Part(const Part&) = delete;
+    Part& operator=(const Part&) = delete;
+
+    bool isOutdated = true;
+
+    void setGround(const Array<Array<int>>& heights, int fromX, int fromY) {
+        struct { float u, v, x, height, y; } vertices[9][9];
+        int indices[8][8][6];
+        for (int y = 0; y <= 8; y++) {
+            for (int x = 0; x <= 8; x++) vertices[y][x] = {x / 8.0f, y / 8.0f, x * 128.0f, (float)heights[fromX + x][fromY + y], y * 128.0f};
+        }
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                const int at = i * 9 + j, triangles[] = {at + 9, at, at + 1, at + 9, at + 1, at + 10};
+                std::copy(triangles, triangles + 6, indices[i][j]);
+            }
+        }
+        vertices_ = upload(vertices, sizeof vertices);
+        indices_ = upload(indices, sizeof indices);
+    }
+
+    void draw(int column, int row) {
+        if (isOutdated) updateTexture(countAt(column * PART_SIZE + 1, row * PART_SIZE + 1));
+        isOutdated = false;
+        GlRenderer::setTextureId(texture_);
+        vertices_->bindArray();
+        glInterleavedArrays(GL_T2F_V3F, 20, vertices_->at(0));
+        GlRenderer::normalArrayChanged(false);
+        indices_->bindElementArray();
+        glDrawElements(GL_TRIANGLES, 384, GL_UNSIGNED_INT, indices_->at(0));
+    }
+
+private:
+    static const int BYTES = PART_SIZE * PART_SIZE;
+
+    void updateTexture(const int8_t* counts) {
+        // Of how many pixels are in shadow in each row. As in the original, the texture stays if only their
+        // places change.
+        int hash = 0;
+        for (int y = 0; y < PART_SIZE; y++) {
+            const int8_t* const row = counts + y * STRIDE;
+            hash = hash * 255 + (PART_SIZE - (int)std::count(row, row + PART_SIZE, 0));
+        }
+        if (hash == hash_) return;
+        hash_ = hash;
+        static uint8_t s_pixels[BYTES];
+        for (int y = 0; y < PART_SIZE; y++) {
+            for (int x = 0; x < PART_SIZE; x++) {
+                const int8_t* const count = counts + y * STRIDE + x;
+                const int shaded = *count != 0 ? 4 : (count[-1] != 0) + (count[1] != 0) + (count[-STRIDE] != 0) + (count[STRIDE] != 0);
+                s_pixels[y * PART_SIZE + x] = (uint8_t)(shaded * 17);
+            }
+        }
+        GlRenderer::setTextureId(texture_);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, PART_SIZE, PART_SIZE, 0, GL_ALPHA, GL_UNSIGNED_BYTE, s_pixels);
+    }
+
+    int texture_, context_;
+    int hash_ = -1;
+    Ref<GlBuffer> vertices_, indices_;
+};
+
+std::unique_ptr<Part> s_parts[PARTS][PARTS];
+
+// Of the pixels in a rectangle
+void setOutdated(int x, int y, int width, int height) {
+    for (int column = (x - 1) >> 7; column <= (x + width - 2) >> 7; column++) {
+        for (int row = (y - 1) >> 7; row <= (y + height - 2) >> 7; row++) s_parts[column][row]->isOutdated = true;
+    }
+}
+
+// Where something at a height throws its shadow, in pixels
+int shadowAt(int fine, int height, int light) { return ((fine - ((height * light) >> 8)) >> 3) + 1; }
+
+// The part of a shadow that is on the map
+struct Overlap {
+    int x, y, width, height;
+    const int8_t* pixels;  // of the shadow, at x and y
+    int stride;
+
+    Overlap(const SoftwareIndexedSprite& shadow, int fineX, int up, int fineY)
+        : x(shadowAt(fineX, up, Atmosphere::lightX) + shadow.xOffset), y(shadowAt(fineY, up, Atmosphere::lightZ) + shadow.yOffset),
+          width(shadow.width), height(shadow.height), pixels(shadow.pixels.data()), stride(shadow.width) {
+        const int left = std::max(1 - x, 0), top = std::max(1 - y, 0);
+        x += left;
+        y += top;
+        width = std::min(width - left, STRIDE - 1 - x);
+        height = std::min(height - top, STRIDE - 1 - y);
+        pixels += top * stride + left;
+    }
+    bool isEmpty() const { return width <= 0 || height <= 0; }
+};
+
+void change(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int up, int fineY, int by) {
+    if (shadow == nullptr || s_counts.empty()) return;
+    const Overlap part(*shadow, fineX, up, fineY);
+    if (part.isEmpty()) return;
+    for (int y = 0; y < part.height; y++) {
+        int8_t* const to = countAt(part.x, part.y + y);
+        const int8_t* const from = part.pixels + y * part.stride;
+        for (int x = 0; x < part.width; x++) to[x] = (int8_t)(to[x] + from[x] * by);
+    }
+    setOutdated(part.x, part.y, part.width, part.height);
+}
+
+} // namespace
+
+void ShadowMap::setup() {
+    s_counts.assign(STRIDE * STRIDE, 0);
+    for (auto& column : s_parts) {
+        for (std::unique_ptr<Part>& part : column) part.reset(new Part());
+    }
+}
+
+void ShadowMap::destroy() {
+    s_counts.clear();
+    for (auto& column : s_parts) {
+        for (std::unique_ptr<Part>& part : column) part.reset();
+    }
+    Sprites::floorShadows = nullptr;
+}
+
+void ShadowMap::clear() {
+    if (s_counts.empty()) return;
+    std::fill(s_counts.begin(), s_counts.end(), 0);
+    setOutdated(1, 1, STRIDE - 2, STRIDE - 2);
+}
+
+void ShadowMap::setGround(const Array<Array<int>>& heights) {
+    for (int column = 0; column < PARTS; column++) {
+        for (int row = 0; row < PARTS; row++) s_parts[column][row]->setGround(heights, column * 8, row * 8);
+    }
+}
+
+void ShadowMap::addFloor(int x, int y, int height, int shape, int rotation, bool isUnderlaySolid, bool isOverlaySolid) {
+    if (shape == GroundTile::PLAIN || isUnderlaySolid == isOverlaySolid) {
+        if (isOverlaySolid) change(Sprites::floorShadows[GroundTile::PLAIN], x * 128, height, y * 128, 1);
+        return;
+    }
+    const int left = shadowAt(x * 128, height, Atmosphere::lightX), top = shadowAt(y * 128, height, Atmosphere::lightZ);
+    if (left <= 0 || top <= 0 || left + 16 >= STRIDE || top + 16 >= STRIDE) return;
+    const int8_t* const overlay = Sprites::floorShadows[shape]->pixels.data();
+    for (int row = 0; row < 16; row++) {
+        for (int column = 0; column < 16; column++) {
+            const int fromColumn[] = {column, 15 - row, 15 - column, row}, fromRow[] = {15 - row, 15 - column, row, column};
+            const int8_t pixel = overlay[fromRow[rotation] * 16 + fromColumn[rotation]];
+            *countAt(left + column, top + row) += isOverlaySolid ? pixel : 1 - pixel;
+        }
+    }
+    setOutdated(left, top, 16, 16);
+}
+
+void ShadowMap::addObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { change(shadow, fineX, height, fineY, 1); }
+
+void ShadowMap::removeObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { change(shadow, fineX, height, fineY, -1); }
+
+bool ShadowMap::wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) {
+    if (shadow == nullptr || s_counts.empty()) return false;
+    const Overlap part(*shadow, fineX, height, fineY);
+    if (part.isEmpty()) return false;
+    for (int y = 0; y < part.height; y += 8) {
+        const int8_t* const row = countAt(part.x, part.y + y);
+        for (int x = 0; x < part.width; x += 8) {
+            if (row[x] == 0) return true;
+        }
+        if (row[part.width - 1] == 0) return true;
+    }
+    return false;
+}
+
+void ShadowMap::draw() {
+    GlRenderer::setColorCombine(GL_REPLACE);
+    GlRenderer::setAlphaCombine(GL_REPLACE);
+    GlRenderer::resetTextureMatrix();
+    GlRenderer::setLightingEnabled(false);
+    Materials::clear();
+    glDepthMask(false);
+    for (int column = 0; column < PARTS; column++) {
+        for (int row = 0; row < PARTS; row++) {
+            if (!SceneRenderer::isAnyInView(column * 8, column * 8 + 7, row * 8, row * 8 + 7)) continue;
+            glPushMatrix();
+            glTranslatef(column * 1024.0f, 0.0f, row * 1024.0f);
+            s_parts[column][row]->draw(column, row);
+            glPopMatrix();
+        }
+    }
+    glEnableClientState(GL_COLOR_ARRAY);
+    glDepthMask(true);
+    GlRenderer::restoreLighting();
+}
+
+} // namespace rt4

@@ -15,7 +15,7 @@
 #include "world/MapLocs.h"
 #include "world/ParticleSystem.h"
 #include "world/SceneGraph.h"
-#include "world/ShadowManager.h"
+#include "world/ShadowMap.h"
 
 namespace rt4 {
 
@@ -61,11 +61,11 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
 void Loc::removeStaticShadow(const LocType& type, int shape, int rotation, int level, int x, int y, int offsetX, int offsetY) {
     const LocSite site(type, level, x, y, rotation);
     const Ref<LocEntity> built = const_cast<LocType&>(type).getStaticEntity(rotation, site.fineX, site.heights, shape, site.height, site.heightsAbove, false, nullptr, true, site.fineY);
-    ShadowManager::removeObjectShadow(built->sprite, site.fineX - offsetX, site.aboveGround, site.fineY - offsetY);
+    ShadowMap::removeObject(built->sprite, site.fineX - offsetX, site.aboveGround, site.fineY - offsetY);
 }
 
 void Loc::removeShadow() {
-    if (shadow_ != nullptr) ShadowManager::removeObjectShadow(shadow_, shadowX_, shadowHeight_, shadowY_);
+    if (shadow_ != nullptr) ShadowMap::removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
     shadow_ = nullptr;
     shadowTypeId_ = shadowFrame_ = -1;
 }
@@ -149,7 +149,7 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
     }
     if (onlyIfShadowChanges && !shadowChanges) return nullptr;
 
-    if (GlRenderer::enabled && shadowChanges) ShadowManager::removeObjectShadow(shadow_, shadowX_, shadowHeight_, shadowY_);
+    if (GlRenderer::enabled && shadowChanges) ShadowMap::removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
     const bool isFirstShadow = shadow_ == nullptr;
     const Ref<SoftwareIndexedSprite> reusable = isFirstShadow ? s_spareShadow : shadow_;
     const Array<Array<int>> heightsAbove = isUnderwater ? SceneGraph::surfaceTileHeights[0] : site.heightsAbove;
@@ -162,9 +162,9 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
         const Ref<SoftwareIndexedSprite> shadow = built->sprite;
         if (isFirstShadow) s_spareShadow = shadow;
         // Its first shadow only comes when it can't be seen appearing.
-        if (waitsForShadow_ && ShadowManager::isObjectInShadow(shadow, site.fineX, site.aboveGround, site.fineY)) waitsForShadow_ = false;
+        if (waitsForShadow_ && ShadowMap::wouldShow(shadow, site.fineX, site.aboveGround, site.fineY)) waitsForShadow_ = false;
         if (!waitsForShadow_) {
-            ShadowManager::addObjectShadow(shadow, site.fineX, site.aboveGround, site.fineY);
+            ShadowMap::addObject(shadow, site.fineX, site.aboveGround, site.fineY);
             shadow_ = shadow;
             shadowX_ = site.fineX;
             shadowY_ = site.fineY;

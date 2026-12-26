@@ -12,9 +12,9 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/SoftwareModel.h"
+#include "world/CharacterShadow.h"
 #include "world/ParticleSystem.h"
 #include "world/PathingEntity.h"
-#include "world/ShadowModelList.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -69,7 +69,9 @@ void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int co
     }
     Ref<Model> model;
     if (Preferences::characterShadowsOn && resolvedType->hasshadow) {
-        model = ShadowModelList::getOrCreateShadow((int)type->shadowcolormodifier1, seqStretches, movementSeq == nullptr ? seq : movementSeq, xFine, (int)type->shadowcolor2, yFine, (int)type->shadowcolor1, type->size, body, orientation, movementSeq == nullptr ? seqFrame : movementSeqFrame, tileHeight, (int)type->shadowcolormodifier2);
+        const CharacterShadow::Look look = {type->shadowcolor1, type->shadowcolor2, type->shadowcolormodifier1, type->shadowcolormodifier2, type->size};
+        const bool isMoving = movementSeq != nullptr;
+        model = CharacterShadow::make(look, {body.get(), isMoving ? movementSeq.get() : seq.get(), isMoving ? movementSeqFrame : seqFrame, orientation, seqStretches, xFine, yFine, tileHeight});
         if (GlRenderer::enabled) {
             float projDist = GlRenderer::getDepthBiasDistance();
             float depthBias = GlRenderer::getDepthBias();

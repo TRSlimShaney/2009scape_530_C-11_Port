@@ -2,183 +2,77 @@
 
 #include "core/Buffer.h"
 #include "core/MathUtils.h"
-#include "graphics/ops/PerlinNoiseOp.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/ops/PerlinNoiseOp.h"
 #include "world/LightMesh.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int> Light::NOISE;
+namespace {
 
-Light::Light(Buffer& buffer) {
-    diffuse = Array<float>(4);
-    if (NOISE == nullptr) {
-        Light::init();
-    }
-    level = buffer.g1();
-    extendsDown = (level & 0x10) != 0;
-    extendsUp = (level & 0x8) != 0;
-    level &= 0x7;
-    x = buffer.g2();
-    y = buffer.g2();
-    z = buffer.g2();
-    radius = buffer.g1();
-    computeAttenuation();
-    spanProfile = Array<int16_t>(radius * 2 + 1);
-    int i = 0;
-    for (i = 0; i < spanProfile.length(); i++) {
-        spanProfile[i] = (int16_t)buffer.g2();
-    }
-    color = Rasteriser::palette[buffer.g2()];
-    int packed = buffer.g1();
-    animationPhase = (packed & 0xE0) << 3;
-    animationPreset = packed & 0x1F;
-    if (animationPreset != 31) {
-        initAnimationPreset();
-    }
-}
+const Light::Flicker PRESETS[] = {
+    {Light::STEADY, 2048, 2048, 0}, {Light::STEADY, 2048, 2048, 0},
+    {Light::SINE, 2048, 2048, 0}, {Light::SINE, 4096, 2048, 0},
+    {Light::SQUARE, 2048, 2048, 0}, {Light::SQUARE, 8192, 2048, 0},
+    {Light::NOISE, 2048, 768, 1280}, {Light::NOISE, 4096, 768, 1280},
+    {Light::NOISE, 2048, 1024, 1024}, {Light::NOISE, 4096, 1024, 1024},
+    {Light::NOISE, 2048, 512, 1536}, {Light::NOISE, 4096, 512, 1536},
+    {Light::SAWTOOTH, 2048, 2048, 0}, {Light::SAWTOOTH, 8192, 2048, 0},
+    {Light::SINE, 2048, 768, 1280}, {Light::SINE, 4096, 512, 1536}, {Light::SINE, 8192, 256, 1792},
+};
 
-Light::~Light() = default;
-
-void Light::init() {
-    NOISE = craeteNoise(0.4f);
-}
-
-Array<int> Light::craeteNoise(float persistence) {
-    Array<int> noise = Array<int>(2048);
+std::vector<int> makeNoise() {
+    std::vector<int> noise(2048);
     PerlinNoiseOp perlin;
     perlin.frequencyX = perlin.frequencyY = 8;
     perlin.octaveCount = 4;
     perlin.seed = 35;
-    perlin.persistence = truncToInt(persistence * 4096.0f);
+    perlin.persistence = 1638;
     perlin.prepare();
     perlin.drawRow(TextureSize(2048, 1), 0, noise.data());
     return noise;
 }
 
-void Light::setFlickerParams(int type, int speed, int min_, int max_) {
-    flickerType = type;
-    alphaMin = min_;
-    alphaMax = max_;
-    flickerSpeed = speed;
+// From 0 to 2048, at a time from 0 to 2047
+int valueOf(int wave, int time) {
+    static const std::vector<int> NOISE = makeNoise();
+    switch (wave) {
+        case Light::SINE: return (MathUtils::sin[time] >> 6) + 1024;
+        case Light::SAWTOOTH: return time;
+        case Light::NOISE: return NOISE[time] >> 1;
+        case Light::SQUARE: return time < 1024 ? 0 : 2048;
+        case Light::TRIANGLE: return (time < 1024 ? time : 2048 - time) * 2;
+        default: return 2048;
+    }
 }
 
-void Light::computeAttenuation() {
-    int range = (radius << 7) + 64;
-    quadraticAttenuation = 1.0f / (float)(range * range);
+} // namespace
+
+Light::Light(Buffer& buffer) : diffuse{0.0f, 0.0f, 0.0f, 0.0f} {
+    const int where = buffer.g1();
+    level = where & 7;
+    extendsUp = (where & 8) != 0;
+    extendsDown = (where & 16) != 0;
+    x = buffer.g2();
+    y = buffer.g2();
+    z = buffer.g2();
+    radius = buffer.g1();
+    for (int i = 0; i <= radius * 2; i++) {
+        const int first = (int8_t)buffer.g1(), count = buffer.g1();
+        rows.push_back({first, count});
+    }
+    color = Rasteriser::palette[buffer.g2()];
+    const int packed = buffer.g1();
+    phase = (packed >> 5) * 256;
+    flickerPreset = packed & 31;
+    flicker = flickerPreset < (int)(sizeof PRESETS / sizeof PRESETS[0]) ? PRESETS[flickerPreset] : PRESETS[0];
 }
 
-void Light::updateAnimation(bool disableFlicker, int time_) {
-    int t = (animationPhase + time_ * flickerSpeed / 50) & 0x7FF;
-    int type = flickerType;
-    int alpha = 0;
-    if (type == 1) {
-        alpha = (MathUtils::sin[t] >> 6) + 1024;
-    } else if (type == 3) {
-        alpha = NOISE[t] >> 1;
-    } else if (type == 4) {
-        alpha = (t >> 10) << 11;
-    } else if (type == 2) {
-        alpha = t;
-    } else if (type == 5) {
-        alpha = (t < 1024 ? t : 2048 - t) << 1;
-    } else {
-        alpha = 2048;
-    }
-    if (disableFlicker || matchesStaticLightOverride) {
-        alpha = 2048;
-    }
-    this->alpha = (float)(alphaMax + ((alpha * alphaMin) >> 11)) / 2048.0f;
-    float colorScale = this->alpha / 255.0f;
-    diffuse[0] = (float)((color >> 16) & 0xFF) * colorScale;
-    diffuse[2] = colorScale * (float)(color & 0xFF);
-    diffuse[1] = (float)((color >> 8) & 0xFF) * colorScale;
-}
-
-void Light::initAnimationPreset() {
-    int preset = animationPreset;
-    if (preset == 2) {
-        alphaMin = 2048;
-        alphaMax = 0;
-        flickerType = 1;
-        flickerSpeed = 2048;
-    } else if (preset == 3) {
-        alphaMax = 0;
-        flickerSpeed = 4096;
-        flickerType = 1;
-        alphaMin = 2048;
-    } else if (preset == 4) {
-        alphaMax = 0;
-        alphaMin = 2048;
-        flickerType = 4;
-        flickerSpeed = 2048;
-    } else if (preset == 5) {
-        flickerType = 4;
-        alphaMin = 2048;
-        flickerSpeed = 8192;
-        alphaMax = 0;
-    } else if (preset == 12) {
-        alphaMin = 2048;
-        flickerType = 2;
-        flickerSpeed = 2048;
-        alphaMax = 0;
-    } else if (preset == 13) {
-        flickerSpeed = 8192;
-        alphaMin = 2048;
-        flickerType = 2;
-        alphaMax = 0;
-    } else if (preset == 10) {
-        alphaMin = 512;
-        flickerType = 3;
-        alphaMax = 1536;
-        flickerSpeed = 2048;
-    } else if (preset == 11) {
-        flickerType = 3;
-        flickerSpeed = 4096;
-        alphaMin = 512;
-        alphaMax = 1536;
-    } else if (preset == 6) {
-        alphaMin = 768;
-        alphaMax = 1280;
-        flickerType = 3;
-        flickerSpeed = 2048;
-    } else if (preset == 7) {
-        alphaMin = 768;
-        alphaMax = 1280;
-        flickerSpeed = 4096;
-        flickerType = 3;
-    } else if (preset == 8) {
-        flickerSpeed = 2048;
-        flickerType = 3;
-        alphaMin = 1024;
-        alphaMax = 1024;
-    } else if (preset == 9) {
-        flickerSpeed = 4096;
-        alphaMax = 1024;
-        alphaMin = 1024;
-        flickerType = 3;
-    } else if (preset == 14) {
-        flickerSpeed = 2048;
-        alphaMax = 1280;
-        flickerType = 1;
-        alphaMin = 768;
-    } else if (preset == 15) {
-        alphaMin = 512;
-        flickerSpeed = 4096;
-        alphaMax = 1536;
-        flickerType = 1;
-    } else if (preset == 16) {
-        flickerSpeed = 8192;
-        alphaMax = 1792;
-        flickerType = 1;
-        alphaMin = 256;
-    } else {
-        flickerSpeed = 2048;
-        alphaMax = 0;
-        alphaMin = 2048;
-        flickerType = 0;
-    }
+void Light::animate(int cycle, bool isStill) {
+    const int value = isStill || isSteady ? 2048 : valueOf(flicker.wave, (phase + cycle * flicker.speed / 50) & 2047);
+    brightness = (float)(flicker.least + (value * flicker.range >> 11)) / 2048.0f;
+    const float scale = brightness / 255.0f;
+    for (int i = 0; i < 3; i++) diffuse[i] = (float)(color >> (16 - i * 8) & 0xFF) * scale;
 }
 
 } // namespace rt4

@@ -1,0 +1,108 @@
+#include "world/CharacterShadow.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <vector>
+
+#include "config/SeqType.h"
+#include "config/SeqTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/MathUtils.h"
+#include "core/ObjectCache.h"
+#include "graphics/AnimFrameset.h"
+#include "graphics/Model.h"
+#include "graphics/RawModel.h"
+#include "world/Player.h"
+#include "world/SceneGraph.h"
+
+namespace rt4 {
+
+namespace {
+
+ObjectCache<Ref<Model>> s_models(32);
+
+// A disc of three rings, the outer ones more like the edge. Where it is first seen shows a little in how
+// it is rounded.
+Ref<Model> build(const CharacterShadow::Look& look, int fineX, int fineY) {
+    static const int RADII[] = {64, 96, 128};
+    const int corners = 6 + std::min(look.size, 5) * 3;
+    const Ref<RawModel> model = makeRef<RawModel>(corners * 3 + 1, corners * 5);
+    const int middle = model->addGroundVertex(0, 0);
+    std::vector<int> rings[3];
+    for (int ring = 0; ring < 3; ring++) {
+        for (int i = 0; i < corners; i++) {
+            const int angle = divide(i << 11, corners);
+            rings[ring].push_back(model->addGroundVertex((fineX + MathUtils::sin[angle] * RADII[ring]) >> 16, (fineY + MathUtils::cos[angle] * RADII[ring]) >> 16));
+        }
+    }
+    for (int ring = 0; ring < 3; ring++) {
+        const int edge = (ring * 256 + 128) / 3, center = 256 - edge;
+        const auto mix = [&](int bits) { return ((look.centerColor & bits) * center + (look.edgeColor & bits) * edge) & (bits << 8); };
+        const int8_t alpha = (int8_t)((look.edgeAlpha * edge + look.centerAlpha * center) >> 8);
+        const int16_t color = (int16_t)((mix(0x7F) + mix(0x380) + mix(0xFC00)) >> 8);
+        for (int i = 0; i < corners; i++) {
+            const int next = modulo(i + 1, corners);
+            if (ring == 0) {
+                model->addTriangle(middle, rings[0][next], rings[0][i], color, alpha);
+                continue;
+            }
+            const std::vector<int> &inner = rings[ring - 1], &outer = rings[ring];
+            model->addTriangle(inner[i], inner[next], outer[next], color, alpha);
+            model->addTriangle(inner[i], outer[next], outer[i], color, alpha);
+        }
+    }
+    return model->createModel(64, 768, -50, -10, -50);
+}
+
+} // namespace
+
+Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
+    const int64_t key = ((int64_t)look.edgeColor << 48) + (int64_t)(look.size + (look.centerAlpha << 16) + (look.edgeAlpha << 24)) + ((int64_t)look.centerColor << 32);
+    Ref<Model> model = s_models.get(key);
+    if (model == nullptr) {
+        model = build(look, pose.fineX, pose.fineY);
+        s_models.put(model, key);
+    }
+
+    // As large as the body, but not larger than its tiles
+    const int reach = look.size * 64 - 1, angle = pose.angle;
+    int minX = -reach, maxX = reach, minZ = -reach, maxZ = reach;
+    if (pose.isLong) {
+        if (angle > 1664 || angle < 384) minZ -= 128;
+        if (angle > 1152 && angle < 1920) maxX += 128;
+        if (angle > 640 && angle < 1408) maxZ += 128;
+        if (angle > 128 && angle < 896) minX -= 128;
+    }
+    const Bounds& body = pose.body->bounds();
+    minX = std::max(minX, (int)body.minX);
+    maxX = std::min(maxX, (int)body.maxX);
+    minZ = std::max(minZ, (int)body.minZ);
+    maxZ = std::min(maxZ, (int)body.maxZ);
+
+    Ref<AnimFrameset> frameset;
+    int frame = 0;
+    if (pose.seq != nullptr) {
+        const int id = pose.seq->frames[pose.frame];
+        frameset = SeqTypeList::getAnimFrameset(id >> 16);
+        frame = id & 0xFFFF;
+    }
+    const bool isAnimated = frameset != nullptr;
+    model = model->copyForAnimation(!isAnimated || !frameset->isAlphaTransformed(frame), !isAnimated || !frameset->isColorTransformed(frame), true);
+    model->resize((maxX - minX) / 2, 128, (maxZ - minZ) / 2);
+    model->translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+    if (isAnimated) model->applyShadowAnimation(frameset, frame);
+    if (angle != 0) model->rotateY(angle);
+
+    const auto groundAt = [&](int x, int z) { return SceneGraph::getTileHeight(Player::plane, pose.fineX + x, pose.fineY + z); };
+    if (groundAt(minX, minZ) != pose.height || groundAt(maxX, maxZ) != pose.height) {
+        for (int i = 0; i < model->vertexCount; i++) model->vertexY[i] += groundAt(model->vertexX[i], model->vertexZ[i]) - pose.height;
+        model->verticesChanged();
+    }
+    return model;
+}
+
+void CharacterShadow::clean() { s_models.clean(5); }
+void CharacterShadow::removeOld() { s_models.removeOld(); }
+void CharacterShadow::clear() { s_models.clear(); }
+
+} // namespace rt4

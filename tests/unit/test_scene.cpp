@@ -57,8 +57,10 @@
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
 #include "world/Camera.h"
+#include "world/CharacterShadow.h"
 #include "world/CollisionMap.h"
 #include "world/Equipment.h"
+#include "world/Lights.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/Occlusion.h"
@@ -69,6 +71,7 @@
 #include "world/ProjAnimNode.h"
 #include "world/Roofs.h"
 #include "world/SceneRenderer.h"
+#include "world/ShadowMap.h"
 #include "world/SpotAnim.h"
 #include "world/SpotAnimNode.h"
 #include "platform/Smaa.h"
@@ -77,11 +80,7 @@
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/Sprites.h"
-#include "world/LightingManager.h"
 #include "world/ParticleSystem.h"
-#include "world/Shadow.h"
-#include "world/ShadowManager.h"
-#include "world/ShadowModelList.h"
 #include "platform/OpenGL.h"
 
 #define SDL_MAIN_HANDLED
@@ -477,12 +476,11 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     GlRenderer::initState();
     glClear(GL_COLOR_BUFFER_BIT);
     SoftwareModel::sortsByQuicksort = true;
-    ShadowManager::init();
+    ShadowMap::setup();
     ParticleSystem::load();
     Sprites::init(a8);
     Fonts::load(a13, a8);
     Sprites::load(a8);
-    LightingManager::initLightGrid();
     Materials::prepareNoise();
 }
 
@@ -509,7 +507,7 @@ void clearCaches() {
     BasTypeList::clear();
     LightTypeList::clear();
     PlayerAppearance::clear();
-    ShadowModelList::clear();
+    CharacterShadow::clear();
 }
 
 int seqFrames(int seqId) {
@@ -1349,7 +1347,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
 void runGame(const std::string& name, bool hd, const std::string& images, Array<int>& pixels) {
     rt4::seedRandomDouble(531LL);
     bool minimap = MiniMap::renderMap(Player::plane);
-    if (minimap) LightingManager::minimapRenderedPlane = Player::plane;
+    if (minimap) MiniMap::renderedLevel = Player::plane;
     Roofs::reset();
     check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMap::locs));
     Camera::cameraType = 1;
@@ -1690,10 +1688,8 @@ int run(int argc, char** argv) {
             for (int x = 0; x < 104; x++)
                 for (int y = 0; y < 104; y++) SceneGraph::renderFlags[i][x][y] = 0;
         if (hd) {
-            ShadowManager::shadowMapImage->clear();
-            for (int i = 0; i < 13; i++)
-                for (int j = 0; j < 13; j++) ShadowManager::shadows[i][j]->outputToSprite = true;
-            LightingManager::clearLightGrid();
+            ShadowMap::clear();
+            Lights::clear();
             Atmosphere::clearEnvironments();
         }
         const std::unique_ptr<Terrain> terrain(new Terrain(false));
@@ -1703,7 +1699,7 @@ int run(int argc, char** argv) {
         check("loaded heights=" + hash3(SceneGraph::surfaceTileHeights) + " flags=" + hash3(SceneGraph::renderFlags)
               + " overlays=" + hashGround(*terrain, &GroundLevel::overlay) + " underlays=" + hashGround(*terrain, &GroundLevel::underlay));
         terrain->build();
-        if (hd) LightingManager::buildLightGrid();
+        if (hd) Lights::build();
         SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
         if (underwater) {
             SceneGraph::setUnderwater(true);
@@ -1713,10 +1709,7 @@ int run(int argc, char** argv) {
             bed->build();
             SceneGraph::setUnderwater(false);
         }
-        if (hd) {
-            for (int x = 0; x < 13; x++)
-                for (int y = 0; y < 13; y++) ShadowManager::shadows[x][y]->buildShadowMesh(SceneGraph::tileHeights[0], x * 8, y * 8);
-        }
+        if (hd) ShadowMap::setGround(SceneGraph::tileHeights[0]);
         uint64_t col = FNV0;
         for (int i = 0; i < 4; i++) {
             const Array<Array<int> >& f = PathFinder::collisionMaps[i]->flags;
@@ -1862,12 +1855,12 @@ int run(int argc, char** argv) {
                 GlRenderer::setDepthTestEnabled(true);
                 GlRenderer::setFogEnabled(true);
                 int fog = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness);
-                LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
+                Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
                 GlRenderer::clearColorAndDepthBuffers(fog);
                 Materials::setCamera(view[3], view[4], camX, camY, camZ);
                 GlRenderer::animationClock = client::loop;
                 SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
-                LightingManager::resetActiveLights();
+                Lights::turnOff();
                 Materials::setCamera(0, 0, 0, 0, 0);
                 SceneGraph::removeMoving();
                 readPixels(pixels);

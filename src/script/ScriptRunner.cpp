@@ -116,7 +116,7 @@
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/Entity.h"
-#include "world/LightingManager.h"
+#include "world/Lights.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/PathingEntity.h"
@@ -339,13 +339,13 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         } else {
             shakeOffset = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness);
         }
-        LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
+        Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
         GlRenderer::clearColorAndDepthBuffers(shakeOffset);
         Materials::setCamera(Camera::cameraPitch, Camera::cameraYaw, Camera::renderX, Camera::renderY, Camera::renderZ);
         GlRenderer::animationClock = client::loop;
         SceneRenderer::draw(camera, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
         glSceneNeedsRender = true;
-        LightingManager::resetActiveLights();
+        Lights::turnOff();
         Materials::setCamera(0, 0, 0, 0, 0);
         // This port's own (off by default): the scene is done, what follows is drawn over it.
         GlRenderer::antiAliasViewport();

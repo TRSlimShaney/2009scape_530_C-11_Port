@@ -16,7 +16,7 @@
 #include "world/LocEntity.h"
 #include "world/PathFinder.h"
 #include "world/SceneGraph.h"
-#include "world/ShadowManager.h"
+#include "world/ShadowMap.h"
 #include "world/Terrain.h"
 #include "world/Tile.h"
 
@@ -111,7 +111,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
         if (changes) return makeRef<Loc>(id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
         const Ref<LocEntity> built = type->getStaticEntity(part.rotation, site.fineX, site.heights, part.shape, site.height, heightsAbove, loading, nullptr, castsShadow, site.fineY);
         const Ref<Entity> model = built->model;
-        if (GlRenderer::enabled && castsShadow) ShadowManager::addObjectShadow(built->sprite, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
+        if (GlRenderer::enabled && castsShadow) ShadowMap::addObject(built->sprite, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
         return model;
     };
     const Parts parts = partsOf(shape, rotation);

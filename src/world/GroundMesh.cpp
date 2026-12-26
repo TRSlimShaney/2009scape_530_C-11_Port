@@ -18,8 +18,8 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/Textures.h"
 #include "world/Light.h"
-#include "world/LightingManager.h"
 #include "world/LightMesh.h"
+#include "world/Lights.h"
 #include "world/MapLocs.h"
 #include "world/SceneGraph.h"
 
@@ -424,7 +424,7 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
         const auto isLit = [&](int atX, int atY) {
             const int row = atY - (light.y >> 7) + light.radius;
             if (atY < 0 || atY >= SIZE || row < 0 || row > light.radius * 2) return false;
-            const int first = (light.x >> 7) - light.radius + (light.spanProfile[row] >> 8), end = first + (light.spanProfile[row] & 0xFF);
+            const int first = (light.x >> 7) - light.radius + light.rows[row].first, end = first + light.rows[row].count;
             return atY == y ? atX >= std::max(first, 0) && atX < std::min(end, (int)SIZE) : atX > first && atX < end;
         };
         const int step = ((int)(scenery >> 20) & 1) == 0 ? 1 : -1;  // north of the wall's west side, or south
@@ -445,24 +445,21 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
 
 void Builder::lightUp(Light& light) const {
     const Ref<LightMesh> mesh = makeRef<LightMesh>();
-    const int firstX = (light.x >> 7) - light.radius, firstY = (light.y >> 7) - light.radius;
-    for (int row = std::max(-firstY, 0); row <= light.radius * 2 && firstY + row < SIZE; row++) {
-        const int y = firstY + row, from = firstX + (light.spanProfile[row] >> 8), end = from + (light.spanProfile[row] & 0xFF);
-        for (int x = std::max(from, 0); x < std::min(end, (int)SIZE); x++) {
-            const Polygon* polygons[2];
-            int rotation;
-            const int count = polygonsLitAt(light, x, y, polygons, rotation);
-            for (int i = 0; i < count; i++) {
-                std::vector<int> indices;
-                for (const Point& point : *polygons[i]) {
-                    const Point at = turned(point, rotation);
-                    const Normal normal = normalAt(x, y, at);
-                    indices.push_back(mesh->addVertex(light, (x << 7) + at.x, heightAt(heights, x, y, at), (y << 7) + at.y, normal.x, normal.y, normal.z));
-                }
-                mesh->addFan(indices);
+    light.anyTile(0, SIZE, 0, SIZE, [&](int x, int y) {
+        const Polygon* polygons[2];
+        int rotation;
+        const int count = polygonsLitAt(light, x, y, polygons, rotation);
+        for (int i = 0; i < count; i++) {
+            std::vector<int> indices;
+            for (const Point& point : *polygons[i]) {
+                const Point at = turned(point, rotation);
+                const Normal normal = normalAt(x, y, at);
+                indices.push_back(mesh->addVertex(light, (x << 7) + at.x, heightAt(heights, x, y, at), (y << 7) + at.y, normal.x, normal.y, normal.z));
             }
+            mesh->addFan(indices);
         }
-    }
+        return false;
+    });
     if (mesh->isEmpty()) return;
     mesh->upload();
     light.mesh = mesh;
@@ -483,8 +480,7 @@ void buildGroundMeshes(GroundLevel& ground, const GroundColors& colors, int leve
     to = Array<Ref<GlTile>>((int)meshes.size());
     std::copy(meshes.begin(), meshes.end(), to.begin());
     if (underwater) return;
-    for (int i = 0; i < LightingManager::lightCount; i++) {
-        Light& light = *LightingManager::lights[i];
+    for (Light& light : Lights::all) {
         if (light.level == level) builder->lightUp(light);
     }
 }

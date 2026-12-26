@@ -125,11 +125,12 @@
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
+#include "world/CharacterShadow.h"
 #include "world/CollisionMap.h"
 #include "world/Equipment.h"
 #include "world/HintArrowManager.h"
 #include "world/Light.h"
-#include "world/LightingManager.h"
+#include "world/Lights.h"
 #include "world/LocEntity.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -142,8 +143,7 @@
 #include "world/ProjAnimNode.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
-#include "world/ShadowManager.h"
-#include "world/ShadowModelList.h"
+#include "world/ShadowMap.h"
 #include "world/SpotAnimNode.h"
 #include "jvm/JavaExternals.h"
 
@@ -360,7 +360,7 @@ void client::clean() {
     PlayerAppearance::clean();
     Component::clean();
     HintArrowManager::clean();
-    ShadowModelList::clean();
+    CharacterShadow::clean();
     HitBarList::hitBars.clean(5);
     FontMetricsList::fontMetrics.clean(5);
 }
@@ -446,7 +446,7 @@ void client::unloadSoft() {
     PlayerAppearance::removeOld();
     Component::removeOld();
     HintArrowManager::removeOld();
-    ShadowModelList::removeOld();
+    CharacterShadow::removeOld();
     HitBarList::hitBars.removeOld();
     FontMetricsList::fontMetrics.removeOld();
 }
@@ -475,7 +475,7 @@ void client::unload() {
         Player::glPaddingCount = 0;
     }
     HintArrowManager::clear();
-    ShadowModelList::clear();
+    CharacterShadow::clear();
     FontMetricsList::fontMetrics.clear();
     if (!GlRenderer::enabled) {
         Rasteriser::textures->clear();
@@ -523,14 +523,13 @@ void client::writeUid(Ref<Buffer> buffer) {
 void client::reloadResourcesOnDisplayModeChange() {
     SceneGraph::clear();
     MiniMap::sprite = nullptr;
-    LightingManager::minimapRenderedPlane = -1;
+    MiniMap::renderedLevel = -1;
     unload();
     LocType::tempLocEntity = makeRef<LocEntity>();
     Rasteriser::textures->clear();
-    LightingManager::lightCount = 0;
-    LightingManager::lights = Array<Ref<Light>>(255);
+    Lights::clear();
     GlModel::resetCopyTargets();
-    ShadowManager::destroy();
+    ShadowMap::destroy();
     Sprites::clear();
     WorldMap::clear(false);
     TitleScreen::clear();
@@ -541,7 +540,7 @@ void client::reloadResourcesOnDisplayModeChange() {
         }
     }
     if (GlRenderer::enabled) {
-        ShadowManager::init();
+        ShadowMap::setup();
         ParticleSystem::load();
     }
     Fonts::load(js5Archive13, js5Archive8);
@@ -592,7 +591,7 @@ void client::resetGameSessionState() {
     Camera::cameraOffsetX = truncToInt(randomDouble() * 100.0) - 50;
     LoginManager::mapFlagY = 0;
     Camera::yawTarget = (double)((truncToInt(randomDouble() * 20.0) - 10) & 0x7FF);
-    LightingManager::minimapRenderedPlane = -1;
+    MiniMap::renderedLevel = -1;
     PlayerList::size = 0;
     MiniMap::state = 0;
     Camera::cameraOffsetY = truncToInt(randomDouble() * 110.0) - 55;
@@ -1237,7 +1236,6 @@ void client::mainLoad() {
     }
     int percentage = 0;
     if (mainLoadState == 10) {
-        LightingManager::initLightGrid();
         for (percentage = 0; percentage < 4; percentage++) {
             PathFinder::collisionMaps[percentage] = makeRef<CollisionMap>(104, 104);
         }

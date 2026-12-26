@@ -28,11 +28,11 @@
 #include "world/Environment.h"
 #include "world/GroundMesh.h"
 #include "world/Light.h"
-#include "world/LightingManager.h"
+#include "world/Lights.h"
 #include "world/Occlusion.h"
 #include "world/PathFinder.h"
 #include "world/SceneGraph.h"
-#include "world/ShadowManager.h"
+#include "world/ShadowMap.h"
 #include "world/Tile.h"
 
 namespace rt4 {
@@ -69,10 +69,10 @@ Environment readLights(Buffer& buffer, const Place& place) {
             environment = Environment(buffer);
         } else if (kind == 1) {
             for (int left = buffer.g1(); left > 0; left--) {
-                const Ref<Light> light = makeRef<Light>(buffer);
-                if (light->animationPreset == 31) {
+                Light light(buffer);
+                if (light.flickerPreset == Light::OWN_FLICKER) {
                     const Ref<LightType> type = LightTypeList::get(buffer.g2());
-                    light->setFlickerParams(type->flickerType, type->flickerSpeed, type->alphaMin, type->alphaMax);
+                    light.flicker = {type->flickerType, type->flickerSpeed, type->alphaMin, type->alphaMax};
                 }
                 place(light);
             }
@@ -83,13 +83,13 @@ Environment readLights(Buffer& buffer, const Place& place) {
     return environment;
 }
 
-void addLight(const Ref<Light>& light) {
-    const int x = light->x >> 7, y = light->y >> 7;
+void addLight(Light& light) {
+    const int x = light.x >> 7, y = light.y >> 7;
     if (!isOnMap(x, y)) return;
-    light->onBridge = (SceneGraph::renderFlags[1][x][y] & 2) != 0;
+    light.onBridge = (SceneGraph::renderFlags[1][x][y] & 2) != 0;
     // The original client also loses its place on the map here, so that most shine on nothing.
-    light->y = SceneGraph::tileHeights[light->level][x][y] - light->y;
-    LightingManager::addLight(light);
+    light.y = SceneGraph::tileHeights[light.level][x][y] - light.y;
+    Lights::add(light);
 }
 
 // How the colours of this visit to the map differ from what they should be
@@ -236,10 +236,10 @@ void Terrain::read(const Array<int8_t>& data, int toX, int toY) {
     }
     if (!GlRenderer::enabled || underwater) return;
     const int regionId = (((toX + Camera::originX) >> 6) << 8) + ((toY + Camera::originY) >> 6);
-    const Environment environment = readLights(buffer, [&](const Ref<Light>& light) {
-        light->matchesStaticLightOverride = LightingManager::matchesStaticLightOverride(regionId, light->x, light->y, light->level);
-        light->x += toX << 7;
-        light->y += toY << 7;
+    const Environment environment = readLights(buffer, [&](Light& light) {
+        light.isSteady = regionId == 8005 && light.x == 3063 && light.y == 3046 && light.level == 2;
+        light.x += toX << 7;
+        light.y += toY << 7;
         addLight(light);
     });
     for (int x = std::max(toX >> 3, 0); x < std::min((toX >> 3) + 8, 13); x++) {
@@ -264,13 +264,13 @@ void Terrain::readChunk(const Array<int8_t>& data, const MapPart& chunk) {
         }
     }
     if (!GlRenderer::enabled || underwater) return;
-    Atmosphere::environments[chunk.toX >> 3][chunk.toY >> 3] = readLights(buffer, [&](const Ref<Light>& light) {
-        if (!chunk.contains(light->level, light->x >> 7, light->y >> 7)) return;
-        light->x &= 1023;
-        light->y &= 1023;
-        turn(chunk.rotation, 1023, light->x, light->y);
-        light->x += chunk.toX << 7;
-        light->y += chunk.toY << 7;
+    Atmosphere::environments[chunk.toX >> 3][chunk.toY >> 3] = readLights(buffer, [&](Light& light) {
+        if (!chunk.contains(light.level, light.x >> 7, light.y >> 7)) return;
+        light.x &= 1023;
+        light.y &= 1023;
+        turn(chunk.rotation, 1023, light.x, light.y);
+        light.x += chunk.toX << 7;
+        light.y += chunk.toY << 7;
         addLight(light);
     });
 }
@@ -342,13 +342,14 @@ void Terrain::buildLevel(int level) {
 
             // Of the corners: south-west, south-east, north-east, north-west
             const int cornerX[] = {x, x + 1, x + 1, x}, cornerY[] = {y, y, y + 1, y + 1};
-            int light[4], above[4];
+            int light[4], middle = 0;  // of the height above the lowest ground
             GroundTile::Corners height, below, over;
             for (int i = 0; i < 4; i++) {
                 height.at[i] = heights[cornerX[i]][cornerY[i]];
                 light[i] = colors->light[cornerX[i]][cornerY[i]];
-                above[i] = height.at[i] - lowest[cornerX[i]][cornerY[i]];
+                middle += height.at[i] - lowest[cornerX[i]][cornerY[i]];
             }
+            middle >>= 2;
             const bool isFlat = height.at[0] == height.at[1] && height.at[0] == height.at[2] && height.at[0] == height.at[3];
             const Ref<FloType> overlay = overlayId == 0 ? Ref<FloType>() : FloTypeList::get(overlayId - 1);
             if (level > 0 && isFlat && (underlayId != 0 || ground.shape[x][y] == 0) && (overlay == nullptr || overlay->occludeUnderlay)) {
@@ -372,7 +373,7 @@ void Terrain::buildLevel(int level) {
             if (overlay == nullptr) {
                 tile.ground = makeRef<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
                 if (GlRenderer::enabled && level > 0 && underlayCastsShadow) {
-                    ShadowManager::addFloorShadow(0, 0, true, false, x, y, above[0], above[1], above[2], above[3]);
+                    ShadowMap::addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
                 }
                 continue;
             }
@@ -396,7 +397,7 @@ void Terrain::buildLevel(int level) {
             const int shape = ground.shape[x][y] + GroundTile::PLAIN, rotation = ground.rotation[x][y];
             tile.ground = makeRef<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
             if (GlRenderer::enabled && level > 0) {
-                ShadowManager::addFloorShadow(shape, rotation, hsl == -2 || !overlay->castsShadow, !underlayCastsShadow, x, y, above[0], above[1], above[2], above[3]);
+                ShadowMap::addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
             }
         }
     }

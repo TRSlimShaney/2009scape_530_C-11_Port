@@ -10,7 +10,7 @@
 namespace rt4 {
 
 class GlBuffer;
-class Light;
+struct Light;
 
 // The light that a lamp throws on the ground, drawn over it
 class LightMesh : public Object {

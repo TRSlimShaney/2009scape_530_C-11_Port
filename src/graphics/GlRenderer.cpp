@@ -19,7 +19,7 @@
 #include "jvm/JavaExternals.h"
 #include "platform/GlWindow.h"
 #include "platform/Smaa.h"
-#include "world/LightingManager.h"
+#include "world/Lights.h"
 
 namespace rt4 {
 
@@ -164,7 +164,6 @@ void GlRenderer::createTextures() {
     const uint32_t white = 0xFFFFFFFF;
     glBindTexture(GL_TEXTURE_2D, defaultTextureId);
     glTexImage2D(GL_TEXTURE_2D, 0, 4, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &white);
-    LightingManager::allocateLightArrays();
     Materials::load();
 }
 
@@ -205,7 +204,7 @@ void GlRenderer::initState() {
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     Atmosphere::setup();
-    LightingManager::initGlLightParameters();
+    Lights::setup();
 }
 
 void GlRenderer::quit() {
@@ -214,7 +213,7 @@ void GlRenderer::quit() {
         GlCleaner::clear();
         s_window.reset();
     }
-    LightingManager::destroy();
+    Lights::clear();
     enabled = false;
 }
 

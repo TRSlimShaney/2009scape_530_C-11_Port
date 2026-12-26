@@ -35,6 +35,7 @@
 #include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "world/Camera.h"
+#include "world/CharacterShadow.h"
 #include "world/Entity.h"
 #include "world/Equipment.h"
 #include "world/HintArrowManager.h"
@@ -46,7 +47,6 @@
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
-#include "world/ShadowModelList.h"
 #include "world/Tile.h"
 #include "jvm/JavaExternals.h"
 
@@ -360,7 +360,8 @@ void Player::render(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch,
     minY = bodyModel->getMinY();
     Ref<Model> shadowModel;
     if (Preferences::characterShadowsOn && ((appearance->npcId == -1) || NpcTypeList::get(appearance->npcId)->hasshadow)) {
-        shadowModel = ShadowModelList::getOrCreateShadow(160, seqStretches, movementSeq == nullptr ? seq : movementSeq, xFine, 0, yFine, 0, 1, bodyModel, yaw, movementSeq == nullptr ? seqFrame : movementSeqFrame, tileHeight, 240);
+        const bool isMoving = movementSeq != nullptr;
+        shadowModel = CharacterShadow::make({0, 0, 160, 240, 1}, {bodyModel.get(), isMoving ? movementSeq.get() : seq.get(), isMoving ? movementSeqFrame : seqFrame, yaw, seqStretches, xFine, yFine, tileHeight});
         if (GlRenderer::enabled) {
             float projDist = GlRenderer::getDepthBiasDistance();
             float depthBias = GlRenderer::getDepthBias();
