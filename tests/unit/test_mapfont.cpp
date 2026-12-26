@@ -14,12 +14,9 @@
 #include <vector>
 
 #include "jvm/QuickExit.h"
-#include "platform/jext.h"
+#include "platform/Text.h"
 #include "ui/WorldMapFont.h"
 
-using rt4::Array;
-using rt4::Ref;
-using rt4::makeRef;
 using rt4::WorldMapFont;
 
 namespace {
@@ -30,28 +27,26 @@ const int SIZES[] = {11, 12, 14, 17, 19, 22, 26, 30};
 
 std::vector<std::string> dump() {
     std::vector<std::string> out;
-    WorldMapFont::clinit();
     std::string indexes = "indexes";
-    for (int i = 0; i < WorldMapFont::CHAR_INDEXES.length(); i++) indexes += " " + std::to_string(WorldMapFont::CHAR_INDEXES[i]);
+    for (int i = 0; i < 256; i++) indexes += " " + std::to_string(WorldMapFont::glyphOf(i) * 9);  // (Java's glyphs have 9 numbers)
     out.push_back(indexes);
-    Ref<jext::java_awt_Canvas> canvas = makeRef<jext::java_awt_Canvas>();
     for (int size : SIZES) {
-        Ref<jext::java_awt_FontMetrics> m = canvas->getFontMetrics(makeRef<jext::java_awt_Font>("Helvetica", 1, size));
-        Ref<WorldMapFont> f = makeRef<WorldMapFont>(size, true, canvas);
-        Array<int8_t> d = f->data;
-        out.push_back("font " + std::to_string(size) + " ascent=" + std::to_string(m->getMaxAscent()) + " descent=" + std::to_string(m->getMaxDescent())
-                      + " height=" + std::to_string(m->getHeight()) + " grayscale=" + (f->grayscale ? "true" : "false") + " bytes=" + std::to_string(d.length()));
-        for (int i = 0; i < WorldMapFont::ALPHABET_SIZE; i++) {
-            int at = i * 9, w = d[at + 3], h = d[at + 4];
-            int src = d[at] * 16384 + d[at + 1] * 128 + d[at + 2];
-            std::string line = "glyph " + std::to_string(size) + " " + std::to_string((int)jvm::charAt(WorldMapFont::ALPHABET, i)) + " w=" + std::to_string(w)
-                               + " h=" + std::to_string(h) + " x=" + std::to_string(d[at + 5]) + " y=" + std::to_string(d[at + 6]) + " advance="
-                               + std::to_string(d[at + 7]) + " line=" + std::to_string(d[at + 8]) + " ";
+        const WorldMapFont f(size);
+        // (its pixels are there or not, never grey)
+        out.push_back("font " + std::to_string(size) + " ascent=" + std::to_string(platform::textAscent("Helvetica", 1, size)) + " descent="
+                      + std::to_string(platform::textDescent("Helvetica", 1, size)) + " height=" + std::to_string(f.lineHeight() + 1) + " grayscale=false bytes=");
+        for (size_t i = 0; i < f.glyphs.size(); i++) {
+            const WorldMapFont::Glyph& g = f.glyphs[i];
+            const int w = g.width, h = g.height;
+            size_t src = 0;
+            std::string line = "glyph " + std::to_string(size) + " " + std::to_string((int)(uint8_t)WorldMapFont::ALPHABET[i]) + " w=" + std::to_string(w)
+                               + " h=" + std::to_string(h) + " x=" + std::to_string(g.left) + " y=" + std::to_string(g.top) + " advance="
+                               + std::to_string(g.advance) + " line=" + std::to_string(f.lineHeight() + 1) + " ";
             for (int y = 0; y < h; y++) {
                 if (y > 0) line += "/";
                 for (int x = 0; x < w; x++) {
                     char hex[3];
-                    std::snprintf(hex, sizeof(hex), "%02x", d[src++] & 0xFF);
+                    std::snprintf(hex, sizeof(hex), "%02x", g.pixels[src++] ? 0xFF : 0);
                     line += hex;
                 }
             }

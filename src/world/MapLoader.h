@@ -4,11 +4,11 @@
 #include <cstdint>
 #include <vector>
 
+#include "config/MapLabel.h"
 #include "core/Array.h"
 
 namespace rt4 {
 
-class MapElementList;
 class Terrain;
 
 // Loads the map around the player when the server or the login screen moves there. The map's files are of
@@ -34,7 +34,7 @@ public:
     // is, or -1 for nothing. Bits: 1-2 rotation, 3-13 y and 14-23 x of the zone, 24-25 level.
     static int parts[4][13][13];
 
-    static Ref<MapElementList> labels;  // of the minimap
+    static std::vector<MapLabel> labels;  // of the minimap
 
     // One of these tells what to load, and moveTo begins.
     static void useRegionsAround(int zoneX, int zoneY, const Array<Array<int>>& keys);

@@ -148,7 +148,7 @@ void GameLoop::update() {
     PlayerList::update();
     NpcList::update();
     Overheads::update();
-    if (WorldMap::component != nullptr) WorldMap::updateZoomAndScroll();
+    if (WorldMap::component != nullptr) WorldMap::update();
     VarpDomain::update();
     DelayedStateChange::applyAll();
     Cross::update();

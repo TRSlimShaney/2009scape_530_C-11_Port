@@ -6,7 +6,6 @@
 #include "client/client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
-#include "config/MapElementList.h"
 #include "config/MsiType.h"
 #include "config/MsiTypeList.h"
 #include "config/NpcType.h"
@@ -247,37 +246,37 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
         int screenDY = 0;
         int labelWidth = 0;
         int labelColor = 0;
-        if (MapLoader::labels != nullptr) {
-            for (int k = 0; k < MapLoader::labels->count; k++) {
-                if (MapLoader::labels->isMinimapLabelVisible(k)) {
-                    i = (MapLoader::labels->coordX[k] - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
+        {
+            for (const MapLabel& label : MapLoader::labels) {
+                if (label.isOnMinimap()) {
+                    i = (label.x - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
                     sinAngle = MathUtils::sin[totalAngle];
                     cosAngle = MathUtils::cos[totalAngle];
                     Ref<Font> labelFont = Fonts::p11Full;
                     int scaledSin = divide(sinAngle * 256, zoomOffset + 256);
-                    j = (MapLoader::labels->coordY[k] - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
+                    j = (label.y - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
                     int scaledCos = divide(cosAngle * 256, zoomOffset + 256);
                     screenDY = (j * scaledCos - i * scaledSin) >> 16;
-                    if (MapLoader::labels->getLabelSize(k) == 1) {
+                    if (label.size() == 1) {
                         labelFont = Fonts::p12Full;
                     }
-                    if (MapLoader::labels->getLabelSize(k) == 2) {
+                    if (label.size() == 2) {
                         labelFont = Fonts::b12Full;
                     }
                     screenDX = (scaledSin * j + scaledCos * i) >> 16;
-                    labelWidth = labelFont->getMaxLineWidth(MapLoader::labels->names[k], 100);
+                    labelWidth = labelFont->getMaxLineWidth(label.name, 100);
                     int labelX = screenDX - labelWidth / 2;
                     if (labelX >= -component->width && labelX <= component->width && screenDY >= -component->height && screenDY <= component->height) {
                         labelColor = 16777215;
-                        if (MapLoader::labels->colors[k] != -1) {
-                            labelColor = MapLoader::labels->colors[k];
+                        if (label.color != -1) {
+                            labelColor = label.color;
                         }
                         if (GlRenderer::enabled) {
                             GlFont::setLineMask(castRef<GlSprite>(component->getSprite(false)));
                         } else {
                             SoftwareRaster::setLineMasks(component->clickMaskStart, component->clickMaskWidth);
                         }
-                        labelFont->renderParagraph(MapLoader::labels->names[k], x + labelX + component->width / 2, y + component->height / 2 + -screenDY, labelWidth, 50, labelColor, 0, 1, 0, 0);
+                        labelFont->renderParagraph(label.name, x + labelX + component->width / 2, y + component->height / 2 + -screenDY, labelWidth, 50, labelColor, 0, 1, 0, 0);
                         if (GlRenderer::enabled) {
                             GlFont::clearLineMask();
                         } else {

@@ -195,8 +195,8 @@ void move(int way, bool mayScroll) {
 void zoomMap(int by) {
     static const int LEVELS[] = {37, 50, 75, 100, 200};
     int at = 0;
-    while (at < 4 && LEVELS[at] < WorldMap::getTargetZoom()) at++;
-    WorldMap::setTargetZoom(LEVELS[std::max(0, std::min(4, at + by))]);
+    while (at < 4 && LEVELS[at] < WorldMap::zoomPercent()) at++;
+    WorldMap::setZoomPercent(LEVELS[std::max(0, std::min(4, at + by))]);
 }
 
 bool usable(const Ref<Component>& c) {
@@ -506,8 +506,7 @@ void PadFocus::frame(double seconds, int way) {
         const int x = (int)s_panX, y = (int)s_panY;
         s_panX -= x;
         s_panY -= y;
-        if (x != 0) WorldMap::setViewX(WorldMap::viewX + x);
-        if (y != 0) WorldMap::setViewY(WorldMap::viewY + y);
+        if (x != 0 || y != 0) WorldMap::moveTo(WorldMap::viewX + x, WorldMap::viewY + y);
     }
     // a spell for someone in the world: on to there
     if (!s_windowMode && !login() && Selection::kind == Selection::COMPONENT && !Selection::isUsableOn(Selection::ITEMS) && !Selection::isUsableOn(Selection::COMPONENTS)) {

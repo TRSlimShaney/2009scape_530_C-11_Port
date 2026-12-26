@@ -12,7 +12,6 @@
 #include "config/GlobalConfig.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
-#include "config/MapElementList.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
 #include "config/Preferences.h"
@@ -25,7 +24,6 @@
 #include "graphics/GlRenderer.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
-#include "ui/Map.h"
 #include "ui/MapList.h"
 #include "ui/MiniMap.h"
 #include "ui/WorldMap.h"
@@ -50,7 +48,7 @@ namespace rt4 {
 
 std::vector<MapLoader::Region> MapLoader::regions;
 int MapLoader::parts[4][13][13];
-Ref<MapElementList> MapLoader::labels;
+std::vector<MapLabel> MapLoader::labels;
 
 int MapLoader::Region::tileX() const { return x * 64 - Camera::originX; }
 int MapLoader::Region::tileY() const { return y * 64 - Camera::originY; }
@@ -75,7 +73,7 @@ struct Missing {
     int percent() const { return (most - now) * 50 / most; }
 } s_files, s_models;
 
-Ref<Map> s_worldMap;               // with this place
+Text s_labels;                     // their group in the cache, until they are there
 std::vector<int> s_npcRegions;     // that had their NPCs put on the map; an NPC's index has the place in this list
 
 int regionId(const Region& region) { return region.x << 8 | region.y; }
@@ -165,8 +163,9 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     const int dx = Camera::originX - newOriginX, dy = Camera::originY - newOriginY;
     Camera::originX = newOriginX;
     Camera::originY = newOriginY;
-    s_worldMap = MapList::getContainingSource(zoneX * 8, zoneY * 8);
-    labels = nullptr;
+    const MapInfo* const map = MapList::findAt(zoneX * 8, zoneY * 8);
+    s_labels = map == nullptr ? Text() : map->group + "_labels";
+    labels.clear();
     if (isLoginScreen) NpcList::size = 0;
     for (int i = 0; i < NpcList::npcs.length(); i++) {
         const Ref<Npc> npc = NpcList::npcs[i];
@@ -239,11 +238,13 @@ int countMissingFiles() {
         }
         fetch(region.npcs, region.key);
     }
-    if (MapLoader::labels != nullptr) return missing;
-    const Text name = s_worldMap == nullptr ? Text() : s_worldMap->group + "_labels";
-    if (s_worldMap == nullptr || !client::js5Archive23->isGroupNameValid(name)) MapLoader::labels = makeRef<MapElementList>(0);
-    else if (client::js5Archive23->isGroupReady(name)) MapLoader::labels = MapElementList::create(name, client::js5Archive23);
-    else missing++;
+    if (s_labels.isMissing()) return missing;
+    Js5& archive = *client::js5Archive23;
+    if (archive.isGroupNameValid(s_labels)) {
+        if (!archive.isGroupReady(s_labels)) return missing + 1;
+        MapLoader::labels = MapLabel::load(s_labels, archive);
+    }
+    s_labels = Text();
     return missing;
 }
 
@@ -396,7 +397,7 @@ void MapLoader::update() {
         client::setGameState(30);
         if (Protocol::socket != nullptr) Protocol::outboundBuffer->p1isaac(110);
     }
-    WorldMap::restorePreviousMap();
+    WorldMap::comeBack();
     GameShell::resetTimer();
 }
 

@@ -105,7 +105,6 @@
 #include "config/Inv.h"
 #include "config/InvTypeList.h"
 #include "config/Js5QuickChatCommandDecoder.h"
-#include "config/MapElementList.h"
 #include "config/MsiTypeList.h"
 #include "config/ObjTypeList.h"
 #include "config/ParamTypeList.h"
@@ -139,14 +138,13 @@
 #include "ui/FriendsList.h"
 #include "ui/IgnoreList.h"
 #include "ui/InterfaceList.h"
-#include "ui/Map.h"
 #include "ui/MapList.h"
 #include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "ui/MouseRecorder.h"
 #include "ui/StockMarketManager.h"
-#include "config/MapElement.h"
 #include "ui/WorldMap.h"
+#include "ui/WorldMapTiles.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/SceneGraph.h"
@@ -1166,7 +1164,7 @@ void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed
         Mouse::clickX = mouseX;
         Mouse::clickY = mouseY;
         updateFrame(WORLD_MAP, 0, 0);
-        if (WorldMap::component != nullptr) WorldMap::updateZoomAndScroll();
+        if (WorldMap::component != nullptr) WorldMap::update();
         renderFrame(hd);
     } catch (const jvm::Throwable& t) {
         result = t.getClassName();
@@ -1175,17 +1173,17 @@ void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed
     int64_t h = hashPixels(hd, pixels);
     check("worldmap " + label + " " + result + " load=" + std::to_string(WorldMap::loadPercentage) + " zoom=" + std::to_string((int)(WorldMap::zoom * 1000.0F)) + ","
           + std::to_string((int)(WorldMap::targetZoom * 1000.0F)) + " view=" + std::to_string(WorldMap::viewX) + "," + std::to_string(WorldMap::viewY)
-          + " pan=" + std::to_string(WorldMap::panTargetX) + "," + std::to_string(WorldMap::panTargetY) + " viewport=" + std::to_string(WorldMap::viewportX) + ","
-          + std::to_string(WorldMap::viewportY) + "," + std::to_string(WorldMap::viewportWidth) + "x" + std::to_string(WorldMap::viewportHeight)
-          + " drag=" + std::to_string((int)InterfaceInput::worldMapDrag) + " pulse=" + std::to_string(WorldMap::highlightPulseCount) + ","
-          + std::to_string(WorldMap::highlightPulse) + " pixels=" + std::to_string(h));
+          + " pan=" + std::to_string(WorldMap::panX) + "," + std::to_string(WorldMap::panY) + " viewport=" + std::to_string(WorldMap::shownX) + ","
+          + std::to_string(WorldMap::shownY) + "," + std::to_string(WorldMap::shownWidth) + "x" + std::to_string(WorldMap::shownHeight)
+          + " drag=" + std::to_string((int)InterfaceInput::worldMapDrag) + " pulse=" + std::to_string(WorldMap::highlightCount) + ","
+          + std::to_string(WorldMap::highlightTime) + " pixels=" + std::to_string(h));
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-" + label + ".ppm", pixels);
 }
 
 // Not compared with Java (its glyphs differ by a few pixels; test_mapfont compares them): the
 // loading steps the oracles skip, 70 to 100, make the eight fonts, and the map then draws its labels.
 void runWorldMapFonts(bool hd, const std::string& images, Array<int>& pixels) {
-    WorldMap::highlightPulseCount = 0;  // so that only the labels change the picture
+    WorldMap::highlightCount = 0;  // so that only the labels change the picture
     int64_t plain = 0, labelled = 0;
     std::string result = "ok";
     try {
@@ -1198,8 +1196,8 @@ void runWorldMapFonts(bool hd, const std::string& images, Array<int>& pixels) {
     } catch (const jvm::Throwable& t) {
         result = std::string(t.getClassName()) + " " + t.what();
     }
-    bool fonts = WorldMap::font11 != nullptr && WorldMap::font12 != nullptr && WorldMap::font14 != nullptr && WorldMap::font17 != nullptr
-                 && WorldMap::font19 != nullptr && WorldMap::font22 != nullptr && WorldMap::font26 != nullptr && WorldMap::font30 != nullptr;
+    bool fonts = true;
+    for (int i = 0; i < rt4::WorldMapFonts::COUNT; i++) fonts = fonts && WorldMap::fonts.isLoaded(i);
     if (result != "ok" || !fonts || WorldMap::loadPercentage != 100 || plain == labelled) {
         failures++;
         std::printf("world map fonts: %s load=%d fonts=%d labels %s\n", result.c_str(), WorldMap::loadPercentage, fonts ? 1 : 0,
@@ -1212,8 +1210,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     rt4::seedRandomDouble(WORLD_MAP);
     // WorldMap's static initializer tints the map by two random amounts, drawn before any seed
     // (clinitAll): draw them again as it does, from the seeded random (SceneOracle stores them too)
-    WorldMap::randomLightOffset = rt4::truncToInt(rt4::randomDouble() * 33.0) - 16;
-    WorldMap::randomHueOffset = rt4::truncToInt(rt4::randomDouble() * 17.0) - 8;
+    rt4::WorldMapTiles::pickTint();
     // (then WorldMap.load starts the view near the player, give or take 5)
     // let go of the keys the protocol's last cycles held: a ctrl-click on the map is a staff teleport
     Keyboard::pressedKeys[Keyboard::KEY_CTRL] = false;
@@ -1227,11 +1224,11 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     InterfaceList::runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
     MapList::init(Sprites::mapfunctions, client::js5Archive23);
-    WorldMap::switchMap("main");
-    Ref<rt4::Map> map = WorldMap::currentMap;
-    check("worldmap maps=" + std::to_string(countNodes(MapList::maps)) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
-          + std::to_string(map->displayMinX) + "," + std::to_string(map->displayMaxX) + "," + std::to_string(map->displayMinZ) + "," + std::to_string(map->displayMaxZ)
-          + " origin=" + std::to_string(map->originX) + "," + std::to_string(map->originY));
+    WorldMap::open("main");
+    const rt4::MapInfo* map = WorldMap::current;
+    check("worldmap maps=" + std::to_string(MapList::maps.size()) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
+          + std::to_string(map->bounds.minX) + "," + std::to_string(map->bounds.minY) + "," + std::to_string(map->bounds.maxY) + "," + std::to_string(map->bounds.maxX)
+          + " origin=" + std::to_string(map->startX) + "," + std::to_string(map->startY));
     Ref<Component> view = worldMapComponent(1400);
     int vx, vy;
     screenPosition(view, vx, vy);
@@ -1242,7 +1239,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     // match: the oracles skip them, and with no font WorldMap.renderMapLabels draws no labels
     WorldMap::loadPercentage = 100;
     check("worldmap loaded origin=" + std::to_string(WorldMap::originX) + "," + std::to_string(WorldMap::originY) + " size=" + std::to_string(WorldMap::width) + "x"
-          + std::to_string(WorldMap::length) + " labels=" + std::to_string(WorldMap::labels->count) + " elements=" + std::to_string(countNodes(WorldMap::mapElements))
+          + std::to_string(WorldMap::length) + " labels=" + std::to_string(WorldMap::labels.size()) + " elements=" + std::to_string(WorldMap::tiles->icons.size())
           + " colors=" + std::to_string(FloTypeList::capacity));
     worldMapFrame("map", 0, 0, 0, 0, hd, images, pixels);
     // a drag: clicked at the centre, moved 60 left and 40 up, moved on, let go
@@ -1251,11 +1248,11 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     worldMapFrame("drag2", cx - 100, cy + 30, 1, 0, hd, images, pixels);
     worldMapFrame("release", cx - 100, cy + 30, 0, 0, hd, images, pixels);
     // the zoom buttons' script ops: zoom to 100% over a few frames
-    WorldMap::setTargetZoom(100);
+    WorldMap::setZoomPercent(100);
     for (int f = 0; f < 4; f++) worldMapFrame("zoom" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     // pan to Lumbridge castle, and pulse the map icons of one function
-    WorldMap::panToCoords(3222, 3218);
-    WorldMap::highlightMapElement(1);
+    WorldMap::panTo(3222, 3218);
+    WorldMap::highlight(1);
     for (int f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     runWorldMapFonts(hd, images, pixels);
     Mouse::pressedButton = 0;

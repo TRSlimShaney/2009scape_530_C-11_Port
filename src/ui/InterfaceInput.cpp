@@ -112,8 +112,8 @@ void dragMap(const Component& c, int x, int y, bool isClicked, bool isPressed) {
         InterfaceInput::worldMapDrag = InterfaceInput::MOVED;
     }
     if (InterfaceInput::worldMapDrag == InterfaceInput::MOVED) {
-        WorldMap::setViewX(s_startX + truncToInt((double)(s_grabX - mouseX) * 2.0 / (double)WorldMap::targetZoom));
-        WorldMap::setViewY(s_startY + truncToInt((double)(s_grabY - mouseY) * 2.0 / (double)WorldMap::targetZoom));
+        WorldMap::moveTo(s_startX + truncToInt((double)(s_grabX - mouseX) * 2.0 / (double)WorldMap::targetZoom),
+                         s_startY + truncToInt((double)(s_grabY - mouseY) * 2.0 / (double)WorldMap::targetZoom));
     }
 }
 
@@ -162,7 +162,7 @@ bool updateContents(const Ref<Component>& component, int x, int y, const MouseSt
         dragMap(c, x, y, mouse.isClicked, mouse.isDown);
         return true;
     case Component::WORLD_MAP_OVERVIEW:
-        if (mouse.isDown) WorldMap::setViewFromMousePosition(c.width, Mouse::lastMouseY - y, Mouse::lastMouseX - x, c.height);
+        if (mouse.isDown) WorldMap::moveToPlaceOnOverview(Mouse::lastMouseX - x, Mouse::lastMouseY - y, c.width, c.height);
         return true;
     case Component::FLAMES:
         if (!GlRenderer::enabled) InterfaceList::redraw(c);

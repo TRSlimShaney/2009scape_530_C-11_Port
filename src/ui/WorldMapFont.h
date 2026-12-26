@@ -1,34 +1,55 @@
 #ifndef RT4_WORLDMAPFONT_H
 #define RT4_WORLDMAPFONT_H
 
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
 #include "core/Text.h"
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-class WorldMapFont : public Object {
+// Letters of the system's font, for the world map's labels
+class WorldMapFont {
 public:
-    static jvm::String ALPHABET;
-    static int ALPHABET_SIZE;  // initializer not ported
-    static Array<int> CHAR_INDEXES;
-    int dataIndex{};
-    bool grayscale{};
-    Array<int8_t> data;
+    struct Glyph {
+        int left, top;  // from the pen to its corner; top is upwards from the line it stands on
+        int width, height;
+        int advance;
+        std::vector<uint8_t> pixels;  // 1 where it is
+    };
 
-    WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> component);
+    static const std::string ALPHABET;  // Latin-1
 
-    void renderString(Text s, int x, int y, int color, bool shadow);
-    int getLineHeight();
-    void renderGlyphGrayscale(Array<int> dest, Array<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
-    void renderGlyph(int index, int x, int y, int color, Array<int8_t> src);
-    void renderGlyphMono(Array<int> dest, Array<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
-    void renderStringCenter(Text text, int x, int y, int color);
-    void preRenderGlyph(Ref<jext::java_awt_Font> font, Ref<jext::java_awt_FontMetrics> metrics, uint16_t ch, int glyphIndex, bool doubleRender);
-    int getStringWidth(Text text);
-    int getAscent();
+    std::vector<Glyph> glyphs;  // of the alphabet
 
-    static void clinit();
+    explicit WorldMapFont(int size);
+
+    static int glyphOf(int character);  // which one, the = for those there aren't
+    int lineHeight() const { return lineHeight_; }
+    int ascent() const { return glyphs[0].top; }  // of capitals
+    int widthOf(const Text& text) const;
+    void drawCentered(const Text& text, int x, int y, int color) const;  // y: the line it stands on. With a shadow.
+
+private:
+    int lineHeight_;
+
+    static void drawGlyph(const Glyph& glyph, int x, int y, int color);
+};
+
+// In all the sizes for the labels at the map's zooms
+class WorldMapFonts {
+public:
+    static const int COUNT = 8;
+
+    void load(int index);  // one at a time: it takes a while
+    bool isLoaded(int index) const { return fonts_[index] != nullptr; }
+    const WorldMapFont* find(int labelSize, float zoom) const;  // null at zooms that no labels are drawn at
+
+private:
+    std::array<std::unique_ptr<WorldMapFont>, COUNT> fonts_;
 };
 
 } // namespace rt4

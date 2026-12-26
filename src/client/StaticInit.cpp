@@ -16,8 +16,7 @@
 #include "ui/Cheat.h"
 #include "ui/Keyboard.h"
 #include "ui/Mouse.h"
-#include "ui/WorldMap.h"
-#include "ui/WorldMapFont.h"
+#include "ui/WorldMapTiles.h"
 #include "world/SceneGraph.h"
 
 namespace rt4 {
@@ -30,8 +29,7 @@ void clinitAll() {
     Mouse::clinit();
     Protocol::clinit();
     SceneGraph::clinit();
-    WorldMap::clinit();
-    WorldMapFont::clinit();
+    WorldMapTiles::pickTint();
 }
 
 } // namespace rt4

@@ -1,943 +1,91 @@
 #include "ui/WorldMap.h"
 
 #include "cache/Js5.h"
-#include "client/client.h"
 #include "client/GameShell.h"
-#include "config/FloType.h"
-#include "config/FloTypeList.h"
-#include "config/FluType.h"
-#include "config/FluTypeList.h"
-#include "config/LocType.h"
-#include "config/LocTypeList.h"
-#include "config/MapElement.h"
-#include "config/MapElementList.h"
-#include "config/MsiType.h"
-#include "config/MsiTypeList.h"
+#include "client/client.h"
 #include "core/Buffer.h"
-#include "core/ColorUtils.h"
-#include "core/Text.h"
-#include "core/LinkedList.h"
+#include "core/IntUtils.h"
 #include "core/LocalizedText.h"
-#include "core/Node.h"
+#include "core/Random.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
+#include "graphics/FrameBuffer.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/FrameBuffer.h"
 #include "graphics/Raster.h"
-#include "graphics/IndexedSprite.h"
-#include "graphics/Rasteriser.h"
-#include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
-#include "graphics/Sprite.h"
-#include "graphics/Textures.h"
+#include "jvm/JavaExternals.h"
 #include "net/ClientProt.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
-#include "ui/Map.h"
 #include "ui/MapList.h"
-#include "ui/WorldMapFont.h"
+#include "ui/WorldMapDrawing.h"
+#include "ui/WorldMapTiles.h"
 #include "world/Camera.h"
-#include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
-#include "world/SceneGraph.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-int WorldMap::randomLightOffset;
-int WorldMap::randomHueOffset;
-Ref<LinkedList<MapElement>> WorldMap::mapElements = makeRef<LinkedList<MapElement>>();
-Ref<LinkedList<MapElement>> WorldMap::highlightedElements = makeRef<LinkedList<MapElement>>();
-Ref<Map> WorldMap::currentMap;
-int WorldMap::loadPercentage = 0;
-float WorldMap::zoom;
-float WorldMap::targetZoom;
-int WorldMap::originX;
-int WorldMap::originY;
-int WorldMap::length;
-int WorldMap::width;
-Array<int> WorldMap::overlayColors;
-Ref<WorldMapFont> WorldMap::font26;
-Ref<WorldMapFont> WorldMap::font30;
-Ref<WorldMapFont> WorldMap::font22;
-Ref<WorldMapFont> WorldMap::font19;
-Ref<WorldMapFont> WorldMap::font17;
-Ref<WorldMapFont> WorldMap::font14;
-Ref<WorldMapFont> WorldMap::font12;
-Ref<WorldMapFont> WorldMap::font11;
-int WorldMap::viewX;
-int WorldMap::panTargetY = -1;
-int WorldMap::panTargetX = -1;
-int WorldMap::viewY;
-Ref<MapElementList> WorldMap::labels;
-Array<Array<Array<int8_t>>> WorldMap::overlayIds;
-Array<Array<Array<int8_t>>> WorldMap::wallData;
-Array<Array<Array<int8_t>>> WorldMap::overlayShapes;
-Array<Array<Array<int8_t>>> WorldMap::secondaryOverlayIds;
-Array<Array<Array<int8_t>>> WorldMap::secondaryOverlayShapes;
-Array<Array<Array<int>>> WorldMap::scenery;
-Array<Array<Array<int>>> WorldMap::underlayColors;
-Array<Array<Array<int>>> WorldMap::blendedUnderlayColors;
 Ref<Component> WorldMap::component;
-Text WorldMap::previousMapName;
-Ref<Sprite> WorldMap::overviewSprite;
-Ref<SoftwareSprite> WorldMap::renderBuffer;
-int WorldMap::viewportX = 0, WorldMap::viewportY = 0;
-int WorldMap::viewportWidth;
-int WorldMap::viewportHeight;
-int WorldMap::labelIterIndex;
-int WorldMap::highlightPulseCount;
-int WorldMap::highlightPulse = 0;
-int WorldMap::highlightedMapFunction;
+const MapInfo* WorldMap::current = nullptr;
+int WorldMap::loadPercentage = 0;
+int WorldMap::originX = 0, WorldMap::originY = 0;
+int WorldMap::width = 0, WorldMap::length = 0;
+int WorldMap::viewX = 0, WorldMap::viewY = 0;
+float WorldMap::zoom = 0, WorldMap::targetZoom = 0;
+int WorldMap::panX = -1, WorldMap::panY = -1;
+int WorldMap::shownX = 0, WorldMap::shownY = 0, WorldMap::shownWidth = 0, WorldMap::shownHeight = 0;
+std::vector<MapLabel> WorldMap::labels;
+std::unique_ptr<WorldMapTiles> WorldMap::tiles;
+WorldMapFonts WorldMap::fonts;
+int WorldMap::highlightedIcon = 0, WorldMap::highlightCount = 0, WorldMap::highlightTime = 0;
+Text WorldMap::s_closedMap;
+Ref<Sprite> WorldMap::s_overview;
+Ref<SoftwareSprite> WorldMap::s_picture;
+int WorldMap::s_nextLabel = 0;
 
-void WorldMap::load() {
-    if (currentMap == nullptr) {
-        return;
-    }
-    if (loadPercentage < 10) {
-        if (!MapList::archive->isGroupReady(currentMap->group)) {
-            loadPercentage = client::js5Archive23->getPercentageComplete(currentMap->group) / 10;
-            return;
-        }
-        client::clearScene();
-        loadPercentage = 10;
-    }
-    if (loadPercentage == 10) {
-        originX = (currentMap->displayMinX >> 6) << 6;
-        originY = (currentMap->displayMaxX >> 6) << 6;
-        WorldMap::length = ((currentMap->displayMinZ >> 6) << 6) + 64 - originY;
-        WorldMap::width = ((currentMap->displayMaxZ >> 6) << 6) + 64 - originX;
-        if (currentMap->defaultZoom == 37) {
-            zoom = 3.0f;
-            targetZoom = 3.0f;
-        } else if (currentMap->defaultZoom == 50) {
-            zoom = 4.0f;
-            targetZoom = 4.0f;
-        } else if (currentMap->defaultZoom == 75) {
-            zoom = 6.0f;
-            targetZoom = 6.0f;
-        } else if (currentMap->defaultZoom == 100) {
-            zoom = 8.0f;
-            targetZoom = 8.0f;
-        } else if (currentMap->defaultZoom == 200) {
-            zoom = 16.0f;
-            targetZoom = 16.0f;
-        } else {
-            zoom = 8.0f;
-            targetZoom = 8.0f;
-        }
-        int playerX = (PlayerList::self->xFine >> 7) + Camera::originX - originX;
-        int viewXInit = playerX + truncToInt(randomDouble() * 10.0) - 5;
-        int playerY = originY + WorldMap::length - Camera::originY - (PlayerList::self->yFine >> 7) - 1;
-        int viewYInit = playerY + truncToInt(randomDouble() * 10.0) - 5;
-        if (viewXInit >= 0 && WorldMap::width > viewXInit && viewYInit >= 0 && viewYInit < WorldMap::length) {
-            viewX = viewXInit;
-            viewY = viewYInit;
-        } else {
-            viewY = originY + WorldMap::length - currentMap->originY * 64 - 1;
-            viewX = currentMap->originX * 64 - originX;
-        }
-        clampViewPosition();
-        overlayColors = Array<int>(FloTypeList::capacity + 1);
-        int length = WorldMap::length >> 6;
-        int width = WorldMap::width >> 6;
-        overlayShapes = newArray2D<Array<int8_t>>(width, length);
-        int lightJitter = (SceneGraph::lightnessJitter >> 2) << 10;
-        wallData = newArray2D<Array<int8_t>>(width, length);
-        underlayColors = newArray2D<Array<int>>(width, length);
-        overlayIds = newArray2D<Array<int8_t>>(width, length);
-        blendedUnderlayColors = newArray2D<Array<int>>(width, length);
-        secondaryOverlayIds = newArray2D<Array<int8_t>>(width, length);
-        int hueJitter = SceneGraph::hueJitter >> 1;
-        secondaryOverlayShapes = newArray2D<Array<int8_t>>(width, length);
-        scenery = newArray2D<Array<int>>(width, length);
-        loadOverlayColors(hueJitter, lightJitter);
-        loadPercentage = 20;
-    } else if (loadPercentage == 20) {
-        readUnderlay(makeRef<Buffer>(MapList::archive->fetchFile("underlay", currentMap->group)));
-        loadPercentage = 30;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 30) {
-        readOverlay(makeRef<Buffer>(MapList::archive->fetchFile("overlay", currentMap->group)));
-        loadPercentage = 40;
-        GameShell::resetTimer();
-    } else if (loadPercentage == 40) {
-        readOverlay2(makeRef<Buffer>(MapList::archive->fetchFile("overlay2", currentMap->group)));
-        loadPercentage = 50;
-        GameShell::resetTimer();
-    } else if (loadPercentage == 50) {
-        readLocs(makeRef<Buffer>(MapList::archive->fetchFile("loc", currentMap->group)));
-        loadPercentage = 60;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 60) {
-        if (MapList::archive->isGroupNameValid(currentMap->group + "_labels")) {
-            if (!MapList::archive->isGroupReady(currentMap->group + "_labels")) {
-                return;
-            }
-            labels = MapElementList::create(currentMap->group + "_labels", MapList::archive);
-        } else {
-            labels = makeRef<MapElementList>(0);
-        }
-        loadPercentage = 70;
-        GameShell::resetTimer();
-    } else if (loadPercentage == 70) {
-        font11 = makeRef<WorldMapFont>(11, true, GameShell::canvas);
-        loadPercentage = 73;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 73) {
-        font12 = makeRef<WorldMapFont>(12, true, GameShell::canvas);
-        loadPercentage = 76;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 76) {
-        font14 = makeRef<WorldMapFont>(14, true, GameShell::canvas);
-        loadPercentage = 79;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 79) {
-        font17 = makeRef<WorldMapFont>(17, true, GameShell::canvas);
-        loadPercentage = 82;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 82) {
-        font19 = makeRef<WorldMapFont>(19, true, GameShell::canvas);
-        loadPercentage = 85;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 85) {
-        font22 = makeRef<WorldMapFont>(22, true, GameShell::canvas);
-        loadPercentage = 88;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else if (loadPercentage == 88) {
-        font26 = makeRef<WorldMapFont>(26, true, GameShell::canvas);
-        loadPercentage = 91;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    } else {
-        font30 = makeRef<WorldMapFont>(30, true, GameShell::canvas);
-        loadPercentage = 100;
-        ClientProt::ping(true);
-        GameShell::resetTimer();
-    }
+namespace {
+
+const struct { int percent; float zoom; } ZOOMS[] = {{37, 3}, {50, 4}, {75, 6}, {100, 8}, {200, 16}};
+
+// Of a percentage, or otherwise if it isn't one of those
+float zoomOf(int percent, float otherwise) {
+    for (const auto& level : ZOOMS) if (level.percent == percent) return level.zoom;
+    return otherwise;
 }
 
-void WorldMap::clampViewPosition() {
-    if (viewX < 0) {
-        panTargetY = -1;
-        viewX = 0;
-        panTargetX = -1;
-    }
-    if (viewX > width) {
-        panTargetY = -1;
-        viewX = width;
-        panTargetX = -1;
-    }
-    if (viewY < 0) {
-        panTargetX = -1;
-        panTargetY = -1;
-        viewY = 0;
-    }
-    if (length < viewY) {
-        viewY = length;
-        panTargetY = -1;
-        panTargetX = -1;
-    }
+Buffer read(const char* file) {
+    return Buffer(MapList::archive->fetchFile(file, WorldMap::current->group));
 }
 
-void WorldMap::readUnderlay(Ref<Buffer> data) {
-    int lightOffset = randomLightOffset >> 1;
-    int hueOffset = (randomHueOffset >> 2) << 10;
-    Array<Array<int8_t>> underlays = newArray2D<int8_t>(width, length);
-    int chunkY = 0;
-    int x = 0;
-    int y = 0;
-    while (data->offset < data->data.length()) {
-        int subChunkX = 0;
-        chunkY = 0;
-        bool hasSubChunk = false;
-        if (data->g1() == 1) {
-            chunkY = data->g1();
-            subChunkX = data->g1();
-            hasSubChunk = true;
-        }
-        int chunkIdX = data->g1();
-        int chunkIdY = data->g1();
-        int baseX = chunkIdX * 64 - originX;
-        int baseY = length + originY - chunkIdY * 64 - 1;
-        if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && WorldMap::length > baseY) {
-            for (x = 0; x < 64; x++) {
-                Array<int8_t> underlay = underlays[baseX + x];
-                for (y = 0; y < 64; y++) {
-                    if (!hasSubChunk || (x >= chunkY * 8 && chunkY * 8 + 8 > x && y >= subChunkX * 8 && y < subChunkX * 8 + 8)) {
-                        underlay[baseY - y] = data->g1b();
-                    }
-                }
-            }
-        } else if (hasSubChunk) {
-            data->offset += 64;
-        } else {
-            data->offset += 4096;
-        }
-    }
-    int mapWidth = width;
-    chunkY = length;
-    Array<int> satAccum = Array<int>(chunkY);
-    Array<int> hueAccum = Array<int>(chunkY);
-    Array<int> lightAccum = Array<int>(chunkY);
-    Array<int> chromaAccum = Array<int>(chunkY);
-    Array<int> countAccum = Array<int>(chunkY);
-    for (x = -5; x < mapWidth; x++) {
-        int right = 0;
-        int left = 0;
-        for (int row = 0; row < chunkY; row++) {
-            y = x + 5;
-            int unused = 0;
-            if (mapWidth > y) {
-                right = underlays[y][row] & 0xFF;
-                if (right > 0) {
-                    Ref<FluType> fluType = FluTypeList::get(right - 1);
-                    hueAccum[row] += fluType->weightedHue;
-                    satAccum[row] += fluType->saturation;
-                    lightAccum[row] += fluType->lightness;
-                    chromaAccum[row] += fluType->chroma;
-                    unused = countAccum[row]++;
-                }
-            }
-            right = x - 5;
-            if (right >= 0) {
-                left = underlays[right][row] & 0xFF;
-                if (left > 0) {
-                    Ref<FluType> fluType2 = FluTypeList::get(left - 1);
-                    hueAccum[row] -= fluType2->weightedHue;
-                    satAccum[row] -= fluType2->saturation;
-                    lightAccum[row] -= fluType2->lightness;
-                    chromaAccum[row] -= fluType2->chroma;
-                    unused = countAccum[row]--;
-                }
-            }
-        }
-        if (x >= 0) {
-            Array<Array<int>> colorChunks = blendedUnderlayColors[x >> 6];
-            y = 0;
-            right = 0;
-            int sumChroma = 0;
-            int sumCount = 0;
-            left = 0;
-            for (int col = -5; col < chunkY; col++) {
-                int addIdx = col + 5;
-                if (chunkY > addIdx) {
-                    sumCount += countAccum[addIdx];
-                    right += satAccum[addIdx];
-                    left += lightAccum[addIdx];
-                    y += hueAccum[addIdx];
-                    sumChroma += chromaAccum[addIdx];
-                }
-                int subIdx = col - 5;
-                if (subIdx >= 0) {
-                    left -= lightAccum[subIdx];
-                    sumChroma -= chromaAccum[subIdx];
-                    y -= hueAccum[subIdx];
-                    sumCount -= countAccum[subIdx];
-                    right -= satAccum[subIdx];
-                }
-                if (col >= 0 && sumCount > 0) {
-                    Array<int> colorChunk = colorChunks[col >> 6];
-                    int hsl = sumChroma == 0 ? 0 : colors::packHsl(divide(y * 256, sumChroma), divide(right, sumCount), divide(left, sumCount));
-                    if (underlays[x][col] != 0) {
-                        if (colorChunk == nullptr) {
-                            colorChunk = colorChunks[col >> 6] = Array<int>(4096);
-                        }
-                        int adjustedLight = lightOffset + (hsl & 0x7F);
-                        if (adjustedLight < 0) {
-                            adjustedLight = 0;
-                        } else if (adjustedLight > 127) {
-                            adjustedLight = 127;
-                        }
-                        int finalHsl = adjustedLight + (hsl & 0x380) + ((hsl + hueOffset) & 0xFC00);
-                        colorChunk[((col & 0x3F) << 6) + (x & 0x3F)] = Rasteriser::palette[colors::shadeUnderlay(finalHsl, 96)];
-                    } else if (colorChunk != nullptr) {
-                        colorChunk[((col & 0x3F) << 6) + (x & 0x3F)] = 0;
-                    }
-                }
-            }
-        }
-    }
-}
+} // namespace
 
-void WorldMap::readOverlay(Ref<Buffer> data) {
-    while (true) {
-        {
-            if (data->offset < data->data.length()) {
-                int subChunkX = 0;
-                bool hasSubChunk = false;
-                int subChunkY = 0;
-                if (data->g1() == 1) {
-                    hasSubChunk = true;
-                    subChunkX = data->g1();
-                    subChunkY = data->g1();
-                }
-                int chunkIdX = data->g1();
-                int chunkIdY = data->g1();
-                int baseY = originY + length - chunkIdY * 64 - 1;
-                int baseX = chunkIdX * 64 - originX;
-                int8_t overlayId = 0;
-                int x = 0;
-                if (baseX >= 0 && baseY - 63 >= 0 && baseX + 63 < width && baseY < length) {
-                    x = baseX >> 6;
-                    int chunkX = baseY >> 6;
-                    int col = 0;
-                    while (true) {
-                        if (col >= 64) {
-                            goto nextChunk_continue1;
-                        }
-                        for (int row = 0; row < 64; row++) {
-                            if (!hasSubChunk || (col >= subChunkX * 8 && col < subChunkX * 8 + 8 && row >= subChunkY * 8 && row < subChunkY * 8 + 8)) {
-                                overlayId = data->g1b();
-                                if (overlayId != 0) {
-                                    if (overlayIds[x][chunkX] == nullptr) {
-                                        overlayIds[x][chunkX] = Array<int8_t>(4096);
-                                    }
-                                    overlayIds[x][chunkX][col + ((63 - row) << 6)] = overlayId;
-                                    int8_t shape = data->g1b();
-                                    if (overlayShapes[x][chunkX] == nullptr) {
-                                        overlayShapes[x][chunkX] = Array<int8_t>(4096);
-                                    }
-                                    overlayShapes[x][chunkX][col + ((63 - row) << 6)] = shape;
-                                }
-                            }
-                        }
-                        col++;
-                    }
-                }
-                x = 0;
-                while (true) {
-                    if ((hasSubChunk ? 64 : 4096) <= x) {
-                        goto nextChunk_continue1;
-                    }
-                    overlayId = data->g1b();
-                    if (overlayId != 0) {
-                        data->offset++;
-                    }
-                    x++;
-                }
-            }
-            return;
-        }
-        nextChunk_continue1:;
-    }
-}
+// ---- Which map ---------------------------------------------------------------------------------
 
-void WorldMap::readOverlay2(Ref<Buffer> data) {
-    while (true) {
-        {
-            if (data->offset < data->data.length()) {
-                int subChunkX = 0;
-                bool hasSubChunk = false;
-                int subChunkY = 0;
-                if (data->g1() == 1) {
-                    hasSubChunk = true;
-                    subChunkX = data->g1();
-                    subChunkY = data->g1();
-                }
-                int chunkIdX = data->g1();
-                int chunkIdY = data->g1();
-                int baseX = chunkIdX * 64 - originX;
-                int baseY = length + originY - chunkIdY * 64 - 1;
-                int8_t overlayId = 0;
-                int x = 0;
-                if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && baseY < length) {
-                    x = baseX >> 6;
-                    int chunkY = baseY >> 6;
-                    int col = 0;
-                    while (true) {
-                        if (col >= 64) {
-                            goto nextChunk_continue1;
-                        }
-                        for (int row = 0; row < 64; row++) {
-                            if (!hasSubChunk || (subChunkX * 8 <= col && subChunkX * 8 + 8 > col && row >= subChunkY * 8 && subChunkY * 8 + 8 > row)) {
-                                overlayId = data->g1b();
-                                if (overlayId != 0) {
-                                    if (secondaryOverlayIds[x][chunkY] == nullptr) {
-                                        secondaryOverlayIds[x][chunkY] = Array<int8_t>(4096);
-                                    }
-                                    secondaryOverlayIds[x][chunkY][((63 - row) << 6) + col] = overlayId;
-                                    int8_t shape = data->g1b();
-                                    if (secondaryOverlayShapes[x][chunkY] == nullptr) {
-                                        secondaryOverlayShapes[x][chunkY] = Array<int8_t>(4096);
-                                    }
-                                    secondaryOverlayShapes[x][chunkY][col + ((63 - row) << 6)] = shape;
-                                }
-                            }
-                        }
-                        col++;
-                    }
-                }
-                x = 0;
-                while (true) {
-                    if (x >= (hasSubChunk ? 64 : 4096)) {
-                        goto nextChunk_continue1;
-                    }
-                    overlayId = data->g1b();
-                    if (overlayId != 0) {
-                        data->offset++;
-                    }
-                    x++;
-                }
-            }
-            return;
-        }
-        nextChunk_continue1:;
-    }
-}
-
-void WorldMap::readLocs(Ref<Buffer> data) {
-    while (true) {
-        {
-            if (data->data.length() > data->offset) {
-                bool hasSubChunk = false;
-                int subChunkX = 0;
-                int subChunkY = 0;
-                if (data->g1() == 1) {
-                    subChunkX = data->g1();
-                    hasSubChunk = true;
-                    subChunkY = data->g1();
-                }
-                int chunkIdX = data->g1();
-                int chunkIdY = data->g1();
-                int baseX = chunkIdX * 64 - originX;
-                int baseY = originY + length - chunkIdY * 64 - 1;
-                int chunkX = 0;
-                int chunkY = 0;
-                if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && baseY < length) {
-                    chunkX = baseX >> 6;
-                    chunkY = baseY >> 6;
-                    int col = 0;
-                    while (true) {
-                        if (col >= 64) {
-                            goto nextChunk_continue1;
-                        }
-                        for (int row = 0; row < 64; row++) {
-                            if (!hasSubChunk || (subChunkX * 8 <= col && col < subChunkX * 8 + 8 && row >= subChunkY * 8 && row < subChunkY * 8 + 8)) {
-                                int flags = data->g1();
-                                if (flags != 0) {
-                                    int id = 0;
-                                    if ((flags & 0x1) == 1) {
-                                        id = data->g1();
-                                        if (wallData[chunkX][chunkY] == nullptr) {
-                                            wallData[chunkX][chunkY] = Array<int8_t>(4096);
-                                        }
-                                        wallData[chunkX][chunkY][col + ((63 - row) << 6)] = (int8_t)id;
-                                    }
-                                    if ((flags & 0x2) == 2) {
-                                        id = data->g3();
-                                        if (scenery[chunkX][chunkY] == nullptr) {
-                                            scenery[chunkX][chunkY] = Array<int>(4096);
-                                        }
-                                        scenery[chunkX][chunkY][((63 - row) << 6) + col] = id;
-                                    }
-                                    if ((flags & 0x4) == 4) {
-                                        id = data->g3();
-                                        if (underlayColors[chunkX][chunkY] == nullptr) {
-                                            underlayColors[chunkX][chunkY] = Array<int>(4096);
-                                        }
-                                        id--;
-                                        Ref<LocType> locType = LocTypeList::get(id);
-                                        if (locType->multiLocs != nullptr) {
-                                            locType = locType->getMultiLoc();
-                                            if ((locType == nullptr) || (locType->mapfunction == -1)) {
-                                                continue;
-                                            }
-                                        }
-                                        underlayColors[chunkX][chunkY][((63 - row) << 6) + col] = locType->id + 1;
-                                        Ref<MapElement> element = makeRef<MapElement>();
-                                        element->id = locType->mapfunction;
-                                        element->mapX = baseX;
-                                        element->mapY = baseY;
-                                        mapElements->addTail(element);
-                                    }
-                                }
-                            }
-                        }
-                        col++;
-                    }
-                }
-                chunkX = 0;
-                while (true) {
-                    if (chunkX >= (hasSubChunk ? 64 : 4096)) {
-                        goto nextChunk_continue1;
-                    }
-                    chunkY = data->g1();
-                    if (chunkY != 0) {
-                        if ((chunkY & 0x1) == 1) {
-                            data->offset++;
-                        }
-                        if ((chunkY & 0x2) == 2) {
-                            data->offset += 2;
-                        }
-                        if ((chunkY & 0x4) == 4) {
-                            data->offset += 3;
-                        }
-                    }
-                    chunkX++;
-                }
-            }
-            return;
-        }
-        nextChunk_continue1:;
-    }
-}
-
-void WorldMap::renderMapTiles(int dstY, int srcBottom, int srcTop, int srcRight, int dstX, int srcLeft, int scaleY, int scaleX) {
-    int tilesX = srcRight - srcLeft;
-    int tilesY = srcBottom - srcTop;
-    if (width > srcRight) {
-        tilesX++;
-    }
-    if (length > srcBottom) {
-        tilesY++;
-    }
-    int tx = 0;
-    int pixelLeft = 0;
-    int pixelRight = 0;
-    int tileW = 0;
-    int chunkX = 0;
-    int bgColor = 0;
-    int pixelTop = 0;
-    int pixelBottom = 0;
-    int tileH = 0;
-    int ty = 0;
-    int mapScene = 0;
-    int mapSceneId = 0;
-    int angle = 0;
-    int localX = 0;
-    int tileIdx = 0;
-    int color = 0;
-    int ovlColor = 0;
-    Array<Array<int>> chunk2d;
-    for (tx = 0; tx < tilesX; tx++) {
-        pixelLeft = (tx * scaleX) >> 16;
-        pixelRight = ((tx + 1) * scaleX) >> 16;
-        tileW = pixelRight - pixelLeft;
-        if (tileW > 0) {
-            chunkX = (tx + srcLeft) >> 6;
-            if (chunkX >= 0 && WorldMap::blendedUnderlayColors.length() - 1 >= chunkX) {
-                pixelLeft += dstX;
-                chunk2d = blendedUnderlayColors[chunkX];
-                Array<Array<int8_t>> ovlIds = overlayIds[chunkX];
-                Array<Array<int8_t>> ovlShapes = overlayShapes[chunkX];
-                Array<Array<int8_t>> walls = wallData[chunkX];
-                Array<Array<int8_t>> secOvlShapes = secondaryOverlayShapes[chunkX];
-                pixelRight += dstX;
-                Array<Array<int8_t>> secOvlIds = secondaryOverlayIds[chunkX];
-                for (ty = 0; ty < tilesY; ty++) {
-                    mapScene = (scaleY * ty) >> 16;
-                    mapSceneId = ((ty + 1) * scaleY) >> 16;
-                    int subTileH = mapSceneId - mapScene;
-                    if (subTileH > 0) {
-                        mapSceneId += dstY;
-                        angle = (srcTop + ty) >> 6;
-                        int localY = (srcTop + ty) & 0x3F;
-                        mapScene += dstY;
-                        localX = (tx + srcLeft) & 0x3F;
-                        tileIdx = (localY << 6) + localX;
-                        if ((angle < 0) || (chunk2d.length() - 1 < angle) || (chunk2d[angle] == nullptr)) {
-                            if (currentMap->backgroundColor != -1) {
-                                color = currentMap->backgroundColor;
-                            } else if (((ty + srcTop) & 0x4) == ((srcLeft + tx) & 0x4)) {
-                                color = overlayColors[FloType::waterOverlayId + 1];
-                            } else {
-                                color = 4936552;
-                            }
-                            if ((angle < 0) || (angle > chunk2d.length() - 1)) {
-                                if (color == 0) {
-                                    color = 1;
-                                }
-                                SoftwareRaster::fillRect(pixelLeft, mapScene, tileW, subTileH, color);
-                                continue;
-                            }
-                        } else {
-                            color = chunk2d[angle][tileIdx];
-                        }
-                        ovlColor = ovlIds[angle] == nullptr ? 0 : overlayColors[ovlIds[angle][tileIdx] & 0xFF];
-                        if (color == 0) {
-                            color = 1;
-                        }
-                        int secOvlColor = secOvlIds[angle] == nullptr ? 0 : overlayColors[secOvlIds[angle][tileIdx] & 0xFF];
-                        int shapeType = 0;
-                        if (ovlColor == 0 && secOvlColor == 0) {
-                            SoftwareRaster::fillRect(pixelLeft, mapScene, tileW, subTileH, color);
-                        } else {
-                            int8_t shapeData = 0;
-                            if (ovlColor != 0) {
-                                if (ovlColor == -1) {
-                                    ovlColor = 1;
-                                }
-                                shapeData = ovlShapes[angle] == nullptr ? (int8_t)0 : ovlShapes[angle][tileIdx];
-                                shapeType = shapeData & 0xFC;
-                                if ((shapeType == 0) || (tileW <= 1) || (subTileH <= 1)) {
-                                    SoftwareRaster::fillRect(pixelLeft, mapScene, tileW, subTileH, ovlColor);
-                                } else {
-                                    fillOverlayShape(SoftwareRaster::pixels, ovlColor, pixelLeft, shapeData & 0x3, color, shapeType >> 2, subTileH, tileW, mapScene, true);
-                                }
-                            }
-                            if (secOvlColor != 0) {
-                                if (secOvlColor == -1) {
-                                    secOvlColor = color;
-                                }
-                                shapeData = secOvlShapes[angle][tileIdx];
-                                shapeType = shapeData & 0xFC;
-                                if ((shapeType == 0) || (tileW <= 1) || (subTileH <= 1)) {
-                                    SoftwareRaster::fillRect(pixelLeft, mapScene, tileW, subTileH, secOvlColor);
-                                }
-                                fillOverlayShape(SoftwareRaster::pixels, secOvlColor, pixelLeft, shapeData & 0x3, 0, shapeType >> 2, subTileH, tileW, mapScene, ovlColor == 0);
-                            }
-                        }
-                        if (walls[angle] != nullptr) {
-                            int wallType = walls[angle][tileIdx] & 0xFF;
-                            if (wallType != 0) {
-                                if (tileW == 1) {
-                                    shapeType = pixelLeft;
-                                } else {
-                                    shapeType = pixelRight - 1;
-                                }
-                                int wallBottom = 0;
-                                if (subTileH == 1) {
-                                    wallBottom = mapScene;
-                                } else {
-                                    wallBottom = mapSceneId - 1;
-                                }
-                                int wallColor = 13421772;
-                                if ((wallType >= 5 && wallType <= 8) || (wallType >= 13 && wallType <= 16) || (wallType >= 21 && wallType <= 24) || (wallType == 27) || (wallType == 28)) {
-                                    wallColor = 13369344;
-                                    wallType -= 4;
-                                }
-                                if (wallType == 1) {
-                                    SoftwareRaster::drawVerticalLine(pixelLeft, mapScene, subTileH, wallColor);
-                                } else if (wallType == 2) {
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, mapScene, tileW, wallColor);
-                                } else if (wallType == 3) {
-                                    SoftwareRaster::drawVerticalLine(shapeType, mapScene, subTileH, wallColor);
-                                } else if (wallType == 4) {
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, wallBottom, tileW, wallColor);
-                                } else if (wallType == 9) {
-                                    SoftwareRaster::drawVerticalLine(pixelLeft, mapScene, subTileH, 16777215);
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, mapScene, tileW, wallColor);
-                                } else if (wallType == 10) {
-                                    SoftwareRaster::drawVerticalLine(shapeType, mapScene, subTileH, 16777215);
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, mapScene, tileW, wallColor);
-                                } else if (wallType == 11) {
-                                    SoftwareRaster::drawVerticalLine(shapeType, mapScene, subTileH, 16777215);
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, wallBottom, tileW, wallColor);
-                                } else if (wallType == 12) {
-                                    SoftwareRaster::drawVerticalLine(pixelLeft, mapScene, subTileH, 16777215);
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, wallBottom, tileW, wallColor);
-                                } else if (wallType == 17) {
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, mapScene, 1, wallColor);
-                                } else if (wallType == 18) {
-                                    SoftwareRaster::drawHorizontalLine(shapeType, mapScene, 1, wallColor);
-                                } else if (wallType == 19) {
-                                    SoftwareRaster::drawHorizontalLine(shapeType, wallBottom, 1, wallColor);
-                                } else if (wallType == 20) {
-                                    SoftwareRaster::drawHorizontalLine(pixelLeft, wallBottom, 1, wallColor);
-                                } else {
-                                    int dy = 0;
-                                    if (wallType == 25) {
-                                        for (dy = 0; dy < subTileH; dy++) {
-                                            SoftwareRaster::drawHorizontalLine(dy + pixelLeft, -dy + wallBottom, 1, wallColor);
-                                        }
-                                    } else if (wallType == 26) {
-                                        for (dy = 0; dy < subTileH; dy++) {
-                                            SoftwareRaster::drawHorizontalLine(dy + pixelLeft, mapScene + dy, 1, wallColor);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                pixelLeft += dstX;
-                for (int fy = 0; fy < tilesY; fy++) {
-                    if (currentMap->backgroundColor != -1) {
-                        bgColor = currentMap->backgroundColor;
-                    } else if (((tx + srcLeft) & 0x4) == ((fy + srcTop) & 0x4)) {
-                        bgColor = overlayColors[FloType::waterOverlayId + 1];
-                    } else {
-                        bgColor = 0x4b5368;
-                    }
-                    if (bgColor == 0) {
-                        bgColor = 1;
-                    }
-                    pixelTop = ((scaleY * fy) >> 16) + dstY;
-                    pixelBottom = dstY + (((fy + 1) * scaleY) >> 16);
-                    tileH = pixelBottom - pixelTop;
-                    SoftwareRaster::fillRect(pixelLeft, pixelTop, tileW, tileH, bgColor);
-                }
-            }
-        }
-    }
-    for (tx = -2; tx < tilesX + 2; tx++) {
-        pixelLeft = (tx * scaleX) >> 16;
-        pixelRight = (scaleX * (tx + 1)) >> 16;
-        tileW = pixelRight - pixelLeft;
-        if (tileW > 0) {
-            pixelLeft += dstX;
-            chunkX = (srcLeft + tx) >> 6;
-            if (chunkX >= 0 && WorldMap::scenery.length() - 1 >= chunkX) {
-                chunk2d = scenery[chunkX];
-                for (bgColor = -2; bgColor < tilesY + 2; bgColor++) {
-                    pixelTop = (bgColor * scaleY) >> 16;
-                    pixelBottom = ((bgColor + 1) * scaleY) >> 16;
-                    tileH = pixelBottom - pixelTop;
-                    if (tileH > 0) {
-                        pixelTop += dstY;
-                        int chunkY = (bgColor + srcTop) >> 6;
-                        if (chunkY >= 0 && chunkY <= chunk2d.length() - 1) {
-                            ty = (((srcTop + bgColor) & 0x3F) << 6) + ((tx + srcLeft) & 0x3F);
-                            if (chunk2d[chunkY] != nullptr) {
-                                mapScene = chunk2d[chunkY][ty];
-                                mapSceneId = mapScene & 0x3FFF;
-                                if (mapSceneId != 0) {
-                                    angle = (mapScene >> 14) & 0x3;
-                                    Ref<MsiType> type = MsiTypeList::get(mapSceneId - 1);
-                                    Ref<SoftwareIndexedSprite> sprite = type->getSprite(angle);
-                                    if (sprite != nullptr) {
-                                        tileIdx = tileH * sprite->height / 4;
-                                        localX = tileW * sprite->width / 4;
-                                        if (type->stretchToTile) {
-                                            color = (mapScene >> 16) & 0xF;
-                                            ovlColor = (mapScene >> 20) & 0xF;
-                                            if ((angle & 0x1) == 1) {
-                                                angle = color;
-                                                color = ovlColor;
-                                                ovlColor = angle;
-                                            }
-                                            localX = tileW * color;
-                                            tileIdx = tileH * ovlColor;
-                                        }
-                                        if (localX != 0 && tileIdx != 0) {
-                                            if (type->tintColor == 0) {
-                                                sprite->renderScaled(pixelLeft, pixelTop + tileH - tileIdx, localX, tileIdx);
-                                            } else {
-                                                sprite->renderScaledTinted(pixelLeft, pixelTop + tileH - tileIdx, localX, tileIdx, type->tintColor);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-void WorldMap::clear(bool saveName) {
-    overlayShapes = nullptr;
-    underlayColors = nullptr;
-    component = nullptr;
-    overlayIds = nullptr;
-    overlayColors = nullptr;
-    secondaryOverlayShapes = nullptr;
-    if (saveName && WorldMap::currentMap != nullptr) {
-        previousMapName = currentMap->group;
-    } else {
-        previousMapName = nullptr;
-    }
-    wallData = nullptr;
-    secondaryOverlayIds = nullptr;
-    scenery = nullptr;
-    blendedUnderlayColors = nullptr;
-    loadPercentage = 0;
-    currentMap = nullptr;
-    mapElements->clear();
-    labels = nullptr;
-    panTargetY = -1;
-    font22 = nullptr;
-    font30 = nullptr;
-    font12 = nullptr;
-    font26 = nullptr;
-    font11 = nullptr;
-    font14 = nullptr;
-    font17 = nullptr;
-    font19 = nullptr;
-    overviewSprite = nullptr;
-    panTargetX = -1;
-    renderBuffer = nullptr;
-}
-
-void WorldMap::setViewFromMousePosition(int compW, int mouseY, int mouseX, int compH) {
-    viewX = divide(width * mouseX, compW);
-    viewY = divide(length * mouseY, compH);
-    panTargetX = -1;
-    panTargetY = -1;
-    clampViewPosition();
-}
-
-void WorldMap::setViewY(int y) {
-    panTargetY = -1;
-    panTargetY = -1;
-    viewY = y;
-    clampViewPosition();
-}
-
-void WorldMap::setViewX(int x) {
-    panTargetY = -1;
-    panTargetX = -1;
-    viewX = x;
-    clampViewPosition();
-}
-
-int WorldMap::getTargetZoom() {
-    if ((double)targetZoom == 3.0) {
-        return 37;
-    } else if ((double)targetZoom == 4.0) {
-        return 50;
-    } else if ((double)targetZoom == 6.0) {
-        return 75;
-    } else if ((double)targetZoom == 8.0) {
-        return 100;
-    } else {
-        return 200;
-    }
-}
-
-void WorldMap::switchMap(Text name) {
+void WorldMap::open(const Text& group) {
     clear(false);
-    setMapByName(name);
+    current = MapList::find(group);
 }
 
-void WorldMap::setMapByName(Text name) {
-    for (Ref<Map> map = MapList::maps->head(); map != nullptr; map = MapList::maps->next()) {
-        if (map->group == name) {
-            currentMap = map;
-            return;
-        }
-    }
+void WorldMap::clear(bool isComingBack) {
+    s_closedMap = isComingBack && current != nullptr ? current->group : Text();
+    component = nullptr;
+    current = nullptr;
+    loadPercentage = 0;
+    tiles.reset();
+    labels.clear();
+    fonts = WorldMapFonts();
+    s_overview = nullptr;
+    s_picture = nullptr;
+    stopPanning();
 }
 
-void WorldMap::setTargetZoom(int zoomLevel) {
-    panTargetY = -1;
-    if (zoomLevel == 37) {
-        targetZoom = 3.0f;
-    } else if (zoomLevel == 50) {
-        targetZoom = 4.0f;
-    } else if (zoomLevel == 75) {
-        targetZoom = 6.0f;
-    } else if (zoomLevel == 100) {
-        targetZoom = 8.0f;
-    } else if (zoomLevel == 200) {
-        targetZoom = 16.0f;
-    }
-    panTargetY = -1;
+void WorldMap::comeBack() {
+    if (s_closedMap.isMissing()) return;
+    const Text group = s_closedMap;
+    open(group);
 }
 
 void WorldMap::reset() {
@@ -945,912 +93,252 @@ void WorldMap::reset() {
     client::setGameState(25);
 }
 
-void WorldMap::updateZoomAndScroll() {
-    if (zoom < targetZoom) {
-        zoom = (float)((double)zoom + (double)zoom / 30.0);
-        if (targetZoom < zoom) {
-            zoom = targetZoom;
+// The percentages are also the steps.
+void WorldMap::load() {
+    enum { FETCHED = 10, STARTED = 20, GROUND = 30, LOWER = 40, UPPER = 50, LOCS = 60, LABELS = 70, FONT = 3, DONE = 100 };
+    if (current == nullptr) return;
+    if (loadPercentage < FETCHED) {
+        if (!MapList::archive->isGroupReady(current->group)) {
+            loadPercentage = MapList::archive->getPercentageComplete(current->group) / 10;
+            return;
         }
-        clampViewPosition();
-    } else if (targetZoom < zoom) {
-        zoom = (float)((double)zoom - (double)zoom / 30.0);
-        if (targetZoom > zoom) {
-            zoom = targetZoom;
-        }
-        clampViewPosition();
+        client::clearScene();
+        loadPercentage = FETCHED;
     }
-    if ((panTargetX == -1) || (panTargetY == -1)) {
+    bool isLong = false;
+    if (loadPercentage == FETCHED) {
+        start();
+        loadPercentage = STARTED;
         return;
-    }
-    int dx = panTargetX - viewX;
-    if ((dx < 2) || (dx > 2)) {
-        dx >>= 4;
-    }
-    int dy = panTargetY - viewY;
-    if ((dy < 2) || (dy > 2)) {
-        dy >>= 4;
-    }
-    viewY -= -dy;
-    viewX += dx;
-    if (dx == 0 && dy == 0) {
-        panTargetX = -1;
-        panTargetY = -1;
-    }
-    clampViewPosition();
-}
-
-void WorldMap::restorePreviousMap() {
-    if (previousMapName != nullptr) {
-        switchMap(previousMapName);
-        previousMapName = nullptr;
-    }
-}
-
-void WorldMap::highlightMapElement(int mapFunction) {
-    highlightedMapFunction = mapFunction;
-    highlightPulse = 20;
-    highlightPulseCount = 3;
-}
-
-void WorldMap::panToLabelByPrefix(Text prefix) {
-    int idx = findLabelByPrefix(prefix);
-    if (idx != -1) {
-        panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
-    }
-}
-
-Text WorldMap::getLabelTextByPrefix(Text prefix) {
-    int idx = findLabelByPrefix(prefix);
-    return idx == -1 ? "" : labels->names[idx].replaceAll("<br>", " ");
-}
-
-Ref<Map> WorldMap::getCurrentMap() {
-    return currentMap;
-}
-
-int WorldMap::getFirstVisibleLabel() {
-    labelIterIndex = 0;
-    return getNextVisibleLabel();
-}
-
-int WorldMap::getNextVisibleLabel() {
-    if (labels == nullptr) {
-        return -1;
-    }
-    while (labelIterIndex < labels->count) {
-        if (labels->isVisible(labelIterIndex)) {
-            return labelIterIndex++;
+    } else if (loadPercentage == STARTED) {
+        Buffer data = read("underlay");
+        tiles->readGround(data);
+        loadPercentage = GROUND;
+        isLong = true;
+    } else if (loadPercentage == GROUND) {
+        Buffer data = read("overlay");
+        tiles->readOverlays(data, false);
+        loadPercentage = LOWER;
+    } else if (loadPercentage == LOWER) {
+        Buffer data = read("overlay2");
+        tiles->readOverlays(data, true);
+        loadPercentage = UPPER;
+    } else if (loadPercentage == UPPER) {
+        Buffer data = read("loc");
+        tiles->readLocs(data);
+        loadPercentage = LOCS;
+        isLong = true;
+    } else if (loadPercentage == LOCS) {
+        const Text group = current->group + "_labels";
+        if (MapList::archive->isGroupNameValid(group)) {
+            if (!MapList::archive->isGroupReady(group)) return;
+            labels = MapLabel::load(group, *MapList::archive);
         }
-        labelIterIndex++;
-    }
-    return -1;
-}
-
-void WorldMap::panToCoords(int coordX, int coordY) {
-    panTargetX = coordX - originX;
-    int viewLeft = panTargetX - truncToInt((float)component->width / zoom);
-    int viewRight = panTargetX + truncToInt((float)component->width / zoom);
-    if (viewLeft < 0) {
-        panTargetX = truncToInt((float)component->width / zoom);
-    }
-    panTargetY = length + originY - coordY - 1;
-    int viewBottom = truncToInt((float)component->height / zoom) + panTargetY;
-    int viewTop = panTargetY - truncToInt((float)component->height / zoom);
-    if (viewRight > width) {
-        panTargetX = width - truncToInt((float)component->width / zoom);
-    }
-    if (viewTop < 0) {
-        panTargetY = truncToInt((float)component->height / zoom);
-    }
-    if (length < viewBottom) {
-        panTargetY = length - truncToInt((float)component->height / zoom);
-    }
-}
-
-void WorldMap::panToLabelByExactName(Text name) {
-    int idx = findLabelByExactName(name);
-    if (idx != -1) {
-        panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
-    }
-}
-
-int WorldMap::findLabelByExactName(Text name) {
-    if ((labels == nullptr) || (name.length() == 0)) {
-        return -1;
-    }
-    for (int i = 0; i < labels->count; i++) {
-        if (labels->names[i].replaceAll("<br>", " ") == name) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-void WorldMap::fillOverlayShape(Array<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay) {
-    int clippedX = x;
-    if (SoftwareRaster::clipRight <= x) {
-        return;
-    }
-    if (x < SoftwareRaster::clipLeft) {
-        clippedX = SoftwareRaster::clipLeft;
-    }
-    int right = w + x;
-    if (SoftwareRaster::clipLeft >= right) {
-        return;
-    }
-    if (SoftwareRaster::clipRight < right) {
-        right = SoftwareRaster::clipRight;
-    }
-    int clippedY = y;
-    if (SoftwareRaster::clipBottom <= y) {
-        return;
-    }
-    int bottom = y + h;
-    if (y < SoftwareRaster::clipTop) {
-        clippedY = SoftwareRaster::clipTop;
-    }
-    if (bottom <= SoftwareRaster::clipTop) {
-        return;
-    }
-    int offset = clippedX + SoftwareRaster::width * clippedY;
-    if (shape == 9) {
-        rotation = (rotation + 1) & 0x3;
-        shape = 1;
-    }
-    int stride = clippedX + SoftwareRaster::width - right;
-    clippedY -= y;
-    int adjH = h - clippedY;
-    if (SoftwareRaster::clipBottom < bottom) {
-        bottom = SoftwareRaster::clipBottom;
-    }
-    if (shape == 10) {
-        rotation = (rotation + 3) & 0x3;
-        shape = 1;
-    }
-    clippedX -= x;
-    int adjW = w - clippedX;
-    if (shape == 11) {
-        rotation = (rotation + 3) & 0x3;
-        shape = 8;
-    }
-    right -= x;
-    int clippedW = w - right;
-    bottom -= y;
-    int clippedH = h - bottom;
-    int row = 0;
-    int col = 0;
-    if (shape == 1) {
-        if (rotation == 0) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = clippedX; col < right; col++) {
-                    if (col <= row) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 1) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = clippedX; col < right; col++) {
-                    if (row >= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 2) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = clippedX; col < right; col++) {
-                    if (col >= row) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 3) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = clippedX; col < right; col++) {
-                    if (col >= row) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        }
-    } else if (shape == 2) {
-        if (rotation == 0) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = clippedX; col < right; col++) {
-                    if (row >> 1 >= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 1) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = clippedX; col < right; col++) {
-                    if (offset >= 0 && offset < pixels.length()) {
-                        if (row << 1 <= col) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    } else {
-                        offset++;
-                    }
-                }
-                offset += stride;
-            }
-        } else if (rotation == 2) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = adjW - 1; col >= clippedW; col--) {
-                    if (row >> 1 >= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 3) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = adjW - 1; col >= clippedW; col--) {
-                    if (row << 1 <= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        }
-    } else if (shape == 3) {
-        if (rotation == 0) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = adjW - 1; col >= clippedW; col--) {
-                    if (row >> 1 >= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 1) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = clippedX; col < right; col++) {
-                    if (col >= row << 1) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 2) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = clippedX; col < right; col++) {
-                    if (col <= row >> 1) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 3) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = adjW - 1; col >= clippedW; col--) {
-                    if (row << 1 <= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        }
-    } else if (shape == 4) {
-        if (rotation == 0) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = clippedX; col < right; col++) {
-                    if (row >> 1 <= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 1) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = clippedX; col < right; col++) {
-                    if (row << 1 >= col) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 2) {
-            for (row = clippedY; row < bottom; row++) {
-                for (col = adjW - 1; col >= clippedW; col--) {
-                    if (col >= row >> 1) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        } else if (rotation == 3) {
-            for (row = adjH - 1; row >= clippedH; row--) {
-                for (col = adjW - 1; col >= clippedW; col--) {
-                    if (col <= row << 1) {
-                        pixels[offset] = overlayColor;
-                    } else if (fillUnderlay) {
-                        pixels[offset] = underlayColor;
-                    }
-                    offset++;
-                }
-                offset += stride;
-            }
-        }
-    } else if (shape != 5) {
-        if (shape == 6) {
-            if (rotation == 0) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = clippedX; col < right; col++) {
-                        if (col <= w / 2) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 1) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = clippedX; col < right; col++) {
-                        if (row <= h / 2) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 2) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = clippedX; col < right; col++) {
-                        if (col >= w / 2) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 3) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = clippedX; col < right; col++) {
-                        if (row >= h / 2) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-        }
-        if (shape == 7) {
-            if (rotation == 0) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = clippedX; col < right; col++) {
-                        if (col <= row - h / 2) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 1) {
-                for (row = adjH - 1; row >= clippedH; row--) {
-                    for (col = clippedX; col < right; col++) {
-                        if (row - h / 2 >= col) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 2) {
-                for (row = adjH - 1; row >= clippedH; row--) {
-                    for (col = adjW - 1; col >= clippedW; col--) {
-                        if (col <= row - h / 2) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 3) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = adjW - 1; col >= clippedW; col--) {
-                        if (row - h / 2 >= col) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-        }
-        if (shape == 8) {
-            if (rotation == 0) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = clippedX; col < right; col++) {
-                        if (row - h / 2 <= col) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 1) {
-                for (row = adjH - 1; row >= clippedH; row--) {
-                    for (col = clippedX; col < right; col++) {
-                        if (row - h / 2 <= col) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 2) {
-                for (row = adjH - 1; row >= clippedH; row--) {
-                    for (col = adjW - 1; col >= clippedW; col--) {
-                        if (col >= row - h / 2) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-            if (rotation == 3) {
-                for (row = clippedY; row < bottom; row++) {
-                    for (col = adjW - 1; col >= clippedW; col--) {
-                        if (row - h / 2 <= col) {
-                            pixels[offset] = overlayColor;
-                        } else if (fillUnderlay) {
-                            pixels[offset] = underlayColor;
-                        }
-                        offset++;
-                    }
-                    offset += stride;
-                }
-                return;
-            }
-        }
-    } else if (rotation == 0) {
-        for (row = adjH - 1; row >= clippedH; row--) {
-            for (col = adjW - 1; col >= clippedW; col--) {
-                if (row >> 1 <= col) {
-                    pixels[offset] = overlayColor;
-                } else if (fillUnderlay) {
-                    pixels[offset] = underlayColor;
-                }
-                offset++;
-            }
-            offset += stride;
-        }
-    } else if (rotation == 1) {
-        for (row = adjH - 1; row >= clippedH; row--) {
-            for (col = clippedX; col < right; col++) {
-                if (col <= row << 1) {
-                    pixels[offset] = overlayColor;
-                } else if (fillUnderlay) {
-                    pixels[offset] = underlayColor;
-                }
-                offset++;
-            }
-            offset += stride;
-        }
-    } else if (rotation == 2) {
-        for (row = clippedY; row < bottom; row++) {
-            for (col = clippedX; col < right; col++) {
-                if (col >= row >> 1) {
-                    pixels[offset] = overlayColor;
-                } else if (fillUnderlay) {
-                    pixels[offset] = underlayColor;
-                }
-                offset++;
-            }
-            offset += stride;
-        }
-    } else if (rotation == 3) {
-        for (row = clippedY; row < bottom; row++) {
-            for (col = adjW - 1; col >= clippedW; col--) {
-                if (row << 1 >= col) {
-                    pixels[offset] = overlayColor;
-                } else if (fillUnderlay) {
-                    pixels[offset] = underlayColor;
-                }
-                offset++;
-            }
-            offset += stride;
-        }
-    }
-}
-
-void WorldMap::renderMapViewport(int dstRight, int dstTop, int srcRight, int srcBottom, int dstLeft, int srcTop, int dstBottom, int srcLeft) {
-    int rangeX = srcRight - srcLeft;
-    int scaleX = divide((dstRight - dstLeft) << 16, rangeX);
-    int rangeY = srcTop - srcBottom;
-    int scaleY = divide((dstBottom - dstTop) << 16, rangeY);
-    renderMapTiles(dstTop, srcTop, srcBottom, srcRight, dstLeft, srcLeft, scaleY, scaleX);
-}
-
-void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
-    if (loadPercentage < 100) {
-        load();
-    }
-    Raster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
-    int centerX = 0;
-    int centerY = 0;
-    if (loadPercentage < 100) {
-        centerX = dstX + dstH / 2;
-        centerY = dstW / 2 + dstY - 18 - 20;
-        Raster::fillRect(dstX, dstY, dstH, dstW, 0);
-        Raster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
-        Raster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
-        Raster::fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
-        Raster::fillRect(loadPercentage * 3 + centerX - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
-        Fonts::b12Full->renderCenter(LocalizedText::LOADINGDOTDOTDOT, centerX, centerY + 20, 16777215, -1);
-        return;
-    }
-    viewportHeight = truncToInt((float)(dstW * 2) / zoom);
-    viewportX = viewX - truncToInt((float)dstH / zoom);
-    int srcLeft = viewX - truncToInt((float)dstH / zoom);
-    centerX = viewY - truncToInt((float)dstW / zoom);
-    viewportY = viewY - truncToInt((float)dstW / zoom);
-    int srcBottom = viewY + truncToInt((float)dstW / zoom);
-    centerY = truncToInt((float)dstH / zoom) + viewX;
-    viewportWidth = truncToInt((float)(dstH * 2) / zoom);
-    if (GlRenderer::enabled) {
-        if ((renderBuffer == nullptr) || (renderBuffer->width != dstH) || (renderBuffer->height != dstW)) {
-            renderBuffer = nullptr;
-            renderBuffer = makeRef<SoftwareSprite>(dstH, dstW);
-        }
-        SoftwareRaster::setSize(renderBuffer->pixels, dstH, dstW);
-        renderMapViewport(dstH, 0, centerY, centerX, 0, srcBottom, dstW, srcLeft);
-        renderMapIcons(dstH, 0, centerY, srcBottom, dstW, 0, srcLeft, centerX);
-        renderMapLabels(0, 0, srcLeft, dstH, srcBottom, centerX, centerY, dstW);
-        GlRaster::drawPixels(renderBuffer->pixels, dstX, dstY, dstH, dstW);
-        SoftwareRaster::pixels = nullptr;
+        loadPercentage = LABELS;
     } else {
-        renderMapViewport(dstH + dstX, dstY, centerY, centerX, dstX, srcBottom, dstY + dstW, srcLeft);
-        renderMapIcons(dstX + dstH, dstX, centerY, srcBottom, dstW + dstY, dstY, srcLeft, centerX);
-        renderMapLabels(dstX, dstY, srcLeft, dstX + dstH, srcBottom, centerX, centerY, dstW + dstY);
+        const int font = (loadPercentage - LABELS) / FONT;
+        fonts.load(font);
+        loadPercentage = font == WorldMapFonts::COUNT - 1 ? DONE : loadPercentage + FONT;
+        isLong = true;
     }
-    if (highlightPulseCount > 0) {
-        highlightPulse--;
-        if (highlightPulse == 0) {
-            highlightPulse = 20;
-            highlightPulseCount--;
-        }
-    }
-    if (Cheat::displayFps) {
-        int debugY = dstY + dstW - 8;
-        int debugX = dstX + dstH - 5;
-        Fonts::p12Full->renderRight("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), debugX, debugY, 16776960, -1);
-        int memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024) / INT64_C(1024));
-        int color = 16776960;
-        int nextLine = debugY - 15;
-        if (memory > 95) {
-            color = 16711680;
-        }
-        Fonts::p12Full->renderRight("RAM: " + Text::number(memory) + " MB", debugX, nextLine, color, -1);
-        debugY = nextLine - 15;
-    }
+    if (isLong) ClientProt::ping(true);
+    GameShell::resetTimer();
 }
 
-void WorldMap::renderMapIcons(int dstRight, int dstLeft, int srcRight, int srcBottom, int dstBottom, int dstTop, int srcLeft, int srcTop) {
-    int rangeX = srcRight - srcLeft;
-    int rangeY = srcBottom - srcTop;
-    int scaleX = divide((dstRight - dstLeft) << 16, rangeX);
-    int scaleY = divide((dstBottom - dstTop) << 16, rangeY);
-    renderMapIconSprites(dstLeft, srcBottom, srcRight, scaleY, srcLeft, scaleX, srcTop, dstTop);
+void WorldMap::start() {
+    const MapInfo::Area& bounds = current->bounds;
+    originX = bounds.minX & ~63;
+    originY = bounds.minY & ~63;
+    width = (bounds.maxX & ~63) + 64 - originX;
+    length = (bounds.maxY & ~63) + 64 - originY;
+    zoom = targetZoom = zoomOf(current->defaultZoom, 8);
+    // It opens at the player (more or less), if they are on it
+    const int x = Camera::originX + (PlayerList::self->xFine >> 7) - originX + truncToInt(randomDouble() * 10.0) - 5;
+    const int y = originY + length - 1 - Camera::originY - (PlayerList::self->yFine >> 7) + truncToInt(randomDouble() * 10.0) - 5;
+    if (x >= 0 && x < width && y >= 0 && y < length) moveTo(x, y);
+    else moveTo(current->startX * 64 - originX, originY + length - current->startY * 64 - 1);
+    tiles.reset(new WorldMapTiles(originX, originY, width, length, current->background));
 }
 
-void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, int scaleY, int srcLeft, int scaleX, int srcTop, int dstTop) {
-    int rangeX = srcRight - srcLeft;
-    int highlightAlpha = -1;
-    if (highlightPulseCount > 0) {
-        if (highlightPulse <= 10) {
-            highlightAlpha = highlightPulse * 5;
-        } else {
-            highlightAlpha = 50 - (highlightPulse - 10) * 5;
-        }
-    }
-    int rangeY = srcBottom - srcTop;
-    int marginX = divide(983040, scaleX);
-    int marginY = divide(983040, scaleY);
-    for (int tx = -marginX; tx < rangeX + marginX; tx++) {
-        int pixelLeft = (tx * scaleX) >> 16;
-        int pixelRight = (scaleX * (tx + 1)) >> 16;
-        int tileW = pixelRight - pixelLeft;
-        if (tileW > 0) {
-            int chunkX = (srcLeft + tx) >> 6;
-            pixelLeft += dstLeft;
-            if (chunkX >= 0 && chunkX <= underlayColors.length() - 1) {
-                Array<Array<int>> locChunks = underlayColors[chunkX];
-                for (int ty = -marginY; ty < rangeY + marginY; ty++) {
-                    int pixelBottom = (scaleY * (ty + 1)) >> 16;
-                    int pixelTop = (ty * scaleY) >> 16;
-                    int tileH = pixelBottom - pixelTop;
-                    if (tileH > 0) {
-                        pixelTop += dstTop;
-                        int chunkY = (srcTop + ty) >> 6;
-                        if (chunkY >= 0 && chunkY <= locChunks.length() - 1 && locChunks[chunkY] != nullptr) {
-                            int tileIdx = ((tx + srcLeft) & 0x3F) + (((srcTop + ty) & 0x3F) << 6);
-                            int locId = locChunks[chunkY][tileIdx];
-                            if (locId != 0) {
-                                Ref<LocType> locType = LocTypeList::get(locId - 1);
-                                if (!MapList::visibility[locType->mapfunction]) {
-                                    if (highlightAlpha != -1 && locType->mapfunction == highlightedMapFunction) {
-                                        Ref<MapElement> element = makeRef<MapElement>();
-                                        element->mapX = pixelLeft;
-                                        element->mapY = pixelTop;
-                                        element->id = locType->mapfunction;
-                                        highlightedElements->addTail(element);
-                                    } else {
-                                        MapList::sprites[locType->mapfunction]->render(pixelLeft - 7, pixelTop + -7);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    for (Ref<MapElement> element = highlightedElements->head(); element != nullptr; element = highlightedElements->next()) {
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 15, 0xFFFF00, highlightAlpha);
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 13, 0xFFFF00, highlightAlpha);
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 11, 0xFFFF00, highlightAlpha);
-        SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 9, 0xFFFF00, highlightAlpha);
-        MapList::sprites[element->id]->render(element->mapX - 7, element->mapY + -7);
-    }
-    highlightedElements->clear();
+// ---- What of it --------------------------------------------------------------------------------
+
+void WorldMap::stopPanning() { panX = panY = -1; }
+
+void WorldMap::keepInside() {
+    const int x = ints::clamp(viewX, 0, width), y = ints::clamp(viewY, 0, length);
+    if (x != viewX || y != viewY) stopPanning();
+    viewX = x;
+    viewY = y;
 }
 
-void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
-    for (int i = 0; i < FloTypeList::capacity; i++) {
-        Ref<FloType> floType = FloTypeList::get(i);
-        if (floType != nullptr) {
-            int texture = floType->texture;
-            if (texture >= 0 && !Rasteriser::textures->info(texture).repeating) {
-                texture = -1;
-            }
-            int color = 0;
-            int hsl = 0;
-            int adjustedLight = 0;
-            int finalHsl = 0;
-            if (floType->secondaryColor >= 0) {
-                hsl = floType->secondaryColor;
-                adjustedLight = (hsl & 0x7F) + hueJitter;
-                if (adjustedLight < 0) {
-                    adjustedLight = 0;
-                } else if (adjustedLight > 127) {
-                    adjustedLight = 127;
-                }
-                finalHsl = (hsl & 0x380) + ((lightJitter + hsl) & 0xFC00) + adjustedLight;
-                color = Rasteriser::palette[colors::shadeOverlay(finalHsl, 96)];
-            } else if (texture >= 0) {
-                color = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textures->info(texture).averageColor, 96)];
-            } else if (floType->baseColor == -1) {
-                color = -1;
-            } else {
-                hsl = floType->baseColor;
-                adjustedLight = hueJitter + (hsl & 0x7F);
-                if (adjustedLight < 0) {
-                    adjustedLight = 0;
-                } else if (adjustedLight > 127) {
-                    adjustedLight = 127;
-                }
-                finalHsl = adjustedLight + (hsl & 0x380) + ((hsl + lightJitter) & 0xFC00);
-                color = Rasteriser::palette[colors::shadeOverlay(finalHsl, 96)];
-            }
-            overlayColors[i + 1] = color;
-        }
-    }
+void WorldMap::moveTo(int x, int y) {
+    stopPanning();
+    viewX = x;
+    viewY = y;
+    keepInside();
 }
 
-int WorldMap::findLabelByPrefix(Text prefix) {
-    if ((labels == nullptr) || (prefix.length() == 0)) {
-        return -1;
+void WorldMap::moveToPlaceOnOverview(int x, int y, int width, int height) {
+    moveTo(divide(WorldMap::width * x, width), divide(length * y, height));
+}
+
+void WorldMap::panTo(int x, int y) {
+    // So that nothing outside of the map comes into view
+    const int halfWidth = truncToInt((float)component->width / zoom), halfHeight = truncToInt((float)component->height / zoom);
+    const int mapX = x - originX, mapY = originY + length - y - 1;
+    panX = mapX + halfWidth > width ? width - halfWidth : mapX < halfWidth ? halfWidth : mapX;
+    panY = mapY + halfHeight > length ? length - halfHeight : mapY < halfHeight ? halfHeight : mapY;
+}
+
+int WorldMap::zoomPercent() {
+    for (const auto& level : ZOOMS) if (level.zoom == targetZoom) return level.percent;
+    return 200;
+}
+
+void WorldMap::setZoomPercent(int percent) {
+    stopPanning();
+    targetZoom = zoomOf(percent, targetZoom);
+}
+
+void WorldMap::update() {
+    if (zoom != targetZoom) {
+        const bool isGrowing = zoom < targetZoom;
+        const double step = (double)zoom / 30.0;
+        zoom = (float)(isGrowing ? (double)zoom + step : (double)zoom - step);
+        if (isGrowing ? zoom > targetZoom : zoom < targetZoom) zoom = targetZoom;
+        keepInside();
     }
-    for (int i = 0; i < labels->count; i++) {
-        if (labels->names[i].replaceAll("<br>", " ").startsWithIgnoreCase(prefix)) {
-            return i;
-        }
+    if (panX == -1 || panY == -1) return;
+    const auto stepOf = [](int distance) { return distance == 2 ? 2 : distance >> 4; };
+    const int dx = stepOf(panX - viewX), dy = stepOf(panY - viewY);
+    viewX += dx;
+    viewY += dy;
+    if (dx == 0 && dy == 0) stopPanning();
+    keepInside();
+}
+
+void WorldMap::highlight(int icon) {
+    highlightedIcon = icon;
+    highlightTime = 20;
+    highlightCount = 3;
+}
+
+int WorldMap::highlightStrength() { return highlightTime > 10 ? 20 - highlightTime : highlightTime; }
+
+// ---- Labels ------------------------------------------------------------------------------------
+
+int WorldMap::findLabel(const Text& name) {
+    if (name.length() == 0) return -1;
+    for (size_t i = 0; i < labels.size(); i++) if (labels[i].oneLine() == name) return (int)i;
+    return -1;
+}
+
+int WorldMap::findLabelStartingWith(const Text& start) {
+    if (start.length() == 0) return -1;
+    for (size_t i = 0; i < labels.size(); i++) if (labels[i].oneLine().startsWithIgnoreCase(start)) return (int)i;
+    return -1;
+}
+
+int WorldMap::firstListedLabel() {
+    s_nextLabel = 0;
+    return nextListedLabel();
+}
+
+int WorldMap::nextListedLabel() {
+    while (s_nextLabel < (int)labels.size()) {
+        const int label = s_nextLabel++;
+        if (labels[label].isListed()) return label;
     }
     return -1;
 }
 
-void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRight, int srcBottom, int srcTop, int srcRight, int dstBottom) {
-    for (int i = 0; i < labels->count; i++) {
-        if (labels->isTextLabel(i)) {
-            int mapX = labels->coordX[i] - originX;
-            int mapY = originY + length - labels->coordY[i] - 1;
-            int screenX = dstLeft + divide((dstRight - dstLeft) * (mapX - srcLeft), srcRight - srcLeft);
-            int labelSize = labels->getLabelSize(i);
-            int screenY = divide((dstBottom - dstTop) * (mapY - srcTop), srcBottom - srcTop) + dstTop;
-            int color = 16777215;
-            Ref<WorldMapFont> font = nullptr;
-            if (labelSize == 0) {
-                if ((double)zoom == 3.0) {
-                    font = font11;
-                }
-                if ((double)zoom == 4.0) {
-                    font = font12;
-                }
-                if ((double)zoom == 6.0) {
-                    font = font14;
-                }
-                if ((double)zoom >= 8.0) {
-                    font = font17;
-                }
-            }
-            if (labelSize == 1) {
-                if ((double)zoom == 3.0) {
-                    font = font14;
-                }
-                if ((double)zoom == 4.0) {
-                    font = font17;
-                }
-                if ((double)zoom == 6.0) {
-                    font = font19;
-                }
-                if ((double)zoom >= 8.0) {
-                    font = font22;
-                }
-            }
-            if (labelSize == 2) {
-                if ((double)zoom == 3.0) {
-                    font = font19;
-                }
-                color = 16755200;
-                if ((double)zoom == 4.0) {
-                    font = font22;
-                }
-                if ((double)zoom == 6.0) {
-                    font = font26;
-                }
-                if ((double)zoom >= 8.0) {
-                    font = font30;
-                }
-            }
-            if (labels->colors[i] != -1) {
-                color = labels->colors[i];
-            }
-            if (font != nullptr) {
-                const std::vector<Text> labelLines = Fonts::p11Full->splitParagraph(labels->names[i], Font::NO_LIMIT);
-                const int lineCount = (int)labelLines.size();
-                screenY -= font->getLineHeight() * (lineCount - 1) / 2;
-                screenY += font->getAscent() / 2;
-                for (int line = 0; line < lineCount; line++) {
-                    Text text = labelLines[line];
-                    if (lineCount - 1 > line) {
-                        text = text.substring(0, text.length() - 4);
-                    }
-                    font->renderStringCenter(text, screenX, screenY, color);
-                    screenY += font->getLineHeight();
-                }
-            }
-        }
-    }
+void WorldMap::panToLabel(int label) {
+    if (label != -1) panTo(labels[label].x, labels[label].y);
 }
 
-void WorldMap::clinit() {
-    randomLightOffset = truncToInt(randomDouble() * 33.0) - 16;
-    randomHueOffset = truncToInt(randomDouble() * 17.0) - 8;
+// ---- Drawing -----------------------------------------------------------------------------------
+
+namespace {
+
+void drawLoadingBar(int x, int y, int width, int height, int percentage) {
+    const int COLOR = 0x8C1111, middle = x + width / 2, top = y + height / 2 - 38, done = percentage * 3;
+    Raster::fillRect(x, y, width, height, 0);
+    Raster::drawRect(middle - 152, top, 304, 34, COLOR);
+    Raster::drawRect(middle - 151, top + 1, 302, 32, 0);
+    Raster::fillRect(middle - 150, top + 2, done, 30, COLOR);
+    Raster::fillRect(middle - 150 + done, top + 2, 300 - done, 30, 0);
+    Fonts::b12Full->renderCenter(LocalizedText::LOADINGDOTDOTDOT, middle, top + 20, 0xFFFFFF, -1);
+}
+
+void drawStatistics(int right, int bottom) {
+    const int memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / 1024 / 1024);
+    Fonts::p12Full->renderRight("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
+    Fonts::p12Full->renderRight("RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
+}
+
+} // namespace
+
+void WorldMap::draw(int x, int y, int width, int height) {
+    if (loadPercentage < 100) load();
+    Raster::setClip(x, y, x + width, y + height);
+    if (loadPercentage < 100) {
+        drawLoadingBar(x, y, width, height, loadPercentage);
+        return;
+    }
+    const int halfWidth = truncToInt((float)width / zoom), halfHeight = truncToInt((float)height / zoom);
+    shownX = viewX - halfWidth;
+    shownY = viewY - halfHeight;
+    shownWidth = truncToInt((float)(width * 2) / zoom);
+    shownHeight = truncToInt((float)(height * 2) / zoom);
+
+    WorldMapDrawing::Area screen = {x, y, x + width, y + height};
+    if (GlRenderer::enabled) {
+        if (s_picture == nullptr || s_picture->width != width || s_picture->height != height) s_picture = makeRef<SoftwareSprite>(width, height);
+        SoftwareRaster::setSize(s_picture->pixels, width, height);
+        screen = WorldMapDrawing::Area{0, 0, width, height};
+    }
+    const WorldMapDrawing drawing(*tiles, WorldMapDrawing::Area{shownX, shownY, viewX + halfWidth, viewY + halfHeight}, screen);
+    drawing.drawTiles();
+    drawing.drawIcons(highlightCount > 0 ? highlightedIcon : -1, highlightStrength() * 5);
+    drawing.drawLabels(labels, fonts, zoom);
+    if (GlRenderer::enabled) {
+        GlRaster::drawPixels(s_picture->pixels, x, y, width, height);
+        SoftwareRaster::pixels = nullptr;
+    }
+
+    if (highlightCount > 0 && --highlightTime == 0) {
+        highlightTime = 20;
+        highlightCount--;
+    }
+    if (Cheat::displayFps) drawStatistics(x + width, y + height);
 }
 
 void WorldMap::drawOverview(int x, int y, int width, int height) {
     Raster::setClip(x, y, x + width, y + height);
     Raster::fillRect(x, y, width, height, 0);
     if (loadPercentage < 100) return;
-    if (overviewSprite == nullptr || overviewSprite->width != width || overviewSprite->height != height) {
+    if (s_overview == nullptr || s_overview->width != width || s_overview->height != height) {
         const Ref<SoftwareSprite> drawn = makeRef<SoftwareSprite>(width, height);
         SoftwareRaster::setSize(drawn->pixels, width, height);
-        renderMapViewport(width, 0, WorldMap::width, 0, 0, length, height, 0);
-        overviewSprite = Sprite::forRenderer(drawn);
+        WorldMapDrawing(*tiles, WorldMapDrawing::Area{0, 0, WorldMap::width, length}, WorldMapDrawing::Area{0, 0, width, height}).drawTiles();
+        s_overview = Sprite::forRenderer(drawn);
         if (GlRenderer::enabled) SoftwareRaster::pixels = nullptr;
         else SoftwareRaster::frameBuffer->makeTarget();
     }
-    overviewSprite->drawPixels(x, y);
+    s_overview->drawPixels(x, y);
 
     // The part that is shown large
-    const int left = x + divide(width * viewportX, WorldMap::width), top = y + divide(height * viewportY, length);
-    const int shownWidth = divide(width * viewportWidth, WorldMap::width), shownHeight = divide(height * viewportHeight, length);
+    const int left = x + divide(width * shownX, WorldMap::width), top = y + divide(height * shownY, length);
+    const int boxWidth = divide(width * shownWidth, WorldMap::width), boxHeight = divide(height * shownHeight, length);
     const int color = client::game == 1 ? 0xFFFFFF : 0xFF0000;
-    Raster::fillRectAlpha(left, top, shownWidth, shownHeight, color, 128);
-    Raster::drawRect(left, top, shownWidth, shownHeight, color);
+    Raster::fillRectAlpha(left, top, boxWidth, boxHeight, color, 128);
+    Raster::drawRect(left, top, boxWidth, boxHeight, color);
 
-    if (highlightPulseCount <= 0) return;
-    const int alpha = (highlightPulse > 10 ? 20 - highlightPulse : highlightPulse) * 25;
-    for (Ref<MapElement> element = mapElements->head(); element != nullptr; element = mapElements->next()) {
-        if (element->id != highlightedMapFunction) continue;
-        const int dotX = x + divide(width * element->mapX, WorldMap::width), dotY = y + divide(height * element->mapY, length);
-        Raster::fillRectAlpha(dotX - 2, dotY - 2, 4, 4, 0xFFFF00, alpha);
+    if (highlightCount <= 0) return;
+    for (const WorldMapTiles::Icon& icon : tiles->icons) {
+        if (icon.id != highlightedIcon) continue;
+        const int dotX = x + divide(width * icon.x, WorldMap::width), dotY = y + divide(height * icon.y, length);
+        Raster::fillRectAlpha(dotX - 2, dotY - 2, 4, 4, 0xFFFF00, highlightStrength() * 25);
     }
 }
 

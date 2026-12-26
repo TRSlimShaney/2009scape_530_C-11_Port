@@ -211,7 +211,7 @@ bool drawContents(const Placed& p) {
         setClip(p.clip);
         return true;
     case Component::WORLD_MAP:
-        WorldMap::render(p.x, p.y, component->height, component->width);
+        WorldMap::draw(p.x, p.y, component->width, component->height);
         keepRedrawing(p.area);
         setClip(p.clip);
         return true;
