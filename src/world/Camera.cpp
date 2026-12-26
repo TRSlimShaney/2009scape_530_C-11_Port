@@ -104,7 +104,7 @@ void jumpToPlace() { Camera::view.x = middleOf(Camera::place.x), Camera::view.y 
 void findAngles(int& pitch, int& yaw) {
     const Camera::View& view = Camera::view;
     const int dx = middleOf(Camera::target.x) - view.x, dy = middleOf(Camera::target.y) - view.y, down = heightOf(Camera::target) - view.height;
-    const int distance = truncToInt(std::sqrt((double)(dx * dx + dy * dy)));
+    const int distance = truncToInt(std::sqrt((double)(Wrapping(dx) * dx + Wrapping(dy) * dy)));
     pitch = std::min(std::max(truncToInt(std::atan2((double)down, (double)distance) * TO_ANGLE) & 2047, MIN_PITCH), MAX_PITCH);
     yaw = truncToInt(std::atan2((double)dx, (double)dy) * -TO_ANGLE) & 2047;
 }

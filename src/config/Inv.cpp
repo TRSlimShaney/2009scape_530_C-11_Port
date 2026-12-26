@@ -6,6 +6,7 @@
 
 #include "config/InvType.h"
 #include "config/InvTypeList.h"
+#include "core/Arithmetic.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 
@@ -54,7 +55,7 @@ int Inv::getItemType(int inv, int slot) { return at(inv, slot).obj; }
 int Inv::getItemCount(int inv, int slot) { return at(inv, slot).count; }
 
 int Inv::getSlotTotal(int inv, int obj) {
-    int total = 0;
+    Wrapping total;
     for (const Slot& slot : slotsOf(inv)) {
         if (obj != -1 && slot.obj == obj) total += slot.count;
     }
@@ -69,10 +70,10 @@ int Inv::getFreeSpace(int inv) {
 }
 
 int Inv::getTotalParam(bool multiplyByStack, int inv, int param) {
-    int total = 0;
+    Wrapping total;
     for (const Slot& slot : slotsOf(inv)) {
         if (slot.obj < 0 || slot.obj >= ObjTypeList::capacity) continue;
-        total += ObjTypeList::get(slot.obj)->params.getInt(param, 0) * (multiplyByStack ? slot.count : 1);
+        total += ObjTypeList::get(slot.obj)->params.getInt(param, 0) * Wrapping(multiplyByStack ? slot.count : 1);
     }
     return total;
 }

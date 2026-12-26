@@ -27,7 +27,8 @@ public:
 
     int run() {
         enum { END = 0, SUBTRACT = 15, DIVIDE = 16, MULTIPLY = 17 };
-        int total = 0, how = 0;
+        Wrapping total;
+        int how = 0;
         while (!hasFailed_) {
             const int opcode = next();
             if (hasFailed_) break;
@@ -39,7 +40,7 @@ public:
             const int number = value(opcode);
             if (how == SUBTRACT) total -= number;
             else if (how == MULTIPLY) total *= number;
-            else if (how == DIVIDE) total = number == 0 ? total : divide(total, number);
+            else if (how == DIVIDE) total = number == 0 ? (int)total : divide(total, number);
             else total += number;
             how = 0;
         }
@@ -66,11 +67,11 @@ private:
     // How many of an item an inventory holds, or if it does.
     int items(bool isAny) {
         const int parent = next();
-        const Ref<Component> inventory = InterfaceList::getComponent((parent << 16) + next());
+        const Ref<Component> inventory = InterfaceList::getComponent(Wrapping(parent << 16) + next());
         const int item = next();
         if (hasFailed_ || item == -1 || (ObjTypeList::get(item)->members && !LoginManager::mapMembers)) return 0;
         if (inventory == nullptr || inventory->objTypes.empty()) return fail();
-        int count = 0;
+        Wrapping count;
         for (int i = 0; i < inventory->objTypes.length(); i++) {
             if (inventory->objTypes[i] != item + 1) continue;
             if (isAny) return UNLIMITED;
@@ -87,7 +88,7 @@ private:
         case 4: return items(false);
         case 5: return entry(VarpDomain::activeVarps);
         case 6: return PlayerSkillXpTable::experienceFor(entry(PlayerSkillXpTable::baseLevels) + 1);
-        case 7: return entry(VarpDomain::activeVarps) * 100 / 46875;
+        case 7: return (int)(Wrapping(entry(VarpDomain::activeVarps)) * 100) / 46875;
         case 8: return PlayerList::self == nullptr ? fail() : PlayerList::self->combatLevel;
         case 9: {
             int total = 0;

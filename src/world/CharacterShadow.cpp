@@ -37,7 +37,7 @@ Ref<Model> build(const CharacterShadow::Look& look, int fineX, int fineY) {
     }
     for (int ring = 0; ring < 3; ring++) {
         const int edge = (ring * 256 + 128) / 3, center = 256 - edge;
-        const auto mix = [&](int bits) { return ((look.centerColor & bits) * center + (look.edgeColor & bits) * edge) & (bits << 8); };
+        const auto mix = [&](int bits) { return (Wrapping(look.centerColor & bits) * center + Wrapping(look.edgeColor & bits) * edge) & (bits << 8); };
         const int8_t alpha = (int8_t)((look.edgeAlpha * edge + look.centerAlpha * center) >> 8);
         const int16_t color = (int16_t)((mix(0x7F) + mix(0x380) + mix(0xFC00)) >> 8);
         for (int i = 0; i < corners; i++) {

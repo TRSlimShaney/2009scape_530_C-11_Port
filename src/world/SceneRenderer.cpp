@@ -104,13 +104,13 @@ int cornerOf(int side) { return side == NORTH_WEST ? 0 : side == NORTH_EAST ? 1 
 
 // Whether any of a corner of a tile, from the lowest ground to well above the highest, is on the screen
 bool isColumnInView(int x, int y, int viewDistance) {
-    const int dx = x * 128 - s_camera.x, dy = y * 128 - s_camera.y;
+    const Wrapping dx = x * 128 - s_camera.x, dy = y * 128 - s_camera.y;
     const LevelGrids<int>& lowest = SceneGraph::hasUnderwater() ? SceneGraph::underwater.heights : SceneGraph::surface.heights;
-    const int heights[] = {SceneGraph::surface.heights.at(3, x, y) - s_camera.height - 1000, lowest.at(0, x, y) + 128 - s_camera.height};
-    const int across = (dy * s_sinYaw + dx * s_cosYaw) >> 16, ahead = (dy * s_cosYaw - dx * s_sinYaw) >> 16;
+    const Wrapping heights[] = {SceneGraph::surface.heights.at(3, x, y) - s_camera.height - 1000, lowest.at(0, x, y) + 128 - s_camera.height};
+    const Wrapping across = (dy * s_sinYaw + dx * s_cosYaw) >> 16, ahead = (dy * s_cosYaw - dx * s_sinYaw) >> 16;
     int distance[2], screenX[2], screenY[2];
     for (int i = 0; i < 2; i++) {
-        distance[i] = std::max((heights[i] * s_sinPitch + ahead * s_cosPitch) >> 16, 1);
+        distance[i] = std::max<int>((heights[i] * s_sinPitch + ahead * s_cosPitch) >> 16, 1);
         screenX[i] = divide(across << 9, distance[i]);
         screenY[i] = divide(((heights[i] * s_cosPitch - ahead * s_sinPitch) >> 16) << 9, distance[i]);
     }
@@ -222,8 +222,8 @@ bool isClicked(const Seen& a, const Seen& b, const Seen& c) {
     if (!TilePick::isPending) return false;
     const int x = TilePick::x + Rasteriser::centerX, y = TilePick::y + Rasteriser::centerY;
     if (y < std::min({a.y, b.y, c.y}) || y > std::max({a.y, b.y, c.y}) || x < std::min({a.x, b.x, c.x}) || x > std::max({a.x, b.x, c.x})) return false;
-    const auto side = [&](const Seen& from, const Seen& to) { return (y - from.y) * (to.x - from.x) - (x - from.x) * (to.y - from.y); };
-    const int ab = side(a, b), bc = side(b, c), ca = side(c, a);
+    const auto side = [&](const Seen& from, const Seen& to) { return Wrapping(y - from.y) * (to.x - from.x) - Wrapping(x - from.x) * (to.y - from.y); };
+    const Wrapping ab = side(a, b), bc = side(b, c), ca = side(c, a);
     return ab * bc > 0 && bc * ca > 0;
 }
 
@@ -234,8 +234,8 @@ void drawGround(const GroundTile& ground, int x, int y, bool isHidden) {
     Seen seen[6];
     for (int i = 0; i < ground.vertexCount; i++) {
         const GroundTile::Vertex& vertex = ground.vertices[i];
-        const int dx = vertex.x - s_camera.x, dy = vertex.y - s_camera.y, down = vertex.height - s_camera.height;
-        const int across = (dy * s_sinYaw + dx * s_cosYaw) >> 16, ahead = (dy * s_cosYaw - dx * s_sinYaw) >> 16;
+        const Wrapping dx = vertex.x - s_camera.x, dy = vertex.y - s_camera.y, down = vertex.height - s_camera.height;
+        const Wrapping across = (dy * s_sinYaw + dx * s_cosYaw) >> 16, ahead = (dy * s_cosYaw - dx * s_sinYaw) >> 16;
         const int distance = (down * s_sinPitch + ahead * s_cosPitch) >> 16;
         if (distance < NEAREST) return;
         const int below = (down * s_cosPitch - ahead * s_sinPitch) >> 16;
@@ -245,7 +245,7 @@ void drawGround(const GroundTile& ground, int x, int y, bool isHidden) {
     for (int i = 0; i < ground.triangleCount; i++) {
         const GroundTile::Triangle& triangle = ground.triangles[i];
         const Seen &a = seen[triangle.vertex[0]], &b = seen[triangle.vertex[1]], &c = seen[triangle.vertex[2]];
-        if ((a.x - b.x) * (c.y - b.y) - (a.y - b.y) * (c.x - b.x) <= 0) continue;  // seen from below
+        if (Wrapping(a.x - b.x) * (c.y - b.y) - Wrapping(a.y - b.y) * (c.x - b.x) <= 0) continue;  // seen from below
         if (isClicked(a, b, c)) {
             TilePick::found(x, y);
         }

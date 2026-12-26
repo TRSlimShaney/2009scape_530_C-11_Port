@@ -50,7 +50,7 @@ private:
         }
     }
     void drawChannel(const int* const in[], int* out) override {
-        for (int i = 0; i < size().width; i++) out[i] = low + ((in[0][i] * (high - low)) >> 12);
+        for (int i = 0; i < size().width; i++) out[i] = low + ((Wrapping(in[0][i]) * (high - low)) >> 12);
     }
 };
 
@@ -132,18 +132,18 @@ private:
 
     void drawChannel(const int* const in[], int* out) override {
         switch (function) {
-            case 1: combine(in, out, [](int a, int b) { return a + b; }); break;
-            case 2: combine(in, out, [](int a, int b) { return a - b; }); break;
-            case 3: combine(in, out, [](int a, int b) { return (a * b) >> 12; }); break;
-            case 4: combine(in, out, [](int a, int b) { return b == 0 ? 4096 : divide(a << 12, b); }); break;
-            case 5: combine(in, out, [](int a, int b) { return 4096 - (((4096 - a) * (4096 - b)) >> 12); }); break;
-            case 6: combine(in, out, [](int a, int b) { return b < 2048 ? (a * b) >> 11 : 4096 - (((4096 - a) * (4096 - b)) >> 11); }); break;
-            case 7: combine(in, out, [](int a, int b) { return a == 4096 ? 4096 : divide(b << 12, 4096 - a); }); break;
-            case 8: combine(in, out, [](int a, int b) { return a == 0 ? 0 : 4096 - divide((4096 - b) << 12, a); }); break;
-            case 9: combine(in, out, [](int a, int b) { return std::min(a, b); }); break;
-            case 10: combine(in, out, [](int a, int b) { return std::max(a, b); }); break;
-            case 11: combine(in, out, [](int a, int b) { return std::abs(a - b); }); break;
-            case 12: combine(in, out, [](int a, int b) { return a + b - ((a * b) >> 11); }); break;
+            case 1: combine(in, out, [](Wrapping a, Wrapping b) -> int { return a + b; }); break;
+            case 2: combine(in, out, [](Wrapping a, Wrapping b) -> int { return a - b; }); break;
+            case 3: combine(in, out, [](Wrapping a, Wrapping b) -> int { return (a * b) >> 12; }); break;
+            case 4: combine(in, out, [](Wrapping a, Wrapping b) -> int { return b == 0 ? 4096 : divide(a << 12, b); }); break;
+            case 5: combine(in, out, [](Wrapping a, Wrapping b) -> int { return 4096 - (((4096 - a) * (4096 - b)) >> 12); }); break;
+            case 6: combine(in, out, [](Wrapping a, Wrapping b) -> int { return b < 2048 ? (a * b) >> 11 : 4096 - (((4096 - a) * (4096 - b)) >> 11); }); break;
+            case 7: combine(in, out, [](Wrapping a, Wrapping b) -> int { return a == 4096 ? 4096 : divide(b << 12, 4096 - a); }); break;
+            case 8: combine(in, out, [](Wrapping a, Wrapping b) -> int { return a == 0 ? 0 : 4096 - divide((4096 - b) << 12, a); }); break;
+            case 9: combine(in, out, [](Wrapping a, Wrapping b) -> int { return std::min(a, b); }); break;
+            case 10: combine(in, out, [](Wrapping a, Wrapping b) -> int { return std::max(a, b); }); break;
+            case 11: combine(in, out, [](Wrapping a, Wrapping b) -> int { return std::abs(a - b); }); break;
+            case 12: combine(in, out, [](Wrapping a, Wrapping b) -> int { return a + b - ((a * b) >> 11); }); break;
         }
     }
 };
@@ -166,7 +166,7 @@ private:
     void drawChannel(const int* const in[], int* out) override {
         for (int i = 0; i < size().width; i++) {
             const int part = mask[i];
-            out[i] = part == 4096 ? in[0][i] : part == 0 ? in[1][i] : (part * in[0][i] + (4096 - part) * in[1][i]) >> 12;
+            out[i] = part == 4096 ? in[0][i] : part == 0 ? in[1][i] : (int)((Wrapping(part) * in[0][i] + Wrapping(4096 - part) * in[1][i]) >> 12);
         }
     }
 };
@@ -261,8 +261,8 @@ private:
         const int* const angles = inputs[1]->getRow(y);
         const int* const distances = inputs[2]->getRow(y);
         for (int i = 0; i < size().width; i++) {
-            const int angle = monochrome ? angles[i] >> 4 : (angles[i] * 255) >> 12;
-            const int distance = (distances[i] * amplitude) >> 12;
+            const int angle = monochrome ? angles[i] >> 4 : (int)((Wrapping(angles[i]) * 255) >> 12);
+            const Wrapping distance = (Wrapping(distances[i]) * amplitude) >> 12;
             xs[i] = (i + (((distance * cosine4096(angle)) >> 12) >> 12)) & size().widthMask;
             ys[i] = (y + (((distance * sine4096(angle)) >> 12) >> 12)) & size().heightMask;
         }
@@ -409,7 +409,7 @@ protected:
     // Of the vector across the surface that is 4096 high
     static int getLength(int dx, int dy) {
         const int x = dx >> 12, y = dy >> 12;
-        const int squared = ((x * x) >> 12) + ((y * y) >> 12) + 4096;
+        const int squared = ((Wrapping(x) * x) >> 12) + ((Wrapping(y) * y) >> 12) + 4096;
         return truncToInt(std::sqrt((double)((float)squared / 4096.0f)) * 4096.0);
     }
 };
@@ -427,7 +427,7 @@ private:
     void draw(int y, int* out) override {
         const Slopes slopes = getSlopes(y);
         for (int i = 0; i < size().width; i++) {
-            const int length = getLength(strength * slopes.x(i), strength * slopes.y(i));
+            const int length = getLength(Wrapping(strength) * slopes.x(i), Wrapping(strength) * slopes.y(i));
             out[i] = 4096 - (length == 0 ? 0 : (4096 << 12) / length);
         }
     }
@@ -450,7 +450,7 @@ private:
     void draw(int y, int* const out[3]) override {
         const Slopes slopes = getSlopes(y);
         for (int i = 0; i < size().width; i++) {
-            const int dx = strength * slopes.x(i), dy = strength * slopes.y(i);
+            const int dx = Wrapping(strength) * slopes.x(i), dy = Wrapping(strength) * slopes.y(i);
             const int length = getLength(dx, dy);
             const int normal[3] = {dx, dy, 4096 << 12};
             for (int c = 0; c < 3; c++) {
@@ -645,7 +645,7 @@ private:
         for (int i = 0; i < size().width; i++) {
             bool matches = true;
             for (int c = 0; c < 3; c++) matches = matches && std::abs(in.channel[c][i] - target[c]) <= tolerance;
-            for (int c = 0; c < 3; c++) out[c][i] = matches ? (multiplier[c] * in.channel[c][i]) >> 12 : in.channel[c][i];
+            for (int c = 0; c < 3; c++) out[c][i] = matches ? (int)((Wrapping(multiplier[c]) * in.channel[c][i]) >> 12) : in.channel[c][i];
         }
     }
 };

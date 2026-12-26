@@ -2,6 +2,7 @@
 #include <cstdint>
 
 #include "audio/MusicPlayer.h"
+#include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/Errors.h"
@@ -79,7 +80,7 @@ template <bool COUNTS_STACKS> void askTotal(ScriptRun& s) {
 int blackMarks() { return LoginManager::blackmarks >= 5 && LoginManager::blackmarks <= 9 ? LoginManager::blackmarks : 0; }
 
 // A tile as scripts have it: the plane, x and y in one number.
-int tileNumber(int plane, int x, int y) { return (plane << 28) + (x << 14) + y; }
+int tileNumber(int plane, int x, int y) { return Wrapping(plane << 28) + (x << 14) + y; }
 
 const ScriptInstruction PLAYER[] = {
     {403, [](ScriptRun& s) {
@@ -140,7 +141,7 @@ const ScriptInstruction PLAYER[] = {
     {3335, get<&Client::language>},
     {3336, [](ScriptRun& s) {  // moves a tile
         const int* const n = s.numbers(4);
-        s.push(n[0] + tileNumber(n[2], n[1], n[3]));
+        s.push(Wrapping(n[0]) + tileNumber(n[2], n[1], n[3]));
     }},
     {3337, get<&Client::affiliate>},
     {5100, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys[Keyboard::KEY_ALT]); }},

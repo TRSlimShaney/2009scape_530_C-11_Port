@@ -425,7 +425,7 @@ class NoiseOp : public PatternOp {
     void draw(int y, int* out) override {
         for (int i = 0; i < size().width; i++) {
             const int position = size().x[i] + size().y[y] * 57;
-            const int n = position ^ (position << 1);
+            const Wrapping n = position ^ (position << 1);
             out[i] = (4096 - ((n * (n * n * 15731 + 789221) + 1376312589) & INT_MAX) / 262144) % 4096;
         }
     }
@@ -579,8 +579,8 @@ class MandelbrotOp : public PatternOp {
         const int cy = offsetY + divide(size().y[row] << 12, zoom);
         for (int i = 0; i < size().width; i++) {
             const int cx = offsetX + divide(size().x[i] << 12, zoom);
-            int x = cx, y = cy;
-            int xSquared = (x * x) >> 12, ySquared = (y * y) >> 12;
+            Wrapping x = cx, y = cy;
+            Wrapping xSquared = (x * x) >> 12, ySquared = (y * y) >> 12;
             int done = 0;
             while (xSquared + ySquared < 4 << 12 && done < iterations) {
                 y = ((x * y) >> 12) * 2 + cy;

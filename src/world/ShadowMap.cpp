@@ -1,3 +1,4 @@
+#include "core/Arithmetic.h"
 #include "world/ShadowMap.h"
 
 #include <algorithm>
@@ -87,7 +88,7 @@ private:
     void updateTexture(const int8_t* counts) {
         // Of how many pixels are in shadow in each row. As in the original, the texture stays if only their
         // places change.
-        int hash = 0;
+        Wrapping hash;
         for (int y = 0; y < PART_SIZE; y++) {
             const int8_t* const row = counts + y * STRIDE;
             hash = hash * 255 + (PART_SIZE - (int)std::count(row, row + PART_SIZE, 0));

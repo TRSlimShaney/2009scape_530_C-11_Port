@@ -59,14 +59,14 @@ void PerlinNoiseOp::drawRow(const TextureSize& size, int y, int* out) const {
         const int amplitude = amplitudes_[octave];
         if (octaveCount > 1 && !isNoticeable(amplitude)) continue;
         const int scale = frequencies_[octave] << 12;
-        const int cellsX = (frequencyX * scale) >> 12, cellsY = (frequencyY * scale) >> 12;
-        const int yPosition = (frequencyY * size.y[y] * scale) >> 12;
+        const int cellsX = (Wrapping(frequencyX) * scale) >> 12, cellsY = (Wrapping(frequencyY) * scale) >> 12;
+        const int yPosition = (Wrapping(frequencyY * size.y[y]) * scale) >> 12;
         const int cellY = yPosition >> 12;
         const int above = permutation[cellY & 0xFF] & 0xFF;
         const int below = permutation[(cellY + 1 >= cellsY ? 0 : cellY + 1) & 0xFF] & 0xFF;
         const int dy = yPosition & 0xFFF, smoothY = smoothstep4096(dy);
         for (int i = 0; i < size.width; i++) {
-            const int xPosition = (frequencyX * size.x[i] * scale) >> 12;
+            const int xPosition = (Wrapping(frequencyX * size.x[i]) * scale) >> 12;
             const int cellX = xPosition >> 12;
             const int left = cellX & 0xFF, right = (cellX + 1 >= cellsX ? 0 : cellX + 1) & 0xFF;
             const int dx = xPosition & 0xFFF, smoothX = smoothstep4096(dx);

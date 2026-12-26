@@ -31,9 +31,9 @@ int SynthEnvelope::next(int sampleCount) {
         level_ = points_.at(point_).level << 15;
         if (point_ + 1 < points_.size()) point_++;
         pointSample_ = truncToInt((double)points_[point_].time / 65536.0 * (double)sampleCount);
-        if (pointSample_ > sample_) slope_ = ((points_[point_].level << 15) - level_) / (pointSample_ - sample_);
+        if (pointSample_ > sample_) slope_ = (int)((points_[point_].level << 15) - level_) / (pointSample_ - sample_);
     }
-    const int level = level_;
+    const Wrapping level = level_;
     level_ += slope_;
     sample_++;
     return level >> 15;

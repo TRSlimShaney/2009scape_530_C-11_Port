@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "config/GlobalConfig.h"
+#include "core/Arithmetic.h"
 #include "core/LocalizedText.h"
 #include "core/Object.h"
 #include "core/ObjectCache.h"
@@ -61,6 +62,19 @@ void objectCache() {
     expect(c.size() == 0 && c.get(4) == nullptr, "cleared");
 }
 
+// Numbers that wrap around, on their own and with ints on either side
+void wrapping() {
+    const Wrapping most = INT32_MAX, least = INT32_MIN;
+    expect(most + 1 == least && 1 + most == least && least - 1 == most && -least == least, "adding wraps");
+    expect(Wrapping(65536) * 65536 == 0 && 65537 * Wrapping(65537) == 131073 && most * most == 1, "multiplying wraps");
+    expect((most << 1) == -2 && (least >> 31) == -1 && 5 - Wrapping(7) == -2, "shifts keep the sign");
+    Wrapping sum = INT32_MAX;
+    sum += 2;
+    sum -= 3;
+    sum *= 2;
+    expect(sum == -4, "in place");
+}
+
 void languages() {
     LocalizedText::setLanguage(1);
     expect(LocalizedText::of(Phrase::CANCEL) == "Abbrechen" && LocalizedText::of(Phrase::CHATCOL2) == "gr\xfcn:" && LocalizedText::of(Phrase::STABLE_CHATCOL2) == "green:", "German");
@@ -94,6 +108,7 @@ void encryption() {
 }
 
 int main() {
+    wrapping();
     encryption();
     objectCache();
     languages();

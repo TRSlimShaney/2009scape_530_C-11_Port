@@ -3,6 +3,8 @@
 
 #include <vector>
 
+#include "core/Arithmetic.h"
+
 namespace rt4 {
 
 class Buffer;
@@ -29,7 +31,7 @@ private:
     size_t point_ = 0;   // the one it goes to
     int sample_ = 0;
     int pointSample_ = 0;
-    int level_ = 0;  // here and in the slope times 32768
+    Wrapping level_;  // here and in the slope times 32768
     int slope_ = 0;
 };
 

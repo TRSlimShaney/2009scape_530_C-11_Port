@@ -59,8 +59,8 @@ void forAllRows(Point a, Point b, Point c, int height, Row row) {
 
     // Two sides go down from a. The one that ends first goes on as b-c.
     const bool bIsFirst = bEnd < cEnd;
-    int xOfB = (a.x << 16) + ab * (top - a.y);
-    int xOfC = (a.x << 16) + ac * (top - a.y);
+    Wrapping xOfB = Wrapping(a.x << 16) + Wrapping(ab) * (top - a.y);
+    Wrapping xOfC = Wrapping(a.x << 16) + Wrapping(ac) * (top - a.y);
     int stepOfB = ab, stepOfC = ac;
     const int middle = bIsFirst ? bEnd : cEnd;
     const bool cIsLeft = top != middle ? ac < ab : bIsFirst ? ac > bc : bc > ab;
@@ -74,10 +74,10 @@ void forAllRows(Point a, Point b, Point c, int height, Row row) {
     };
     rows(top, middle);
     if (bIsFirst) {
-        xOfB = (b.x << 16) + bc * (middle - std::min(b.y, middle));
+        xOfB = Wrapping(b.x << 16) + Wrapping(bc) * (middle - std::min(b.y, middle));
         stepOfB = bc;
     } else {
-        xOfC = (c.x << 16) + bc * (middle - std::min(c.y, middle));
+        xOfC = Wrapping(c.x << 16) + Wrapping(bc) * (middle - std::min(c.y, middle));
         stepOfC = bc;
     }
     rows(middle, bIsFirst ? cEnd : bEnd);
@@ -97,7 +97,7 @@ void forRows(const Point& a, const Point& b, const Point& c, int width, int heig
 class Gradient {
 public:
     Gradient(const Point& a, const Point& b, const Point& c, int bits) {
-        const int abX = b.x - a.x, abY = b.y - a.y, acX = c.x - a.x, acY = c.y - a.y;
+        const Wrapping abX = b.x - a.x, abY = b.y - a.y, acX = c.x - a.x, acY = c.y - a.y;
         const int area = abX * acY - acX * abY;
         isFlat_ = area == 0;
         if (isFlat_) return;
@@ -114,14 +114,13 @@ public:
 
 private:
     bool isFlat_;
-    int perPixel_ = 0, perRow_ = 0;
-    int origin_ = 0;
+    Wrapping perPixel_, perRow_, origin_;
 };
 
-int part(int rgb, int of256) { return (((rgb & 0xFF00FF) * of256 >> 8) & 0xFF00FF) + (((rgb & 0xFF00) * of256 >> 8) & 0xFF00); }
+int part(int rgb, int of256) { return ((Wrapping(rgb & 0xFF00FF) * of256 >> 8) & 0xFF00FF) + ((Wrapping(rgb & 0xFF00) * of256 >> 8) & 0xFF00); }
 
 template <int PIXELS, bool OPAQUE>
-void drawShadedRow(int* pixels, int count, int color, int step, int alpha) {
+void drawShadedRow(int* pixels, int count, Wrapping color, Wrapping step, int alpha) {
     const int* const palette = Rasteriser::palette.data();
     for (; count > 0; count -= PIXELS, pixels += PIXELS, color += step * PIXELS) {
         int rgb = palette[color >> 8 & 0xFFFF];
@@ -135,12 +134,12 @@ void drawShadedRow(int* pixels, int count, int color, int step, int alpha) {
 // the top bits, and below each the part of a pixel.
 template <int BITS, bool OPAQUE>
 struct TextureRow {
-    static int place(int u, int v) { return (u << (32 - 2 * BITS)) + v; }
+    static Wrapping place(int u, int v) { return (Wrapping(u) << (32 - 2 * BITS)) + v; }
 
-    static void draw(int* pixels, const int* texels, int count, int at, int step, int light) {
+    static void draw(int* pixels, const int* texels, int count, Wrapping at, Wrapping step, int light) {
         for (int i = 0; i < count; i++, at += step) {
             const int rgb = texels[(at & ((1 << BITS) - 1) << BITS) + ushr(at, 32 - BITS)];
-            if (OPAQUE || rgb != 0) pixels[i] = ((((rgb & 0xFF00FF) * light) & ~0xFF00FF) + (((rgb & 0xFF00) * light) & 0xFF0000)) >> 8;
+            if (OPAQUE || rgb != 0) pixels[i] = (((Wrapping(rgb & 0xFF00FF) * light) & ~0xFF00FF) + ((Wrapping(rgb & 0xFF00) * light) & 0xFF0000)) >> 8;
         }
     }
 };
@@ -153,29 +152,30 @@ struct Coordinates {
 // and by row comes from the plane the texture is on.
 struct TextureMap {
     struct Value {
-        int atCenter;
-        int perEight, perPixel, perRow;
+        Wrapping atCenter;
+        Wrapping perEight, perPixel, perRow;
     } a, b, c;
 
     TextureMap(const Place& p, const Place& m, const Place& n, bool forModel) {
-        const Place mp = {p.x - m.x, p.y - m.y, p.z - m.z};
-        const Place pn = {n.x - p.x, n.y - p.y, n.z - p.z};
-        a = value(pn.x * p.y - pn.y * p.x, pn.y * p.z - pn.z * p.y, pn.z * p.x - pn.x * p.z, forModel);
-        b = value(mp.x * p.y - mp.y * p.x, mp.y * p.z - mp.z * p.y, mp.z * p.x - mp.x * p.z, forModel);
+        const struct Vector { Wrapping x, y, z; } corner = {p.x, p.y, p.z};
+        const Vector mp = {p.x - m.x, p.y - m.y, p.z - m.z};
+        const Vector pn = {n.x - p.x, n.y - p.y, n.z - p.z};
+        a = value(pn.x * corner.y - pn.y * corner.x, pn.y * corner.z - pn.z * corner.y, pn.z * corner.x - pn.x * corner.z, forModel);
+        b = value(mp.x * corner.y - mp.y * corner.x, mp.y * corner.z - mp.z * corner.y, mp.z * corner.x - mp.x * corner.z, forModel);
         c = value(mp.y * pn.x - mp.x * pn.y, mp.z * pn.y - mp.y * pn.z, mp.x * pn.z - mp.z * pn.x, forModel);
     }
 
-    // The numbers can overflow. Models and the ground lose different bits then.
-    static Value value(int atCenter, int perPixel, int perRow, bool forModel) {
-        const int perEight = perPixel << 8;
+    // The numbers can wrap around. Models and the ground lose different bits then.
+    static Value value(Wrapping atCenter, Wrapping perPixel, Wrapping perRow, bool forModel) {
+        const Wrapping perEight = perPixel << 8;
         return {atCenter << 14, perEight, forModel ? perEight >> 3 : perPixel << 5, perRow << 5};
     }
 
     // Of a pixel this far from the center
     struct Position {
-        int a, b, c;
+        Wrapping a, b, c;
 
-        void move(int byA, int byB, int byC) {
+        void move(Wrapping byA, Wrapping byB, Wrapping byC) {
             a += byA;
             b += byB;
             c += byC;
@@ -193,26 +193,26 @@ struct TextureMap {
 };
 
 template <int BITS, bool OPAQUE>
-void drawGroundRow(int* pixels, const int* texels, const TextureMap& map, int x, int y, int count, int light, int lightStep) {
+void drawGroundRow(int* pixels, const int* texels, const TextureMap& map, int x, int y, int count, Wrapping light, Wrapping lightStep) {
     typedef TextureRow<BITS, OPAQUE> Row;
     TextureMap::Position position = map.position(x, y);
     const Coordinates start = position.coordinates<BITS>();
     position.move(map.a.perPixel * count, map.b.perPixel * count, map.c.perPixel * count);
     const Coordinates end = position.coordinates<BITS>();
-    int at = Row::place(start.u, start.v);
-    const int step = Row::place(divide(end.u - start.u, count), divide(end.v - start.v, count));
+    Wrapping at = Row::place(start.u, start.v);
+    const Wrapping step = Row::place(divide(end.u - start.u, count), divide(end.v - start.v, count));
     for (; count > 0; count -= 8, pixels += 8, light += lightStep * 8, at += step * 8) Row::draw(pixels, texels, std::min(count, 8), at, step, light >> 8);
 }
 
 template <int BITS, bool OPAQUE>
-void drawModelRow(int* pixels, const int* texels, const TextureMap& map, int x, int y, int count, int light, int lightStep) {
+void drawModelRow(int* pixels, const int* texels, const TextureMap& map, int x, int y, int count, Wrapping light, Wrapping lightStep) {
     typedef TextureRow<BITS, OPAQUE> Row;
     TextureMap::Position position = map.position(x, y);
     Coordinates start = position.coordinates<BITS>();
     for (; count > 0; count -= 8, pixels += 8, light += lightStep * 8) {
         position.move(map.a.perEight, map.b.perEight, map.c.perEight);
         const Coordinates end = position.coordinates<BITS>();
-        const int step = Row::place((end.u - start.u) >> 3, (end.v - start.v) >> 3);
+        const Wrapping step = Row::place((end.u - start.u) >> 3, (end.v - start.v) >> 3);
         // Most rows are longer than this, and a length that is known is faster.
         if (count >= 8) Row::draw(pixels, texels, 8, Row::place(start.u, start.v), step, light >> 8);
         else Row::draw(pixels, texels, count, Row::place(start.u, start.v), step, light >> 8);

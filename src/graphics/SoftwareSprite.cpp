@@ -90,17 +90,17 @@ void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom,
     const double perPixel = 1.6777216E7 / (double)zoom;
     const int sineStep = roundToInt(std::sin(radians) * perPixel);
     const int cosineStep = roundToInt(std::cos(radians) * perPixel);
-    const int fromCenterX = (minX << 4) + 8 - centerX;
-    const int fromCenterY = (minY << 4) + 8 - centerY;
-    int startU = (pivotX2 << 8) - ((fromCenterY * sineStep) >> 4) + ((fromCenterX * cosineStep) >> 4);
-    int startV = (pivotY << 8) + ((fromCenterY * cosineStep) >> 4) + ((fromCenterX * sineStep) >> 4);
+    const Wrapping fromCenterX = (minX << 4) + 8 - centerX;
+    const Wrapping fromCenterY = (minY << 4) + 8 - centerY;
+    Wrapping startU = (pivotX2 << 8) - ((fromCenterY * sineStep) >> 4) + ((fromCenterX * cosineStep) >> 4);
+    Wrapping startV = (pivotY << 8) + ((fromCenterY * cosineStep) >> 4) + ((fromCenterX * sineStep) >> 4);
     const int* const pixels = sprite.pixels.data();
     const int width = sprite.width;
     for (int row = minY; row < maxY; row++, startU -= sineStep, startV += cosineStep) {
         int first = 0, count = maxX - minX;
         keepInside(startU, cosineStep, sprite.width << 12, first, count);
         keepInside(startV, sineStep, sprite.height << 12, first, count);
-        int u = startU + cosineStep * first, v = startV + sineStep * first;
+        Wrapping u = startU + Wrapping(cosineStep) * first, v = startV + Wrapping(sineStep) * first;
         int* target = blit::targetRow(minX + first, row);
         for (; count > 0; count--, u += cosineStep, v += sineStep) put(*target++, pixels[(v >> 12) * width + (u >> 12)]);
     }
@@ -111,7 +111,7 @@ void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom,
 class TurnedArea {
 public:
     // around, middle: the point of the sprite that comes to that of the area
-    TurnedArea(const SoftwareSprite& sprite, int x, int y, int sine, int cosine, int aroundX, int aroundY, int middleX, int middleY)
+    TurnedArea(const SoftwareSprite& sprite, int x, int y, Wrapping sine, Wrapping cosine, int aroundX, int aroundY, int middleX, int middleY)
         : source_(sprite.pixels.data()), sourceLength_(sprite.pixels.length()), width_(sprite.width),
           targetLength_(SoftwareRaster::pixels.length()), sine_(sine), cosine_(cosine),
           u_(aroundX - middleY * sine - middleX * cosine), v_(aroundY - (middleY * cosine - middleX * sine)),
@@ -157,15 +157,17 @@ private:
 
     template <typename Pixel>
     bool walk(int start, int count, const Pixel& pixel) {
-        int u = u_ + cosine_ * start, v = v_ - sine_ * start;
+        Wrapping u = u_ + cosine_ * start, v = v_ - sine_ * start;
         for (int at = target_ + start; count > 0; count--, at++, u += cosine_, v -= sine_)
             if ((uint32_t)at >= (uint32_t)targetLength_ || !pixel(u, v, SoftwareRaster::pixels.data()[at])) return false;
         return true;
     }
 
     const int* const source_;
-    const int sourceLength_, width_, targetLength_, sine_, cosine_;
-    int u_, v_, target_;
+    const int sourceLength_, width_, targetLength_;
+    const Wrapping sine_, cosine_;
+    Wrapping u_, v_;
+    int target_;
 };
 
 int clampColor(int value) { return std::max(1, std::min(value, 255)); }

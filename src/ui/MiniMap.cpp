@@ -79,7 +79,7 @@ public:
     void drawIcon(const Ref<Sprite>& icon, const Offset& at) const {
         if (icon == nullptr) return;
         const int radius = std::max(component_.width / 2, component_.height / 2) + 10;
-        if (at.east * at.east + at.north * at.north > radius * radius) return;
+        if (Wrapping(at.east) * at.east + Wrapping(at.north) * at.north > radius * radius) return;
         const Offset turned = turn(at);
         const int x = middleX_ + turned.east - icon->innerWidth / 2, y = middleY_ - turned.north - icon->innerHeight / 2;
         if (GlRenderer::enabled) castRef<GlSprite>(icon)->renderClipped(x, y, castRef<GlSprite>(component_.getSprite(false)));
@@ -100,7 +100,7 @@ public:
 
     // At the edge if the place is further away
     void drawArrow(int sprite, const Offset& at) const {
-        const int distance = at.east * at.east + at.north * at.north;
+        const int distance = Wrapping(at.east) * at.east + Wrapping(at.north) * at.north;
         if (distance > 600 * 600) return;
         const int radius = std::min(component_.width / 2, component_.height / 2);
         if (distance <= radius * radius) {
@@ -120,7 +120,7 @@ private:
     const int middleX_, middleY_;
     const int sin_, cos_;  // * 65536
 
-    Offset turn(const Offset& at) const { return Offset{(at.north * sin_ + at.east * cos_) >> 16, (at.north * cos_ - at.east * sin_) >> 16}; }
+    Offset turn(const Offset& at) const { return Offset{(Wrapping(at.north) * sin_ + Wrapping(at.east) * cos_) >> 16, (Wrapping(at.north) * cos_ - Wrapping(at.east) * sin_) >> 16}; }
 };
 
 void drawPicture(const Component& component, int x, int y) {

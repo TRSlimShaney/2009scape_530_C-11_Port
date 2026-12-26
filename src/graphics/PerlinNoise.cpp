@@ -43,8 +43,8 @@ int PerlinNoise::interpolate(int a, int b, int t, int scale) {
 }
 
 int PerlinNoise::noise(int x, int y) {
-    int n = y * 57 + x;
-    int hash = n ^ (n << 13);
+    const Wrapping n = Wrapping(y) * 57 + x;
+    const Wrapping hash = n ^ (n << 13);
     int result = 2147483647 & ((hash * hash * 15731 + 789221) * hash + 1376312589);
     return (result >> 19) & 0xFF;
 }

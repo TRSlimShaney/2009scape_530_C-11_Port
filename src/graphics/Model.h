@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "graphics/Mesh.h"
@@ -80,8 +81,8 @@ protected:
 
         template <typename T>
         static void turn(T& a, T& b, int sin, int cos) {
-            const int turned = (b * sin + a * cos + 32767) >> 16;
-            b = (T)((b * cos + 32767 - a * sin) >> 16);
+            const int turned = (Wrapping(b) * sin + Wrapping(a) * cos + 32767) >> 16;
+            b = (T)(int)((Wrapping(b) * cos + 32767 - Wrapping(a) * sin) >> 16);
             a = (T)turned;
         }
     };
@@ -114,13 +115,13 @@ protected:
         // From a place in the model to one seen from the camera
         void apply(int& vx, int& vy, int& vz) const {
             if (isTurned) {
-                const int turnedX = (vz * yawSin + vx * yawCos) >> 16;
-                vz = (vz * yawCos - vx * yawSin) >> 16;
-                vx = turnedX;
+                const Wrapping fromX = vx, fromZ = vz;
+                vz = (fromZ * yawCos - fromX * yawSin) >> 16;
+                vx = (fromZ * yawSin + fromX * yawCos) >> 16;
             }
-            const int fromX = vx + x, fromY = vy + y, fromZ = vz + z;
+            const Wrapping fromX = vx + x, fromY = vy + y, fromZ = vz + z;
             vx = (fromZ * cameraYawSin + fromX * cameraYawCos) >> 16;
-            const int ahead = (fromZ * cameraYawCos - fromX * cameraYawSin) >> 16;
+            const Wrapping ahead = (fromZ * cameraYawCos - fromX * cameraYawSin) >> 16;
             vy = (fromY * pitchCos - ahead * pitchSin) >> 16;
             vz = (fromY * pitchSin + ahead * pitchCos) >> 16;
         }

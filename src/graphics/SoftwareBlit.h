@@ -5,6 +5,7 @@
 
 #include <algorithm>
 
+#include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SpriteSize.h"
@@ -15,8 +16,9 @@ namespace blit {
 // Two colors, each times its weight / 256. The top byte is not part of the color: it is 255 where the red
 // overflows into it.
 inline int mix(int a, int weightA, int b, int weightB) {
-    return ((((a & 0xFF00FF) * weightA + (b & 0xFF00FF) * weightB) & (int)0xFF00FF00)
-          + (((a & 0xFF00) * weightA + (b & 0xFF00) * weightB) & 0xFF0000)) >> 8;
+    const Wrapping redAndBlue = Wrapping(a & 0xFF00FF) * weightA + Wrapping(b & 0xFF00FF) * weightB;
+    const Wrapping green = Wrapping(a & 0xFF00) * weightA + Wrapping(b & 0xFF00) * weightB;
+    return ((redAndBlue & (int)0xFF00FF00) + (green & 0xFF0000)) >> 8;
 }
 
 // source over target; alpha: 0 to 256
@@ -24,7 +26,7 @@ inline int blend(int source, int target, int alpha) { return mix(source, alpha, 
 
 // color times alpha / 256, rounded down; the top byte as in mix
 inline int scale(int color, int alpha) {
-    return ((((color & 0xFF00FF) * alpha) & (int)0xFF00FF00) + (((color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
+    return (((Wrapping(color & 0xFF00FF) * alpha) & (int)0xFF00FF00) + ((Wrapping(color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
 }
 
 inline int* targetRow(int x, int y) { return SoftwareRaster::pixels.data() + x + y * SoftwareRaster::width; }

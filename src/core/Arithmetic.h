@@ -12,6 +12,38 @@ namespace rt4 {
 // Arithmetic with a result for every input, for where the game's data can bring anything along.
 // What C++ leaves undefined is as the original game had it.
 
+// A whole number that wraps around where an int may not overflow: for hashes and noise, for colors calculated
+// two at a time, and for positions so far off the picture that they no longer matter. With an int it gives
+// another one of these, and it can be used as an int.
+class Wrapping {
+public:
+    Wrapping() : bits_(0) {}
+    Wrapping(int value) : bits_((uint32_t)value) {}
+    operator int() const { return (int)bits_; }
+
+    Wrapping& operator+=(Wrapping b) { bits_ += b.bits_; return *this; }
+    Wrapping& operator-=(Wrapping b) { bits_ -= b.bits_; return *this; }
+    Wrapping& operator*=(Wrapping b) { bits_ *= b.bits_; return *this; }
+    Wrapping operator-() const { return fromBits(0u - bits_); }
+    Wrapping operator<<(int count) const { return fromBits(bits_ << (count & 31)); }
+    Wrapping operator>>(int count) const { return (int)bits_ >> (count & 31); }  // keeps the sign
+
+    friend Wrapping operator+(Wrapping a, Wrapping b) { return a += b; }
+    friend Wrapping operator+(Wrapping a, int b) { return a += b; }
+    friend Wrapping operator+(int a, Wrapping b) { return b += a; }
+    friend Wrapping operator-(Wrapping a, Wrapping b) { return a -= b; }
+    friend Wrapping operator-(Wrapping a, int b) { return a -= b; }
+    friend Wrapping operator-(int a, Wrapping b) { return Wrapping(a) -= b; }
+    friend Wrapping operator*(Wrapping a, Wrapping b) { return a *= b; }
+    friend Wrapping operator*(Wrapping a, int b) { return a *= b; }
+    friend Wrapping operator*(int a, Wrapping b) { return b *= a; }
+
+private:
+    static Wrapping fromBits(uint32_t bits) { return (int)bits; }
+
+    uint32_t bits_;
+};
+
 // Shifts go by the lowest five bits of the count (six for 64 bits).
 inline int shl(int value, int count) { return (int)((uint32_t)value << (count & 31)); }
 inline int shr(int value, int count) { return value >> (count & 31); }

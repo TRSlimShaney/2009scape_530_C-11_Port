@@ -254,15 +254,15 @@ void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z,
             if (turnNormals) this->turnNormals(bones, mask, rotation);
         } else if (gl_) {
             forVertices(bones, mask, [&](int i) {
-                xs[i] = ((xs[i] - originX) * x >> 7) + originX;
-                ys[i] = ((ys[i] - originY) * y >> 7) + originY;
-                zs[i] = ((zs[i] - originZ) * z >> 7) + originZ;
+                xs[i] = (Wrapping(xs[i] - originX) * x >> 7) + originX;
+                ys[i] = (Wrapping(ys[i] - originY) * y >> 7) + originY;
+                zs[i] = (Wrapping(zs[i] - originZ) * z >> 7) + originZ;
             });
         } else {
             forVertices(bones, mask, [&](int i) {
-                xs[i] = (xs[i] - originX) * x / 128 + originX;
-                ys[i] = (ys[i] - originY) * y / 128 + originY;
-                zs[i] = (zs[i] - originZ) * z / 128 + originZ;
+                xs[i] = (int)(Wrapping(xs[i] - originX) * x) / 128 + originX;
+                ys[i] = (int)(Wrapping(ys[i] - originY) * y) / 128 + originY;
+                zs[i] = (int)(Wrapping(zs[i] - originZ) * z) / 128 + originZ;
             });
         }
     } else if (type == ALPHA) {
@@ -417,23 +417,24 @@ Array<Array<int>> Model::groupByBone(ArrayView<const int> bones, int count) {
 }
 
 bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int maxDepth, bool wantsPick) {
+    const Wrapping wideX = x, wideY = y, wideZ = z;
     const Bounds& box = bounds();
     mayPick = false;
     const int radius = box.radius;
-    const int ahead = (z * cameraYawCos - x * cameraYawSin) >> 16;
-    view.depth = (y * pitchSin + ahead * pitchCos) >> 16;
-    view.farthest = view.depth + ((radius * pitchCos + box.maxY * pitchSin) >> 16);
+    const Wrapping ahead = (wideZ * cameraYawCos - wideX * cameraYawSin) >> 16;
+    view.depth = (wideY * pitchSin + ahead * pitchCos) >> 16;
+    view.farthest = view.depth + ((Wrapping(radius) * pitchCos + Wrapping(box.maxY) * pitchSin) >> 16);
     if (view.farthest <= 50) return false;
-    view.nearest = view.depth + ((-radius * pitchCos + box.minY * pitchSin) >> 16);
+    view.nearest = view.depth + ((Wrapping(-radius) * pitchCos + Wrapping(box.minY) * pitchSin) >> 16);
     if (view.nearest >= maxDepth) return false;
-    const int middleX = (z * cameraYawSin + x * cameraYawCos) >> 16;
+    const Wrapping middleX = (wideZ * cameraYawSin + wideX * cameraYawCos) >> 16;
     const int left = (middleX - radius) << 9, right = (middleX + radius) << 9;
     const int margin = Rasteriser::screenMargin;
     if (right / view.farthest <= Rasteriser::screenLowerX - margin || left / view.farthest >= Rasteriser::screenUpperX + margin) return false;
-    const int middleY = (y * pitchCos - ahead * pitchSin) >> 16;
-    const int bottom = (middleY + ((radius * pitchSin + box.maxY * pitchCos) >> 16)) << 9;
+    const Wrapping middleY = (wideY * pitchCos - ahead * pitchSin) >> 16;
+    const int bottom = (middleY + ((Wrapping(radius) * pitchSin + Wrapping(box.maxY) * pitchCos) >> 16)) << 9;
     if (bottom / view.farthest <= Rasteriser::screenLowerY - margin) return false;
-    const int top = (middleY + ((-radius * pitchSin + box.minY * pitchCos) >> 16)) << 9;
+    const int top = (middleY + ((Wrapping(-radius) * pitchSin + Wrapping(box.minY) * pitchCos) >> 16)) << 9;
     if (top / view.farthest >= Rasteriser::screenUpperY + margin) return false;
 
     view.isTurned = yaw != 0;

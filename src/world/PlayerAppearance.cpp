@@ -8,6 +8,7 @@
 #include "config/NpcTypeList.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
+#include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/ObjectCache.h"
@@ -149,7 +150,7 @@ void PlayerAppearance::setKit(int feature, int kit) {
 
 int PlayerAppearance::getAppearanceHash() const {
     if (npcId != -1) return NpcTypeList::get(npcId)->id + 305419896;
-    return (colors[0] << 25) + (colors[4] << 20) + (parts_[0] << 15) + (parts_[8] << 10) + (parts_[11] << 5) + parts_[1];
+    return Wrapping(colors[0] << 25) + (colors[4] << 20) + (parts_[0] << 15) + (parts_[8] << 10) + (parts_[11] << 5) + parts_[1];
 }
 
 void PlayerAppearance::recolor(RawModel& model) const {

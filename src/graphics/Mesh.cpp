@@ -131,9 +131,9 @@ const Bounds& Mesh::bounds() {
         maxY = std::max(maxY, y);
         minZ = std::min(minZ, z);
         maxZ = std::max(maxZ, z);
-        const int distance = x * x + z * z;
-        radius = std::max(radius, distance);
-        reach = std::max(reach, distance + y * y);
+        const Wrapping distance = Wrapping(x) * x + Wrapping(z) * z;
+        radius = std::max(radius, (int)distance);
+        reach = std::max(reach, (int)(distance + Wrapping(y) * y));
     }
     bounds.minX = (int16_t)minX;
     bounds.maxX = (int16_t)maxX;

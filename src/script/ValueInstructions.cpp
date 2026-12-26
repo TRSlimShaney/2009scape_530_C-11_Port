@@ -44,9 +44,9 @@ template <int (*SUM)(int, int)> void sum(ScriptRun& s) {
     s.push(SUM(n[0], n[1]));
 }
 
-int add(int a, int b) { return a + b; }
-int subtract(int a, int b) { return a - b; }
-int multiply(int a, int b) { return a * b; }
+int add(int a, int b) { return Wrapping(a) + b; }
+int subtract(int a, int b) { return Wrapping(a) - b; }
+int multiply(int a, int b) { return Wrapping(a) * b; }
 int addPercent(int a, int percent) { return (int)((int64_t)a * percent / 100 + a); }
 int setBit(int a, int bit) { return a | shl(1, bit); }
 int clearBit(int a, int bit) { return a & ~shl(1, bit); }
@@ -64,10 +64,10 @@ const ScriptInstruction NUMBERS[] = {
     {4002, sum<multiply>},
     {4003, sum<divide>},
     {4004, [](ScriptRun& s) { s.push(truncToInt((double)s.number() * randomDouble())); }},
-    {4005, [](ScriptRun& s) { s.push(truncToInt(randomDouble() * (double)(s.number() + 1))); }},
+    {4005, [](ScriptRun& s) { s.push(truncToInt(randomDouble() * (double)(int)(Wrapping(s.number()) + 1))); }},
     {4006, [](ScriptRun& s) {  // on the line through two points
         const int* const n = s.numbers(5);
-        const int from = n[0], to = n[1], fromX = n[2], toX = n[3], x = n[4];
+        const Wrapping from = n[0], to = n[1], fromX = n[2], toX = n[3], x = n[4];
         s.push(divide((to - from) * (x - fromX), toX - fromX) + from);
     }},
     {4007, sum<addPercent>},

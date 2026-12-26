@@ -491,8 +491,8 @@ void RawModel::calculateNormals() {
     vertexNormals = Array<Normal>(vertexCount);
     for (int i = 0; i < triangleCount; i++) {
         const int a = triangleA[i], b = triangleB[i], c = triangleC[i];
-        const int abX = vertexX[b] - vertexX[a], abY = vertexY[b] - vertexY[a], abZ = vertexZ[b] - vertexZ[a];
-        const int acX = vertexX[c] - vertexX[a], acY = vertexY[c] - vertexY[a], acZ = vertexZ[c] - vertexZ[a];
+        const Wrapping abX = vertexX[b] - vertexX[a], abY = vertexY[b] - vertexY[a], abZ = vertexZ[b] - vertexZ[a];
+        const Wrapping acX = vertexX[c] - vertexX[a], acY = vertexY[c] - vertexY[a], acZ = vertexZ[c] - vertexZ[a];
         int x = abY * acZ - acY * abZ;
         int y = abZ * acX - acZ * abX;
         int z = abX * acY - acX * abY;

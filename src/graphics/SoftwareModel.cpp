@@ -363,16 +363,16 @@ void SoftwareModel::turnForDrawing(int yaw, int roll, int pitch, int x, int y, i
     const int yawSin = MathUtils::sin[yaw], yawCos = MathUtils::cos[yaw];
     const int rollSin = MathUtils::sin[roll], rollCos = MathUtils::cos[roll];
     const int pitchSin = MathUtils::sin[pitch], pitchCos = MathUtils::cos[pitch];
-    const int middle = (y * pitchSin + z * pitchCos) >> 16;
+    const int middle = (Wrapping(y) * pitchSin + Wrapping(z) * pitchCos) >> 16;
     for (int i = 0; i < vertexCount; i++) {
-        int atX = vertexX[i], atY = vertexY[i], atZ = vertexZ[i];
+        Wrapping atX = vertexX[i], atY = vertexY[i], atZ = vertexZ[i];
         if (roll != 0) {
-            const int turned = (atY * rollSin + atX * rollCos) >> 16;
+            const Wrapping turned = (atY * rollSin + atX * rollCos) >> 16;
             atY = (atY * rollCos - atX * rollSin) >> 16;
             atX = turned;
         }
         if (yaw != 0) {
-            const int turned = (atZ * yawSin + atX * yawCos) >> 16;
+            const Wrapping turned = (atZ * yawSin + atX * yawCos) >> 16;
             atZ = (atZ * yawCos - atX * yawSin) >> 16;
             atX = turned;
         }
@@ -424,18 +424,18 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
         const DrawnVertex& b = s_vertices[triangleB_[i]];
         const DrawnVertex& c = s_vertices[triangleC_[i]];
         if (mayBeBehind && (a.z < NEAR_DEPTH || b.z < NEAR_DEPTH || c.z < NEAR_DEPTH)) {
-            const int abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z;
-            const int cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
-            const int normalX = abY * cbZ - abZ * cbY;
-            const int normalY = abZ * cbX - abX * cbZ;
-            const int normalZ = abX * cbY - abY * cbX;
+            const Wrapping abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z;
+            const Wrapping cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
+            const Wrapping normalX = abY * cbZ - abZ * cbY;
+            const Wrapping normalY = abZ * cbX - abX * cbZ;
+            const Wrapping normalZ = abX * cbY - abY * cbX;
             if (b.x * normalX + b.y * normalY + b.z * normalZ <= 0) continue;
         } else {
             if (picks && isNearTriangle(pointX, pointY, a.screenX, a.screenY, b.screenX, b.screenY, c.screenX, c.screenY)) {
                 picked.push_back(key);
                 picks = false;
             }
-            if ((a.screenX - b.screenX) * (c.screenY - b.screenY) - (a.screenY - b.screenY) * (c.screenX - b.screenX) <= 0) continue;
+            if (Wrapping(a.screenX - b.screenX) * (c.screenY - b.screenY) - Wrapping(a.screenY - b.screenY) * (c.screenX - b.screenX) <= 0) continue;
         }
         const int depth = (a.depth + b.depth + c.depth) / 3;
         if (sortsByQuicksort) {
@@ -530,7 +530,7 @@ void SoftwareModel::drawTriangle(int i) const {
             const DrawnVertex& end = *vertices[other];
             if (end.z < NEAR_DEPTH) return;
             const int color = colors[at] & 0xFFFF;
-            const int part = (NEAR_DEPTH - vertex.z) * MathUtils::reciprocal16[end.z - vertex.z];
+            const Wrapping part = (NEAR_DEPTH - vertex.z) * MathUtils::reciprocal16[end.z - vertex.z];
             const int x = vertex.x + (((end.x - vertex.x) * part) >> 16);
             const int y = vertex.y + (((end.y - vertex.y) * part) >> 16);
             corners[count++] = {Rasteriser::centerX + (x << 9) / NEAR_DEPTH, Rasteriser::centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16)};

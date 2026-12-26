@@ -279,3 +279,9 @@ if(RT4_CHECKED_HEAP)
     endif()
   endforeach()
 endif()
+
+# A test fails if anything overflowed in it.
+if(RT4_FIND_OVERFLOWS)
+  get_property(RT4_TESTS DIRECTORY PROPERTY TESTS)
+  set_tests_properties(${RT4_TESTS} PROPERTIES FAIL_REGULAR_EXPRESSION "overflow: ")
+endif()

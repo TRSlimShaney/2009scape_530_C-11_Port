@@ -130,8 +130,8 @@ bool SoundPcmStream::finishFade() {
 int SoundPcmStream::getEffectiveVolume() {
     int loudness = std::abs((currentVolume_ * 3) >> 6);
     // A sound that ends counts for less the closer it is to its end.
-    if (loopCount == 0) loudness -= divide(loudness * samplePosition, sound->samples.length() * WHOLE);
-    else if (loopCount > 0) loudness -= loudness * sound->start / sound->samples.length();
+    if (loopCount == 0) loudness -= divide(Wrapping(loudness) * samplePosition, sound->samples.length() * WHOLE);
+    else if (loopCount > 0) loudness -= (int)(Wrapping(loudness) * sound->start) / sound->samples.length();
     return std::min(loudness, 255);
 }
 
@@ -201,7 +201,7 @@ void SoundPcmStream::skip(int frames) {
         leaveSound();
         return;
     }
-    samplePosition += sampleRate * frames;
+    samplePosition = samplePosition + Wrapping(sampleRate) * frames;
     while (loopCount != 0) {
         if (!wrapAround()) return;
     }

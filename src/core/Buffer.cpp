@@ -198,8 +198,8 @@ Text Buffer::fastgjstr() {
 }
 
 void Buffer::p1(int value) { data[offset++] = (int8_t)value; }
-void Buffer::p1add(int value) { p1(value + 128); }
-void Buffer::p1sub(int value) { p1(128 - value); }
+void Buffer::p1add(int value) { p1(Wrapping(value) + 128); }
+void Buffer::p1sub(int value) { p1(128 - Wrapping(value)); }
 
 void Buffer::p2(int value) {
     p1(value >> 8);
@@ -208,7 +208,7 @@ void Buffer::p2(int value) {
 
 void Buffer::p2add(int value) {
     p1(value >> 8);
-    p1(value + 128);
+    p1add(value);
 }
 
 void Buffer::ip2(int value) {
@@ -217,7 +217,7 @@ void Buffer::ip2(int value) {
 }
 
 void Buffer::ip2add(int value) {
-    p1(value + 128);
+    p1add(value);
     p1(value >> 8);
 }
 

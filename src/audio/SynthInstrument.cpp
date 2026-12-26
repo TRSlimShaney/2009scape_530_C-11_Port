@@ -31,8 +31,8 @@ int waveAt(int form, int phase, int amplitude) {
     const int place = phase & (PERIOD - 1);
     switch (form) {
     case SQUARE: return place < PERIOD / 2 ? amplitude : -amplitude;
-    case SINE: return (waves.sine[place] * amplitude) >> 14;
-    case SAW: return ((place * amplitude) >> 14) - amplitude;
+    case SINE: return (Wrapping(waves.sine[place]) * amplitude) >> 14;
+    case SAW: return ((Wrapping(place) * amplitude) >> 14) - amplitude;
     case NOISE: return waves.noise[(phase / 2607) & (PERIOD - 1)] * amplitude;
     default: return 0;
     }
@@ -45,7 +45,7 @@ struct Step {
     Step(const SynthEnvelope& envelope, double samplesPerMilli, double pitch = 1.0)
         : least(truncToInt((double)envelope.low * 32.768 / samplesPerMilli)),
           range(truncToInt((double)(envelope.high - envelope.low) * 32.768 * pitch / samplesPerMilli)) {}
-    int at(int level) const { return ((level * range) >> 16) + least; }
+    int at(int level) const { return ((Wrapping(level) * range) >> 16) + least; }
 };
 
 } // namespace
@@ -100,7 +100,8 @@ std::vector<int> SynthInstrument::play(int sampleCount) {
 
 void SynthInstrument::addTones(std::vector<int>& samples, double samplesPerMilli) {
     struct Oscillator {
-        int phase, delay, amplitude;
+        Wrapping phase;
+        int delay, amplitude;
         Step step;
     };
     std::vector<Oscillator> oscillators;
@@ -110,7 +111,7 @@ void SynthInstrument::addTones(std::vector<int>& samples, double samplesPerMilli
     }
     const int count = (int)samples.size();
     const Step vibratoStep(vibrato_.rate, samplesPerMilli), tremoloStep(tremolo_.rate, samplesPerMilli);
-    int vibratoPhase = 0, tremoloPhase = 0;
+    Wrapping vibratoPhase, tremoloPhase;
     pitch_.reset();
     volume_.reset();
     vibrato_.reset();
@@ -125,12 +126,12 @@ void SynthInstrument::addTones(std::vector<int>& samples, double samplesPerMilli
         }
         if (tremolo_.present) {
             const int rate = tremolo_.rate.next(count), depth = tremolo_.depth.next(count);
-            volume = (volume * ((waveAt(tremolo_.rate.form, tremoloPhase, depth) >> 1) + 32768)) >> 15;
+            volume = (Wrapping(volume) * ((waveAt(tremolo_.rate.form, tremoloPhase, depth) >> 1) + 32768)) >> 15;
             tremoloPhase += tremoloStep.at(rate);
         }
         for (Oscillator& oscillator : oscillators) {
             if (i + oscillator.delay >= count) continue;
-            samples[i + oscillator.delay] += waveAt(pitch_.form, oscillator.phase, (volume * oscillator.amplitude) >> 15);
+            samples[i + oscillator.delay] += waveAt(pitch_.form, oscillator.phase, (Wrapping(volume) * oscillator.amplitude) >> 15);
             oscillator.phase += oscillator.step.at(pitch);
         }
     }
@@ -146,7 +147,7 @@ void SynthInstrument::applyGate(std::vector<int>& samples) {
     for (int& sample : samples) {
         const int closedLevel = gate_.rate.next(count), openLevel = gate_.depth.next(count);
         time += 256;
-        if (time >= range.low + (((range.high - range.low) * (closed ? closedLevel : openLevel)) >> 8)) {
+        if (time >= range.low + ((Wrapping(range.high - range.low) * (closed ? closedLevel : openLevel)) >> 8)) {
             time = 0;
             closed = !closed;
         }
@@ -167,7 +168,7 @@ void SynthInstrument::applyFilter(std::vector<int>& samples) {
     for (int i = 0; i < count; i++) {
         // (the last samples keep the filter of the block before them)
         if (i >= BLOCK && i % BLOCK == 0 && i < count - ahead) filter_.compute((float)level / 65536.0f);
-        int sum = i + ahead < count ? product(samples[i + ahead], filter_.gain()) : 0;
+        Wrapping sum = i + ahead < count ? product(samples[i + ahead], filter_.gain()) : 0;
         for (int j = std::max(0, i + ahead - count); j < ahead; j++) sum += product(samples[i + ahead - 1 - j], filter_.factor(0, j));
         for (int j = 0; j < std::min(i, filter_.count(1)); j++) sum -= product(samples[i - 1 - j], filter_.factor(1, j));
         samples[i] = sum;

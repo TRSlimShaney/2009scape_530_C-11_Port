@@ -166,7 +166,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
     if (static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
         // Arrows around the user, towards the places that are marked
         const auto drawArrow = [&](const HintArrow& hint, int dx, int dy) {
-            const int distance = dx * dx + dy * dy;  // in quarters of a tile, squared
+            const int distance = Wrapping(dx) * dx + Wrapping(dy) * dy;  // in quarters of a tile, squared
             if (distance < 16 || distance > 360000) return;
             const int angle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
             const Ref<Model> arrow = HintArrows::make(hint.model, angle, xFine, yFine, tileHeight, *body);
