@@ -139,8 +139,8 @@
 #include "ui/IgnoreList.h"
 #include "ui/InterfaceList.h"
 #include "ui/MapList.h"
-#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
+#include "ui/MiniMapPicture.h"
 #include "ui/MouseRecorder.h"
 #include "ui/StockMarketManager.h"
 #include "ui/WorldMap.h"
@@ -737,9 +737,9 @@ void printProtocolState() {
     check("  inv 93" + inv(93) + " 94" + inv(94));
     std::string ui = "  ui top=" + std::to_string(InterfaceList::topLevelInterface) + " walk=" + jstr(MiniMenu::walkText) + " opt2=" + jstr(Player::options[1])
                      + " minimap=" + std::to_string(MiniMap::state);
-    Ref<MapMarker> marker = MiniMap::hintMapMarkers[0];
-    ui += " hint=" + (marker == nullptr ? std::string("none") : std::to_string(marker->type) + "," + std::to_string(marker->actorTargetId) + ","
-                                                                    + std::to_string(marker->arrowSpriteId) + "," + std::to_string(marker->playerModelId));
+    const rt4::HintArrow& arrow = MiniMap::arrows[0];
+    ui += " hint=" + (arrow.kind == rt4::HintArrow::NONE ? std::string("none") : std::to_string(arrow.kind) + "," + std::to_string(arrow.target) + ","
+                                                                    + std::to_string(arrow.sprite) + "," + std::to_string(arrow.model));
     for (int k = 1; k <= 5; k++) {
         Ref<Component> c = InterfaceList::getComponent(241 << 16 | k);
         char color[16];
@@ -1263,10 +1263,10 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
 // SceneOracle.runGame
 void runGame(const std::string& name, bool hd, const std::string& images, Array<int>& pixels) {
     rt4::seedRandomDouble(531LL);
-    bool minimap = MiniMap::renderMap(Player::plane);
-    if (minimap) MiniMap::renderedLevel = Player::plane;
+    MiniMapPicture::forget();
+    bool minimap = MiniMapPicture::update(Player::plane);
     Roofs::reset();
-    check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMap::locs));
+    check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMapPicture::icons.size()));
     Camera::mode = Camera::FOLLOW;
     Camera::followedX = PlayerList::self->xFine;
     Camera::followedY = PlayerList::self->yFine;

@@ -205,8 +205,8 @@ void walk(const Entry& e) {
         out.p1(MiniMap::clickY);
         out.p2(truncToInt(Camera::yaw));
         out.p1(57);
-        out.p1(MiniMap::compassAngleOffset);
-        out.p1(MiniMap::zoomOffset);
+        out.p1(MiniMap::extraAngle);
+        out.p1(MiniMap::extraZoom);
         out.p1(89);
         out.p2(PlayerList::self->xFine);
         out.p2(PlayerList::self->yFine);

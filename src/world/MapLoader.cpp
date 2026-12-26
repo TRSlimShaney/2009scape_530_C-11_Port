@@ -26,6 +26,7 @@
 #include "net/Protocol.h"
 #include "ui/MapList.h"
 #include "ui/MiniMap.h"
+#include "ui/MiniMapPicture.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
@@ -198,15 +199,14 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
         MiniMap::flagY += dy;
     }
     if (GlRenderer::enabled && isLoginScreen && (std::abs(dx) > SIZE || std::abs(dy) > SIZE)) Atmosphere::finishFade();
-    MiniMap::renderedLevel = -1;
+    MiniMapPicture::forget();
     Effects::clear();
 }
 
 void MapLoader::updateLevel() {
     if (!SceneGraph::allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
         moveTo(Player::plane, SceneGraph::centralZoneX, SceneGraph::centralZoneY, PlayerList::self->steps[0].x, PlayerList::self->steps[0].y);
-    } else if (Player::plane != MiniMap::renderedLevel && MiniMap::renderMap(Player::plane)) {
-        MiniMap::renderedLevel = Player::plane;
+    } else if (MiniMapPicture::update(Player::plane)) {
         Roofs::reset();
     }
 }

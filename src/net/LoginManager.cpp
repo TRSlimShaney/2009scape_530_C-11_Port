@@ -23,7 +23,6 @@
 #include "net/WorldList.h"
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
-#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/MouseRecorder.h"
@@ -408,7 +407,7 @@ void LoginManager::processLogout() {
     SceneGraph::dynamicMapRegion = false;
     SceneGraph::centralZoneX = SceneGraph::centralZoneY = 0;
     Camera::originX = Camera::originY = 0;
-    std::fill(MiniMap::hintMapMarkers.begin(), MiniMap::hintMapMarkers.end(), nullptr);
+    MiniMap::arrows.fill(HintArrow());
     PlayerList::clear();
     NpcList::clear();
     GroundItems::clear();

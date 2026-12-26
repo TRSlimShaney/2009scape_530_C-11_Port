@@ -200,7 +200,8 @@ bool drawContents(const Placed& p) {
         return true;
     case Component::MINI_MAP:
         if (!component->buildClickMask()) return true;
-        MiniMap::render(p.area, p.y, p.x, component);
+        MiniMap::draw(*component, p.x, p.y);
+        ScreenAreas::all[p.area].isChanged = true;
         setClip(p.clip);
         if (!MiniMenu::isOpen && p.visible.hasMouse()) MiniMap::addMenuEntries(*component, InterfaceInput::mouseX - p.x, InterfaceInput::mouseY - p.y);
         return true;

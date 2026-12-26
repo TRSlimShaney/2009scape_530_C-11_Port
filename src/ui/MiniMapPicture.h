@@ -1,0 +1,39 @@
+#ifndef RT4_MINIMAPPICTURE_H
+#define RT4_MINIMAPPICTURE_H
+
+#include <vector>
+
+#include "core/Object.h"
+#include "graphics/Sprite.h"
+
+namespace rt4 {
+
+class LocType;
+class SoftwareSprite;
+
+// The ground, walls and scenery of the minimap, that are drawn once for each level of the loaded map
+class MiniMapPicture {
+public:
+    static const int SIZE = 512, BORDER = 48;  // of pixels. A tile has 4 by 4 of them.
+
+    struct Icon { int loc, x, y; };  // and its tile
+
+    static Ref<Sprite> sprite;  // null until it has been drawn
+    static std::vector<Icon> icons;
+
+    static bool update(int level);  // draws it if it is of another level. False if it wasn't, or if something for it is not there yet.
+    static void forget();           // the map is another one: update will draw it again
+    static void clear();            // and there is none until then
+
+private:
+    static Ref<SoftwareSprite> s_unfinished;
+    static int s_level;  // or -1
+
+    static void drawGround(int level);
+    static void findIcons(int level);
+    static bool drawLocs(int level);
+};
+
+} // namespace rt4
+
+#endif

@@ -110,8 +110,8 @@
 #include "ui/LoadingBar.h"
 #include "ui/LoadingBarAwt.h"
 #include "ui/MapList.h"
-#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
+#include "ui/MiniMapPicture.h"
 #include "ui/MiniMenu.h"
 #include "ui/Selection.h"
 #include "ui/Mouse.h"
@@ -506,8 +506,7 @@ void client::writeUid(Ref<Buffer> buffer) {
 
 void client::reloadResourcesOnDisplayModeChange() {
     SceneGraph::clear();
-    MiniMap::sprite = nullptr;
-    MiniMap::renderedLevel = -1;
+    MiniMapPicture::clear();
     unload();
     Rasteriser::textures->clear();
     Lights::clear();
@@ -555,9 +554,7 @@ void client::resetGameSessionState() {
     LoginManager::ticksSinceLastPacket = 0;
     Protocol::inboundBuffer->offset = 0;
     int i = 0;
-    for (i = 0; i < MiniMap::hintMapMarkers.length(); i++) {
-        MiniMap::hintMapMarkers[i] = nullptr;
-    }
+    MiniMap::arrows.fill(HintArrow());
     MiniMenu::truncate(0);
     MiniMenu::isOpen = false;
     Mouse::setIdleLoops(0);

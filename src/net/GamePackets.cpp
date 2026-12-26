@@ -19,7 +19,6 @@
 #include "script/ScriptRunner.h"
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
-#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/StockMarketManager.h"
@@ -151,24 +150,24 @@ void setMapState(Packet& in, int) { MiniMap::state = in.g1(); }
 
 void setHintArrow(Packet& in, int) {
     const int packed = in.g1();
-    const Ref<MapMarker> marker = makeRef<MapMarker>();
-    marker->type = packed & 63;
-    marker->arrowSpriteId = in.g1();
-    if (marker->arrowSpriteId >= Sprites::headhints.length()) return;
-    if (marker->type == 1 || marker->type == 10) {  // an NPC, a player
-        marker->actorTargetId = in.g2();
+    HintArrow arrow;
+    arrow.kind = packed & 63;
+    arrow.sprite = in.g1();
+    if (arrow.sprite >= Sprites::headhints.length()) return;
+    if (arrow.kind == HintArrow::NPC || arrow.kind == HintArrow::PLAYER) {
+        arrow.target = in.g2();
         in.offset += 3;
-    } else if (marker->type >= 2 && marker->type <= 6) {  // on a tile: its middle, west, east, south or north
+    } else if (arrow.kind >= 2 && arrow.kind <= 6) {  // on a tile: its middle, west, east, south or north
         static const int PLACES[5][2] = {{64, 64}, {0, 64}, {128, 64}, {64, 0}, {64, 128}};
-        marker->targetXFine = PLACES[marker->type - 2][0];
-        marker->targetYFine = PLACES[marker->type - 2][1];
-        marker->type = 2;
-        marker->targetX = in.g2();
-        marker->targetY = in.g2();
-        marker->targetHeight = in.g1();
+        arrow.fineX = PLACES[arrow.kind - 2][0];
+        arrow.fineY = PLACES[arrow.kind - 2][1];
+        arrow.kind = HintArrow::TILE;
+        arrow.x = in.g2();
+        arrow.y = in.g2();
+        arrow.height = in.g1();
     }
-    marker->playerModelId = idOrNone(in.g2());
-    MiniMap::hintMapMarkers[packed >> 6] = marker;
+    arrow.model = idOrNone(in.g2());
+    MiniMap::arrows[packed >> 6] = arrow;
 }
 
 // The texts for what the mouse does

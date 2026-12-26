@@ -16,7 +16,6 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareModel.h"
 #include "net/HostName.h"
-#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "world/Camera.h"
 #include "world/CharacterShadow.h"
@@ -163,22 +162,22 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
     }
     if (static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
         // Arrows around the user, towards the places that are marked
-        const auto drawArrow = [&](const MapMarker& marker, int dx, int dy) {
+        const auto drawArrow = [&](const HintArrow& hint, int dx, int dy) {
             const int distance = dx * dx + dy * dy;  // in quarters of a tile, squared
             if (distance < 16 || distance > 360000) return;
             const int angle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
-            const Ref<Model> arrow = HintArrows::make(marker.playerModelId, angle, xFine, yFine, tileHeight, *body);
+            const Ref<Model> arrow = HintArrows::make(hint.model, angle, xFine, yFine, tileHeight, *body);
             if (arrow != nullptr) drawBelow(*arrow);
         };
-        for (int i = MiniMap::hintMapMarkers.length() - 1; i >= 0; i--) {
-            const Ref<MapMarker>& marker = MiniMap::hintMapMarkers[i];
-            if (marker == nullptr || marker->playerModelId == -1) continue;
-            const int target = marker->actorTargetId;
+        for (int i = (int)MiniMap::arrows.size() - 1; i >= 0; i--) {
+            const HintArrow& arrow = MiniMap::arrows[i];
+            if (arrow.model == -1) continue;
+            const int target = arrow.target;
             Ref<PathingEntity> entity;
-            if (marker->type == 1 && target >= 0 && target < NpcList::npcs.length()) entity = NpcList::npcs[target];
-            if (marker->type == 10 && target >= 0 && target < PlayerList::players.length()) entity = PlayerList::players[target];
-            if (entity != nullptr) drawArrow(*marker, entity->xFine / 32 - xFine / 32, entity->yFine / 32 - yFine / 32);
-            if (marker->type == 2) drawArrow(*marker, (marker->targetX - Camera::originX) * 4 + 2 - xFine / 32, (marker->targetY - Camera::originY) * 4 + 2 - yFine / 32);
+            if (arrow.kind == HintArrow::NPC && target >= 0 && target < NpcList::npcs.length()) entity = NpcList::npcs[target];
+            if (arrow.kind == HintArrow::PLAYER && target >= 0 && target < PlayerList::players.length()) entity = PlayerList::players[target];
+            if (entity != nullptr) drawArrow(arrow, entity->xFine / 32 - xFine / 32, entity->yFine / 32 - yFine / 32);
+            if (arrow.kind == HintArrow::TILE) drawArrow(arrow, (arrow.x - Camera::originX) * 4 + 2 - xFine / 32, (arrow.y - Camera::originY) * 4 + 2 - yFine / 32);
         }
     }
     lean(*body);

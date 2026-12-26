@@ -16,7 +16,6 @@
 #include "ui/Chat.h"
 #include "ui/FriendsList.h"
 #include "ui/GameView.h"
-#include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "world/Camera.h"
 #include "world/Npc.h"
@@ -54,8 +53,8 @@ void drawNpcIcons(PathingEntity& npc, const NpcType& type, int id) {
     if (!at.isVisible()) return;
     if (type.headicon >= 0 && type.headicon < Sprites::headiconPrayers.length()) drawIcon(Sprites::headiconPrayers, type.headicon, at, 30);
     if (client::loop % 20 >= 10) return;
-    for (const Ref<MapMarker>& marker : MiniMap::hintMapMarkers) {
-        if (marker != nullptr && marker->type == 1 && marker->actorTargetId == id) drawIcon(Sprites::headhints, marker->arrowSpriteId, at, 28);
+    for (const HintArrow& arrow : MiniMap::arrows) {
+        if (arrow.kind == HintArrow::NPC && arrow.target == id) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
     }
 }
 
@@ -72,18 +71,18 @@ void drawPlayerIcons(Player& player, int id) {  // id: -1 for the user
         up += 25;
     }
     if (id == -1) return;
-    for (const Ref<MapMarker>& marker : MiniMap::hintMapMarkers) {
-        if (marker != nullptr && marker->type == 10 && marker->actorTargetId == id) drawIcon(Sprites::headhints, marker->arrowSpriteId, at, up);
+    for (const HintArrow& arrow : MiniMap::arrows) {
+        if (arrow.kind == HintArrow::PLAYER && arrow.target == id) drawIcon(Sprites::headhints, arrow.sprite, at, up);
     }
 }
 
 void drawPlaceArrows() {
     if (client::loop % 20 >= 10) return;
-    for (const Ref<MapMarker>& marker : MiniMap::hintMapMarkers) {
-        if (marker == nullptr || marker->type != 2) continue;
-        const int xFine = ((marker->targetX - Camera::originX) << 7) + marker->targetXFine, yFine = ((marker->targetY - Camera::originY) << 7) + marker->targetYFine;
-        const GameView::Spot at = GameView::project(xFine, yFine, marker->targetHeight * 2);
-        if (at.isVisible()) drawIcon(Sprites::headhints, marker->arrowSpriteId, at, 28);
+    for (const HintArrow& arrow : MiniMap::arrows) {
+        if (arrow.kind != HintArrow::TILE) continue;
+        const int xFine = ((arrow.x - Camera::originX) << 7) + arrow.fineX, yFine = ((arrow.y - Camera::originY) << 7) + arrow.fineY;
+        const GameView::Spot at = GameView::project(xFine, yFine, arrow.height * 2);
+        if (at.isVisible()) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
     }
 }
 
