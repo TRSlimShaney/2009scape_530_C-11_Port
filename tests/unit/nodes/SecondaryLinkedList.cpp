@@ -1,7 +1,7 @@
-#include "core/SecondaryLinkedList.h"
+#include "SecondaryLinkedList.h"
 
 #include "core/Object.h"
-#include "core/SecondaryNode.h"
+#include "SecondaryNode.h"
 
 namespace rt4 {
 

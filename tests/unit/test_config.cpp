@@ -62,11 +62,9 @@
 #include "core/Array.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "core/Node.h"
 #include "graphics/SoftwareFont.h"
 
 using namespace rt4;

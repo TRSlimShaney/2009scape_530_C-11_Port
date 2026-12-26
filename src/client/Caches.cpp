@@ -17,7 +17,6 @@
 #include "config/SpotAnimTypeList.h"
 #include "config/VarbitTypeList.h"
 #include "config/VarpTypeList.h"
-#include "core/LruHashTable.h"
 #include "graphics/Font.h"
 #include "graphics/FontMetricsList.h"
 #include "graphics/GlRenderer.h"
@@ -66,7 +65,7 @@ void Caches::clear() {
     HitBarList::hitBars.clear();
     FontMetricsList::fontMetrics.clear();
     if (!GlRenderer::enabled) Rasteriser::textures->clear();
-    ClientScriptList::scripts->clear();
+    ClientScriptList::scripts.clear();
     using A = Archives;
     for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) A::all[id]->discardUnpacked();
 }

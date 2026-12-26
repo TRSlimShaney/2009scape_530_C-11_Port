@@ -26,7 +26,7 @@ void ScriptRunner::run(const HookRequest& request, int mostInstructions) {
         const ClientScript& at = run.script();
         const bool hasName = at.name != nullptr;
         if (Client::modeWhere != 0) Chat::add("", 0, hasName ? "Clientscript error in: " + at.name : Text("Clientscript error - check log for details"));
-        reportError("CS2 - scr:" + std::to_string(at.key) + " op:" + std::to_string(run.opcode()) + (hasName ? run.whereabouts().toUtf8() : std::string()), ex);
+        reportError("CS2 - scr:" + std::to_string(at.id) + " op:" + std::to_string(run.opcode()) + (hasName ? run.whereabouts().toUtf8() : std::string()), ex);
     }
 }
 

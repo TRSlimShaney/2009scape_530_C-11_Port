@@ -14,7 +14,6 @@
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
-#include "core/HashTable.h"
 #include "graphics/GlRenderer.h"
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
@@ -24,7 +23,7 @@
 #include "ui/Cheat.h"
 #include "ui/ClanChat.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/Dragging.h"
 #include "ui/FriendsList.h"
 #include "ui/HeldItem.h"
@@ -238,7 +237,7 @@ bool updateNewer(const Ref<Component>& component, const Box& box, int x, int y) 
     mouse.isClicked = Mouse::clickButton == 1 && box.contains(Mouse::clickX, Mouse::clickY);
     pressKeys(c);
     if (mouse.isClicked) Dragging::start(component, Mouse::clickX - x, Mouse::clickY - y);
-    if (Dragging::component != nullptr && Dragging::component != component && mouse.isOver && InterfaceList::getServerActiveProperties(c)->isDragTarget()) {
+    if (Dragging::component != nullptr && Dragging::component != component && mouse.isOver && InterfaceList::getServerActiveProperties(c).isDragTarget()) {
         Dragging::target = component;
     }
     if (component == Dragging::area) Dragging::foundArea(x, y);
@@ -308,7 +307,7 @@ void blockBelow() {
 }
 
 bool canDoSomething(const Component& c) {
-    return !c.isNewer || c.type == Component::LAYER || c.hasScripts || InterfaceList::getServerActiveProperties(c)->events != 0 || &c == Dragging::area.get() || c.clientCode == Component::MINI_MAP;
+    return !c.isNewer || c.type == Component::LAYER || c.hasScripts || InterfaceList::getServerActiveProperties(c).events != 0 || &c == Dragging::area.get() || c.clientCode == Component::MINI_MAP;
 }
 
 // Those that are in a layer. x, y: its corner
@@ -334,7 +333,7 @@ void updateLayer(const Components components, int layer, const Box& clip, int x,
         if (c.type != Component::LAYER) continue;
         updateLayer(components, c.id, box, left - c.scrollX, top - c.scrollY);
         if (c.children != nullptr) updateLayer(c.children, c.id, box, left - c.scrollX, top - c.scrollY);
-        const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(c.id);
+        const OpenInterface* const opened = InterfaceList::openInterfaces.get(c.id);
         if (opened != nullptr) updateInterface(opened->interfaceId, box, left, top);
     }
 }

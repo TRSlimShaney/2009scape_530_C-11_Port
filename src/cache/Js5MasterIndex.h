@@ -30,7 +30,7 @@ private:
     const Borrowed<Js5NetQueue> netQueue_;
     const Borrowed<Js5CacheQueue> cacheQueue_;
     Ref<Js5NetRequest> request_;
-    Ref<Buffer> buffer_;
+    Owned<Buffer> buffer_;
     std::vector<Owned<Js5CachedResourceProvider>> providers_;
 };
 

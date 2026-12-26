@@ -1,7 +1,7 @@
 #ifndef RT4_HASHTABLEITERATOR_H
 #define RT4_HASHTABLEITERATOR_H
 
-#include "core/HashTable.h"
+#include "HashTable.h"
 #include "core/Object.h"
 
 namespace rt4 {

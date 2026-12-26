@@ -24,7 +24,7 @@ bool s_isComponentFound = false, s_isAreaFound = false;
 
 // What it can be dragged in, if the server says so
 Ref<Component> areaByServer(const Component& component) {
-    const int depth = InterfaceList::getServerActiveProperties(component)->getDragDepth();
+    const int depth = InterfaceList::getServerActiveProperties(component).getDragDepth();
     if (depth == 0) return nullptr;
     Ref<Component> around = InterfaceList::getComponent(component.layer);
     for (int i = 1; i < depth && around != nullptr; i++) around = InterfaceList::getComponent(around->layer);

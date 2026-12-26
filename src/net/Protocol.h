@@ -10,7 +10,6 @@ namespace rt4 {
 
 class Buffer;
 class Component;
-class ComponentPointer;
 class Connection;
 class Npc;
 class Player;

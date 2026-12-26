@@ -2,7 +2,6 @@
 
 #include "core/Buffer.h"
 #include "core/Text.h"
-#include "core/SecondaryNode.h"
 
 namespace rt4 {
 

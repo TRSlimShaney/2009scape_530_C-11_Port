@@ -18,7 +18,7 @@ const int HEADER = 8;
 const int MAX_SILENCE = 30000;
 }
 
-Js5NetQueue::Js5NetQueue() : header_(makeRef<Buffer>(HEADER)) {
+Js5NetQueue::Js5NetQueue() : header_(makeOwned<Buffer>(HEADER)) {
 }
 
 Js5NetQueue::~Js5NetQueue() = default;
@@ -175,7 +175,7 @@ void Js5NetQueue::readHeader(int available) {
         current_ = request;
         // the answer is stored with its own start: how it is packed and its length
         const int start = compression == 0 ? 5 : 9;
-        current_->buffer = makeRef<Buffer>(dataLength + start + current_->trailerLength);
+        current_->buffer = makeOwned<Buffer>(dataLength + start + current_->trailerLength);
         current_->buffer->p1(compression);
         current_->buffer->p4(dataLength);
         current_->blockPosition = HEADER;

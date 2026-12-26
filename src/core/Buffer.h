@@ -11,14 +11,13 @@
 
 #include "core/Array.h"
 #include "core/UniqueArray.h"
-#include "core/Node.h"
 #include "core/Text.h"
 
 namespace rt4 {
 
 class RsaKey;
 
-class Buffer : public Node {
+class Buffer {
 public:
     explicit Buffer(int size) : data(size) {}
     explicit Buffer(const Array<int8_t>& bytes) : data(bytes) {}

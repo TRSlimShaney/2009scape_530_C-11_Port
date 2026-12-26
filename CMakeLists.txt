@@ -168,7 +168,9 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/mapfont.txt)
   add_test(NAME mapfont COMMAND test_mapfont ${CMAKE_SOURCE_DIR}/testdata/golden/mapfont.txt)
 endif()
 
-add_executable(test_phase1 tests/unit/test_phase1.cpp)
+# The tables and lists of the original, which the client no longer uses, are kept for what is expected of them.
+file(GLOB RT4_NODES CONFIGURE_DEPENDS tests/unit/nodes/*.cpp)
+add_executable(test_phase1 tests/unit/test_phase1.cpp ${RT4_NODES})
 target_link_libraries(test_phase1 PRIVATE rt4_game)
 add_test(NAME phase1 COMMAND test_phase1 ${CMAKE_SOURCE_DIR}/tests/golden/phase1.txt)
 

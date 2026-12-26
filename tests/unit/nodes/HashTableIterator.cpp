@@ -1,7 +1,7 @@
-#include "core/HashTableIterator.h"
+#include "HashTableIterator.h"
 
-#include "core/HashTable.h"
-#include "core/Node.h"
+#include "HashTable.h"
+#include "Node.h"
 #include "core/Object.h"
 
 namespace rt4 {

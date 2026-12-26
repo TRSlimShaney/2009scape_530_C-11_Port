@@ -26,7 +26,7 @@ void move(const Ref<Component>& inventory, int from, int to) {
     UniqueArray<int>& types = inventory->objTypes;
     UniqueArray<int>& counts = inventory->objCounts;
     const bool inserts = VarpDomain::inserting == 1 && inventory->clientCode == BANK && types[to] > 0;
-    if (InterfaceList::getServerActiveProperties(*inventory)->isObjReplaceEnabled()) {
+    if (InterfaceList::getServerActiveProperties(*inventory).isObjReplaceEnabled()) {
         types[to] = types[from];
         counts[to] = counts[from];
         types[from] = -1;

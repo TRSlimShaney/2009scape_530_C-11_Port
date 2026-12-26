@@ -9,11 +9,9 @@
 #include "config/ServerActiveProperties.h"
 #include "core/Buffer.h"
 #include "core/Errors.h"
-#include "core/HashTable.h"
 #include "core/Object.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "core/Node.h"
 #include "core/Packet.h"
 #include "net/Connection.h"
 #include "net/LoginManager.h"
@@ -22,7 +20,7 @@
 #include "script/ScriptRunner.h"
 #include "ui/Chat.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
@@ -52,7 +50,7 @@ void ClientProt::sendButtonClick(const Text& opBase, int childId, int op, int co
         request.op = op;
         ScriptRunner::run(request);
     }
-    if (!isForServer(*component) || !InterfaceList::getServerActiveProperties(*component)->isButtonEnabled(op - 1)) return;
+    if (!isForServer(*component) || !InterfaceList::getServerActiveProperties(*component).isButtonEnabled(op - 1)) return;
     static const int OPCODES[] = {155, 196, 124, 199, 234, 168, 166, 64, 53, 9};
     if (op < 1 || op > 10) return;
     Protocol::outboundBuffer.p1isaac(OPCODES[op - 1]);
@@ -85,11 +83,9 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
 
 void ClientProt::closeWidget() {
     Protocol::outboundBuffer.p1isaac(CLOSE_MODAL);
-    for (Ref<ComponentPointer> pointer = InterfaceList::openInterfaces->head(); pointer != nullptr; pointer = InterfaceList::openInterfaces->next()) {
-        if (pointer->type == 0) {
-            InterfaceList::close(pointer, true);
-        }
-    }
+    InterfaceList::openInterfaces.each([](const OpenInterface& opened) {
+        if (opened.type == 0) InterfaceList::close(opened, true);
+    });
     InterfaceList::endPleaseWait();
 }
 

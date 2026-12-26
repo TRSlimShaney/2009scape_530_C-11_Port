@@ -2,7 +2,7 @@
 #define RT4_SECONDARYLINKEDLIST_H
 
 #include "core/Object.h"
-#include "core/SecondaryNode.h"
+#include "SecondaryNode.h"
 
 namespace rt4 {
 

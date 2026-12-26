@@ -30,7 +30,7 @@ bool Js5MasterIndex::isReady() {
         request_ = netQueue_->read(255, 0, 255, true);
     }
     if (request_->incomplete) return false;
-    buffer_ = makeRef<Buffer>(request_->getData());
+    buffer_ = makeOwned<Buffer>(request_->getData());
     providers_.resize((size_t)((buffer_->data.length() - START) / ENTRY));
     return true;
 }

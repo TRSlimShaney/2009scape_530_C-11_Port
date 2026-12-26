@@ -1,6 +1,6 @@
-#include "core/SecondaryNode.h"
+#include "SecondaryNode.h"
 
-#include "core/Node.h"
+#include "Node.h"
 #include "core/Object.h"
 
 namespace rt4 {

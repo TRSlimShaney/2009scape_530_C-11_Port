@@ -273,7 +273,7 @@ void addButton(const Component& c) {
     }
 }
 
-void addItem(const Component& c, ServerActiveProperties& properties, int slot) {
+void addItem(const Component& c, const ServerActiveProperties& properties, int slot) {
     const ObjType& type = *ObjTypeList::get(c.objTypes[slot] - 1);
     const Thing item{ITEM_COLOR + type.name, type.id, slot, c.id};
     const bool hasOptions = properties.isObjOpsEnabled();
@@ -290,7 +290,7 @@ void addItem(const Component& c, ServerActiveProperties& properties, int slot) {
     }
 }
 
-void addInventory(const Component& c, ServerActiveProperties& properties, int mouseX, int mouseY) {
+void addInventory(const Component& c, const ServerActiveProperties& properties, int mouseX, int mouseY) {
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
         const Component::Point corner = c.slotPosition(slot);
         if (mouseX < corner.x || mouseX >= corner.x + 32 || mouseY < corner.y || mouseY >= corner.y + 32) continue;
@@ -300,7 +300,7 @@ void addInventory(const Component& c, ServerActiveProperties& properties, int mo
     }
 }
 
-void addOptions(const Component& c, ServerActiveProperties& properties, int first, int last, int action) {
+void addOptions(const Component& c, const ServerActiveProperties& properties, int first, int last, int action) {
     for (int i = last; i >= first; i--) {
         const Text op = InterfaceList::getOp(c, i);
         if (op == nullptr) continue;
@@ -313,7 +313,7 @@ void addOptions(const Component& c, ServerActiveProperties& properties, int firs
 } // namespace
 
 void MenuEntries::addComponent(const Component& c, int mouseX, int mouseY) {
-    ServerActiveProperties& properties = *InterfaceList::getServerActiveProperties(c);
+    const ServerActiveProperties properties = InterfaceList::getServerActiveProperties(c);
     addButton(c);
     if (c.type == Component::INVENTORY) addInventory(c, properties, mouseX, mouseY);
     if (!c.isNewer) return;

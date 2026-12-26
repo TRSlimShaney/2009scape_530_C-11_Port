@@ -6,10 +6,9 @@
 #include "config/ServerActiveProperties.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
-#include "core/HashTable.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/InterfaceInput.h"
 #include "ui/InterfaceList.h"
 
@@ -46,7 +45,7 @@ int placeOf(int mode, int base, int parent, int length) {
 int lengthOfCells(int count, int each, int margin) { return count * each + (count - 1) * margin; }
 
 // With a cheat, all that does something is to be seen.
-bool isTested(const Component& c) { return Cheat::qaOpTest && (InterfaceList::getServerActiveProperties(c)->events != 0 || c.type == Component::LAYER); }
+bool isTested(const Component& c) { return Cheat::qaOpTest && (InterfaceList::getServerActiveProperties(c).events != 0 || c.type == Component::LAYER); }
 
 void setSize(Component& c, int parentWidth, int parentHeight) {
     enum { OF_CELLS = 3, OF_OTHER_SIDE = 4 };
@@ -113,7 +112,7 @@ void InterfaceLayout::fitContents(const Component& layer, bool runsScripts) {
     const int height = layer.contentHeight == 0 ? layer.height : layer.contentHeight;
     fitLayer(InterfaceList::components[layer.id >> 16], layer.id, width, height, runsScripts);
     if (layer.children != nullptr) fitLayer(layer.children, layer.id, width, height, runsScripts);
-    const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(layer.id);
+    const OpenInterface* const opened = InterfaceList::openInterfaces.get(layer.id);
     if (opened != nullptr) fitInterface(opened->interfaceId, width, height, runsScripts);
 }
 

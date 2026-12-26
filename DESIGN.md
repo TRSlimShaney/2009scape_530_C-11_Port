@@ -62,15 +62,45 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
 - **Whole numbers wrap around.** Hashes, random numbers and drawing rely on it, so the build has `-fwrapv`.
   Shifts by more than the width, division by zero and conversion of large fractions go through
   `core/Arithmetic.h`. `-ffp-contract=off` keeps fractions the same on every processor.
-- **Shared things are `Ref` and `Array`** (`core/Object.h`, `core/Array.h`): counted references. Take them as
-  const references. Things with one owner are plain values or `std::unique_ptr`. Two objects that refer to
-  each other need one plain pointer, or they are never freed (`Node::previousNode`).
+- **Everything has one owner**, unless "Who owns what" says otherwise. The owner has it as a plain value, a
+  standard container, an `Owned` (a `std::unique_ptr` that checks for null), a `UniqueArray`, `FixedArray` or
+  `Grid`. Others get a `T&`, a `Borrowed` if it can be missing, or an `ArrayView`; they don't keep those longer
+  than the call, except for what lives as long as the client.
+- **`Ref` and `Array` count their references** (`core/Object.h`, `core/Array.h`), for what is really shared. Take
+  them as const references.
 - **`RT4_CHECKED`** (on by default) makes a null reference or an index outside an array throw an `Error`. Bad
   data from the server or the cache relies on it, so leave it on in what you give to others.
 - **Text is `Text`**, in the game's character set. It is converted only where it enters or leaves: files,
   the network, the clipboard.
 - **Archives are asked by group, then file**, and answer with nothing while a download is under way. Code that
   loads has to be able to come back later.
+
+## Who owns what
+
+| Thing | Owner |
+|---|---|
+| Archives, the files and queues behind them | `Archives`, for as long as the client runs; everyone else borrows them |
+| The connection to the server | `Protocol`; the one for downloads goes to `Js5NetQueue` |
+| Tiles, the ground, walls, decorations | `SceneGraph`'s grids, and the `Tile` in them |
+| Lamps and the light they throw | `Lights` |
+| Textures, the picture to draw on | `Rasteriser`, `SoftwareRaster` |
+| Which interfaces are open, what the server allows in them | `InterfaceList`, as values |
+| Songs and sounds being decoded | `MidiPlayer`, `SoundPlayer` |
+
+Shared (`Ref`, `Array`), and why:
+
+- **What a cache holds**: types of `config`, models, sprites, fonts, scripts. A cache drops the oldest when it is
+  full, while others may still use it.
+- **Models**: copies share the arrays and buffers that they don't change, which most of them don't.
+- **What is in the scene** (`Entity`): players, NPCs, items and effects are in the lists of `world` and on tiles.
+  `Scenery` is on each tile it covers.
+- **Components**, their lists of children and the arguments of their scripts: a script can remove a component, or
+  close the interface, that is being drawn or whose scripts are waiting.
+- **Animation frames** (`AnimFrame`, `AnimBase`): several frames have the same base, and a loop needs frames of
+  several sets at once.
+- **Sounds, streams and channels, requests for files, names of computers**: another thread has them too.
+- **The bytes of files** (`Array<int8_t>`): the archive keeps them while others read them.
+- **The pixels of a picture**: `SoftwareRaster` draws on a sprite's as well as on the window's.
 
 ## Threads
 

@@ -5,7 +5,7 @@
 
 #include "core/Array.h"
 #include "core/UniqueArray.h"
-#include "core/Node.h"
+#include "Node.h"
 
 namespace rt4 {
 

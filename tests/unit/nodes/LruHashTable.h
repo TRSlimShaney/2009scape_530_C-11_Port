@@ -3,9 +3,9 @@
 
 #include <cstdint>
 
-#include "core/HashTable.h"
+#include "HashTable.h"
 #include "core/Object.h"
-#include "core/SecondaryLinkedList.h"
+#include "SecondaryLinkedList.h"
 
 namespace rt4 {
 

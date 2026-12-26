@@ -48,7 +48,6 @@
 #include "config/SpotAnimType.h"
 #include "core/Buffer.h"
 #include "core/Text.h"
-#include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
 #include "graphics/Atmosphere.h"
@@ -127,10 +126,8 @@
 #include "config/VarcDomain.h"
 #include "config/VarpDomain.h"
 #include "config/VarpTypeList.h"
-#include "core/HashTable.h"
 #include "core/HuffmanCodec.h"
 #include "core/MonotonicClock.h"
-#include "core/Node.h"
 #include "core/Timer.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/Rasteriser.h"
@@ -142,7 +139,7 @@
 #include "ui/Chat.h"
 #include "ui/ClanChat.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/FriendsList.h"
 #include "ui/IgnoreList.h"
 #include "ui/InterfaceList.h"
@@ -540,7 +537,7 @@ void writePpm(const std::string& path, const Array<int>& px) {
 void setUpFrame(int iface) {
     rt4::seedRandomDouble(iface);
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
+    InterfaceList::openInterfaces.clear();
     InterfaceList::reset();
     InterfaceList::topLevelInterface = iface;
     InterfaceLayout::fitAll(false);
@@ -691,12 +688,6 @@ int64_t strHash(const Text& s) {
     uint64_t h = FNV0;
     for (int i = 0; i < s.length(); i++) h = fnv(h, s.charAt(i));
     return (int64_t)h;
-}
-
-template <typename T> int countList(const Ref<LinkedList<T>>& list) {
-    int n = 0;
-    for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
-    return n;
 }
 
 std::string inv(int id) {
@@ -1152,12 +1143,6 @@ Ref<Component> worldMapComponent(int clientCode) {
     return nullptr;
 }
 
-template <typename T> int countNodes(const Ref<LinkedList<T>>& list) {
-    int n = 0;
-    for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
-    return n;
-}
-
 // One cycle: the mouse, the components (dragging the map), Protocol.loop's zoom and scroll, then the draw
 void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed, int click, bool hd, const std::string& images, Array<int>& pixels) {
     std::string result = "ok";
@@ -1221,7 +1206,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     Keyboard::pressedKeys[Keyboard::KEY_CTRL] = false;
     Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = false;
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
+    InterfaceList::openInterfaces.clear();
     InterfaceList::reset();
     InterfaceList::topLevelInterface = WORLD_MAP;
     InterfaceLayout::fitAll(false);

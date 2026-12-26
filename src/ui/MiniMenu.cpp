@@ -114,8 +114,8 @@ bool takeItem() {
     const MiniMenu::Entry& top = MiniMenu::entries.back();
     if (!MenuActions::isOfItem(top.action)) return false;
     const Ref<Component> inventory = InterfaceList::getComponent(top.b);
-    const Ref<ServerActiveProperties> properties = InterfaceList::getServerActiveProperties(*inventory);
-    if (!properties->isObjSwapEnabled() && !properties->isObjReplaceEnabled()) return false;
+    const ServerActiveProperties properties = InterfaceList::getServerActiveProperties(*inventory);
+    if (!properties.isObjSwapEnabled() && !properties.isObjReplaceEnabled()) return false;
     HeldItem::take(inventory, top.a);
     return true;
 }

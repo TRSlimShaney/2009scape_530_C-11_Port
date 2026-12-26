@@ -32,11 +32,6 @@ namespace {
 
 const int PLACED_SLOTS = 20;  // may be moved from the grid
 
-const Ref<ServerActiveProperties>& nothingAllowed() {
-    static const Ref<ServerActiveProperties> properties = makeRef<ServerActiveProperties>(0, -1);
-    return properties;
-}
-
 template <typename T>
 void makeRoom(UniqueArray<T>& array, int index, const T& filler) {
     if (!array.empty() && index < array.length()) return;
@@ -86,7 +81,7 @@ ObjectCache<Ref<Model>> Component::models(50);
 ObjectCache<Ref<Font>> Component::fonts(20);
 bool Component::loadFailed = false;
 
-Component::Component() : text(""), activeText(""), properties(nothingAllowed()), option(LocalizedText::OK), optionBase(""), useVerb(""), useName("") {}
+Component::Component() : text(""), activeText(""), option(LocalizedText::OK), optionBase(""), useVerb(""), useName("") {}
 
 // ---- From the cache ----------------------------------------------------------------------------
 
@@ -209,7 +204,7 @@ void Component::decodeOlder(Buffer& in) {
         if (option.length() == 0) option = buttonType == PLAIN ? LocalizedText::OK : buttonType == CONTINUE ? LocalizedText::CONTINUE : LocalizedText::SELECT;
         allowed.add(buttonType == CONTINUE ? 0 : 22, true);
     }
-    properties = makeRef<ServerActiveProperties>(allowed.bits, -1);
+    properties = ServerActiveProperties(allowed.bits, -1);
 }
 
 void Component::decodeNewer(Buffer& in) {
@@ -321,7 +316,7 @@ void Component::decodeNewer(Buffer& in) {
         targetCursor = readIdOrNone(in);
         defaultTargetCursor = readIdOrNone(in);
     }
-    properties = makeRef<ServerActiveProperties>(allowed, targetParam);
+    properties = ServerActiveProperties(allowed, targetParam);
     for (ScriptCall* const script : {&onLoad, &onMouseOver, &onMouseLeave, &onUseWith, &onUse, &onVarpTransmit, &onInvTransmit, &onStatTransmit, &onTimer,
              &onOptionClick, &onMouseRepeat, &onClickRepeat, &onDrag, &onRelease, &onHold, &onDragStart, &onDragRelease, &onScroll, &onVarcTransmit, &onVarcstrTransmit}) {
         *script = decodeScript(in);

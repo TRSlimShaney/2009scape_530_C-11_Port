@@ -20,7 +20,6 @@
 #include "config/ServerActiveProperties.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
-#include "core/HashTable.h"
 #include "core/IntUtils.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
@@ -45,7 +44,7 @@
 #include "script/OldScripts.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/Dragging.h"
 #include "ui/GameView.h"
 #include "ui/HeldItem.h"
@@ -566,7 +565,7 @@ void drawChildren(const Placed& p, const Components& siblings) {
     drawLayer(siblings, c.id, visible, x, y, p.area);
     if (c.children != nullptr) drawLayer(c.children, c.id, visible, x, y, p.area);
 
-    const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(c.id);
+    const OpenInterface* const opened = InterfaceList::openInterfaces.get(c.id);
     if (opened != nullptr) {
         const bool isWindow = opened->type == 0;
         if (isWindow) {
@@ -636,7 +635,7 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
         const int parent = layer & 0xFFFF;
         Component* const scrolled = layer != -1 && parent < components.length() ? components[parent].get() : nullptr;
         Placed placed{component, x + c.x, y + c.y, clip, clip, c.area, c.alpha, scrolled};
-        if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || InterfaceList::getServerActiveProperties(*component)->events != 0)) placed.transparency = 127;
+        if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || InterfaceList::getServerActiveProperties(*component).events != 0)) placed.transparency = 127;
         if (isDragged) {
             if (layer != NO_LAYER && !c.dragRenderBehavior) {
                 s_dragged.components = components;

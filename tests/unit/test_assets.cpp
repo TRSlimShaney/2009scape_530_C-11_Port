@@ -289,7 +289,7 @@ int run(int argc, char** argv) {
     list("SoftwareSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile(sprites, id).softwareSprites()); });
     list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile::byId(sprites, id).softwareIndexedSprites()); });
 
-    int textures = makeRef<Buffer>(a[26]->fetchFile(0, 0))->g2();
+    int textures = makeOwned<Buffer>(a[26]->fetchFile(0, 0))->g2();
     Owned<Textures> high = makeOwned<Textures>(a[9], a[26], sprites, 20, false);
     list("Texture", range(textures), [&](std::string& s, int id) { fmt(s, high->getPixels(id)); });
     Owned<Textures> low = makeOwned<Textures>(a[9], a[26], sprites, 20, true);

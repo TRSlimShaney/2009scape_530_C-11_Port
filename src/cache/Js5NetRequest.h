@@ -5,6 +5,7 @@
 
 #include "cache/Js5Request.h"
 #include "core/Array.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -21,7 +22,7 @@ public:
 
     const int key;            // the archive in the high half, the group in the low half
     const int trailerLength;  // how much room to leave behind the data
-    Ref<Buffer> buffer;       // once the answer has begun
+    Owned<Buffer> buffer;       // once the answer has begun
     int blockPosition = 0;    // how much of the current block of 512 has come
 };
 

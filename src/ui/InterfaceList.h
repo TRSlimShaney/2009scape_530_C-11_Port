@@ -3,17 +3,19 @@
 #ifndef RT4_INTERFACELIST_H
 #define RT4_INTERFACELIST_H
 
+#include <cstdint>
+#include <unordered_map>
+
+#include "config/ServerActiveProperties.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/Text.h"
+#include "ui/OpenInterfaces.h"
 
 namespace rt4 {
 
 class Component;
-class ComponentPointer;
-template <typename T> class HashTable;
 class Js5;
-class ServerActiveProperties;
 
 class InterfaceList {
 public:
@@ -33,14 +35,14 @@ public:
     static void redrawOlder();  // the open interfaces of the older kind, that don't know what they depend on
 
     // What the server allows for a component, by its number (upper half) and that as a child
-    static Ref<HashTable<ServerActiveProperties>> properties;
-    static Ref<ServerActiveProperties> getServerActiveProperties(const Component& component);
+    static std::unordered_map<int64_t, ServerActiveProperties> properties;
+    static ServerActiveProperties getServerActiveProperties(const Component& component);
     static Text getOp(const Component& component, int index);  // or null; also a script may give it one that isn't shown
 
     static int topLevelInterface;  // or -1
-    static Ref<HashTable<ComponentPointer>> openInterfaces;  // by the component they are in
-    static Ref<ComponentPointer> open(int interfaceId, int parentId, int type);
-    static void close(const Ref<ComponentPointer>& opened, bool unloads);
+    static OpenInterfaces openInterfaces;
+    static void open(int interfaceId, int parentId, int type);
+    static void close(OpenInterface opened, bool unloads);
     static void closeAll();
     static void runOnLoadScripts(int interfaceId);
     enum Event { DIALOG_ABORTED, OPENED_OR_CLOSED };

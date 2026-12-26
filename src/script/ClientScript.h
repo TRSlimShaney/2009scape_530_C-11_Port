@@ -5,15 +5,15 @@
 
 #include "core/Array.h"
 #include "core/UniqueArray.h"
-#include "core/SecondaryNode.h"
 #include "core/Text.h"
 
 namespace rt4 {
 
 // A script of an interface: instructions with an operand each, and how many numbers and texts it takes
 // (args) and works with, these included (locals).
-class ClientScript : public SecondaryNode {
+class ClientScript : public Object {
 public:
+    int id = -1;
     typedef std::unordered_map<int, int> SwitchTable;  // how far to jump for each value
 
     Text name;

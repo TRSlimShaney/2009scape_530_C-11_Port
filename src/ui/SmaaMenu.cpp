@@ -12,7 +12,6 @@
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
 #include "core/Text.h"
 #include "graphics/GlRenderer.h"
 #include "script/ClientScript.h"
@@ -185,7 +184,8 @@ void SmaaMenu::addComponents(int interfaceId) {
             if (data == nullptr || data[0] != -1) return;
             Ref<Component> c = makeRef<Component>();
             c->id = (interfaceId << 16) + copyOf(m, file);
-            c->decodeNewer(*makeRef<Buffer>(data));
+            Buffer in(data);
+            c->decodeNewer(in);
             copies.push_back(c);
         }
         auto copy = [&](int file) -> Component& { return *copies[(size_t)(copyOf(m, file) - m.fileCount)]; };

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 
+#include "config/ServerActiveProperties.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/ObjectCache.h"
@@ -20,7 +21,6 @@ class Model;
 class PlayerAppearance;
 struct AnimationFrame;
 class SeqType;
-class ServerActiveProperties;
 class Sprite;
 
 class Component : public Object {
@@ -93,7 +93,7 @@ public:
     UniqueArray<Text> invOptions;
 
     // ---- What the user can do with it ----
-    Ref<ServerActiveProperties> properties;  // unless the server has said something else
+    ServerActiveProperties properties;  // unless the server has said something else
     int buttonType = 0;
     Text option;             // of an older one
     UniqueArray<Text> ops;         // of a newer one

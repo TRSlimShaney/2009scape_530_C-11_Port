@@ -8,13 +8,12 @@
 #include <vector>
 #include "core/Object.h"
 #include "platform/Gamepad.h"
-#include "core/HashTable.h"
 #include "core/Text.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadSettings.h"
 #include "gamepad/PadTargets.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/InterfaceList.h"
 #include "ui/Selection.h"
 #include "world/Camera.h"
@@ -53,10 +52,7 @@ bool fighting() {
 
 // A dialogue, a bank and so on: what the client closes as one.
 bool windowOpen() {
-    if (InterfaceList::openInterfaces == nullptr) return false;
-    for (Ref<ComponentPointer> p = InterfaceList::openInterfaces->head(); p != nullptr; p = InterfaceList::openInterfaces->next())
-        if (p->type == 0) return true;
-    return false;
+    return InterfaceList::openInterfaces.find([](const OpenInterface& each) { return each.type == 0; }) != nullptr;
 }
 
 void note(const Text& op, const char* what) {

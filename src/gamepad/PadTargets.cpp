@@ -13,7 +13,6 @@
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
 #include "core/Text.h"
-#include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadFocus.h"

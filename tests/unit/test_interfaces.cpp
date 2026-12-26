@@ -43,7 +43,6 @@
 #include "config/VarbitTypeList.h"
 #include "config/VarpTypeList.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
 #include "core/Text.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
@@ -59,7 +58,7 @@
 #include "script/ClientScriptList.h"
 #include "ui/InterfaceDrawing.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/InterfaceList.h"
 #include "ui/SmaaMenu.h"
 #include "world/Equipment.h"
@@ -291,7 +290,7 @@ int run(int argc, char** argv) {
         rt4::seedRandomDouble(id);
         Client::cycle = 0;
         InterfaceList::topLevelInterface = -1;
-        InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
+        InterfaceList::openInterfaces.clear();
         InterfaceList::reset();
         InterfaceList::topLevelInterface = id;
         std::string result = "ok";

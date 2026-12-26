@@ -9,7 +9,6 @@
 #include "config/ObjTypeList.h"
 #include "config/ServerActiveProperties.h"
 #include "core/Arithmetic.h"
-#include "core/HashTable.h"
 #include "core/Object.h"
 #include "core/Packet.h"
 #include "gamepad/PadKeys.h"
@@ -18,7 +17,7 @@
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/DelayedStateChange.h"
 #include "ui/InterfaceList.h"
 #include "ui/WorldMap.h"
@@ -51,27 +50,30 @@ void openTop(Packet& in, int) {
 void openSub(Packet& in, int) {
     const int type = in.g1(), parent = in.mg4(), verifyId = in.g2add(), interface = in.g2();
     Protocol::setVerifyId(verifyId);
-    const Ref<ComponentPointer> before = InterfaceList::openInterfaces->get(parent);
-    if (before != nullptr) InterfaceList::close(before, before->interfaceId != interface);
+    const OpenInterface* const before = InterfaceList::openInterfaces.get(parent);
+    if (before != nullptr) InterfaceList::close(*before, before->interfaceId != interface);
     InterfaceList::open(interface, parent, type);
 }
 
 void closeSub(Packet& in, int) {
     const int verifyId = in.g2(), parent = in.g4();
     Protocol::setVerifyId(verifyId);
-    const Ref<ComponentPointer> open = InterfaceList::openInterfaces->get(parent);
-    if (open != nullptr) InterfaceList::close(open, true);
+    const OpenInterface* const open = InterfaceList::openInterfaces.get(parent);
+    if (open != nullptr) InterfaceList::close(*open, true);
     InterfaceList::endPleaseWait();
 }
 
 void moveSub(Packet& in, int) {
     const int from = in.img4(), verifyId = in.g2add(), to = in.img4();
     Protocol::setVerifyId(verifyId);
-    const Ref<ComponentPointer> moved = InterfaceList::openInterfaces->get(from), before = InterfaceList::openInterfaces->get(to);
-    if (before != nullptr) InterfaceList::close(before, moved == nullptr || before->interfaceId != moved->interfaceId);
-    if (moved != nullptr) {
-        moved->unlink();
-        InterfaceList::openInterfaces->put(moved, to);
+    OpenInterfaces& all = InterfaceList::openInterfaces;
+    const OpenInterface *const moved = all.get(from), *const before = all.get(to);
+    const bool isMoved = moved != nullptr;
+    const OpenInterface now = isMoved ? OpenInterface{to, moved->interfaceId, moved->type} : OpenInterface();
+    if (before != nullptr) InterfaceList::close(*before, !isMoved || before->interfaceId != now.interfaceId);
+    if (isMoved) {
+        all.remove(from);
+        all.put(now);
     }
     if (const Ref<Component> component = InterfaceList::getComponent(from)) InterfaceList::redraw(*component);
     if (const Ref<Component> component = InterfaceList::getComponent(to)) {
@@ -231,15 +233,12 @@ template <typename Function>
 void changeProperties(int component, int from, int to, Function change) {
     for (int slot = from; slot <= to; slot++) {
         const int64_t key = ((int64_t)component << 32) + slot;
-        const Ref<ServerActiveProperties> before = InterfaceList::properties->get(key);
-        int events = 0, targetParam = -1;
-        if (const Ref<ServerActiveProperties> base = before == nullptr && slot == -1 ? InterfaceList::getComponent(component)->properties : before) {
-            events = base->events;
-            targetParam = base->targetParam;
-        }
-        if (before != nullptr) before->unlink();
-        change(events, targetParam);
-        InterfaceList::properties->put(makeRef<ServerActiveProperties>(events, targetParam), key);
+        const auto before = InterfaceList::properties.find(key);
+        ServerActiveProperties now;
+        if (before != InterfaceList::properties.end()) now = before->second;
+        else if (slot == -1) now = InterfaceList::getComponent(component)->properties;
+        change(now.events, now.targetParam);
+        InterfaceList::properties[key] = now;
     }
 }
 

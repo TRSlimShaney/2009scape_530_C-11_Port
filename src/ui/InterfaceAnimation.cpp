@@ -6,10 +6,9 @@
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "core/Array.h"
-#include "core/HashTable.h"
 #include "script/OldScripts.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/InterfaceInput.h"
 #include "ui/InterfaceList.h"
 
@@ -56,7 +55,7 @@ void updateLayer(const Array<Ref<Component>>& components, int layer) {
         if (c.type == Component::LAYER) {
             updateLayer(components, c.id);
             if (c.children != nullptr) updateLayer(c.children, c.id);
-            const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(c.id);
+            const OpenInterface* const opened = InterfaceList::openInterfaces.get(c.id);
             if (opened != nullptr) InterfaceAnimation::update(opened->interfaceId);
         } else if (c.type == Component::MODEL) {
             animate(c);

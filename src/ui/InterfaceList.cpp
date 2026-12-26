@@ -11,13 +11,11 @@
 #include "core/Buffer.h"
 #include "core/ErrorLog.h"
 #include "core/Errors.h"
-#include "core/HashTable.h"
-#include "core/HashTableIterator.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/InterfaceAnimation.h"
 #include "ui/InterfaceLayout.h"
 #include "ui/MiniMenu.h"
@@ -36,8 +34,9 @@ Ref<Component> decode(int id, const Array<int8_t>& data) {
     const int NEWER = -1;
     const Ref<Component> component = makeRef<Component>();
     component->id = id;
-    if (data[0] == NEWER) component->decodeNewer(*makeRef<Buffer>(data));
-    else component->decodeOlder(*makeRef<Buffer>(data));
+    Buffer in(data);
+    if (data[0] == NEWER) component->decodeNewer(in);
+    else component->decodeOlder(in);
     return component;
 }
 
@@ -49,9 +48,10 @@ bool isOlder(const Components& components) {
 }
 
 void removeProperties(int interfaceId) {
-    HashTable<ServerActiveProperties>& all = *InterfaceList::properties;
-    for (Ref<Node> node = all.head(); node != nullptr; node = all.next()) {
-        if ((node->key >> 48 & 0xFFFF) == interfaceId) node->unlink();
+    auto& all = InterfaceList::properties;
+    for (auto at = all.begin(); at != all.end();) {
+        if ((at->first >> 48 & 0xFFFF) == interfaceId) at = all.erase(at);
+        else ++at;
     }
 }
 
@@ -71,7 +71,7 @@ void runScriptsOf(const Components components, InterfaceList::Event event) {
         if (component == nullptr) continue;
         if (component->type == Component::LAYER) {
             if (component->children != nullptr) runScriptsOf(component->children, event);
-            const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(component->id);
+            const OpenInterface* const opened = InterfaceList::openInterfaces.get(component->id);
             if (opened != nullptr) InterfaceList::runScripts(event, opened->interfaceId);
         }
         if (event == InterfaceList::DIALOG_ABORTED) run(component, component->onDialogAbort);
@@ -87,9 +87,9 @@ void runOpenedOrClosed() {
 
 Borrowed<Js5> InterfaceList::spriteProvider, InterfaceList::fontProvider, InterfaceList::interfaceProvider, InterfaceList::modelProvider;
 UniqueArray<Components> InterfaceList::components;
-Ref<HashTable<ServerActiveProperties>> InterfaceList::properties = makeRef<HashTable<ServerActiveProperties>>(512);
+std::unordered_map<int64_t, ServerActiveProperties> InterfaceList::properties;
 int InterfaceList::topLevelInterface = -1;
-Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
+OpenInterfaces InterfaceList::openInterfaces;
 Ref<Component> InterfaceList::gameViewportComponent, InterfaceList::waitingComponent;
 int InterfaceList::transmitTimer = 1, InterfaceList::miscTransmitAt = 0;
 
@@ -159,16 +159,13 @@ Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
 
 Ref<Component> InterfaceList::getParent(const Component& component) {
     if (component.layer != -1) return getComponent(component.layer);
-    const Ref<HashTableIterator<ComponentPointer>> all = makeRef<HashTableIterator<ComponentPointer>>(openInterfaces);
-    for (Ref<ComponentPointer> opened = all->first(); opened != nullptr; opened = all->next()) {
-        if (opened->interfaceId == component.id >> 16) return getComponent((int)opened->key);
-    }
-    return nullptr;
+    const OpenInterface* const opened = openInterfaces.find([&](const OpenInterface& each) { return each.interfaceId == component.id >> 16; });
+    return opened == nullptr ? Ref<Component>() : getComponent(opened->parentId);
 }
 
 bool InterfaceList::isHidden(const Component& component) {
     // With a cheat, all that does something is to be seen.
-    if (Cheat::qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component)->events != 0)) return false;
+    if (Cheat::qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component).events != 0)) return false;
     return component.hidden;
 }
 
@@ -177,30 +174,27 @@ void InterfaceList::redraw(const Component& component) {
 }
 
 void InterfaceList::redrawOlder() {
-    for (Ref<ComponentPointer> opened = openInterfaces->head(); opened != nullptr; opened = openInterfaces->next()) {
-        if (!load(opened->interfaceId) || !isOlder(components[opened->interfaceId])) continue;
-        const Ref<Component> parent = getComponent((int)opened->key);
+    openInterfaces.each([](const OpenInterface& opened) {
+        if (!load(opened.interfaceId) || !isOlder(components[opened.interfaceId])) return;
+        const Ref<Component> parent = getComponent(opened.parentId);
         if (parent != nullptr) redraw(*parent);
-    }
+    });
 }
 
-Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(const Component& component) {
-    const Ref<ServerActiveProperties> given = properties->get(((int64_t)component.id << 32) + component.childId);
-    return given == nullptr ? component.properties : given;
+ServerActiveProperties InterfaceList::getServerActiveProperties(const Component& component) {
+    const auto given = properties.find(((int64_t)component.id << 32) + component.childId);
+    return given == properties.end() ? component.properties : given->second;
 }
 
 Text InterfaceList::getOp(const Component& component, int index) {
-    if (!getServerActiveProperties(component)->isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
+    if (!getServerActiveProperties(component).isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
     const bool isGiven = !component.ops.empty() && index < component.ops.length() && component.ops[index] != nullptr && component.ops[index].trim().length() > 0;
     if (isGiven) return component.ops[index];
     return Cheat::qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
 }
 
-Ref<ComponentPointer> InterfaceList::open(int interfaceId, int parentId, int type) {
-    const Ref<ComponentPointer> opened = makeRef<ComponentPointer>();
-    opened->type = type;
-    opened->interfaceId = interfaceId;
-    openInterfaces->put(opened, parentId);
+void InterfaceList::open(int interfaceId, int parentId, int type) {
+    openInterfaces.put(OpenInterface{parentId, interfaceId, type});
     InterfaceAnimation::restart(interfaceId);
     const Ref<Component> parent = getComponent(parentId);
     if (parent != nullptr) redraw(*parent);
@@ -209,12 +203,11 @@ Ref<ComponentPointer> InterfaceList::open(int interfaceId, int parentId, int typ
     if (parent != nullptr) InterfaceLayout::fitContents(*parent, false);
     runOnLoadScripts(interfaceId);
     runOpenedOrClosed();
-    return opened;
 }
 
-void InterfaceList::close(const Ref<ComponentPointer>& opened, bool unloads) {
-    const int parentId = (int)opened->key, id = opened->interfaceId;
-    opened->unlink();
+void InterfaceList::close(OpenInterface opened, bool unloads) {
+    const int parentId = opened.parentId, id = opened.interfaceId;
+    openInterfaces.remove(parentId);
     if (unloads) unload(id);
     removeProperties(id);
     const Ref<Component> parent = getComponent(parentId);
@@ -225,9 +218,9 @@ void InterfaceList::close(const Ref<ComponentPointer>& opened, bool unloads) {
 
 void InterfaceList::closeAll() {
     unload(topLevelInterface);
-    for (Ref<ComponentPointer> opened = openInterfaces->head(); opened != nullptr; opened = openInterfaces->next()) close(opened, true);
+    openInterfaces.each([](const OpenInterface& opened) { close(opened, true); });
     topLevelInterface = -1;
-    openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
+    openInterfaces.clear();
     reset();
 }
 

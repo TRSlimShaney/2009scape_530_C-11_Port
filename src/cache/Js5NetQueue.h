@@ -73,7 +73,7 @@ private:
     Owned<Connection> connection_;
     Requests urgent_, prefetch_;
     Ref<Js5NetRequest> current_;  // whose answer is coming
-    Ref<Buffer> header_;          // what has come of the next header or block mark
+    Owned<Buffer> header_;          // what has come of the next header or block mark
     int encryptionKey_ = 0;
     int silence_ = 0;             // milliseconds since something came
     int64_t previousLoop_ = 0;

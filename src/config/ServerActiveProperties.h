@@ -2,16 +2,14 @@
 #ifndef RT4_SERVERACTIVEPROPERTIES_H
 #define RT4_SERVERACTIVEPROPERTIES_H
 
-#include "core/Node.h"
 
 namespace rt4 {
 
-class ServerActiveProperties : public Node {
-public:
-    const int events;       // a bit or a few for each of the below
-    const int targetParam;  // a parameter that what it's used on needs to have, or -1
+struct ServerActiveProperties {
+    int events;       // a bit or a few for each of the below
+    int targetParam;  // a parameter that what it's used on needs to have, or -1
 
-    ServerActiveProperties(int events, int targetParam) : events(events), targetParam(targetParam) {}
+    ServerActiveProperties(int events = 0, int targetParam = -1) : events(events), targetParam(targetParam) {}
 
     bool isResumePauseButtonEnabled() const { return has(0); }
     bool isButtonEnabled(int button) const { return has((button + 1) & 31); }

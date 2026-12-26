@@ -1,6 +1,6 @@
-#include "core/LinkedList.h"
+#include "LinkedList.h"
 
-#include "core/Node.h"
+#include "Node.h"
 #include "core/Object.h"
 
 namespace rt4 {

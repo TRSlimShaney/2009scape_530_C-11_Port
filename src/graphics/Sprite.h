@@ -2,7 +2,6 @@
 #define RT4_SPRITE_H
 
 #include "core/Object.h"
-#include "core/SecondaryNode.h"
 #include "graphics/SpriteSize.h"
 
 namespace rt4 {
@@ -10,7 +9,7 @@ namespace rt4 {
 class SoftwareSprite;
 
 // A picture that can be drawn on the screen. Alpha and opacity go from 0 to 256.
-class Sprite : public SecondaryNode, public SpriteSize {
+class Sprite : public Object, public SpriteSize {
 public:
     // The sprite as the current renderer draws it: itself, or a copy of it on the graphics card
     static Ref<Sprite> forRenderer(const Ref<SoftwareSprite>& sprite);

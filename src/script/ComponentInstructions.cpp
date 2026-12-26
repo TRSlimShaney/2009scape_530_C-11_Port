@@ -9,11 +9,10 @@
 #include "core/Errors.h"
 #include "config/ObjTypeList.h"
 #include "config/ServerActiveProperties.h"
-#include "core/HashTable.h"
 #include "script/ScriptRun.h"
 #include "script/ScriptValue.h"
 #include "ui/Component.h"
-#include "ui/ComponentPointer.h"
+#include "ui/OpenInterfaces.h"
 #include "ui/DelayedStateChange.h"
 #include "ui/InterfaceList.h"
 #include "ui/InterfaceLayout.h"
@@ -88,7 +87,7 @@ void choose(ScriptRun& s, C found) {
 
 void isOpenIn(ScriptRun& s) {  // that interface, in that component
     const int* const n = s.numbers(2);
-    const Ref<ComponentPointer> open = InterfaceList::openInterfaces->get(n[0]);
+    const OpenInterface* const open = InterfaceList::openInterfaces.get(n[0]);
     s.pushFlag(open != nullptr && open->interfaceId == n[1]);
 }
 
@@ -107,7 +106,7 @@ const ScriptInstruction FINDING[] = {
     }},
     {201, [](ScriptRun& s) { choose(s, InterfaceList::getComponent(s.number())); }},
     {1702, [](ScriptRun& s) { s.push(s.active()->childId); }},
-    {2702, [](ScriptRun& s) { s.pushFlag(InterfaceList::openInterfaces->get(s.number()) != nullptr); }},
+    {2702, [](ScriptRun& s) { s.pushFlag(InterfaceList::openInterfaces.get(s.number()) != nullptr); }},
     {2703, [](ScriptRun& s) {  // the first number free for a component that is made in it
         const Ref<Component> parent = InterfaceList::getComponent(s.number());
         if (parent->children == nullptr) return s.push(0);
@@ -412,7 +411,7 @@ const ComponentInstruction QUESTIONS[] = {
     {1612, getNumber<&Component::spriteId>},
     {1700, getNumber<&Component::objId>},
     {1701, [](ScriptRun& s, C c) { s.push(c->objId == -1 ? 0 : c->objCount); }},
-    {1800, [](ScriptRun& s, C c) { s.push(InterfaceList::getServerActiveProperties(*c)->getTargetMask()); }},
+    {1800, [](ScriptRun& s, C c) { s.push(InterfaceList::getServerActiveProperties(*c).getTargetMask()); }},
     {1801, [](ScriptRun& s, C c) {
         const int option = s.number() - 1;
         s.push(!c->ops.empty() && option < c->ops.length() && c->ops[option] != nullptr ? c->ops[option] : Text(""));

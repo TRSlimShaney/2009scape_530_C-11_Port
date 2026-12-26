@@ -5,13 +5,12 @@
 #include "cache/Js5.h"
 #include "client/Archives.h"
 #include "core/Buffer.h"
-#include "core/LruHashTable.h"
 #include "script/ClientScript.h"
 #include "ui/SmaaMenu.h"
 
 namespace rt4 {
 
-Ref<LruHashTable<ClientScript>> ClientScriptList::scripts = makeRef<LruHashTable<ClientScript>>(128);
+ObjectCache<Ref<ClientScript>> ClientScriptList::scripts(128);
 
 namespace {
 
@@ -23,10 +22,12 @@ bool hasShortOperand(int opcode) { return opcode == RETURN || opcode == POP_INT 
 } // namespace
 
 Ref<ClientScript> ClientScriptList::get(int id) {
-    Ref<ClientScript> script = scripts->get(id);
+    Ref<ClientScript> script = scripts.get(id);
     if (script != nullptr) return script;
     script = SmaaMenu::script(id, decode(id));  // not in the original
-    if (script != nullptr) scripts->put(script, id);
+    if (script == nullptr) return nullptr;
+    script->id = id;
+    scripts.put(script, id);
     return script;
 }
 

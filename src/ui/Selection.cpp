@@ -46,14 +46,14 @@ void Selection::pick(const Component& picked) {
     cancel();
     const Ref<Component> component = InterfaceList::getComponent(picked.id, picked.childId);
     if (component == nullptr) return;
-    const Ref<ServerActiveProperties> properties = InterfaceList::getServerActiveProperties(*component);
+    const ServerActiveProperties properties = InterfaceList::getServerActiveProperties(*component);
     const int targetCursor = component->targetCursor, defaultCursor = component->defaultTargetCursor;
     runHook(component, component->onUse);
     kind = COMPONENT;
     componentId = component->id;
     childId = component->childId;
-    targets = properties->getTargetMask();
-    s_param = properties->targetParam;
+    targets = properties.getTargetMask();
+    s_param = properties.targetParam;
     cursor = targetCursor;
     MiniMenu::defaultCursor = defaultCursor;
     verb = verbOf(*component);
@@ -87,7 +87,7 @@ bool Selection::isUsableOn(Target target, const ParamTable& params) {
 }
 
 Text Selection::verbOf(const Component& component) {
-    if (InterfaceList::getServerActiveProperties(component)->getTargetMask() == 0) return nullptr;
+    if (InterfaceList::getServerActiveProperties(component).getTargetMask() == 0) return nullptr;
     if (component.useVerb != nullptr && component.useVerb.trim().length() > 0) return component.useVerb;
     return Cheat::qaOpTest ? Text("Hidden-use") : Text(nullptr);
 }
