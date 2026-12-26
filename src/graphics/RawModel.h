@@ -74,7 +74,7 @@ public:
     // A copy that has its own of what is going to change.
     Ref<RawModel> copy(bool shareVertices, bool shareColors, bool shareTextures) const;
     Ref<RawModel> copyForMerging() const;
-    Ref<RawModel> copyOnTerrain(int skew, int amount, const HeightMap& heights, const HeightMap& above, int x, int y, int z);
+    Ref<RawModel> copyOnTerrain(int skew, int amount, const HeightMap& heights, const HeightMap* above, int x, int y, int z);
 
     int addGroundVertex(int x, int z);  // or the one that is there already
     void addTriangle(int a, int b, int c, int16_t color, int8_t alpha);

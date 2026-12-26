@@ -54,11 +54,11 @@ public:
 
     bool isOutdated = true;
 
-    void setGround(const Array<Array<int>>& heights, int fromX, int fromY) {
+    void setGround(const Grid<int>& heights, int fromX, int fromY) {
         struct { float u, v, x, height, y; } vertices[9][9];
         int indices[8][8][6];
         for (int y = 0; y <= 8; y++) {
-            for (int x = 0; x <= 8; x++) vertices[y][x] = {x / 8.0f, y / 8.0f, x * 128.0f, (float)heights[fromX + x][fromY + y], y * 128.0f};
+            for (int x = 0; x <= 8; x++) vertices[y][x] = {x / 8.0f, y / 8.0f, x * 128.0f, (float)heights.at(fromX + x, fromY + y), y * 128.0f};
         }
         for (int i = 0; i < 8; i++) {
             for (int j = 0; j < 8; j++) {
@@ -177,7 +177,7 @@ void ShadowMap::clear() {
     setOutdated(1, 1, STRIDE - 2, STRIDE - 2);
 }
 
-void ShadowMap::setGround(const Array<Array<int>>& heights) {
+void ShadowMap::setGround(const Grid<int>& heights) {
     for (int column = 0; column < PARTS; column++) {
         for (int row = 0; row < PARTS; row++) s_parts[column][row]->setGround(heights, column * 8, row * 8);
     }

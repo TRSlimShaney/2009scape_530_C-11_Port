@@ -291,7 +291,7 @@ Ref<Model> SoftwareModel::copyForAnimation(bool shareAlpha, bool shareColors, bo
     return copyTo(target, shareAlpha, shareColors);
 }
 
-Ref<SoftwareModel> SoftwareModel::onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap& above, int x, int y, int z, bool mayChange) {
+Ref<SoftwareModel> SoftwareModel::onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap* above, int x, int y, int z, bool mayChange) {
     if (!isOnSlope(skew, bounds(), heights, above, x, y, z)) return Ref<SoftwareModel>(this);
     const Bounds box = bounds();
     const Array<int> fromY = vertexY;

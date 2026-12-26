@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "core/Array.h"
+#include "core/Grid.h"
 
 namespace rt4 {
 
@@ -23,22 +23,28 @@ class SceneGraph {
 public:
     static const int SIZE = 104;
 
-    // Of the map being shown. There can be another one under the water, with a single level.
-    static Array<Array<Array<Ref<Tile>>>> tiles;     // by level, x and y; null if nothing is there
-    static Array<Array<Array<int>>> tileHeights;     // of their south-west corners
-    static Array<Array<Ref<GlTile>>> meshes;         // the ground in HD, by level
-    static void setUnderwater(bool underwater);      // which of the two it is
+    struct Map {
+        LevelGrids<Ref<Tile>> tiles;           // null where nothing is
+        LevelGrids<int> heights;               // of the tiles' south-west corners; empty before a map is loaded
+        std::vector<Ref<GlTile>> meshes[4];    // the ground in HD, of each level
+    };
+    static Map surface;
+    static Map underwater;  // with a single level, or without any
     static bool hasUnderwater();
+
+    // The one that is being loaded or drawn
+    static LevelGrids<Ref<Tile>>& tiles() { return shown->tiles; }
+    static LevelGrids<int>& tileHeights() { return shown->heights; }
+    static std::vector<Ref<GlTile>>* meshes() { return shown->meshes; }
+    static void setUnderwater(bool underwater);
+    static bool isUnderwater() { return shown == &underwater; }
     static int levels();
 
-    static Array<Array<Array<int>>> surfaceTileHeights, underwaterTileHeights;
-    static Array<Array<Ref<GlTile>>> surfaceMeshes;
-    static Array<Array<int>> tileWaterData;  // the color of the water, and above it how deep one can see
+    static Grid<int> tileWaterData;  // the color of the water, and above it how deep one can see
 
     // 1: can't be walked on, 2: a bridge (on level 1), 4: under a roof, 8: drawn with level 0, 16: not
     // drawn when only one level is
-    static Array<Array<Array<int8_t>>> renderFlags;
-
+    static LevelGrids<int8_t> renderFlags;
 
     static int visibility;         // in tiles
     static int startLevel;         // the lowest that is drawn
@@ -86,6 +92,8 @@ public:
     static void removeMoving();
     static int movingCount();
 
+private:
+    static Map* shown;
 };
 
 } // namespace rt4

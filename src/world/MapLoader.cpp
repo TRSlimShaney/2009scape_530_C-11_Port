@@ -326,7 +326,7 @@ void makeMap() {
     for (int level = 0; level < 4; level++) {
         PathFinder::collisionMaps[level]->clear();
         for (int x = 0; x < SIZE; x++) {
-            for (int y = 0; y < SIZE; y++) SceneGraph::renderFlags[level][x][y] = 0;
+            for (int y = 0; y < SIZE; y++) SceneGraph::renderFlags.at(level, x, y) = 0;
         }
     }
     AreaSoundManager::clear(false);
@@ -364,7 +364,7 @@ void makeMap() {
         ClientProt::ping(true);
         SceneGraph::setUnderwater(false);
     }
-    if (GlRenderer::enabled) ShadowMap::setGround(SceneGraph::tileHeights[0]);
+    if (GlRenderer::enabled) ShadowMap::setGround(SceneGraph::tileHeights()[0]);
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) GroundItems::show(x, y);
     }

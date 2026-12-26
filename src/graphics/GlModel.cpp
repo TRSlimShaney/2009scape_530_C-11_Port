@@ -441,7 +441,7 @@ void GlModel::setContrast(int contrast) {
     normalsChanged();
 }
 
-void GlModel::putOnTerrain(int skew, int amount, const Bounds& original, const HeightMap& heights, const HeightMap& above, int x, int y, int z) {
+void GlModel::putOnTerrain(int skew, int amount, const Bounds& original, const HeightMap& heights, const HeightMap* above, int x, int y, int z) {
     if (!isOnSlope(skew, original, heights, above, x, y, z)) return;
     if (skew == hillskew::TILT) tiltToTerrain(heights, x, y, z, (amount & 0xFF) * 4, (amount >> 8 & 0xFF) * 4);
     else skewToTerrain(skew, amount, original, vertexY, heights, above, x, y, z);

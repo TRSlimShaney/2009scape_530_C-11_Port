@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/Grid.h"
 
 namespace rt4 {
 
@@ -17,7 +18,8 @@ struct LocSite {
     int fineX, fineY;   // its middle, in 128ths of a tile
     int height;         // of the ground at the middle, going down
     int aboveGround;    // how far that is below the ground of level 0; less than 0 is higher up
-    Array<Array<int>> heights, heightsAbove;  // of its level's ground and the next one's; that can be null
+    const Grid<int>* heights;       // of its level's ground, for as long as the map stays
+    const Grid<int>* heightsAbove;  // of the next level's, or null
 
     // rotation: in quarters
     LocSite(const LocType& type, int level, int x, int y, int rotation);

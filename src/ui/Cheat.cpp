@@ -67,7 +67,7 @@ void breakConnections(const Text&) {
 
 void walkThroughWalls(const Text&) {
     for (int plane = 0; plane < 4; plane++) {
-        for (int x = 1; x < 103; x++) for (int y = 1; y < 103; y++) PathFinder::collisionMaps[plane]->flags[x][y] = 0;
+        for (int x = 1; x < 103; x++) for (int y = 1; y < 103; y++) PathFinder::collisionMaps[plane]->flags.at(x, y) = 0;
     }
 }
 

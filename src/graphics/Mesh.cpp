@@ -25,16 +25,14 @@ void turn(int* a, int* b, int count, int angle) {
 int heightAt(const HeightMap& heights, int x, int z) {
     const int tileX = x >> 7, tileZ = z >> 7;
     const int partX = x & 127, partZ = z & 127;
-    const Array<int>& west = heights[tileX];
-    const Array<int>& east = heights[tileX + 1];
-    const int south = (west[tileZ] * (128 - partX) + east[tileZ] * partX) >> 7;
-    const int north = (west[tileZ + 1] * (128 - partX) + east[tileZ + 1] * partX) >> 7;
+    const int south = (heights.at(tileX, tileZ) * (128 - partX) + heights.at(tileX + 1, tileZ) * partX) >> 7;
+    const int north = (heights.at(tileX, tileZ + 1) * (128 - partX) + heights.at(tileX + 1, tileZ + 1) * partX) >> 7;
     return (south * (128 - partZ) + north * partZ) >> 7;
 }
 
 int heightOrZero(const HeightMap& heights, int x, int z) {
     const int tileX = x >> 7, tileZ = z >> 7;
-    if (tileX < 0 || tileZ < 0 || tileX + 1 >= heights.length() || tileZ + 1 >= heights[0].length()) return 0;
+    if (tileX < 0 || tileZ < 0 || tileX + 1 >= heights.width() || tileZ + 1 >= heights.length()) return 0;
     return heightAt(heights, x, z);
 }
 
@@ -167,21 +165,20 @@ void Mesh::tiltToTerrain(const HeightMap& heights, int x, int y, int z, int size
     if (rise != 0) translate(0, rise, 0);
 }
 
-bool Mesh::isOnSlope(int skew, const Bounds& bounds, const HeightMap& heights, const HeightMap& above, int x, int y, int z) {
+bool Mesh::isOnSlope(int skew, const Bounds& bounds, const HeightMap& heights, const HeightMap* above, int x, int y, int z) {
     const int minX = x + bounds.minX, maxX = x + bounds.maxX;
     const int minZ = z + bounds.minZ, maxZ = z + bounds.maxZ;
     const auto isOn = [&](const HeightMap& map) {
-        return minX >= 0 && (maxX + 128) >> 7 < map.length() && minZ >= 0 && (maxZ + 128) >> 7 < map[0].length();
+        return minX >= 0 && (maxX + 128) >> 7 < map.width() && minZ >= 0 && (maxZ + 128) >> 7 < map.length();
     };
     if (skew != hillskew::HANG && !isOn(heights)) return false;
-    if (skew == hillskew::HANG || skew == hillskew::STRETCH) return above != nullptr && isOn(above);
-    const Array<int>& west = heights[minX >> 7];
-    const Array<int>& east = heights[(maxX + 127) >> 7];
+    if (skew == hillskew::HANG || skew == hillskew::STRETCH) return above != nullptr && isOn(*above);
+    const int west = minX >> 7, east = (maxX + 127) >> 7;
     const int south = minZ >> 7, north = (maxZ + 127) >> 7;
-    return west[south] != y || east[south] != y || west[north] != y || east[north] != y;
+    return heights.at(west, south) != y || heights.at(east, south) != y || heights.at(west, north) != y || heights.at(east, north) != y;
 }
 
-void Mesh::skewToTerrain(int skew, int amount, const Bounds& bounds, const Array<int>& fromY, const HeightMap& heights, const HeightMap& above, int x, int y, int z) {
+void Mesh::skewToTerrain(int skew, int amount, const Bounds& bounds, const Array<int>& fromY, const HeightMap& heights, const HeightMap* above, int x, int y, int z) {
     const int height = bounds.maxY - bounds.minY;
     const int top = bounds.minY;
     for (int i = 0; i < vertexCount; i++) {
@@ -194,10 +191,10 @@ void Mesh::skewToTerrain(int skew, int amount, const Bounds& bounds, const Array
             const int partUp = divide(vertex << 16, top);
             if (partUp < amount) vertex += divide((heightAt(heights, atX, atZ) - y) * (amount - partUp), amount);
         } else if (skew == hillskew::HANG) {
-            vertex += heightAt(above, atX, atZ) + height - y;
+            vertex += heightAt(*above, atX, atZ) + height - y;
         } else if (skew == hillskew::STRETCH) {
             const int ground = heightAt(heights, atX, atZ);
-            const int room = ground - heightAt(above, atX, atZ);
+            const int room = ground - heightAt(*above, atX, atZ);
             vertex = ((divide(vertex << 8, height) * room) >> 8) - (y - ground);
         }
     }

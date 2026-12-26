@@ -185,11 +185,11 @@ uint64_t fnv(uint64_t h, int64_t v) {
 }
 
 template <typename T>
-std::string hash3(const Array<Array<Array<T> > >& a) {
+std::string hash3(const LevelGrids<T>& a) {
     uint64_t h = FNV0;
-    for (int i = 0; i < a.length(); i++)
-        for (int j = 0; j < a[i].length(); j++)
-            for (int k = 0; k < a[i][j].length(); k++) h = fnv(h, a[i][j][k]);
+    for (int i = 0; i < a.levels(); i++)
+        for (int j = 0; j < a[i].width(); j++)
+            for (int k = 0; k < a[i].length(); k++) h = fnv(h, a.at(i, j, k));
     return std::to_string((long long)h);
 }
 
@@ -1092,7 +1092,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                   + std::to_string(HeldItem::slot) + " objs="
                   + (inv == nullptr || inv->objTypes == nullptr ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
                   + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
-                  + std::to_string(PathFinder::collisionMaps[0]->flags[50][50]));
+                  + std::to_string(PathFinder::collisionMaps[0]->flags.at(50, 50)));
             printProtocolState();
             if (hasNetwork) {
                 const Ref<HostName> host = Player::lastLogin;
@@ -1604,7 +1604,7 @@ int run(int argc, char** argv) {
         for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i]->clear();
         for (int i = 0; i < 4; i++)
             for (int x = 0; x < 104; x++)
-                for (int y = 0; y < 104; y++) SceneGraph::renderFlags[i][x][y] = 0;
+                for (int y = 0; y < 104; y++) SceneGraph::renderFlags.at(i, x, y) = 0;
         if (hd) {
             ShadowMap::clear();
             Lights::clear();
@@ -1614,7 +1614,7 @@ int run(int argc, char** argv) {
         MapLoader::readGround(*terrain);
         if (hd) Atmosphere::setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
         MapLoader::readLocs(*terrain);
-        check("loaded heights=" + hash3(SceneGraph::surfaceTileHeights) + " flags=" + hash3(SceneGraph::renderFlags)
+        check("loaded heights=" + hash3(SceneGraph::surface.heights) + " flags=" + hash3(SceneGraph::renderFlags)
               + " overlays=" + hashGround(*terrain, &GroundLevel::overlay) + " underlays=" + hashGround(*terrain, &GroundLevel::underlay));
         terrain->build();
         if (hd) Lights::build();
@@ -1627,14 +1627,14 @@ int run(int argc, char** argv) {
             bed->build();
             SceneGraph::setUnderwater(false);
         }
-        if (hd) ShadowMap::setGround(SceneGraph::tileHeights[0]);
+        if (hd) ShadowMap::setGround(SceneGraph::tileHeights()[0]);
         uint64_t col = FNV0;
         for (int i = 0; i < 4; i++) {
-            const Array<Array<int> >& f = PathFinder::collisionMaps[i]->flags;
-            for (int x = 0; x < f.length(); x++)
-                for (int y = 0; y < f[x].length(); y++) col = fnv(col, f[x][y]);
+            const Grid<int>& f = PathFinder::collisionMaps[i]->flags;
+            for (int x = 0; x < f.width(); x++)
+                for (int y = 0; y < f.length(); y++) col = fnv(col, f.at(x, y));
         }
-        check("built firstVisibleLevel=" + std::to_string(SceneGraph::firstVisibleLevel) + " heights=" + hash3(SceneGraph::surfaceTileHeights)
+        check("built firstVisibleLevel=" + std::to_string(SceneGraph::firstVisibleLevel) + " heights=" + hash3(SceneGraph::surface.heights)
               + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(SceneGraph::movingCount())
               + " occluders=" + std::to_string(Occlusion::count())
               + " jitter=" + std::to_string(SceneGraph::lightnessJitter) + "," + std::to_string(SceneGraph::hueJitter)

@@ -420,7 +420,7 @@ Ref<RawModel> RawModel::copyForMerging() const {
     return copy;
 }
 
-Ref<RawModel> RawModel::copyOnTerrain(int skew, int amount, const HeightMap& heights, const HeightMap& above, int x, int y, int z) {
+Ref<RawModel> RawModel::copyOnTerrain(int skew, int amount, const HeightMap& heights, const HeightMap* above, int x, int y, int z) {
     if (!isOnSlope(skew, bounds(), heights, above, x, y, z)) return Ref<RawModel>(this);
     const Ref<RawModel> copy = makeRef<RawModel>(*this);
     if (skew == hillskew::TILT) {

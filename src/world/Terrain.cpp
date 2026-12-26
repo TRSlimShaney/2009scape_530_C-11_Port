@@ -52,7 +52,7 @@ void turn(int rotation, int last, int& x, int& y) {
 }
 
 void makeWalkable(int level, int x, int y) {
-    if (x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1) PathFinder::collisionMaps[level]->flags[x][y] &= ~CollisionMap::UNKNOWN;
+    if (x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1) PathFinder::collisionMaps[level]->flags.at(x, y) &= ~CollisionMap::UNKNOWN;
 }
 
 // What follows the tiles in a file: the light, which it gives back, and lamps
@@ -87,9 +87,9 @@ Environment readLights(Buffer& buffer, const Place& place) {
 void addLight(Light& light) {
     const int x = light.x >> 7, y = light.y >> 7;
     if (!isOnMap(x, y)) return;
-    light.onBridge = (SceneGraph::renderFlags[1][x][y] & 2) != 0;
+    light.onBridge = (SceneGraph::renderFlags.at(1, x, y) & 2) != 0;
     // The original client also loses its place on the map here, so that most shine on nothing.
-    light.y = SceneGraph::tileHeights[light.level][x][y] - light.y;
+    light.y = SceneGraph::tileHeights().at(light.level, x, y) - light.y;
     Lights::add(light);
 }
 
@@ -138,7 +138,7 @@ void blendUnderlays(const GroundLevel& ground, GroundColors& colors) {
 }
 
 // How light each corner is, by which way it faces and the shadows of objects
-void light(const GroundLevel& ground, const Array<Array<int>>& heights, GroundColors& colors) {
+void light(const GroundLevel& ground, const Grid<int>& heights, GroundColors& colors) {
     int lightX = -50, lightY = -10, lightZ = -50, ambient = 74;
     const bool isLitByGl = GlRenderer::enabled && Preferences::highDetailLighting;
     if (GlRenderer::enabled) {
@@ -157,7 +157,7 @@ void light(const GroundLevel& ground, const Array<Array<int>>& heights, GroundCo
                 colors.light[x][y] = 74 - shadow;
                 continue;
             }
-            const int slopeX = heights[x + 1][y] - heights[x - 1][y], slopeZ = heights[x][y + 1] - heights[x][y - 1];
+            const int slopeX = heights.at(x + 1, y) - heights.at(x - 1, y), slopeZ = heights.at(x, y + 1) - heights.at(x, y - 1);
             const int size = truncToInt(std::sqrt((double)(slopeX * slopeX + slopeZ * slopeZ + 65536)));
             const int facing = divide(slopeX << 8, size) * lightX + divide(-65536, size) * lightY + divide(slopeZ << 8, size) * lightZ;
             colors.light[x][y] = divide(facing, strength) + ambient - (GlRenderer::enabled ? truncToInt((float)shadow * 1.7f) : shadow);
@@ -193,7 +193,7 @@ Terrain::Terrain(bool underwater) : underwater(underwater), levels(underwater ? 
 
 void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, int noiseX, int noiseY) {
     const bool isUsed = isOnMap(x, y);
-    if (isUsed && !underwater) SceneGraph::renderFlags[level][x][y] = 0;
+    if (isUsed && !underwater) SceneGraph::renderFlags.at(level, x, y) = 0;
     int code;
     while ((code = buffer.g1()) > 1) {
         const int overlay = code <= 49 ? buffer.g1() : 0;
@@ -206,14 +206,14 @@ void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, in
         } else if (code > 81) {
             ground.underlay[x][y] = (uint8_t)(code - 81);
         } else if (!underwater) {
-            SceneGraph::renderFlags[level][x][y] = (int8_t)(code - 49);
+            SceneGraph::renderFlags.at(level, x, y) = (int8_t)(code - 49);
         }
     }
     int height = code == 1 ? buffer.g1() : 0;
     if (!isUsed) return;
-    int& to = SceneGraph::tileHeights[level][x][y];
+    int& to = SceneGraph::tileHeights().at(level, x, y);
     if (underwater) {
-        to = SceneGraph::surfaceTileHeights[0][x][y] + height * 8;
+        to = SceneGraph::surface.heights.at(0, x, y) + height * 8;
         return;
     }
     if (code == 0) {
@@ -221,7 +221,7 @@ void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, in
     } else if (height == 1) {
         height = 0;
     }
-    to = (level == 0 ? 0 : SceneGraph::tileHeights[level - 1][x][y]) - height * 8;
+    to = (level == 0 ? 0 : SceneGraph::tileHeights().at(level - 1, x, y)) - height * 8;
 }
 
 void Terrain::read(const Array<int8_t>& data, int toX, int toY) {
@@ -278,25 +278,25 @@ void Terrain::readChunk(const Array<int8_t>& data, const MapPart& chunk) {
 
 void Terrain::setEmpty(int level, int toX, int toY, int size) {
     // It goes on from the ground west and south of it, where that isn't as high as the level below.
-    const Array<Array<int>>& heights = SceneGraph::tileHeights[level];
-    const auto below = [&](int x, int y) { return level == 0 ? 0 : SceneGraph::tileHeights[level - 1][x][y]; };
+    Grid<int>& heights = SceneGraph::tileHeights()[level];
+    const auto below = [&](int x, int y) { return level == 0 ? 0 : SceneGraph::tileHeights().at(level - 1, x, y); };
     for (int x = std::max(toX, 0); x <= toX + size && x < SIZE; x++) {
         for (int y = std::max(toY, 0); y <= toY + size && y < SIZE; y++) {
             levels[level].shadow[x][y] = 127;
-            if (x < toX + size && y < toY + size) heights[x][y] = below(x, y);
+            if (x < toX + size && y < toY + size) heights.at(x, y) = below(x, y);
         }
     }
     if (toX > 0 && toX < SIZE) {
-        for (int y = std::max(toY + 1, 0); y < std::min(toY + size, (int)SIZE); y++) heights[toX][y] = heights[toX - 1][y];
+        for (int y = std::max(toY + 1, 0); y < std::min(toY + size, (int)SIZE); y++) heights.at(toX, y) = heights.at(toX - 1, y);
     }
     if (toY > 0 && toY < SIZE) {
-        for (int x = std::max(toX + 1, 0); x < std::min(toX + size, (int)SIZE); x++) heights[x][toY] = heights[x][toY - 1];
+        for (int x = std::max(toX + 1, 0); x < std::min(toX + size, (int)SIZE); x++) heights.at(x, toY) = heights.at(x, toY - 1);
     }
     if (!isOnMap(toX, toY)) return;
     const int fromX[] = {toX - 1, toX, toX - 1}, fromY[] = {toY, toY - 1, toY - 1};
     for (int i = 0; i < 3; i++) {
-        if (fromX[i] < 0 || fromY[i] < 0 || heights[fromX[i]][fromY[i]] == below(fromX[i], fromY[i])) continue;
-        heights[toX][toY] = heights[fromX[i]][fromY[i]];
+        if (fromX[i] < 0 || fromY[i] < 0 || heights.at(fromX[i], fromY[i]) == below(fromX[i], fromY[i])) continue;
+        heights.at(toX, toY) = heights.at(fromX[i], fromY[i]);
         break;
     }
 }
@@ -306,9 +306,9 @@ void Terrain::build() {
         for (int level = 0; level < 4; level++) {
             for (int x = 0; x < SIZE; x++) {
                 for (int y = 0; y < SIZE; y++) {
-                    if ((SceneGraph::renderFlags[level][x][y] & 1) == 0) continue;
-                    const int walkLevel = (SceneGraph::renderFlags[1][x][y] & 2) != 0 ? level - 1 : level;
-                    if (walkLevel >= 0) PathFinder::collisionMaps[walkLevel]->flags[x][y] |= CollisionMap::FLOOR;
+                    if ((SceneGraph::renderFlags.at(level, x, y) & 1) == 0) continue;
+                    const int walkLevel = (SceneGraph::renderFlags.at(1, x, y) & 2) != 0 ? level - 1 : level;
+                    if (walkLevel >= 0) PathFinder::collisionMaps[walkLevel]->flags.at(x, y) |= CollisionMap::FLOOR;
                 }
             }
         }
@@ -320,7 +320,7 @@ void Terrain::build() {
     if (underwater) return;
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) {
-            if ((SceneGraph::renderFlags[1][x][y] & 2) != 0) SceneGraph::bridgeTile(x, y);
+            if ((SceneGraph::renderFlags.at(1, x, y) & 2) != 0) SceneGraph::bridgeTile(x, y);
         }
     }
     addOccluders();
@@ -328,8 +328,8 @@ void Terrain::build() {
 
 void Terrain::buildLevel(int level) {
     GroundLevel& ground = levels[level];
-    const Array<Array<int>>& heights = SceneGraph::tileHeights[level];
-    const Array<Array<int>>& lowest = SceneGraph::tileHeights[0];
+    const Grid<int>& heights = SceneGraph::tileHeights()[level];
+    const Grid<int>& lowest = SceneGraph::tileHeights()[0];
     const std::unique_ptr<GroundColors> colors(new GroundColors());
     light(ground, heights, *colors);
     blendUnderlays(ground, *colors);
@@ -346,9 +346,9 @@ void Terrain::buildLevel(int level) {
             int light[4], middle = 0;  // of the height above the lowest ground
             GroundTile::Corners height, below, over;
             for (int i = 0; i < 4; i++) {
-                height.at[i] = heights[cornerX[i]][cornerY[i]];
+                height.at[i] = heights.at(cornerX[i], cornerY[i]);
                 light[i] = colors->light[cornerX[i]][cornerY[i]];
-                middle += height.at[i] - lowest[cornerX[i]][cornerY[i]];
+                middle += height.at[i] - lowest.at(cornerX[i], cornerY[i]);
             }
             middle >>= 2;
             const bool isFlat = height.at[0] == height.at[1] && height.at[0] == height.at[2] && height.at[0] == height.at[3];
@@ -366,8 +366,8 @@ void Terrain::buildLevel(int level) {
                 underlayCastsShadow = hsl != -1 && FluTypeList::get(underlayId - 1)->blockShadow;
                 for (int i = 0; i < 4; i++) below.at[i] = colors::shadeUnderlay(hsl, light[i]);
             }
-            if (GlRenderer::enabled && !underwater && level == 0 && SceneGraph::tileWaterData != nullptr) {
-                if (const int water = waterAt(ground, x, y)) SceneGraph::tileWaterData[x][y] = water;
+            if (GlRenderer::enabled && !underwater && level == 0 && !SceneGraph::tileWaterData.empty()) {
+                if (const int water = waterAt(ground, x, y)) SceneGraph::tileWaterData.at(x, y) = water;
             }
 
             Tile& tile = SceneGraph::makeTile(level, x, y);
@@ -425,28 +425,28 @@ void Terrain::addOccluders() {
         while (across.last < acrossEnd && isAllSet(across.last + 1)) across.last++;
         return (along.last + 1 - along.first) * (across.last + 1 - across.first);
     };
-    const Array<Array<Array<int>>>& heights = SceneGraph::tileHeights;
+    const LevelGrids<int>& heights = SceneGraph::tileHeights();
     Range along, across;
     for (int level = 0; level < 4; level++) {
         for (int y = 0; y <= SIZE; y++) {
             for (int x = 0; x <= SIZE; x++) {
                 if ((levels[level].hides[x][y] & GroundLevel::WEST_WALL) != 0 &&
                     grow(y, level, 3, along, across, [&](int atY, int atLevel) { return (levels[atLevel].hides[x][atY] & GroundLevel::WEST_WALL) != 0; }) >= 8) {
-                    Occlusion::add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights[across.last][x][along.first] - 240, heights[across.first][x][along.first]});
+                    Occlusion::add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights.at(across.last, x, along.first) - 240, heights.at(across.first, x, along.first)});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[x][i] &= ~GroundLevel::WEST_WALL;
                     }
                 }
                 if ((levels[level].hides[x][y] & GroundLevel::SOUTH_WALL) != 0 &&
                     grow(x, level, 3, along, across, [&](int atX, int atLevel) { return (levels[atLevel].hides[atX][y] & GroundLevel::SOUTH_WALL) != 0; }) >= 8) {
-                    Occlusion::add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights[across.last][along.first][y] - 240, heights[across.first][along.first][y]});
+                    Occlusion::add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights.at(across.last, along.first, y) - 240, heights.at(across.first, along.first, y)});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[i][y] &= ~GroundLevel::SOUTH_WALL;
                     }
                 }
                 if ((levels[level].hides[x][y] & GroundLevel::FLOOR) != 0 &&
                     grow(y, x, SIZE, along, across, [&](int atY, int atX) { return (levels[level].hides[atX][atY] & GroundLevel::FLOOR) != 0; }) >= 4) {
-                    const int height = heights[level][across.first][along.first];
+                    const int height = heights.at(level, across.first, along.first);
                     Occlusion::add(Occlusion::FLOOR, {across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height});
                     for (int atX = across.first; atX <= across.last; atX++) {
                         for (int i = along.first; i <= along.last; i++) levels[level].hides[atX][i] &= ~GroundLevel::FLOOR;

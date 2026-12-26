@@ -7,20 +7,20 @@
 
 namespace rt4 {
 
-CollisionMap::CollisionMap(int width, int length) : flags(newArray2D<int>(width, length)), width_(width), length_(length) { clear(); }
+CollisionMap::CollisionMap(int width, int length) : flags(width, length), width_(width), length_(length) { clear(); }
 
 void CollisionMap::clear() {
     for (int x = 0; x < width_; x++) {
         for (int y = 0; y < length_; y++) {
             const bool atEdge = x == 0 || y == 0 || x >= width_ - 5 || y >= length_ - 5;
-            flags[x][y] = atEdge ? 0xFFFFFF : UNKNOWN;
+            flags.at(x, y) = atEdge ? 0xFFFFFF : UNKNOWN;
         }
     }
 }
 
 void CollisionMap::set(int x, int y, int mask, bool present) {
-    if (present) flags[x][y] |= mask;
-    else flags[x][y] &= ~mask;
+    if (present) flags.at(x, y) |= mask;
+    else flags.at(x, y) &= ~mask;
 }
 
 namespace {

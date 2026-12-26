@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "core/Array.h"
+#include "core/Grid.h"
 
 namespace rt4 {
 
@@ -22,7 +22,7 @@ public:
     static std::vector<Group> groups;
 
     static bool neverRemove;
-    static Array<Array<Array<int8_t>>> marks;  // of each tile; null if no roof is left out
+    static LevelGrids<int8_t> marks;  // of each tile; empty if no roof is left out
 
     static void reset();   // for another map, level or setting
     static void update();  // every frame, from where the camera is

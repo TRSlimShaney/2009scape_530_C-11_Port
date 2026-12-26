@@ -25,6 +25,7 @@
 #include "world/PlayerList.h"
 #include "world/SmoothMotion.h"
 #include "core/Array.h"
+#include "core/Grid.h"
 #include "core/QuickExit.h"
 #include "platform/Gamepad.h"
 #include "platform/Overlay.h"
@@ -373,15 +374,14 @@ void padWalking() {
     PadWalk::onMap(1, 0, 512, e, n);
     expect(std::fabs(e) < 1e-9 && std::fabs(n - 1) < 1e-9, "and right is north");
 
-    Array<Array<int> > flags(104);
-    for (int i = 0; i < 104; i++) flags[i] = Array<int>(104);
+    rt4::Grid<int> flags(104, 104);
     auto to = [&flags](double east, double north, int x, int y) {
         PadWalk::aim(flags, east, north, 6, x, y);
         return std::to_string(x) + "," + std::to_string(y);
     };
     expect(to(0, 1, 50, 50) == "50,56" && to(-1, -1, 50, 50) == "44,44" && to(1, 0.5, 50, 50) == "56,53", "open ground: straight there");
     expect(to(1, 0, 100, 50) == "103,50", "no further than the map");
-    for (int x = 40; x < 60; x++) flags[x][53] = 0x100;  // a row of scenery
+    for (int x = 40; x < 60; x++) flags.at(x, 53) = 0x100;  // a row of scenery
     expect(to(0, 1, 50, 50) == "50,52" && to(0.1, 1, 50, 50) == "50,52", "straight at a wall: up to it");
     expect(to(1, 1, 50, 50) == "56,52", "at an angle: along it");
     expect(to(0, 1, 50, 52) == "50,52", "at the wall: nowhere");

@@ -1,7 +1,7 @@
 #ifndef RT4_COLLISIONMAP_H
 #define RT4_COLLISIONMAP_H
 
-#include "core/Array.h"
+#include "core/Grid.h"
 #include "core/Object.h"
 
 namespace rt4 {
@@ -47,7 +47,7 @@ public:
         int shape, angle;   // of a wall or something on one, or shape is -1
     };
 
-    Array<Array<int>> flags;  // by x and y
+    Grid<int> flags;  // by x and y
 
     CollisionMap(int width, int length);
     void clear();
@@ -65,7 +65,7 @@ private:
     int width_, length_;
 
     static int flagOf(int side) { return 1 << (side & 7); }
-    bool isFree(int x, int y, int mask) const { return (flags[x][y] & mask) == 0; }
+    bool isFree(int x, int y, int mask) const { return (flags.at(x, y) & mask) == 0; }
     void set(int x, int y, int mask, bool present);
     bool reachesWall(int x, int y, int size, const Target& target) const;
     bool reachesArea(int x, int y, int size, const Target& target) const;

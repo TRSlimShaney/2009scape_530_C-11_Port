@@ -128,9 +128,9 @@ Point turned(Point point, int rotation) {
     }
 }
 
-int heightAt(const Array<Array<int>>& heights, int x, int y, Point at) {
-    const int south = (at.x * heights[x + 1][y] + (128 - at.x) * heights[x][y]) >> 7;
-    const int north = (at.x * heights[x + 1][y + 1] + (128 - at.x) * heights[x][y + 1]) >> 7;
+int heightAt(const Grid<int>& heights, int x, int y, Point at) {
+    const int south = (at.x * heights.at(x + 1, y) + (128 - at.x) * heights.at(x, y)) >> 7;
+    const int north = (at.x * heights.at(x + 1, y + 1) + (128 - at.x) * heights.at(x, y + 1)) >> 7;
     return (south * (128 - at.y) + north * at.y) >> 7;
 }
 
@@ -173,10 +173,10 @@ int rgbOf(int texture, int hsl, int light) {
 class Builder {
 public:
     Builder(GroundLevel& ground, const GroundColors& colors, int level, bool underwater)
-        : ground(ground), colors(colors), level(level), underwater(underwater), heights(SceneGraph::tileHeights[level]) {
+        : ground(ground), colors(colors), level(level), underwater(underwater), heights(SceneGraph::tileHeights()[level]) {
         for (int x = 1; x < SIZE; x++) {
             for (int y = 1; y < SIZE; y++) {
-                const int slopeX = heights[x + 1][y] - heights[x - 1][y], slopeZ = heights[x][y + 1] - heights[x][y - 1];
+                const int slopeX = heights.at(x + 1, y) - heights.at(x - 1, y), slopeZ = heights.at(x, y + 1) - heights.at(x, y - 1);
                 const float length = (float)std::sqrt((double)(slopeX * slopeX + slopeZ * slopeZ + 65536));
                 normals[x][y] = {(float)slopeX / length, -256.0f / length, (float)slopeZ / length};
             }
@@ -195,7 +195,7 @@ private:
     const GroundColors& colors;
     const int level;
     const bool underwater;
-    const Array<Array<int>>& heights;
+    const Grid<int>& heights;
     Normal normals[SIZE + 1][SIZE + 1] = {};
     Meshes meshes;
 
@@ -262,7 +262,7 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
     const Polygon& polygon = isWhole ? OVERLAY[0] : UNDERLAY[shape];
     if (polygon.empty()) return;
     if (isWhole) splitUnderlay(x, y);
-    const int water = underwater ? SceneGraph::tileWaterData[x][y] : 0;
+    const int water = underwater ? SceneGraph::tileWaterData.at(x, y) : 0;
     const float clearDepth = (float)(underwater ? ushr(water, 24) << 3 : 128);  // how deep one can see
 
     // Each texture is drawn over all of the tile, but only seen at its own corners, and at those after it.
@@ -283,7 +283,7 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
         for (int j = 0; j < indices.length(); j++) {
             const Point at = turned(polygon[j], ground.rotation[x][y]);
             const bool isOnShore = underwater && !isWhole && UNDERLAY_TOUCHES[shape][j];
-            const int surface = underwater ? heightAt(SceneGraph::surfaceTileHeights[0], x, y, at) : 0;
+            const int surface = underwater ? heightAt(SceneGraph::surface.heights[0], x, y, at) : 0;
             const int height = isOnShore ? surface : heightAt(heights, x, y, at);
             const Normal normal = normalAt(x, y, at);
             indices[j] = mesh->addVertex((x << 7) + at.x, height, (y << 7) + at.y, normal.x, normal.y, normal.z, (int)colorAt(corners, at),
@@ -478,9 +478,7 @@ void buildGroundMeshes(GroundLevel& ground, const GroundColors& colors, int leve
         const std::vector<Ref<GlTile>> overlays = builder->takeMeshes();
         meshes.insert(meshes.end(), overlays.begin(), overlays.end());
     }
-    Array<Ref<GlTile>>& to = SceneGraph::meshes[level];
-    to = Array<Ref<GlTile>>((int)meshes.size());
-    std::copy(meshes.begin(), meshes.end(), to.begin());
+    SceneGraph::meshes()[level] = std::move(meshes);
     if (underwater) return;
     for (Light& light : Lights::all) {
         if (light.level == level) builder->lightUp(light);

@@ -105,8 +105,8 @@ int cornerOf(int side) { return side == NORTH_WEST ? 0 : side == NORTH_EAST ? 1 
 // Whether any of a corner of a tile, from the lowest ground to well above the highest, is on the screen
 bool isColumnInView(int x, int y, int viewDistance) {
     const int dx = x * 128 - s_camera.x, dy = y * 128 - s_camera.y;
-    const Array<Array<Array<int>>>& lowest = SceneGraph::hasUnderwater() ? SceneGraph::underwaterTileHeights : SceneGraph::surfaceTileHeights;
-    const int heights[] = {SceneGraph::surfaceTileHeights[3][x][y] - s_camera.height - 1000, lowest[0][x][y] + 128 - s_camera.height};
+    const LevelGrids<int>& lowest = SceneGraph::hasUnderwater() ? SceneGraph::underwater.heights : SceneGraph::surface.heights;
+    const int heights[] = {SceneGraph::surface.heights.at(3, x, y) - s_camera.height - 1000, lowest.at(0, x, y) + 128 - s_camera.height};
     const int across = (dy * s_sinYaw + dx * s_cosYaw) >> 16, ahead = (dy * s_cosYaw - dx * s_sinYaw) >> 16;
     int distance[2], screenX[2], screenY[2];
     for (int i = 0; i < 2; i++) {
@@ -168,7 +168,7 @@ bool hasEntities(const Tile& tile) {
 // Most tiles have nothing under water to draw. Not setting up the water for those halves the OpenGL calls
 // of a frame; what the last one has is set at the end, for what is drawn above it.
 void setWater(const Tile& tile) {
-    const int water = SceneGraph::tileWaterData[tile.x][tile.y];
+    const int water = SceneGraph::tileWaterData.at(tile.x, tile.y);
     s_hasSkippedWater = !hasEntities(tile);
     if (s_hasSkippedWater) {
         s_skippedWater = water;
@@ -176,8 +176,8 @@ void setWater(const Tile& tile) {
     }
     setWaterColor(water & 0xFFFFFF);
     setWaterDepth(water);
-    const Array<Array<int>>& surface = SceneGraph::surfaceTileHeights[0];
-    const int height = (surface[tile.x][tile.y] + surface[tile.x + 1][tile.y] + surface[tile.x][tile.y + 1] + surface[tile.x + 1][tile.y + 1]) >> 2;
+    const Grid<int>& surface = SceneGraph::surface.heights[0];
+    const int height = (surface.at(tile.x, tile.y) + surface.at(tile.x + 1, tile.y) + surface.at(tile.x, tile.y + 1) + surface.at(tile.x + 1, tile.y + 1)) >> 2;
     Materials::set(Materials::UNDERWATER, -height);
 }
 
@@ -417,10 +417,10 @@ void lightScenery(const Tile& tile, const Scenery& scenery) {
 // Whether something behind it has yet to be drawn. Throws for a tile that isn't there, which the end of a
 // bridge can have.
 bool mustWait(const Tile& tile, const Scenery& scenery) {
-    const Array<Array<Ref<Tile>>>& tiles = SceneGraph::tiles[tile.drawLevel];
+    const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            if (tiles[x][y] == nullptr) throw NullError();
+            if (tiles.at(x, y) == nullptr) throw NullError();
             const int part = SceneRenderer::indexOf(tile.drawLevel, x, y);
             if (SceneRenderer::isUntouched(part)) return true;
             if (s_cornerSides[part] == 0) continue;
@@ -438,10 +438,10 @@ void drawScenery(const Tile& tile, Scenery& scenery) {
         drawEntity(tile, scenery, scenery.entity, scenery.orientation);
     }
     // The other tiles may have waited for it.
-    const Array<Array<Ref<Tile>>>& tiles = SceneGraph::tiles[tile.drawLevel];
+    const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            Tile* const part = tiles[x][y].get();
+            Tile* const part = tiles.at(x, y).get();
             const int index = SceneRenderer::indexOf(tile.drawLevel, x, y);
             if (s_cornerSides[index] != 0 || (part != &tile && SceneRenderer::isPending(index))) s_queue.add(part);
         }
@@ -507,7 +507,7 @@ struct Neighbor {
 const Neighbor NEIGHBORS[] = {{-1, 0, WEST}, {1, 0, EAST}, {0, -1, SOUTH}, {0, 1, NORTH}};
 
 void queueIfPending(int level, int x, int y) {
-    if (SceneRenderer::isPending(SceneRenderer::indexOf(level, x, y))) s_queue.add(SceneGraph::tiles[level][x][y].get());
+    if (SceneRenderer::isPending(SceneRenderer::indexOf(level, x, y))) s_queue.add(SceneGraph::tiles().at(level, x, y).get());
 }
 
 // Whether everything behind and below a tile is there, but for scenery it has a part of
@@ -584,10 +584,10 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
 bool SceneRenderer::drawTiles(bool isForced) {
     const int visibility = SceneGraph::visibility;
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
-        const Array<Array<Ref<Tile>>>& tiles = SceneGraph::tiles[level];
+        const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[level];
         const auto drawAt = [&](int x, int y) {
             if (x < fromX || x >= toX || y < fromY || y >= toY) return;
-            if (isUntouched(indexOf(level, x, y))) drawTile(tiles[x][y].get(), isForced);
+            if (isUntouched(indexOf(level, x, y))) drawTile(tiles.at(x, y).get(), isForced);
         };
         for (int dx = visibility; dx >= 0; dx--) {
             if (s_cameraX - dx < fromX && s_cameraX + dx >= toX) continue;
@@ -632,10 +632,10 @@ void SceneRenderer::prepareTiles(int playerX, int playerY) {
     std::fill(std::begin(s_states), std::end(s_states), 0);
     std::fill(std::begin(s_cornerSides), std::end(s_cornerSides), 0);
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
+        const Grid<Ref<Tile>>& tiles = SceneGraph::tiles()[level];
         for (int x = fromX; x < toX; x++) {
-            const Array<Ref<Tile>>& column = SceneGraph::tiles[level][x];
             for (int y = fromY; y < toY; y++) {
-                const Tile* const tile = column[y].get();
+                const Tile* const tile = tiles.at(x, y).get();
                 if (tile == nullptr) continue;
                 if (inView(x, y) && (s_underwater || !Roofs::isLeftOut(level, x, y))) {
                     s_states[indexOf(level, x, y)] = UNTOUCHED | PENDING;
@@ -654,7 +654,7 @@ void drawBottomMeshes() {
     Materials::darkenSurface();
     Materials::beginBottom();
     s_waterColor = s_waterDepth = -1;
-    for (const Ref<GlTile>& mesh : SceneGraph::meshes[0]) {
+    for (const Ref<GlTile>& mesh : SceneGraph::meshes()[0]) {
         setWaterColor(mesh->underwaterColor);
         mesh->renderTiles(251.5f - (mesh->blend ? 1.0f : 0.5f), false);
     }
@@ -663,7 +663,7 @@ void drawBottomMeshes() {
 
 void drawGroundMeshes() {
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
-        for (const Ref<GlTile>& mesh : SceneGraph::meshes[level]) {
+        for (const Ref<GlTile>& mesh : SceneGraph::meshes()[level]) {
             if (mesh->texture != -1 && Preferences::highWaterDetail && Rasteriser::textures->info(mesh->texture).material == Materials::WATER) {
                 Materials::setWaterColor(mesh->underwaterColor);
             }

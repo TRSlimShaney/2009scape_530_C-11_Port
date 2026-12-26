@@ -110,10 +110,10 @@ namespace {
 
 // The four corners of a tile, at a height from the ground
 bool areCornersHidden(int level, int x, int y, int height) {
-    const Array<Array<int>>& heights = SceneGraph::tileHeights[level];
+    const Grid<int>& heights = SceneGraph::tileHeights()[level];
     const int west = x * 128 + 1, east = x * 128 + 127, south = y * 128 + 1, north = y * 128 + 127;
-    return Occlusion::isHidden(west, south, heights[x][y] + height) && Occlusion::isHidden(east, south, heights[x + 1][y] + height) &&
-           Occlusion::isHidden(east, north, heights[x + 1][y + 1] + height) && Occlusion::isHidden(west, north, heights[x][y + 1] + height);
+    return Occlusion::isHidden(west, south, heights.at(x, y) + height) && Occlusion::isHidden(east, south, heights.at(x + 1, y) + height) &&
+           Occlusion::isHidden(east, north, heights.at(x + 1, y + 1) + height) && Occlusion::isHidden(west, north, heights.at(x, y + 1) + height);
 }
 
 } // namespace
@@ -131,7 +131,7 @@ bool Occlusion::isHiddenAbove(int level, int x, int y, int height) {
 bool Occlusion::isWallHidden(int level, int x, int y, int side) {
     if (!isGroundHidden(level, x, y)) return false;
     const int west = x * 128, south = y * 128, east = west + 128, north = south + 128;
-    const int ground = SceneGraph::tileHeights[level][x][y] - 1;
+    const int ground = SceneGraph::tileHeights().at(level, x, y) - 1;
     const int middle = ground - 120, top = ground - 230, peak = ground - 238;
     const auto isLineHidden = [&](int fromX, int fromY, int toX, int toY, bool isBottomSeen) {
         const auto isHiddenAt = [&](int height) { return isHidden(fromX, fromY, height) && isHidden(toX, toY, height); };
@@ -162,7 +162,7 @@ bool Occlusion::isAreaHidden(int level, int xMin, int xMax, int yMin, int yMax, 
         }
     }
     const int west = xMin * 128 + 1, south = yMin * 128 + 2, east = xMax * 128 - 1, north = yMax * 128 - 1;
-    const int top = SceneGraph::tileHeights[level][xMin][yMin] + height;
+    const int top = SceneGraph::tileHeights().at(level, xMin, yMin) + height;
     return isHidden(west, south, top) && isHidden(east, south, top) && isHidden(west, north, top) && isHidden(east, north, top);
 }
 

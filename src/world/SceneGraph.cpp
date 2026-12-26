@@ -15,11 +15,10 @@
 
 namespace rt4 {
 
-Array<Array<Array<int8_t>>> SceneGraph::renderFlags = newArray3D<int8_t>(4, SIZE, SIZE);
-Array<Array<Array<Ref<Tile>>>> SceneGraph::tiles;
-Array<Array<Array<int>>> SceneGraph::tileHeights, SceneGraph::surfaceTileHeights, SceneGraph::underwaterTileHeights;
-Array<Array<Ref<GlTile>>> SceneGraph::meshes, SceneGraph::surfaceMeshes;
-Array<Array<int>> SceneGraph::tileWaterData;
+LevelGrids<int8_t> SceneGraph::renderFlags(4, SIZE, SIZE);
+SceneGraph::Map SceneGraph::surface, SceneGraph::underwater;
+SceneGraph::Map* SceneGraph::shown = &SceneGraph::surface;
+Grid<int> SceneGraph::tileWaterData;
 int SceneGraph::visibility = 0;
 int SceneGraph::startLevel = 0;
 int SceneGraph::firstVisibleLevel = 99;
@@ -37,13 +36,11 @@ namespace {
 
 const int SIZE = SceneGraph::SIZE;
 
-Array<Array<Array<Ref<Tile>>>> s_surface, s_underwater;
-Array<Array<Ref<GlTile>>> s_underwaterMeshes;
 std::vector<Ref<Scenery>> s_moving;
 
 bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
-Tile* tileAt(int level, int x, int y) { return SceneGraph::tiles[level][x][y].get(); }
+Tile* tileAt(int level, int x, int y) { return SceneGraph::tiles().at(level, x, y).get(); }
 
 // The object of the scenery layer that starts on a tile
 Ref<Scenery> locAt(int level, int x, int y) {
@@ -84,12 +81,12 @@ void spreadWater(const Scenery& scenery) {
     int water = 0;
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            if (const int here = SceneGraph::tileWaterData[x][y]) water = here;
+            if (const int here = SceneGraph::tileWaterData.at(x, y)) water = here;
         }
     }
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            int& here = SceneGraph::tileWaterData[x][y];
+            int& here = SceneGraph::tileWaterData.at(x, y);
             if (here == 0) here = water;
         }
     }
@@ -114,7 +111,7 @@ bool putOn(const Ref<Scenery>& scenery) {
             tile.allScenerySides |= sides;
         }
     }
-    if (SceneGraph::tileHeights == SceneGraph::underwaterTileHeights) spreadWater(it);
+    if (SceneGraph::isUnderwater()) spreadWater(it);
     return true;
 }
 
@@ -140,8 +137,8 @@ Ref<Thing> makeInMiddle(int x, int y, int zFine, int64_t key) {
 }
 
 int middleHeight(int level, int x, int y) {
-    const Array<Array<int>>& heights = SceneGraph::tileHeights[level];
-    return (heights[x][y] + heights[x + 1][y] + heights[x][y + 1] + heights[x + 1][y + 1]) / 4;
+    const Grid<int>& heights = SceneGraph::tileHeights()[level];
+    return (heights.at(x, y) + heights.at(x + 1, y) + heights.at(x, y + 1) + heights.at(x + 1, y + 1)) / 4;
 }
 
 bool canMerge(const Ref<Entity>& entity) { return entity != nullptr && entity->canMerge(); }
@@ -189,13 +186,10 @@ void mergeDecorNormals(const Ref<Entity>& entity, int level, int x, int y) {
 } // namespace
 
 void SceneGraph::clear() {
-    for (const Array<Array<Array<Ref<Tile>>>>* all : {&s_surface, &s_underwater}) {
-        if (*all == nullptr) continue;
-        for (const Array<Array<Ref<Tile>>>& level : *all) {
-            for (const Array<Ref<Tile>>& column : level) std::fill(column.begin(), column.end(), nullptr);
-        }
+    for (Map* const map : {&surface, &underwater}) {
+        map->tiles.fill(nullptr);
+        for (std::vector<Ref<GlTile>>& level : map->meshes) level.clear();
     }
-    surfaceMeshes = s_underwaterMeshes = nullptr;
     s_moving.clear();
     Occlusion::clear();
 }
@@ -203,36 +197,29 @@ void SceneGraph::clear() {
 void SceneGraph::init(int tileVisibility, bool withUnderwater) {
     clear();
     visibility = tileVisibility;
-    s_underwater = nullptr;
-    s_surface = newArray3D<Ref<Tile>>(4, SIZE, SIZE);
-    surfaceTileHeights = newArray3D<int>(4, SIZE + 1, SIZE + 1);
-    if (GlRenderer::enabled) surfaceMeshes = Array<Array<Ref<GlTile>>>(4);
-    tileWaterData = nullptr;
-    underwaterTileHeights = nullptr;
+    surface.tiles = LevelGrids<Ref<Tile>>(4, SIZE, SIZE);
+    surface.heights = LevelGrids<int>(4, SIZE + 1, SIZE + 1);
+    underwater = Map();
+    tileWaterData = Grid<int>();
     if (withUnderwater) {
-        s_underwater = newArray3D<Ref<Tile>>(1, SIZE, SIZE);
-        tileWaterData = newArray2D<int>(SIZE, SIZE);
-        underwaterTileHeights = newArray3D<int>(1, SIZE + 1, SIZE + 1);
-        if (GlRenderer::enabled) s_underwaterMeshes = Array<Array<Ref<GlTile>>>(1);
+        underwater.tiles = LevelGrids<Ref<Tile>>(1, SIZE, SIZE);
+        underwater.heights = LevelGrids<int>(1, SIZE + 1, SIZE + 1);
+        tileWaterData = Grid<int>(SIZE, SIZE);
     }
     setUnderwater(false);
 }
 
-void SceneGraph::setUnderwater(bool underwater) {
-    tiles = underwater ? s_underwater : s_surface;
-    tileHeights = underwater ? underwaterTileHeights : surfaceTileHeights;
-    meshes = underwater ? s_underwaterMeshes : surfaceMeshes;
-}
+void SceneGraph::setUnderwater(bool isUnderwater) { shown = isUnderwater ? &underwater : &surface; }
 
-bool SceneGraph::hasUnderwater() { return s_underwater != nullptr; }
+bool SceneGraph::hasUnderwater() { return !underwater.tiles.empty(); }
 
-int SceneGraph::levels() { return tiles.length(); }
+int SceneGraph::levels() { return tiles().levels(); }
 
 void SceneGraph::setBaseLevel(int level) {
     startLevel = level;
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) {
-            if (tiles[level][x][y] == nullptr) tiles[level][x][y] = makeRef<Tile>(level, x, y);
+            if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeRef<Tile>(level, x, y);
         }
     }
 }
@@ -240,37 +227,37 @@ void SceneGraph::setBaseLevel(int level) {
 bool SceneGraph::allLevelsAreVisible() { return GlRenderer::enabled || Preferences::allLevelsVisible; }
 
 int SceneGraph::getRenderLevel(int y, int x, int plane) {
-    if ((renderFlags[plane][x][y] & 8) != 0) return 0;
-    return plane > 0 && (renderFlags[1][x][y] & 2) != 0 ? plane - 1 : plane;
+    if ((renderFlags.at(plane, x, y) & 8) != 0) return 0;
+    return plane > 0 && (renderFlags.at(1, x, y) & 2) != 0 ? plane - 1 : plane;
 }
 
 bool SceneGraph::isShown(int level, int x, int y) {
-    if (allLevelsAreVisible() || (renderFlags[0][x][y] & 2) != 0) return true;
-    return (renderFlags[level][x][y] & 16) == 0 && getRenderLevel(y, x, level) == centralPlane;
+    if (allLevelsAreVisible() || (renderFlags.at(0, x, y) & 2) != 0) return true;
+    return (renderFlags.at(level, x, y) & 16) == 0 && getRenderLevel(y, x, level) == centralPlane;
 }
 
 int SceneGraph::getTileHeight(int level, int xFine, int yFine) {
     const int x = xFine >> 7, y = yFine >> 7;
-    if (!tileHeights || !isOnMap(x, y)) return 0;
+    if (tileHeights().empty() || !isOnMap(x, y)) return 0;
     const int partX = xFine & 127, partY = yFine & 127;
-    const bool isBridge = level < 3 && (renderFlags[1][x][y] & 2) != 0;
-    const Array<Array<int>>& heights = tileHeights[isBridge ? level + 1 : level];
-    const int south = (partX * heights[x + 1][y] + (128 - partX) * heights[x][y]) >> 7;
-    const int north = (partX * heights[x + 1][y + 1] + (128 - partX) * heights[x][y + 1]) >> 7;
+    const bool isBridge = level < 3 && (renderFlags.at(1, x, y) & 2) != 0;
+    const Grid<int>& heights = tileHeights()[isBridge ? level + 1 : level];
+    const int south = (partX * heights.at(x + 1, y) + (128 - partX) * heights.at(x, y)) >> 7;
+    const int north = (partX * heights.at(x + 1, y + 1) + (128 - partX) * heights.at(x, y + 1)) >> 7;
     return (partY * north + (128 - partY) * south) >> 7;
 }
 
 Tile& SceneGraph::makeTile(int level, int x, int y) {
     for (int l = level; l >= 0; l--) {
-        if (tiles[l][x][y] == nullptr) tiles[l][x][y] = makeRef<Tile>(l, x, y);
+        if (tiles().at(l, x, y) == nullptr) tiles().at(l, x, y) = makeRef<Tile>(l, x, y);
     }
-    return *tiles[level][x][y];
+    return *tiles().at(level, x, y);
 }
 
 void SceneGraph::bridgeTile(int x, int y) {
-    const Ref<Tile> below = tiles[0][x][y];
+    const Ref<Tile> below = tiles().at(0, x, y);
     for (int level = 0; level < 3; level++) {
-        tiles[level][x][y] = tiles[level + 1][x][y];
+        tiles().at(level, x, y) = tiles().at(level + 1, x, y);
         Tile* const tile = tileAt(level, x, y);
         if (tile == nullptr) continue;
         tile->drawLevel--;
@@ -279,7 +266,7 @@ void SceneGraph::bridgeTile(int x, int y) {
             if (scenery.isLoc() && scenery.xMin == x && scenery.yMin == y) scenery.level--;
         }
     }
-    tiles[3][x][y] = nullptr;
+    tiles().at(3, x, y) = nullptr;
     makeTile(0, x, y).underBridge = below;
 }
 
@@ -389,8 +376,8 @@ void SceneGraph::setGroundDecor(int level, int x, int y, int zFine, const Ref<En
     const Ref<GroundDecor> decor = makeInMiddle<GroundDecor>(x, y, zFine, key);
     decor->entity = entity;
     decor->flat = flat;
-    if (tiles[level][x][y] == nullptr) tiles[level][x][y] = makeRef<Tile>(level, x, y);
-    tiles[level][x][y]->groundDecor = decor;
+    if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeRef<Tile>(level, x, y);
+    tiles().at(level, x, y)->groundDecor = decor;
 }
 
 bool SceneGraph::addScenery(int level, int x, int y, int zFine, int width, int length, const Ref<Entity>& entity, int64_t key) {
@@ -429,8 +416,8 @@ void SceneGraph::setObjStack(int level, int x, int y, int zFine, const Ref<Entit
     items->primary = primary;
     items->secondary = secondary;
     items->tertiary = tertiary;
-    if (tiles[level][x][y] == nullptr) tiles[level][x][y] = makeRef<Tile>(level, x, y);
-    Tile& tile = *tiles[level][x][y];
+    if (tiles().at(level, x, y) == nullptr) tiles().at(level, x, y) = makeRef<Tile>(level, x, y);
+    Tile& tile = *tiles().at(level, x, y);
     int top = 0;  // of the highest thing there that items can lie on
     for (int i = 0; i < tile.sceneryLen; i++) {
         if ((tile.scenery[i]->key >> 22 & 1) == 0) continue;

@@ -17,7 +17,7 @@ namespace rt4 {
 
 std::vector<Roofs::Group> Roofs::groups;
 bool Roofs::neverRemove = false;
-Array<Array<Array<int8_t>>> Roofs::marks;
+LevelGrids<int8_t> Roofs::marks;
 
 namespace {
 
@@ -35,7 +35,7 @@ Mode modeNow() {
 int8_t currentMark() { return modeNow() == REMOVE_NEAR ? (int8_t)GameView::frame : (int8_t)1; }
 int8_t oldMark() { return (int8_t)(GameView::frame - 4); }
 
-bool isRoofed(int level, int x, int y) { return (SceneGraph::renderFlags[level][x][y] & 4) != 0; }
+bool isRoofed(int level, int x, int y) { return (SceneGraph::renderFlags.at(level, x, y) & 4) != 0; }
 
 // The parts of a roof's edge, as a form: the shape, and the rotation above it
 constexpr int form(int shape, int rotation) { return shape | rotation << 6; }
@@ -71,15 +71,15 @@ bool hasEdge(const Tile& tile, const int* edges) {
 
 // Marks what is above a tile, with all of an object that starts there
 void markAbove(int level, int x, int y, int8_t mark) {
-    if (const Tile* const tile = SceneGraph::tiles[level][x][y].get()) {
+    if (const Tile* const tile = SceneGraph::tiles().at(level, x, y).get()) {
         for (int i = 0; i < tile->sceneryLen; i++) {
             const Scenery& scenery = *tile->scenery[i];
             for (int atX = scenery.xMin; atX <= scenery.xMax; atX++) {
-                for (int atY = scenery.yMin; atY <= scenery.yMax; atY++) Roofs::marks[level][atX][atY] = mark;
+                for (int atY = scenery.yMin; atY <= scenery.yMax; atY++) Roofs::marks.at(level, atX, atY) = mark;
             }
         }
     }
-    Roofs::marks[level][x][y] = mark;
+    Roofs::marks.at(level, x, y) = mark;
 }
 
 // Marks the whole roof above a tile. False if there is none, or it was already.
@@ -87,28 +87,28 @@ bool leaveOut(int fromX, int fromY, Roofs::Group& group) {
     const int level = Player::plane;
     if (level < 0 || level >= 3) return false;
     const int8_t mark = currentMark();
-    const Array<Array<int8_t>>& below = Roofs::marks[level];
-    if (below[fromX][fromY] == mark || !isRoofed(level, fromX, fromY)) return false;
+    Grid<int8_t>& below = Roofs::marks[level];
+    if (below.at(fromX, fromY) == mark || !isRoofed(level, fromX, fromY)) return false;
 
     struct Place {
         int x, y;
         const int* edges;  // how the roof can end here
     };
     std::vector<Place> places(1, Place{fromX, fromY, nullptr});
-    below[fromX][fromY] = mark;
+    below.at(fromX, fromY) = mark;
     for (size_t next = 0; next < places.size(); next++) {
         const Place at = places[next];
         const bool isInside = isRoofed(level, at.x, at.y);
         bool hasRoof = false;
         for (int above = level + 1; above <= 3; above++) {
-            if ((SceneGraph::renderFlags[above][at.x][at.y] & 8) != 0) continue;
-            const Tile* const tile = SceneGraph::tiles[above][at.x][at.y].get();
+            if ((SceneGraph::renderFlags.at(above, at.x, at.y) & 8) != 0) continue;
+            const Tile* const tile = SceneGraph::tiles().at(above, at.x, at.y).get();
             if (!isInside && tile != nullptr && hasEdge(*tile, at.edges)) continue;
             hasRoof = true;
             markAbove(above, at.x, at.y, mark);
         }
         if (hasRoof) {
-            group.maxHeight = std::max(group.maxHeight, SceneGraph::tileHeights[level + 1][at.x][at.y]);
+            group.maxHeight = std::max(group.maxHeight, SceneGraph::tileHeights().at(level + 1, at.x, at.y));
             // A place that sets a new minimum doesn't count for the maximum: it is so in the original.
             const int x = at.x * 128, y = at.y * 128;
             if (x < group.minX) group.minX = x;
@@ -119,10 +119,10 @@ bool leaveOut(int fromX, int fromY, Roofs::Group& group) {
         if (!isInside) continue;
         for (const Neighbor& neighbor : NEIGHBORS) {
             const int x = at.x + neighbor.dx, y = at.y + neighbor.dy;
-            if (x < 0 || y < 0 || x >= SIZE || y >= SIZE || below[x][y] == mark) continue;
+            if (x < 0 || y < 0 || x >= SIZE || y >= SIZE || below.at(x, y) == mark) continue;
             const bool isDiagonal = neighbor.dx != 0 && neighbor.dy != 0;
             if (isDiagonal && (isRoofed(level, at.x, y) || isRoofed(level, x, at.y))) continue;
-            below[x][y] = mark;
+            below.at(x, y) = mark;
             places.push_back({x, y, neighbor.edges});
         }
     }
@@ -169,13 +169,11 @@ void leaveOutBetween(int x, int y, int toX, int toY, Roofs::Group& group) {
 void Roofs::reset() {
     const Mode mode = modeNow();
     groups.clear();
-    marks = nullptr;
+    marks = LevelGrids<int8_t>();
     if (mode == SHOW_ALL) return;
-    marks = newArray3D<int8_t>(4, SIZE, SIZE);
+    marks = LevelGrids<int8_t>(4, SIZE, SIZE);
     if (mode == REMOVE_NEAR) {
-        for (const Array<Array<int8_t>>& level : marks) {
-            for (const Array<int8_t>& column : level) std::fill(column.begin(), column.end(), oldMark());
-        }
+        marks.fill(oldMark());
         groups.resize(2);
         return;
     }
@@ -189,12 +187,9 @@ void Roofs::reset() {
 }
 
 void Roofs::update() {
-    if (modeNow() != REMOVE_NEAR || !marks) return;
+    if (modeNow() != REMOVE_NEAR || marks.empty()) return;
     // Marks come back after 256 frames; the old ones have to be gone by then.
-    for (const Array<Array<int8_t>>& level : marks) {
-        const Array<int8_t>& column = level[GameView::frame % SIZE];
-        std::fill(column.begin(), column.end(), oldMark());
-    }
+    for (Grid<int8_t>& level : marks) level.fillColumn(GameView::frame % SIZE, oldMark());
     if (Player::plane == 3) return;
     for (Group& group : groups) group = {1000000, 0, 1000000, 0, NONE};
 
@@ -209,6 +204,6 @@ void Roofs::update() {
     if (Camera::view.pitch < 310) leaveOutBetween(cameraX, cameraY, playerX, playerY, groups[1]);
 }
 
-bool Roofs::isLeftOut(int level, int x, int y) { return marks && level > Player::plane && marks[level][x][y] == currentMark(); }
+bool Roofs::isLeftOut(int level, int x, int y) { return !marks.empty() && level > Player::plane && marks.at(level, x, y) == currentMark(); }
 
 } // namespace rt4

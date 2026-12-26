@@ -52,8 +52,8 @@ int topOf(int y) { return MiniMapPicture::BORDER + (TILES - 1 - y) * 4; }
 template <typename Draw> bool forTiles(int level, const Draw& draw) {
     for (int y = 1; y < TILES - 1; y++) {
         for (int x = 1; x < TILES - 1; x++) {
-            if ((SceneGraph::renderFlags[level][x][y] & 0x18) == 0 && !draw(level, x, y)) return false;
-            if (level < 3 && (SceneGraph::renderFlags[level + 1][x][y] & 0x8) != 0 && !draw(level + 1, x, y)) return false;
+            if ((SceneGraph::renderFlags.at(level, x, y) & 0x18) == 0 && !draw(level, x, y)) return false;
+            if (level < 3 && (SceneGraph::renderFlags.at(level + 1, x, y) & 0x8) != 0 && !draw(level + 1, x, y)) return false;
         }
     }
     return true;
@@ -64,7 +64,7 @@ template <typename Draw> bool forTiles(int level, const Draw& draw) {
 void drawGroundOf(const Array<int>& pixels, int level, int x, int y) {
     // Where the overlay is, for each shape: a row of the tile in each digit, with its left pixel in the highest bit
     static const uint16_t SHAPES[] = {0x0000, 0xFFFF, 0x8CEF, 0xCC88, 0x3311, 0x77FF, 0xEEFF, 0xCCCC, 0x008C, 0xFF73, 0xFC88, 0x0377, 0x006F};
-    const Ref<Tile>& tile = SceneGraph::tiles[level][x][y];
+    const Ref<Tile>& tile = SceneGraph::tiles().at(level, x, y);
     if (tile == nullptr || tile->ground == nullptr) return;
     const GroundTile& ground = *tile->ground;
     const bool isPlain = ground.shape == GroundTile::PLAIN;
@@ -213,7 +213,7 @@ void MiniMapPicture::drawGround(int level) {
 
 void MiniMapPicture::findIcons(int level) {
     static const int FIXED[] = {22, 29, 34, 36, 46, 47, 48};  // stay where they are
-    const Array<Array<int>>& flags = PathFinder::collisionMaps[level]->flags;
+    const Grid<int>& flags = PathFinder::collisionMaps[level]->flags;
     icons.clear();
     for (int x = 0; x < TILES; x++) {
         for (int y = 0; y < TILES; y++) {
@@ -226,10 +226,10 @@ void MiniMapPicture::findIcons(int level) {
             if (std::find(std::begin(FIXED), std::end(FIXED), icon) == std::end(FIXED)) {
                 for (int step = 0; step < 10; step++) {
                     switch (truncToInt(randomDouble() * 4.0)) {
-                    case 0: if (iconX > 0 && iconX > x - 3 && (flags[iconX - 1][iconY] & CollisionMap::FROM_EAST) == 0) iconX--; break;
-                    case 1: if (iconX < TILES - 1 && iconX < x + 3 && (flags[iconX + 1][iconY] & CollisionMap::FROM_WEST) == 0) iconX++; break;
-                    case 2: if (iconY > 0 && iconY > y - 3 && (flags[iconX][iconY - 1] & CollisionMap::FROM_NORTH) == 0) iconY--; break;
-                    case 3: if (iconY < TILES - 1 && iconY < y + 3 && (flags[iconX][iconY + 1] & CollisionMap::FROM_SOUTH) == 0) iconY++; break;
+                    case 0: if (iconX > 0 && iconX > x - 3 && (flags.at(iconX - 1, iconY) & CollisionMap::FROM_EAST) == 0) iconX--; break;
+                    case 1: if (iconX < TILES - 1 && iconX < x + 3 && (flags.at(iconX + 1, iconY) & CollisionMap::FROM_WEST) == 0) iconX++; break;
+                    case 2: if (iconY > 0 && iconY > y - 3 && (flags.at(iconX, iconY - 1) & CollisionMap::FROM_NORTH) == 0) iconY--; break;
+                    case 3: if (iconY < TILES - 1 && iconY < y + 3 && (flags.at(iconX, iconY + 1) & CollisionMap::FROM_SOUTH) == 0) iconY++; break;
                     }
                 }
             }

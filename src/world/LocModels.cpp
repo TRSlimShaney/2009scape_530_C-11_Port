@@ -135,7 +135,7 @@ Ref<GlModel> makeGlModel(const LocType& type, int shape, int rotation, bool move
     return model;
 }
 
-LocModel getStillGl(const LocType& type, int shape, int rotation, const LocSite& site, const Array<Array<int>>& heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
+LocModel getStillGl(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     const int64_t key = keyOf(type, shape, rotation);
     Ref<StillModel> still = castRef<StillModel>(s_still.get(key));
     if (still == nullptr) {
@@ -152,7 +152,7 @@ LocModel getStillGl(const LocType& type, int shape, int rotation, const LocSite&
     changes.vertical = isSkewed;
     changes.merges = merges;
     const Ref<GlModel> model = level->copyWith(changes);
-    if (isSkewed) model->putOnTerrain(type.hillskewType, type.hillskewAmount, level->bounds(), site.heights, heightsAbove, site.fineX, site.height, site.fineY);
+    if (isSkewed) model->putOnTerrain(type.hillskewType, type.hillskewAmount, level->bounds(), *site.heights, heightsAbove, site.fineX, site.height, site.fineY);
     int unneeded = GlModel::COLORS | GlModel::NORMALS | GlModel::BONES;
     if (type.interactable == 0) unneeded |= GlModel::TRIANGLES;
     if (type.interactable == 0 && !type.dynamic) unneeded |= GlModel::VERTICES;
@@ -161,7 +161,7 @@ LocModel getStillGl(const LocType& type, int shape, int rotation, const LocSite&
     return {model, still->model.shadow};
 }
 
-Ref<Entity> getStillSoftware(const LocType& type, int shape, int rotation, const LocSite& site, const Array<Array<int>>& heightsAbove, bool merges) {
+Ref<Entity> getStillSoftware(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
     const int64_t key = keyOf(type, shape, rotation) | (merges ? INT64_MIN : 0);
     Ref<Entity> level = castRef<Entity>(s_still.get(key));
     if (level == nullptr) {
@@ -182,21 +182,21 @@ Ref<Entity> getStillSoftware(const LocType& type, int shape, int rotation, const
     const bool isSkewed = type.hillskewType != hillskew::NONE;
     if (merges) {
         const Ref<RawModel> model = castRef<RawModel>(level)->copyForMerging();
-        return isSkewed ? model->copyOnTerrain(type.hillskewType, type.hillskewAmount, site.heights, heightsAbove, site.fineX, site.height, site.fineY) : model;
+        return isSkewed ? model->copyOnTerrain(type.hillskewType, type.hillskewAmount, *site.heights, heightsAbove, site.fineX, site.height, site.fineY) : model;
     }
     if (!isSkewed) return level;
-    return castRef<SoftwareModel>(level)->onTerrain(type.hillskewType, type.hillskewAmount, site.heights, heightsAbove, site.fineX, site.height, site.fineY, false);
+    return castRef<SoftwareModel>(level)->onTerrain(type.hillskewType, type.hillskewAmount, *site.heights, heightsAbove, site.fineX, site.height, site.fineY, false);
 }
 
 } // namespace
 
-LocModel LocModels::getStill(const LocType& type, int shape, int rotation, const LocSite& site, const Array<Array<int>>& heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
+LocModel LocModels::getStill(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     merges &= type.computeVertexColors;
     if (GlRenderer::enabled) return getStillGl(type, shape, rotation, site, heightsAbove, merges, castsShadow, spareShadow);
     return {getStillSoftware(type, shape, rotation, site, heightsAbove, merges), nullptr};
 }
 
-LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Array<Array<int>>& heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
+LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     const bool isGl = GlRenderer::enabled;
     const int64_t key = keyOf(type, shape, rotation);
     Ref<Model> still = castRef<Model>(s_moving.get(key));
@@ -219,8 +219,8 @@ LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, cons
     LocModel result;
     if (isGl && castsShadow) result.shadow = castRef<GlModel>(model)->createShadow(spareShadow);
     if (type.hillskewType != hillskew::NONE) {
-        if (isGl) castRef<GlModel>(model)->putOnTerrain(type.hillskewType, type.hillskewAmount, still->bounds(), site.heights, heightsAbove, site.fineX, site.height, site.fineY);
-        else model = castRef<SoftwareModel>(model)->onTerrain(type.hillskewType, type.hillskewAmount, site.heights, heightsAbove, site.fineX, site.height, site.fineY, true);
+        if (isGl) castRef<GlModel>(model)->putOnTerrain(type.hillskewType, type.hillskewAmount, still->bounds(), *site.heights, heightsAbove, site.fineX, site.height, site.fineY);
+        else model = castRef<SoftwareModel>(model)->onTerrain(type.hillskewType, type.hillskewAmount, *site.heights, heightsAbove, site.fineX, site.height, site.fineY, true);
     }
     result.entity = model;
     return result;

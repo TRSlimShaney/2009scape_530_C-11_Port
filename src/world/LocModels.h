@@ -2,6 +2,7 @@
 #define RT4_LOCMODELS_H
 
 #include "core/Array.h"
+#include "core/Grid.h"
 #include "core/Object.h"
 
 namespace rt4 {
@@ -23,9 +24,9 @@ public:
     // heightsAbove: of the ground (or the water) over it.
     // merges: light falls on it as on one surface with what it touches, if its type wishes that.
     // spareShadow: a shadow that isn't needed any more, or null
-    static LocModel getStill(const LocType& type, int shape, int rotation, const LocSite& site, const Array<Array<int>>& heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow);
+    static LocModel getStill(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow);
     // The entity is only good until the next one is made.
-    static LocModel getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Array<Array<int>>& heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow);
+    static LocModel getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow);
 
     static void clear();
     static void clean(int maxAge);

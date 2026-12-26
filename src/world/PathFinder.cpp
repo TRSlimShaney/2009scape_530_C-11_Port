@@ -113,7 +113,7 @@ private:
     // A target without a size counts as one step farther to the north and east, as in the original game.
     static int away(int at, int target, int size) { return at < target ? target - at : std::max(at + 1 - size - target, 0); }
 
-    bool isFree(int x, int y, int mask) const { return (map_.flags[x][y] & mask) == 0; }
+    bool isFree(int x, int y, int mask) const { return (map_.flags.at(x, y) & mask) == 0; }
 
     bool canStep(Tile from, Tile to, Direction direction) const {
         const int dx = direction.x, dy = direction.y, end = size_ - 1;

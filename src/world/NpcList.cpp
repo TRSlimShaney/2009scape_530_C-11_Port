@@ -45,7 +45,7 @@ void wander(Npc& npc) {
             if (x >= 0 && x <= SceneGraph::SIZE - size && y >= 0 && y <= SceneGraph::SIZE - size && map.isClearLine(fromX, fromY, x, y)) {
                 const int blocked = CollisionMap::UNKNOWN | CollisionMap::FLOOR | CollisionMap::GROUND_DECOR | CollisionMap::SCENERY | CollisionMap::ANY_WALL;
                 for (int i = 0; size > 1 && i < size * size; i++) {
-                    if ((map.flags[x + i / size][y + i % size] & blocked) != 0) return;
+                    if ((map.flags.at(x + i / size, y + i % size) & blocked) != 0) return;
                 }
                 npc.stepCount = 1;
             }

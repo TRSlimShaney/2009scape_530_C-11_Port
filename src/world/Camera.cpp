@@ -155,7 +155,7 @@ void updatePath() {
 }
 
 int groundAtPlayer() {
-    if (PlayerList::self == nullptr || SceneGraph::tileHeights == nullptr) return 0;
+    if (PlayerList::self == nullptr || SceneGraph::tileHeights().empty()) return 0;
     return SceneGraph::getTileHeight(Player::plane, PadSky::x(), PadSky::y());
 }
 
@@ -242,8 +242,8 @@ void Camera::limitAngles() {
     if (tileX > 3 && tileY > 3 && tileX < 100 && tileY < 100) {
         for (int x = tileX - 4; x <= tileX + 4; x++) {
             for (int y = tileY - 4; y <= tileY + 4; y++) {
-                const bool isBridge = Player::plane < 3 && (SceneGraph::renderFlags[1][x][y] & 2) != 0;
-                highest = std::max(highest, ground - SceneGraph::tileHeights[Player::plane + (isBridge ? 1 : 0)][x][y]);
+                const bool isBridge = Player::plane < 3 && (SceneGraph::renderFlags.at(1, x, y) & 2) != 0;
+                highest = std::max(highest, ground - SceneGraph::tileHeights().at(Player::plane + (isBridge ? 1 : 0), x, y));
             }
         }
     }

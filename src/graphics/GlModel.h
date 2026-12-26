@@ -59,7 +59,7 @@ public:
     void setAmbient(int ambient);
     void setContrast(int contrast);
     // original: the bounds from before it was animated
-    void putOnTerrain(int skew, int amount, const Bounds& original, const HeightMap& heights, const HeightMap& above, int x, int y, int z);
+    void putOnTerrain(int skew, int amount, const Bounds& original, const HeightMap& heights, const HeightMap* above, int x, int y, int z);
     void createBones();
     virtual void verticesChanged() override;
 

@@ -45,15 +45,15 @@ bool mainWay(double east, double north, int& dx, int& dy) {
 }
 
 // Whether one step can be taken, as PathFinder's search has it.
-bool canStep(const Array<Array<int>>& flags, int x, int y, int dx, int dy) {
+bool canStep(const Grid<int>& flags, int x, int y, int dx, int dy) {
     const int toX = x + dx, toY = y + dy;
     if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return false;
     const int west = CollisionMap::FROM_EAST, east = CollisionMap::FROM_WEST, south = CollisionMap::FROM_NORTH, north = CollisionMap::FROM_SOUTH;
-    if (dx != 0 && (flags[toX][y] & (dx < 0 ? west : east)) != 0) return false;
-    if (dy != 0 && (flags[x][toY] & (dy < 0 ? south : north)) != 0) return false;
+    if (dx != 0 && (flags.at(toX, y) & (dx < 0 ? west : east)) != 0) return false;
+    if (dy != 0 && (flags.at(x, toY) & (dy < 0 ? south : north)) != 0) return false;
     if (dx == 0 || dy == 0) return true;
     const int corner = dx < 0 ? (dy < 0 ? CollisionMap::SOUTH_WEST_TILE : CollisionMap::NORTH_WEST_TILE) : (dy < 0 ? CollisionMap::SOUTH_EAST_TILE : CollisionMap::NORTH_EAST_TILE);
-    return (flags[toX][toY] & corner) == 0;
+    return (flags.at(toX, toY) & corner) == 0;
 }
 
 bool s_walking = false, s_stepped = false;  // stepped: since the stick was pushed
@@ -174,7 +174,7 @@ void PadWalk::onMap(double stickX, double stickY, double yaw, double& east, doub
     north = stickX * std::sin(angle) + stickY * std::cos(angle);
 }
 
-void PadWalk::aim(const Array<Array<int>>& flags, double east, double north, int steps, int& x, int& y,
+void PadWalk::aim(const Grid<int>& flags, double east, double north, int steps, int& x, int& y,
                   const std::function<bool(int, int, int, int)>& door) {
     const double longest = std::max(std::fabs(east), std::fabs(north));
     if (longest == 0.0) return;

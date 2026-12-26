@@ -4,12 +4,13 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/Grid.h"
 #include "world/Entity.h"
 
 namespace rt4 {
 
 // Heights of the corners of the tiles, by x and z. The higher up, the lower the number.
-typedef Array<Array<int>> HeightMap;
+typedef Grid<int> HeightMap;
 
 // How an object stands on a slope, from the config of the object.
 namespace hillskew {
@@ -67,9 +68,9 @@ protected:
 
     // Whether a model at x, y, z with these bounds is to be changed for the slope there: false if it
     // is flat, or part of the model is off the map.
-    static bool isOnSlope(int skew, const Bounds& bounds, const HeightMap& heights, const HeightMap& above, int x, int y, int z);
+    static bool isOnSlope(int skew, const Bounds& bounds, const HeightMap& heights, const HeightMap* above, int x, int y, int z);
     // Sets vertexY to fromY changed for the slope, for all kinds except TILT.
-    void skewToTerrain(int skew, int amount, const Bounds& bounds, const Array<int>& fromY, const HeightMap& heights, const HeightMap& above, int x, int y, int z);
+    void skewToTerrain(int skew, int amount, const Bounds& bounds, const Array<int>& fromY, const HeightMap& heights, const HeightMap* above, int x, int y, int z);
 };
 
 } // namespace rt4

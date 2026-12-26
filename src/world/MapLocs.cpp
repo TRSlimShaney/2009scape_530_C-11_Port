@@ -64,7 +64,7 @@ int64_t keyOf(const LocType& type, int id, int x, int y, int shape, int rotation
 
 int idOf(int64_t key) { return (int)ushr64(key, 32) & 0x7FFFFFFF; }
 
-bool hasFlag(int level, int x, int y, int flag) { return (SceneGraph::renderFlags[level][x][y] & flag) != 0; }
+bool hasFlag(int level, int x, int y, int flag) { return (SceneGraph::renderFlags.at(level, x, y) & flag) != 0; }
 
 // The corners of a tile, from the north-west one on clockwise
 void shadeCorner(GroundLevel& ground, int x, int y, int corner) {
@@ -94,7 +94,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     if (GlRenderer::enabled && type->render) return;
 
     const LocSite site(*type, groundLevel, x, y, rotation);
-    const Array<Array<int>> heightsAbove = underwater ? SceneGraph::surfaceTileHeights[0] : site.heightsAbove;
+    const Grid<int>* const heightsAbove = underwater ? &SceneGraph::surface.heights[0] : site.heightsAbove;
     const int64_t key = keyOf(*type, id, x, y, shape, rotation, underwater);
     const bool castsShadow = type->castshadow && !underwater;
     if (type->hasAreaSound()) AreaSoundManager::add(type, rotation, level, x, y);
@@ -120,7 +120,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
         case LocType::GROUNDDECOR:
             if (terrain != nullptr && !Preferences::showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
             SceneGraph::setGroundDecor(level, x, y, site.height, build(first), key, type->clipped);
-            if (type->blockwalk == 1 && collision != nullptr) collision->flags[x][y] |= CollisionMap::GROUND_DECOR;
+            if (type->blockwalk == 1 && collision != nullptr) collision->flags.at(x, y) |= CollisionMap::GROUND_DECOR;
             break;
 
         case LocType::CENTREPIECE_STRAIGHT:
@@ -215,7 +215,7 @@ void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& c
         if (blocks) collision.setScenery(x, y, turned ? type->length : type->width, turned ? type->width : type->length, type->blockrange, false);
     } else {
         if (const Ref<GroundDecor> decor = SceneGraph::removeGroundDecor(level, x, y)) entities[0] = decor->entity;
-        if (type->blockwalk == 1) collision.flags[x][y] &= ~CollisionMap::GROUND_DECOR;
+        if (type->blockwalk == 1) collision.flags.at(x, y) &= ~CollisionMap::GROUND_DECOR;
     }
 
     if (!GlRenderer::enabled || !type->castshadow) return;
@@ -265,11 +265,11 @@ LocSite::LocSite(const LocType& type, int level, int x, int y, int rotation) {
     const bool fitsX = x + width <= MAP_SIZE, fitsY = y + length <= MAP_SIZE;
     const int west = fitsX ? x + width / 2 : x, east = fitsX ? x + (width + 1) / 2 : x + 1;
     const int south = fitsY ? y + length / 2 : y, north = fitsY ? y + (length + 1) / 2 : y + 1;
-    const auto middle = [=](const Array<Array<int>>& of) { return (of[west][south] + of[east][south] + of[west][north] + of[east][north]) >> 2; };
-    heights = SceneGraph::tileHeights[level];
-    height = middle(heights);
-    aboveGround = GlRenderer::enabled && level != 0 ? height - middle(SceneGraph::tileHeights[0]) : 0;
-    if (level < 3 && level + 1 < SceneGraph::tileHeights.length()) heightsAbove = SceneGraph::tileHeights[level + 1];
+    const auto middle = [=](const Grid<int>& of) { return (of.at(west, south) + of.at(east, south) + of.at(west, north) + of.at(east, north)) >> 2; };
+    heights = &SceneGraph::tileHeights()[level];
+    height = middle(*heights);
+    aboveGround = GlRenderer::enabled && level != 0 ? height - middle(SceneGraph::tileHeights()[0]) : 0;
+    heightsAbove = level < 3 && level + 1 < SceneGraph::levels() ? &SceneGraph::tileHeights()[level + 1] : nullptr;
 }
 
 int MapLocs::layerOf(int shape) {

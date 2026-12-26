@@ -2,6 +2,7 @@
 #define RT4_SHADOWMAP_H
 
 #include "core/Array.h"
+#include "core/Grid.h"
 
 namespace rt4 {
 
@@ -15,7 +16,7 @@ public:
     static void setup();    // in a new OpenGL context
     static void destroy();
     static void clear();
-    static void setGround(const Array<Array<int>>& heights);  // of the tiles' corners
+    static void setGround(const Grid<int>& heights);  // of the tiles' corners
 
     // The shape is one of GroundTile. If the underlay or the overlay throws none, only the other part counts.
     static void addFloor(int x, int y, int height, int shape, int rotation, bool isUnderlaySolid, bool isOverlaySolid);
