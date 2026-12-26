@@ -85,7 +85,7 @@
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
 #include "world/Entity.h"
-#include "world/Loc.h"
+#include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/ObjStack.h"
@@ -153,7 +153,7 @@ void Protocol::readZonePacket() {
         int packed = inboundBuffer->g1neg();
         int rotation = packed & 0x3;
         int shape = packed >> 2;
-        int layer = Loc::LAYERS[shape];
+        int layer = MapLocs::layerOf(shape);
         int coords = inboundBuffer->g1();
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
@@ -219,7 +219,7 @@ void Protocol::readZonePacket() {
         int packed = inboundBuffer->g1add();
         int shape = packed >> 2;
         int rotation = packed & 0x3;
-        int layer = Loc::LAYERS[shape];
+        int layer = MapLocs::layerOf(shape);
         int coords = inboundBuffer->g1();
         int tileX = SceneGraph::currentChunkX + ((coords >> 4) & 0x7);
         int tileY = (coords & 0x7) + SceneGraph::currentChunkY;
@@ -234,12 +234,12 @@ void Protocol::readZonePacket() {
         int packed = inboundBuffer->g1sub();
         int shape = packed >> 2;
         int rotation = packed & 0x3;
-        int layer = Loc::LAYERS[shape];
+        int layer = MapLocs::layerOf(shape);
         int seqId = inboundBuffer->ig2();
         if (seqId == 65535) {
             seqId = -1;
         }
-        SceneGraph::addLoc(Player::plane, rotation, shape, tileY, layer, tileX, seqId);
+        MapLocs::animate(Player::plane, layer, tileX, tileY, shape, rotation, seqId);
     } else if (opcode == ServerProt::LOC_ADD_CHANGE) {
         int packed = inboundBuffer->g1();
         int shape = packed >> 2;
@@ -1932,7 +1932,7 @@ bool Protocol::readPacketInternal() {
         int slot = inboundBuffer->g1sub();
         int type = slot >> 2;
         int rotation = slot & 0x3;
-        int type2 = Loc::LAYERS[type];
+        int type2 = MapLocs::layerOf(type);
         int seqId = inboundBuffer->g2();
         int pos = inboundBuffer->g4();
         if (seqId == 65535) {
@@ -1943,7 +1943,7 @@ bool Protocol::readPacketInternal() {
         x -= Camera::originX;
         y -= Camera::originY;
         int plane = (pos >> 28) & 0x3;
-        SceneGraph::addLoc(plane, rotation, type, y, type2, x, seqId);
+        MapLocs::animate(plane, type2, x, y, type, rotation, seqId);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::MESSAGE_PRIVATE) {

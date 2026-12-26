@@ -32,15 +32,10 @@ class SceneGraph {
 public:
     static Array<Array<Array<int8_t>>> renderFlags;
     static Array<Array<Array<Ref<LinkedList<ObjStackNode>>>>> objStacks;
-    static Array<int> WALL_DECO_ROT_SIZE_Y_DIR;
-    static Array<int> WALL_OFFSET_Y;
-    static Array<int> WALL_OFFSET_X;
-    static Array<int> WALL_ROTATION_TYPE1;
     static Array<int> WALL_DRAW_FLAGS;
     static Ref<LinkedList<ProjAnimNode>> projectiles;
     static Ref<LinkedList<SpotAnimNode>> spotanims;
     static Array<Array<int>> OVERLAY_SHAPE_VERTICES;
-    static Array<int> WALL_DECO_ROT_SIZE_X_DIR;
     static Array<int> WALL_SCENERY_DIR_TYPE1;
     static Array<int> WALL_SCENERY_DIR_TYPE2;
     static Array<int> WALL_SCENERY_DIR_TYPE3;
@@ -139,9 +134,7 @@ public:
     static int64_t getGroundDecorKey(int level, int x, int y);
     static void setUnderwater(bool underwater);
     static void readTile(int baseX, int baseY, bool underwater, Ref<Buffer> buffer, int y, int x, int angle, int level);
-    static void addLoc(int level, int orientation, int shape, int y, int layer, int x, int seqId);
     static void setGroundDecor(int level, int x, int y, int zFine, Ref<Entity> entity, int64_t key, bool flat);
-    static int getLocCollisionMask(int shapeRotation);
     static void setWall(int level, int x, int y, int zFine, Ref<Entity> primary, Ref<Entity> secondary, int primaryFlags, int secondaryFlags, int64_t key);
     static void init(int tileVisibility, bool hasUnderWaterMap);
     static int64_t getWallKey(int level, int x, int y);
@@ -157,7 +150,6 @@ public:
     static void mergeSceneNormals();
     static bool addSceneryEntity(int level, int xMin, int yMin, int xSize, int ySize, int xFine, int yFine, int zFine, Ref<Entity> entity, int orientation, bool temporary, int64_t key);
     static bool add(int level, int xFine, int yFine, int zFine, int radius, Ref<Entity> entity, int orientation, int64_t key, bool extendWithOrientation);
-    static void addGroundDecorEntity(int y, int x, int level, int layer, int transformedLevel, Ref<CollisionMap> collision);
     static void bridgeTile(int x, int y);
     static bool isAreaVisible(int level, int xMin, int xMax, int yMin, int yMax, int height);
     static void setWallDecor(int level, int x, int y, int orientation, Ref<Entity> primary, Ref<Entity> secondary, int flags, int zFine, int xOffset, int yOffset, int64_t key);
@@ -166,9 +158,7 @@ public:
     static void renderTile(Ref<Tile> startTile, bool checkInterior);
     static bool isTileVisible(int level, int x, int y, int height);
     static bool isWallVisible(int level, int x, int y, int wallFlags);
-    static void addLoc(int currentPlane, bool lowmem, int plane, bool highmem, Ref<CollisionMap> map, int locIndex, int locType, int x, int y, int orientation);
     static void checkPlaneChange();
-    static void readLocs(int baseX, bool highmem, Array<int8_t> src, int baseY, Array<Ref<CollisionMap>> maps);
     static void mergeGroundDecorNormals(Ref<Entity> entity, int level, int x, int y);
     static void setPlainTile(int camX, int camZ, int camY, int pitch, int yaw, Array<Array<Array<int8_t>>> occlusionData, Array<int> roofMaxHeight, Array<int> roofMinX, Array<int> roofMaxX, Array<int> roofMaxZ, Array<int> roofMinZ, int occlusionLevel, int8_t occlusionFlag, int entityMinX, int entityMinY);
     static void setShapedTile(int camX, int camZ, int camY, Array<Array<Array<int8_t>>> occlusionData, int occlusionLevel, int8_t occlusionFlag, int entityMinX, int entityMinY);
@@ -179,7 +169,6 @@ public:
     static void buildGlLighting(Array<Array<float>> normalsX, Array<Array<int8_t>> overlays, Array<Array<int8_t>> rotations, Array<Ref<Light>> lights, int level, int lightCount, Array<Array<float>> normalsZ, Array<Array<int8_t>> shapes, Array<Array<int8_t>> underlays, Array<Array<int>> heights, Array<Array<float>> normalsY);
     static Array<Ref<GlTile>> buildGlPlainTiles(Array<Array<Array<int8_t>>> renderFlags3D, Array<Array<int8_t>> overlayShapes, Array<Array<int8_t>> underlays, Array<Array<int>> tileColors, Array<Array<float>> normalsX, Array<Array<int>> waterColors, Array<Array<int8_t>> overlays, Array<Array<int8_t>> shapes, Array<Array<float>> normalsY, int level, Array<Array<float>> normalsZ, Array<Array<int>> colorsNE, Array<Array<int>> colorsSE, Array<Array<int>> waterTileColors);
     static void addGlTileVertices(Array<Array<int>> waterTileColors, bool swInRange, int colorSW, Ref<GlTile> glTile, Array<int> vertices, int y, int renderLevel, int x, bool neInRange, Array<Array<float>> normalsY, bool nwInRange, Array<Array<float>> normalsX, int texScale, int colorNW, int colorNE, bool seInRange, Array<Array<int>> heights, Array<Array<float>> normalsZ, int8_t rotation, int colorSE, Array<bool> triFlags);
-    static void addLocModel(int locIndex, int x, int plane, int orientation, int y, int locType, int layer);
     static bool addEntity(int level, int x, int y, int zFine, int xSize, int ySize, Ref<Entity> entity, int64_t key);
     static int getRenderLevel(int y, int x, int plane);
     static void drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int cosPitch, int cosYaw, int sinYaw, int tileX, int tileY, bool glEnabled);

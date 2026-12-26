@@ -1048,6 +1048,14 @@ void ScriptRunner::buildAllRoofVisibilityGroups() {
 
 static int floodQueueX[4096], floodQueueY[4096];
 
+// The wall a part of a roof's edge belongs on, as Wall's flags. form: the shape, and the rotation above it.
+static int wallFlagOf(int form) {
+    const int shape = form & 63, rotation = form >> 6 & 3;
+    if (shape == LocType::ROOFEDGE_STRAIGHT) return 1 << rotation;
+    if (shape == LocType::ROOFEDGE_DIAGONALCORNER || shape == LocType::ROOFEDGE_SQUARECORNER) return 16 << rotation;
+    return 0;
+}
+
 bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId) {
     return floodFillRoofVisibilityGroup(fillAll, startX, startY, tiles, groupId, Player::plane);
 }
@@ -1089,18 +1097,18 @@ bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int st
                         int locIdWithRotation = 0;
                         if (isOutdoors && tiles[upperPlane][tileX][tileY] != nullptr) {
                             if (tiles[upperPlane][tileX][tileY]->wall != nullptr) {
-                                sceneryIndex = SceneGraph::getLocCollisionMask(wallFlag1);
+                                sceneryIndex = wallFlagOf(wallFlag1);
                                 if ((tiles[upperPlane][tileX][tileY]->wall->primaryFlags == sceneryIndex) || (tiles[upperPlane][tileX][tileY]->wall->secondaryFlags == sceneryIndex)) {
                                     continue;
                                 }
                                 if (wallFlag2 != 0) {
-                                    collisionMask = SceneGraph::getLocCollisionMask(wallFlag2);
+                                    collisionMask = wallFlagOf(wallFlag2);
                                     if ((collisionMask == tiles[upperPlane][tileX][tileY]->wall->primaryFlags) || (tiles[upperPlane][tileX][tileY]->wall->secondaryFlags == collisionMask)) {
                                         continue;
                                     }
                                 }
                                 if (wallFlag3 != 0) {
-                                    collisionMask = SceneGraph::getLocCollisionMask(wallFlag3);
+                                    collisionMask = wallFlagOf(wallFlag3);
                                     if ((collisionMask == tiles[upperPlane][tileX][tileY]->wall->primaryFlags) || (collisionMask == tiles[upperPlane][tileX][tileY]->wall->secondaryFlags)) {
                                         continue;
                                     }

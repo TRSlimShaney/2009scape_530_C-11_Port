@@ -16,7 +16,6 @@ class Sprite;
 class LoginManager {
 public:
     static Ref<Packet> buffer;
-    static Array<int> WALL_ROTATION_FLAGS;
     static Array<int> decodedNpcRegions;
     static int hopStep;
     static bool pingFailed;
@@ -92,9 +91,6 @@ public:
     static void rebuildMap();
     static bool areLocModelsReady(int offsetX, int offsetY, Array<int8_t> data);
     static void readDynamicLocs(bool underwater);
-    static void readDynamicRegionLocs(Array<Ref<CollisionMap>> collisionMaps, int destLevel, Array<int8_t> data, int srcLevel, int chunkRotation, int destBaseX, int destBaseY, bool underwater, int srcBaseX, int srcBaseY);
-    static int rotateLocX(int srcY, int chunkRotation, int locRotation, int locLength, int locWidth, int srcX);
-    static int rotateLocY(int locWidth, int chunkRotation, int locLength, int srcX, int locRotation, int srcY);
     static void decodeNpcFiles();
     static void readDynamicTerrain(bool underwater);
     static void processInterface();

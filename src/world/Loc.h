@@ -1,54 +1,48 @@
 #ifndef RT4_LOC_H
 #define RT4_LOC_H
 
-#include "jvm/jvm.h"
 #include "world/Entity.h"
 
 namespace rt4 {
 
 class LocType;
-class ParticleSystem;
 class SeqType;
 class SoftwareIndexedSprite;
 
+// An object on the map that moves or changes. One that doesn't is only a Model.
 class Loc : public Entity {
 public:
-    static Array<int> LAYERS;
-    static Ref<SoftwareIndexedSprite> sprite1;
-    Ref<ParticleSystem> particles;
-    int shadowX = 0;
-    bool hasMultiLoc = false;
-    int shadowElevation = 0;
-    bool shadowDirty = true;
-    Ref<SoftwareIndexedSprite> sprite2;
-    int MIN_Y = -32768;
-    int shadowY = 0;
-    int lastLocTypeId = -1;
-    int lastSeqFrame = -1;
-    int level{};
-    int orientation{};
-    int tileX{};
-    int shape{};
-    int locId{};
-    int tileY{};
-    Ref<SeqType> seq;
-    int seqFrame{};
-    int seqNextFrame{};
-    int seqFrameProgress{};
-    int seqStartLoop{};
+    // The animation is -1 for none. previous: what was there, or null; it goes on with the same animation.
+    Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bool startsAnywhere, const Ref<Entity>& previous);
 
-    Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, Ref<Entity> previous);
-    virtual ~Loc();
+    virtual void updateModel(int pitch, int yaw, int roll, int fineX, int fineY) override;
+    virtual void render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t key, int level, Ref<ParticleSystem> particles) override;
+    virtual int getMinY() override { return -32768; }
 
-    static void buildStaticShadow(Ref<LocType> locType, int offsetY, int orientation, int offsetX, int shape, int tileX, int tileY, int level);
-    virtual void updateModel(int pitch, int yaw, int roll, int centerFineX, int centerFineY) override;
-    virtual void render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t uid, int key, Ref<ParticleSystem> particleSystem) override;
-    void resetShadow();
-    void finalize();
-    void advanceAnimation(int soundFineY, int soundFineX);
-    Ref<Entity> getOrBuildEntity(bool updateShadow);
-    Ref<Entity> getEntity();
-    virtual int getMinY() override;
+    Ref<Entity> getEntity() { return build(false); }  // as it is now; null when there is nothing to see
+    void removeShadow();
+    // Of one that is only a Model. The offset is how far it was moved away from its wall.
+    static void removeStaticShadow(const LocType& type, int shape, int rotation, int level, int x, int y, int offsetX = 0, int offsetY = 0);
+
+private:
+    const int id_, shape_, rotation_, level_, x_, y_;
+    bool changesType_ = false;
+
+    Ref<SeqType> seq_;
+    int frame_ = 0, nextFrame_ = 0;  // the next can be -1
+    int frameTime_ = 0, frameStart_ = 0;
+
+    Ref<SoftwareIndexedSprite> shadow_;  // null when it isn't on the map
+    int shadowX_ = 0, shadowY_ = 0, shadowHeight_ = 0;
+    bool waitsForShadow_ = true;
+    int shadowTypeId_ = -1, shadowFrame_ = -1;  // what it is the shadow of
+
+    static Ref<SoftwareIndexedSprite> s_spareShadow;
+
+    Ref<Entity> build(bool onlyIfShadowChanges);
+    void startSeqOf(const LocType& type, int originalSeqId);
+    void advance(int soundX, int soundY);
+    int frameAfter(int frame) const;
 };
 
 } // namespace rt4

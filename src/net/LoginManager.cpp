@@ -56,10 +56,10 @@
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
-#include "world/CollisionMap.h"
 #include "world/LightingManager.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
+#include "world/MapLocs.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
@@ -74,7 +74,6 @@
 namespace rt4 {
 
 Ref<Packet> LoginManager::buffer;
-Array<int> LoginManager::WALL_ROTATION_FLAGS = Array<int>{16, 32, 64, 128};
 Array<int> LoginManager::decodedNpcRegions = Array<int>(64);
 int LoginManager::hopStep = 0;
 bool LoginManager::pingFailed = false;
@@ -811,7 +810,7 @@ void LoginManager::readStaticLocs(bool underwater) {
         if (locData != nullptr) {
             int baseX = (regionBitPacked[i] >> 8) * 64 - Camera::originX;
             int baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
-            SceneGraph::readLocs(baseX, underwater, locData, baseY, PathFinder::collisionMaps);
+            MapLocs::load(locData, baseX, baseY, underwater);
         }
     }
 }
@@ -1137,7 +1136,7 @@ void LoginManager::readDynamicLocs(bool underwater) {
                         int packedRegion = srcChunkY / 8 + ((srcChunkX / 8) << 8);
                         for (int regionIdx = 0; regionIdx < regionBitPacked.length(); regionIdx++) {
                             if (regionBitPacked[regionIdx] == packedRegion && locFiles[regionIdx] != nullptr) {
-                                readDynamicRegionLocs(PathFinder::collisionMaps, level, locFiles[regionIdx], srcLevel, rotation, chunkX * 8, chunkY * 8, underwater, (srcChunkX & 0x7) * 8, (srcChunkY & 0x7) * 8);
+                                MapLocs::loadChunk(locFiles[regionIdx], {srcLevel, (srcChunkX & 7) * 8, (srcChunkY & 7) * 8, rotation, level, chunkX * 8, chunkY * 8}, underwater);
                                 break;
                             }
                         }
@@ -1145,86 +1144,6 @@ void LoginManager::readDynamicLocs(bool underwater) {
                 }
             }
         }
-    }
-}
-
-void LoginManager::readDynamicRegionLocs(Array<Ref<CollisionMap>> collisionMaps, int destLevel, Array<int8_t> data, int srcLevel, int chunkRotation, int destBaseX, int destBaseY, bool underwater, int srcBaseX, int srcBaseY) {
-    int locId = -1;
-    Ref<Buffer> buf = makeRef<Buffer>(data);
-    while (true) {
-        int locIdDelta = buf->gVarSmart();
-        if (locIdDelta == 0) {
-            return;
-        }
-        locId += locIdDelta;
-        int packedPos = 0;
-        while (true) {
-            int posDelta = buf->gsmarts();
-            if (posDelta == 0) {
-                break;
-            }
-            packedPos += posDelta - 1;
-            int localY = packedPos & 0x3F;
-            int localX = (packedPos >> 6) & 0x3F;
-            int level = packedPos >> 12;
-            int attributes = buf->g1();
-            int locShape = attributes >> 2;
-            int locRotation = attributes & 0x3;
-            if (srcLevel == level && localX >= srcBaseX && localX < srcBaseX + 8 && srcBaseY <= localY && srcBaseY + 8 > localY) {
-                Ref<LocType> locType = LocTypeList::get(locId);
-                int destX = rotateLocX(localY & 0x7, chunkRotation, locRotation, locType->length, locType->width, localX & 0x7) + destBaseX;
-                int destY = rotateLocY(locType->width, chunkRotation, locType->length, localX & 0x7, locRotation, localY & 0x7) + destBaseY;
-                if (destX > 0 && destY > 0 && destX < 103 && destY < 103) {
-                    Ref<CollisionMap> collisionMap = nullptr;
-                    if (!underwater) {
-                        int collisionLevel = destLevel;
-                        if ((SceneGraph::renderFlags[1][destX][destY] & 0x2) == 2) {
-                            collisionLevel = destLevel - 1;
-                        }
-                        if (collisionLevel >= 0) {
-                            collisionMap = collisionMaps[collisionLevel];
-                        }
-                    }
-                    SceneGraph::addLoc(destLevel, !underwater, destLevel, underwater, collisionMap, locId, locShape, destX, destY, (locRotation + chunkRotation) & 0x3);
-                }
-            }
-        }
-    }
-}
-
-int LoginManager::rotateLocX(int srcY, int chunkRotation, int locRotation, int locLength, int locWidth, int srcX) {
-    if ((locRotation & 0x1) == 1) {
-        int temp = locWidth;
-        locWidth = locLength;
-        locLength = temp;
-    }
-    int rotation = chunkRotation & 0x3;
-    if (rotation == 0) {
-        return srcX;
-    } else if (rotation == 1) {
-        return srcY;
-    } else if (rotation == 2) {
-        return 7 + 1 - srcX - locWidth;
-    } else {
-        return 7 + 1 - srcY - locLength;
-    }
-}
-
-int LoginManager::rotateLocY(int locWidth, int chunkRotation, int locLength, int srcX, int locRotation, int srcY) {
-    if ((locRotation & 0x1) == 1) {
-        int temp = locWidth;
-        locWidth = locLength;
-        locLength = temp;
-    }
-    int rotation = chunkRotation & 0x3;
-    if (rotation == 0) {
-        return srcY;
-    } else if (rotation == 1) {
-        return 7 + 1 - srcX - locWidth;
-    } else if (rotation == 2) {
-        return 1 + 7 - locLength - srcY;
-    } else {
-        return srcX;
     }
 }
 

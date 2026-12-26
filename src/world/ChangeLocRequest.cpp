@@ -4,6 +4,7 @@
 #include "config/LocTypeList.h"
 #include "core/LinkedList.h"
 #include "core/Node.h"
+#include "world/MapLocs.h"
 #include "world/SceneGraph.h"
 #include "jvm/JavaExternals.h"
 
@@ -21,7 +22,7 @@ void ChangeLocRequest::loop() {
                 request->setLoops--;
             }
             if (request->setLoops == 0 && request->x >= 1 && request->y >= 1 && request->x <= 102 && request->y <= 102 && ((request->newId < 0) || isLocModelReady(request->newId, request->newShape))) {
-                SceneGraph::addLocModel(request->newId, request->x, request->level, request->newAngle, request->y, request->newShape, request->layer);
+                MapLocs::replace(request->level, request->layer, request->x, request->y, request->newId, request->newShape, request->newAngle);
                 request->setLoops = -1;
                 if (request->originalId == request->newId && request->originalId == -1) {
                     request->unlink();
@@ -30,7 +31,7 @@ void ChangeLocRequest::loop() {
                 }
             }
         } else if ((request->originalId < 0) || isLocModelReady(request->originalId, request->originalShape)) {
-            SceneGraph::addLocModel(request->originalId, request->x, request->level, request->originalAngle, request->y, request->originalShape, request->layer);
+            MapLocs::replace(request->level, request->layer, request->x, request->y, request->originalId, request->originalShape, request->originalAngle);
             request->unlink();
         }
     }

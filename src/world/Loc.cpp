@@ -7,323 +7,174 @@
 #include "config/Preferences.h"
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
+#include "core/Arithmetic.h"
+#include "core/Random.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "world/Entity.h"
 #include "world/LocEntity.h"
+#include "world/MapLocs.h"
 #include "world/ParticleSystem.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowManager.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int> Loc::LAYERS = Array<int>{0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3};
-Ref<SoftwareIndexedSprite> Loc::sprite1;
+Ref<SoftwareIndexedSprite> Loc::s_spareShadow;
 
-Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, Ref<Entity> previous) {
-    this->level = level;
-    this->orientation = orientation;
-    this->tileX = tileX;
-    this->shape = shape;
-    this->locId = locId;
-    this->tileY = tileY;
-    Ref<LocType> locType;
-    if (GlRenderer::enabled && previous != nullptr) {
-        if (instanceOf<Loc>(previous)) {
-            (castRef<Loc>(previous))->resetShadow();
-        } else {
-            locType = LocTypeList::get(this->locId);
-            if (locType->multiLocs != nullptr) {
-                locType = locType->getMultiLoc();
-            }
-            if (locType != nullptr) {
-                buildStaticShadow(locType, 0, this->orientation, 0, this->shape, this->tileX, this->tileY, this->level);
-            }
-        }
+Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bool startsAnywhere, const Ref<Entity>& previous)
+    : id_(id), shape_(shape), rotation_(rotation), level_(level), x_(x), y_(y) {
+    Loc* const previousLoc = dynamic_cast<Loc*>(previous.get());
+    if (GlRenderer::enabled && previousLoc != nullptr) {
+        previousLoc->removeShadow();
+    } else if (GlRenderer::enabled && previous != nullptr) {
+        Ref<LocType> type = LocTypeList::get(id);
+        if (type->multiLocs != nullptr) type = type->getMultiLoc();
+        if (type != nullptr) removeStaticShadow(*type, shape, rotation, level, x, y);
     }
     if (seqId != -1) {
-        seq = SeqTypeList::get(seqId);
-        seqFrame = 0;
-        if (seq->frames.length() <= 1) {
-            seqNextFrame = 0;
-        } else {
-            seqNextFrame = 1;
+        seq_ = SeqTypeList::get(seqId);
+        const int count = seq_->frames.length();
+        nextFrame_ = count <= 1 ? 0 : 1;
+        frameTime_ = 1;
+        frameStart_ = client::loop - 1;
+        if (seq_->exactmove == 0 && previousLoc != nullptr && previousLoc->seq_ == seq_) {
+            frame_ = previousLoc->frame_;
+            nextFrame_ = previousLoc->nextFrame_;
+            frameTime_ = previousLoc->frameTime_;
+            frameStart_ = previousLoc->frameStart_;
+            return;
         }
-        seqFrameProgress = 1;
-        seqStartLoop = client::loop - 1;
-        if (seq->exactmove == 0 && previous != nullptr && instanceOf<Loc>(previous)) {
-            Ref<Loc> prevLoc = castRef<Loc>(previous);
-            if (seq == prevLoc->seq) {
-                seqFrame = prevLoc->seqFrame;
-                seqStartLoop = prevLoc->seqStartLoop;
-                seqFrameProgress = prevLoc->seqFrameProgress;
-                seqNextFrame = prevLoc->seqNextFrame;
-                return;
-            }
+        if (startsAnywhere && seq_->replayoff != -1) {
+            frame_ = truncToInt(randomDouble() * count);
+            nextFrame_ = frameAfter(frame_);
+            frameTime_ = truncToInt(randomDouble() * seq_->frameDelay[frame_]) + 1;
+            frameStart_ = client::loop - frameTime_;
         }
-        if (randomizeAnim && seq->replayoff != -1) {
-            seqFrame = truncToInt(randomDouble() * (double)seq->frames.length());
-            seqNextFrame = seqFrame + 1;
-            if (seqNextFrame >= seq->frames.length()) {
-                seqNextFrame -= seq->replayoff;
-                if ((seqNextFrame < 0) || (seqNextFrame >= seq->frames.length())) {
-                    seqNextFrame = -1;
-                }
-            }
-            seqFrameProgress = truncToInt(randomDouble() * (double)seq->frameDelay[seqFrame]) + 1;
-            seqStartLoop = client::loop - seqFrameProgress;
-        }
-    }
-    if (GlRenderer::enabled && previous != nullptr) {
-        getOrBuildEntity(true);
     }
     if (previous == nullptr) {
-        locType = LocTypeList::get(this->locId);
-        if (locType->multiLocs != nullptr) {
-            hasMultiLoc = true;
-        }
+        changesType_ = LocTypeList::get(id)->multiLocs != nullptr;
+    } else if (GlRenderer::enabled) {
+        build(true);
     }
 }
 
-Loc::~Loc() {
-    Loc::finalize();   // Java ran finalize() when the object became unreachable
+void Loc::removeStaticShadow(const LocType& type, int shape, int rotation, int level, int x, int y, int offsetX, int offsetY) {
+    const LocSite site(type, level, x, y, rotation);
+    const Ref<LocEntity> built = const_cast<LocType&>(type).getStaticEntity(rotation, site.fineX, site.heights, shape, site.height, site.heightsAbove, false, nullptr, true, site.fineY);
+    ShadowManager::removeObjectShadow(built->sprite, site.fineX - offsetX, site.aboveGround, site.fineY - offsetY);
 }
 
-void Loc::buildStaticShadow(Ref<LocType> locType, int offsetY, int orientation, int offsetX, int shape, int tileX, int tileY, int level) {
-    int effectiveOrientation = orientation & 0x3;
-    int effectiveWidth = 0;
-    int effectiveLength = 0;
-    if ((effectiveOrientation == 1) || (effectiveOrientation == 3)) {
-        effectiveWidth = locType->length;
-        effectiveLength = locType->width;
+void Loc::removeShadow() {
+    if (shadow_ != nullptr) ShadowManager::removeObjectShadow(shadow_, shadowX_, shadowHeight_, shadowY_);
+    shadow_ = nullptr;
+    shadowTypeId_ = shadowFrame_ = -1;
+}
+
+void Loc::updateModel(int, int, int, int fineX, int fineY) {
+    if (GlRenderer::enabled) build(true);
+    else advance(fineX, fineY);
+}
+
+void Loc::render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t key, int level, Ref<ParticleSystem>) {
+    if (const Ref<Entity> entity = getEntity()) entity->render(pitch, yaw, roll, cameraX, cameraY, cameraZ, sinPitch, cosPitch, key, level, nullptr);
+}
+
+int Loc::frameAfter(int frame) const {
+    const int count = seq_->frames.length();
+    if (++frame < count) return frame;
+    frame -= seq_->replayoff;
+    return frame >= 0 && frame < count ? frame : -1;
+}
+
+void Loc::advance(int soundX, int soundY) {
+    if (seq_ == nullptr) return;
+    const Array<int>& times = seq_->frameDelay;
+    int elapsed = client::loop - frameStart_;
+    if (elapsed > 100 && seq_->replayoff > 0) {
+        // It wasn't on the screen for a while: without the sounds, and not every repeat.
+        const int count = seq_->frames.length(), repeatFrom = count - seq_->replayoff;
+        while (frame_ < repeatFrom && times[frame_] < elapsed) elapsed -= times[frame_++];
+        if (frame_ >= repeatFrom) {
+            int repeatTime = 0;
+            for (int i = repeatFrom; i < count; i++) repeatTime += times[i];
+            elapsed = modulo(elapsed, repeatTime);
+        }
+        nextFrame_ = frameAfter(frame_);
+    }
+    while (elapsed > times[frame_]) {
+        SoundPlayer::playSeqSound(soundY, seq_, soundX, false, frame_);
+        elapsed -= times[frame_];
+        frame_ = frameAfter(frame_);
+        if (frame_ == -1) {
+            seq_ = nullptr;
+            break;
+        }
+        nextFrame_ = frameAfter(frame_);
+    }
+    frameTime_ = elapsed;
+    frameStart_ = client::loop - elapsed;
+}
+
+void Loc::startSeqOf(const LocType& type, int originalSeqId) {
+    const int seqId = type.anim == -1 ? originalSeqId : type.anim;
+    seq_ = seqId == -1 ? Ref<SeqType>() : SeqTypeList::get(seqId);
+    if (seq_ == nullptr) return;
+    if (type.allowrandomizedanimation && seq_->replayoff != -1) {
+        frame_ = truncToInt(randomDouble() * seq_->frames.length());
+        frameStart_ -= truncToInt(randomDouble() * seq_->frameDelay[frame_]);
     } else {
-        effectiveLength = locType->length;
-        effectiveWidth = locType->width;
-    }
-    int sampleY2 = 0;
-    int sampleY1 = 0;
-    if (tileY + effectiveLength > 104) {
-        sampleY1 = tileY + 1;
-        sampleY2 = tileY;
-    } else {
-        sampleY2 = tileY + (effectiveLength >> 1);
-        sampleY1 = tileY + ((effectiveLength + 1) >> 1);
-    }
-    int centerFineX = (tileX << 7) + (effectiveWidth << 6);
-    int centerFineY = (tileY << 7) + (effectiveLength << 6);
-    int sampleX1 = 0;
-    int sampleX2 = 0;
-    if (tileX + effectiveWidth > 104) {
-        sampleX1 = tileX;
-        sampleX2 = tileX + 1;
-    } else {
-        sampleX1 = tileX + (effectiveWidth >> 1);
-        sampleX2 = ((effectiveWidth + 1) >> 1) + tileX;
-    }
-    Array<Array<int>> heightmap = SceneGraph::tileHeights[level];
-    int elevation = 0;
-    int avgHeight = (heightmap[sampleX1][sampleY1] + heightmap[sampleX1][sampleY2] + heightmap[sampleX2][sampleY2] + heightmap[sampleX2][sampleY1]) >> 2;
-    Array<Array<int>> groundHeightmap;
-    if (level != 0) {
-        groundHeightmap = SceneGraph::tileHeights[0];
-        elevation = avgHeight - ((groundHeightmap[sampleX1][sampleY1] + groundHeightmap[sampleX2][sampleY2] + groundHeightmap[sampleX1][sampleY2] + groundHeightmap[sampleX2][sampleY1]) >> 2);
-    }
-    groundHeightmap = nullptr;
-    if (level < 3) {
-        groundHeightmap = SceneGraph::tileHeights[level + 1];
-    }
-    Ref<LocEntity> locEntity = locType->getStaticEntity(orientation, centerFineX, heightmap, shape, avgHeight, groundHeightmap, false, nullptr, true, centerFineY);
-    ShadowManager::removeObjectShadow(locEntity->sprite, centerFineX - offsetX, elevation, centerFineY - offsetY);
-}
-
-void Loc::updateModel(int pitch, int yaw, int roll, int centerFineX, int centerFineY) {
-    if (GlRenderer::enabled) {
-        getOrBuildEntity(true);
-    } else {
-        advanceAnimation(centerFineY, centerFineX);
+        frame_ = 0;
+        frameStart_ = client::loop - 1;
     }
 }
 
-void Loc::render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t uid, int key, Ref<ParticleSystem> particleSystem) {
-    Ref<Entity> entity = getEntity();
-    if (entity != nullptr) {
-        entity->render(pitch, yaw, roll, cameraX, cameraY, cameraZ, sinPitch, cosPitch, uid, key, particles);
-    }
-}
-
-void Loc::resetShadow() {
-    if (sprite2 != nullptr) {
-        ShadowManager::removeObjectShadow(sprite2, shadowX, shadowElevation, shadowY);
-    }
-    lastLocTypeId = -1;
-    lastSeqFrame = -1;
-    sprite2 = nullptr;
-}
-
-void Loc::finalize() {
-}
-
-void Loc::advanceAnimation(int soundFineY, int soundFineX) {
-    if (seq == nullptr) {
-        return;
-    }
-    int elapsed = client::loop - seqStartLoop;
-    if (elapsed > 100 && seq->replayoff > 0) {
-        int replayStart = seq->frames.length() - seq->replayoff;
-        while (seqFrame < replayStart && seq->frameDelay[seqFrame] < elapsed) {
-            elapsed -= seq->frameDelay[seqFrame];
-            seqFrame++;
-        }
-        if (seqFrame >= replayStart) {
-            int replayDuration = 0;
-            for (int i = replayStart; i < seq->frames.length(); i++) {
-                replayDuration += seq->frameDelay[i];
-            }
-            elapsed = modulo(elapsed, replayDuration);
-        }
-        seqNextFrame = seqFrame + 1;
-        if (seqNextFrame >= seq->frames.length()) {
-            seqNextFrame -= seq->replayoff;
-            if ((seqNextFrame < 0) || (seq->frames.length() <= seqNextFrame)) {
-                seqNextFrame = -1;
-            }
-        }
-    }
-    while (elapsed > seq->frameDelay[seqFrame]) {
-        SoundPlayer::playSeqSound(soundFineY, seq, soundFineX, false, seqFrame);
-        elapsed -= seq->frameDelay[seqFrame];
-        seqFrame++;
-        if (seq->frames.length() <= seqFrame) {
-            seqFrame -= seq->replayoff;
-            if ((seqFrame < 0) || (seq->frames.length() <= seqFrame)) {
-                seq = nullptr;
-                break;
-            }
-        }
-        seqNextFrame = seqFrame + 1;
-        if (seq->frames.length() <= seqNextFrame) {
-            seqNextFrame -= seq->replayoff;
-            if ((seqNextFrame < 0) || (seqNextFrame >= seq->frames.length())) {
-                seqNextFrame = -1;
-            }
-        }
-    }
-    seqFrameProgress = elapsed;
-    seqStartLoop = client::loop - elapsed;
-}
-
-Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
-    bool isUnderwater = SceneGraph::surfaceTileHeights != SceneGraph::tileHeights;
-    Ref<LocType> locType = LocTypeList::get(locId);
-    int originalAnim = locType->anim;
-    if (locType->multiLocs != nullptr) {
-        locType = locType->getMultiLoc();
-    }
-    if (locType == nullptr) {
-        if (GlRenderer::enabled && !isUnderwater) {
-            resetShadow();
-        }
+Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
+    const bool isUnderwater = SceneGraph::surfaceTileHeights != SceneGraph::tileHeights;
+    Ref<LocType> type = LocTypeList::get(id_);
+    const int originalSeqId = type->anim;
+    if (type->multiLocs != nullptr) type = type->getMultiLoc();
+    if (type == nullptr) {
+        if (GlRenderer::enabled && !isUnderwater) removeShadow();
         return nullptr;
     }
-    int animId = 0;
-    if (client::game != 0 && hasMultiLoc && ((seq == nullptr) || (seq != nullptr && seq->id != locType->anim))) {
-        animId = locType->anim;
-        if (locType->anim == -1) {
-            animId = originalAnim;
-        }
-        if (animId == -1) {
-            seq = nullptr;
-        } else {
-            seq = SeqTypeList::get(animId);
-        }
-        if (seq != nullptr) {
-            if (locType->allowrandomizedanimation && seq->replayoff != -1) {
-                seqFrame = truncToInt(randomDouble() * (double)seq->frames.length());
-                seqStartLoop -= truncToInt(randomDouble() * (double)seq->frameDelay[seqFrame]);
-            } else {
-                seqFrame = 0;
-                seqStartLoop = client::loop - 1;
-            }
-        }
-    }
-    animId = orientation & 0x3;
-    int effectiveWidth = 0;
-    int effectiveLength = 0;
-    if ((animId == 1) || (animId == 3)) {
-        effectiveLength = locType->width;
-        effectiveWidth = locType->length;
-    } else {
-        effectiveWidth = locType->width;
-        effectiveLength = locType->length;
-    }
-    int sampleX2 = tileX + ((effectiveWidth + 1) >> 1);
-    int sampleX1 = (effectiveWidth >> 1) + tileX;
-    int sampleY1 = (effectiveLength >> 1) + tileY;
-    int sampleY2 = ((effectiveLength + 1) >> 1) + tileY;
-    advanceAnimation(sampleY1 * 128, sampleX1 * 128);
-    bool needsShadowUpdate = !isUnderwater && locType->castshadow && ((locType->id != lastLocTypeId) || (((seqFrame != lastSeqFrame) || (seq != nullptr && (seq->updateShadows || SeqType::applyTweening) && seqFrame != seqNextFrame)) && Preferences::sceneryShadowsType >= 2));
-    if (updateShadow && !needsShadowUpdate) {
-        return nullptr;
-    }
-    Array<Array<int>> heightmap = SceneGraph::tileHeights[level];
-    int avgHeight = (heightmap[sampleX2][sampleY2] + heightmap[sampleX1][sampleY2] + heightmap[sampleX1][sampleY1] + heightmap[sampleX2][sampleY1]) >> 2;
-    int centerFineX = (effectiveWidth << 6) + (tileX << 7);
-    int centerFineY = (effectiveLength << 6) + (tileY << 7);
-    Array<Array<int>> aboveHeightmap = nullptr;
-    if (isUnderwater) {
-        aboveHeightmap = SceneGraph::surfaceTileHeights[0];
-    } else if (level < 3) {
-        aboveHeightmap = SceneGraph::tileHeights[level + 1];
-    }
-    if (GlRenderer::enabled && needsShadowUpdate) {
-        ShadowManager::removeObjectShadow(sprite2, shadowX, shadowElevation, shadowY);
-    }
-    bool isNewShadow = sprite2 == nullptr;
-    Ref<LocEntity> locEntity;
-    if (seq == nullptr) {
-        locEntity = locType->getStaticEntity(orientation, centerFineX, heightmap, shape, avgHeight, aboveHeightmap, false, isNewShadow ? sprite1 : sprite2, needsShadowUpdate, centerFineY);
-    } else {
-        locEntity = locType->getAnimatedEntity(centerFineY, centerFineX, isNewShadow ? sprite1 : sprite2, avgHeight, seq, orientation, heightmap, needsShadowUpdate, seqFrame, aboveHeightmap, seqNextFrame, shape, seqFrameProgress);
-    }
-    if (locEntity == nullptr) {
-        return nullptr;
-    }
-    if (GlRenderer::enabled && needsShadowUpdate) {
-        if (isNewShadow) {
-            sprite1 = locEntity->sprite;
-        }
-        int elevation = 0;
-        if (level != 0) {
-            Array<Array<int>> groundHeightmap = SceneGraph::tileHeights[0];
-            elevation = avgHeight - ((groundHeightmap[sampleX2][sampleY1] + groundHeightmap[sampleX1][sampleY1] + groundHeightmap[sampleX1][sampleY2] + groundHeightmap[sampleX2][sampleY2]) >> 2);
-        }
-        Ref<SoftwareIndexedSprite> shadowSprite = locEntity->sprite;
-        if (shadowDirty && ShadowManager::isObjectInShadow(shadowSprite, centerFineX, elevation, centerFineY)) {
-            shadowDirty = false;
-        }
-        if (!shadowDirty) {
-            ShadowManager::addObjectShadow(shadowSprite, centerFineX, elevation, centerFineY);
-            sprite2 = shadowSprite;
-            shadowY = centerFineY;
-            if (isNewShadow) {
-                sprite1 = nullptr;
-            }
-            shadowElevation = elevation;
-            shadowX = centerFineX;
-        }
-        lastLocTypeId = locType->id;
-        lastSeqFrame = seqFrame;
-    }
-    return locEntity->model;
-}
+    if (client::game != 0 && changesType_ && (seq_ == nullptr || seq_->id != type->anim)) startSeqOf(*type, originalSeqId);
 
-Ref<Entity> Loc::getEntity() {
-    return getOrBuildEntity(false);
-}
+    const LocSite site(*type, level_, x_, y_, rotation_);
+    advance((x_ + site.width / 2) * 128, (y_ + site.length / 2) * 128);
 
-int Loc::getMinY() {
-    return MIN_Y;
+    bool shadowChanges = !isUnderwater && type->castshadow;
+    if (shadowChanges && type->id == shadowTypeId_) {
+        const bool isBetweenFrames = seq_ != nullptr && (seq_->updateShadows || SeqType::applyTweening) && frame_ != nextFrame_;
+        shadowChanges = (frame_ != shadowFrame_ || isBetweenFrames) && Preferences::sceneryShadowsType >= 2;
+    }
+    if (onlyIfShadowChanges && !shadowChanges) return nullptr;
+
+    if (GlRenderer::enabled && shadowChanges) ShadowManager::removeObjectShadow(shadow_, shadowX_, shadowHeight_, shadowY_);
+    const bool isFirstShadow = shadow_ == nullptr;
+    const Ref<SoftwareIndexedSprite> reusable = isFirstShadow ? s_spareShadow : shadow_;
+    const Array<Array<int>> heightsAbove = isUnderwater ? SceneGraph::surfaceTileHeights[0] : site.heightsAbove;
+    const Ref<LocEntity> built = seq_ == nullptr
+        ? type->getStaticEntity(rotation_, site.fineX, site.heights, shape_, site.height, heightsAbove, false, reusable, shadowChanges, site.fineY)
+        : type->getAnimatedEntity(site.fineY, site.fineX, reusable, site.height, seq_, rotation_, site.heights, shadowChanges, frame_, heightsAbove, nextFrame_, shape_, frameTime_);
+    if (built == nullptr) return nullptr;
+
+    if (GlRenderer::enabled && shadowChanges) {
+        const Ref<SoftwareIndexedSprite> shadow = built->sprite;
+        if (isFirstShadow) s_spareShadow = shadow;
+        // Its first shadow only comes when it can't be seen appearing.
+        if (waitsForShadow_ && ShadowManager::isObjectInShadow(shadow, site.fineX, site.aboveGround, site.fineY)) waitsForShadow_ = false;
+        if (!waitsForShadow_) {
+            ShadowManager::addObjectShadow(shadow, site.fineX, site.aboveGround, site.fineY);
+            shadow_ = shadow;
+            shadowX_ = site.fineX;
+            shadowY_ = site.fineY;
+            shadowHeight_ = site.aboveGround;
+            if (isFirstShadow) s_spareShadow = nullptr;
+        }
+        shadowTypeId_ = type->id;
+        shadowFrame_ = frame_;
+    }
+    return built->model;
 }
 
 } // namespace rt4

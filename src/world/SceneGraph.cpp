@@ -2,7 +2,6 @@
 
 #include <cmath>
 
-#include "audio/AreaSoundManager.h"
 #include "config/FloType.h"
 #include "config/FloTypeList.h"
 #include "config/FluType.h"
@@ -10,8 +9,6 @@
 #include "config/GlobalConfig.h"
 #include "config/LightType.h"
 #include "config/LightTypeList.h"
-#include "config/LocType.h"
-#include "config/LocTypeList.h"
 #include "config/Preferences.h"
 #include "core/Arrays.h"
 #include "core/Buffer.h"
@@ -41,8 +38,6 @@
 #include "world/Light.h"
 #include "world/LightingManager.h"
 #include "world/LightMesh.h"
-#include "world/Loc.h"
-#include "world/LocEntity.h"
 #include "world/Npc.h"
 #include "world/ObjStackEntity.h"
 #include "world/ObjStackNode.h"
@@ -68,10 +63,6 @@ namespace rt4 {
 
 Array<Array<Array<int8_t>>> SceneGraph::renderFlags = newArray3D<int8_t>(4, 104, 104);
 Array<Array<Array<Ref<LinkedList<ObjStackNode>>>>> SceneGraph::objStacks = newArray3D<Ref<LinkedList<ObjStackNode>>>(4, 104, 104);
-Array<int> SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR = Array<int>{0, -1, 0, 1};
-Array<int> SceneGraph::WALL_OFFSET_Y = Array<int>{-1, -1, 1, 1};
-Array<int> SceneGraph::WALL_OFFSET_X = Array<int>{1, -1, -1, 1};
-Array<int> SceneGraph::WALL_ROTATION_TYPE1 = Array<int>{1, 2, 4, 8};
 Array<int> SceneGraph::WALL_DRAW_FLAGS = Array<int>{76, 8, 137, 4, 0, 1, 38, 2, 19};
 Ref<LinkedList<ProjAnimNode>> SceneGraph::projectiles = makeRef<LinkedList<ProjAnimNode>>();
 Ref<LinkedList<SpotAnimNode>> SceneGraph::spotanims = makeRef<LinkedList<SpotAnimNode>>();
@@ -80,7 +71,6 @@ Array<Array<int>> SceneGraph::OVERLAY_SHAPE_VERTICES = Array<Array<int>>{Array<i
     Array<int>{64, 0, 128, 0, 128, 128, 64, 128}, Array<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
     Array<int>{0, 0, 64, 0, 0, 64}, Array<int>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64}, Array<int>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128},
     Array<int>{0, 128, 0, 0, 32, 32, 96, 32, 128, 0, 128, 128}};
-Array<int> SceneGraph::WALL_DECO_ROT_SIZE_X_DIR = Array<int>{1, 0, -1, 0};
 Array<int> SceneGraph::WALL_SCENERY_DIR_TYPE1 = Array<int>{0, 0, 2, 0, 0, 2, 1, 1, 0};
 Array<int> SceneGraph::WALL_SCENERY_DIR_TYPE2 = Array<int>{2, 0, 0, 2, 0, 0, 0, 4, 4};
 Array<int> SceneGraph::WALL_SCENERY_DIR_TYPE3 = Array<int>{0, 4, 4, 8, 0, 0, 8, 0, 0};
@@ -484,56 +474,6 @@ void SceneGraph::readTile(int baseX, int baseY, bool underwater, Ref<Buffer> buf
     }
 }
 
-void SceneGraph::addLoc(int level, int orientation, int shape, int y, int layer, int x, int seqId) {
-    if ((x < 0) || (y < 0) || (x >= 103) || (y >= 103)) {
-        return;
-    }
-    int locId = 0;
-    if (layer == 0) {
-        Ref<Wall> wall = getWall(level, x, y);
-        if (wall != nullptr) {
-            locId = 2147483647 & (int)ushr64(wall->key, 32);
-            if (shape == 2) {
-                wall->primary = makeRef<Loc>(locId, 2, orientation + 4, level, x, y, seqId, false, wall->primary);
-                wall->secondary = makeRef<Loc>(locId, 2, (orientation + 1) & 0x3, level, x, y, seqId, false, wall->secondary);
-            } else {
-                wall->primary = makeRef<Loc>(locId, shape, orientation, level, x, y, seqId, false, wall->primary);
-            }
-        }
-    }
-    if (layer == 1) {
-        Ref<WallDecor> wallDecor = getWallDecor(level, x, y);
-        if (wallDecor != nullptr) {
-            locId = (int)ushr64(wallDecor->key, 32) & 2147483647;
-            if ((shape == 4) || (shape == 5)) {
-                wallDecor->primary = makeRef<Loc>(locId, 4, orientation, level, x, y, seqId, false, wallDecor->primary);
-            } else if (shape == 6) {
-                wallDecor->primary = makeRef<Loc>(locId, 4, orientation + 4, level, x, y, seqId, false, wallDecor->primary);
-            } else if (shape == 7) {
-                wallDecor->primary = makeRef<Loc>(locId, 4, ((orientation + 2) & 0x3) + 4, level, x, y, seqId, false, wallDecor->primary);
-            } else if (shape == 8) {
-                wallDecor->primary = makeRef<Loc>(locId, 4, orientation + 4, level, x, y, seqId, false, wallDecor->primary);
-                wallDecor->secondary = makeRef<Loc>(locId, 4, ((orientation + 2) & 0x3) + 4, level, x, y, seqId, false, wallDecor->secondary);
-            }
-        }
-    }
-    if (layer == 2) {
-        if (shape == 11) {
-            shape = 10;
-        }
-        Ref<Scenery> scenery = getScenery(level, x, y);
-        if (scenery != nullptr) {
-            scenery->entity = makeRef<Loc>((int)ushr64(scenery->key, 32) & 2147483647, shape, orientation, level, x, y, seqId, false, scenery->entity);
-        }
-    }
-    if (layer == 3) {
-        Ref<GroundDecor> groundDecor = getGroundDecor(level, x, y);
-        if (groundDecor != nullptr) {
-            groundDecor->entity = makeRef<Loc>(2147483647 & (int)ushr64(groundDecor->key, 32), 22, orientation, level, x, y, seqId, false, groundDecor->entity);
-        }
-    }
-}
-
 void SceneGraph::setGroundDecor(int level, int x, int y, int zFine, Ref<Entity> entity, int64_t key, bool flat) {
     if (entity == nullptr) {
         return;
@@ -549,39 +489,6 @@ void SceneGraph::setGroundDecor(int level, int x, int y, int zFine, Ref<Entity> 
         tiles[level][x][y] = makeRef<Tile>(level, x, y);
     }
     tiles[level][x][y]->groundDecor = groundDecor;
-}
-
-int SceneGraph::getLocCollisionMask(int shapeRotation) {
-    int shape = shapeRotation & 0x3F;
-    int rotation = (shapeRotation >> 6) & 0x3;
-    if (shape == 18) {
-        if (rotation == 0) {
-            return 1;
-        }
-        if (rotation == 1) {
-            return 2;
-        }
-        if (rotation == 2) {
-            return 4;
-        }
-        if (rotation == 3) {
-            return 8;
-        }
-    } else if ((shape == 19) || (shape == 21)) {
-        if (rotation == 0) {
-            return 16;
-        }
-        if (rotation == 1) {
-            return 32;
-        }
-        if (rotation == 2) {
-            return 64;
-        }
-        if (rotation == 3) {
-            return 128;
-        }
-    }
-    return 0;
 }
 
 void SceneGraph::setWall(int level, int x, int y, int zFine, Ref<Entity> primary, Ref<Entity> secondary, int primaryFlags, int secondaryFlags, int64_t key) {
@@ -1373,118 +1280,6 @@ bool SceneGraph::add(int level, int xFine, int yFine, int zFine, int radius, Ref
     xMax /= 128;
     yMax /= 128;
     return addSceneryEntity(level, xMin, yMin, xMax + 1 - xMin, yMax - yMin + 1, xFine, yFine, zFine, entity, orientation, true, key);
-}
-
-void SceneGraph::addGroundDecorEntity(int y, int x, int level, int layer, int transformedLevel, Ref<CollisionMap> collision) {
-    int64_t key = INT64_C(0);
-    if (layer == 0) {
-        key = getWallKey(level, x, y);
-    } else if (layer == 1) {
-        key = getWallDecorKey(level, x, y);
-    } else if (layer == 2) {
-        key = getSceneryKey(level, x, y);
-    } else if (layer == 3) {
-        key = getGroundDecorKey(level, x, y);
-    }
-    int shape = ((int)key >> 14) & 0x1F;
-    int id = (int)ushr64(key, 32) & 2147483647;
-    Ref<LocType> type = LocTypeList::get(id);
-    if (type->hasAreaSound()) {
-        AreaSoundManager::remove(type, level, x, y);
-    }
-    int angle = ((int)key >> 20) & 0x3;
-    if (key == INT64_C(0)) {
-        return;
-    }
-    Ref<Entity> primaryEntity = nullptr;
-    Ref<Entity> secondaryEntity = nullptr;
-    if (layer == 0) {
-        Ref<Wall> wall = removeWall(level, x, y);
-        if (wall != nullptr) {
-            primaryEntity = wall->primary;
-            secondaryEntity = wall->secondary;
-        }
-        if (type->blockwalk != 0) {
-            collision->setWall(x, y, shape, angle, type->blockrange, false);
-        }
-    } else if (layer == 1) {
-        Ref<WallDecor> wallDecor = removeWallDecor(level, x, y);
-        if (wallDecor != nullptr) {
-            primaryEntity = wallDecor->primary;
-            secondaryEntity = wallDecor->secondary;
-        }
-    } else if (layer == 2) {
-        Ref<Scenery> scenery = removeScenery(level, x, y);
-        if (scenery != nullptr) {
-            primaryEntity = scenery->entity;
-        }
-        if (type->blockwalk != 0 && type->width + x < 104 && type->width + y < 104 && x + type->length < 104 && y + type->length < 104) {
-            const bool turned = (angle & 1) != 0;
-            collision->setScenery(x, y, turned ? type->length : type->width, turned ? type->width : type->length, type->blockrange, false);
-        }
-    } else if (layer == 3) {
-        Ref<GroundDecor> groundDecor = removeGroundDecor(level, x, y);
-        if (groundDecor != nullptr) {
-            primaryEntity = groundDecor->entity;
-        }
-        if (type->blockwalk == 1) {
-            collision->flags[x][y] &= ~CollisionMap::GROUND_DECOR;
-        }
-    }
-    if (!GlRenderer::enabled || !type->castshadow) {
-        return;
-    }
-    if (shape == 2) {
-        if (instanceOf<Loc>(primaryEntity)) {
-            (castRef<Loc>(primaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, 0, angle + 4, 0, shape, x, y, transformedLevel);
-        }
-        if (instanceOf<Loc>(secondaryEntity)) {
-            (castRef<Loc>(secondaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, 0, (angle + 1) & 0x3, 0, shape, x, y, transformedLevel);
-        }
-    } else if (shape == 5) {
-        if (instanceOf<Loc>(primaryEntity)) {
-            (castRef<Loc>(primaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, WALL_DECO_ROT_SIZE_Y_DIR[angle] * 8, angle, WALL_DECO_ROT_SIZE_X_DIR[angle] * 8, 4, x, y, transformedLevel);
-        }
-    } else if (shape == 6) {
-        if (instanceOf<Loc>(primaryEntity)) {
-            (castRef<Loc>(primaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, WALL_OFFSET_Y[angle] * 8, angle + 4, WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
-        }
-    } else if (shape == 7) {
-        if (instanceOf<Loc>(primaryEntity)) {
-            (castRef<Loc>(primaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, 0, ((angle + 2) & 0x3) + 4, 0, 4, x, y, transformedLevel);
-        }
-    } else if (shape == 8) {
-        if (instanceOf<Loc>(primaryEntity)) {
-            (castRef<Loc>(primaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, WALL_OFFSET_Y[angle] * 8, angle + 4, WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
-        }
-        if (instanceOf<Loc>(secondaryEntity)) {
-            (castRef<Loc>(secondaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, WALL_OFFSET_Y[angle] * 8, ((angle + 2) & 0x3) + 4, WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
-        }
-    } else if (shape == 11) {
-        if (instanceOf<Loc>(primaryEntity)) {
-            (castRef<Loc>(primaryEntity))->resetShadow();
-        } else {
-            Loc::buildStaticShadow(type, 0, angle + 4, 0, 10, x, y, transformedLevel);
-        }
-    } else if (instanceOf<Loc>(primaryEntity)) {
-        (castRef<Loc>(primaryEntity))->resetShadow();
-    } else {
-        Loc::buildStaticShadow(type, 0, angle, 0, shape, x, y, transformedLevel);
-    }
 }
 
 void SceneGraph::bridgeTile(int x, int y) {
@@ -2357,439 +2152,12 @@ bool SceneGraph::isWallVisible(int level, int x, int y, int wallFlags) {
     }
 }
 
-void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, Ref<CollisionMap> map, int locIndex, int locType, int x, int y, int orientation) {
-    if (lowmem && !allLevelsAreVisible() && (renderFlags[0][x][y] & 0x2) == 0) {
-        if (((renderFlags[plane][x][y] & 0x10) != 0) || (getRenderLevel(y, x, plane) != centralPlane)) {
-            return;
-        }
-    }
-    if (plane < firstVisibleLevel) {
-        firstVisibleLevel = plane;
-    }
-    Ref<LocType> loc = LocTypeList::get(locIndex);
-    if (GlRenderer::enabled && loc->render) {
-        return;
-    }
-    int width = 0;
-    int length = 0;
-    if ((orientation == 1) || (orientation == 3)) {
-        length = loc->width;
-        width = loc->length;
-    } else {
-        width = loc->width;
-        length = loc->length;
-    }
-    int west = 0;
-    int east = 0;
-    if (x + width <= 104) {
-        west = x + (width >> 1);
-        east = x + ((width + 1) >> 1);
-    } else {
-        east = x + 1;
-        west = x;
-    }
-    int south = 0;
-    int north = 0;
-    if (length + y > 104) {
-        south = y;
-        north = y + 1;
-    } else {
-        south = (length >> 1) + y;
-        north = y + ((length + 1) >> 1);
-    }
-    Array<Array<int>> currentHeightmap = tileHeights[currentPlane];
-    int xFine = (width << 6) + (x << 7);
-    int yFine = (length << 6) + (y << 7);
-    int averageY = (currentHeightmap[west][north] + currentHeightmap[east][south] + currentHeightmap[west][south] + currentHeightmap[east][north]) >> 2;
-    int diffAverageY = 0;
-    Array<Array<int>> heightmap;
-    if (GlRenderer::enabled && currentPlane != 0) {
-        heightmap = tileHeights[0];
-        diffAverageY = averageY - ((heightmap[east][north] + heightmap[east][south] + heightmap[west][south] + heightmap[west][north]) >> 2);
-    }
-    heightmap = nullptr;
-    int64_t bitset = x | 0x40000000 | ((int64_t)y << 7) | ((int64_t)locType << 14) | ((int64_t)orientation << 20);
-    if (highmem) {
-        heightmap = surfaceTileHeights[0];
-    } else if (currentPlane < 3) {
-        heightmap = tileHeights[currentPlane + 1];
-    }
-    if ((loc->interactable == 0) || highmem) {
-        bitset |= INT64_MIN;
-    }
-    if (loc->supportitems == 1) {
-        bitset |= INT64_C(4194304);
-    }
-    if (loc->hasanimation) {
-        bitset |= INT32_MIN;
-    }
-    if (loc->hasAreaSound()) {
-        AreaSoundManager::add(loc, orientation, plane, x, y);
-    }
-    bool castsShadow = loc->castshadow & !highmem;
-    bitset |= (int64_t)locIndex << 32;
-    Ref<Entity> entity;
-    Ref<LocEntity> locEntity;
-    int walloff = 0;
-    int64_t wallKey = 0;
-    Ref<Entity> decorEntity;
-    Ref<LocEntity> decorLocEntity;
-    if (locType == LocType::GROUNDDECOR) {
-        if (Preferences::showGroundDecorations || (loc->interactable != 0) || (loc->blockwalk == 1) || loc->forcedecor) {
-            if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-                locEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, LocType::GROUNDDECOR, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-                if (GlRenderer::enabled && castsShadow) {
-                    ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-                }
-                entity = locEntity->model;
-            } else {
-                entity = makeRef<Loc>(locIndex, LocType::GROUNDDECOR, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-            }
-            setGroundDecor(plane, x, y, averageY, entity, bitset, loc->clipped);
-            if (loc->blockwalk == 1 && map != nullptr) {
-                map->flags[x][y] |= CollisionMap::GROUND_DECOR;
-            }
-        }
-    } else if ((locType == LocType::CENTREPIECE_STRAIGHT) || (locType == LocType::CENTREPIECE_DIAGONAL)) {
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            locEntity = loc->getStaticEntity(locType == LocType::CENTREPIECE_DIAGONAL ? orientation + 4 : orientation, xFine, currentHeightmap, LocType::CENTREPIECE_STRAIGHT, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = locEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, LocType::CENTREPIECE_STRAIGHT, locType == LocType::CENTREPIECE_DIAGONAL ? orientation + 4 : orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        if (entity != nullptr) {
-            bool added = addEntity(plane, x, y, averageY, width, length, entity, bitset);
-            if (loc->active && added && lowmem) {
-                int shadowSize = 15;
-                if (instanceOf<Model>(entity)) {
-                    shadowSize = (castRef<Model>(entity))->bounds().radius / 4;
-                    if (shadowSize > 30) {
-                        shadowSize = 30;
-                    }
-                }
-                for (int sx = 0; sx <= width; sx++) {
-                    for (int sy = 0; sy <= length; sy++) {
-                        if (shadowmap[plane][x + sx][sy + y] < shadowSize) {
-                            shadowmap[plane][x + sx][y + sy] = (int8_t)shadowSize;
-                        }
-                    }
-                }
-            }
-        }
-        if (loc->blockwalk != 0 && map != nullptr) {
-            map->setScenery(x, y, width, length, loc->blockrange, true);
-        }
-    } else if (locType >= LocType::ROOF_STRAIGHT) {
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            locEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, locType, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = locEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, locType, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        addEntity(plane, x, y, averageY, 1, 1, entity, bitset);
-        if (lowmem && locType <= LocType::ROOF_FLAT && locType != LocType::ROOF_DIAGONAL_WITH_ROOFEDGE && plane > 0) {
-            occludeFlags[plane][x][y] |= 0x4;
-        }
-        if (loc->blockwalk != 0 && map != nullptr) {
-            map->setScenery(x, y, width, length, loc->blockrange, true);
-        }
-    } else if (locType == LocType::WALL_STRAIGHT) {
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            locEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, LocType::WALL_STRAIGHT, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = locEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, LocType::WALL_STRAIGHT, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWall(plane, x, y, averageY, entity, nullptr, WALL_ROTATION_TYPE1[orientation], 0, bitset);
-        if (lowmem) {
-            if (orientation == 0) {
-                if (loc->active) {
-                    shadowmap[plane][x][y] = (int8_t)50;
-                    shadowmap[plane][x][y + 1] = (int8_t)50;
-                }
-                if (loc->occlude) {
-                    occludeFlags[plane][x][y] |= 0x1;
-                }
-            } else if (orientation == 1) {
-                if (loc->active) {
-                    shadowmap[plane][x][y + 1] = (int8_t)50;
-                    shadowmap[plane][x + 1][y + 1] = (int8_t)50;
-                }
-                if (loc->occlude) {
-                    occludeFlags[plane][x][y + 1] |= 0x2;
-                }
-            } else if (orientation == 2) {
-                if (loc->active) {
-                    shadowmap[plane][x + 1][y] = (int8_t)50;
-                    shadowmap[plane][x + 1][y + 1] = (int8_t)50;
-                }
-                if (loc->occlude) {
-                    occludeFlags[plane][x + 1][y] |= 0x1;
-                }
-            } else if (orientation == 3) {
-                if (loc->active) {
-                    shadowmap[plane][x][y] = (int8_t)50;
-                    shadowmap[plane][x + 1][y] = (int8_t)50;
-                }
-                if (loc->occlude) {
-                    occludeFlags[plane][x][y] |= 0x2;
-                }
-            }
-        }
-        if (loc->blockwalk != 0 && map != nullptr) {
-            map->setWall(x, y, locType, orientation, loc->blockrange, true);
-        }
-        if (loc->walloff != 16) {
-            setWallDecoration(plane, x, y, loc->walloff);
-        }
-    } else if (locType == LocType::WALL_DIAGONALCORNER) {
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            locEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, LocType::WALL_DIAGONALCORNER, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = locEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, LocType::WALL_DIAGONALCORNER, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWall(plane, x, y, averageY, entity, nullptr, LoginManager::WALL_ROTATION_FLAGS[orientation], 0, bitset);
-        if (loc->active && lowmem) {
-            if (orientation == 0) {
-                shadowmap[plane][x][y + 1] = (int8_t)50;
-            } else if (orientation == 1) {
-                shadowmap[plane][x + 1][y + 1] = (int8_t)50;
-            } else if (orientation == 2) {
-                shadowmap[plane][x + 1][y] = (int8_t)50;
-            } else if (orientation == 3) {
-                shadowmap[plane][x][y] = (int8_t)50;
-            }
-        }
-        if (loc->blockwalk != 0 && map != nullptr) {
-            map->setWall(x, y, locType, orientation, loc->blockrange, true);
-        }
-    } else if (locType == LocType::WALL_L) {
-        walloff = (orientation + 1) & 0x3;
-        Ref<Entity> secondaryWallEntity;
-        Ref<Entity> primaryWallEntity;
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            Ref<LocEntity> wallLocEntity = loc->getStaticEntity(orientation + 4, xFine, currentHeightmap, LocType::WALL_L, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(wallLocEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            primaryWallEntity = wallLocEntity->model;
-            wallLocEntity = loc->getStaticEntity(walloff, xFine, currentHeightmap, LocType::WALL_L, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(wallLocEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            secondaryWallEntity = wallLocEntity->model;
-        } else {
-            primaryWallEntity = makeRef<Loc>(locIndex, LocType::WALL_L, orientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-            secondaryWallEntity = makeRef<Loc>(locIndex, LocType::WALL_L, walloff, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWall(plane, x, y, averageY, primaryWallEntity, secondaryWallEntity, WALL_ROTATION_TYPE1[orientation], WALL_ROTATION_TYPE1[walloff], bitset);
-        if (loc->occlude && lowmem) {
-            if (orientation == 0) {
-                occludeFlags[plane][x][y] |= 0x1;
-                occludeFlags[plane][x][y + 1] |= 0x2;
-            } else if (orientation == 1) {
-                occludeFlags[plane][x][y + 1] |= 0x2;
-                occludeFlags[plane][x + 1][y] |= 0x1;
-            } else if (orientation == 2) {
-                occludeFlags[plane][x + 1][y] |= 0x1;
-                occludeFlags[plane][x][y] |= 0x2;
-            } else if (orientation == 3) {
-                occludeFlags[plane][x][y] |= 0x2;
-                occludeFlags[plane][x][y] |= 0x1;
-            }
-        }
-        if (loc->blockwalk != 0 && map != nullptr) {
-            map->setWall(x, y, locType, orientation, loc->blockrange, true);
-        }
-        if (loc->walloff != 16) {
-            setWallDecoration(plane, x, y, loc->walloff);
-        }
-    } else if (locType == LocType::WALL_SQUARECORNER) {
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            locEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, LocType::WALL_SQUARECORNER, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = locEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, LocType::WALL_SQUARECORNER, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWall(plane, x, y, averageY, entity, nullptr, LoginManager::WALL_ROTATION_FLAGS[orientation], 0, bitset);
-        if (loc->active && lowmem) {
-            if (orientation == 0) {
-                shadowmap[plane][x][y + 1] = (int8_t)50;
-            } else if (orientation == 1) {
-                shadowmap[plane][x + 1][y + 1] = (int8_t)50;
-            } else if (orientation == 2) {
-                shadowmap[plane][x + 1][y] = (int8_t)50;
-            } else if (orientation == 3) {
-                shadowmap[plane][x][y] = (int8_t)50;
-            }
-        }
-        if (loc->blockwalk != 0 && map != nullptr) {
-            map->setWall(x, y, locType, orientation, loc->blockrange, true);
-        }
-    } else if (locType == LocType::WALL_DIAGONAL) {
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            locEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, locType, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = locEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, locType, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        addEntity(plane, x, y, averageY, 1, 1, entity, bitset);
-        if (loc->blockwalk != 0 && map != nullptr) {
-            map->setScenery(x, y, width, length, loc->blockrange, true);
-        }
-        if (loc->walloff != 16) {
-            setWallDecoration(plane, x, y, loc->walloff);
-        }
-    } else if (locType == LocType::WALLDECOR_STRAIGHT_XOFFSET) {
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            locEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(locEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = locEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, 4, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWallDecor(plane, x, y, averageY, entity, nullptr, WALL_ROTATION_TYPE1[orientation], 0, 0, 0, bitset);
-    } else if (locType == LocType::WALLDECOR_STRAIGHT_YOFFSET) {
-        walloff = 16;
-        wallKey = getWallKey(plane, x, y);
-        if (wallKey != INT64_C(0)) {
-            walloff = LocTypeList::get(2147483647 & (int)ushr64(wallKey, 32))->walloff;
-        }
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            decorLocEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(decorLocEntity->sprite, xFine - WALL_DECO_ROT_SIZE_X_DIR[orientation] * 8, diffAverageY, yFine - WALL_DECO_ROT_SIZE_Y_DIR[orientation] * 8);
-            }
-            decorEntity = decorLocEntity->model;
-        } else {
-            decorEntity = makeRef<Loc>(locIndex, 4, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWallDecor(plane, x, y, averageY, decorEntity, nullptr, WALL_ROTATION_TYPE1[orientation], 0, walloff * WALL_DECO_ROT_SIZE_X_DIR[orientation], WALL_DECO_ROT_SIZE_Y_DIR[orientation] * walloff, bitset);
-    } else if (locType == LocType::WALLDECOR_DIAGONAL_XOFFSET) {
-        walloff = 8;
-        wallKey = getWallKey(plane, x, y);
-        if (wallKey != INT64_C(0)) {
-            walloff = LocTypeList::get(2147483647 & (int)ushr64(wallKey, 32))->walloff / 2;
-        }
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            decorLocEntity = loc->getStaticEntity(orientation + 4, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(decorLocEntity->sprite, xFine - WALL_OFFSET_X[orientation] * 8, diffAverageY, yFine - WALL_OFFSET_Y[orientation] * 8);
-            }
-            decorEntity = decorLocEntity->model;
-        } else {
-            decorEntity = makeRef<Loc>(locIndex, 4, orientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWallDecor(plane, x, y, averageY, decorEntity, nullptr, 256, orientation, walloff * WALL_OFFSET_X[orientation], walloff * WALL_OFFSET_Y[orientation], bitset);
-    } else if (locType == LocType::WALLDECOR_DIAGONAL_YOFFSET) {
-        int oppositeOrientation = (orientation + 2) & 0x3;
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            Ref<LocEntity> oppositeLocEntity = loc->getStaticEntity(oppositeOrientation + 4, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(oppositeLocEntity->sprite, xFine, diffAverageY, yFine);
-            }
-            entity = oppositeLocEntity->model;
-        } else {
-            entity = makeRef<Loc>(locIndex, 4, oppositeOrientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWallDecor(plane, x, y, averageY, entity, nullptr, 256, oppositeOrientation, 0, 0, bitset);
-    } else if (locType == LocType::WALLDECOR_DIAGONAL_BOTH) {
-        walloff = 8;
-        wallKey = getWallKey(plane, x, y);
-        if (wallKey != INT64_C(0)) {
-            walloff = LocTypeList::get(2147483647 & (int)ushr64(wallKey, 32))->walloff / 2;
-        }
-        int oppositeOrientation2 = (orientation + 2) & 0x3;
-        Ref<Entity> secondaryDecorEntity;
-        if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            int yOff = WALL_OFFSET_Y[orientation] * 8;
-            int xOff = WALL_OFFSET_X[orientation] * 8;
-            Ref<LocEntity> bothLocEntity = loc->getStaticEntity(orientation + 4, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(bothLocEntity->sprite, xFine - xOff, diffAverageY, yFine - yOff);
-            }
-            decorEntity = bothLocEntity->model;
-            bothLocEntity = loc->getStaticEntity(oppositeOrientation2 + 4, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
-            if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(bothLocEntity->sprite, xFine - xOff, diffAverageY, yFine - yOff);
-            }
-            secondaryDecorEntity = bothLocEntity->model;
-        } else {
-            decorEntity = makeRef<Loc>(locIndex, 4, orientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-            secondaryDecorEntity = makeRef<Loc>(locIndex, 4, oppositeOrientation2 + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
-        }
-        setWallDecor(plane, x, y, averageY, decorEntity, secondaryDecorEntity, 256, orientation, walloff * WALL_OFFSET_X[orientation], WALL_OFFSET_Y[orientation] * walloff, bitset);
-    }
-}
-
 void SceneGraph::checkPlaneChange() {
     if (!allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
         LoginManager::loadRegion(Player::plane, centralZoneY, centralZoneX, PlayerList::self->movementQueueY[0], false, PlayerList::self->movementQueueX[0]);
     } else if (Player::plane != LightingManager::minimapRenderedPlane && MiniMap::renderMap(Player::plane)) {
         LightingManager::minimapRenderedPlane = Player::plane;
         ScriptRunner::updateRoofRemovalMode();
-    }
-}
-
-void SceneGraph::readLocs(int baseX, bool highmem, Array<int8_t> src, int baseY, Array<Ref<CollisionMap>> maps) {
-    Ref<Buffer> b = makeRef<Buffer>(src);
-    int locIndex = -1;
-    while (true) {
-        int locOffset = b->gVarSmart();
-        if (locOffset == 0) {
-            return;
-        }
-        locIndex += locOffset;
-        int position = 0;
-        while (true) {
-            int posOffset = b->gsmarts();
-            if (posOffset == 0) {
-                break;
-            }
-            position += posOffset - 1;
-            int y = position & 0x3F;
-            int x = (position >> 6) & 0x3F;
-            int plane = position >> 12;
-            int flags = b->g1();
-            int type = flags >> 2;
-            int orientation = flags & 0x3;
-            int tileX = x + baseX;
-            int tileY = y + baseY;
-            if (tileX > 0 && tileY > 0 && tileX < 103 && tileY < 103) {
-                Ref<CollisionMap> map = nullptr;
-                if (!highmem) {
-                    int markingPlane = plane;
-                    if ((renderFlags[1][tileX][tileY] & 0x2) == 2) {
-                        markingPlane--;
-                    }
-                    if (markingPlane >= 0) {
-                        map = maps[markingPlane];
-                    }
-                }
-                addLoc(plane, !highmem, plane, highmem, map, locIndex, type, tileX, tileY, orientation);
-            }
-        }
     }
 }
 
@@ -3713,33 +3081,6 @@ void SceneGraph::addGlTileVertices(Array<Array<int>> waterTileColors, bool swInR
         vertIndices[i] = computeGlTileVertex(packedNW, (float)texScale, packedSW, packedSE, waterTileColors, heightsToUse, x, normalsZ, packedNE, (int)rotation, false, glTile, normalsY, y, vx, normalsX, vy);
     }
     glTile->addFace(renderLevel, x, y, vertIndices, nullptr, false);
-}
-
-void SceneGraph::addLocModel(int locIndex, int x, int plane, int orientation, int y, int locType, int layer) {
-    if ((x < 1) || (y < 1) || (x > 102) || (y > 102)) {
-        return;
-    }
-    int transformedPlane = 0;
-    if (!allLevelsAreVisible() && (renderFlags[0][x][y] & 0x2) == 0) {
-        transformedPlane = plane;
-        if ((renderFlags[plane][x][y] & 0x8) != 0) {
-            transformedPlane = 0;
-        }
-        if (transformedPlane != centralPlane) {
-            return;
-        }
-    }
-    transformedPlane = plane;
-    if (plane < 3 && (renderFlags[1][x][y] & 0x2) == 2) {
-        transformedPlane = plane + 1;
-    }
-    addGroundDecorEntity(y, x, plane, layer, transformedPlane, PathFinder::collisionMaps[plane]);
-    if (locIndex >= 0) {
-        bool savedShowGroundDecor = Preferences::showGroundDecorations;
-        Preferences::showGroundDecorations = true;
-        addLoc(transformedPlane, false, plane, false, PathFinder::collisionMaps[plane], locIndex, locType, x, y, orientation);
-        Preferences::showGroundDecorations = savedShowGroundDecor;
-    }
 }
 
 bool SceneGraph::addEntity(int level, int x, int y, int zFine, int xSize, int ySize, Ref<Entity> entity, int64_t key) {

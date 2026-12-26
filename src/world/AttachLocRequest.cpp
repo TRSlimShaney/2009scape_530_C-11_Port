@@ -8,7 +8,7 @@
 #include "world/ChangeLocRequest.h"
 #include "world/Entity.h"
 #include "world/GroundDecor.h"
-#include "world/Loc.h"
+#include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/PathingEntity.h"
@@ -63,7 +63,7 @@ void AttachLocRequest::loop() {
             Array<Array<int>> tileHeights = SceneGraph::tileHeights[Player::plane];
             int y = (tileHeights[centerX1][centerZ1] + tileHeights[centerX0][centerZ1] + tileHeights[centerX0][centerZ0] + tileHeights[centerX1][centerZ0]) >> 2;
             Ref<Entity> attachment = nullptr;
-            int layer = Loc::LAYERS[request->shape];
+            int layer = MapLocs::layerOf(request->shape);
             if (layer == 0) {
                 Ref<Wall> wall = SceneGraph::getWall(Player::plane, request->x, request->y);
                 if (wall != nullptr) {
