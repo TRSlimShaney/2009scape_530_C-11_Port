@@ -101,7 +101,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 
 ### Decided
 - `-fwrapv` is removed, at the end of step 16.
+- Building with Microsoft's compiler is not a priority, so no step covers it.
 
 ### Questions for you
 - **Keep the null and bounds checks on as a safety net?** I suggest yes. The code would no longer need them.
-- **Is building with Microsoft's compiler a goal?** If so, I'd add that build to step 16; it isn't installed here.
