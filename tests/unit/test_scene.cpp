@@ -15,6 +15,7 @@
 // With an image directory, writes every view as [hd-]<pass>-view<N>.ppm (compare with the oracle's).
 #include <algorithm>
 #include <cstdint>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -1449,16 +1450,19 @@ void testPartAnimation() {
 int run(int argc, char** argv) {
     GlobalConfig::keepsMistakes = true;  // the recorded results have them
     if (argc < 3) {
-        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [<image dir>]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [--time <frames>] [<image dir>]\n", argv[0]);
         return 2;
     }
     golden.open(argv[2], std::ios::binary);
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
     bool hd = false;
+    double totalMs = 0;
+    int timed = 0;  // how often to draw each view, only to see how long it takes
     std::string images;
     for (int i = 3; i < argc; i++) {
         if (std::string(argv[i]) == "--hd") hd = true;
         else if (std::string(argv[i]) == "--game") game = true;
+        else if (std::string(argv[i]) == "--time" && i + 1 < argc) timed = std::atoi(argv[++i]);
         else if (std::string(argv[i]) == "--smaa") platform::Smaa::setPreset(platform::Smaa::HIGH);
         else images = argv[i];
     }
@@ -1547,6 +1551,7 @@ int run(int argc, char** argv) {
         Preferences::highWaterDetail = !low && water;
         check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false") + (hd ? " hd" : ""));
 
+        if (timed > 0) Client::cycle = 0;  // or what was built before the clock is set back would start in the future
         clearCaches();
         Rasteriser::textures = makeRef<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
         if (hd) Rasteriser::textures->setCapacity(200);
@@ -1740,42 +1745,56 @@ int run(int argc, char** argv) {
             const int* view = VIEWS[v];
             int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
             int camZ = SceneGraph::getTileHeight(0, camX, camY) - view[2];
-            Crowd::begin();
-            Crowd::addSelf();
-            Crowd::addNpcs(true);
-            Crowd::addPlayers();
-            Crowd::addNpcs(false);
-            Client::cycle += 3;
-            GameLoop::undrawnCycles = 3;
-            Effects::addProjectilesToScene(GameLoop::undrawnCycles);
-            Effects::addSpotsToScene(GameLoop::undrawnCycles);
-            if (hd) {
-                GameView::fit(0, 0, W, H, true);
-                int left = GameView::x, top = GameView::y;
-                int width = GameView::width, height = GameView::height;
-                GlRaster::setClip(left, top, left + width, top + height);
-                GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
-                                                 (float)view[4] * 0.17578125f, GameView::zoom, GameView::zoom);
-                GlRenderer::restoreLighting();
-                GlRenderer::setDepthTestEnabled(true);
-                GlRenderer::setFogEnabled(true);
-                int fog = Atmosphere::update(GameLoop::undrawnCycles, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
-                Lights::animate(Client::cycle, !Preferences::flickeringEffectsOn);
-                GlRenderer::clearColorAndDepthBuffers(fog);
-                Materials::setCamera(view[3], view[4], camX, camY, camZ);
-                GlRenderer::animationClock = Client::cycle;
-                SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
-                Lights::turnOff();
-                Materials::setCamera(0, 0, 0, 0, 0);
-                SceneGraph::removeMoving();
-                readPixels(pixels);
-            } else {
-                SoftwareRaster::setClip(0, 0, W, H);
-                Rasteriser::prepare();
-                SoftwareRaster::fillRect(0, 0, W, H, 0);
-                SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
-                SceneGraph::removeMoving();
+            const auto drawView = [&] {
+                Crowd::begin();
+                Crowd::addSelf();
+                Crowd::addNpcs(true);
+                Crowd::addPlayers();
+                Crowd::addNpcs(false);
+                Client::cycle += 3;
+                GameLoop::undrawnCycles = 3;
+                Effects::addProjectilesToScene(GameLoop::undrawnCycles);
+                Effects::addSpotsToScene(GameLoop::undrawnCycles);
+                if (hd) {
+                    GameView::fit(0, 0, W, H, true);
+                    int left = GameView::x, top = GameView::y;
+                    int width = GameView::width, height = GameView::height;
+                    GlRaster::setClip(left, top, left + width, top + height);
+                    GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
+                                                     (float)view[4] * 0.17578125f, GameView::zoom, GameView::zoom);
+                    GlRenderer::restoreLighting();
+                    GlRenderer::setDepthTestEnabled(true);
+                    GlRenderer::setFogEnabled(true);
+                    int fog = Atmosphere::update(GameLoop::undrawnCycles, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
+                    Lights::animate(Client::cycle, !Preferences::flickeringEffectsOn);
+                    GlRenderer::clearColorAndDepthBuffers(fog);
+                    Materials::setCamera(view[3], view[4], camX, camY, camZ);
+                    GlRenderer::animationClock = Client::cycle;
+                    SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
+                    Lights::turnOff();
+                    Materials::setCamera(0, 0, 0, 0, 0);
+                    SceneGraph::removeMoving();
+                } else {
+                    SoftwareRaster::setClip(0, 0, W, H);
+                    Rasteriser::prepare();
+                    SoftwareRaster::fillRect(0, 0, W, H, 0);
+                    SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
+                    SceneGraph::removeMoving();
+                }
+            };
+            if (timed > 0) {
+                drawView();  // loads what it shows
+                if (hd) readPixels(pixels);
+                const auto start = std::chrono::steady_clock::now();
+                for (int i = 0; i < timed; i++) drawView();
+                if (hd) readPixels(pixels);
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / timed;
+                std::printf("time %s view %d: %.3f ms\n", name.c_str(), v, ms);
+                totalMs += ms;
+                continue;
             }
+            drawView();
+            if (hd) readPixels(pixels);
             Rasteriser::textures->scroll(GameLoop::undrawnCycles);
             uint64_t h = FNV0;
             for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
@@ -1785,6 +1804,10 @@ int run(int argc, char** argv) {
         }
     }
 
+    if (timed > 0) {
+        std::printf("all views %.3f ms\n", totalMs);
+        return 0;
+    }
     std::string extra;
     if (std::getline(golden, extra) && !extra.empty()) {
         failures++;

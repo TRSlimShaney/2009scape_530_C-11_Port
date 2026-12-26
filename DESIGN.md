@@ -112,6 +112,7 @@ Beside those:
   cache, so that all is downloaded.
 - `-DRT4_CHECKED_HEAP=ON` finds memory used after it was freed, freed twice or overrun.
 - `tools/measure.py <build>` measures time and memory, and compares two builds.
+- `test_scene <cache> <results> [--hd] --time <frames>` measures how long each view of the scenes takes to draw.
 - `-DRT4_FUNC_COVERAGE=ON` with `tools/func-coverage.py` lists the functions no test runs.
 - `RT4_TRACE=<part of an error's name>`, or `*`, prints the stack for errors. `crash` and `terminate` do for
   those.
