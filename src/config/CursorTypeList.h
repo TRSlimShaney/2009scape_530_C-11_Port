@@ -14,7 +14,7 @@ public:
     static ObjectCache<Ref<SoftwareSprite>> sprites;
     static Ref<Js5> spritesArchive;
 
-    static void init(Ref<Js5> cursorArchive, Ref<Js5> spriteArchive);
+    static void init(const Ref<Js5>& cursorArchive, const Ref<Js5>& spriteArchive);
     static void clear();
     static void clean();
     static void removeOld();

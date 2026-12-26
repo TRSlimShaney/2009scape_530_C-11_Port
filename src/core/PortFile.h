@@ -1,4 +1,4 @@
-// Not in Java: the small text files the port keeps for itself, beside the client's preferences.
+// Not in the original: the small text files the port keeps for itself, beside the client's preferences.
 #ifndef RT4_PORTFILE_H
 #define RT4_PORTFILE_H
 

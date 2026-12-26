@@ -1,252 +1,80 @@
 #include "config/Inv.h"
 
-#include <cstdint>
+#include <algorithm>
+#include <unordered_map>
+#include <vector>
 
 #include "config/InvType.h"
 #include "config/InvTypeList.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
-#include "core/Arithmetic.h"
-#include "core/Array.h"
-#include "core/HashTable.h"
-#include "core/Text.h"
-#include "core/LocalizedText.h"
-#include "core/MathUtils.h"
-#include "core/Node.h"
-#include "graphics/Font.h"
-#include "graphics/GlRenderer.h"
-#include "graphics/GlSprite.h"
-#include "graphics/Rasteriser.h"
-#include "graphics/SoftwareFont.h"
-#include "graphics/SoftwareModel.h"
-#include "graphics/SoftwareRaster.h"
-#include "graphics/SoftwareSprite.h"
-#include "graphics/Sprite.h"
 
 namespace rt4 {
 
 UpdateLog Inv::updates;
-Ref<HashTable<Inv>> Inv::objectContainerCache = makeRef<HashTable<Inv>>(32);
 
-Inv::Inv() {
-    objectIds = Array<int>{-1};
-    objectStackSizes = Array<int>{0};
+namespace {
+
+struct Slot {
+    int obj, count;
+};
+const Slot NOTHING = {-1, 0};
+
+std::unordered_map<int, std::vector<Slot>> s_containers;
+
+// No places for one that isn't known
+const std::vector<Slot>& slotsOf(int inv) {
+    static const std::vector<Slot> NONE;
+    const auto found = s_containers.find(inv);
+    return found == s_containers.end() ? NONE : found->second;
 }
 
-int Inv::getFreeSpace(int invId) {
-    if (invId < 0) {
-        return 0;
-    }
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv == nullptr) {
-        return InvTypeList::get(invId)->size;
-    }
-    int freeSpaces = 0;
-    for (int id = 0; id < inv->objectIds.length(); id++) {
-        if (inv->objectIds[id] == -1) {
-            freeSpaces++;
-        }
-    }
-    return freeSpaces + InvTypeList::get(invId)->size - inv->objectIds.length();
+const Slot& at(int inv, int slot) {
+    const std::vector<Slot>& slots = slotsOf(inv);
+    return slot >= 0 && slot < (int)slots.size() ? slots[(size_t)slot] : NOTHING;
 }
 
-int Inv::getTotalParam(bool multiplyByStack, int invId, int paramId) {
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv == nullptr) {
-        return 0;
-    }
+} // namespace
+
+void Inv::set(int inv, int slot, int obj, int count) {
+    std::vector<Slot>& slots = s_containers[inv];
+    if (slot >= (int)slots.size()) slots.resize((size_t)slot + 1, NOTHING);
+    slots[(size_t)slot] = Slot{obj, count};
+}
+
+void Inv::empty(int inv) {
+    const auto found = s_containers.find(inv);
+    if (found != s_containers.end()) std::fill(found->second.begin(), found->second.end(), NOTHING);
+}
+
+void Inv::remove(int inv) { s_containers.erase(inv); }
+void Inv::clear() { s_containers.clear(); }
+
+int Inv::getItemType(int inv, int slot) { return at(inv, slot).obj; }
+int Inv::getItemCount(int inv, int slot) { return at(inv, slot).count; }
+
+int Inv::getSlotTotal(int inv, int obj) {
     int total = 0;
-    for (int i = 0; i < inv->objectIds.length(); i++) {
-        if (inv->objectIds[i] >= 0 && ObjTypeList::capacity > inv->objectIds[i]) {
-            Ref<ObjType> objType = ObjTypeList::get(inv->objectIds[i]);
-            const int value = objType->params.getInt(paramId, 0);
-            total += multiplyByStack ? inv->objectStackSizes[i] * value : value;
-        }
+    for (const Slot& slot : slotsOf(inv)) {
+        if (obj != -1 && slot.obj == obj) total += slot.count;
     }
     return total;
 }
 
-int Inv::getSlotTotal(int invId, int objId) {
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv == nullptr) {
-        return 0;
-    } else if (objId == -1) {
-        return 0;
-    } else {
-        int total = 0;
-        for (int i = 0; i < inv->objectStackSizes.length(); i++) {
-            if (objId == inv->objectIds[i]) {
-                total += inv->objectStackSizes[i];
-            }
-        }
-        return total;
-    }
+int Inv::getFreeSpace(int inv) {
+    if (inv < 0) return 0;
+    int used = 0;
+    for (const Slot& slot : slotsOf(inv)) used += slot.obj != -1;
+    return InvTypeList::get(inv)->size - used;
 }
 
-int Inv::getItemCount(int invId, int slot) {
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv == nullptr) {
-        return 0;
-    } else if (slot >= 0 && slot < inv->objectStackSizes.length()) {
-        return inv->objectStackSizes[slot];
-    } else {
-        return 0;
+int Inv::getTotalParam(bool multiplyByStack, int inv, int param) {
+    int total = 0;
+    for (const Slot& slot : slotsOf(inv)) {
+        if (slot.obj < 0 || slot.obj >= ObjTypeList::capacity) continue;
+        total += ObjTypeList::get(slot.obj)->params.getInt(param, 0) * (multiplyByStack ? slot.count : 1);
     }
-}
-
-int Inv::getItemType(int invId, int slot) {
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv == nullptr) {
-        return -1;
-    } else if (slot >= 0 && slot < inv->objectIds.length()) {
-        return inv->objectIds[slot];
-    } else {
-        return -1;
-    }
-}
-
-void Inv::delete_(int invId) {
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv != nullptr) {
-        inv->unlink();
-    }
-}
-
-void Inv::clear() {
-    objectContainerCache = makeRef<HashTable<Inv>>(32);
-}
-
-void Inv::updateContainer(int objId, int slot, int count, int invId) {
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv == nullptr) {
-        inv = makeRef<Inv>();
-        objectContainerCache->put(inv, (int64_t)invId);
-    }
-    if (slot >= inv->objectIds.length()) {
-        Array<int> newIds = Array<int>(slot + 1);
-        Array<int> newCounts = Array<int>(slot + 1);
-        int i = 0;
-        for (i = 0; i < inv->objectIds.length(); i++) {
-            newIds[i] = inv->objectIds[i];
-            newCounts[i] = inv->objectStackSizes[i];
-        }
-        for (i = inv->objectIds.length(); i < slot; i++) {
-            newIds[i] = -1;
-            newCounts[i] = 0;
-        }
-        inv->objectIds = newIds;
-        inv->objectStackSizes = newCounts;
-    }
-    inv->objectIds[slot] = objId;
-    inv->objectStackSizes[slot] = count;
-}
-
-Ref<Sprite> Inv::getObjectSprite(int selected, int id, bool drawText, int count, int shadow) {
-    int key = (drawText ? 65536 : 0) + id + (selected << 17) + (shadow << 19);
-    int64_t uid = (int64_t)key * INT64_C(3849834839) + (int64_t)count * INT64_C(3147483667);
-    Ref<Sprite> sprite = ObjTypeList::objectSpriteCache.get(uid);
-    if (sprite != nullptr) {
-        return sprite;
-    }
-    Rasteriser::replacedTexture = false;
-    sprite = renderObjectSprite(shadow, false, id, drawText, selected, count, false);
-    if (sprite != nullptr && !Rasteriser::replacedTexture) {
-        ObjTypeList::objectSpriteCache.put(sprite, uid);
-    }
-    return sprite;
-}
-
-Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawText, int state, int stack, bool cert) {
-    Ref<ObjType> objType = ObjTypeList::get(id);
-    if (stack > 1 && objType->countobj != nullptr) {
-        int stackId = -1;
-        for (int i = 0; i < 10; i++) {
-            if (stack >= objType->countco[i] && objType->countco[i] != 0) {
-                stackId = objType->countobj[i];
-            }
-        }
-        if (stackId != -1) {
-            objType = ObjTypeList::get(stackId);
-        }
-    }
-    Ref<SoftwareModel> model = objType->getInvModel();
-    if (model == nullptr) {
-        return nullptr;
-    }
-    Ref<SoftwareSprite> linkedSprite = nullptr;
-    if (objType->certtemplate != -1) {
-        linkedSprite = castRef<SoftwareSprite>(renderObjectSprite(0, true, objType->certlink, false, 1, 10, true));
-        if (linkedSprite == nullptr) {
-            return nullptr;
-        }
-    } else if (objType->lentTemplate != -1) {
-        linkedSprite = castRef<SoftwareSprite>(renderObjectSprite(shadow, true, objType->lentLink, false, state, stack, false));
-        if (linkedSprite == nullptr) {
-            return nullptr;
-        }
-    }
-    const int canvasWidth = 36;
-    const int canvasHeight = 32;
-    Ref<SoftwareSprite> canvas = makeRef<SoftwareSprite>(canvasWidth, canvasHeight);
-    {
-        const SoftwareRaster::SavedTarget saved;
-        SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
-        Rasteriser::prepare();
-        Rasteriser::setCenter(16, 16);
-        Rasteriser::smoothShading = true;
-        int zoom = objType->zoom2d;
-        if (cert) {
-            zoom = truncToInt((double)zoom * 1.5);
-        } else if (state == 2) {
-            zoom = truncToInt((double)zoom * 1.04);
-        }
-        int pitchcos = (MathUtils::cos[objType->xAngle2D] * zoom) >> 16;
-        int pitchsin = (MathUtils::sin[objType->xAngle2D] * zoom) >> 16;
-        model->draw(objType->yAngle2D, objType->zAngle2D, objType->xAngle2D, objType->xOffset2D, pitchsin + objType->yOffset2D - model->getMinY() / 2, objType->yOffset2D + pitchcos, INT64_C(-1));
-        if (state >= 1) {
-            canvas->drawOutline(1);
-            if (state >= 2) {
-                canvas->drawOutline(16777215);
-            }
-            SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
-        }
-        if (shadow != 0) {
-            canvas->drawShadow(shadow);
-        }
-        if (objType->certtemplate != -1) {
-            linkedSprite->render(0, 0);
-        } else if (objType->lentTemplate != -1) {
-            SoftwareRaster::setSize(linkedSprite->pixels, canvasWidth, canvasHeight);
-            canvas->render(0, 0);
-            canvas = linkedSprite;
-        }
-        if (drawText && ((objType->stackable == 1) || (stack != 1)) && stack != -1) {
-            ObjTypeList::font->renderLeft(formatObjAmount(stack), 0, 9, 16776960, 1);
-        }
-    }
-    Rasteriser::prepare();
-    Rasteriser::smoothShading = false;
-    return linked ? Ref<Sprite>(canvas) : Sprite::forRenderer(canvas);
-}
-
-Text Inv::formatObjAmount(int amount) {
-    if (amount < 100000) {
-        return "<col=ffff00>" + Text::number(amount) + "</col>";
-    } else if (amount >= 10000000) {
-        return "<col=00ff80>" + Text::number(amount / 1000000) + LocalizedText::MILLION + "</col>";
-    } else {
-        return "<col=ffffff>" + Text::number(amount / 1000) + LocalizedText::THOUSAND + "</col>";
-    }
-}
-
-void Inv::clearContainer(int invId) {
-    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
-    if (inv != nullptr) {
-        for (int i = 0; i < inv->objectIds.length(); i++) {
-            inv->objectIds[i] = -1;
-            inv->objectStackSizes[i] = 0;
-        }
-    }
+    return total;
 }
 
 } // namespace rt4

@@ -12,7 +12,6 @@
 #include "config/PlayerSkillXpTable.h"
 #include "config/QuickChatCatType.h"
 #include "config/QuickChatCatTypeList.h"
-#include "config/QuickChatPhrase.h"
 #include "config/QuickChatPhraseType.h"
 #include "config/QuickChatPhraseTypeList.h"
 #include "core/HuffmanCodec.h"
@@ -393,11 +392,15 @@ const ScriptInstruction CHAT[] = {
 // ---- Quick chat --------------------------------------------------------------------------------
 
 // The phrase that the user puts together
-Ref<QuickChatPhrase> phrase;
+struct {
+    int id;
+    Ref<QuickChatPhraseType> type;
+    Array<int> values;
+} phrase;
 
 void writePhrase(Packet& out) {
-    out.p2(phrase->id);
-    phrase->type->encodeMessage(Protocol::outboundBuffer, phrase->values);
+    out.p2(phrase.id);
+    phrase.type->encodeMessage(out, phrase.values);
 }
 
 template <int TO_CLAN> void sayPhrase(ScriptRun&) {
@@ -409,7 +412,7 @@ template <int TO_CLAN> void sayPhrase(ScriptRun&) {
 
 void setPhraseValue(ScriptRun& s) {
     const int* const n = s.numbers(2);
-    phrase->values[n[0]] = n[1];
+    phrase.values[n[0]] = n[1];
 }
 
 // Lists of a menu's or a phrase's: how many, and which
@@ -436,10 +439,9 @@ const ScriptInstruction QUICK_CHAT[] = {
     {5056, countOf<Phrases, Phrase, &Phrase::automaticResponses>},
     {5057, oneOf<Phrases, Phrase, &Phrase::automaticResponses>},
     {5058, [](ScriptRun& s) {
-        phrase = makeRef<QuickChatPhrase>();
-        phrase->id = s.number();
-        phrase->type = Phrases::get(phrase->id);
-        phrase->values = Array<int>(phrase->type->getDynamicCommandCount());
+        phrase.id = s.number();
+        phrase.type = Phrases::get(phrase.id);
+        phrase.values = Array<int>(phrase.type->getDynamicCommandCount());
     }},
     {5059, sayPhrase<0>},
     {5060, [](ScriptRun& s) {

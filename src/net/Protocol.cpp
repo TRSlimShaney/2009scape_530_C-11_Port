@@ -1,5 +1,6 @@
 #include "net/Protocol.h"
 
+#include <algorithm>
 #include <string>
 
 #include "core/Errors.h"
@@ -56,54 +57,62 @@ void Protocol::reset() {
     LoginManager::ticksSinceLastPacket = 0;
 }
 
+namespace {
+
+// The packet being read and the two before it, and how long it is
+std::string describePacket() {
+    return std::to_string(Protocol::opcode) + "," + std::to_string(Protocol::opcode3) + "," + std::to_string(Protocol::opcode4) + " - " + std::to_string(Protocol::length);
+}
+
+std::string describeBytes() {
+    const int WANTED = 50;
+    std::string bytes;
+    for (int i = 0; i < std::min(Protocol::length, WANTED); i++) bytes += std::to_string(Protocol::inboundBuffer->data[i]) + ",";
+    return bytes;
+}
+
+// Reads that many bytes, if they have come.
+bool fetch(int& available, int count) {
+    if (available < count) return false;
+    available -= count;
+    Protocol::socket->read(Protocol::inboundBuffer->data.data(), count);
+    Protocol::inboundBuffer->offset = 0;
+    return true;
+}
+
+} // namespace
+
+// A packet begins with its opcode, then its length if that isn't always the same. What has been read of one stays
+// known until the rest has come.
 bool Protocol::readPacketInternal() {
-    if (socket == nullptr) {
-        return false;
-    }
-    int available = socket->available();
-    if (available == 0) {
-        return false;
-    }
+    int available = socket == nullptr ? 0 : socket->available();
+    if (available == 0) return false;
+    Packet& in = *inboundBuffer;
     if (opcode == -1) {
-        available--;
-        socket->read(inboundBuffer->data.data(), 1);
-        inboundBuffer->offset = 0;
-        opcode = inboundBuffer->g1isaac();
+        fetch(available, 1);
+        opcode = in.g1isaac();
         const ServerPacket* const packet = ServerPackets::find(opcode);
         length = packet == nullptr ? 0 : packet->length;
     }
     if (length == -1) {
-        if (available <= 0) {
-            return false;
-        }
-        socket->read(inboundBuffer->data.data(), 1);
-        available--;
-        length = inboundBuffer->data[0] & 0xFF;
+        if (!fetch(available, 1)) return false;
+        length = in.g1();
     } else if (length == -2) {
-        if (available <= 1) {
-            return false;
-        }
-        available -= 2;
-        socket->read(inboundBuffer->data.data(), 2);
-        inboundBuffer->offset = 0;
-        length = inboundBuffer->g2();
+        if (!fetch(available, 2)) return false;
+        length = in.g2();
     }
-    if (length > available) {
-        return false;
-    }
-    inboundBuffer->offset = 0;
-    socket->read(inboundBuffer->data.data(), length);
+    if (!fetch(available, length)) return false;
     opcode4 = opcode3;
     opcode3 = opcode2;
     opcode2 = opcode;
     LoginManager::ticksSinceLastPacket = 0;
     const ServerPacket* const packet = ServerPackets::find(opcode);
     if (packet == nullptr) {
-        reportError(std::string("T1 - ") + std::to_string(opcode) + std::string(",") + std::to_string(opcode3) + std::string(",") + std::to_string(opcode4) + std::string(" - ") + std::to_string(length));
+        reportError("T1 - " + describePacket());
         LoginManager::processLogout();
         return true;
     }
-    packet->read(*inboundBuffer, length);
+    packet->read(in, length);
     opcode = -1;
     return true;
 }
@@ -111,20 +120,16 @@ bool Protocol::readPacketInternal() {
 bool Protocol::readPacket() {
     try {
         return readPacketInternal();
-    } catch (const IoError& ex) {
-        reportError(ex);
+    } catch (const IoError& error) {
+        reportError(error);
         handleConnectionLost();
-        return true;
-    } catch (const Error& ex) {
-        reportError(ex);
-        std::string errorMsg = std::string("T2 - ") + std::to_string(opcode) + std::string(",") + std::to_string(opcode3) + std::string(",") + std::to_string(opcode4) + std::string(" - ") + std::to_string(length) + std::string(",") + std::to_string((Camera::originX + PlayerList::self->steps[0].x)) + std::string(",") + std::to_string((PlayerList::self->steps[0].y + Camera::originY)) + std::string(" - ");
-        for (int i = 0; i < length && i < 50; i++) {
-            errorMsg = errorMsg + std::to_string(inboundBuffer->data[i]) + std::string(",");
-        }
-        reportError(errorMsg, ex);
+    } catch (const Error& error) {
+        const PathingEntity::Step& at = PlayerList::self->steps[0];
+        reportError(error);
+        reportError("T2 - " + describePacket() + "," + std::to_string(Camera::originX + at.x) + "," + std::to_string(Camera::originY + at.y) + " - " + describeBytes(), error);
         LoginManager::processLogout();
-        return true;
     }
+    return true;
 }
 
 void Protocol::setVerifyId(int id) {

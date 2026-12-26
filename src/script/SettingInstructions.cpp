@@ -159,12 +159,12 @@ const ScriptInstruction SETTING[] = {
         Roofs::reset();
     }},
     {6023, [](ScriptRun& s) {  // pushes whether there is the memory for it
-        Preferences::setParticles(clamp(s.number(), 0, 2));
+        Preferences::particles = clamp(s.number(), 0, 2);
         save();
         s.pushFlag(true);
     }},
     {6024, [](ScriptRun& s) {
-        Preferences::windowMode = choice(s.number());
+        Preferences::nextAntiAliasingMode = choice(s.number());
         Preferences::write();
     }},
     {6028, [](ScriptRun& s) {
@@ -190,15 +190,15 @@ const ScriptInstruction SETTING[] = {
     {6119, get<&Preferences::musicVolume>},
     {6120, get<&Preferences::ambientSoundsVolume>},
     {6121, [](ScriptRun& s) { s.pushFlag(GlRenderer::enabled && GlRenderer::arbMultisampleSupported); }},
-    {6123, [](ScriptRun& s) { s.push(Preferences::getParticleSetting()); }},
-    {6124, get<&Preferences::windowMode>},
+    {6123, [](ScriptRun& s) { s.push(Preferences::particles); }},
+    {6124, get<&Preferences::nextAntiAliasingMode>},
     {6128, get<&Preferences::cursorsEnabled>},
     {6600, [](ScriptRun& s) {
         Preferences::keyboardCameraEnabled = s.flag();
         Preferences::write();
     }},
     {6601, get<&Preferences::keyboardCameraEnabled>},
-    // Not in Java
+    // Not in the original
     {SmaaMenu::OP_SET, [](ScriptRun& s) {
         const int preset = s.number();
         SmaaMenu::set(preset < 0 || preset > 4 ? platform::Smaa::OFF : (platform::Smaa::Preset)preset);
@@ -212,7 +212,7 @@ const ScriptInstruction SETTING[] = {
 typedef std::vector<platform::DisplayModeInfo> Modes;
 
 void leaveFullScreen() {
-    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::windowMode, -1, -1);
 }
 
 Text settingsPage() {
@@ -253,9 +253,9 @@ const ScriptInstruction WINDOW[] = {
     }},
     {5306, [](ScriptRun& s) { s.push(DisplayMode::getWindowMode()); }},
     {5307, [](ScriptRun& s) { DisplayMode::setWindowMode(false, choice(s.number()), -1, -1); }},
-    {5308, get<&Preferences::favoriteWorlds>},
+    {5308, get<&Preferences::windowMode>},
     {5309, [](ScriptRun& s) {
-        Preferences::favoriteWorlds = choice(s.number());
+        Preferences::windowMode = choice(s.number());
         Preferences::write();
     }},
     {5401, [](ScriptRun& s) {

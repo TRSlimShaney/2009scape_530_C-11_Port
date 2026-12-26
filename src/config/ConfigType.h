@@ -4,6 +4,7 @@
 #define RT4_CONFIG_CONFIGTYPE_H
 
 #include "core/Object.h"
+#include "core/Text.h"
 
 
 namespace rt4 {
@@ -21,6 +22,8 @@ public:
 
 protected:
     virtual void decodeField(int field, Buffer& buffer) = 0;
+
+    static Text readOp(Buffer& buffer);  // what can be done with a thing; missing when it is marked as hidden
 };
 
 } // namespace rt4

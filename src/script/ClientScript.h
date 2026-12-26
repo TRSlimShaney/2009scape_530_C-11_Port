@@ -1,29 +1,27 @@
 #ifndef RT4_CLIENTSCRIPT_H
 #define RT4_CLIENTSCRIPT_H
 
+#include <unordered_map>
+
 #include "core/Array.h"
-#include "core/Text.h"
 #include "core/SecondaryNode.h"
+#include "core/Text.h"
 
 namespace rt4 {
 
-class IntNode;
-template <typename T> class HashTable;
-
+// A script of an interface: instructions with an operand each, and how many numbers and texts it takes
+// (args) and works with, these included (locals).
 class ClientScript : public SecondaryNode {
 public:
-    int intArgs{};
-    int intLocals{};
-    int stringArgs{};
-    Array<int> opcodes;
-    Array<Ref<HashTable<IntNode>>> switchTables;
-    Text name;
-    int stringLocals{};
-    Array<Text> stringOperands;
-    Array<int> intOperands;
+    typedef std::unordered_map<int, int> SwitchTable;  // how far to jump for each value
 
-    ClientScript();
-    virtual ~ClientScript();
+    Text name;
+    int intArgs = 0, stringArgs = 0;
+    int intLocals = 0, stringLocals = 0;
+    Array<int> opcodes;
+    Array<int> intOperands;
+    Array<Text> stringOperands;
+    Array<SwitchTable> switchTables;
 };
 
 } // namespace rt4

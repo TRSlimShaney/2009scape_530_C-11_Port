@@ -96,7 +96,7 @@ const Text& levelLabel() { return Client::game == 1 ? LocalizedText::RATING : Lo
 
 void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
     if (MiniMenu::size() >= 400) return;
-    const Ref<NpcType> shown = original->multiNpcs == nullptr ? original : original->getMultiNpc();
+    const Ref<NpcType> shown = original->variants ? original->getVariant() : original;
     if (shown == nullptr || !shown->interactive) return;
     const NpcType& type = *shown;
     Text name = NPC_COLOR + type.name;
@@ -203,7 +203,7 @@ bool isAtMiddle(const PathingEntity& person, int size) {
 
 void addLoc(int64_t key, int id, int x, int y) {
     const Ref<LocType> original = LocTypeList::get(id);
-    const Ref<LocType> shown = original->multiLocs == nullptr ? original : original->getMultiLoc();
+    const Ref<LocType> shown = original->variants ? original->getVariant() : original;
     if (shown == nullptr) return;
     const LocType& type = *shown;
     const Thing loc{LOC_COLOR + type.name, key, x, y};

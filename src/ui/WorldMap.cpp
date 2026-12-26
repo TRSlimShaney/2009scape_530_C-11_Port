@@ -58,7 +58,7 @@ float zoomOf(int percent, float otherwise) {
 }
 
 Buffer read(const char* file) {
-    return Buffer(MapList::archive->fetchFile(file, WorldMap::current->group));
+    return Buffer(MapList::archive->fetchFile(WorldMap::current->group, file));
 }
 
 } // namespace
@@ -131,7 +131,7 @@ void WorldMap::load() {
         isLong = true;
     } else if (loadPercentage == LOCS) {
         const Text group = current->group + "_labels";
-        if (MapList::archive->isGroupNameValid(group)) {
+        if (MapList::archive->getGroupId(group) != -1) {
             if (!MapList::archive->isGroupReady(group)) return;
             labels = MapLabel::load(group, *MapList::archive);
         }

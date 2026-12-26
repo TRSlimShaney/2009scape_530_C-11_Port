@@ -1,57 +1,181 @@
 #include "config/Preferences.h"
 
-#include <cstdint>
+#include <algorithm>
 
+#include "cache/FileOnDisk.h"
+#include "cache/UserFolder.h"
 #include "core/Array.h"
+#include "core/Buffer.h"
 #include "core/Errors.h"
 #include "core/Options.h"
-#include "cache/UserFolder.h"
 #include "platform/Smaa.h"
-#include "cache/FileOnDisk.h"
-#include "client/GameShell.h"
-#include "core/Buffer.h"
 #include "world/SceneGraph.h"
 
 namespace rt4 {
 
-int Preferences::antiAliasingMode = 0;
-bool Preferences::safeMode = false;
 int Preferences::brightness = 3;
+bool Preferences::allLevelsVisible = true;
 bool Preferences::removeRoofsSelectively = true;
-bool Preferences::stereo = true;
+bool Preferences::showGroundDecorations = true;
+bool Preferences::highDetailTextures = true;
+bool Preferences::manyIdleAnimations = true;
+bool Preferences::flickeringEffectsOn = true;
+bool Preferences::manyGroundTextures = true;
+bool Preferences::characterShadowsOn = true;
+int Preferences::sceneryShadowsType = 2;
+bool Preferences::highDetailLighting = true;
 bool Preferences::highWaterDetail = true;
+bool Preferences::fogEnabled = true;
+int Preferences::particles = 2;
+int Preferences::antiAliasingMode = 0;
+int Preferences::nextAntiAliasingMode = 0;
 int Preferences::windowMode = 0;
+int Preferences::fullScreenWidth = 0;
+int Preferences::fullScreenHeight = 0;
+bool Preferences::cursorsEnabled = true;
+bool Preferences::keyboardCameraEnabled = false;
+bool Preferences::stereo = true;
+int Preferences::soundEffectVolume = 127;
+int Preferences::musicVolume = 255;
+int Preferences::ambientSoundsVolume = 127;
+int Preferences::lastWorldId = 0;
+bool Preferences::safeMode = false;
+bool Preferences::hdr = false;
+int Preferences::buildArea = 0;
 int Preferences::smaa = -1;
 int Preferences::frameLimit = 0;
+int Preferences::windowWidth = 0;
+int Preferences::windowHeight = 0;
 int Preferences::textureDetail = 1;
 bool Preferences::sdScaling = true;
 int Preferences::hudScale = 100;
 int Preferences::tweening = 0;
-int Preferences::windowWidth = 0;
-int Preferences::windowHeight = 0;
-int Preferences::fullScreenHeight = 0;
-bool Preferences::showGroundDecorations = true;
-bool Preferences::flickeringEffectsOn = true;
-bool Preferences::manyIdleAnimations = true;
-int Preferences::ambientSoundsVolume = 127;
-bool Preferences::fogEnabled = true;
-bool Preferences::characterShadowsOn = true;
-int Preferences::fullScreenWidth = 0;
-int Preferences::sceneryShadowsType = 2;
-bool Preferences::manyGroundTextures = true;
-bool Preferences::highDetailLighting = true;
-int Preferences::musicVolume = 255;
-bool Preferences::highDetailTextures = true;
-int Preferences::soundEffectVolume = 127;
-int Preferences::lastWorldId = 0;
-int Preferences::buildArea = 0;
-bool Preferences::allLevelsVisible = true;
-bool Preferences::keyboardCameraEnabled;
-bool Preferences::cursorsEnabled = true;
-bool Preferences::hdr = false;
-int Preferences::favoriteWorlds = 0;
 bool Preferences::sentToServer = true;
-int Preferences::particles = 2;
+
+namespace {
+
+typedef Preferences P;
+
+const int VERSION = 11;
+const int LENGTHS[VERSION + 1] = {19, 23, 22, 23, 24, 28, 28, 29, 30, 31, 32, 33};  // of each version, after its number
+
+// How long the file is with each of the port's own settings, which come after the original's
+enum { JAVA = 34, SMAA = 35, WINDOW = 41, TEXTURES = 42, SCALING = 43, HUD = 44, TWEENING = 45 };
+
+struct Reader {
+    Buffer& buffer;
+
+    void byte(int& value, int least = 0, int most = 255) { value = std::max(least, std::min(buffer.g1(), most)); }
+    void flag(bool& value) { value = buffer.g1() == 1; }
+    void two(int& value) { value = buffer.g2(); }
+    void four(int& value) { value = buffer.g4(); }
+    void unused() { buffer.g1(); }
+};
+
+struct Writer {
+    Buffer& buffer;
+
+    void byte(int value, int = 0, int = 255) { buffer.p1(value); }
+    void flag(bool value) { buffer.p1(value ? 1 : 0); }
+    void two(int value) { buffer.p2(value); }
+    void four(int value) { buffer.p4(value); }
+    void unused() { buffer.p1(0); }
+};
+
+// Every setting in the order of the file, to read or to write it. Older versions have fewer.
+template <typename File> void exchange(File file, int version) {
+    file.byte(P::brightness, 1, 4);
+    file.flag(P::allLevelsVisible);
+    file.flag(P::removeRoofsSelectively);
+    file.flag(P::showGroundDecorations);
+    file.flag(P::highDetailTextures);
+    file.flag(P::manyIdleAnimations);
+    file.flag(P::flickeringEffectsOn);
+    file.flag(P::manyGroundTextures);
+    file.flag(P::characterShadowsOn);
+    file.byte(P::sceneryShadowsType, 0, 2);
+    file.flag(P::highDetailLighting);
+    if (version < 2) file.unused();
+    file.flag(P::highWaterDetail);
+    file.flag(P::fogEnabled);
+    file.byte(P::nextAntiAliasingMode, 0, 2);
+    file.flag(P::stereo);
+    file.byte(P::soundEffectVolume, 0, 127);
+    file.byte(P::musicVolume);
+    file.byte(P::ambientSoundsVolume, 0, 127);
+    if (version >= 1) {
+        file.two(P::fullScreenWidth);
+        file.two(P::fullScreenHeight);
+    }
+    if (version >= 3 && version < 6) file.unused();
+    if (version >= 4) file.byte(P::particles);
+    if (version >= 5) file.four(P::lastWorldId);
+    if (version >= 6) file.byte(P::windowMode);
+    if (version >= 7) file.flag(P::safeMode);
+    if (version >= 8) file.flag(P::keyboardCameraEnabled);
+    if (version >= 9) file.byte(P::buildArea);
+    if (version >= 10) file.flag(P::hdr);
+    if (version >= 11) file.flag(P::cursorsEnabled);
+}
+
+// The port's own, as many as fit: the original client ignores what is after its settings.
+template <typename File> void exchangeOwn(File file, int length) {
+    if (length >= SMAA) {
+        int preset = P::smaa & 0xFF;  // 255 for none
+        file.byte(preset);
+        P::smaa = preset <= platform::Smaa::ULTRA ? preset : -1;
+    }
+    if (length >= WINDOW) {
+        file.two(P::frameLimit);
+        file.two(P::windowWidth);
+        file.two(P::windowHeight);
+    }
+    if (length >= TEXTURES) {
+        file.byte(P::textureDetail);
+        if (P::textureDetail != 2 && P::textureDetail != 4) P::textureDetail = 1;
+    }
+    if (length >= SCALING) file.flag(P::sdScaling);
+    if (length >= HUD) {
+        int fifth = P::hudScale / 5;
+        file.byte(fifth);
+        P::hudScale = fifth >= 20 && fifth <= 80 ? fifth * 5 : 100;
+    }
+    if (length >= TWEENING) {
+        file.byte(P::tweening);
+        if (P::tweening > 2) P::tweening = 0;
+    }
+}
+
+} // namespace
+
+void Preferences::decode(Buffer& buffer) {
+    const int length = buffer.data.length() - buffer.offset;
+    if (length < 1) return;
+    const int version = buffer.g1();
+    if (version > VERSION || length - 1 < LENGTHS[version]) return;
+    exchange(Reader{buffer}, version);
+    setAllVisibleLevels(allLevelsVisible);
+    antiAliasingMode = nextAntiAliasingMode;
+    if (version < VERSION) return;
+    exchangeOwn(Reader{buffer}, length);
+    // The option goes over the saved setting.
+    if (smaa != -1 && options::get("rt4.smaa").empty()) platform::Smaa::setPreset((platform::Smaa::Preset)smaa);
+}
+
+Ref<Buffer> Preferences::encode(int64_t atLeast) {
+    // The original's length until one of the port's own settings is chosen
+    const int needed = tweening != 0 ? TWEENING : hudScale != 100 ? HUD : !sdScaling ? SCALING : textureDetail != 1 ? TEXTURES
+                     : frameLimit != 0 || windowWidth != 0 ? WINDOW : smaa != -1 ? SMAA : JAVA;
+    int length = TWEENING;
+    for (const int each : {HUD, SCALING, TEXTURES, WINDOW, SMAA, JAVA}) {
+        if (each >= needed && each >= atLeast) length = each;
+    }
+    const Ref<Buffer> buffer = makeRef<Buffer>(length);
+    buffer->p1(VERSION);
+    exchange(Writer{*buffer}, VERSION);
+    exchangeOwn(Writer{*buffer}, length);
+    return buffer;
+}
 
 void Preferences::write() {
     const Ref<FileOnDisk> file = UserFolder::openPreferences();
@@ -64,41 +188,14 @@ void Preferences::write() {
 }
 
 void Preferences::read() {
-    brightness = 3;
-    setAllVisibleLevels(true);
-    removeRoofsSelectively = true;
-    stereo = true;
-    highWaterDetail = true;
-    windowMode = 0;
-    fullScreenHeight = 0;
-    showGroundDecorations = true;
-    flickeringEffectsOn = true;
-    manyIdleAnimations = true;
-    ambientSoundsVolume = 127;
-    fogEnabled = true;
-    characterShadowsOn = true;
-    fullScreenWidth = 0;
-    sceneryShadowsType = 2;
-    manyGroundTextures = true;
-    highDetailLighting = true;
-    musicVolume = 255;
-    highDetailTextures = true;
-    antiAliasingMode = 0;
-    soundEffectVolume = 127;
-    setParticles(2);
-    lastWorldId = 0;
-    buildArea = 0;
-    keyboardCameraEnabled = false;
-    cursorsEnabled = true;
-    safeMode = false;
-    hdr = false;
-    favoriteWorlds = 0;
+    setAllVisibleLevels(allLevelsVisible);
     const Ref<FileOnDisk> file = UserFolder::openPreferences();
     if (file == nullptr) return;
     try {
         const Array<int8_t> data((int)file->length());
         file->readFully(0, data.data(), data.length());
-        decode(makeRef<Buffer>(data));
+        Buffer buffer(data);
+        decode(buffer);
     } catch (const Error&) {
     }
 }
@@ -108,215 +205,11 @@ void Preferences::setAllVisibleLevels(bool visible) {
     SceneGraph::levelsHidden = !SceneGraph::allLevelsAreVisible();
 }
 
-void Preferences::setParticles(int value) {
-    particles = value;
-}
-
-int Preferences::getParticleSetting() {
-    return particles;
-}
-
-void Preferences::decode(Ref<Buffer> buffer) {
-    if (buffer->data.length() - buffer->offset < 1) {
-        return;
-    }
-    int version = buffer->g1();
-    if ((version < 0) || (version > 11)) {
-        return;
-    }
-    int8_t len = 0;
-    if (version == 11) {
-        len = (int8_t)33;
-    } else if (version == 10) {
-        len = (int8_t)32;
-    } else if (version == 9) {
-        len = (int8_t)31;
-    } else if (version == 8) {
-        len = (int8_t)30;
-    } else if (version == 7) {
-        len = (int8_t)29;
-    } else if (version == 6) {
-        len = (int8_t)28;
-    } else if (version == 5) {
-        len = (int8_t)28;
-    } else if (version == 4) {
-        len = (int8_t)24;
-    } else if (version == 3) {
-        len = (int8_t)23;
-    } else if (version == 2) {
-        len = (int8_t)22;
-    } else if (version == 1) {
-        len = (int8_t)23;
-    } else {
-        len = (int8_t)19;
-    }
-    if (buffer->data.length() - buffer->offset < len) {
-        return;
-    }
-    brightness = buffer->g1();
-    if (brightness < 1) {
-        brightness = 1;
-    } else if (brightness > 4) {
-        brightness = 4;
-    }
-    setAllVisibleLevels(buffer->g1() == 1);
-    removeRoofsSelectively = buffer->g1() == 1;
-    showGroundDecorations = buffer->g1() == 1;
-    highDetailTextures = buffer->g1() == 1;
-    manyIdleAnimations = buffer->g1() == 1;
-    flickeringEffectsOn = buffer->g1() == 1;
-    manyGroundTextures = buffer->g1() == 1;
-    characterShadowsOn = buffer->g1() == 1;
-    sceneryShadowsType = buffer->g1();
-    if (sceneryShadowsType > 2) {
-        sceneryShadowsType = 2;
-    }
-    if (version < 2) {
-        highDetailLighting = buffer->g1() == 1;
-        buffer->g1();
-    } else {
-        highDetailLighting = buffer->g1() == 1;
-    }
-    highWaterDetail = buffer->g1() == 1;
-    fogEnabled = buffer->g1() == 1;
-    windowMode = buffer->g1();
-    if (windowMode > 2) {
-        windowMode = 2;
-    }
-    antiAliasingMode = windowMode;
-    stereo = buffer->g1() == 1;
-    soundEffectVolume = buffer->g1();
-    if (soundEffectVolume > 127) {
-        soundEffectVolume = 127;
-    }
-    musicVolume = buffer->g1();
-    ambientSoundsVolume = buffer->g1();
-    if (ambientSoundsVolume > 127) {
-        ambientSoundsVolume = 127;
-    }
-    if (version >= 1) {
-        fullScreenWidth = buffer->g2();
-        fullScreenHeight = buffer->g2();
-    }
-    if (version >= 3 && version < 6) {
-        buffer->g1();
-    }
-    if (version >= 4) {
-        setParticles(buffer->g1());
-    }
-    if (version >= 5) {
-        lastWorldId = buffer->g4();
-    }
-    if (version >= 6) {
-        favoriteWorlds = buffer->g1();
-    }
-    if (version >= 7) {
-        safeMode = buffer->g1() == 1;
-    }
-    if (version >= 8) {
-        keyboardCameraEnabled = buffer->g1() == 1;
-    }
-    if (version >= 9) {
-        buildArea = buffer->g1();
-    }
-    if (version >= 10) {
-        hdr = buffer->g1() != 0;
-    }
-    if (version >= 11) {
-        cursorsEnabled = buffer->g1() != 0;
-    }
-    // Not in Java, whose client ignores the extra bytes: SMAA's (255 for none chosen), then the
-    // port menu's. -Drt4.smaa and -DclientFps go over the saved settings.
-    if (version == 11 && buffer->offset < buffer->data.length()) {
-        int preset = buffer->g1();
-        if (preset <= platform::Smaa::ULTRA) {
-            smaa = preset;
-            if (options::get("rt4.smaa").empty()) {
-                platform::Smaa::setPreset((platform::Smaa::Preset)preset);
-            }
-        }
-        if (buffer->data.length() - buffer->offset >= 6) {
-            frameLimit = buffer->g2();
-            windowWidth = buffer->g2();
-            windowHeight = buffer->g2();
-        }
-        if (buffer->offset < buffer->data.length()) {
-            int detail = buffer->g1();
-            textureDetail = detail == 2 || detail == 4 ? detail : 1;
-        }
-        if (buffer->offset < buffer->data.length()) {
-            sdScaling = buffer->g1() != 0;
-        }
-        if (buffer->offset < buffer->data.length()) {
-            int scale = buffer->g1() * 5;
-            hudScale = scale >= 100 && scale <= 400 ? scale : 100;
-        }
-        if (buffer->offset < buffer->data.length()) {
-            int tweening = buffer->g1();
-            Preferences::tweening = tweening <= 2 ? tweening : 0;
-        }
-    }
-}
-
-Ref<Buffer> Preferences::encode(int64_t atLeast) {
-    // Java's 34 bytes until one of the port's own settings is chosen
-    const bool animation = tweening != 0 || atLeast > 44, hud = animation || hudScale != 100 || atLeast > 43, scaling = hud || !sdScaling || atLeast > 42, detail = scaling || textureDetail != 1 || atLeast > 41;
-    const bool menu = detail || atLeast > 35 || frameLimit != 0 || windowWidth != 0;
-    Ref<Buffer> buf = makeRef<Buffer>(animation ? 45 : hud ? 44 : scaling ? 43 : detail ? 42 : menu ? 41 : smaa == -1 ? 34 : 35);
-    buf->p1(11);
-    buf->p1(brightness);
-    buf->p1(allLevelsVisible ? 1 : 0);
-    buf->p1(removeRoofsSelectively ? 1 : 0);
-    buf->p1(showGroundDecorations ? 1 : 0);
-    buf->p1(highDetailTextures ? 1 : 0);
-    buf->p1(manyIdleAnimations ? 1 : 0);
-    buf->p1(flickeringEffectsOn ? 1 : 0);
-    buf->p1(manyGroundTextures ? 1 : 0);
-    buf->p1(characterShadowsOn ? 1 : 0);
-    buf->p1(sceneryShadowsType);
-    buf->p1(highDetailLighting ? 1 : 0);
-    buf->p1(highWaterDetail ? 1 : 0);
-    buf->p1(fogEnabled ? 1 : 0);
-    buf->p1(windowMode);
-    buf->p1(stereo ? 1 : 0);
-    buf->p1(soundEffectVolume);
-    buf->p1(musicVolume);
-    buf->p1(ambientSoundsVolume);
-    buf->p2(fullScreenWidth);
-    buf->p2(fullScreenHeight);
-    buf->p1(getParticleSetting());
-    buf->p4(lastWorldId);
-    buf->p1(favoriteWorlds);
-    buf->p1(safeMode ? 1 : 0);
-    buf->p1(keyboardCameraEnabled ? 1 : 0);
-    buf->p1(buildArea);
-    buf->p1(hdr ? 1 : 0);
-    buf->p1(cursorsEnabled ? 1 : 0);
-    if (menu || smaa != -1) {
-        buf->p1(smaa);
-    }
-    if (menu) {
-        buf->p2(frameLimit);
-        buf->p2(windowWidth);
-        buf->p2(windowHeight);
-    }
-    if (detail) {
-        buf->p1(textureDetail);
-    }
-    if (scaling) {
-        buf->p1(sdScaling ? 1 : 0);
-    }
-    if (hud) {
-        buf->p1(hudScale / 5);
-    }
-    if (animation) {
-        buf->p1(tweening);
-    }
-    return buf;
-}
-
-int Preferences::toInt() {
-    return ((stereo ? 1 : 0) << 19) + (((fogEnabled ? 1 : 0) << 16) + ((highWaterDetail ? 1 : 0) << 15) + ((highDetailLighting ? 1 : 0) << 13) + ((characterShadowsOn ? 1 : 0) << 10) + ((manyGroundTextures ? 1 : 0) << 9) + ((manyIdleAnimations ? 1 : 0) << 7) + ((highDetailTextures ? 1 : 0) << 6) + ((showGroundDecorations ? 1 : 0) << 5) + (((allLevelsVisible ? 1 : 0) << 3) + (brightness & 0x7) - (-((removeRoofsSelectively ? 1 : 0) << 4) + -((flickeringEffectsOn ? 1 : 0) << 8)) - (-((sceneryShadowsType & 0x3) << 11) + -((soundEffectVolume == 0 ? 0 : 1) << 20) - (((musicVolume == 0 ? 0 : 1) << 21) + ((ambientSoundsVolume == 0 ? 0 : 1) << 22)))) + (getParticleSetting() << 23));
+int Preferences::toBits() {
+    return (brightness & 0x7) | allLevelsVisible << 3 | removeRoofsSelectively << 4 | showGroundDecorations << 5 | highDetailTextures << 6 |
+           manyIdleAnimations << 7 | flickeringEffectsOn << 8 | manyGroundTextures << 9 | characterShadowsOn << 10 | (sceneryShadowsType & 0x3) << 11 |
+           highDetailLighting << 13 | highWaterDetail << 15 | fogEnabled << 16 | stereo << 19 | (soundEffectVolume != 0) << 20 |
+           (musicVolume != 0) << 21 | (ambientSoundsVolume != 0) << 22 | particles << 23;
 }
 
 } // namespace rt4

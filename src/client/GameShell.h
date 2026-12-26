@@ -35,7 +35,7 @@ public:
     void renewCanvas();  // the keys and buttons that were held on the old one are not on this one
     static void paintFrameLetterbox();
 
-    // ---- the HUD's scale. Not in Java ----
+    // ---- the HUD's scale. Not in the original ----
     static void fitCanvas(int mode);  // placeCanvas's part of it
     // HD's canvas is made smaller than the window by it, and drawn over all of it. The 3D scene still has
     // every pixel of the window.
@@ -53,7 +53,7 @@ public:
     void startApplication();
     static void setFpsTarget(int fps);
     static void configureTargetFPS();  // as the settings say
-    static int displayFps();  // not in Java: the display's refresh rate
+    static int displayFps();  // not in the original: the display's refresh rate
     static const int USED_MEMORY = 128 * 1024 * 1024;  // what the original tells of, where this has no such heap
     static double framesPerSecond;
     static int64_t renderDelta;  // the time since the last frame, in nanoseconds

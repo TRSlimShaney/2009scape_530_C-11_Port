@@ -2,33 +2,24 @@
 
 #include "client/GameShell.h"
 #include "client/Loading.h"
-#include "core/Object.h"
-#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Raster.h"
-#include "graphics/IndexedSprite.h"
-#include "graphics/Sprite.h"
 #include "ui/TitleScreen.h"
 
 namespace rt4 {
 
-void LoadingBar::render(bool drawBackground, Ref<Font> font) {
-    int y = 0;
-    if (GlRenderer::enabled || drawBackground) {
-        y = GameShell::canvasHeight;
-        int bgWidth = y * 956 / 503;
-        TitleScreen::titleBg->renderResized((GameShell::canvasWidth - bgWidth) / 2, 0, bgWidth, y);
-        TitleScreen::logo->renderTransparent(GameShell::canvasWidth / 2 - TitleScreen::logo->width / 2, 18);
-    }
-    font->renderCenter(LocalizedText::GAME0_LOADING, GameShell::canvasWidth / 2, GameShell::canvasHeight / 2 - 26, 16777215, -1);
-    y = GameShell::canvasHeight / 2 - 18;
-    Raster::drawRect(GameShell::canvasWidth / 2 - 152, y, 304, 34, 9179409);
-    Raster::drawRect(GameShell::canvasWidth / 2 - 151, y + 1, 302, 32, 0);
-    Raster::fillRect(GameShell::canvasWidth / 2 - 150, y + 2, Loading::percentage * 3, 30, 9179409);
-    Raster::fillRect(Loading::percentage * 3 + GameShell::canvasWidth / 2 - 150, y + 2, 300 - Loading::percentage * 3, 30, 0);
-    font->renderCenter(Loading::text, GameShell::canvasWidth / 2, GameShell::canvasHeight / 2 + 4, 16777215, -1);
+void LoadingBar::render(bool drawBackground, const Ref<Font>& font) {
+    const int WHITE = 0xFFFFFF, RED = 0x8C1111, WIDTH = 300, HEIGHT = 30;
+    if (GlRenderer::enabled || drawBackground) TitleScreen::drawBackground();
+    const int middle = GameShell::canvasWidth / 2, left = middle - WIDTH / 2, top = GameShell::canvasHeight / 2 - 16, done = Loading::percentage * WIDTH / 100;
+    font->renderCenter(LocalizedText::GAME0_LOADING, middle, top - 10, WHITE, -1);
+    Raster::drawRect(left - 2, top - 2, WIDTH + 4, HEIGHT + 4, RED);
+    Raster::drawRect(left - 1, top - 1, WIDTH + 2, HEIGHT + 2, 0);
+    Raster::fillRect(left, top, done, HEIGHT, RED);
+    Raster::fillRect(left + done, top, WIDTH - done, HEIGHT, 0);
+    font->renderCenter(Loading::text, middle, top + 20, WHITE, -1);
 }
 
 } // namespace rt4

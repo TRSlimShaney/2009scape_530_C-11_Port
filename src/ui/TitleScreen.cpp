@@ -29,11 +29,13 @@
 
 namespace rt4 {
 
-bool TitleScreen::loaded;
-Ref<Sprite> TitleScreen::titleBg;
-Ref<IndexedSprite> TitleScreen::logo;
-int TitleScreen::bgId = -1;
-int TitleScreen::logoId = -1;
+namespace {
+
+int s_backgroundId = -1, s_logoId = -1;
+Ref<Sprite> s_background;
+Ref<IndexedSprite> s_logo;
+
+} // namespace
 
 void TitleScreen::open() {
     InterfaceList::closeAll();
@@ -70,50 +72,34 @@ void TitleScreen::draw() {
     if (InterfaceList::topLevelInterface != -1) InterfaceAnimation::update(InterfaceList::topLevelInterface);
     InterfaceDrawing::draw();
     Raster::resetClip();
-    PadFocus::draw();  // not in Java
+    PadFocus::draw();  // not in the original
     GameLoop::undrawnCycles = 0;
 }
 
-void TitleScreen::load(Ref<Js5> archive) {
-    if (loaded) {
-        return;
-    }
+void TitleScreen::drawBackground() {
+    const int height = GameShell::canvasHeight, width = height * 956 / 503;
+    s_background->renderResized((GameShell::canvasWidth - width) / 2, 0, width, height);
+    s_logo->renderTransparent(GameShell::canvasWidth / 2 - s_logo->width / 2, 18);
+}
+
+void TitleScreen::load(const Ref<Js5>& archive) {
+    if (s_background != nullptr) return;
     Raster::clear();
-    int height = GameShell::canvasHeight;
-    int width = height * 956 / 503;
-    titleBg = SpriteFile::byId(archive, bgId).sprite();
-    titleBg->renderResized((GameShell::canvasWidth - width) / 2, 0, width, height);
-    logo = SpriteFile::byId(archive, logoId).indexedSprite();
-    logo->renderTransparent(GameShell::canvasWidth / 2 - logo->width / 2, 18);
-    loaded = true;
+    s_background = SpriteFile::byId(archive, s_backgroundId).sprite();
+    s_logo = SpriteFile::byId(archive, s_logoId).indexedSprite();
+    drawBackground();
 }
 
 void TitleScreen::clear() {
-    if (loaded) {
-        logo = nullptr;
-        loaded = false;
-        titleBg = nullptr;
-    }
+    s_background = nullptr;
+    s_logo = nullptr;
 }
 
-void TitleScreen::init(Ref<Js5> archive) {
-    bgId = archive->getGroupId("titlebg");
-    logoId = archive->getGroupId("logo");
+void TitleScreen::init(const Ref<Js5>& archive) {
+    s_backgroundId = archive->getGroupId("titlebg");
+    s_logoId = archive->getGroupId("logo");
 }
 
-int TitleScreen::getReady(Ref<Js5> archive) {
-    int ready = 0;
-    if (archive->isFileReady(bgId)) {
-        ready++;
-    }
-    if (archive->isFileReady(logoId)) {
-        ready++;
-    }
-    return ready;
-}
-
-int TitleScreen::getTotal() {
-    return 2;
-}
+int TitleScreen::getReady(const Ref<Js5>& archive) { return archive->isFileReady(s_backgroundId) + archive->isFileReady(s_logoId); }
 
 } // namespace rt4

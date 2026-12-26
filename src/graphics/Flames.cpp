@@ -46,7 +46,7 @@ void makeColors() {
             for (int c = 0; c < 3; c++) channel[c] += step[c];
         }
     }
-    std::fill(s_colors + 192, s_colors + 255, main[3]);  // and black for 255, as in Java
+    std::fill(s_colors + 192, s_colors + 255, main[3]);  // and black for 255, as in the original
 }
 
 // New random cooling, with none where the rune is

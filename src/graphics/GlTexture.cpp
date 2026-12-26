@@ -109,13 +109,13 @@ void GlTexture::scroll(int time) {
         int* const to = &s_scrolled[y * size];
         for (int x = 0; x < size; x++) to[x] = from[(x + offsetX) & (size - 1)];
     }
-    std::swap(moving_, s_scrolled);  // as in Java, a small one may get the array of a large one here
+    std::swap(moving_, s_scrolled);  // as in the original, a small one may get the array of a large one here
 }
 
 void GlTexture::upload(Textures& textures, int size) {
     handle_.create();
     GlRenderer::setTextureId(handle_.id());
-    // Not in Java: the texture detail setting, which makes the image larger
+    // Not in the original: the texture detail setting, which makes the image larger
     Array<int8_t> rgba;
     const int scale = mipmaps_ == GENERATED ? TextureDetail::create(*this, size, textures, rgba) : 1;
     if (scale == 1 && rgba == nullptr) rgba = drawRgba(textures, size);

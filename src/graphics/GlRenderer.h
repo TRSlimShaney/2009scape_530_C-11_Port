@@ -38,7 +38,7 @@ public:
     static void copyFrontToBack();
     static void clearColorAndDepthBuffers(int rgb);
     static void clearDepthBuffer();
-    static void antiAliasViewport();  // not in Java: SMAA over the viewport (platform/Smaa.h)
+    static void antiAliasViewport();  // not in the original: SMAA over the viewport (platform/Smaa.h)
 
     // Views. For pictures 0, 0 is the canvas's lower left corner.
     static void begin2DReplace();   // pictures as they are

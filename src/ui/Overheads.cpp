@@ -208,7 +208,7 @@ void drawMessage(const Message& one) {
 void drawPerson(PathingEntity& one, Player* player, const Npc* npc, int id, std::vector<Message>& messages) {
     if (npc != nullptr) {
         Ref<NpcType> shown = npc->type;
-        if (shown->multiNpcs != nullptr) shown = shown->getMultiNpc();
+        if (shown->variants) shown = shown->getVariant();
         if (shown == nullptr) return;
         drawNpcIcons(one, *shown, id);
     } else {

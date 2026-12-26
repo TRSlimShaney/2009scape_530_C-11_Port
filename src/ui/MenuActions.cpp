@@ -191,7 +191,7 @@ void examineNpc(int id) {
     Cross::show(Cross::ACT);
     const Ref<Npc> npc = NpcList::npcs[id];
     if (npc == nullptr) return;
-    const Ref<NpcType> type = npc->type->multiNpcs == nullptr ? npc->type : npc->type->getMultiNpc();
+    const Ref<NpcType> type = npc->type->variants ? npc->type->getVariant() : npc->type;
     if (type != nullptr) examine(EXAMINE_NPC_TYPE, type->id);
 }
 

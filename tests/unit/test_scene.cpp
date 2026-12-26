@@ -111,7 +111,6 @@
 #include "config/EnumTypeList.h"
 #include "config/Inv.h"
 #include "config/InvTypeList.h"
-#include "config/Js5QuickChatCommandDecoder.h"
 #include "config/MsiTypeList.h"
 #include "config/ObjTypeList.h"
 #include "config/ParamTypeList.h"
@@ -263,11 +262,11 @@ void fillInventory() {
         component->objTypes[i] = 0;
         component->objCounts[i] = 0;
     }
-    Inv::clearContainer(93);
+    Inv::empty(93);
     for (int slot = 0; slot < (int)(sizeof INVENTORY / sizeof INVENTORY[0]) / 2; slot++) {
         component->objTypes[slot] = INVENTORY[slot * 2] + 1;
         component->objCounts[slot] = INVENTORY[slot * 2 + 1];
-        Inv::updateContainer(INVENTORY[slot * 2], slot, INVENTORY[slot * 2 + 1], 93);
+        Inv::set(93, slot, INVENTORY[slot * 2], INVENTORY[slot * 2 + 1]);
     }
     InterfaceList::redraw(*component);
     InterfaceList::redrawOlder();
@@ -468,7 +467,8 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     SoftwareModel::sortsByQuicksort = true;
     ShadowMap::setup();
     Sprites::init(a8);
-    Fonts::load(a13, a8);
+    Fonts::init(a8);
+    Fonts::load(a8, a13);
     Sprites::load(a8);
     Materials::prepareNoise();
 }
@@ -851,8 +851,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     Client::musicStream = makeRef<MidiPcmStream>();
     MidiPlayer::init(Client::musicStream, Archives::all[Archives::INSTRUMENTS], Archives::all[Archives::SAMPLES], Archives::all[Archives::SOUNDS]);
     // client.mainLoad's chat codec (public chat is Huffman coded)
-    HuffmanCodec::chat = makeRef<HuffmanCodec>(Archives::all[Archives::BINARY]->fetchFile("", "huffman"));
-    QuickChatPhraseTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES], makeRef<Js5QuickChatCommandDecoder>());
+    HuffmanCodec::chat = makeRef<HuffmanCodec>(Archives::all[Archives::BINARY]->fetchFile("huffman", ""));
+    QuickChatPhraseTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES]);
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer = makeRef<Timer>();
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
@@ -1478,7 +1478,8 @@ int run(int argc, char** argv) {
         SoftwareRaster::frameBuffer = makeRef<FrameBuffer>(pixels, W, H);
         if (!hd) {
             Sprites::init(a[8]);
-            Fonts::load(a[13], a[8]);
+            Fonts::init(a[8]);
+            Fonts::load(a[8], a[13]);
             Sprites::load(a[8]);
         }
         ParamTypeList::init(a[2]);
@@ -1543,7 +1544,7 @@ int run(int argc, char** argv) {
                 int m = a[5]->getGroupId(javaText("m" + std::to_string(rx) + "_" + std::to_string(ry)));
                 int l = a[5]->getGroupId(javaText("l" + std::to_string(rx) + "_" + std::to_string(ry)));
                 region.ground.data = m == -1 ? Array<int8_t>() : a[5]->fetchFile(m, 0);
-                region.locs.data = l == -1 ? Array<int8_t>() : a[5]->fetchFile(l, zeroKey, 0);
+                region.locs.data = l == -1 ? Array<int8_t>() : a[5]->fetchFile(l, 0, zeroKey);
                 Array<int8_t> md = region.ground.data, ld = region.locs.data;
                 check("region " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(md == nullptr ? -1 : md.length())
                       + " l=" + std::to_string(ld == nullptr ? -1 : ld.length()));

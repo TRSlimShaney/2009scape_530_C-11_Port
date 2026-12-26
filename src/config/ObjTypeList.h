@@ -20,7 +20,7 @@ public:
     static Ref<SoftwareFont> font;
     static int capacity;
 
-    static void init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5);
+    static void init(const Ref<Js5>& objArchive, const Ref<SoftwareFont>& softwareFont, const Ref<Js5>& modelsJs5);
     // Off on a free world, where members' things show and do less.
     static void setAllowMembers(bool allow);
     static void clear();

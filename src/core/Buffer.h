@@ -35,6 +35,8 @@ public:
     int8_t g1bneg();
     int8_t g1bsub();
     int g2();
+    int g2OrNone();  // -1 for 65535
+    Array<int> g2s(int count);
     int g2add();
     int g2b();
     int g2badd();

@@ -12,7 +12,7 @@ template class ConfigList<QuickChatCatTypeList, QuickChatCatType>;
 
 Ref<Js5> QuickChatCatTypeList::archive2;
 
-void QuickChatCatTypeList::init(Ref<Js5> quickChatArchive2, Ref<Js5> quickChatArchive1) {
+void QuickChatCatTypeList::init(const Ref<Js5>& quickChatArchive2, const Ref<Js5>& quickChatArchive1) {
     archive = quickChatArchive1;
     archive2 = quickChatArchive2;
 }

@@ -94,6 +94,17 @@ int Buffer::ig2add() {
     return at(offset - 1) << 8 | ((data[offset - 2] - 128) & 0xFF);
 }
 
+int Buffer::g2OrNone() {
+    const int value = g2();
+    return value == 65535 ? -1 : value;
+}
+
+Array<int> Buffer::g2s(int count) {
+    Array<int> values(count);
+    for (int& value : values) value = g2();
+    return values;
+}
+
 int Buffer::g2b() { return (int16_t)g2(); }
 int Buffer::g2badd() { return (int16_t)g2add(); }
 int Buffer::ig2b() { return (int16_t)ig2(); }

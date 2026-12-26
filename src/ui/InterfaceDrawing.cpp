@@ -11,7 +11,7 @@
 #include "client/GameShell.h"
 #include "client/Client.h"
 #include "config/Animation.h"
-#include "config/Inv.h"
+#include "config/ObjPicture.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/Preferences.h"
@@ -340,7 +340,7 @@ void drawSprite(const Placed& p) {
     Ref<Sprite> sprite;
     if (!c.isNewer) sprite = c.getSprite(OldScripts::isActive(c));
     else if (c.objId == -1) sprite = c.getSprite(false);
-    else sprite = Inv::getObjectSprite(c.outlineThickness, c.objId, c.objDrawText, c.objCount, c.shadowColor);
+    else sprite = ObjPicture::get(c.outlineThickness, c.objId, c.objDrawText, c.objCount, c.shadowColor);
 
     if (sprite == nullptr) redrawIfFailed(p.component);
     else if (!c.isNewer) sprite->render(p.x, p.y);
@@ -462,7 +462,7 @@ void drawItem(const Placed& p, int slot, int x, int y) {
     const bool isHeld = HeldItem::isHeld(c, slot);
     if (!p.clip.touches(x, y, 32) && !isHeld) return;
     const bool isSelected = Selection::kind == Selection::ITEM && Selection::itemSlot == slot && Selection::inventoryId == c.id;
-    const Ref<Sprite> sprite = Inv::getObjectSprite(isSelected ? 2 : 1, c.objTypes[slot] - 1, c.objDrawText, c.objCounts[slot], isSelected ? 0 : 0x302020);
+    const Ref<Sprite> sprite = ObjPicture::get(isSelected ? ObjPicture::WHITE : ObjPicture::BLACK, c.objTypes[slot] - 1, c.objDrawText, c.objCounts[slot], isSelected ? 0 : 0x302020);
     if (Rasteriser::replacedTexture) ScreenAreas::all[p.area].isStale = true;
     if (sprite == nullptr) InterfaceList::redraw(*p.component);
     else if (isHeld) drawHeldItem(p, *sprite, x, y);

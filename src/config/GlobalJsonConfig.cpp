@@ -3,167 +3,167 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
-#include <string>
+#include <fstream>
+#include <iterator>
+#include <map>
+
 #include "core/Errors.h"
-#include "config/GlobalConfig.h"
-#include "core/Object.h"
 
 namespace rt4 {
 
 Ref<GlobalJsonConfig> GlobalJsonConfig::instance;
 
-GlobalJsonConfig::GlobalJsonConfig() {
-    mouseWheelZoom = GlobalConfig::MOUSEWHEEL_ZOOM;
-}
-
 namespace {
 
-// Just enough JSON for Gson.fromJson(reader, GlobalJsonConfig.class): an object whose members are
-// strings, numbers, booleans or null. Unknown members (and nested values) are skipped, as Gson does.
+typedef std::map<std::string, std::string> Members;
+
+// Just enough JSON for one object: its texts, and its numbers and words as they are written. Members that are
+// null, objects or lists are left out.
 class JsonReader {
 public:
-    explicit JsonReader(const std::string& s) : s_(s), i_(0) {}
+    explicit JsonReader(const std::string& text) : text_(text) {}
 
-    void parseObject(GlobalJsonConfig& c) {
-        ws();
+    Members readObject() {
+        Members members;
         expect('{');
-        ws();
-        if (peek() == '}') { ++i_; return; }
+        if (next() == '}') return members;
         for (;;) {
-            ws();
-            std::string key = str();
-            ws();
+            const std::string name = readText();
             expect(':');
-            ws();
-            member(c, key);
-            ws();
-            if (peek() == ',') { ++i_; continue; }
-            expect('}');
-            return;
+            readValue(members, name);
+            if (next() != ',') break;
+            at_++;
         }
+        expect('}');
+        return members;
     }
 
 private:
-    void member(GlobalJsonConfig& c, const std::string& key) {
-        char ch = peek();
-        if (ch == '"') {
-            std::string v = str();
-            if (key == "ip_management") c.ip_management = v;
-            else if (key == "ip_address") c.ip_address = v;
-            else if (key == "pluginsFolder") c.pluginsFolder = v;
-            else if (key == "smaa") c.smaa = v;
-            else if (key == "world" || key == "server_port" || key == "wl_port" || key == "js5_port") setInt(c, key, number(v));
-            else if (key == "mouseWheelZoom") c.mouseWheelZoom = v == "true";
-        } else if (ch == 't' || ch == 'f') {
-            bool v = word() == "true";
-            if (key == "mouseWheelZoom") c.mouseWheelZoom = v;
-        } else if (ch == 'n') {
-            word();
-            if (key == "ip_management") c.ip_management = std::string();
-            else if (key == "ip_address") c.ip_address = std::string();
-        } else if (ch == '-' || (ch >= '0' && ch <= '9')) {
-            size_t b = i_;
-            while (i_ < s_.size() && (std::isdigit((unsigned char)s_[i_]) || s_[i_] == '-' || s_[i_] == '+' || s_[i_] == '.' || s_[i_] == 'e' || s_[i_] == 'E')) ++i_;
-            setInt(c, key, number(s_.substr(b, i_ - b)));
+    char peek() const { return at_ < text_.size() ? text_[at_] : '\0'; }
+    char next() {
+        while (at_ < text_.size() && std::isspace((unsigned char)text_[at_])) at_++;
+        return peek();
+    }
+    void expect(char wanted) {
+        if (next() != wanted) throw IoError(std::string("expected '") + wanted + "' at " + std::to_string(at_));
+        at_++;
+    }
+
+    void readValue(Members& members, const std::string& name) {
+        const char first = next();
+        if (first == '"') {
+            members[name] = readText();
+        } else if (first == '{' || first == '[') {
+            skipNested();
         } else {
-            skipValue();
+            const std::string word = readWord();
+            if (word != "null") members[name] = word;
         }
     }
 
-    static int number(const std::string& v) {
-        double d = std::strtod(v.c_str(), nullptr);
-        if ((double)(int)d != d) throw NumberError("Expected an int but was " + v);
-        return (int)d;
+    std::string readWord() {
+        const size_t from = at_;
+        while (std::isalnum((unsigned char)peek()) || peek() == '-' || peek() == '+' || peek() == '.') at_++;
+        return text_.substr(from, at_ - from);
     }
 
-    static void setInt(GlobalJsonConfig& c, const std::string& key, int v) {
-        if (key == "world") c.world = v;
-        else if (key == "server_port") c.server_port = v;
-        else if (key == "wl_port") c.wl_port = v;
-        else if (key == "js5_port") c.js5_port = v;
-    }
-
-    void skipValue() {
-        char ch = peek();
-        if (ch == '"') { str(); return; }
-        if (ch == '{' || ch == '[') {
-            char open = ch, close = ch == '{' ? '}' : ']';
-            int depth = 0;
-            do {
-                if (peek() == '"') { str(); continue; }
-                if (s_[i_] == open) ++depth;
-                else if (s_[i_] == close) --depth;
-                ++i_;
-            } while (depth > 0 && i_ < s_.size());
-            return;
-        }
-        word();
-    }
-
-    std::string word() {
-        size_t b = i_;
-        while (i_ < s_.size() && std::isalnum((unsigned char)s_[i_])) ++i_;
-        return s_.substr(b, i_ - b);
-    }
-
-    std::string str() {
-        expect('"');
-        std::string out;
-        while (i_ < s_.size() && s_[i_] != '"') {
-            char ch = s_[i_++];
-            if (ch == '\\' && i_ < s_.size()) {
-                char e = s_[i_++];
-                switch (e) {
-                    case 'n': out += '\n'; break;
-                    case 't': out += '\t'; break;
-                    case 'r': out += '\r'; break;
-                    case 'b': out += '\b'; break;
-                    case 'f': out += '\f'; break;
-                    case 'u': {
-                        unsigned cp = (unsigned)std::strtoul(s_.substr(i_, 4).c_str(), nullptr, 16);
-                        i_ += 4;
-                        if (cp < 0x80) out += (char)cp;
-                        else if (cp < 0x800) { out += (char)(0xC0 | (cp >> 6)); out += (char)(0x80 | (cp & 0x3F)); }
-                        else { out += (char)(0xE0 | (cp >> 12)); out += (char)(0x80 | ((cp >> 6) & 0x3F)); out += (char)(0x80 | (cp & 0x3F)); }
-                        break;
-                    }
-                    default: out += e; break;
-                }
-            } else {
-                out += ch;
+    void skipNested() {
+        int depth = 0;
+        do {
+            const char c = next();
+            if (c == '\0') return;
+            if (c == '"') {
+                readText();
+                continue;
             }
+            if (c == '{' || c == '[') depth++;
+            if (c == '}' || c == ']') depth--;
+            at_++;
+        } while (depth > 0);
+    }
+
+    std::string readText() {
+        expect('"');
+        std::string text;
+        while (at_ < text_.size() && peek() != '"') {
+            const char c = text_[at_++];
+            if (c == '\\') addEscaped(text);
+            else text += c;
         }
         expect('"');
-        return out;
+        return text;
     }
 
-    void ws() { while (i_ < s_.size() && std::isspace((unsigned char)s_[i_])) ++i_; }
-    char peek() const { return i_ < s_.size() ? s_[i_] : '\0'; }
-    void expect(char c) {
-        if (peek() != c) throw IoError(std::string("JSON: expected '") + c + "' at offset " + std::to_string(i_));
-        ++i_;
+    void addEscaped(std::string& text) {
+        const char c = peek();
+        at_++;
+        switch (c) {
+            case 'n': text += '\n'; break;
+            case 't': text += '\t'; break;
+            case 'r': text += '\r'; break;
+            case 'b': text += '\b'; break;
+            case 'f': text += '\f'; break;
+            case 'u': {
+                const std::string digits = at_ < text_.size() ? text_.substr(at_, 4) : std::string();
+                at_ += digits.size();
+                addUtf8(text, (unsigned)std::strtoul(digits.c_str(), nullptr, 16));
+                break;
+            }
+            default: text += c; break;
+        }
     }
 
-    const std::string& s_;
-    size_t i_;
+    static void addUtf8(std::string& text, unsigned code) {
+        if (code < 0x80) {
+            text += (char)code;
+        } else if (code < 0x800) {
+            text += (char)(0xC0 | code >> 6);
+            text += (char)(0x80 | (code & 0x3F));
+        } else {
+            text += (char)(0xE0 | code >> 12);
+            text += (char)(0x80 | (code >> 6 & 0x3F));
+            text += (char)(0x80 | (code & 0x3F));
+        }
+    }
+
+    const std::string& text_;
+    size_t at_ = 0;
 };
+
+std::string textOf(const Members& members, const char* name) {
+    const auto found = members.find(name);
+    return found == members.end() ? std::string() : found->second;
+}
+
+int numberOf(const Members& members, const char* name) {
+    const auto found = members.find(name);
+    if (found == members.end()) return 0;
+    const double number = std::strtod(found->second.c_str(), nullptr);
+    if (!(number >= -2147483648.0 && number <= 2147483647.0) || number != (int)number) throw NumberError(std::string(name) + " isn't a whole number");
+    return (int)number;
+}
 
 } // namespace
 
-void GlobalJsonConfig::load(std::string path) {
-    try {
-        std::FILE* f = std::fopen(path.c_str(), "rb");
-        if (!f) throw IoError("FileNotFoundException: " + path);
-        std::string text;
-        char buf[4096];
-        size_t n;
-        while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) text.append(buf, n);
-        std::fclose(f);
-        Ref<GlobalJsonConfig> config = makeRef<GlobalJsonConfig>();
-        JsonReader(text).parseObject(*config);
-        instance = config;
-    } catch (const Error& ex) {
+void GlobalJsonConfig::load(const std::string& path) {
+    std::ifstream file(path.c_str(), std::ios::binary);
+    if (!file) {
         std::fprintf(stderr, "No config.json file, using defaults\n");
+        return;
+    }
+    const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    try {
+        const Members members = JsonReader(text).readObject();
+        const Ref<GlobalJsonConfig> config = makeRef<GlobalJsonConfig>();
+        config->ip_management = textOf(members, "ip_management");
+        config->ip_address = textOf(members, "ip_address");
+        config->world = numberOf(members, "world");
+        config->server_port = numberOf(members, "server_port");
+        config->wl_port = numberOf(members, "wl_port");
+        config->smaa = textOf(members, "smaa");
+        instance = config;
+    } catch (const Error& error) {
+        std::fprintf(stderr, "config.json is wrong, using defaults: %s\n", error.what());
     }
 }
 

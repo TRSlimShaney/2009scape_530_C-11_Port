@@ -1,4 +1,4 @@
-// Not in Java: how the controller is set up. Kept in gamepad.txt beside the preferences, a "name=value" a line.
+// Not in the original: how the controller is set up. Kept in gamepad.txt beside the preferences, a "name=value" a line.
 #ifndef RT4_PADSETTINGS_H
 #define RT4_PADSETTINGS_H
 

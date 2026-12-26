@@ -166,13 +166,13 @@ void AreaSoundManager::add(const Ref<LocType>& loc, int rotation, int level, int
     LocSound& sound = locSounds.back();
     const bool turned = (rotation & 1) != 0;
     sound.loc = loc;
-    sound.isMulti = loc->multiLocs != nullptr;
+    sound.isMulti = loc->variants.ids != nullptr;
     sound.level = level;
     sound.minX = x * 128;
     sound.minY = y * 128;
     sound.maxX = (x + (turned ? loc->length : loc->width)) * 128;
     sound.maxY = (y + (turned ? loc->width : loc->length)) * 128;
-    sound.useType(sound.isMulti ? loc->getMultiLoc() : loc);
+    sound.useType(sound.isMulti ? loc->getVariant() : loc);
     if (sound.extraSounds != nullptr) sound.cyclesToExtra = sound.nextInterval();
 }
 
@@ -181,8 +181,8 @@ void AreaSoundManager::add(const Ref<Npc>& npc, int level) {
     NpcSound& sound = npcSounds.back();
     sound.entity = npc;
     sound.level = level;
-    sound.isMulti = npc->type->multiNpcs != nullptr;
-    const Ref<NpcType> type = sound.isMulti ? npc->type->getMultiNpc() : npc->type;
+    sound.isMulti = npc->type->variants.ids != nullptr;
+    const Ref<NpcType> type = sound.isMulti ? npc->type->getVariant() : npc->type;
     if (type == nullptr) return;
     sound.sound = npc->getSound();
     sound.radius = type->soundRadius * 128;
@@ -220,14 +220,14 @@ void AreaSoundManager::clear(bool npcsAndPlayers) {
 
 void AreaSoundManager::updateMulti() {
     for (LocSound& sound : locSounds) {
-        if (sound.isMulti) sound.useType(sound.loc->getMultiLoc());
+        if (sound.isMulti) sound.useType(sound.loc->getVariant());
     }
     for (NpcSound& sound : npcSounds) {
         if (!sound.isMulti) continue;
         const int id = sound.entity->getSound();
         if (id == sound.sound) continue;
         sound.setSound(id);
-        const Ref<NpcType> type = sound.entity->type->getMultiNpc();
+        const Ref<NpcType> type = sound.entity->type->getVariant();
         sound.radius = type == nullptr ? 0 : type->soundRadius * 128;
     }
 }

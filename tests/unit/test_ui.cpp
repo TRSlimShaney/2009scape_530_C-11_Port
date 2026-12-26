@@ -255,7 +255,8 @@ int run(int argc, char** argv) {
     SoftwareRaster::setSize(pixels, W, H);
     if (hd) initGl();
     Sprites::init(sprites);
-    Fonts::load(fonts, sprites);
+    Fonts::init(sprites);
+    Fonts::load(sprites, fonts);
     Sprites::load(sprites);
 
     add("fillrect", [] { fillRect(10, 10, 100, 50, 0xff0000); });

@@ -285,7 +285,8 @@ int run(int argc, char** argv) {
 
     step = "fonts";
     Sprites::init(sprites);
-    Fonts::load(a[13], sprites);
+    Fonts::init(sprites);
+    Fonts::load(sprites, a[13]);
     Ref<Font> fonts[] = {Fonts::p11Full, Fonts::p12Full, Fonts::b12Full};
     Array<int> raster(512 * 96);
     SoftwareRaster::setSize(raster, 512, 96);

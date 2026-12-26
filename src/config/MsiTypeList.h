@@ -18,7 +18,7 @@ public:
     static int greenDelta;
     static int redDelta;
 
-    static void init(Ref<Js5> js5, Ref<Js5> spriteJs5);
+    static void init(const Ref<Js5>& js5, const Ref<Js5>& spriteJs5);
     static void clear();
     static void clean();
     static void removeOld();

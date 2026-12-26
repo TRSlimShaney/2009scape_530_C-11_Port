@@ -27,7 +27,7 @@ Effect::Effect(int id, int level, int start) : level(level), start(start), id_(i
 }
 
 void Effect::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int drawnLevel) {
-    const Ref<Model> model = SpotAnimTypeList::get(id_)->constructModel(nextFrame_, frame_, time_);
+    const Ref<Model> model = SpotAnimTypeList::get(id_)->getModel(nextFrame_, frame_, time_);
     if (model == nullptr) return;
     if (pitch_ != 0) model->rotateX(pitch_);
     model->render(yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, drawnLevel);

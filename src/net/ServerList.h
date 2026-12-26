@@ -1,4 +1,4 @@
-// Not in Java: the servers the port's menu offers. The default is the one Java's client would use, from
+// Not in the original: the servers the port's menu offers. The default is the one the original client would use, from
 // config.json or built in; the others are the player's own, kept in servers.txt beside the preferences.
 //
 // Everything the client loads comes from its server as it starts, so a choice counts from the next start.

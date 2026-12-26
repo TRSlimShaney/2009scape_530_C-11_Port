@@ -5,25 +5,21 @@
 
 #include "core/Object.h"
 
-
 namespace rt4 {
 
+// The settings of config.json: which server to connect to.
 class GlobalJsonConfig : public Object {
 public:
-    static Ref<GlobalJsonConfig> instance;
+    static Ref<GlobalJsonConfig> instance;  // null without the file, or one that is wrong
+
     std::string ip_management;
     std::string ip_address;
-    int world{};
-    int server_port{};
-    int wl_port{};
-    int js5_port{};
-    bool mouseWheelZoom{};
-    std::string pluginsFolder = "plugins";
-    std::string smaa;  // this port's own: off, low, medium, high, ultra (platform/Smaa.h)
+    int world = 0;
+    int server_port = 0;  // the game's; the world is added to it
+    int wl_port = 0;      // the world list's
+    std::string smaa;     // this port's own: off, low, medium, high, ultra (platform/Smaa.h)
 
-    GlobalJsonConfig();
-
-    static void load(std::string path);
+    static void load(const std::string& path);
 };
 
 } // namespace rt4

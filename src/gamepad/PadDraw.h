@@ -1,4 +1,4 @@
-// Not in Java: what PadControls draws over the game, with the game's own fonts and in either renderer.
+// Not in the original: what PadControls draws over the game, with the game's own fonts and in either renderer.
 // Coordinates are the canvas's.
 #ifndef RT4_PADDRAW_H
 #define RT4_PADDRAW_H

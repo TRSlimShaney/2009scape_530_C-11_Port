@@ -3,7 +3,7 @@
 
 namespace rt4 {
 
-// Not in Java: playing with a game controller (platform/Gamepad.h). GAMEPAD_PLAN.md has the whole design
+// Not in the original: playing with a game controller (platform/Gamepad.h). GAMEPAD_PLAN.md has the whole design
 // and what is done of it.
 class PadControls {
 public:

@@ -7,8 +7,8 @@
 #include "client/Client.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
-#include "config/QuickChatPhrase.h"
 #include "config/QuickChatPhraseType.h"
+#include "config/QuickChatPhraseTypeList.h"
 #include "core/HuffmanCodec.h"
 #include "core/Packet.h"
 #include "gamepad/PadControls.h"
@@ -138,9 +138,8 @@ void readChat(Packet& in, Player& player) {
         int phrase = -1;
         Text message;
         if (isQuickChat) {
-            const Ref<QuickChatPhrase> chosen = QuickChatPhraseType::decodePhrase(text);
-            phrase = chosen->id;
-            message = chosen->type->decodeMessage(text);
+            phrase = text->g2();
+            message = QuickChatPhraseTypeList::get(phrase)->decodeMessage(*text);
         } else {
             message = Font::escape(HuffmanCodec::chat->read(*text).toSentenceCase());
         }

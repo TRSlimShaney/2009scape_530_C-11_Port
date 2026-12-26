@@ -12,7 +12,7 @@ template class ConfigList<CursorTypeList, CursorType>;
 ObjectCache<Ref<SoftwareSprite>> CursorTypeList::sprites(2);
 Ref<Js5> CursorTypeList::spritesArchive;
 
-void CursorTypeList::init(Ref<Js5> cursorArchive, Ref<Js5> spriteArchive) {
+void CursorTypeList::init(const Ref<Js5>& cursorArchive, const Ref<Js5>& spriteArchive) {
     archive = cursorArchive;
     spritesArchive = spriteArchive;
 }

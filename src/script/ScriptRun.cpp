@@ -7,8 +7,6 @@
 #include "core/Errors.h"
 #include "config/VarcDomain.h"
 #include "config/VarpDomain.h"
-#include "core/HashTable.h"
-#include "core/IntNode.h"
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
 #include "script/HookRequest.h"
@@ -275,8 +273,9 @@ const ScriptInstruction FLOW[] = {
         DelayedStateChange::fromClient(DelayedStateChange::VARC_STRING, id);
     }},
     {51, [](ScriptRun& s) {  // jumps by a table
-        const Ref<IntNode> way = s.script().switchTables[s.operand()]->get(s.number());
-        if (way != nullptr) s.jump(way->value);
+        const ClientScript::SwitchTable& table = s.script().switchTables[s.operand()];
+        const auto way = table.find(s.number());
+        if (way != table.end()) s.jump(way->second);
     }},
 };
 

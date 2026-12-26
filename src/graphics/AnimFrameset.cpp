@@ -59,8 +59,8 @@ Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<J
     const Array<int> files = animsArchive->getFileIds(id);
     bool isReady = true;  // asks for everything
     for (const int file : files) {
-        const Array<int8_t> bytes = animsArchive->fetchFileNoDiscard(file, id);
-        isReady &= bytes != nullptr && basesArchive->fetchFileNoDiscard(0, baseOf(bytes)) != nullptr;
+        const Array<int8_t> bytes = animsArchive->peekFile(id, file);
+        isReady &= bytes != nullptr && basesArchive->peekFile(baseOf(bytes), 0) != nullptr;
     }
     if (!isReady) return nullptr;
     try {
@@ -70,7 +70,7 @@ Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<J
         for (const int file : files) {
             const Array<int8_t> bytes = animsArchive->fetchFile(id, file);
             Ref<AnimBase>& base = bases[baseOf(bytes)];
-            if (base == nullptr) base = makeRef<AnimBase>(baseOf(bytes), basesArchive->fetchFileNoDiscard(0, baseOf(bytes)));
+            if (base == nullptr) base = makeRef<AnimBase>(baseOf(bytes), basesArchive->peekFile(baseOf(bytes), 0));
             frameset->frames[file] = makeRef<AnimFrame>(bytes, base);
         }
         return frameset;

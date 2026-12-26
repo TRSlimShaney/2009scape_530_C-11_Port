@@ -10,7 +10,7 @@ class Font;
 
 class LoadingBar {
 public:
-    static void render(bool drawBackground, Ref<Font> font);
+    static void render(bool drawBackground, const Ref<Font>& font);
 };
 
 } // namespace rt4

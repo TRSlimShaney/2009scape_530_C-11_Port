@@ -1,37 +1,33 @@
 #ifndef RT4_QUICKCHATPHRASETYPE_H
 #define RT4_QUICKCHATPHRASETYPE_H
 
+#include "config/ConfigType.h"
 #include "core/Array.h"
 #include "core/Text.h"
-#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
-class QuickChatPhrase;
 
+// A phrase of the quick chat. It can have values to fill in, such as an item or a level: between each two
+// pieces of its text is one, with a command that says what kind it is.
 class QuickChatPhraseType : public ConfigType {
 public:
-    static Array<int> DYNAMIC_COMMAND_ENCODE_BYTES;
-    static Array<int> DYNAMIC_COMMAND_DECODE_BYTES;
-    static Array<int> DYNAMIC_COMMAND_PARAM_COUNTS;
-    Array<int> dynamicCommandTypes;
-    Array<int> automaticResponses;
-    Array<Array<int>> dynamicCommandParams;
     Array<Text> textSegments;
+    Array<int> dynamicCommandTypes;
+    Array<Array<int>> dynamicCommandParams;
+    Array<int> automaticResponses;
     bool searchable = true;
 
-    QuickChatPhraseType();
-    virtual ~QuickChatPhraseType();
-
-    static Ref<QuickChatPhrase> decodePhrase(Ref<Buffer> buf);
-    void encodeMessage(Ref<Buffer> buf, Array<int> values);
     void postDecode() override;
-    int getDynamicCommandParam(int paramIndex, int commandIndex);
-    int getDynamicCommand(int index);
-    int getDynamicCommandCount();
-    Text getText();
-    Text decodeMessage(Ref<Buffer> buf);
+    int getDynamicCommandCount() const { return dynamicCommandTypes == nullptr ? 0 : dynamicCommandTypes.length(); }
+    int getDynamicCommand(int index) const;  // -1 when there is none
+    int getDynamicCommandParam(int paramIndex, int commandIndex) const;
+    Text getText() const;  // with dots for the values
+
+    // A message with the phrase: its values, but not which phrase it is
+    void encodeMessage(Buffer& to, const Array<int>& values) const;
+    Text decodeMessage(Buffer& from) const;
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

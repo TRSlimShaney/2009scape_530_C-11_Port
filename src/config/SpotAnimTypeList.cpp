@@ -12,7 +12,7 @@ template class ConfigList<SpotAnimTypeList, SpotAnimType>;
 ObjectCache<Ref<Model>> SpotAnimTypeList::models(30);
 Ref<Js5> SpotAnimTypeList::modelsArchive;
 
-void SpotAnimTypeList::init(Ref<Js5> modelsJs5, Ref<Js5> spotAnimJs5) {
+void SpotAnimTypeList::init(const Ref<Js5>& modelsJs5, const Ref<Js5>& spotAnimJs5) {
     modelsArchive = modelsJs5;
     archive = spotAnimJs5;
 }

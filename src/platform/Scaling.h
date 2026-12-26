@@ -1,4 +1,4 @@
-// The software renderer's fixed 765 x 503 picture enlarged to its window. Not in Java, which shows it
+// The software renderer's fixed 765 x 503 picture enlarged to its window. Not in the original, which shows it
 // at its own size. The game knows nothing of it: Platform.cpp enlarges what it presents, and gives the
 // mouse's place as if it hadn't.
 #ifndef RT4_PLATFORM_SCALING_H

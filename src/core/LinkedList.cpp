@@ -12,8 +12,7 @@ NodeList::NodeList() {
 }
 
 NodeList::~NodeList() {
-    // Java lets the GC collect the ring; here the ring owns itself, so take it apart.
-    // Nodes still in the list end up unlinked (Java would leave them linked to a dead list).
+    // The ring owns itself, so it has to be taken apart.
     clear();
     sentinel->nextNode = nullptr;
     sentinel->previousNode = nullptr;
@@ -45,7 +44,7 @@ void NodeList::addTail(Ref<Node> node) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
-    // as Java's four assignments, but handing the references over instead of counting copies
+    // Hands the references over instead of counting copies
     Node* added = node.get();
     Node* last = sentinel->previousNode;
     node.swap(last->nextNode);  // node is now the sentinel

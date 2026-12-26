@@ -10,7 +10,7 @@ template class ConfigList<FloTypeList, FloType>;
 
 int FloTypeList::capacity;
 
-void FloTypeList::init(Ref<Js5> js5) {
+void FloTypeList::init(const Ref<Js5>& js5) {
     archive = js5;
     capacity = archive->getGroupCapacity(GROUP);
 }

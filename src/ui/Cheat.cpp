@@ -72,7 +72,7 @@ void walkThroughWalls(const Text&) {
 }
 
 void setParticles(const Text& level) {
-    Preferences::setParticles(level.trim().toNumber());
+    Preferences::particles = level.trim().toNumber();
     Preferences::write();
     Preferences::sentToServer = false;
 }

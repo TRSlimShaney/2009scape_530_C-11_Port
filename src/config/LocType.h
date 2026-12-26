@@ -3,111 +3,112 @@
 
 #include <cstdint>
 
+#include "config/ConfigType.h"
+#include "config/ModelColors.h"
+#include "config/ParamTable.h"
+#include "config/Variants.h"
 #include "core/Array.h"
 #include "core/Text.h"
-#include "config/ConfigType.h"
-#include "config/ParamTable.h"
 
 namespace rt4 {
 
 class Buffer;
 
+// "Location": a thing of the scenery, such as a wall, a tree or a door.
 class LocType : public ConfigType {
 public:
-    static constexpr int WALL_STRAIGHT = 0;
-    static constexpr int WALL_DIAGONALCORNER = 1;
-    static constexpr int WALL_L = 2;
-    static constexpr int WALL_SQUARECORNER = 3;
-    static constexpr int WALL_DIAGONAL = 9;
-    static constexpr int WALLDECOR_STRAIGHT_XOFFSET = 4;
-    static constexpr int WALLDECOR_STRAIGHT_YOFFSET = 5;
-    static constexpr int WALLDECOR_DIAGONAL_XOFFSET = 6;
-    static constexpr int WALLDECOR_DIAGONAL_YOFFSET = 7;
-    static constexpr int WALLDECOR_DIAGONAL_BOTH = 8;
-    static constexpr int ROOF_STRAIGHT = 12;
-    static constexpr int ROOF_DIAGONAL_WITH_ROOFEDGE = 13;
-    static constexpr int ROOF_DIAGONAL = 14;
-    static constexpr int ROOF_L_CONCAVE = 15;
-    static constexpr int ROOF_L_CONVEX = 16;
-    static constexpr int ROOF_FLAT = 17;
-    static constexpr int ROOFEDGE_STRAIGHT = 18;
-    static constexpr int ROOFEDGE_DIAGONALCORNER = 19;
-    static constexpr int ROOFEDGE_L = 20;
-    static constexpr int ROOFEDGE_SQUARECORNER = 21;
-    static constexpr int CENTREPIECE_STRAIGHT = 10;
-    static constexpr int CENTREPIECE_DIAGONAL = 11;
-    static constexpr int GROUNDDECOR = 22;
-    Array<int16_t> retex_s;
-    Array<int16_t> recol_s;
-    Array<int> shapes;
-    Array<int16_t> retex_d;
+    // How one stands in its tile
+    enum Shape {
+        WALL_STRAIGHT,
+        WALL_DIAGONALCORNER,
+        WALL_L,
+        WALL_SQUARECORNER,
+        WALLDECOR_STRAIGHT_XOFFSET,
+        WALLDECOR_STRAIGHT_YOFFSET,
+        WALLDECOR_DIAGONAL_XOFFSET,
+        WALLDECOR_DIAGONAL_YOFFSET,
+        WALLDECOR_DIAGONAL_BOTH,
+        WALL_DIAGONAL,
+        CENTREPIECE_STRAIGHT,
+        CENTREPIECE_DIAGONAL,
+        ROOF_STRAIGHT,
+        ROOF_DIAGONAL_WITH_ROOFEDGE,
+        ROOF_DIAGONAL,
+        ROOF_L_CONCAVE,
+        ROOF_L_CONVEX,
+        ROOF_FLAT,
+        ROOFEDGE_STRAIGHT,
+        ROOFEDGE_DIAGONALCORNER,
+        ROOFEDGE_L,
+        ROOFEDGE_SQUARECORNER,
+        GROUNDDECOR,
+    };
+
+    Text name = "null";
+    Variants variants;
     ParamTable params;
-    Array<int16_t> recol_d;
-    Array<int8_t> recol_p;
-    Array<int> models;
-    Array<int> multiLocs;
-    Array<int> bgsounds;
-    int width = 1;
-    bool forcedecor = false;
-    int length = 1;
-    bool clipped = false;
-    int ambient = 0;
-    Text name;
-    bool castshadow = true;
-    int cursor1Op = -1;
-    int bgsoundmax = 0;
-    int mapscene = -1;
-    int8_t hillskewType = (int8_t)0;
     bool members = false;
-    int cursor1 = -1;
-    int xoff = 0;
-    int bgsoundmin = 0;
-    int mapfunction = -1;
-    bool dynamic = false;
-    int cursor2Op = -1;
-    int16_t hillskewAmount = (int16_t)(-1);
-    int resizez = 128;
-    Array<Text> ops;
-    int resizex = 128;
-    bool allowrandomizedanimation = true;
-    int resizey = 128;
-    bool breakroutefinding = false;
+
+    // What can be done with it
+    Array<Text> ops = Array<Text>(5);
     int interactable = -1;
-    bool render = false;
-    bool active = true;
-    int multiLocVarp = -1;
-    int cursor2 = -1;
-    int blocksides = 0;
+    int supportitems = -1;
+    int cursor1Op = -1, cursor1 = -1;
+    int cursor2Op = -1, cursor2 = -1;
+
+    // The room it takes
+    int width = 1, length = 1;
+    int blockwalk = 2;
     bool blockrange = true;
-    int zoff = 0;
-    int mapSceneAngleOffset = 0;
+    int blocksides = 0;
+    bool breakroutefinding = false;
+
+    // How it looks
+    Array<int> models;
+    Array<int> shapes;  // the one each model is for; null: all of them are for a centrepiece
+    ModelColors colors;
+    int resizex = 128, resizey = 128, resizez = 128;
+    int xoff = 0, yoff = 0, zoff = 0;
     int walloff = 16;
-    bool mapSceneRotated = false;
-    int yoff = 0;
-    int bgsoundrange = 0;
-    int contrast = 0;
+    bool mirror = false;
+    int ambient = 0, contrast = 0;
+    bool computeVertexColors = false;
+    bool castshadow = true;
+    int8_t hillskewType = 0;
+    int16_t hillskewAmount = -1;
+    bool forcedecor = false;
+    bool render = false;
+    bool clipped = false;
+    bool occlude = false;
+    bool active = true;
+    bool dynamic = false;
     int anim = -1;
     bool hasanimation = false;
+    bool allowrandomizedanimation = true;
+
+    // On the maps
+    int mapfunction = -1;
+    int mapscene = -1;
+    bool mapSceneRotated = false;
+    int mapSceneAngleOffset = 0;
+
     int bgsound = -1;
-    int blockwalk = 2;
-    bool mirror = false;
-    int multiLocVarbit = -1;
-    int supportitems = -1;
-    bool computeVertexColors = false;
-    bool occlude = false;
+    int bgsoundrange = 0;
+    Array<int> bgsounds;  // now and then one of these, from min to max apart
+    int bgsoundmin = 0, bgsoundmax = 0;
 
-    LocType();
-    virtual ~LocType();
-
-    bool isReady(int shape);
-    Ref<LocType> getMultiLoc();
+    Ref<LocType> getVariant() const;  // null when it isn't there now
+    bool hasAreaSound() const;
+    // Both also start to load what is missing.
+    bool isReady() const;
+    bool isReady(int shape) const;
     void postDecode() override;
-    bool hasAreaSound();
-    bool isReady();
-
 
 protected:
     void decodeField(int field, Buffer& buffer) override;
+
+private:
+    void decodeModels(Buffer& buffer, bool withShapes);
 };
 
 } // namespace rt4

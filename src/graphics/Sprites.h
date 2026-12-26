@@ -2,7 +2,6 @@
 #define RT4_SPRITES_H
 
 #include "core/Array.h"
-#include "core/Text.h"
 
 namespace rt4 {
 
@@ -12,47 +11,30 @@ class SoftwareIndexedSprite;
 class SoftwareSprite;
 class Sprite;
 
+// The pictures that the client itself draws, not the interfaces of the cache.
 class Sprites {
 public:
-    static int p11FullId;
-    static int p12FullId;
-    static int b12FullId;
-    static int mapfunctionId;
-    static int hitmarksId;
-    static int hitbarId;
-    static int headiconsPkId;
-    static int headiconsPrayerId;
-    static int hintHeadId;
-    static int hintMapMarkId;
-    static int mapflagId;
-    static int crossId;
-    static int mapdotsId;
-    static int scrollbarId;
-    static int nameIconsId;
-    static int floorShadowsId;
-    static int compassId;
-    static int hintMapEdgeId;
-    static Array<Ref<SoftwareIndexedSprite>> floorShadows;
-    static Array<Ref<SoftwareSprite>> mapfunctions;
+    static Ref<Sprite> compass;
+    static Ref<Sprite> mapflags;
+    static Array<Ref<Sprite>> mapdots;
+    static Array<Ref<Sprite>> mapmarkhints;
+    static Array<Ref<Sprite>> hintMapEdge;
+    static Array<Ref<Sprite>> mapfuncs;             // the maps' icons
+    static Array<Ref<SoftwareSprite>> mapfunctions;  // the same for the world map
     static Array<Ref<Sprite>> hitmarks;
     static Array<Ref<Sprite>> hitbars;
     static Array<Ref<Sprite>> headiconPks;
     static Array<Ref<Sprite>> headiconPrayers;
     static Array<Ref<Sprite>> headhints;
-    static Array<Ref<Sprite>> mapmarkhints;
-    static Array<Ref<Sprite>> crosses;
-    static Ref<Sprite> mapflags;
-    static Array<Ref<Sprite>> mapdots;
-    static Array<Ref<IndexedSprite>> nameIcons;
+    static Array<Ref<Sprite>> crosses;  // where the player has clicked
     static Array<Ref<IndexedSprite>> scrollbars;
-    static Ref<Sprite> compass;
-    static Array<Ref<Sprite>> hintMapEdge;
-    static Array<Ref<Sprite>> mapfuncs;
+    static Array<Ref<IndexedSprite>> nameIcons;
+    static Array<Ref<SoftwareIndexedSprite>> floorShadows;  // only in HD
 
-    static void init(Ref<Js5> archive);
-    static int getReady(Ref<Js5> archive);
-    static void load(Ref<Js5> archive);
-    static int total();
+    static const int TOTAL;
+    static void init(const Ref<Js5>& archive);     // finds them
+    static int getReady(const Ref<Js5>& archive);  // how many of the total have come; asks for the others
+    static void load(const Ref<Js5>& archive);
     static void clear();
 };
 

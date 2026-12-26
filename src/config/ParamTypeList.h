@@ -10,7 +10,7 @@ class ParamType;
 
 class ParamTypeList : public ConfigList<ParamTypeList, ParamType> {
 public:
-    static void init(Ref<Js5> js5);
+    static void init(const Ref<Js5>& js5);
 
 private:
     friend class ConfigList;

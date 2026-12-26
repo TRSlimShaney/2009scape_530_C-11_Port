@@ -16,7 +16,7 @@ int MsiTypeList::blueDelta;
 int MsiTypeList::greenDelta;
 int MsiTypeList::redDelta;
 
-void MsiTypeList::init(Ref<Js5> js5, Ref<Js5> spriteJs5) {
+void MsiTypeList::init(const Ref<Js5>& js5, const Ref<Js5>& spriteJs5) {
     archive = js5;
     spritesArchive = spriteJs5;
     const int green = (int)(randomDouble() * 21.0) - 10;

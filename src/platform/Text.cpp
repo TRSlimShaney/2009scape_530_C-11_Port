@@ -49,7 +49,7 @@ bool readFile(const char* path, std::vector<unsigned char>& out) {
     return !out.empty();
 }
 
-// Java maps the logical/sans fonts the client asks for (Helvetica, SansSerif) to Arial on Windows
+// The fonts the client asks for (Helvetica, SansSerif) are Arial on Windows, as in the original,
 // and to a metric-compatible sans face elsewhere.
 Face* face(int style) {
     style &= 3;
@@ -102,7 +102,7 @@ std::vector<uint32_t> decodeUtf8(const std::string& s) {
 float scaleOf(Face* f, int size) { return stbtt_ScaleForMappingEmToPixels(&f->info, (float)size); }
 
 // One glyph: its box relative to the pen (y0 is the top row, negative above the baseline), its
-// coverage and its advance in whole pixels (AWT without fractional metrics).
+// coverage and its advance in whole pixels.
 struct Glyph {
     int advance = 0;
     int x0 = 0, y0 = 0, w = 0, h = 0;
@@ -126,7 +126,7 @@ void stbGlyph(Face* f, int size, uint32_t cp, Glyph& out) {
 }
 
 #if defined(_WIN32)
-// Java draws aliased text with the font's TrueType hinting. stb_truetype has no hinting; GDI's
+// The original's text has the font's TrueType hinting. stb_truetype has no hinting; GDI's
 // one-bit glyphs do.
 HDC gdiFont(int style, int size) {
     static std::map<std::pair<int, int>, HDC> fonts;
@@ -197,7 +197,7 @@ void mergeMetrics(const stbtt_fontinfo& info, LineMetrics& m) {
     m.leading = std::fmax(m.leading, g * em);
 }
 
-// Helvetica is a composite font in Java on Windows: Arial, then Wingdings and Symbol for the
+// The original's Helvetica is made of several fonts on Windows: Arial, then Wingdings and Symbol for the
 // characters it lacks. Its line metrics are the largest of the three.
 const LineMetrics& metricsOf(Face* f, int style) {
     static std::map<int, LineMetrics> all;

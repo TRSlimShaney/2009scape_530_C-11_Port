@@ -1,4 +1,4 @@
-// Sharp-bilinear drawing of the HD renderer's sprites and text when the HUD is enlarged. Not in Java,
+// Sharp-bilinear drawing of the HD renderer's sprites and text when the HUD is enlarged. Not in the original,
 // whose sprites are drawn with the nearest texel: right at their own size, uneven at any other.
 //
 // Between begin and end, fixed-function quads textured on unit 0 (GL_TEXTURE_2D) show each texel with

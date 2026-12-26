@@ -11,7 +11,7 @@ class SeqType;
 
 class SeqTypeList : public ConfigList<SeqTypeList, SeqType> {
 public:
-    static void init(Ref<Js5> basesJs5, Ref<Js5> seqJs5, Ref<Js5> animsJs5);
+    static void init(const Ref<Js5>& basesJs5, const Ref<Js5>& seqJs5, const Ref<Js5>& animsJs5);
     static Ref<AnimFrameset> getAnimFrameset(int id);
     static void clear();
     static void clean();

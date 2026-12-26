@@ -109,7 +109,7 @@ void Crowd::addPlayers() {
 
 void Crowd::addNpcs(bool withPriority) {
     const auto isShown = [withPriority](const Ref<Npc>& npc) {
-        return npc != nullptr && npc->isVisible() && npc->type->toprenderpriority == withPriority && npc->type->isMultiNpcValid();
+        return npc != nullptr && npc->isVisible() && npc->type->toprenderpriority == withPriority && npc->type->isThere();
     };
     for (int i = 0; i < NpcList::size; i++) {
         const Ref<Npc>& npc = NpcList::npcs[NpcList::ids[i]];

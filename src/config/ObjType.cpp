@@ -3,13 +3,9 @@
 #include <cstdint>
 
 #include "cache/Js5.h"
-#include "client/Client.h"
 #include "config/ObjTypeList.h"
 #include "config/SeqType.h"
-#include "core/Array.h"
 #include "core/Buffer.h"
-#include "core/IntUtils.h"
-#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -19,463 +15,197 @@
 
 namespace rt4 {
 
-ObjType::ObjType() {
-    name = "null";
+namespace {
+
+bool isReady(int model) { return ObjTypeList::modelsArchive->isFileReady(model, 0); }
+Ref<RawModel> load(int model) { return RawModel::create(ObjTypeList::modelsArchive, model); }
+
+} // namespace
+
+ObjType::ObjType() : man{{-1, -1, -1}, {-1, -1}, 0, 0, 0}, woman(man) {
     ops = Array<Text>{Text(), Text(), LocalizedText::TAKE, Text(), Text()};
     iops = Array<Text>{Text(), Text(), Text(), Text(), LocalizedText::DROP};
 }
 
-ObjType::~ObjType() = default;
-
-Ref<ObjType> ObjType::getCountVariant(int count) {
-    if (countobj != nullptr && count > 1) {
-        int countId = -1;
-        for (int i = 0; i < 10; i++) {
-            if (countco[i] <= count && countco[i] != 0) {
-                countId = countobj[i];
-            }
-        }
-        if (countId != -1) {
-            return ObjTypeList::get(countId);
-        }
-    }
-    return Ref<ObjType>(this);
-}
-
 void ObjType::decodeField(int field, Buffer& buffer) {
-    if (field == ObjType::Opcodes::model) {
-        model = buffer.g2();
-    } else if (field == ObjType::Opcodes::name) {
-        name = buffer.gjstr();
-    } else if (field == ObjType::Opcodes::zoom2d) {
-        zoom2d = buffer.g2();
-    } else if (field == ObjType::Opcodes::xan2d) {
-        xAngle2D = buffer.g2();
-    } else if (field == ObjType::Opcodes::yan2d) {
-        yAngle2D = buffer.g2();
-    } else if (field == ObjType::Opcodes::xof2d) {
-        xOffset2D = buffer.g2();
-        if (xOffset2D > 32767) {
-            xOffset2D -= 65536;
+    if (field >= 30 && field < 35) {
+        ops[field - 30] = readOp(buffer);
+        return;
+    }
+    if (field >= 35 && field < 40) {
+        iops[field - 35] = buffer.gjstr();
+        return;
+    }
+    if (field >= 100 && field < 110) {
+        if (countobj == nullptr) {
+            countobj = Array<int>(10);
+            countco = Array<int>(10);
         }
-    } else if (field == ObjType::Opcodes::yof2d) {
-        yOffset2D = buffer.g2();
-        if (yOffset2D > 32767) {
-            yOffset2D -= 65536;
+        countobj[field - 100] = buffer.g2();
+        countco[field - 100] = buffer.g2();
+        return;
+    }
+    if (colors.decodeField(field, buffer)) return;
+    switch (field) {
+        case 1: model = buffer.g2(); break;
+        case 2: name = buffer.gjstr(); break;
+        case 4: zoom2d = buffer.g2(); break;
+        case 5: xAngle2D = buffer.g2(); break;
+        case 6: yAngle2D = buffer.g2(); break;
+        case 7: xOffset2D = buffer.g2b(); break;
+        case 8: yOffset2D = buffer.g2b(); break;
+        case 11: stackable = 1; break;
+        case 12: cost = buffer.g4(); break;
+        case 16: members = true; break;
+        case 23: man.body[0] = buffer.g2(); break;
+        case 24: man.body[1] = buffer.g2(); break;
+        case 25: woman.body[0] = buffer.g2(); break;
+        case 26: woman.body[1] = buffer.g2(); break;
+        case 65: stockMarket = true; break;
+        case 78: man.body[2] = buffer.g2(); break;
+        case 79: woman.body[2] = buffer.g2(); break;
+        case 90: man.head[0] = buffer.g2(); break;
+        case 91: woman.head[0] = buffer.g2(); break;
+        case 92: man.head[1] = buffer.g2(); break;
+        case 93: woman.head[1] = buffer.g2(); break;
+        case 95: zAngle2D = buffer.g2(); break;
+        case 96: dummyItem = buffer.g1(); break;
+        case 97: certlink = buffer.g2(); break;
+        case 98: certtemplate = buffer.g2(); break;
+        case 110: resizeX = buffer.g2(); break;
+        case 111: resizeY = buffer.g2(); break;
+        case 112: resizeZ = buffer.g2(); break;
+        case 113: ambient = buffer.g1b(); break;
+        case 114: contrast = buffer.g1b() * 5; break;
+        case 115: team = buffer.g1(); break;
+        case 121: lentLink = buffer.g2(); break;
+        case 122: lentTemplate = buffer.g2(); break;
+        case 125: case 126: {
+            Worn& worn = field == 125 ? man : woman;
+            for (int* const each : {&worn.x, &worn.y, &worn.z}) *each = buffer.g1b();
+            break;
         }
-    } else if (field == ObjType::Opcodes::stackable_yes) {
-        stackable = 1;
-    } else if (field == ObjType::Opcodes::cost) {
-        cost = buffer.g4();
-    } else if (field == ObjType::Opcodes::members) {
-        members = true;
-    } else if (field == ObjType::Opcodes::manwear) {
-        manwear = buffer.g2();
-    } else if (field == ObjType::Opcodes::manwear2) {
-        manwear2 = buffer.g2();
-    } else if (field == ObjType::Opcodes::womanwear) {
-        womanwear = buffer.g2();
-    } else if (field == ObjType::Opcodes::womanwear2) {
-        womanwear2 = buffer.g2();
-    } else if (field >= ObjType::Opcodes::op1 && field <= ObjType::Opcodes::op5) {
-        ops[field - ObjType::Opcodes::op1] = buffer.gjstr();
-        if (ops[field - ObjType::Opcodes::op1].equalsIgnoreCase(LocalizedText::HIDDEN)) {
-            ops[field - ObjType::Opcodes::op1] = nullptr;
-        }
-    } else if (field >= ObjType::Opcodes::iop1 && field <= ObjType::Opcodes::iop5) {
-        iops[field - ObjType::Opcodes::iop1] = buffer.gjstr();
-    } else {
-        int count = 0;
-        int i = 0;
-        if (field == ObjType::Opcodes::recol) {
-            count = buffer.g1();
-            recol_d = Array<int16_t>(count);
-            recol_s = Array<int16_t>(count);
-            for (i = 0; i < count; i++) {
-                recol_s[i] = (int16_t)buffer.g2();
-                recol_d[i] = (int16_t)buffer.g2();
-            }
-        } else if (field == ObjType::Opcodes::retex) {
-            count = buffer.g1();
-            retex_d = Array<int16_t>(count);
-            retex_s = Array<int16_t>(count);
-            for (i = 0; i < count; i++) {
-                retex_s[i] = (int16_t)buffer.g2();
-                retex_d[i] = (int16_t)buffer.g2();
-            }
-        } else if (field == 42) {
-            count = buffer.g1();
-            recol_p = Array<int8_t>(count);
-            for (i = 0; i < count; i++) {
-                recol_p[i] = buffer.g1b();
-            }
-        } else if (field == ObjType::Opcodes::stockmarket_yes) {
-            stockMarket = true;
-        } else if (field == ObjType::Opcodes::manwear3) {
-            manwear3 = buffer.g2();
-        } else if (field == ObjType::Opcodes::womanwear3) {
-            womanwear3 = buffer.g2();
-        } else if (field == ObjType::Opcodes::manhead) {
-            manhead = buffer.g2();
-        } else if (field == ObjType::Opcodes::womanhead) {
-            womanhead = buffer.g2();
-        } else if (field == ObjType::Opcodes::manhead2) {
-            manhead2 = buffer.g2();
-        } else if (field == ObjType::Opcodes::womanhead2) {
-            womanhead2 = buffer.g2();
-        } else if (field == ObjType::Opcodes::zan2d) {
-            zAngle2D = buffer.g2();
-        } else if (field == 96) {
-            dummyItem = buffer.g1();
-        } else if (field == ObjType::Opcodes::certlink) {
-            certlink = buffer.g2();
-        } else if (field == ObjType::Opcodes::certtemplate) {
-            certtemplate = buffer.g2();
-        } else if (field >= ObjType::Opcodes::countobj1 && field <= ObjType::Opcodes::countobj10) {
-            if (countobj == nullptr) {
-                countobj = Array<int>(10);
-                countco = Array<int>(10);
-            }
-            countobj[field - ObjType::Opcodes::countobj1] = buffer.g2();
-            countco[field - ObjType::Opcodes::countobj1] = buffer.g2();
-        } else if (field == ObjType::Opcodes::resizex) {
-            resizeX = buffer.g2();
-        } else if (field == ObjType::Opcodes::resizey) {
-            resizeY = buffer.g2();
-        } else if (field == ObjType::Opcodes::resizez) {
-            resizeZ = buffer.g2();
-        } else if (field == ObjType::Opcodes::ambient) {
-            ambient = (int)buffer.g1b();
-        } else if (field == ObjType::Opcodes::contrast) {
-            contrast = buffer.g1b() * 5;
-        } else if (field == ObjType::Opcodes::team) {
-            team = buffer.g1();
-        } else if (field == 121) {
-            lentLink = buffer.g2();
-        } else if (field == 122) {
-            lentTemplate = buffer.g2();
-        } else if (field == 125) {
-            manWearXOff = (int)buffer.g1b();
-            manWearYOff = (int)buffer.g1b();
-            manWearZOff = (int)buffer.g1b();
-        } else if (field == 126) {
-            womanWearXOff = (int)buffer.g1b();
-            womanWearYOff = (int)buffer.g1b();
-            womanWearZOff = (int)buffer.g1b();
-        } else if (field == 127) {
+        case 127:
             cursor1Op = buffer.g1();
             cursor1 = buffer.g2();
-        } else if (field == 128) {
+            break;
+        case 128:
             cursor2Op = buffer.g1();
             cursor2 = buffer.g2();
-        } else if (field == 129) {
-            buffer.g1();
-            buffer.g2();
-        } else if (field == 130) {
-            buffer.g1();
-            buffer.g2();
-        } else if (field == ObjType::Opcodes::params) { params.decode(buffer); }
+            break;
+        case 129: case 130: buffer.g3(); break;
+        case 249: params.decode(buffer); break;
     }
 }
 
-void ObjType::generateCertificate(Ref<ObjType> link, Ref<ObjType> template_) {
-    name = link->name;
-    zoom2d = template_->zoom2d;
-    recol_s = template_->recol_s;
-    recol_d = template_->recol_d;
-    xAngle2D = template_->xAngle2D;
-    yAngle2D = template_->yAngle2D;
-    retex_d = template_->retex_d;
-    model = template_->model;
-    recol_p = template_->recol_p;
-    zAngle2D = template_->zAngle2D;
-    cost = link->cost;
+Ref<ObjType> ObjType::getCountVariant(int count) {
+    int variant = -1;
+    for (int i = 0; count > 1 && countobj != nullptr && i < countobj.length(); i++) {
+        if (countco[i] != 0 && count >= countco[i]) variant = countobj[i];
+    }
+    return variant == -1 ? Ref<ObjType>(this) : ObjTypeList::get(variant);
+}
+
+void ObjType::copyPicture(const ObjType& looks) {
+    model = looks.model;
+    zoom2d = looks.zoom2d;
+    xAngle2D = looks.xAngle2D;
+    yAngle2D = looks.yAngle2D;
+    zAngle2D = looks.zAngle2D;
+    xOffset2D = looks.xOffset2D;
+    yOffset2D = looks.yOffset2D;
+}
+
+void ObjType::makeCertificate(const ObjType& link, const ObjType& looks) {
+    copyPicture(looks);
+    colors = looks.colors;
+    name = link.name;
+    cost = link.cost;
+    members = link.members;
     stackable = 1;
-    yOffset2D = template_->yOffset2D;
-    xOffset2D = template_->xOffset2D;
-    retex_s = template_->retex_s;
-    members = link->members;
 }
 
-void ObjType::generateLent(Ref<ObjType> link, Ref<ObjType> template_) {
-    recol_p = link->recol_p;
-    manWearYOff = link->manWearYOff;
-    params = link->params;
-    manwear3 = link->manwear3;
-    womanwear = link->womanwear;
-    manWearZOff = link->manWearZOff;
-    iops = Array<Text>(5);
-    model = template_->model;
-    zoom2d = template_->zoom2d;
+void ObjType::makeLent(const ObjType& link, const ObjType& looks) {
+    copyPicture(looks);
+    colors = link.colors;
+    man = link.man;
+    woman = link.woman;
+    name = link.name;
+    members = link.members;
+    team = link.team;
+    params = link.params;
     cost = 0;
-    team = link->team;
-    womanhead = link->womanhead;
-    recol_s = link->recol_s;
-    zAngle2D = template_->zAngle2D;
-    manwear2 = link->manwear2;
-    yAngle2D = template_->yAngle2D;
-    manhead = link->manhead;
-    manhead2 = link->manhead2;
-    manWearXOff = link->manWearXOff;
-    xAngle2D = template_->xAngle2D;
-    yOffset2D = template_->yOffset2D;
-    womanhead2 = link->womanhead2;
-    womanWearXOff = link->womanWearXOff;
-    recol_d = link->recol_d;
-    womanWearYOff = link->womanWearYOff;
-    womanWearZOff = link->womanWearZOff;
-    xOffset2D = template_->xOffset2D;
-    manwear = link->manwear;
-    womanwear2 = link->womanwear2;
-    name = link->name;
-    retex_d = link->retex_d;
-    retex_s = link->retex_s;
-    ops = link->ops;
-    members = link->members;
-    womanwear3 = link->womanwear3;
-    if (link->iops != nullptr) {
-        for (int i = 0; i < 4; i++) {
-            iops[i] = link->iops[i];
-        }
-    }
+    ops = link.ops;
+    iops = Array<Text>(5);
+    for (int i = 0; i < 4; i++) iops[i] = link.iops[i];
     iops[4] = LocalizedText::LENT_ITEM_RETURN;
 }
 
-bool ObjType::isHeadModelReady(bool female) {
-    int headModel = manhead;
-    int headModelAccessory = manhead2;
-    if (female) {
-        headModel = womanhead;
-        headModelAccessory = womanhead2;
+Ref<Model> ObjType::getModel(int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame) {
+    const Ref<ObjType> shown = getCountVariant(count);
+    if (shown.get() != this) return shown->getModel(nextFrame, time, seq, 1, frame);
+    Ref<Model> made = ObjTypeList::models.get(id);
+    if (made == nullptr) {
+        const Ref<RawModel> raw = load(model);
+        if (raw == nullptr) return nullptr;
+        colors.apply(*raw);
+        made = raw->createModel(ambient + 64, contrast + 768, -50, -10, -50);
+        if (isResized()) made->resize(resizeX, resizeY, resizeZ);
+        made->pickable = true;
+        if (GlRenderer::enabled) castRef<GlModel>(made)->release(0, true);
+        ObjTypeList::models.put(made, id);
     }
-    if (headModel == -1) {
-        return true;
-    }
-    bool ready = ObjTypeList::modelsArchive->isFileReady(0, headModel);
-    if (headModelAccessory != -1 && !ObjTypeList::modelsArchive->isFileReady(0, headModelAccessory)) {
-        ready = false;
+    return seq == nullptr ? made : seq->animateEntity(made, frame, nextFrame, time);
+}
+
+Ref<SoftwareModel> ObjType::getInvModel() const {
+    const Ref<RawModel> raw = load(model);
+    if (raw == nullptr) return nullptr;
+    colors.apply(*raw);
+    const Ref<SoftwareModel> made = raw->createSoftwareModel(ambient + 64, contrast + 768);
+    if (isResized()) made->resize(resizeX, resizeY, resizeZ);
+    return made;
+}
+
+bool ObjType::isHeadModelReady(bool female) const {
+    const int* const head = wornBy(female).head;
+    if (head[0] == -1) return true;
+    bool ready = isReady(head[0]);
+    if (head[1] != -1) ready &= isReady(head[1]);
+    return ready;
+}
+
+bool ObjType::isWearModelReady(bool female) const {
+    const int* const body = wornBy(female).body;
+    if (body[0] == -1) return true;
+    bool ready = isReady(body[0]);
+    for (int i = 1; i < 3; i++) {
+        if (body[i] != -1) ready &= isReady(body[i]);
     }
     return ready;
 }
 
-bool ObjType::isWearModelReady(bool female) {
-    int wear2 = manwear2;
-    int wear1 = manwear;
-    int wear3 = manwear3;
-    if (female) {
-        wear3 = womanwear3;
-        wear1 = womanwear;
-        wear2 = womanwear2;
-    }
-    if (wear1 == -1) {
-        return true;
-    }
-    bool ready = ObjTypeList::modelsArchive->isFileReady(0, wear1);
-    if (wear2 != -1 && !ObjTypeList::modelsArchive->isFileReady(0, wear2)) {
-        ready = false;
-    }
-    if (wear3 != -1 && !ObjTypeList::modelsArchive->isFileReady(0, wear3)) {
-        ready = false;
-    }
-    return ready;
+Ref<RawModel> ObjType::getHeadModel(bool female) const {
+    const int* const head = wornBy(female).head;
+    if (head[0] == -1) return nullptr;
+    Ref<RawModel> whole = load(head[0]);
+    if (head[1] != -1) whole = makeRef<RawModel>(Array<Ref<RawModel>>{whole, load(head[1])}, 2);
+    colors.applyWithoutPalette(*whole);
+    return whole;
 }
 
-Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType, int count, int frame) {
-    if (countobj != nullptr && count > 1) {
-        int countId = -1;
-        for (int i = 0; i < 10; i++) {
-            if (count >= countco[i] && countco[i] != 0) {
-                countId = countobj[i];
-            }
-        }
-        if (countId != -1) {
-            return ObjTypeList::get(countId)->getModel(nextFrame, tweenDelta, seqType, 1, frame);
-        }
+Ref<RawModel> ObjType::getBodyModel(bool female) const {
+    const Worn& worn = wornBy(female);
+    if (worn.body[0] == -1) return nullptr;
+    Ref<RawModel> whole = load(worn.body[0]);
+    if (worn.body[1] != -1) {  // the third is only for things that have a second
+        const bool hasThird = worn.body[2] != -1;
+        const Array<Ref<RawModel>> parts{whole, load(worn.body[1]), hasThird ? load(worn.body[2]) : Ref<RawModel>()};
+        whole = makeRef<RawModel>(parts, hasThird ? 3 : 2);
     }
-    Ref<Model> model = ObjTypeList::models.get((int64_t)id);
-    if (model == nullptr) {
-        Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, this->model);
-        if (model2 == nullptr) {
-            return nullptr;
-        }
-        int i = 0;
-        if (recol_s != nullptr) {
-            for (i = 0; i < recol_s.length(); i++) {
-                if ((recol_p == nullptr) || (i >= recol_p.length())) {
-                    model2->recolor(recol_s[i], recol_d[i]);
-                } else {
-                    model2->recolor(recol_s[i], Client::recolorPalette[recol_p[i] & 0xFF]);
-                }
-            }
-        }
-        if (retex_s != nullptr) {
-            for (i = 0; i < retex_s.length(); i++) {
-                model2->retexture(retex_s[i], retex_d[i]);
-            }
-        }
-        model = model2->createModel(ambient + 64, contrast + 768, -50, -10, -50);
-        if ((resizeX != 128) || (resizeY != 128) || (resizeZ != 128)) {
-            model->resize(resizeX, resizeY, resizeZ);
-        }
-        model->pickable = true;
-        if (GlRenderer::enabled) {
-            (castRef<GlModel>(model))->release(0, true);
-        }
-        ObjTypeList::models.put(model, (int64_t)id);
-    }
-    if (seqType != nullptr) {
-        model = seqType->animateEntity(model, frame, nextFrame, tweenDelta);
-    }
-    return model;
-}
-
-Ref<SoftwareModel> ObjType::getInvModel() {
-    Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, this->model);
-    if (model == nullptr) {
-        return nullptr;
-    }
-    int i = 0;
-    if (recol_s != nullptr) {
-        for (i = 0; i < recol_s.length(); i++) {
-            if ((recol_p == nullptr) || (i >= recol_p.length())) {
-                model->recolor(recol_s[i], recol_d[i]);
-            } else {
-                model->recolor(recol_s[i], Client::recolorPalette[recol_p[i] & 0xFF]);
-            }
-        }
-    }
-    if (retex_s != nullptr) {
-        for (i = 0; i < retex_s.length(); i++) {
-            model->retexture(retex_s[i], retex_d[i]);
-        }
-    }
-    Ref<SoftwareModel> softwareModel = model->createSoftwareModel(ambient + 64, 768 - -contrast);
-    if ((resizeX != 128) || (resizeY != 128) || (resizeZ != 128)) {
-        softwareModel->resize(resizeX, resizeY, resizeZ);
-    }
-    return softwareModel;
-}
-
-Ref<RawModel> ObjType::getHeadModel(bool female) {
-    int head2 = manhead2;
-    int head = manhead;
-    if (female) {
-        head2 = womanhead2;
-        head = womanhead;
-    }
-    if (head == -1) {
-        return nullptr;
-    }
-    Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, head);
-    if (head2 != -1) {
-        Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, head2);
-        Array<Ref<RawModel>> models = Array<Ref<RawModel>>{model, model2};
-        model = makeRef<RawModel>(models, 2);
-    }
-    int i = 0;
-    if (recol_s != nullptr) {
-        for (i = 0; i < recol_s.length(); i++) {
-            model->recolor(recol_s[i], recol_d[i]);
-        }
-    }
-    if (retex_s != nullptr) {
-        for (i = 0; i < retex_s.length(); i++) {
-            model->retexture(retex_s[i], retex_d[i]);
-        }
-    }
-    return model;
-}
-
-Ref<RawModel> ObjType::getBodyModel(bool female) {
-    int wear1 = manwear;
-    int wear2 = manwear2;
-    int wear3 = manwear3;
-    if (female) {
-        wear3 = womanwear3;
-        wear1 = womanwear;
-        wear2 = womanwear2;
-    }
-    if (wear1 == -1) {
-        return nullptr;
-    }
-    Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, wear1);
-    if (wear2 != -1) {
-        Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, wear2);
-        if (wear3 == -1) {
-            Array<Ref<RawModel>> models = Array<Ref<RawModel>>{model, model2};
-            model = makeRef<RawModel>(models, 2);
-        } else {
-            Ref<RawModel> model3 = RawModel::create(ObjTypeList::modelsArchive, wear3);
-            Array<Ref<RawModel>> models = Array<Ref<RawModel>>{model, model2, model3};
-            model = makeRef<RawModel>(models, 3);
-        }
-    }
-    if (!female && ((manWearXOff != 0) || (manWearYOff != 0) || (manWearZOff != 0))) {
-        model->translate(manWearXOff, manWearYOff, manWearZOff);
-    }
-    if (female && ((womanWearXOff != 0) || (womanWearYOff != 0) || (womanWearZOff != 0))) {
-        model->translate(womanWearXOff, womanWearYOff, womanWearZOff);
-    }
-    int i = 0;
-    if (recol_s != nullptr) {
-        for (i = 0; i < recol_s.length(); i++) {
-            model->recolor(recol_s[i], recol_d[i]);
-        }
-    }
-    if (retex_s != nullptr) {
-        for (i = 0; i < retex_s.length(); i++) {
-            model->retexture(retex_s[i], retex_d[i]);
-        }
-    }
-    return model;
-}
-
-// ---- ObjType.Opcodes -------------------------------------------------------
-
-constexpr int ObjType::Opcodes::model;
-constexpr int ObjType::Opcodes::name;
-constexpr int ObjType::Opcodes::zoom2d;
-constexpr int ObjType::Opcodes::xan2d;
-constexpr int ObjType::Opcodes::yan2d;
-constexpr int ObjType::Opcodes::xof2d;
-constexpr int ObjType::Opcodes::yof2d;
-constexpr int ObjType::Opcodes::stackable_yes;
-constexpr int ObjType::Opcodes::cost;
-constexpr int ObjType::Opcodes::members;
-constexpr int ObjType::Opcodes::manwear;
-constexpr int ObjType::Opcodes::manwear2;
-constexpr int ObjType::Opcodes::womanwear;
-constexpr int ObjType::Opcodes::womanwear2;
-constexpr int ObjType::Opcodes::op1;
-constexpr int ObjType::Opcodes::op5;
-constexpr int ObjType::Opcodes::iop1;
-constexpr int ObjType::Opcodes::iop5;
-constexpr int ObjType::Opcodes::recol;
-constexpr int ObjType::Opcodes::retex;
-constexpr int ObjType::Opcodes::stockmarket_yes;
-constexpr int ObjType::Opcodes::manwear3;
-constexpr int ObjType::Opcodes::womanwear3;
-constexpr int ObjType::Opcodes::manhead;
-constexpr int ObjType::Opcodes::womanhead;
-constexpr int ObjType::Opcodes::manhead2;
-constexpr int ObjType::Opcodes::womanhead2;
-constexpr int ObjType::Opcodes::zan2d;
-constexpr int ObjType::Opcodes::certlink;
-constexpr int ObjType::Opcodes::certtemplate;
-constexpr int ObjType::Opcodes::countobj1;
-constexpr int ObjType::Opcodes::countobj10;
-constexpr int ObjType::Opcodes::resizex;
-constexpr int ObjType::Opcodes::resizey;
-constexpr int ObjType::Opcodes::resizez;
-constexpr int ObjType::Opcodes::ambient;
-constexpr int ObjType::Opcodes::contrast;
-constexpr int ObjType::Opcodes::team;
-constexpr int ObjType::Opcodes::params;
-
-ObjType::Opcodes::Opcodes() {
-}
-
-ObjType::Opcodes::~Opcodes() {
+    if (worn.x != 0 || worn.y != 0 || worn.z != 0) whole->translate(worn.x, worn.y, worn.z);
+    colors.applyWithoutPalette(*whole);
+    return whole;
 }
 
 } // namespace rt4

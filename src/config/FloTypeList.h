@@ -12,7 +12,7 @@ class FloTypeList : public ConfigList<FloTypeList, FloType> {
 public:
     static int capacity;
 
-    static void init(Ref<Js5> js5);
+    static void init(const Ref<Js5>& js5);
 
 private:
     friend class ConfigList;

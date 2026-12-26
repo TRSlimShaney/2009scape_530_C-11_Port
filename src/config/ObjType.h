@@ -1,12 +1,11 @@
 #ifndef RT4_OBJTYPE_H
 #define RT4_OBJTYPE_H
 
-#include <cstdint>
-
+#include "config/ConfigType.h"
+#include "config/ModelColors.h"
+#include "config/ParamTable.h"
 #include "core/Array.h"
 #include "core/Text.h"
-#include "config/ConfigType.h"
-#include "config/ParamTable.h"
 
 namespace rt4 {
 
@@ -16,124 +15,72 @@ class RawModel;
 class SeqType;
 class SoftwareModel;
 
+// An item: carried, worn or on the ground.
 class ObjType : public ConfigType {
 public:
-    class Opcodes : public Object {
-    public:
-        static constexpr int model = 1;
-        static constexpr int name = 2;
-        static constexpr int zoom2d = 4;
-        static constexpr int xan2d = 5;
-        static constexpr int yan2d = 6;
-        static constexpr int xof2d = 7;
-        static constexpr int yof2d = 8;
-        static constexpr int stackable_yes = 11;
-        static constexpr int cost = 12;
-        static constexpr int members = 16;
-        static constexpr int manwear = 23;
-        static constexpr int manwear2 = 24;
-        static constexpr int womanwear = 25;
-        static constexpr int womanwear2 = 26;
-        static constexpr int op1 = 30;
-        static constexpr int op5 = 34;
-        static constexpr int iop1 = 35;
-        static constexpr int iop5 = 39;
-        static constexpr int recol = 40;
-        static constexpr int retex = 41;
-        static constexpr int stockmarket_yes = 65;
-        static constexpr int manwear3 = 78;
-        static constexpr int womanwear3 = 79;
-        static constexpr int manhead = 90;
-        static constexpr int womanhead = 91;
-        static constexpr int manhead2 = 92;
-        static constexpr int womanhead2 = 93;
-        static constexpr int zan2d = 95;
-        static constexpr int certlink = 97;
-        static constexpr int certtemplate = 98;
-        static constexpr int countobj1 = 100;
-        static constexpr int countobj10 = 109;
-        static constexpr int resizex = 110;
-        static constexpr int resizey = 111;
-        static constexpr int resizez = 112;
-        static constexpr int ambient = 113;
-        static constexpr int contrast = 114;
-        static constexpr int team = 115;
-        static constexpr int params = 249;
-
-        Opcodes();
-        virtual ~Opcodes();
-
+    // The models it adds to someone who wears it, or -1
+    struct Worn {
+        int body[3];
+        int head[2];
+        int x, y, z;  // moves the ones of the body
     };
 
-    Array<int16_t> retex_d;
-    int model{};
-    Array<int16_t> retex_s;
-    Array<int> countco;
-    Array<int16_t> recol_d;
-    Array<int16_t> recol_s;
-    Array<int8_t> recol_p;
-    ParamTable params;
-    Array<int> countobj;
-    int cursor2 = -1;
-    int womanwear3 = -1;
-    int cost = 1;
-    int womanhead2 = -1;
-    int manWearXOff = 0;
-    int womanhead = -1;
-    int team = 0;
-    Text name;
-    int manWearZOff = 0;
-    int ambient = 0;
-    int manwear3 = -1;
-    int manhead2 = -1;
-    int certtemplate = -1;
-    int womanWearXOff = 0;
-    int resizeY = 128;
-    int cursor1Op = -1;
-    int cursor1 = -1;
-    int zAngle2D = 0;
-    int lentTemplate = -1;
-    int lentLink = -1;
-    int womanwear = -1;
-    int manwear2 = -1;
-    int yOffset2D = 0;
-    int xAngle2D = 0;
-    int yAngle2D = 0;
-    int dummyItem = 0;
-    int stackable = 0;
-    int certlink = -1;
-    int womanwear2 = -1;
-    int cursor2Op = -1;
-    int resizeZ = 128;
-    bool members = false;
-    int womanWearZOff = 0;
-    int xOffset2D = 0;
-    int manhead = -1;
-    int womanWearYOff = 0;
-    int manwear = -1;
-    Array<Text> ops;
-    int resizeX = 128;
-    int contrast = 0;
-    int manWearYOff = 0;
-    Array<Text> iops;
-    int zoom2d = 2000;
-    bool stockMarket = false;
-
     ObjType();
-    virtual ~ObjType();
+
+    Text name = "null";
+    ParamTable params;
+    int cost = 1;
+    int stackable = 0;
+    bool members = false;
+    bool stockMarket = false;
+    int team = 0;
+    int dummyItem = 0;
+
+    // What can be done with it on the ground, and in an interface
+    Array<Text> ops, iops;
+    int cursor1Op = -1, cursor1 = -1;
+    int cursor2Op = -1, cursor2 = -1;
+
+    // How it looks
+    int model = 0;
+    ModelColors colors;
+    int resizeX = 128, resizeY = 128, resizeZ = 128;
+    int ambient = 0, contrast = 0;
+    Worn man, woman;
+
+    // How its picture is made
+    int zoom2d = 2000;
+    int xAngle2D = 0, yAngle2D = 0, zAngle2D = 0;
+    int xOffset2D = 0, yOffset2D = 0;
+
+    // The item to show instead for a stack of at least so many (0: unused)
+    Array<int> countobj, countco;
+
+    // A bank note, or a thing that was lent: the item it stands for, and the one that has the looks of all these
+    int certlink = -1, certtemplate = -1;
+    int lentLink = -1, lentTemplate = -1;
 
     Ref<ObjType> getCountVariant(int count);
-    void generateCertificate(Ref<ObjType> link, Ref<ObjType> template_);
-    void generateLent(Ref<ObjType> link, Ref<ObjType> template_);
-    bool isHeadModelReady(bool female);
-    bool isWearModelReady(bool female);
-    Ref<Model> getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType, int count, int frame);
-    Ref<SoftwareModel> getInvModel();
-    Ref<RawModel> getHeadModel(bool female);
-    Ref<RawModel> getBodyModel(bool female);
+    void makeCertificate(const ObjType& link, const ObjType& looks);
+    void makeLent(const ObjType& link, const ObjType& looks);
+
+    // On the ground or in an interface; null as long as it isn't loaded
+    Ref<Model> getModel(int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame);
+    Ref<SoftwareModel> getInvModel() const;  // for its picture
+
+    // Worn by someone. The first two also start to load what is missing; the others return null when nothing shows.
+    bool isHeadModelReady(bool female) const;
+    bool isWearModelReady(bool female) const;
+    Ref<RawModel> getHeadModel(bool female) const;
+    Ref<RawModel> getBodyModel(bool female) const;
 
 protected:
     void decodeField(int field, Buffer& buffer) override;
+
+private:
+    const Worn& wornBy(bool female) const { return female ? woman : man; }
+    bool isResized() const { return resizeX != 128 || resizeY != 128 || resizeZ != 128; }
+    void copyPicture(const ObjType& looks);
 };
 
 } // namespace rt4

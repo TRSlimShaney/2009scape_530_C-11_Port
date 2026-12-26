@@ -153,7 +153,7 @@ bool GlRenderer::checkContext() {
         }
         if (model >= 7000 && model <= 7999) arbVboSupported = false;
         if (model >= 7000 && model <= 9250) extTexture3dSupported = false;
-        GlModel::streamsFromCard = arbVboSupported;  // on others it stays false, as in Java
+        GlModel::streamsFromCard = arbVboSupported;  // on others it stays false, as in the original
     }
     return true;
 }
@@ -229,7 +229,7 @@ void GlRenderer::setCanvasSize(int width, int height) {
     canvasWidth = width;
     canvasHeight = height;
     flat_ = false;
-    if (platform::OpenGl::isLoaded()) glLineWidth((float)GameShell::canvasScale);  // not in Java: it can change
+    if (platform::OpenGl::isLoaded()) glLineWidth((float)GameShell::canvasScale);  // not in the original: it can change
 }
 
 GlRenderer::WindowArea GlRenderer::windowArea(int x, int y, int width, int height) {

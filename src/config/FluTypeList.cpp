@@ -8,7 +8,7 @@ namespace rt4 {
 
 template class ConfigList<FluTypeList, FluType>;
 
-void FluTypeList::init(Ref<Js5> js5) {
+void FluTypeList::init(const Ref<Js5>& js5) {
     archive = js5;
 }
 

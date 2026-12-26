@@ -1,4 +1,4 @@
-// Not in Java: the left stick's other mode. It glides a marker over the ground, with the camera following that
+// Not in the original: the left stick's other mode. It glides a marker over the ground, with the camera following that
 // instead of the player, who stays where they are and does what is chosen at the marker.
 #ifndef RT4_PADSKY_H
 #define RT4_PADSKY_H

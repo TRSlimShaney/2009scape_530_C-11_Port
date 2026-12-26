@@ -15,7 +15,6 @@
 #include "config/FluTypeList.h"
 #include "config/IdkTypeList.h"
 #include "config/InvTypeList.h"
-#include "config/Js5QuickChatCommandDecoder.h"
 #include "config/LightTypeList.h"
 #include "config/LocTypeList.h"
 #include "config/MsiTypeList.h"
@@ -89,6 +88,7 @@ bool loadIndexes(Text& text) {
         return false;
     }
     Sprites::init(archive(Archives::SPRITES));
+    Fonts::init(archive(Archives::SPRITES));
     TitleScreen::init(archive(Archives::SPRITES));
     Flames::init(archive(Archives::SPRITES));
     return true;
@@ -102,21 +102,21 @@ bool startAudio(Text&) {
 }
 
 bool fetchFonts(Text& text) {
-    const int ready = Fonts::getReady(archive(Archives::SPRITES), archive(Archives::FONTS)), all = Fonts::getTotal();
+    const int ready = Fonts::getReady(archive(Archives::SPRITES), archive(Archives::FONTS)), all = Fonts::TOTAL;
     if (ready >= all) return true;
     text = T::MAINLOAD50 + percent(ready, all);
     return false;
 }
 
 bool fetchTitleScreen(Text& text) {
-    const int ready = TitleScreen::getReady(archive(Archives::SPRITES)), all = TitleScreen::getTotal();
+    const int ready = TitleScreen::getReady(archive(Archives::SPRITES)), all = TitleScreen::TOTAL;
     if (ready >= all) return true;
     text = T::MAINLOAD60 + percent(ready, all);
     return false;
 }
 
 bool showTitleScreen(Text&) {
-    Fonts::load(archive(Archives::FONTS), archive(Archives::SPRITES));
+    Fonts::load(archive(Archives::SPRITES), archive(Archives::FONTS));
     Client::setState(Client::LOADING);
     return true;
 }
@@ -149,7 +149,7 @@ bool loadTypes(Text& text) {
     InterfaceList::init(archive(A::FONTS), sprites, archive(A::INTERFACES), models);
     InvTypeList::init(config);
     EnumTypeList::init(archive(A::ENUMS));
-    QuickChatPhraseTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES), makeRef<Js5QuickChatCommandDecoder>());
+    QuickChatPhraseTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
     QuickChatCatTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
     LightTypeList::init(config);
     CursorTypeList::init(config, sprites);
@@ -159,7 +159,7 @@ bool loadTypes(Text& text) {
 }
 
 bool loadSprites(Text& text) {
-    const int ready = Sprites::getReady(archive(Archives::SPRITES)), all = Sprites::total();
+    const int ready = Sprites::getReady(archive(Archives::SPRITES)), all = Sprites::TOTAL;
     if (ready < all) {
         text = T::MAINLOAD80 + percent(ready, all);
         return false;
@@ -180,7 +180,7 @@ bool loadMaterials(Text& text) {
 }
 
 bool prepareTextures(Text& text) {
-    if (TextureDetail::prepare(30)) {  // not in Java
+    if (TextureDetail::prepare(30)) {  // not in the original
         text = Text("Preparing textures - ") + Text::number(TextureDetail::percentage()) + "%";
         return false;
     }
@@ -194,11 +194,11 @@ bool startRecorder(Text&) {
 
 bool loadChatCodes(Text& text) {
     const Ref<Js5>& binary = archive(Archives::BINARY);
-    if (!binary->isFileReady("", "huffman")) {
+    if (!binary->isFileReady("huffman", "")) {
         text = T::MAINLOAD120 + "0%";
         return false;
     }
-    HuffmanCodec::chat = makeRef<HuffmanCodec>(binary->fetchFile("", "huffman"));
+    HuffmanCodec::chat = makeRef<HuffmanCodec>(binary->fetchFile("huffman", ""));
     return true;
 }
 
@@ -237,14 +237,14 @@ bool discardNames(Text&) {
 bool useDisplayMode(Text&) {
     Materials::prepareNoise();
     if (Preferences::safeMode) {
-        Preferences::windowMode = 0;
+        Preferences::nextAntiAliasingMode = 0;
         Preferences::antiAliasingMode = 0;
-        Preferences::favoriteWorlds = 0;
+        Preferences::windowMode = 0;
         Preferences::buildArea = 0;
     }
     Preferences::safeMode = true;
     Preferences::write();
-    DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    DisplayMode::setWindowMode(false, Preferences::windowMode, -1, -1);
     return true;
 }
 

@@ -97,7 +97,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int 
 void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, int oldMode, int width, int height) {
     if (isRendererNew) GlRenderer::quit();
     useFullScreen(newMode, width, height);
-    if (newMode == FULL_SCREEN && GameShell::fullScreenWindow == nullptr) return change(true, Preferences::favoriteWorlds, true, oldMode, -1, -1);
+    if (newMode == FULL_SCREEN && GameShell::fullScreenWindow == nullptr) return change(true, Preferences::windowMode, true, oldMode, -1, -1);
     GameShell::placeCanvas(newMode);
     if (replaceCanvas) Client::instance->renewCanvas();
 

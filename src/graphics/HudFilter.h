@@ -1,5 +1,5 @@
-// Not in Java: while one exists, HD's sprites and text are drawn with platform/SharpTexture.h if the
-// HUD is enlarged (GameShell::fitCanvas). At its own size the drawing is Java's.
+// Not in the original: while one exists, HD's sprites and text are drawn with platform/SharpTexture.h if the
+// HUD is enlarged (GameShell::fitCanvas). At its own size the drawing is the original's.
 #ifndef RT4_HUDFILTER_H
 #define RT4_HUDFILTER_H
 

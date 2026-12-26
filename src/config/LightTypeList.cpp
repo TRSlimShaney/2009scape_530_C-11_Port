@@ -8,7 +8,7 @@ namespace rt4 {
 
 template class ConfigList<LightTypeList, LightType>;
 
-void LightTypeList::init(Ref<Js5> js5) {
+void LightTypeList::init(const Ref<Js5>& js5) {
     archive = js5;
 }
 

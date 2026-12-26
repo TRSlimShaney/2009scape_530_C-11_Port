@@ -14,7 +14,7 @@ public:
     static ObjectCache<Ref<Model>> models;
     static Ref<Js5> modelsArchive;
 
-    static void init(Ref<Js5> modelsJs5, Ref<Js5> spotAnimJs5);
+    static void init(const Ref<Js5>& modelsJs5, const Ref<Js5>& spotAnimJs5);
     static void clear();
     static void clean();
     static void removeOld();

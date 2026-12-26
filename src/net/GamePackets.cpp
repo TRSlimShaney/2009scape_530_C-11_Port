@@ -99,7 +99,7 @@ void setExchangeOffer(Packet& in, int) {
 
 void deleteInventory(Packet& in, int) {
     const int id = in.ig2();
-    Inv::delete_(id);
+    Inv::remove(id);
     Inv::updates.add(id & 0x7FFF);
 }
 
@@ -211,7 +211,7 @@ void setUserId(Packet& in, int) {
 void setSettings(Packet& in, int) { Client::settings = in.gjstr(); }
 
 void openUrl(Packet& in, int length) {
-    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::windowMode, -1, -1);
     const Array<int8_t> bytes(length);
     in.gBytesIsaac(bytes, length);
     WebPage::open(Text::fromBytes(bytes, 0, length));

@@ -105,7 +105,7 @@ void sendFocus(Packet& out) {
 void sendPreferences(Packet& out) {
     if (Preferences::sentToServer) return;
     out.p1isaac(ClientProt::PREFERENCES);
-    out.p4(Preferences::toInt());
+    out.p4(Preferences::toBits());
     Preferences::sentToServer = true;
 }
 

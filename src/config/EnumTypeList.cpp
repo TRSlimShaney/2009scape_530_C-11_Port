@@ -9,7 +9,7 @@ namespace rt4 {
 
 template class ConfigList<EnumTypeList, EnumType>;
 
-void EnumTypeList::init(Ref<Js5> js5) {
+void EnumTypeList::init(const Ref<Js5>& js5) {
     archive = js5;
 }
 

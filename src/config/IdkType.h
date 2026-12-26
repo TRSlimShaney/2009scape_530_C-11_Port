@@ -1,9 +1,8 @@
 #ifndef RT4_IDKTYPE_H
 #define RT4_IDKTYPE_H
 
-#include <cstdint>
-
 #include "config/ConfigType.h"
+#include "config/ModelColors.h"
 #include "core/Array.h"
 
 namespace rt4 {
@@ -11,23 +10,20 @@ namespace rt4 {
 class Buffer;
 class RawModel;
 
+// "Identity kit": a part of the body that a player can choose, such as hair or legs.
 class IdkType : public ConfigType {
 public:
-    Array<int16_t> recol_d;
-    Array<int16_t> recol_s;
-    Array<int16_t> retex_d;
-    Array<int16_t> retex_s;
-    Array<int> model;
-    Array<int> head;
-    int feature = -1;
+    int feature = -1;  // which part it is, and of a man or a woman
     bool disable = false;
+    Array<int> models;
+    Array<int> headModels{-1, -1, -1, -1, -1};
+    ModelColors colors;
 
-    IdkType();
-
-    Ref<RawModel> getHeadModel();
-    bool isBodyModelReady();
-    Ref<RawModel> getBodyModel();
-    bool isHeadModelReady();
+    // Both also start to load what is missing.
+    bool isBodyModelReady() const;
+    bool isHeadModelReady() const;
+    Ref<RawModel> getBodyModel() const;
+    Ref<RawModel> getHeadModel() const;
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

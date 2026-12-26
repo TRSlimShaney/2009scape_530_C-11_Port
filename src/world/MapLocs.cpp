@@ -106,7 +106,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     const auto blockWall = [&] {
         if (blocks) collision->setWall(x, y, shape, rotation, type->blockrange, true);
     };
-    const bool changes = type->anim != -1 || type->multiLocs != nullptr || type->dynamic;
+    const bool changes = type->anim != -1 || type->variants || type->dynamic;
     const auto build = [&](const Part& part) -> Ref<Entity> {
         if (changes) return makeRef<Loc>(id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
         const LocModel built = LocModels::getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);

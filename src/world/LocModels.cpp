@@ -78,7 +78,7 @@ Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
     });
     if (source == nullptr) return nullptr;
 
-    const Ref<RawModel> model = source->copy(rotation == 0 && !isResized(type) && !isMoved(type), type.recol_s == nullptr, type.retex_s == nullptr);
+    const Ref<RawModel> model = source->copy(rotation == 0 && !isResized(type) && !isMoved(type), type.colors.from == nullptr, type.colors.texturesFrom == nullptr);
     if (isDiagonalDecor(shape, rotation)) {
         model->rotateY(256);
         model->translate(45, 0, -45);
@@ -89,11 +89,7 @@ Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
         case 3: model->rotateClockwise(); break;
         default: break;
     }
-    for (int i = 0; type.recol_s != nullptr && i < type.recol_s.length(); i++) {
-        const bool usesPalette = type.recol_p != nullptr && i < type.recol_p.length();
-        model->recolor(type.recol_s[i], usesPalette ? Client::recolorPalette[type.recol_p[i] & 0xFF] : type.recol_d[i]);
-    }
-    for (int i = 0; type.retex_s != nullptr && i < type.retex_s.length(); i++) model->retexture(type.retex_s[i], type.retex_d[i]);
+    type.colors.apply(*model);
     if (isResized(type)) model->resize(type.resizex, type.resizey, type.resizez);
     if (isMoved(type)) model->translate(type.xoff, type.yoff, type.zoff);
     return model;
@@ -118,8 +114,8 @@ Ref<GlModel> makeGlModel(const LocType& type, int shape, int rotation, bool move
     GlModel::Changes changes;
     changes.horizontal = rotation != 0 || type.resizex != 128 || type.resizez != 128 || type.xoff != 0 || type.zoff != 0 || isMirror;
     changes.vertical = type.resizey != 128 || type.yoff != 0;
-    changes.colors = type.recol_s != nullptr;
-    changes.textures = type.retex_s != nullptr;
+    changes.colors = type.colors.from != nullptr;
+    changes.textures = type.colors.texturesFrom != nullptr;
     changes.triangles = isMirror;
     changes.normals = rotation != 0 || isMirror;
     changes.ambient = source->ambient() != ambient;
@@ -131,9 +127,7 @@ Ref<GlModel> makeGlModel(const LocType& type, int shape, int rotation, bool move
         model->translate(45, 0, -45);
     }
     model->turnQuarters(-rotation & 3, true);
-    // Without the palette, as in the original
-    for (int i = 0; type.recol_s != nullptr && i < type.recol_s.length(); i++) model->recolor(type.recol_s[i], type.recol_d[i]);
-    for (int i = 0; type.retex_s != nullptr && i < type.retex_s.length(); i++) model->retexture(type.retex_s[i], type.retex_d[i]);
+    type.colors.applyWithoutPalette(*model);  // as in the original
     if (isResized(type)) model->resize(type.resizex, type.resizey, type.resizez);
     if (isMoved(type)) model->translate(type.xoff, type.yoff, type.zoff);
     if (changes.ambient) model->setAmbient(ambient);

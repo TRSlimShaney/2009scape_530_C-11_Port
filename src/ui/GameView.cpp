@@ -182,7 +182,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
     } else if (isWithoutPeople) {
         return;
-    } else if (PadControls::playing()) {  // not in Java
+    } else if (PadControls::playing()) {  // not in the original
         PadTargets::scene(x, y, width, height);
     } else if (!MiniMenu::isOpen && isMouseIn(x, y, width, height)) {
         MenuEntries::addScene(x, y, width, height, InterfaceInput::mouseX, InterfaceInput::mouseY);

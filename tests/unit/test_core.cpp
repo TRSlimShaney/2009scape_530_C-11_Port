@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "config/GlobalConfig.h"
-#include "core/IntNode.h"
 #include "core/LocalizedText.h"
 #include "core/Object.h"
 #include "core/ObjectCache.h"
@@ -21,6 +20,11 @@ void expect(bool ok, const std::string& what) {
     std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
     if (!ok) failures++;
 }
+
+struct IntNode : Object {
+    explicit IntNode(int value) : value(value) {}
+    int value;
+};
 
 void objectCache() {
     typedef ObjectCache<Ref<IntNode>> Cache;

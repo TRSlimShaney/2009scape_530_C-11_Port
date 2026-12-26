@@ -228,7 +228,7 @@ int countMissingFiles() {
     int missing = 0;
     const auto fetch = [&missing](File& file, const Array<int>& key) {
         if (file.group == -1 || file.data != nullptr) return;
-        file.data = key == nullptr ? Archives::all[Archives::MAPS]->fetchFile(file.group, 0) : Archives::all[Archives::MAPS]->fetchFile(file.group, key, 0);
+        file.data = Archives::all[Archives::MAPS]->fetchFile(file.group, 0, key);
         if (file.data == nullptr) missing++;
     };
     for (Region& region : MapLoader::regions) {
@@ -242,7 +242,7 @@ int countMissingFiles() {
     }
     if (s_labels.isMissing()) return missing;
     Js5& archive = *Archives::all[Archives::WORLD_MAPS];
-    if (archive.isGroupNameValid(s_labels)) {
+    if (archive.getGroupId(s_labels) != -1) {
         if (!archive.isGroupReady(s_labels)) return missing + 1;
         MapLoader::labels = MapLabel::load(s_labels, archive);
     }

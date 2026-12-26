@@ -13,7 +13,7 @@ template class ConfigList<LocTypeList, LocType>;
 Ref<Js5> LocTypeList::modelsArchive;
 bool LocTypeList::allowMembers;
 
-void LocTypeList::init(Ref<Js5> locsJs5, Ref<Js5> modelsJs5) {
+void LocTypeList::init(const Ref<Js5>& locsJs5, const Ref<Js5>& modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     archive = locsJs5;

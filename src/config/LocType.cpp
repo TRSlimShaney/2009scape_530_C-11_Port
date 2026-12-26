@@ -1,319 +1,148 @@
 #include "config/LocType.h"
 
-#include <cstdint>
+#include <algorithm>
 
 #include "cache/Js5.h"
 #include "config/LocTypeList.h"
-#include "config/VarpDomain.h"
-#include "core/Array.h"
 #include "core/Buffer.h"
-#include "core/IntUtils.h"
-#include "core/Text.h"
-#include "core/LocalizedText.h"
 #include "world/SceneGraph.h"
 
 namespace rt4 {
 
-constexpr int LocType::WALL_STRAIGHT;
-constexpr int LocType::WALL_DIAGONALCORNER;
-constexpr int LocType::WALL_L;
-constexpr int LocType::WALL_SQUARECORNER;
-constexpr int LocType::WALL_DIAGONAL;
-constexpr int LocType::WALLDECOR_STRAIGHT_XOFFSET;
-constexpr int LocType::WALLDECOR_STRAIGHT_YOFFSET;
-constexpr int LocType::WALLDECOR_DIAGONAL_XOFFSET;
-constexpr int LocType::WALLDECOR_DIAGONAL_YOFFSET;
-constexpr int LocType::WALLDECOR_DIAGONAL_BOTH;
-constexpr int LocType::ROOF_STRAIGHT;
-constexpr int LocType::ROOF_DIAGONAL_WITH_ROOFEDGE;
-constexpr int LocType::ROOF_DIAGONAL;
-constexpr int LocType::ROOF_L_CONCAVE;
-constexpr int LocType::ROOF_L_CONVEX;
-constexpr int LocType::ROOF_FLAT;
-constexpr int LocType::ROOFEDGE_STRAIGHT;
-constexpr int LocType::ROOFEDGE_DIAGONALCORNER;
-constexpr int LocType::ROOFEDGE_L;
-constexpr int LocType::ROOFEDGE_SQUARECORNER;
-constexpr int LocType::CENTREPIECE_STRAIGHT;
-constexpr int LocType::CENTREPIECE_DIAGONAL;
-constexpr int LocType::GROUNDDECOR;
+namespace {
 
-LocType::LocType() {
-    name = "null";
-    ops = Array<Text>(5);
+bool isModelReady(int model) { return LocTypeList::modelsArchive->isFileReady(model & 0xFFFF, 0); }
+
+} // namespace
+
+bool LocType::isReady() const {
+    bool isReady = true;
+    for (int i = 0; models != nullptr && i < models.length(); i++) isReady &= isModelReady(models[i]);
+    return isReady;
 }
 
-LocType::~LocType() = default;
-
-bool LocType::isReady(int shape) {
-    if (shapes != nullptr) {
-        for (int i = 0; i < shapes.length(); i++) {
-            if (shape == shapes[i]) {
-                return LocTypeList::modelsArchive->isFileReady(0, models[i] & 0xFFFF);
-            }
-        }
-        return true;
-    } else if (models == nullptr) {
-        return true;
-    } else if (shape == CENTREPIECE_STRAIGHT) {
-        bool ready = true;
-        for (int i = 0; i < models.length(); i++) {
-            ready &= LocTypeList::modelsArchive->isFileReady(0, models[i] & 0xFFFF);
-        }
-        return ready;
-    } else {
-        return true;
-    }
+bool LocType::isReady(int shape) const {
+    if (shapes == nullptr) return shape != CENTREPIECE_STRAIGHT || isReady();
+    const int* const own = std::find(shapes.begin(), shapes.end(), shape);
+    return own == shapes.end() || isModelReady(models[(int)(own - shapes.begin())]);
 }
 
-Ref<LocType> LocType::getMultiLoc() {
-    int varpValue = -1;
-    if (multiLocVarbit != -1) {
-        varpValue = VarpDomain::getVarbit(multiLocVarbit);
-    } else if (multiLocVarp != -1) {
-        varpValue = VarpDomain::activeVarps[multiLocVarp];
-    }
-    if ((varpValue < 0) || (varpValue >= multiLocs.length() - 1) || (multiLocs[varpValue] == -1)) {
-        int defaultLocId = multiLocs[multiLocs.length() - 1];
-        return defaultLocId == -1 ? Ref<LocType>() : LocTypeList::get(defaultLocId);
-    } else {
-        return LocTypeList::get(multiLocs[varpValue]);
-    }
+Ref<LocType> LocType::getVariant() const {
+    const int variant = variants.current();
+    return variant == -1 ? Ref<LocType>() : LocTypeList::get(variant);
+}
+
+bool LocType::hasAreaSound() const {
+    const auto hasSound = [](const LocType& type) { return type.bgsound != -1 || type.bgsounds != nullptr; };
+    if (!variants) return hasSound(*this);
+    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*LocTypeList::get(id)); });
 }
 
 void LocType::postDecode() {
     if (interactable == -1) {
-        interactable = 0;
-        if (models != nullptr && ((shapes == nullptr) || (shapes[0] == CENTREPIECE_STRAIGHT))) {
-            interactable = 1;
-        }
-        for (int i = 0; i < 5; i++) {
-            if (ops[i] != nullptr) {
-                interactable = 1;
-                break;
-            }
-        }
+        const bool isCentrepiece = models != nullptr && (shapes == nullptr || shapes[0] == CENTREPIECE_STRAIGHT);
+        const bool hasOp = std::any_of(ops.begin(), ops.end(), [](const Text& op) { return op != nullptr; });
+        interactable = isCentrepiece || hasOp ? 1 : 0;
     }
-    if (supportitems == -1) {
-        supportitems = blockwalk == 0 ? 0 : 1;
-    }
+    if (supportitems == -1) supportitems = blockwalk == 0 ? 0 : 1;
 }
 
-bool LocType::hasAreaSound() {
-    if (multiLocs == nullptr) {
-        return (bgsound != -1) || (bgsounds != nullptr);
+// There can be two lists of models: the second is for a game that hides the levels above.
+void LocType::decodeModels(Buffer& buffer, bool withShapes) {
+    const int count = buffer.g1();
+    if (count == 0) return;
+    if (models != nullptr && !SceneGraph::levelsHidden) {
+        buffer.offset += count * (withShapes ? 3 : 2);
+        return;
     }
-    for (int i = 0; i < multiLocs.length(); i++) {
-        if (multiLocs[i] != -1) {
-            Ref<LocType> type = LocTypeList::get(multiLocs[i]);
-            if ((type->bgsound != -1) || (type->bgsounds != nullptr)) {
-                return true;
-            }
-        }
+    models = Array<int>(count);
+    shapes = withShapes ? Array<int>(count) : Array<int>();
+    for (int i = 0; i < count; i++) {
+        models[i] = buffer.g2();
+        if (withShapes) shapes[i] = buffer.g1();
     }
-    return false;
 }
 
 void LocType::decodeField(int field, Buffer& buffer) {
-    int count = 0;
-    int len = 0;
-    if (field == 1) {
-        count = buffer.g1();
-        if (count > 0) {
-            if ((models == nullptr) || SceneGraph::levelsHidden) {
-                shapes = Array<int>(count);
-                models = Array<int>(count);
-                for (len = 0; len < count; len++) {
-                    models[len] = buffer.g2();
-                    shapes[len] = buffer.g1();
-                }
-            } else {
-                buffer.offset += count * 3;
-            }
-        }
-    } else if (field == 2) {
-        name = buffer.gjstr();
-    } else if (field == 5) {
-        count = buffer.g1();
-        if (count > 0) {
-            if ((models == nullptr) || SceneGraph::levelsHidden) {
-                models = Array<int>(count);
-                shapes = nullptr;
-                for (len = 0; len < count; len++) {
-                    models[len] = buffer.g2();
-                }
-            } else {
-                buffer.offset += count * 2;
-            }
-        }
-    } else if (field == 14) {
-        width = buffer.g1();
-    } else if (field == 15) {
-        length = buffer.g1();
-    } else if (field == 17) {
-        blockwalk = 0;
-        blockrange = false;
-    } else if (field == 18) {
-        blockrange = false;
-    } else if (field == 19) {
-        interactable = buffer.g1();
-    } else if (field == 21) {
-        hillskewType = (int8_t)1;
-    } else if (field == 22) {
-        computeVertexColors = true;
-    } else if (field == 23) {
-        occlude = true;
-    } else if (field == 24) {
-        anim = buffer.g2();
-        if (anim == 65535) {
-            anim = -1;
-        }
-    } else if (field == 27) {
-        blockwalk = 1;
-    } else if (field == 28) {
-        walloff = buffer.g1();
-    } else if (field == 29) {
-        ambient = (int)buffer.g1b();
-    } else if (field == 39) {
-        contrast = buffer.g1b() * 5;
-    } else if (field >= 30 && field < 35) {
-        ops[field - 30] = buffer.gjstr();
-        if (ops[field - 30].equalsIgnoreCase(LocalizedText::HIDDEN)) {
-            ops[field - 30] = nullptr;
-        }
-    } else if (field == 40) {
-        count = buffer.g1();
-        recol_s = Array<int16_t>(count);
-        recol_d = Array<int16_t>(count);
-        for (len = 0; len < count; len++) {
-            recol_s[len] = (int16_t)buffer.g2();
-            recol_d[len] = (int16_t)buffer.g2();
-        }
-    } else if (field == 41) {
-        count = buffer.g1();
-        retex_d = Array<int16_t>(count);
-        retex_s = Array<int16_t>(count);
-        for (len = 0; len < count; len++) {
-            retex_s[len] = (int16_t)buffer.g2();
-            retex_d[len] = (int16_t)buffer.g2();
-        }
-    } else if (field == 42) {
-        count = buffer.g1();
-        recol_p = Array<int8_t>(count);
-        for (len = 0; len < count; len++) {
-            recol_p[len] = buffer.g1b();
-        }
-    } else if (field == 60) {
-        mapfunction = buffer.g2();
-    } else if (field == 62) {
-        mirror = true;
-    } else if (field == 64) {
-        active = false;
-    } else if (field == 65) {
-        resizex = buffer.g2();
-    } else if (field == 66) {
-        resizey = buffer.g2();
-    } else if (field == 67) {
-        resizez = buffer.g2();
-    } else if (field == 69) {
-        blocksides = buffer.g1();
-    } else if (field == 70) {
-        xoff = buffer.g2b();
-    } else if (field == 71) {
-        yoff = buffer.g2b();
-    } else if (field == 72) {
-        zoff = buffer.g2b();
-    } else if (field == 73) {
-        forcedecor = true;
-    } else if (field == 74) {
-        breakroutefinding = true;
-    } else if (field == 75) {
-        supportitems = buffer.g1();
-    } else if ((field == 77) || (field == 92)) {
-        count = -1;
-        multiLocVarbit = buffer.g2();
-        if (multiLocVarbit == 65535) {
-            multiLocVarbit = -1;
-        }
-        multiLocVarp = buffer.g2();
-        if (multiLocVarp == 65535) {
-            multiLocVarp = -1;
-        }
-        if (field == 92) {
-            count = buffer.g2();
-            if (count == 65535) {
-                count = -1;
-            }
-        }
-        len = buffer.g1();
-        multiLocs = Array<int>(len + 2);
-        for (int i = 0; i <= len; i++) {
-            multiLocs[i] = buffer.g2();
-            if (multiLocs[i] == 65535) {
-                multiLocs[i] = -1;
-            }
-        }
-        multiLocs[len + 1] = count;
-    } else if (field == 78) {
-        bgsound = buffer.g2();
-        bgsoundrange = buffer.g1();
-    } else if (field == 79) {
-        bgsoundmin = buffer.g2();
-        bgsoundmax = buffer.g2();
-        bgsoundrange = buffer.g1();
-        count = buffer.g1();
-        bgsounds = Array<int>(count);
-        for (len = 0; len < count; len++) {
-            bgsounds[len] = buffer.g2();
-        }
-    } else if (field == 81) {
-        hillskewType = (int8_t)2;
-        hillskewAmount = (int16_t)(buffer.g1() * 256);
-    } else if (field == 82) {
-        render = true;
-    } else if (field == 88) {
-        castshadow = false;
-    } else if (field == 89) {
-        allowrandomizedanimation = false;
-    } else if (field == 90) {
-        clipped = true;
-    } else if (field == 91) {
-        members = true;
-    } else if (field == 93) {
-        hillskewType = (int8_t)3;
-        hillskewAmount = (int16_t)buffer.g2();
-    } else if (field == 94) {
-        hillskewType = (int8_t)4;
-    } else if (field == 95) {
-        hillskewType = (int8_t)5;
-    } else if (field == 96) {
-        hasanimation = true;
-    } else if (field == 97) {
-        mapSceneRotated = true;
-    } else if (field == 98) {
-        dynamic = true;
-    } else if (field == 99) {
-        cursor1Op = buffer.g1();
-        cursor1 = buffer.g2();
-    } else if (field == 100) {
-        cursor2Op = buffer.g1();
-        cursor2 = buffer.g2();
-    } else if (field == 101) {
-        mapSceneAngleOffset = buffer.g1();
-    } else if (field == 102) {
-        mapscene = buffer.g2();
-    } else if (field == 249) { params.decode(buffer); }
-}
-
-bool LocType::isReady() {
-    if (models == nullptr) {
-        return true;
+    if (field >= 30 && field < 35) {
+        ops[field - 30] = readOp(buffer);
+        return;
     }
-    bool ready = true;
-    for (int i = 0; i < models.length(); i++) {
-        ready &= LocTypeList::modelsArchive->isFileReady(0, models[i] & 0xFFFF);
+    if (colors.decodeField(field, buffer)) return;
+    switch (field) {
+        case 1: decodeModels(buffer, true); break;
+        case 2: name = buffer.gjstr(); break;
+        case 5: decodeModels(buffer, false); break;
+        case 14: width = buffer.g1(); break;
+        case 15: length = buffer.g1(); break;
+        case 17:
+            blockwalk = 0;
+            blockrange = false;
+            break;
+        case 18: blockrange = false; break;
+        case 19: interactable = buffer.g1(); break;
+        case 21: hillskewType = 1; break;
+        case 22: computeVertexColors = true; break;
+        case 23: occlude = true; break;
+        case 24: anim = buffer.g2OrNone(); break;
+        case 27: blockwalk = 1; break;
+        case 28: walloff = buffer.g1(); break;
+        case 29: ambient = buffer.g1b(); break;
+        case 39: contrast = buffer.g1b() * 5; break;
+        case 60: mapfunction = buffer.g2(); break;
+        case 62: mirror = true; break;
+        case 64: active = false; break;
+        case 65: resizex = buffer.g2(); break;
+        case 66: resizey = buffer.g2(); break;
+        case 67: resizez = buffer.g2(); break;
+        case 69: blocksides = buffer.g1(); break;
+        case 70: xoff = buffer.g2b(); break;
+        case 71: yoff = buffer.g2b(); break;
+        case 72: zoff = buffer.g2b(); break;
+        case 73: forcedecor = true; break;
+        case 74: breakroutefinding = true; break;
+        case 75: supportitems = buffer.g1(); break;
+        case 77: case 92: variants.decode(buffer, field == 92); break;
+        case 78:
+            bgsound = buffer.g2();
+            bgsoundrange = buffer.g1();
+            break;
+        case 79:
+            bgsoundmin = buffer.g2();
+            bgsoundmax = buffer.g2();
+            bgsoundrange = buffer.g1();
+            bgsounds = buffer.g2s(buffer.g1());
+            break;
+        case 81:
+            hillskewType = 2;
+            hillskewAmount = (int16_t)(buffer.g1() * 256);
+            break;
+        case 82: render = true; break;
+        case 88: castshadow = false; break;
+        case 89: allowrandomizedanimation = false; break;
+        case 90: clipped = true; break;
+        case 91: members = true; break;
+        case 93:
+            hillskewType = 3;
+            hillskewAmount = (int16_t)buffer.g2();
+            break;
+        case 94: hillskewType = 4; break;
+        case 95: hillskewType = 5; break;
+        case 96: hasanimation = true; break;
+        case 97: mapSceneRotated = true; break;
+        case 98: dynamic = true; break;
+        case 99:
+            cursor1Op = buffer.g1();
+            cursor1 = buffer.g2();
+            break;
+        case 100:
+            cursor2Op = buffer.g1();
+            cursor2 = buffer.g2();
+            break;
+        case 101: mapSceneAngleOffset = buffer.g1(); break;
+        case 102: mapscene = buffer.g2(); break;
+        case 249: params.decode(buffer); break;
     }
-    return ready;
 }
 
 } // namespace rt4

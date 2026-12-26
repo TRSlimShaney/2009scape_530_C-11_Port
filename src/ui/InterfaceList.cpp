@@ -116,7 +116,7 @@ bool InterfaceList::load(int id) {
             const Array<int8_t> data = interfaceProvider->fetchFile(id, i);
             if (data != nullptr) components[id][i] = decode(id << 16 | i, data);
         }
-        SmaaMenu::addComponents(id);  // not in Java
+        SmaaMenu::addComponents(id);  // not in the original
     }
     s_isLoaded[id] = true;
     return true;

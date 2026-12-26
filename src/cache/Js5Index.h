@@ -5,32 +5,40 @@
 
 #include "core/Array.h"
 
-
 namespace rt4 {
 
+class Buffer;
 class IntHashTable;
 
+// What is in an archive: its groups, and the files in each. The arrays have a place for every number up to the
+// highest group's, used or not.
 class Js5Index : public Object {
 public:
-    Array<Array<int>> fileNameHashes;
+    // Throws when the data has another checksum.
+    Js5Index(const Array<int8_t>& data, int expectedChecksum);
+
+    int checksum;
+    int version = 0;
+    int size = 0;      // how many groups there are
+    int capacity = 0;  // one more than the highest number of a group
+
+    Array<int> groupIds;  // the numbers that are used
     Array<int> groupChecksums;
-    int size{};
-    Ref<IntHashTable> groupNameHashTable;
-    Array<int> groupIds;
-    Array<int> groupCapacities;
-    Array<int> groupNameHashes;
-    Array<int> groupSizes;
     Array<int> groupVersions;
-    Array<Array<int>> fileIds;
-    int capacity{};
-    int version{};
+    Array<int> groupSizes;       // how many files there are
+    Array<int> groupCapacities;  // one more than the highest number of a file
+    Array<Array<int>> fileIds;   // null for a group that has all numbers from 0
+
+    // Names are only known by their hash. Null in an archive without names.
+    Array<int> groupNameHashes;
+    Array<Array<int>> fileNameHashes;
+    Ref<IntHashTable> groupNameHashTable;
     Array<Ref<IntHashTable>> fileNameHashTables;
-    int checksum{};
 
-    Js5Index(Array<int8_t> data, int expectedChecksum);
-    virtual ~Js5Index();
+    int fileId(int group, int i) const { return fileIds[group] == nullptr ? i : fileIds[group][i]; }
 
-    void decode(Array<int8_t> data);
+private:
+    void decode(Buffer& buffer);
 };
 
 } // namespace rt4

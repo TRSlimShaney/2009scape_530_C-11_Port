@@ -1,4 +1,4 @@
-// Not in Java: things lined up for the player to do in turn, with the sky cursor (PadSky.h). It is the
+// Not in the original: things lined up for the player to do in turn, with the sky cursor (PadSky.h). It is the
 // client's alone: the server gets each as an ordinary action, once the one before looks finished.
 #ifndef RT4_PADQUEUE_H
 #define RT4_PADQUEUE_H

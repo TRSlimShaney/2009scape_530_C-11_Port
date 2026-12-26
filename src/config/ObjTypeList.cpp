@@ -21,7 +21,7 @@ bool ObjTypeList::allowMembers;
 Array<Text> ObjTypeList::defaultOps;
 Array<Text> ObjTypeList::defaultIops;
 
-void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5) {
+void ObjTypeList::init(const Ref<Js5>& objArchive, const Ref<SoftwareFont>& softwareFont, const Ref<Js5>& modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     archive = objArchive;
@@ -34,8 +34,8 @@ void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<
 
 Ref<ObjType> ObjTypeList::create(int id) {
     Ref<ObjType> obj = ConfigList::create(id);
-    if (obj->certtemplate != -1) obj->generateCertificate(get(obj->certlink), get(obj->certtemplate));
-    if (obj->lentTemplate != -1) obj->generateLent(get(obj->lentLink), get(obj->lentTemplate));
+    if (obj->certtemplate != -1) obj->makeCertificate(*get(obj->certlink), *get(obj->certtemplate));
+    if (obj->lentTemplate != -1) obj->makeLent(*get(obj->lentLink), *get(obj->lentTemplate));
     if (!allowMembers && obj->members) {
         obj->name = LocalizedText::MEMBERS_OBJECT;
         obj->team = 0;

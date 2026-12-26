@@ -35,7 +35,7 @@ void drawLines(GLenum mode, int color, int alpha, std::initializer_list<int> pla
     glEnd();
 }
 
-// Not in Java: with the HUD enlarged, a rectangle's sides are filled rectangles. GL's lines are a whole
+// Not in the original: with the HUD enlarged, a rectangle's sides are filled rectangles. GL's lines are a whole
 // number of the window's pixels wide, and to either side of their place.
 void fillSides(int x, int y, int width, int height, int color, int alpha) {
     if (width <= 0 || height <= 0) return;

@@ -1,4 +1,4 @@
-// Not in Java: what the controller's buttons act on in the world. It takes the mouse's part: the target goes
+// Not in the original: what the controller's buttons act on in the world. It takes the mouse's part: the target goes
 // where what is under the pointer would, so its options are the game's own and come out as any click does.
 #ifndef RT4_PADTARGETS_H
 #define RT4_PADTARGETS_H

@@ -1,127 +1,52 @@
 #include "config/IdkType.h"
 
-#include <cstdint>
-
 #include "cache/Js5.h"
 #include "config/IdkTypeList.h"
-#include "core/Array.h"
 #include "core/Buffer.h"
 #include "graphics/RawModel.h"
 
 namespace rt4 {
 
-IdkType::IdkType() {
-    head = Array<int>{-1, -1, -1, -1, -1};
+namespace {
+
+bool areReady(const Array<int>& models) {
+    bool isReady = true;
+    for (const int model : models) isReady &= model == -1 || IdkTypeList::modelsArchive->isFileReady(model, 0);
+    return isReady;
 }
 
-Ref<RawModel> IdkType::getHeadModel() {
-    int modelCount = 0;
-    Array<Ref<RawModel>> models = Array<Ref<RawModel>>(5);
-    for (int i = 0; i < 5; i++) {
-        if (head[i] != -1) {
-            models[modelCount++] = RawModel::create(IdkTypeList::modelsArchive, head[i]);
-        }
-    }
-    Ref<RawModel> model = makeRef<RawModel>(models, modelCount);
-    int i = 0;
-    if (recol_s != nullptr) {
-        for (i = 0; i < recol_s.length(); i++) {
-            model->recolor(recol_s[i], recol_d[i]);
-        }
-    }
-    if (retex_s != nullptr) {
-        for (i = 0; i < retex_s.length(); i++) {
-            model->retexture(retex_s[i], retex_d[i]);
-        }
-    }
-    return model;
-}
-
-bool IdkType::isBodyModelReady() {
-    if (model == nullptr) {
-        return true;
-    }
-    bool ready = true;
-    for (int i = 0; i < model.length(); i++) {
-        if (!IdkTypeList::modelsArchive->isFileReady(0, model[i])) {
-            ready = false;
-        }
-    }
-    return ready;
-}
+} // namespace
 
 void IdkType::decodeField(int field, Buffer& buffer) {
-    if (field == 1) {
-        feature = buffer.g1();
-        return;
-    }
+    if (field == 1) feature = buffer.g1();
+    else if (field == 2) models = buffer.g2s(buffer.g1());
+    else if (field == 3) disable = true;
+    else if (field >= 60 && field < 70) headModels[field - 60] = buffer.g2();
+    else colors.decodeField(field, buffer);
+}
+
+bool IdkType::isBodyModelReady() const { return models == nullptr || areReady(models); }
+bool IdkType::isHeadModelReady() const { return areReady(headModels); }
+
+Ref<RawModel> IdkType::getBodyModel() const {
+    if (models == nullptr) return nullptr;
+    const int count = models.length();
+    Array<Ref<RawModel>> parts(count);
+    for (int i = 0; i < count; i++) parts[i] = RawModel::create(IdkTypeList::modelsArchive, models[i]);
+    const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
+    colors.applyWithoutPalette(*whole);
+    return whole;
+}
+
+Ref<RawModel> IdkType::getHeadModel() const {
     int count = 0;
-    int i = 0;
-    if (field == 2) {
-        count = buffer.g1();
-        model = Array<int>(count);
-        for (i = 0; i < count; i++) {
-            model[i] = buffer.g2();
-        }
-    } else if (field == 3) {
-        disable = true;
-    } else if (field == 40) {
-        count = buffer.g1();
-        recol_d = Array<int16_t>(count);
-        recol_s = Array<int16_t>(count);
-        for (i = 0; i < count; i++) {
-            recol_s[i] = (int16_t)buffer.g2();
-            recol_d[i] = (int16_t)buffer.g2();
-        }
-    } else if (field == 41) {
-        count = buffer.g1();
-        retex_s = Array<int16_t>(count);
-        retex_d = Array<int16_t>(count);
-        for (i = 0; i < count; i++) {
-            retex_s[i] = (int16_t)buffer.g2();
-            retex_d[i] = (int16_t)buffer.g2();
-        }
-    } else if (field >= 60 && field < 70) {
-        head[field - 60] = buffer.g2();
+    Array<Ref<RawModel>> parts(headModels.length());
+    for (const int model : headModels) {
+        if (model != -1) parts[count++] = RawModel::create(IdkTypeList::modelsArchive, model);
     }
-}
-
-Ref<RawModel> IdkType::getBodyModel() {
-    if (this->model == nullptr) {
-        return nullptr;
-    }
-    Array<Ref<RawModel>> models = Array<Ref<RawModel>>(this->model.length());
-    for (int i = 0; i < this->model.length(); i++) {
-        models[i] = RawModel::create(IdkTypeList::modelsArchive, this->model[i]);
-    }
-    Ref<RawModel> model;
-    if (models.length() == 1) {
-        model = models[0];
-    } else {
-        model = makeRef<RawModel>(models, models.length());
-    }
-    int i = 0;
-    if (recol_s != nullptr) {
-        for (i = 0; i < recol_s.length(); i++) {
-            model->recolor(recol_s[i], recol_d[i]);
-        }
-    }
-    if (retex_s != nullptr) {
-        for (i = 0; i < retex_s.length(); i++) {
-            model->retexture(retex_s[i], retex_d[i]);
-        }
-    }
-    return model;
-}
-
-bool IdkType::isHeadModelReady() {
-    bool ready = true;
-    for (int i = 0; i < 5; i++) {
-        if (head[i] != -1 && !IdkTypeList::modelsArchive->isFileReady(0, head[i])) {
-            ready = false;
-        }
-    }
-    return ready;
+    const Ref<RawModel> whole = makeRef<RawModel>(parts, count);
+    colors.applyWithoutPalette(*whole);
+    return whole;
 }
 
 } // namespace rt4

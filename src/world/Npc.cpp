@@ -23,7 +23,7 @@ void Npc::setType(const Ref<NpcType>& newType) {
 }
 
 int Npc::getSound() const {
-    const Ref<NpcType> now = type->multiNpcs == nullptr ? type : type->getMultiNpc();
+    const Ref<NpcType> now = type->variants ? type->getVariant() : type;
     if (now == nullptr) return -1;
     const Ref<BasType> bas = getBasType();
     if (movement.id == bas->idle) return now->idleSound;
@@ -32,8 +32,8 @@ int Npc::getSound() const {
 }
 
 int Npc::getBasId() const {
-    if (Client::game != 0 && type->multiNpcs != nullptr) {
-        const Ref<NpcType> now = type->getMultiNpc();
+    if (Client::game != 0 && type->variants) {
+        const Ref<NpcType> now = type->getVariant();
         if (now != nullptr && now->bastypeid != -1) return now->bastypeid;
     }
     return basTypeId;
@@ -47,7 +47,7 @@ void Npc::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int came
     Ref<Model> body = type->getBodyModel(pose);
     if (body == nullptr) return;
     minY = body->getMinY();
-    const Ref<NpcType> now = type->multiNpcs == nullptr ? type : type->getMultiNpc();
+    const Ref<NpcType> now = type->variants ? type->getVariant() : type;
     if (Preferences::characterShadowsOn && now->hasshadow) {
         const CharacterShadow::Look look = {type->shadowcolor1, type->shadowcolor2, type->shadowcolormodifier1, type->shadowcolormodifier2, type->size};
         const Ref<Model> shadow = CharacterShadow::make(look, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight});

@@ -159,8 +159,8 @@ bool drawLocsOf(int level, int x, int y, const WallColors& colors) {
 }
 
 int iconOf(const LocType& type) {
-    if (type.multiLocs != nullptr) {
-        for (int id : type.multiLocs) {
+    if (type.variants) {
+        for (int id : type.variants.ids) {
             if (id == -1) continue;
             const int icon = LocTypeList::get(id)->mapfunction;
             if (icon >= 0) return icon;

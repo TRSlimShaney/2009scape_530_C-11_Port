@@ -1,122 +1,100 @@
 #include "config/QuickChatPhraseType.h"
 
 #include <cstdint>
+#include <string>
 
-#include "config/QuickChatPhrase.h"
+#include "config/EnumType.h"
+#include "config/EnumTypeList.h"
+#include "config/ObjType.h"
+#include "config/ObjTypeList.h"
 #include "config/QuickChatPhraseTypeList.h"
-#include "core/Array.h"
 #include "core/Buffer.h"
-#include "core/Text.h"
-#include "core/SecondaryNode.h"
+#include "core/Errors.h"
 
 namespace rt4 {
 
-Array<int> QuickChatPhraseType::DYNAMIC_COMMAND_ENCODE_BYTES = Array<int>{2, 2, 4, 0, 1, 8, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0};
-Array<int> QuickChatPhraseType::DYNAMIC_COMMAND_DECODE_BYTES = Array<int>{2, 2, 4, 2, 1, 8, 4, 1, 4, 4, 2, 1, 1, 1, 4, 1};
-Array<int> QuickChatPhraseType::DYNAMIC_COMMAND_PARAM_COUNTS = Array<int>{1, 0, 0, 0, 1, 0, 2, 1, 1, 1, 0, 2, 0, 0, 1, 0};
+namespace {
 
-QuickChatPhraseType::QuickChatPhraseType() = default;
-QuickChatPhraseType::~QuickChatPhraseType() = default;
+// How long a command's value is in a message that is sent (0: the server fills it in) and in one that
+// comes, and how many parameters it has
+struct Command {
+    int bytesSent, bytesRead, params;
+};
+const Command COMMANDS[] = {
+    {2, 2, 1}, {2, 2, 0}, {4, 4, 0}, {0, 2, 0}, {1, 1, 1}, {8, 8, 0}, {0, 4, 2}, {0, 1, 1},
+    {0, 4, 1}, {0, 4, 1}, {2, 2, 0}, {0, 1, 2}, {0, 1, 0}, {0, 1, 0}, {0, 4, 1}, {0, 1, 0},
+};
+const int COMMAND_COUNT = sizeof COMMANDS / sizeof *COMMANDS;
 
-Ref<QuickChatPhrase> QuickChatPhraseType::decodePhrase(Ref<Buffer> buf) {
-    Ref<QuickChatPhrase> phrase = makeRef<QuickChatPhrase>();
-    phrase->id = buf->g2();
-    phrase->type = QuickChatPhraseTypeList::get(phrase->id);
-    return phrase;
+const Command& commandOf(int type) {
+    if (type < 0 || type >= COMMAND_COUNT) throw BoundsError(std::to_string(type));
+    return COMMANDS[type];
 }
 
-void QuickChatPhraseType::encodeMessage(Ref<Buffer> buf, Array<int> values) {
-    if (dynamicCommandTypes == nullptr) {
-        return;
-    }
-    for (int i = 0; dynamicCommandTypes.length() > i && i < values.length(); i++) {
-        int byteCount = DYNAMIC_COMMAND_ENCODE_BYTES[getDynamicCommand(i)];
-        if (byteCount > 0) {
-            buf->pVarLong(byteCount, (int64_t)values[i]);
-        }
-    }
-}
-
-void QuickChatPhraseType::postDecode() {
-    if (id < 32768) return;  // the first archive
-    if (automaticResponses != nullptr) {
-        for (int i = 0; i < automaticResponses.length(); i++) {
-            automaticResponses[i] |= 0x8000;
-        }
+Text textOf(int command, const Array<int>& params, int64_t value) {
+    switch (command) {
+        case 0: case 6: case 7: case 11: return EnumTypeList::get(params[0])->getString((int)value);
+        case 1: case 10: return ObjTypeList::get((int)value)->name;
+        default: return Text();
     }
 }
 
-int QuickChatPhraseType::getDynamicCommandParam(int paramIndex, int commandIndex) {
-    if ((dynamicCommandTypes == nullptr) || (commandIndex < 0) || (commandIndex > dynamicCommandTypes.length())) {
-        return -1;
-    } else if ((dynamicCommandParams[commandIndex] == nullptr) || (paramIndex < 0) || (paramIndex > dynamicCommandParams[commandIndex].length())) {
-        return -1;
-    } else {
-        return dynamicCommandParams[commandIndex][paramIndex];
-    }
+} // namespace
+
+void QuickChatPhraseType::postDecode() { QuickChatPhraseTypeList::toArchiveOf(id, automaticResponses); }
+
+int QuickChatPhraseType::getDynamicCommand(int index) const {
+    return index < 0 || index >= getDynamicCommandCount() ? -1 : dynamicCommandTypes[index];
 }
 
-int QuickChatPhraseType::getDynamicCommand(int index) {
-    return (dynamicCommandTypes == nullptr) || (index < 0) || (index > dynamicCommandTypes.length()) ? -1 : dynamicCommandTypes[index];
-}
-
-int QuickChatPhraseType::getDynamicCommandCount() {
-    return dynamicCommandTypes == nullptr ? 0 : dynamicCommandTypes.length();
+int QuickChatPhraseType::getDynamicCommandParam(int paramIndex, int commandIndex) const {
+    if (commandIndex < 0 || commandIndex >= getDynamicCommandCount()) return -1;
+    const Array<int>& params = dynamicCommandParams[commandIndex];
+    return paramIndex < 0 || paramIndex >= params.length() ? -1 : params[paramIndex];
 }
 
 void QuickChatPhraseType::decodeField(int field, Buffer& buffer) {
     if (field == 1) {
-        textSegments = buffer.gjstr().split(60);
-        return;
-    }
-    int count = 0;
-    int i = 0;
-    if (field == 2) {
-        count = buffer.g1();
-        automaticResponses = Array<int>(count);
-        for (i = 0; i < count; i++) {
-            automaticResponses[i] = buffer.g2();
-        }
+        textSegments = buffer.gjstr().split('<');
+    } else if (field == 2) {
+        automaticResponses = buffer.g2s(buffer.g1());
     } else if (field == 3) {
-        count = buffer.g1();
+        const int count = buffer.g1();
         dynamicCommandTypes = Array<int>(count);
         dynamicCommandParams = Array<Array<int>>(count);
-        for (i = 0; i < count; i++) {
-            int commandType = buffer.g2();
-            dynamicCommandTypes[i] = commandType;
-            dynamicCommandParams[i] = Array<int>(DYNAMIC_COMMAND_PARAM_COUNTS[commandType]);
-            for (int j = 0; j < DYNAMIC_COMMAND_PARAM_COUNTS[commandType]; j++) {
-                dynamicCommandParams[i][j] = buffer.g2();
-            }
+        for (int i = 0; i < count; i++) {
+            dynamicCommandTypes[i] = buffer.g2();
+            dynamicCommandParams[i] = buffer.g2s(commandOf(dynamicCommandTypes[i]).params);
         }
     } else if (field == 4) {
         searchable = false;
     }
 }
 
-Text QuickChatPhraseType::getText() {
-    Text result = "";
-    if (textSegments == nullptr) {
-        return "";
-    }
-    result += textSegments[0];
-    for (int i = 1; i < textSegments.length(); i++) {
-        result += "...";
-        result += textSegments[i];
-    }
-    return result;
+Text QuickChatPhraseType::getText() const {
+    if (textSegments == nullptr) return "";
+    Text text = textSegments[0];
+    for (int i = 1; i < textSegments.length(); i++) text += "..." + textSegments[i];
+    return text;
 }
 
-Text QuickChatPhraseType::decodeMessage(Ref<Buffer> buf) {
-    Text result = "";
-    if (dynamicCommandTypes != nullptr) {
-        for (int i = 0; i < dynamicCommandTypes.length(); i++) {
-            result += textSegments[i];
-            result += QuickChatPhraseTypeList::formatDynamicValue(dynamicCommandParams[i], buf->gVarLong(DYNAMIC_COMMAND_DECODE_BYTES[dynamicCommandTypes[i]]), dynamicCommandTypes[i]);
-        }
+void QuickChatPhraseType::encodeMessage(Buffer& to, const Array<int>& values) const {
+    for (int i = 0; i < getDynamicCommandCount() && i < values.length(); i++) {
+        const int bytes = commandOf(dynamicCommandTypes[i]).bytesSent;
+        if (bytes > 0) to.pVarLong(bytes, values[i]);
     }
-    result += textSegments[textSegments.length() - 1];
-    return result;
+}
+
+Text QuickChatPhraseType::decodeMessage(Buffer& from) const {
+    Text message = "";
+    for (int i = 0; i < getDynamicCommandCount(); i++) {
+        const int command = dynamicCommandTypes[i];
+        const int64_t value = from.gVarLong(commandOf(command).bytesRead);
+        const Text text = textOf(command, dynamicCommandParams[i], value);
+        message += textSegments[i];
+        message += text == nullptr ? Text::number(value) : text;
+    }
+    return message + textSegments[textSegments.length() - 1];
 }
 
 } // namespace rt4

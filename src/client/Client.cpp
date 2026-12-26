@@ -225,7 +225,7 @@ void followWindow() {
         GameShell::updateCanvasSize();
         DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;
     } else if (!GameShell::focus && isShown) {
-        DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+        DisplayMode::setWindowMode(false, Preferences::windowMode, -1, -1);
     }
 }
 
@@ -300,7 +300,7 @@ void Client::start(std::vector<std::string> arguments) {
 void Client::mainInit() {
     updateCanvasSize();
     Preferences::read();
-    PortMenu::applySaved();  // not in Java
+    PortMenu::applySaved();  // not in the original
     PadSettings::load();
     ServerList::apply();
 
@@ -437,7 +437,7 @@ void Client::reloadForRenderer() {
     for (const Ref<Player>& player : PlayerList::players) if (player != nullptr) player->attachment.entity = nullptr;
     if (GlRenderer::enabled) ShadowMap::setup();
     const Ref<Js5>& sprites = Archives::all[Archives::SPRITES];
-    Fonts::load(Archives::all[Archives::FONTS], sprites);
+    Fonts::load(sprites, Archives::all[Archives::FONTS]);
     Sprites::load(sprites);
     MiniMenu::clearSprites();
     if (state == LOADING) TitleScreen::load(sprites);
@@ -453,7 +453,7 @@ void Client::mainLoop() {
     MidiPlayer::update();
     Keyboard::loop();
     Mouse::loop();
-    Mouse::wheelRotation += PadFocus::takeWheel();  // not in Java: the controller's
+    Mouse::wheelRotation += PadFocus::takeWheel();  // not in the original: the controller's
     if (GlRenderer::enabled) GlCleaner::process();
 
     if (state == STARTING || state == LOADING) {

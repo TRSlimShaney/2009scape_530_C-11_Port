@@ -268,7 +268,7 @@ void setSlot(int inventory, const Ref<Component>& component, int slot, int obj, 
         component->objTypes[slot] = obj;
         component->objCounts[slot] = count;
     }
-    Inv::updateContainer(obj - 1, slot, count, inventory);
+    Inv::set(inventory, slot, obj - 1, count);
 }
 
 void finishInventory(int inventory, const Ref<Component>& component) {
@@ -284,7 +284,7 @@ void setInventory(Packet& in, int) {
         std::fill(component->objTypes.begin(), component->objTypes.end(), 0);
         std::fill(component->objCounts.begin(), component->objCounts.end(), 0);
     }
-    Inv::clearContainer(inventory);
+    Inv::empty(inventory);
     const int size = in.g2();
     for (int slot = 0; slot < size; slot++) {
         int count = in.g1sub();

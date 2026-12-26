@@ -32,7 +32,6 @@
 #include "config/IdkTypeList.h"
 #include "config/InvType.h"
 #include "config/InvTypeList.h"
-#include "config/Js5QuickChatCommandDecoder.h"
 #include "config/LightType.h"
 #include "config/LightTypeList.h"
 #include "config/LocType.h"
@@ -64,7 +63,6 @@
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
-#include "core/IntNode.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
@@ -260,7 +258,7 @@ int run(int argc, char** argv) {
     step = "init VarpTypeList"; VarpTypeList::init(a[2]);
     step = "init InvTypeList"; InvTypeList::init(a[2]);
     step = "init EnumTypeList"; EnumTypeList::init(a[17]);
-    step = "init QuickChatPhraseTypeList"; QuickChatPhraseTypeList::init(a[25], a[24], makeRef<Js5QuickChatCommandDecoder>());
+    step = "init QuickChatPhraseTypeList"; QuickChatPhraseTypeList::init(a[25], a[24]);
     step = "init QuickChatCatTypeList"; QuickChatCatTypeList::init(a[25], a[24]);
     step = "init LightTypeList"; LightTypeList::init(a[2]);
     step = "init CursorTypeList"; CursorTypeList::init(a[2], a[8]);

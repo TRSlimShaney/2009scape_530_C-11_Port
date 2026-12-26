@@ -21,9 +21,6 @@ void SeqType::setTweening(int tweening) {
 
 int SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; }
 
-SeqType::SeqType() = default;
-SeqType::~SeqType() = default;
-
 namespace {
 
 typedef Ref<Model> (Model::*Copy)(bool shareAlpha, bool shareColors, bool shareNormals);
@@ -83,90 +80,52 @@ Ref<Model> SeqType::animateSpotAnim(const Ref<Model>& model, int frame, int next
 }
 
 void SeqType::postDecode() {
-    if (looptype == -1) {
-        if (framegroup == nullptr) {
-            looptype = 0;
-        } else {
-            looptype = 2;
-        }
-    }
-    if (movetype == -1) {
-        if (framegroup == nullptr) {
-            movetype = 0;
-        } else {
-            movetype = 2;
-        }
-    }
+    const int usual = framegroup == nullptr ? 0 : 2;
+    if (looptype == -1) looptype = usual;
+    if (movetype == -1) movetype = usual;
 }
 
 void SeqType::decodeField(int field, Buffer& buffer) {
-    int count = 0;
-    int i = 0;
-    if (field == 1) {
-        count = buffer.g2();
-        frameDelay = Array<int>(count);
-        for (i = 0; i < count; i++) {
-            frameDelay[i] = buffer.g2();
+    // The lower halves of all the numbers, then the upper ones
+    const auto readFrames = [&buffer](int count) -> Array<int> {
+        const Array<int> all = buffer.g2s(count);
+        for (int& frame : all) frame += buffer.g2() << 16;
+        return all;
+    };
+    switch (field) {
+        case 1: {
+            const int count = buffer.g2();
+            frameDelay = buffer.g2s(count);
+            frames = readFrames(count);
+            break;
         }
-        frames = Array<int>(count);
-        for (i = 0; i < count; i++) {
-            frames[i] = buffer.g2();
-        }
-        for (i = 0; i < count; i++) {
-            frames[i] += buffer.g2() << 16;
-        }
-    } else if (field == 2) {
-        replayoff = buffer.g2();
-    } else if (field == 3) {
-        framegroup = Array<bool>(256);
-        count = buffer.g1();
-        for (i = 0; i < count; i++) {
-            framegroup[buffer.g1()] = true;
-        }
-    } else if (field == 4) {
-        stretches = true;
-    } else if (field == 5) {
-        priority = buffer.g1();
-    } else if (field == 6) {
-        mainhand = buffer.g2();
-    } else if (field == 7) {
-        offhand = buffer.g2();
-    } else if (field == 8) {
-        replaycount = buffer.g1();
-    } else if (field == 9) {
-        looptype = buffer.g1();
-    } else if (field == 10) {
-        movetype = buffer.g1();
-    } else if (field == 11) {
-        exactmove = buffer.g1();
-    } else if (field == 12) {
-        count = buffer.g1();
-        frameset = Array<int>(count);
-        for (i = 0; i < count; i++) {
-            frameset[i] = buffer.g2();
-        }
-        for (i = 0; i < count; i++) {
-            frameset[i] += buffer.g2() << 16;
-        }
-    } else if (field == 13) {
-        count = buffer.g2();
-        soundeffect = Array<Array<int>>(count);
-        for (i = 0; i < count; i++) {
-            int soundCount = buffer.g1();
-            if (soundCount > 0) {
-                soundeffect[i] = Array<int>(soundCount);
-                soundeffect[i][0] = buffer.g3();
-                for (int j = 1; j < soundCount; j++) {
-                    soundeffect[i][j] = buffer.g2();
-                }
+        case 2: replayoff = buffer.g2(); break;
+        case 3:
+            framegroup = Array<bool>(256);
+            for (int count = buffer.g1(); count > 0; count--) framegroup[buffer.g1()] = true;
+            break;
+        case 4: stretches = true; break;
+        case 5: priority = buffer.g1(); break;
+        case 6: mainhand = buffer.g2(); break;
+        case 7: offhand = buffer.g2(); break;
+        case 8: replaycount = buffer.g1(); break;
+        case 9: looptype = buffer.g1(); break;
+        case 10: movetype = buffer.g1(); break;
+        case 11: exactmove = buffer.g1(); break;
+        case 12: frameset = readFrames(buffer.g1()); break;
+        case 13:
+            soundeffect = Array<Array<int>>(buffer.g2());
+            for (Array<int>& sounds : soundeffect) {
+                const int count = buffer.g1();
+                if (count == 0) continue;
+                sounds = Array<int>(count);
+                sounds[0] = buffer.g3();  // the others are used at random instead
+                for (int i = 1; i < count; i++) sounds[i] = buffer.g2();
             }
-        }
-    } else if (field == 14) {
-        hasModelTransforms = true;
-    } else if (field == 15) {
-        tween = true;
-    } else if (field == 16) {
-        updateShadows = true;
+            break;
+        case 14: hasModelTransforms = true; break;
+        case 15: tween = true; break;
+        case 16: updateShadows = true; break;
     }
 }
 

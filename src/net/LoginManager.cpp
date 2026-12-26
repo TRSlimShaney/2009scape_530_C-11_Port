@@ -158,7 +158,7 @@ void sendLogin() {
     Archives::writeComputerId(*out);
     out->pjstr(Client::settings);
     out->p4(Client::affiliate);
-    out->p4(Preferences::toInt());
+    out->p4(Preferences::toBits());
     Preferences::sentToServer = true;
     out->p2(Protocol::verifyId);
     writeArchiveChecksums(*out);

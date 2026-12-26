@@ -1,4 +1,4 @@
-// Not in Java: typing with a controller, on a keyboard drawn over the game. What is typed goes where the
+// Not in the original: typing with a controller, on a keyboard drawn over the game. What is typed goes where the
 // real keyboard's does.
 #ifndef RT4_PADKEYS_H
 #define RT4_PADKEYS_H

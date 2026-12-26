@@ -4,15 +4,8 @@
 
 #include "cache/Js5.h"
 #include "client/Archives.h"
-#include "core/Array.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
-#include "core/IntNode.h"
-#include "core/IntUtils.h"
-#include "core/Text.h"
 #include "core/LruHashTable.h"
-#include "core/Node.h"
-#include "core/SecondaryNode.h"
 #include "script/ClientScript.h"
 #include "ui/SmaaMenu.h"
 
@@ -20,67 +13,56 @@ namespace rt4 {
 
 Ref<LruHashTable<ClientScript>> ClientScriptList::scripts = makeRef<LruHashTable<ClientScript>>(128);
 
+namespace {
+
+enum { PUSH_STRING = 3, RETURN = 21, POP_INT = 38, POP_STRING = 39, FIRST_COMMAND = 100 };
+
+// What an instruction with a small operand, or none, has in the file is one byte.
+bool hasShortOperand(int opcode) { return opcode == RETURN || opcode == POP_INT || opcode == POP_STRING || opcode >= FIRST_COMMAND; }
+
+} // namespace
+
 Ref<ClientScript> ClientScriptList::get(int id) {
-    Ref<ClientScript> script = scripts->get((int64_t)id);
-    if (script != nullptr) {
-        return script;
-    }
-    script = SmaaMenu::script(id, ClientScriptList::decode(id));  // not in Java
-    if (script != nullptr) {
-        scripts->put(script, (int64_t)id);
-    }
+    Ref<ClientScript> script = scripts->get(id);
+    if (script != nullptr) return script;
+    script = SmaaMenu::script(id, decode(id));  // not in the original
+    if (script != nullptr) scripts->put(script, id);
     return script;
 }
 
+// First come the name and the instructions, then the numbers of everything and the tables, whose size is at the end.
 Ref<ClientScript> ClientScriptList::decode(int id) {
-    if (id >= Archives::all[Archives::SCRIPTS]->capacity()) {
-        return nullptr;  // SmaaMenu's own
-    }
-    Array<int8_t> bytes = Archives::all[Archives::SCRIPTS]->fetchFile(id, 0);
-    if (bytes == nullptr) {
-        return nullptr;
-    }
-    Ref<ClientScript> script = makeRef<ClientScript>();
-    Ref<Buffer> buffer = makeRef<Buffer>(bytes);
-    buffer->offset = buffer->data.length() - 2;
-    int trailerLen = buffer->g2();
-    int trailerPos = buffer->data.length() - trailerLen - 12 - 2;
-    buffer->offset = trailerPos;
-    int instructions = buffer->g4();
-    script->intLocals = buffer->g2();
-    script->stringLocals = buffer->g2();
-    script->intArgs = buffer->g2();
-    script->stringArgs = buffer->g2();
-    int switches = buffer->g1();
-    if (switches > 0) {
-        script->switchTables = Array<Ref<HashTable<IntNode>>>(switches);
-        for (int i = 0; i < switches; i++) {
-            int cases = buffer->g2();
-            Ref<HashTable<IntNode>> table = makeRef<HashTable<IntNode>>(ints::roundUpToPowerOf2(cases));
-            script->switchTables[i] = table;
-            while (cases-- > 0) {
-                int value = buffer->g4();
-                int offset = buffer->g4();
-                table->put(makeRef<IntNode>(offset), (int64_t)value);
-            }
+    Js5& archive = *Archives::all[Archives::SCRIPTS];
+    if (id >= archive.capacity()) return nullptr;  // SmaaMenu's own
+    const Array<int8_t> data = archive.fetchFile(id, 0);
+    if (data == nullptr) return nullptr;
+    const Ref<ClientScript> script = makeRef<ClientScript>();
+    Buffer in(data);
+    in.offset = data.length() - 2;
+    const int instructionsEnd = data.length() - 2 - in.g2() - 12;
+    in.offset = instructionsEnd;
+    const int count = in.g4();
+    script->intLocals = in.g2();
+    script->stringLocals = in.g2();
+    script->intArgs = in.g2();
+    script->stringArgs = in.g2();
+    script->switchTables = Array<ClientScript::SwitchTable>(in.g1());
+    for (ClientScript::SwitchTable& table : script->switchTables) {
+        for (int cases = in.g2(); cases > 0; cases--) {
+            const int value = in.g4(), jump = in.g4();
+            table.insert({value, jump});
         }
     }
-    buffer->offset = 0;
-    script->name = buffer->fastgjstr();
-    script->opcodes = Array<int>(instructions);
-    script->stringOperands = Array<Text>(instructions);
-    int i = 0;
-    script->intOperands = Array<int>(instructions);
-    while (trailerPos > buffer->offset) {
-        int cases = buffer->g2();
-        if (cases == 3) {
-            script->stringOperands[i] = buffer->gjstr();
-        } else if ((cases >= 100) || (cases == 21) || (cases == 38) || (cases == 39)) {
-            script->intOperands[i] = buffer->g1();
-        } else {
-            script->intOperands[i] = buffer->g4();
-        }
-        script->opcodes[i++] = cases;
+
+    in.offset = 0;
+    script->name = in.fastgjstr();
+    script->opcodes = Array<int>(count);
+    script->intOperands = Array<int>(count);
+    script->stringOperands = Array<Text>(count);
+    for (int i = 0; in.offset < instructionsEnd; i++) {
+        const int opcode = script->opcodes[i] = in.g2();
+        if (opcode == PUSH_STRING) script->stringOperands[i] = in.gjstr();
+        else script->intOperands[i] = hasShortOperand(opcode) ? in.g1() : in.g4();
     }
     return script;
 }

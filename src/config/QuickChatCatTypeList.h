@@ -12,7 +12,7 @@ class QuickChatCatType;
 
 class QuickChatCatTypeList : public ConfigList<QuickChatCatTypeList, QuickChatCatType> {
 public:
-    static void init(Ref<Js5> quickChatArchive2, Ref<Js5> quickChatArchive1);
+    static void init(const Ref<Js5>& quickChatArchive2, const Ref<Js5>& quickChatArchive1);
 
 private:
     friend class ConfigList;

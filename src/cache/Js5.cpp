@@ -1,451 +1,234 @@
 #include "cache/Js5.h"
 
-#include "core/Array.h"
-#include "core/Errors.h"
+#include <algorithm>
+#include <cstdio>
+
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
 #include "core/Arrays.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 #include "core/IntHashTable.h"
-#include "core/Text.h"
-#include <algorithm>
-#include <cstdint>
-#include <cstdio>
-#include <string>
 
 namespace rt4 {
 
-constexpr bool Js5::RAISE_EXCEPTIONS;
-
-Js5::Js5(Ref<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked) {
-    this->provider = provider;
-    this->discardPacked = discardPacked;
-    discardUnpacked_ = discardUnpacked;
-}
+Js5::Js5(const Ref<Js5ResourceProvider>& provider, bool discardPacked, bool discardUnpacked)
+    : provider_(provider), discardPacked_(discardPacked), discardUnpacked_(discardUnpacked) {}
 
 Js5::~Js5() = default;
 
-bool Js5::fetchAll() {
-    if (!isIndexReady()) {
-        return false;
-    }
-    bool success = true;
-    for (int i = 0; i < index->groupIds.length(); i++) {
-        int groupId = index->groupIds[i];
-        if (packed[groupId] == nullptr) {
-            fetchGroup(groupId);
-            if (packed[groupId] == nullptr) {
-                success = false;
-            }
-        }
-    }
-    return success;
-}
-
-int Js5::getPercentageComplete(int group) {
-    if (isGroupValid(group)) {
-        return packed[group] == nullptr ? provider->getPercentageComplete(group) : 100;
-    } else {
-        return 0;
-    }
-}
-
-void Js5::discardNames(bool groups) {
-    if (!isIndexReady()) {
-        return;
-    }
-    if (groups) {
-        index->groupNameHashes = nullptr;
-        index->groupNameHashTable = nullptr;
-    }
-    index->fileNameHashTables = nullptr;
-    index->fileNameHashes = nullptr;
-}
-
-int Js5::getPercentageComplete(Text group) {
-    if (isIndexReady()) {
-        Text lower = group.toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower.hash());
-        return getPercentageComplete(groupId);
-    } else {
-        return 0;
-    }
-}
-
-bool Js5::isGroupReady(int group) {
-    if (!isGroupValid(group)) {
-        return false;
-    } else if (packed[group] == nullptr) {
-        fetchGroup(group);
-        return packed[group] != nullptr;
-    } else {
-        return true;
-    }
-}
-
-int Js5::getChecksum() {
-    if (!isIndexReady()) {
-        throw StateError("");
-    }
-    return index->checksum;
-}
-
-int Js5::getGroupId(Text group) {
-    if (isIndexReady()) {
-        Text lower = group.toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower.hash());
-        return isGroupValid(groupId) ? groupId : -1;
-    } else {
-        return -1;
-    }
-}
-
-int Js5::capacity() {
-    return isIndexReady() ? index->groupCapacities.length() : -1;
-}
+// ---- What there is -----------------------------------------------------------------------------
 
 bool Js5::isIndexReady() {
-    if (index == nullptr) {
-        index = provider->fetchIndex();
-        if (index == nullptr) {
-            return false;
-        }
-        unpacked = Array<Array<Array<int8_t>>>(index->capacity);
-        packed = Array<Array<int8_t>>(index->capacity);
-    }
+    if (index_ != nullptr) return true;
+    index_ = provider_->fetchIndex();
+    if (index_ == nullptr) return false;
+    packed_.resize((size_t)index_->capacity);
+    unpacked_.resize((size_t)index_->capacity);
     return true;
 }
 
-Array<int8_t> Js5::fetchFile(Text file, Text group) {
-    if (!isIndexReady()) {
-        return nullptr;
-    }
-    Text groupLower = group.toLowerCase();
-    Text fileLower = file.toLowerCase();
-    int groupId = index->groupNameHashTable->get(groupLower.hash());
-    if (isGroupValid(groupId)) {
-        int fileId = index->fileNameHashTables[groupId]->get(fileLower.hash());
-        return fetchFile(groupId, fileId);
-    } else {
-        return nullptr;
-    }
+bool Js5::isGroupValid(int group) { return isIndexReady() && group >= 0 && group < index_->capacity && index_->groupCapacities[group] != 0; }
+bool Js5::isFileValid(int group, int file) { return isGroupValid(group) && file >= 0 && file < index_->groupCapacities[group]; }
+
+int Js5::getChecksum() {
+    if (!isIndexReady()) throw StateError("");
+    return index_->checksum;
 }
 
-void Js5::prefetchGroup(Text group) {
-    if (isIndexReady()) {
-        Text lower = group.toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower.hash());
-        prefetchGroup(groupId);
-    }
-}
-
-bool Js5::isFileReady(Text file, Text group) {
-    if (!isIndexReady()) {
-        return false;
-    }
-    Text groupLower = group.toLowerCase();
-    Text fileLower = file.toLowerCase();
-    int groupId = index->groupNameHashTable->get(groupLower.hash());
-    if (isGroupValid(groupId)) {
-        int fileId = index->fileNameHashTables[groupId]->get(fileLower.hash());
-        return isFileReady(fileId, groupId);
-    } else {
-        return false;
-    }
-}
-
-Array<int8_t> Js5::fetchFile(int group, Array<int> key, int file) {
-    if (!isFileValid(group, file)) {
-        return nullptr;
-    }
-    if (unpacked[group] == nullptr || unpacked[group][file] == nullptr) {
-        bool success = unpackGroup(group, key);
-        if (!success) {
-            fetchGroup(group);
-            success = unpackGroup(group, key);
-            if (!success) {
-                return nullptr;
-            }
-        }
-    }
-    Array<int8_t> bytes = unpacked[group][file];
-    if (discardUnpacked_) {
-        unpacked[group][file] = nullptr;
-        if (index->groupCapacities[group] == 1) {
-            unpacked[group] = nullptr;
-        }
-    }
-    return bytes;
-}
-
-bool Js5::isGroupReady(Text group) {
-    if (isIndexReady()) {
-        Text lower = group.toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower.hash());
-        return isGroupReady(groupId);
-    } else {
-        return false;
-    }
-}
-
-void Js5::discardUnpacked(int group) {
-    if (isGroupValid(group) && unpacked != nullptr) {
-        unpacked[group] = nullptr;
-    }
-}
-
-bool Js5::isFileReady(int file, int group) {
-    if (!isFileValid(group, file)) {
-        return false;
-    } else if (unpacked[group] != nullptr && unpacked[group][file] != nullptr) {
-        return true;
-    } else if (packed[group] == nullptr) {
-        fetchGroup(group);
-        return packed[group] != nullptr;
-    } else {
-        return true;
-    }
-}
-
-bool Js5::isGroupValid(int group) {
-    if (!isIndexReady()) {
-        return false;
-    } else if (group >= 0 && index->groupCapacities.length() > group && index->groupCapacities[group] != 0) {
-        return true;
-    } else if (RAISE_EXCEPTIONS) {
-        throw ArgumentError(std::to_string(group));
-    } else {
-        return false;
-    }
-}
-
-void Js5::prefetchGroup(int group) {
-    provider->prefetchGroup(group);
-}
-
-bool Js5::unpackGroup(int group, Array<int> key) {
-    if (!isGroupValid(group)) {
-        return false;
-    } else if (packed[group] == nullptr) {
-        return false;
-    } else {
-        Array<int> fileIds = index->fileIds[group];
-        int groupSize = index->groupSizes[group];
-        if (this->unpacked[group] == nullptr) {
-            this->unpacked[group] = Array<Array<int8_t>>(index->groupCapacities[group]);
-        }
-        bool valid = true;
-        Array<Array<int8_t>> unpacked = this->unpacked[group];
-        for (int i = 0; i < groupSize; i++) {
-            int fileId;
-            if (fileIds == nullptr) {
-                fileId = i;
-            } else {
-                fileId = fileIds[i];
-            }
-            if (unpacked[fileId] == nullptr) {
-                valid = false;
-                break;
-            }
-        }
-        if (valid) {
-            return true;
-        }
-        Array<int8_t> compressed;
-        if (key == nullptr || (key[0] == 0 && key[1] == 0 && key[2] == 0 && key[3] == 0)) {
-            compressed = packed[group];
-        } else {
-            compressed = copyOf(packed[group]);
-            Ref<Buffer> buffer = makeRef<Buffer>(compressed);
-            buffer->tinydec(key, buffer->data.length());
-        }
-        Array<int8_t> uncompressed;
-        try {
-            uncompressed = Js5Compression::uncompress(compressed);
-        } catch (const Error& ex) {
-            std::fprintf(stderr, "%s\n", ex.what());  // ex.printStackTrace()
-            std::printf("T3 - %s,%d,%d,%d,%d,%d,%d\n", key != nullptr ? "true" : "false", group, compressed.length(),
-                        Buffer::crc32(compressed, compressed.length()), Buffer::crc32(compressed, compressed.length() - 2),
-                        index->groupChecksums[group], index->checksum);
-            uncompressed = Array<int8_t>{0};
-        }
-        if (discardPacked) {
-            packed[group] = nullptr;
-        }
-        int start;
-        if (groupSize > 1) {
-            start = uncompressed.length();
-            int position = start - 1;
-            int stripes = uncompressed[position] & 0xFF;
-            int bufferPosition = position - groupSize * stripes * 4;
-            Ref<Buffer> buffer = makeRef<Buffer>(uncompressed);
-            buffer->offset = bufferPosition;
-            Array<int> lens(groupSize);
-            int len;
-            int j;
-            for (int i = 0; i < stripes; i++) {
-                len = 0;
-                for (j = 0; j < groupSize; j++) {
-                    len += buffer->g4();
-                    lens[j] += len;
-                }
-            }
-            Array<Array<int8_t>> extracted(groupSize);
-            for (len = 0; len < groupSize; len++) {
-                extracted[len] = Array<int8_t>(lens[len]);
-                lens[len] = 0;
-            }
-            buffer->offset = bufferPosition;
-            len = 0;
-            int off;
-            for (j = 0; j < stripes; j++) {
-                off = 0;
-                for (int k = 0; k < groupSize; k++) {
-                    off += buffer->g4();
-                    copyElements(uncompressed, len, extracted[k], lens[k], off);
-                    len += off;
-                    lens[k] += off;
-                }
-            }
-            for (j = 0; j < groupSize; j++) {
-                if (fileIds == nullptr) {
-                    off = j;
-                } else {
-                    off = fileIds[j];
-                }
-                unpacked[off] = extracted[j];
-            }
-        } else {
-            if (fileIds == nullptr) {
-                start = 0;
-            } else {
-                start = fileIds[0];
-            }
-            unpacked[start] = uncompressed;
-        }
-        return true;
-    }
-}
-
-Array<int8_t> Js5::fetchFile(int group, int file) {
-    return fetchFile(group, nullptr, file);
-}
-
-void Js5::fetchGroup(int group) {
-    packed[group] = provider->fetchGroup(group);
-}
-
-bool Js5::isGroupNameValid(Text group) {
-    if (isIndexReady()) {
-        Text lower = group.toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower.hash());
-        return groupId >= 0;
-    } else {
-        return false;
-    }
-}
-
-int Js5::getPercentageComplete() {
-    if (!isIndexReady()) {
-        return 0;
-    }
-    int total = 0;
-    int complete = 0;
-    for (int i = 0; i < packed.length(); i++) {
-        if (index->groupSizes[i] > 0) {
-            total += 100;
-            complete += getPercentageComplete(i);
-        }
-    }
-    if (total == 0) {
-        return 100;
-    } else {
-        return complete * 100 / total;
-    }
-}
-
-void Js5::discardUnpacked() {
-    if (unpacked != nullptr) {
-        std::fill(unpacked.begin(), unpacked.end(), nullptr);
-    }
-}
-
-Array<int8_t> Js5::fetchFile(int id) {
-    if (!isIndexReady()) {
-        return nullptr;
-    } else if (index->groupCapacities.length() == 1) {
-        return fetchFile(0, id);
-    } else if (!isGroupValid(id)) {
-        return nullptr;
-    } else if (index->groupCapacities[id] == 1) {
-        return fetchFile(id, 0);
-    } else {
-        throw Error();
-    }
-}
-
-bool Js5::isFileValid(int group, int file) {
-    if (!isIndexReady()) {
-        return false;
-    } else if (group >= 0 && file >= 0 && index->groupCapacities.length() > group && index->groupCapacities[group] > file) {
-        return true;
-    } else if (RAISE_EXCEPTIONS) {
-        throw ArgumentError(std::to_string(group) + "," + std::to_string(file));
-    } else {
-        return false;
-    }
-}
-
-Array<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
-    if (!isFileValid(group, file)) {
-        return nullptr;
-    }
-    if (unpacked[group] == nullptr || unpacked[group][file] == nullptr) {
-        bool success = unpackGroup(group, nullptr);
-        if (!success) {
-            fetchGroup(group);
-            success = unpackGroup(group, nullptr);
-            if (!success) {
-                return nullptr;
-            }
-        }
-    }
-    return unpacked[group][file];
-}
+int Js5::capacity() { return isIndexReady() ? index_->capacity : -1; }
+int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->groupCapacities[group] : 0; }
 
 Array<int> Js5::getFileIds(int group) {
-    if (!isGroupValid(group)) {
-        return nullptr;
-    }
-    Array<int> fileIds = index->fileIds[group];
-    if (fileIds == nullptr) {
-        fileIds = Array<int>(index->groupSizes[group]);
-        int i = 0;
-        while (fileIds.length() > i) {
-            fileIds[i] = i;  // Java: fileIds[i] = i++;
-            i++;
-        }
-    }
-    return fileIds;
+    if (!isGroupValid(group)) return nullptr;
+    if (index_->fileIds[group] != nullptr) return index_->fileIds[group];
+    const Array<int> all(index_->groupSizes[group]);
+    for (int i = 0; i < all.length(); i++) all[i] = i;
+    return all;
 }
 
-int Js5::getGroupCapacity(int group) {
-    return isGroupValid(group) ? index->groupCapacities[group] : 0;
+int Js5::getGroupId(const Text& group) {
+    if (!isIndexReady()) return -1;
+    const int id = index_->groupNameHashTable->get(group.toLowerCase().hash());
+    return isGroupValid(id) ? id : -1;
+}
+
+int Js5::getFileId(int group, const Text& file) const { return index_->fileNameHashTables[group]->get(file.toLowerCase().hash()); }
+
+void Js5::discardNames(bool groups) {
+    if (!isIndexReady()) return;
+    if (groups) {
+        index_->groupNameHashes = nullptr;
+        index_->groupNameHashTable = nullptr;
+    }
+    index_->fileNameHashes = nullptr;
+    index_->fileNameHashTables = nullptr;
+}
+
+// ---- Getting it --------------------------------------------------------------------------------
+
+void Js5::fetchGroup(int group) { packed_[(size_t)group] = provider_->fetchGroup(group); }
+
+bool Js5::isGroupReady(int group) {
+    if (!isGroupValid(group)) return false;
+    if (packed_[(size_t)group] == nullptr) fetchGroup(group);
+    return packed_[(size_t)group] != nullptr;
+}
+
+bool Js5::isFileReady(int group, int file) { return isFileValid(group, file) && (isUnpacked(group, file) || isGroupReady(group)); }
+
+bool Js5::isFileReady(const Text& group, const Text& file) {
+    const int id = getGroupId(group);
+    return id != -1 && isFileReady(id, getFileId(id, file));
 }
 
 bool Js5::isFileReady(int id) {
-    if (!isIndexReady()) {
-        return false;
-    } else if (index->groupCapacities.length() == 1) {
-        return isFileReady(id, 0);
-    } else if (!isGroupValid(id)) {
-        return false;
-    } else if (index->groupCapacities[id] == 1) {
-        return isFileReady(0, id);
-    } else {
-        throw Error();
+    if (!isIndexReady()) return false;
+    if (index_->capacity == 1) return isFileReady(0, id);
+    if (!isGroupValid(id)) return false;
+    if (index_->groupCapacities[id] != 1) throw Error();
+    return isFileReady(id, 0);
+}
+
+void Js5::prefetchGroup(int group) { provider_->prefetchGroup(group); }
+
+bool Js5::fetchAll() {
+    if (!isIndexReady()) return false;
+    bool isReady = true;
+    for (const int group : index_->groupIds) {
+        if (packed_[(size_t)group] == nullptr) fetchGroup(group);
+        isReady &= packed_[(size_t)group] != nullptr;
     }
+    return isReady;
+}
+
+int Js5::getPercentageComplete(int group) {
+    if (!isGroupValid(group)) return 0;
+    return packed_[(size_t)group] == nullptr ? provider_->getPercentageComplete(group) : 100;
+}
+
+int Js5::getPercentageComplete() {
+    if (!isIndexReady()) return 0;
+    int total = 0, complete = 0;
+    for (int group = 0; group < index_->capacity; group++) {
+        if (index_->groupSizes[group] == 0) continue;
+        total += 100;
+        complete += getPercentageComplete(group);
+    }
+    return total == 0 ? 100 : complete * 100 / total;
+}
+
+// ---- Files -------------------------------------------------------------------------------------
+
+bool Js5::makeUnpacked(int group, int file, const Array<int>& key) {
+    if (!isFileValid(group, file)) return false;
+    if (isUnpacked(group, file) || unpack(group, key)) return true;
+    fetchGroup(group);
+    return unpack(group, key);
+}
+
+Array<int8_t> Js5::peekFile(int group, int file) {
+    return makeUnpacked(group, file, nullptr) ? unpacked_[(size_t)group][(size_t)file] : Array<int8_t>();
+}
+
+Array<int8_t> Js5::fetchFile(int group, int file, const Array<int>& key) {
+    if (!makeUnpacked(group, file, key)) return nullptr;
+    std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
+    const Array<int8_t> data = files[(size_t)file];
+    if (discardUnpacked_) {
+        files[(size_t)file] = nullptr;
+        if (files.size() == 1) files.clear();
+    }
+    return data;
+}
+
+Array<int8_t> Js5::fetchFile(const Text& group, const Text& file) {
+    const int id = getGroupId(group);
+    return id == -1 ? Array<int8_t>() : fetchFile(id, getFileId(id, file));
+}
+
+Array<int8_t> Js5::fetchFile(int id) {
+    if (!isIndexReady()) return nullptr;
+    if (index_->capacity == 1) return fetchFile(0, id);
+    if (!isGroupValid(id)) return nullptr;
+    if (index_->groupCapacities[id] != 1) throw Error();
+    return fetchFile(id, 0);
+}
+
+void Js5::discardUnpacked(int group) {
+    if (isGroupValid(group)) unpacked_[(size_t)group].clear();
+}
+
+void Js5::discardUnpacked() {
+    for (std::vector<Array<int8_t>>& files : unpacked_) files.clear();
+}
+
+// ---- Unpacking ---------------------------------------------------------------------------------
+
+bool Js5::isUnpacked(int group, int file) const {
+    const std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
+    return !files.empty() && files[(size_t)file] != nullptr;
+}
+
+Array<int8_t> Js5::uncompress(int group, const Array<int>& key) const {
+    Array<int8_t> data = packed_[(size_t)group];
+    if (key != nullptr && std::any_of(key.begin(), key.end(), [](int part) { return part != 0; })) {
+        data = copyOf(data);
+        Buffer(data).tinydec(key, data.length());
+    }
+    try {
+        return Js5Compression::uncompress(data);
+    } catch (const Error& error) {
+        std::fprintf(stderr, "Group %d can't be unpacked (%s; %d bytes, checksum %d, should be %d, %s key)\n", group, error.what(), data.length(),
+                     Buffer::crc32(data, data.length() - 2), index_->groupChecksums[group], key == nullptr ? "without a" : "with a");
+        return Array<int8_t>{0};
+    }
+}
+
+bool Js5::unpack(int group, const Array<int>& key) {
+    if (packed_[(size_t)group] == nullptr) return false;
+    const int count = index_->groupSizes[group];
+    std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
+    files.resize((size_t)index_->groupCapacities[group]);
+    const auto file = [&](int i) -> Array<int8_t>& { return files[(size_t)index_->fileId(group, i)]; };
+    bool isDone = true;
+    for (int i = 0; i < count && isDone; i++) isDone = file(i) != nullptr;
+    if (isDone) return true;
+
+    const Array<int8_t> data = uncompress(group, key);
+    if (discardPacked_) packed_[(size_t)group] = nullptr;
+    if (count == 1) {
+        file(0) = data;
+        return true;
+    }
+    // The files are cut into stripes: the first part of each file, then the second... At the end are the
+    // lengths of the parts, each as the step from the one of the file before, and the number of stripes.
+    const int stripes = data[data.length() - 1] & 0xFF;
+    const int lengthsAt = data.length() - 1 - stripes * count * 4;
+    Buffer buffer(data);
+    buffer.offset = lengthsAt;
+    const Array<int> lengths(count);
+    for (int stripe = 0; stripe < stripes; stripe++) {
+        int length = 0;
+        for (int& total : lengths) total += length += buffer.g4();
+    }
+    const Array<Array<int8_t>> whole(count);
+    for (int i = 0; i < count; i++) whole[i] = Array<int8_t>(lengths[i]);
+    const Array<int> filled(count);
+    buffer.offset = lengthsAt;
+    int from = 0;
+    for (int stripe = 0; stripe < stripes; stripe++) {
+        int length = 0;
+        for (int i = 0; i < count; i++) {
+            length += buffer.g4();
+            copyElements(data, from, whole[i], filled[i], length);
+            from += length;
+            filled[i] += length;
+        }
+    }
+    for (int i = 0; i < count; i++) file(i) = whole[i];
+    return true;
 }
 
 } // namespace rt4

@@ -1,5 +1,5 @@
 // A picture over the finished frame, and the input that goes to it instead of the game while it is
-// open: what the port's own menu (rt4/PortMenu.cpp) is made of. Not in Java.
+// open: what the port's own menu (rt4/PortMenu.cpp) is made of. Not in the original.
 //
 // F10 opens and closes it (the game uses F1 to F8 and Esc). The platform layer shows it over both the
 // software renderer's window and the HD renderer's, at the window's own pixels.

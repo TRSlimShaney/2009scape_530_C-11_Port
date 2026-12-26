@@ -1,6 +1,6 @@
 // SMAA 1x (Jimenez et al., third_party/smaa) over a rectangle of the frame being drawn. An addition
-// of this port: the Java client only has multisampling. Off unless configured, so the HD renderer
-// draws what Java's does.
+// of this port: the original client only has multisampling. Off unless configured, so the HD renderer
+// draws what the original's does.
 //
 // The passes follow slim_platform's gl_sdl.c (MIT). They run in GLSL 3.30, which
 // needs OpenGL 3.3 from the compatibility context; without it apply() says so once and does nothing.

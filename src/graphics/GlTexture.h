@@ -48,7 +48,7 @@ public:
     Array<int8_t> drawRgba(Textures& textures, int size) const;
 
     const int id;
-    std::shared_ptr<platform::TextureCache::Job> enlarging;  // not in Java: TextureDetail's
+    std::shared_ptr<platform::TextureCache::Job> enlarging;  // not in the original: TextureDetail's
     bool repeatsX() const { return repeatsX_; }
     bool repeatsY() const { return repeatsY_; }
     Mipmaps mipmaps() const { return mipmaps_; }

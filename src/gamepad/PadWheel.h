@@ -1,4 +1,4 @@
-// Not in Java: the side tabs as a wheel, while LT is held. The left stick points at one, letting go opens it.
+// Not in the original: the side tabs as a wheel, while LT is held. The left stick points at one, letting go opens it.
 #ifndef RT4_PADWHEEL_H
 #define RT4_PADWHEEL_H
 

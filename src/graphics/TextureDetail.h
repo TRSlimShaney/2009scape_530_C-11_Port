@@ -1,4 +1,4 @@
-// Not in Java: the texture detail setting, which gives the HD renderer's textures larger images
+// Not in the original: the texture detail setting, which gives the HD renderer's textures larger images
 // (platform::Fsr). Every texture is made once, ahead of time on threads of their own, kept on disk
 // (platform::TextureCache) and only read after that.
 #ifndef RT4_TEXTUREDETAIL_H

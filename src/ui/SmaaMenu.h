@@ -1,4 +1,4 @@
-// Not in Java: an SMAA control in the graphics options, beside the original Anti-aliasing one.
+// Not in the original: an SMAA control in the graphics options, beside the original Anti-aliasing one.
 //
 // The options screens (interface 742 in game, 744 on the login screen) and their scripts come from
 // the server's cache. When one loads, its Anti-aliasing control is copied, and the scripts that fill

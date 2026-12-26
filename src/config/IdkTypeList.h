@@ -13,7 +13,7 @@ public:
     static Ref<Js5> modelsArchive;
     static int count;
 
-    static void init(Ref<Js5> modelsJs5, Ref<Js5> idkJs5);
+    static void init(const Ref<Js5>& modelsJs5, const Ref<Js5>& idkJs5);
 
 private:
     friend class ConfigList;

@@ -1,32 +1,28 @@
 #ifndef RT4_SPOTANIMTYPE_H
 #define RT4_SPOTANIMTYPE_H
 
-#include <cstdint>
-
 #include "config/ConfigType.h"
-#include "core/Array.h"
+#include "config/ModelColors.h"
 
 namespace rt4 {
 
 class Buffer;
 class Model;
 
+// An effect, such as a spell's: a model with an animation.
 class SpotAnimType : public ConfigType {
 public:
-    Array<int16_t> recol_s;
-    Array<int16_t> retex_s;
-    Array<int16_t> retex_d;
-    int modelId{};
-    Array<int16_t> recol_d;
-    bool alignToTerrain = false;
-    int contrast = 0;
-    int ambient = 0;
+    int modelId = 0;
     int seqId = -1;
-    int resizeY = 128;
+    ModelColors colors;
     int resizeXZ = 128;
-    int angle = 0;
+    int resizeY = 128;
+    int angle = 0;  // 0, 90, 180 or 270
+    int ambient = 0;
+    int contrast = 0;
+    bool alignToTerrain = false;
 
-    Ref<Model> constructModel(int nextFrame, int frame, int frameClock);
+    Ref<Model> getModel(int nextFrame, int frame, int time) const;  // null as long as it isn't loaded
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

@@ -1,4 +1,4 @@
-// Not in Java: moving through interfaces with a controller. What can be used is noted as the interfaces are
+// Not in the original: moving through interfaces with a controller. What can be used is noted as the interfaces are
 // drawn, and one of those has the focus. The pointer is held there, unseen, so that highlights, tooltips,
 // options and clicks are the game's own.
 #ifndef RT4_PADFOCUS_H

@@ -54,7 +54,7 @@ void ServerList::apply() {
     c.ip_management = c.ip_address = server.address;
     c.world = world >= 1 && world <= 255 ? world : 1;
     c.server_port = server.port - c.world;  // the client adds the world to it
-    c.wl_port = c.js5_port = server.port;
+    c.wl_port = server.port;
     Client::worldListId = c.world;
 }
 

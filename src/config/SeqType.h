@@ -11,7 +11,7 @@ class Model;
 
 class SeqType : public ConfigType {
 public:
-    // Not in Java, which has applyTweening alone (on: every animation): GAME leaves the ones the cache marks,
+    // Not in the original, which has applyTweening alone (on: every animation): GAME leaves the ones the cache marks,
     // OFF none.
     enum Tweening { ALL, GAME, OFF };
     static void setTweening(int tweening);
@@ -37,9 +37,6 @@ public:
     bool stretches = false;
     int mainhand = -1;
     bool updateShadows = false;
-
-    SeqType();
-    virtual ~SeqType();
 
     // A copy of the model, moved. nextFrame: to move smoothly to, or -1. time: since the frame began.
     // Each of these uses the memory of its last copy again.

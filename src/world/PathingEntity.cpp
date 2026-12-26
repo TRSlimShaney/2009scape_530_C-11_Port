@@ -503,7 +503,7 @@ void PathingEntity::Slope::apply(Model& model) const {
 Ref<Model> PathingEntity::getSpotModel(const Slope& slope) const {
     if (spot.id == -1 || spot.frame == -1) return nullptr;
     const Ref<SpotAnimType> type = SpotAnimTypeList::get(spot.id);
-    const Ref<Model> model = type->constructModel(spot.nextFrame, spot.frame, spot.time);
+    const Ref<Model> model = type->getModel(spot.nextFrame, spot.frame, spot.time);
     if (model == nullptr) return nullptr;
     model->translate(0, -spot.height, 0);
     if (type->alignToTerrain) slope.apply(*model);

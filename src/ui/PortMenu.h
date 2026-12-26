@@ -3,7 +3,7 @@
 
 namespace rt4 {
 
-// Not in Java: the port's own settings menu, over the game. F10 opens and closes it, on any screen.
+// Not in the original: the port's own settings menu, over the game. F10 opens and closes it, on any screen.
 // Its layout and controls follow slim_platform's menu.c (MIT).
 //
 // It is drawn by the client itself (platform/Overlay.h), so unlike the graphics options it does not

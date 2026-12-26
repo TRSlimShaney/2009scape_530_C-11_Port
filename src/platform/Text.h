@@ -1,4 +1,4 @@
-// TrueType text for the AWT emulation (java.awt.Font/FontMetrics/Graphics.drawString).
+// Text in the fonts of the system: for the bar while the client starts, and the port's own menus.
 #ifndef RT4_PLATFORM_TEXT_H
 #define RT4_PLATFORM_TEXT_H
 
@@ -8,7 +8,7 @@
 
 namespace platform {
 
-// Font metrics and rendering for a logical font (name, style bits as java.awt.Font, size in px).
+// Font metrics and rendering for a logical font (name, style: 1 is bold, 2 italic, 3 both, size in px).
 // Strings are UTF-8. All results are 0 / empty when no system font could be loaded.
 int textWidth(const std::string& name, int style, int size, const std::string& s);
 int textAscent(const std::string& name, int style, int size);

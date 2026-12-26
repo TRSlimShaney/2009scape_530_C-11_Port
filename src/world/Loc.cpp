@@ -31,7 +31,7 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
         previousLoc->removeShadow();
     } else if (GlRenderer::enabled && previous != nullptr) {
         Ref<LocType> type = LocTypeList::get(id);
-        if (type->multiLocs != nullptr) type = type->getMultiLoc();
+        if (type->variants) type = type->getVariant();
         if (type != nullptr) removeStaticShadow(*type, shape, rotation, level, x, y);
     }
     if (seqId != -1) {
@@ -55,7 +55,7 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
         }
     }
     if (previous == nullptr) {
-        changesType_ = LocTypeList::get(id)->multiLocs != nullptr;
+        changesType_ = LocTypeList::get(id)->variants.ids != nullptr;
     } else if (GlRenderer::enabled) {
         build(true);
     }
@@ -135,7 +135,7 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
     const bool isUnderwater = SceneGraph::surfaceTileHeights != SceneGraph::tileHeights;
     Ref<LocType> type = LocTypeList::get(id_);
     const int originalSeqId = type->anim;
-    if (type->multiLocs != nullptr) type = type->getMultiLoc();
+    if (type->variants) type = type->getVariant();
     if (type == nullptr) {
         if (GlRenderer::enabled && !isUnderwater) removeShadow();
         return nullptr;

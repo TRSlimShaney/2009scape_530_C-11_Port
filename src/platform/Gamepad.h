@@ -1,4 +1,4 @@
-// Game controllers, by SDL2. Not in Java. Any that are connected work, at any time, as one: the state is
+// Game controllers, by SDL2. Not in the original. Any that are connected work, at any time, as one: the state is
 // what was last pressed or moved on any of them. While the window doesn't have the focus SDL reports nothing.
 //
 // What the buttons do is rt4/PadControls.h's.

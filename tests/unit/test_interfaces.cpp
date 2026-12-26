@@ -251,7 +251,8 @@ int run(int argc, char** argv) {
     SoftwareRaster::setSize(pixels, W, H);
     if (hd) initGl();
     Sprites::init(a[8]);
-    Fonts::load(a[13], a[8]);
+    Fonts::init(a[8]);
+    Fonts::load(a[8], a[13]);
     ParamTypeList::init(a[2]);
     FloTypeList::init(a[2]);
     FluTypeList::init(a[2]);

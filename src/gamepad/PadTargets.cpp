@@ -118,7 +118,7 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
     // scenery is on each of its tiles
     if (((int)key & 0x7F) != x || ((int)key >> 7 & 0x7F) != y) return;
     Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 2147483647);
-    if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
+    if (type != nullptr && type->variants) type = type->getVariant();
     if (type == nullptr) return;
     static const Text CLOSE = "Close";
     if (!hasOption(type->ops) && !(usingSomething() && type->interactable != 0)) return;
@@ -158,7 +158,7 @@ void look() {
         const Ref<Npc> npc = NpcList::npcs[NpcList::ids[i]];
         if (npc == nullptr || !npc->isVisible()) continue;
         Ref<NpcType> type = npc->type;
-        if (type->multiNpcs != nullptr) type = type->getMultiNpc();
+        if (type->variants) type = type->getVariant();
         if (type == nullptr || !type->interactive || (!hasOption(type->ops) && !usingSomething())) continue;
         const bool enemy = hasOption(type->ops, LocalizedText::ATTACK);
         entity(Ref<PathingEntity>(npc), (int64_t)NpcList::ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);

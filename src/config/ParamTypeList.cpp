@@ -8,7 +8,7 @@ namespace rt4 {
 
 template class ConfigList<ParamTypeList, ParamType>;
 
-void ParamTypeList::init(Ref<Js5> js5) {
+void ParamTypeList::init(const Ref<Js5>& js5) {
     archive = js5;
 }
 

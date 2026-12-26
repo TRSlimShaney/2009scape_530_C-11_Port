@@ -164,8 +164,8 @@ void WorldMapTiles::readLocs(Buffer& data) {
         if (scenery != 0) at(chunk->scenery, tile) = scenery;
         if (!(flags & HAS_ICON)) return;
         Ref<LocType> type = LocTypeList::get(loc - 1);
-        if (type->multiLocs != nullptr) {
-            type = type->getMultiLoc();
+        if (type->variants) {
+            type = type->getVariant();
             if (type == nullptr || type->mapfunction == -1) return;
         }
         at(chunk->icons, tile) = type->mapfunction + 1;

@@ -202,7 +202,7 @@ void GameShell::configureTargetFPS() {
     int fps = 0;
     std::string option;
     if (options::get("clientFps", option)) fps = Text(option).toNumber();
-    if (fps == 0) fps = Preferences::frameLimit;  // not in Java: the port menu's
+    if (fps == 0) fps = Preferences::frameLimit;  // not in the original: the port menu's
     setFpsTarget(fps == 0 ? displayFps() : fps);
 }
 
@@ -265,10 +265,10 @@ void GameShell::loop() {
         const int64_t due = s_frameTime;  // it can change on the way
         renderDelta = now - lastFrame;
         lastFrame = now;
-        PadControls::frame((double)renderDelta / SECOND);  // not in Java
+        PadControls::frame((double)renderDelta / SECOND);  // not in the original
         turnCamera();
         redraw();
-        // Java waited a whole frame from however late the last one was, so the rate fell short of the limit and
+        // The original waited a whole frame from however late the last one was, so the rate fell short of the limit and
         // wandered. A late frame now shortens the next wait, unless it is so late that there is nothing to
         // catch up with.
         lastDraw = sinceDraw < 2 * due ? lastDraw + due : now;
@@ -283,7 +283,7 @@ void GameShell::updateGame() {
 }
 
 void GameShell::redraw() {
-    PortMenu::frame();  // not in Java
+    PortMenu::frame();  // not in the original
     TextureDetail::frame();
 
     // The rate, as an average of what it was at five moments

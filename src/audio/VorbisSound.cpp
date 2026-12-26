@@ -50,7 +50,7 @@ Ref<VorbisSound> VorbisSound::create(const Ref<Js5>& archive, int group, int fil
     if (setup == nullptr) {
         const Array<int8_t> header = archive->fetchFile(0, 0);
         if (header == nullptr) {
-            archive->isFileReady(file, group);
+            archive->isFileReady(group, file);
             return nullptr;
         }
         setup = new VorbisSetup(header);

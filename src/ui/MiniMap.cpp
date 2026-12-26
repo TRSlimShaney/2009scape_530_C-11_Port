@@ -146,8 +146,8 @@ void drawEmpty(const Component& component, int x, int y) {
 void drawPlaces(const Dial& dial) {
     for (const MiniMapPicture::Icon& icon : MiniMapPicture::icons) {
         Ref<LocType> type = LocTypeList::get(icon.loc);
-        if (type->multiLocs != nullptr) {
-            type = type->getMultiLoc();
+        if (type->variants) {
+            type = type->getVariant();
             if (type == nullptr || type->mapfunction == -1) continue;
         }
         dial.drawIcon(Sprites::mapfuncs[type->mapfunction], offsetToTile(icon.x, icon.y));
@@ -172,7 +172,7 @@ void drawDots(const Dial& dial) {
         const Ref<Npc>& npc = NpcList::npcs[NpcList::ids[i]];
         if (npc == nullptr || !npc->isVisible()) continue;
         Ref<NpcType> type = npc->type;
-        if (type != nullptr && type->multiNpcs != nullptr) type = type->getMultiNpc();
+        if (type != nullptr && type->variants) type = type->getVariant();
         if (type == nullptr || !type->minimapdisplay || !type->interactive) continue;
         const int icon = type->minimapmarkerobjectentry;
         dial.drawIcon(icon == -1 ? Sprites::mapdots[NPC_DOT] : Sprites::mapfuncs[icon], offsetTo(*npc));

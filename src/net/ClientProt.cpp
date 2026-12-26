@@ -41,7 +41,7 @@ bool ClientProt::isForServer(const Component& button) {
     return button.clientCode <= 0 || button.clientCode == LOGOUT;
 }
 
-void ClientProt::sendButtonClick(Text opBase, int childId, int op, int componentId) {
+void ClientProt::sendButtonClick(const Text& opBase, int childId, int op, int componentId) {
     Ref<Component> component = InterfaceList::getComponent(componentId, childId);
     if (component == nullptr) {
         return;
@@ -93,7 +93,7 @@ void ClientProt::closeWidget() {
     InterfaceList::endPleaseWait();
 }
 
-void ClientProt::clickPlayerOption(int option, Text playerName) {
+void ClientProt::clickPlayerOption(int option, const Text& playerName) {
     const Text name = playerName.toPlayerName().toTitleCase();
     Packet& out = *Protocol::outboundBuffer;
     for (int i = 0; i < PlayerList::size; i++) {

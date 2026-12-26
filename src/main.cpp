@@ -1,9 +1,9 @@
-// Entry point. The main thread owns the platform layer (SDL) and runs its event loop, as AWT's
-// event dispatch thread did; client.main() creates the frame and starts the game thread.
+// Entry point. The main thread owns the platform layer (SDL) and runs its event loop;
+// Client::start creates the window and starts the game's thread.
 //
 //   rt4 [-Dkey=value ...] [--config <path>] [--help] [worldListId modeWhat language game]
 //
-// -D options set the Java system properties the client reads (clientFps, clientHomeOverride, ...).
+// -D options set what core/Options.h reads (clientFps, clientHomeOverride, ...).
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
