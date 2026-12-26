@@ -84,7 +84,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 14. **References.** Write down who owns what in each folder, then convert it: `graphics`, `world`, `ui`, `config`, `audio`, `cache`, then the small ones. `Ref` stays only where lifetime is truly shared, such as caches and work handed to other threads, with the reason noted.
 15. **Global state.** Group it into objects owned by one `Client` and passed in: `world`, `ui`, `net`, `graphics`, then settings. Fixed text (107 lines in `LocalizedText`) becomes one table that is loaded once.
 16. **Overflow.** Build with a detector that reports every overflow, run all tests and a live session, and mark each place that needs wrapping with helpers in `core/Arithmetic.h`. Read the hash, random, cipher, sound and drawing code by hand, too. When the detector finds nothing more, remove `-fwrapv`, in a commit of its own so that it is easy to take back. The detector build then stays as a regular check, run like the memory-error build.
-17. **Checks.** Go through the 19 files that catch these errors. Bad cache and network data gets rejected where it is read, so nothing further in depends on catching a null or a bad index.
+17. **Checks.** Go through the 19 files that catch these errors. Bad cache and network data gets rejected where it is read, so nothing further in depends on catching a null or a bad index. Then feed the client damaged cache files and random packets, with the checks on, until none is ever set off. Then try the build people play without `RT4_CHECKED`, in a commit of its own, and measure what it gains. A build with the checks stays for the tests, run like the memory-error build.
 18. **Finish.** Update `DESIGN.md`, count again, and compare speed with step 11.
 
 ### Staying safe
@@ -96,12 +96,10 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 ### Risks
 - **Use after free** is the biggest: steps 13 and 14 remove what prevents it today. Hence one folder at a time, owners first.
 - **A missed overflow** could show up as a rare, odd bug once `-fwrapv` is gone, since the compiler may then assume it never happens. The detector only sees code that runs, so what the tests and live sessions don't reach is read by hand before the flag goes.
-- **Leaving the checks out** gains little and turns a bug into memory damage. I suggest `RT4_CHECKED` stays on in what you play, even after step 17.
+- **Without the checks**, a missed bug can damage memory or crash instead of giving an error that is handled, and the data comes from a server. If the damaged data still sets checks off that can't be settled, they stay on in what people play, and I say which.
 - It is large, with little to see in the game. It can stop after any step.
 
 ### Decided
 - `-fwrapv` is removed, at the end of step 16.
 - Building with Microsoft's compiler is not a priority, so no step covers it.
-
-### Questions for you
-- **Keep the null and bounds checks on as a safety net?** I suggest yes. The code would no longer need them.
+- The null and bounds checks are removed from what people play, if step 17 shows that it is safe.
