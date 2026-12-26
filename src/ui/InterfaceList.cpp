@@ -1,5 +1,6 @@
 #include "ui/InterfaceList.h"
 
+#include "client/GameLoop.h"
 #include "cache/Js5.h"
 #include "client/client.h"
 #include "client/GameShell.h"
@@ -96,6 +97,8 @@ int InterfaceList::dragParentY = -1;
 int InterfaceList::clickedInventoryComponentCycle = 0;
 int InterfaceList::clickedInventoryComponentX = 0;
 Ref<Component> InterfaceList::hoveredComponent;
+Ref<Component> InterfaceList::tooltipComponent;
+int InterfaceList::tooltipTimer = 0;
 int InterfaceList::menuX;
 bool InterfaceList::dragParentFound = false;
 int InterfaceList::mouseOverInventoryObjectIndex = 0;
@@ -892,7 +895,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                         }
                     }
                     if (component->type == 8 && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
-                        Protocol::tooltipComponent = component;
+                        tooltipComponent = component;
                     }
                     if (component->scrollMaxV > component->height) {
                         handleScrollbar(Mouse::lastMouseY, component->height, component, Mouse::lastMouseX, absX + component->width, absY, component->scrollMaxV);
@@ -994,7 +997,7 @@ void InterfaceList::updateLoginScreen() {
     }
     Raster::resetClip();
     PadFocus::draw();  // not in Java
-    Protocol::sceneDelta = 0;
+    GameLoop::undrawnCycles = 0;
 }
 
 Ref<Component> InterfaceList::getDragRenderParent(Ref<Component> component) {
@@ -1095,7 +1098,7 @@ void InterfaceList::updateAnimationsRecursive(int overlayerId, Array<Ref<Compone
                     if (seqId != -1) {
                         Ref<SeqType> seq = SeqTypeList::get(seqId);
                         if (seq != nullptr) {
-                            child->seqCycle += Protocol::sceneDelta;
+                            child->seqCycle += GameLoop::undrawnCycles;
                             while (child->seqCycle > seq->frameDelay[child->seqFrame]) {
                                 child->seqCycle -= seq->frameDelay[child->seqFrame];
                                 child->seqFrame++;
@@ -1119,10 +1122,10 @@ void InterfaceList::updateAnimationsRecursive(int overlayerId, Array<Ref<Compone
                 }
                 if (child->modelRotationSpeed != 0 && !child->if3) {
                     int xSpeed = child->modelRotationSpeed >> 16;
-                    int xDelta = xSpeed * Protocol::sceneDelta;
+                    int xDelta = xSpeed * GameLoop::undrawnCycles;
                     seqId = (child->modelRotationSpeed << 16) >> 16;
                     child->modelXAngle = (xDelta + child->modelXAngle) & 0x7FF;
-                    seqId *= Protocol::sceneDelta;
+                    seqId *= GameLoop::undrawnCycles;
                     child->modelYAngle = (child->modelYAngle + seqId) & 0x7FF;
                     redraw(child);
                 }
@@ -1186,6 +1189,54 @@ Ref<ComponentPointer> InterfaceList::openSub(int interfaceId, int parentId, int 
 void InterfaceList::endPleaseWait() {
     if (Cs1ScriptRunner::pleaseWaitComponent != nullptr) redraw(Cs1ScriptRunner::pleaseWaitComponent);
     Cs1ScriptRunner::pleaseWaitComponent = nullptr;
+}
+
+void InterfaceList::readKeys() {
+    for (keyQueueSize = 0; Keyboard::nextKey() && keyQueueSize < 128; keyQueueSize++) {
+        keyCodes[keyQueueSize] = Keyboard::keyCode;
+        keyChars[keyQueueSize] = Keyboard::keyChar;
+    }
+}
+
+void InterfaceList::updateAll() {
+    if (topLevelInterface != -1) processSubInterface(0, 0, 0, GameShell::canvasWidth, topLevelInterface, 0, GameShell::canvasHeight);
+    transmitTimer++;
+}
+
+namespace {
+
+// A script may have removed a component that was made by one.
+bool stillExists(const Component& component) {
+    const int index = component.createdComponentId;
+    if (index < 0) return true;
+    const Ref<Component> parent = InterfaceList::getComponent(component.overlayer);
+    return parent != nullptr && parent->createdComponents != nullptr && index < parent->createdComponents.length() && parent->createdComponents[index].get() == &component;
+}
+
+} // namespace
+
+void InterfaceList::runRequests() {
+    for (const auto& requests : {highPriorityRequests, mediumPriorityRequests, lowPriorityRequests}) {
+        while (const Ref<HookRequest> request = requests->removeHead()) {
+            if (stillExists(*request->source)) ScriptRunner::run(request);
+        }
+    }
+}
+
+void InterfaceList::updateHover(const Ref<Component>& hoveredBefore, const Ref<Component>& tooltipBefore) {
+    const auto redrawBoth = [](const Ref<Component>& before, const Ref<Component>& now) {
+        if (before == now) return;
+        if (before != nullptr) redraw(before);
+        if (now != nullptr) redraw(now);
+    };
+    redrawBoth(hoveredBefore, hoveredComponent);
+    const int delay = Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY;
+    if (tooltipTimer == delay) redrawBoth(tooltipBefore, tooltipComponent);
+    if (tooltipComponent == nullptr) {
+        if (tooltipTimer > 0) tooltipTimer--;
+    } else if (tooltipTimer < delay && ++tooltipTimer == delay) {
+        redraw(tooltipComponent);
+    }
 }
 
 } // namespace rt4

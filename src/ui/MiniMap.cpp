@@ -77,7 +77,6 @@ int MiniMap::zoomOffset = 0;
 int MiniMap::compassAngleOffset = 0;
 int MiniMap::angleJitterStep = 2;
 int MiniMap::zoomJitterStep = 1;
-int MiniMap::jitterTimer = 0;
 int MiniMap::useCursor = -1;
 int MiniMap::examineCursor = -1;
 int MiniMap::selectedComponentId;
@@ -619,6 +618,20 @@ bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int wate
         return (decorLocType->mapscene == -1) || renderScenery(tileX, decorLocType, tileY, locRotation);
     }
     return true;
+}
+
+void MiniMap::drift() {
+    static int s_cycles = 0;
+    if (++s_cycles > 500) {
+        s_cycles = 0;
+        const int which = (int)(randomDouble() * 8.0);
+        if (which & 1) compassAngleOffset += angleJitterStep;
+        if (which & 2) zoomOffset += zoomJitterStep;
+    }
+    if (compassAngleOffset < -60) angleJitterStep = 2;
+    if (compassAngleOffset > 60) angleJitterStep = -2;
+    if (zoomOffset < -20) zoomJitterStep = 1;
+    if (zoomOffset > 10) zoomJitterStep = -1;
 }
 
 } // namespace rt4

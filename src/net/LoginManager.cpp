@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 
+#include "client/GameLoop.h"
 #include "audio/AreaSoundManager.h"
 #include "audio/MidiPlayer.h"
 #include "audio/MusicPlayer.h"
@@ -442,7 +443,7 @@ void LoginManager::loop() {
             parentalChatConsent = Protocol::inboundBuffer->g1() == 1;
             parentalAdvertConsent = Protocol::inboundBuffer->g1() == 1;
             mapQuickChat = Protocol::inboundBuffer->g1() == 1;
-            MouseRecorder::enabled = Protocol::inboundBuffer->g1() == 1;
+            MouseRecorder::isWanted = Protocol::inboundBuffer->g1() == 1;
             PlayerList::selfId = Protocol::inboundBuffer->g2();
             playerMember = Protocol::inboundBuffer->g1() == 1;
             mapMembers = Protocol::inboundBuffer->g1() == 1;
@@ -657,11 +658,11 @@ void LoginManager::processInterface() {
         i = ScriptRunner::scriptCursorId;
     }
     InterfaceList::setCursor(i);
-    if (MiniMenu::minimapWalkState == 1) {
-        MiniMenu::minimapWalkState = 2;
+    if (MiniMenu::tileTargetState == 1) {
+        MiniMenu::tileTargetState = 2;
     }
-    if (Protocol::viewportWalkState == 1) {
-        Protocol::viewportWalkState = 2;
+    if (MiniMenu::tileChoiceState == 1) {
+        MiniMenu::tileChoiceState = 2;
     }
     if (Cheat::rectDebug == 3) {
         for (int j = 0; j < InterfaceList::rectangles; j++) {
@@ -672,8 +673,8 @@ void LoginManager::processInterface() {
             }
         }
     }
-    AreaSoundManager::update(Protocol::sceneDelta, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
-    Protocol::sceneDelta = 0;
+    AreaSoundManager::update(GameLoop::undrawnCycles, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
+    GameLoop::undrawnCycles = 0;
 }
 
 int LoginManager::getActiveCursorId() {

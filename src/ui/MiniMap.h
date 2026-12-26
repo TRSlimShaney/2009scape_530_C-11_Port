@@ -30,9 +30,9 @@ public:
     static int compassAngleOffset;
     static int angleJitterStep;
     static int zoomJitterStep;
-    static int jitterTimer;
 
     static void reset();  // for a new player
+    static void drift();  // turns and zooms it a little, now and then
     static int useCursor;
     static int examineCursor;
     static int selectedComponentId;

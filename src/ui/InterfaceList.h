@@ -53,6 +53,8 @@ public:
     static int clickedInventoryComponentCycle;
     static int clickedInventoryComponentX;
     static Ref<Component> hoveredComponent;
+    static Ref<Component> tooltipComponent;  // it's over
+    static int tooltipTimer;                 // up to Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY, when the tooltip shows
     static int menuX;
     static bool dragParentFound;
     static int mouseOverInventoryObjectIndex;
@@ -111,6 +113,12 @@ public:
     static void updateAnimations(int interfaceId);
     static void updateAnimationsRecursive(int overlayerId, Array<Ref<Component>> children);
     static void setCursor(int cursorId);
+
+    // Every cycle:
+    static void readKeys();     // that were pressed since the last
+    static void updateAll();    // finds out which scripts are to run
+    static void runRequests();  // those scripts
+    static void updateHover(const Ref<Component>& hoveredBefore, const Ref<Component>& tooltipBefore);
 };
 
 } // namespace rt4

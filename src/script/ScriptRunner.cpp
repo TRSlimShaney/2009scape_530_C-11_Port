@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "client/GameLoop.h"
 #include "audio/MidiPlayer.h"
 #include "audio/MusicPlayer.h"
 #include "audio/SoundPlayer.h"
@@ -243,9 +244,9 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
     }
     Crowd::addNpcs(false);
     if (!minimapOnly) {
-        Effects::addProjectilesToScene(Protocol::sceneDelta);
+        Effects::addProjectilesToScene(GameLoop::undrawnCycles);
     }
-    Effects::addSpotsToScene(Protocol::sceneDelta);
+    Effects::addSpotsToScene(GameLoop::undrawnCycles);
     if (GlRenderer::enabled) {
         calculateViewportBounds(width, top, height, left, true);
         left = viewportLeft;
@@ -283,7 +284,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         GlRenderer::setFogEnabled(true);
         const bool isLogin = client::gameState == 10;
         const int zoneX = isLogin ? Camera::view.x >> 10 : PlayerList::self->steps[0].x >> 3, zoneY = isLogin ? Camera::view.y >> 10 : PlayerList::self->steps[0].y >> 3;
-        const int fogColor = Atmosphere::update(Protocol::sceneDelta, zoneX, zoneY, Preferences::brightness);
+        const int fogColor = Atmosphere::update(GameLoop::undrawnCycles, zoneX, zoneY, Preferences::brightness);
         Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
         GlRenderer::clearColorAndDepthBuffers(fogColor);
         Materials::setCamera(Camera::view.pitch, Camera::view.yaw, Camera::view.x, Camera::view.y, Camera::view.height);
@@ -304,7 +305,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         drawOverheads(top, width, left, 256, height, 256);
         MiniMap::renderHeadHints(width, left, height, 256, 256, top);
     }
-    Rasteriser::textures->scroll(Protocol::sceneDelta);
+    Rasteriser::textures->scroll(GameLoop::undrawnCycles);
     Cross::draw();
     Player::setTutorialIsland();
     Camera::view = steadyView;
@@ -615,6 +616,14 @@ void ScriptRunner::openUrl(Text targetUrl, bool newWindow) {
     // has neither: GameShell.getAppletContext is null when the client has its own frame, and
     // BrowserControl has no page to call. Nothing happens, as in the Java application; there the
     // URL is opened by the SignLink's openUrl request (Protocol's URL_OPEN, script op 5421).
+}
+
+void ScriptRunner::finishOpeningUrl() {
+    if (Protocol::openUrlRequest == nullptr || Protocol::openUrlRequest->status != 1) return;
+    if (Protocol::openUrlRequest->result != nullptr) openUrl(url, Protocol::newTab);
+    Protocol::newTab = false;
+    url = nullptr;
+    Protocol::openUrlRequest = nullptr;
 }
 
 void ScriptRunner::setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth) {

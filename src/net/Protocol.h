@@ -24,31 +24,21 @@ public:
     static int verifyId;
     static int opcode;
     static int length;
-    static int mouseIdleSamples;
     static bool verifyIdChanged;
     static int opcode4;
     static int opcode3;
     static int opcode2;
-    static Ref<Component> tooltipComponent;
-    static int tooltipTimer;
-    static bool cameraPositionChanged;
-    static int logoutOnDisconnectTimer;
+    static int logoutTimer;  // cycles in which a lost connection means that the player has left
     static Ref<BufferedSocket> previousSocket;
-    static int sceneDelta;
-    static int cameraSendCooldown;
-    static int viewportWalkState;
-    static bool prevFocus;
     static Ref<PrivilegedRequest> openUrlRequest;
     static bool newTab;
     static int ticksSinceWrite;
 
     static bool readPacketInternal();
     static bool readPacket();
-    static void loop();
     static void setVerifyId(int id);  // tells the server that it has done what came with this number
-    static void transmitVerifyId();
     static void handleConnectionLost();
-    static void processDefaultAction();
+    static void flush();  // sends what is in outboundBuffer, once a cycle
 
     static void clinit();
 };

@@ -21,6 +21,7 @@
 #include <thread>
 #include <vector>
 
+#include "client/GameLoop.h"
 #include "DiskCache.h"
 #include "jvm/QuickExit.h"
 #include "jvm/jvm.h"
@@ -243,22 +244,6 @@ void setOverheads() {
         if (spec[6] != -1) {
             e->hitpointsBarVisibleUntil = client::loop + 300;
             e->hitpointsBar = spec[6];
-        }
-    }
-}
-
-// SceneOracle.runHookRequests
-void runHookRequests() {
-    Ref<LinkedList<HookRequest>> lists[] = {InterfaceList::highPriorityRequests, InterfaceList::mediumPriorityRequests, InterfaceList::lowPriorityRequests};
-    for (const Ref<LinkedList<HookRequest>>& list : lists) {
-        for (Ref<HookRequest> request = rt4::castRef<HookRequest>(list->removeHead()); request != nullptr; request = rt4::castRef<HookRequest>(list->removeHead())) {
-            Ref<Component> source = request->source;
-            if (source->createdComponentId >= 0) {
-                Ref<Component> parent = InterfaceList::getComponent(source->overlayer);
-                if (parent == nullptr || parent->createdComponents == nullptr || parent->createdComponents.length() <= source->createdComponentId
-                    || source != parent->createdComponents[source->createdComponentId]) continue;
-            }
-            ScriptRunner::run(request);
         }
     }
 }
@@ -568,12 +553,12 @@ void drawFrame(int iface, int yaw, int pitch, bool hd) {
 
 void updateFrame(int iface, int yaw, int pitch) {
     client::loop += 3;
-    Protocol::sceneDelta = 3;
+    GameLoop::undrawnCycles = 3;
     Camera::yaw = yaw;
     Camera::pitch = pitch;
     InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, iface, 0, GameShell::canvasHeight);
     InterfaceList::transmitTimer++;
-    runHookRequests();
+    InterfaceList::runRequests();
 }
 
 // LoginManager.processInterface's draw, up to the menu
@@ -870,7 +855,6 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     Protocol::inboundBuffer->offset = 0;
     Protocol::opcode = -1;
     Protocol::outboundBuffer->offset = 0;
-    MouseRecorder::instance = makeRef<MouseRecorder>();
     // the sound effects mixer as client.mainLoad sets it up, without an audio device
     client::soundStream = makeRef<MixerPcmStream>();
     // and the music player (MidiPlayer over a MidiPcmStream)
@@ -1060,7 +1044,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                         LoginManager::loop();
                     }
                 }
-                if (client::gameState == 30) Protocol::loop();
+                if (client::gameState == 30) GameLoop::update();
                 else if (client::gameState == 40) {
                     // client.mainLoop while the connection is lost: log in again
                     LoginManager::loop();
@@ -1484,7 +1468,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             Mouse::clickButton = 1;
             Mouse::clickX = probe[3];
             Mouse::clickY = probe[4];
-            Protocol::processDefaultAction();
+            MiniMenu::handleClick();
         } catch (const jvm::Throwable& t) {
             result = t.getClassName();
         }
@@ -1819,9 +1803,9 @@ int run(int argc, char** argv) {
             Crowd::addPlayers();
             Crowd::addNpcs(false);
             client::loop += 3;
-            Protocol::sceneDelta = 3;
-            Effects::addProjectilesToScene(Protocol::sceneDelta);
-            Effects::addSpotsToScene(Protocol::sceneDelta);
+            GameLoop::undrawnCycles = 3;
+            Effects::addProjectilesToScene(GameLoop::undrawnCycles);
+            Effects::addSpotsToScene(GameLoop::undrawnCycles);
             if (hd) {
                 ScriptRunner::calculateViewportBounds(W, 0, H, 0, true);
                 int left = ScriptRunner::viewportLeft, top = ScriptRunner::viewportTop;
@@ -1832,7 +1816,7 @@ int run(int argc, char** argv) {
                 GlRenderer::restoreLighting();
                 GlRenderer::setDepthTestEnabled(true);
                 GlRenderer::setFogEnabled(true);
-                int fog = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
+                int fog = Atmosphere::update(GameLoop::undrawnCycles, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
                 Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
                 GlRenderer::clearColorAndDepthBuffers(fog);
                 Materials::setCamera(view[3], view[4], camX, camY, camZ);
@@ -1849,7 +1833,7 @@ int run(int argc, char** argv) {
                 SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
                 SceneGraph::removeMoving();
             }
-            Rasteriser::textures->scroll(Protocol::sceneDelta);
+            Rasteriser::textures->scroll(GameLoop::undrawnCycles);
             uint64_t h = FNV0;
             for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
             check("view " + std::to_string(v) + " cam=" + std::to_string(camX) + "," + std::to_string(camY) + "," + std::to_string(camZ)

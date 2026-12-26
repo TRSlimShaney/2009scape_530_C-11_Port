@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include "client/GameLoop.h"
 #include "platform/Gamepad.h"
 #include "platform/Overlay.h"
 #include "client/client.h"
@@ -112,7 +113,7 @@ void camera(double seconds) {
     Camera::yaw -= curve(s.x) * TURN * speed * seconds;
     Camera::pitch -= (PadSettings::now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
     Camera::limitAngles();
-    Protocol::cameraPositionChanged = true;
+    GameLoop::isCameraMoved = true;
 }
 
 // Walking is by the same clicks on the ground as with the mouse. The server takes a step every 0.6 s, two when
@@ -391,7 +392,7 @@ void worldButton(Gamepad::Button button) {
         case Gamepad::RS:
             if (Camera::mode != Camera::FOLLOW) return;
             Camera::yaw = 0.0;  // north
-            Protocol::cameraPositionChanged = true;
+            GameLoop::isCameraMoved = true;
             return;
         default: return;
     }

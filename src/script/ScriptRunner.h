@@ -373,6 +373,7 @@ public:
     static void drawOverheads(int top, int width, int left, int zoomH, int height, int zoomV);
     static Ref<SecondaryLinkedList<Map>> findMapsAtCoordinate(int displayX, int displayY);
     static void openUrl(Text targetUrl, bool newWindow);
+    static void finishOpeningUrl();  // when SignLink has tried
     static void setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth);
     static void projectToScreen(int halfWidth, int zoomH, int yFine, int projHeight, int halfHeight, int xFine, int zoomV);
     static Ref<World> getWorld(int worldId);

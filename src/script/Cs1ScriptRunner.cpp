@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "client/GameLoop.h"
 #include "cache/Js5CachedResourceProvider.h"
 #include "client/client.h"
 #include "client/GameShell.h"
@@ -639,9 +640,9 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                         }
                                                         int scrollAmount = 0;
                                                         if (top > dragY + y && scrollParent->scrollY > 0) {
-                                                            scrollAmount = Protocol::sceneDelta * (top - dragY - y) / 3;
-                                                            if (scrollAmount > Protocol::sceneDelta * 10) {
-                                                                scrollAmount = Protocol::sceneDelta * 10;
+                                                            scrollAmount = GameLoop::undrawnCycles * (top - dragY - y) / 3;
+                                                            if (scrollAmount > GameLoop::undrawnCycles * 10) {
+                                                                scrollAmount = GameLoop::undrawnCycles * 10;
                                                             }
                                                             if (scrollAmount > scrollParent->scrollY) {
                                                                 scrollAmount = scrollParent->scrollY;
@@ -651,9 +652,9 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                             InterfaceList::redraw(scrollParent);
                                                         }
                                                         if (bottom < dragY + y + 32 && scrollParent->scrollY < scrollParent->scrollMaxV - scrollParent->height) {
-                                                            scrollAmount = (y + dragY + 32 - bottom) * Protocol::sceneDelta / 3;
-                                                            if (scrollAmount > Protocol::sceneDelta * 10) {
-                                                                scrollAmount = Protocol::sceneDelta * 10;
+                                                            scrollAmount = (y + dragY + 32 - bottom) * GameLoop::undrawnCycles / 3;
+                                                            if (scrollAmount > GameLoop::undrawnCycles * 10) {
+                                                                scrollAmount = GameLoop::undrawnCycles * 10;
                                                             }
                                                             if (scrollParent->scrollMaxV - scrollParent->scrollY - scrollParent->height < scrollAmount) {
                                                                 scrollAmount = scrollParent->scrollMaxV - scrollParent->height - scrollParent->scrollY;
@@ -973,7 +974,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 }
                                             }
                                         }
-                                        if (component->type == 8 && Protocol::tooltipComponent == component && Protocol::tooltipTimer == TOOLTIP_DISPLAY_DELAY) {
+                                        if (component->type == 8 && InterfaceList::tooltipComponent == component && InterfaceList::tooltipTimer == TOOLTIP_DISPLAY_DELAY) {
                                             temp2 = 0;
                                             temp1 = 0;
                                             Text tooltipText = component->text;

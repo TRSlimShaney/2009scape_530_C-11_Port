@@ -6,10 +6,13 @@ namespace rt4 {
 // Shown for a moment where the user clicked
 class Cross {
 public:
-    static int type;  // 0: none, 1: yellow, to walk, 2: red, to do something
+    enum Type { NONE, WALK, ACT };  // yellow, and red
+    static int type;
     static int milliseconds;
     static int x, y;
 
+    static void show(Type newType);
+    static void update();
     static void draw();
 };
 

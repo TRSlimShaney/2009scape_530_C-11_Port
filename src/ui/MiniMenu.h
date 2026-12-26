@@ -47,7 +47,9 @@ public:
     static int targetCursorId;
     static int pressedSlotIndex;
     static Text walkText;
-    static int minimapWalkState;
+    // The user has picked something to use on a tile, or has to choose one: 1 from the click until the next
+    // frame has found out which tile it was, then 2. 0 for no.
+    static int tileTargetState, tileChoiceState;
     static int defaultCursorId;
     static int selectedObjSlot;
     static int targetParamId;
@@ -136,6 +138,9 @@ public:
     static void startTargeting(int interfaceId, int childId, int mask, int paramId, int cursorId, int defaultCursor);
     static void renderTooltip(Ref<Component> component, int y, int x);
     static void processClick();
+    static void handleClick();        // of the mouse, in this cycle
+    static void updatePressedItem();  // it looks pressed for a moment
+    static void updateHeldItem();     // by the mouse; a click or a drag when it lets go
     static void sendComponentClickPacket(int slot, int componentId);
     static void drawA();
     static void drawB();

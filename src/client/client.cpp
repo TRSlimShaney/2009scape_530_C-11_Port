@@ -1,5 +1,6 @@
 #include "client/client.h"
 
+#include "client/GameLoop.h"
 #include "platform/Platform.h"
 #include "platform/Smaa.h"
 
@@ -546,16 +547,15 @@ void client::reloadResourcesOnDisplayModeChange() {
 }
 
 void client::resetGameSessionState() {
-    Protocol::mouseIdleSamples = 0;
-    Protocol::prevFocus = true;
+    GameLoop::reset();
     Mouse::prevClickTime = INT64_C(0);
-    MouseRecorder::instance->samples = 0;
+    MouseRecorder::reset();
     GameShell::focus = true;
     ReflectionCheck::clear();
     Protocol::opcode4 = -1;
     Protocol::opcode3 = -1;
     Protocol::opcode = -1;
-    Protocol::logoutOnDisconnectTimer = 0;
+    Protocol::logoutTimer = 0;
     Player::rebootTimer = 0;
     Protocol::outboundBuffer->offset = 0;
     Protocol::opcode2 = -1;
@@ -631,7 +631,6 @@ void client::resetGameSessionState() {
     if (GlRenderer::enabled) {
         Atmosphere::finishFade();
     }
-    Protocol::cameraPositionChanged = true;
     Protocol::verifyId = 0;
     MiniMenu::walkText = LocalizedText::WALKHERE;
     Roofs::neverRemove = false;
@@ -783,10 +782,7 @@ void client::mainQuit() {
     if (GameShell::signLink != nullptr) {
         GameShell::signLink->unloadGlNatives(Ref<jext::java_lang_Class>());
     }
-    if (MouseRecorder::instance != nullptr) {
-        MouseRecorder::instance->running = false;
-    }
-    MouseRecorder::instance = nullptr;
+    MouseRecorder::stop();
     if (Protocol::socket != nullptr) {
         Protocol::socket->close();
         Protocol::socket = nullptr;
@@ -919,15 +915,9 @@ void client::setJs5Response(int response) {
 }
 
 void client::mainUpdate() {
-    for (InterfaceList::keyQueueSize = 0; Keyboard::nextKey() && InterfaceList::keyQueueSize < 128; InterfaceList::keyQueueSize++) {
-        InterfaceList::keyCodes[InterfaceList::keyQueueSize] = Keyboard::keyCode;
-        InterfaceList::keyChars[InterfaceList::keyQueueSize] = Keyboard::keyChar;
-    }
-    Protocol::sceneDelta++;
-    if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, InterfaceList::topLevelInterface, 0, GameShell::canvasHeight);
-    }
-    InterfaceList::transmitTimer++;
+    InterfaceList::readKeys();
+    GameLoop::undrawnCycles++;
+    InterfaceList::updateAll();
     if (GlRenderer::enabled) NpcList::updateLoginScreen();
     if (!GlRenderer::enabled) {
         Flames::update();
@@ -937,62 +927,9 @@ void client::mainUpdate() {
             MapLoader::loadLoginScreen();
         }
     }
-    while (true) {
-        Ref<HookRequest> priorityRequest;
-        Ref<Component> prioritySource;
-        Ref<Component> priorityComponent;
-        do {
-            priorityRequest = InterfaceList::highPriorityRequests->removeHead();
-            if (priorityRequest == nullptr) {
-                while (true) {
-                    do {
-                        priorityRequest = InterfaceList::mediumPriorityRequests->removeHead();
-                        if (priorityRequest == nullptr) {
-                            while (true) {
-                                do {
-                                    priorityRequest = InterfaceList::lowPriorityRequests->removeHead();
-                                    if (priorityRequest == nullptr) {
-                                        if (Cs1ScriptRunner::draggedComponent != nullptr) {
-                                            Cs1ScriptRunner::updateComponentDrag();
-                                        }
-                                        if (Protocol::openUrlRequest != nullptr && Protocol::openUrlRequest->status == 1) {
-                                            if (Protocol::openUrlRequest->result != nullptr) {
-                                                ScriptRunner::openUrl(ScriptRunner::url, Protocol::newTab);
-                                            }
-                                            Protocol::newTab = false;
-                                            ScriptRunner::url = nullptr;
-                                            Protocol::openUrlRequest = nullptr;
-                                        }
-                                        if (loop % 1500 == 0) {
-                                        }
-                                        return;
-                                    }
-                                    prioritySource = priorityRequest->source;
-                                    if (prioritySource->createdComponentId < 0) {
-                                        break;
-                                    }
-                                    priorityComponent = InterfaceList::getComponent(prioritySource->overlayer);
-                                } while ((priorityComponent == nullptr) || (priorityComponent->createdComponents == nullptr) || (priorityComponent->createdComponents.length() <= prioritySource->createdComponentId) || (prioritySource != priorityComponent->createdComponents[prioritySource->createdComponentId]));
-                                ScriptRunner::run(priorityRequest);
-                            }
-                        }
-                        prioritySource = priorityRequest->source;
-                        if (prioritySource->createdComponentId < 0) {
-                            break;
-                        }
-                        priorityComponent = InterfaceList::getComponent(prioritySource->overlayer);
-                    } while ((priorityComponent == nullptr) || (priorityComponent->createdComponents == nullptr) || (prioritySource->createdComponentId >= priorityComponent->createdComponents.length()) || (prioritySource != priorityComponent->createdComponents[prioritySource->createdComponentId]));
-                    ScriptRunner::run(priorityRequest);
-                }
-            }
-            prioritySource = priorityRequest->source;
-            if (prioritySource->createdComponentId < 0) {
-                break;
-            }
-            priorityComponent = InterfaceList::getComponent(prioritySource->overlayer);
-        } while ((priorityComponent == nullptr) || (priorityComponent->createdComponents == nullptr) || (priorityComponent->createdComponents.length() <= prioritySource->createdComponentId) || (prioritySource != priorityComponent->createdComponents[prioritySource->createdComponentId]));
-        ScriptRunner::run(priorityRequest);
-    }
+    InterfaceList::runRequests();
+    if (Cs1ScriptRunner::draggedComponent != nullptr) Cs1ScriptRunner::updateComponentDrag();
+    ScriptRunner::finishOpeningUrl();
 }
 
 void client::js5NetworkLoop() {
@@ -1321,8 +1258,7 @@ void client::mainLoad() {
             mainLoadState = 110;
         }
     } else if (mainLoadState == 110) {
-        MouseRecorder::instance = makeRef<MouseRecorder>();
-        GameShell::signLink->startThread(10, MouseRecorder::instance);
+        MouseRecorder::start();
         mainLoadSecondaryText = LocalizedText::MAINLOAD110B;
         mainLoadPercentage = 75;
         mainLoadState = 120;
@@ -1442,7 +1378,7 @@ void client::mainLoop() {
         LoginManager::loopAuto();
         LoginManager::loop();
     } else if (gameState == 30) {
-        Protocol::loop();
+        GameLoop::update();
     } else if (gameState == 40) {
         LoginManager::loop();
         if (LoginManager::reply != -3) {

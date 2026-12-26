@@ -1,6 +1,9 @@
 #include "ui/MiniMenu.h"
 
 #include <algorithm>
+#include <cstdlib>
+
+#include <algorithm>
 
 #include "cache/Js5.h"
 #include "client/client.h"
@@ -94,7 +97,8 @@ int MiniMenu::clickOffsetY;
 int MiniMenu::targetCursorId;
 int MiniMenu::pressedSlotIndex = 0;
 Text MiniMenu::walkText;
-int MiniMenu::minimapWalkState = 0;
+int MiniMenu::tileTargetState = 0;
+int MiniMenu::tileChoiceState = 0;
 int MiniMenu::defaultCursorId = -1;
 int MiniMenu::selectedObjSlot;
 int MiniMenu::targetParamId;
@@ -849,7 +853,7 @@ void MiniMenu::doAction(int actionIndex) {
     }
     if (actionCode == UNKNOWN_11) {
         if (keyInt == 0) {
-            minimapWalkState = 1;
+            tileTargetState = 1;
             setWalkDestination(Player::plane, menuArg1, menuArg2);
         } else if (keyInt == 1) {
             Protocol::outboundBuffer->p1isaac(131);
@@ -1011,7 +1015,7 @@ void MiniMenu::doAction(int actionIndex) {
     }
     if (actionCode == UNKNOWN_36) {
         if (keyInt == 0) {
-            Protocol::viewportWalkState = 1;
+            tileChoiceState = 1;
             setWalkDestination(Player::plane, menuArg1, menuArg2);
         } else if (LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT]) {
             Cheat::teleport(menuArg1 + Camera::originX, Camera::originY - -menuArg2, Player::plane);
@@ -1507,7 +1511,7 @@ bool MiniMenu::isComponentOptionAction(int index) {
 
 bool MiniMenu::handleSpecialButtonAction(Ref<Component> component) {
     if (component->clientCode == 205) {
-        Protocol::logoutOnDisconnectTimer = 250;
+        Protocol::logoutTimer = 250;
         return true;
     } else {
         return false;
@@ -1679,6 +1683,118 @@ void MiniMenu::drawB() {
         Fonts::b12Full->renderLeft(getOp(i), menuX + 3, entryY, textColor, 0);
     }
     InterfaceList::forceRedrawScreen(InterfaceList::menuX, InterfaceList::menuY, InterfaceList::menuHeight, InterfaceList::menuWidth);
+}
+
+void MiniMenu::updatePressedItem() {
+    if (pressedInventoryComponent == nullptr || ++itemInteractionTick < 15) return;
+    InterfaceList::redraw(pressedInventoryComponent);
+    pressedInventoryComponent = nullptr;
+}
+
+namespace {
+
+void moveItem(const Ref<Component>& component, int from, int to) {
+    const Array<int>& types = component->objTypes;
+    const Array<int>& counts = component->objCounts;
+    const bool inserts = VarpDomain::inserting == 1 && component->clientCode == 206 && types[from] > 0;
+    if (InterfaceList::getServerActiveProperties(component)->isObjReplaceEnabled()) {
+        types[from] = types[to];
+        counts[from] = counts[to];
+        types[to] = -1;
+        counts[to] = 0;
+    } else if (inserts) {
+        for (int at = from; at != to;) {
+            const int next = at < to ? at + 1 : at - 1;
+            component->swapObjs(next, at);
+            at = next;
+        }
+    } else {
+        component->swapObjs(from, to);
+    }
+    Packet& out = *Protocol::outboundBuffer;
+    out.p1isaac(ClientProt::MOVE_ITEM);
+    out.p2(to);
+    out.ip4(component->id);
+    out.p2add(from);
+    out.p1sub(inserts ? 1 : 0);
+}
+
+} // namespace
+
+void MiniMenu::updateHeldItem() {
+    const Ref<Component> held = InterfaceList::clickedInventoryComponent;
+    if (held == nullptr) return;
+    InterfaceList::redraw(held);
+    if (std::abs(Mouse::lastMouseX - InterfaceList::clickedInventoryComponentX) > 5 || std::abs(Mouse::lastMouseY - InterfaceList::clickedInventoryComponentY) > 5) {
+        InterfaceList::draggingClickedInventoryObject = true;
+    }
+    InterfaceList::clickedInventoryComponentCycle++;
+    if (Mouse::pressedButton != 0) return;
+
+    if (InterfaceList::draggingClickedInventoryObject && InterfaceList::clickedInventoryComponentCycle >= 5) {
+        const int to = InterfaceList::mouseOverInventoryObjectIndex;
+        if (held == InterfaceList::mouseOverInventoryInterface && to != clickedInventoryIndex) moveItem(held, clickedInventoryIndex, to);
+    } else if ((VarpDomain::mouseButtons == 1 || isComponentOptionAction(size - 1)) && size > 2) {
+        ScriptRunner::layoutMiniMenu();
+    } else if (size > 0) {
+        processClick();
+    }
+    Mouse::clickButton = 0;
+    itemInteractionTick = 10;
+    InterfaceList::clickedInventoryComponent = nullptr;
+}
+
+namespace {
+
+// Those of an item in a component: it can be dragged, too.
+bool isItemAction(int action) {
+    static const int ACTIONS[] = {5, 7, 13, 22, 23, 25, 35, 43, 47, 48, 58, 1006};
+    return std::find(std::begin(ACTIONS), std::end(ACTIONS), action) != std::end(ACTIONS);
+}
+
+bool pickUpItem() {
+    const int top = MiniMenu::size - 1;
+    if (!isItemAction(MiniMenu::actions[top])) return false;
+    const Ref<Component> component = InterfaceList::getComponent(MiniMenu::intArgs2[top]);
+    const Ref<ServerActiveProperties> properties = InterfaceList::getServerActiveProperties(component);
+    if (!properties->isObjSwapEnabled() && !properties->isObjReplaceEnabled()) return false;
+    InterfaceList::clickedInventoryComponentCycle = 0;
+    InterfaceList::draggingClickedInventoryObject = false;
+    InterfaceList::clickedInventoryComponent = component;
+    InterfaceList::clickedInventoryComponentX = Mouse::clickX;
+    InterfaceList::clickedInventoryComponentY = Mouse::clickY;
+    InterfaceList::mouseOverInventoryObjectIndex = MiniMenu::intArgs1[top];
+    InterfaceList::redraw(component);
+    return true;
+}
+
+void closeMenu() {
+    Cs1ScriptRunner::isMenuOpen = false;
+    InterfaceList::redrawScreen(InterfaceList::menuX, InterfaceList::menuWidth, InterfaceList::menuY, InterfaceList::menuHeight);
+}
+
+} // namespace
+
+void MiniMenu::handleClick() {
+    if (InterfaceList::clickedInventoryComponent != nullptr || Cs1ScriptRunner::draggedComponent != nullptr) return;
+    int button = Mouse::clickButton;
+    const int left = InterfaceList::menuX, right = left + InterfaceList::menuWidth, top = InterfaceList::menuY, bottom = top + InterfaceList::menuHeight;
+    if (!Cs1ScriptRunner::isMenuOpen) {
+        if (button == 1 && size > 0 && pickUpItem()) return;
+        if (button == 1 && ((VarpDomain::mouseButtons == 1 && size > 2) || isComponentOptionAction(size - 1))) button = 2;
+        if ((button == 2 && size > 0) || clickProcessingState == 1) ScriptRunner::layoutMiniMenu();
+        if ((button == 1 && size > 0) || clickProcessingState == 2) processClick();
+    } else if (button == 1) {
+        int chosen = -1;
+        for (int i = 0; i < size && Mouse::clickX > left && Mouse::clickX < right; i++) {
+            const int y = top + (size - 1 - i) * 15 + (InterfaceList::useStyledMenu ? 35 : 31);
+            if (Mouse::clickY > y - 13 && Mouse::clickY < y + 3) chosen = i;
+        }
+        if (chosen != -1) doAction(chosen);
+        closeMenu();
+    } else if (Mouse::lastMouseX < left - 10 || Mouse::lastMouseX > right + 10 || Mouse::lastMouseY < top - 10 || Mouse::lastMouseY > bottom + 10) {
+        closeMenu();
+    }
 }
 
 } // namespace rt4

@@ -34,30 +34,6 @@
 
 namespace rt4 {
 
-constexpr int ClientProt::CLIENT_CHEAT;
-constexpr int ClientProt::CLAN_JOINCHAT_LEAVECHAT;
-constexpr int ClientProt::CLAN_KICKUSER;
-constexpr int ClientProt::FRIENDLIST_ADD;
-constexpr int ClientProt::FRIENDLIST_DEL;
-constexpr int ClientProt::FRIEND_SETRANK;
-constexpr int ClientProt::IGNORELIST_ADD;
-constexpr int ClientProt::IGNORELIST_DEL;
-constexpr int ClientProt::WINDOW_STATUS;
-constexpr int ClientProt::TRANSMITVAR_VERIFYID;
-constexpr int ClientProt::EVENT_MOUSE_MOVE;
-constexpr int ClientProt::EVENT_MOUSE_CLICK;
-constexpr int ClientProt::EVENT_CAMERA_POSITION;
-constexpr int ClientProt::EVENT_APPLET_FOCUS;
-constexpr int ClientProt::RESUME_P_COUNTDIALOG;
-constexpr int ClientProt::RESUME_P_NAMEDIALOG;
-constexpr int ClientProt::RESUME_P_STRINGDIALOG;
-constexpr int ClientProt::SET_CHATFILTERSETTINGS;
-constexpr int ClientProt::BUG_REPORT;
-constexpr int ClientProt::SOUND_SONGEND;
-constexpr int ClientProt::MOVE_GAMECLICK;
-constexpr int ClientProt::MOVE_MINIMAPCLICK;
-constexpr int ClientProt::CLOSE_MODAL;
-constexpr int ClientProt::NO_TIMEOUT;
 
 void ClientProt::sendButtonClick(Text opBase, int childId, int op, int componentId) {
     Ref<Component> component = InterfaceList::getComponent(componentId, childId);
@@ -79,56 +55,11 @@ void ClientProt::sendButtonClick(Text opBase, int childId, int op, int component
     if (!sendToServer || !InterfaceList::getServerActiveProperties(component)->isButtonEnabled(op - 1)) {
         return;
     }
-    if (op == 1) {
-        Protocol::outboundBuffer->p1isaac(155);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 2) {
-        Protocol::outboundBuffer->p1isaac(196);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 3) {
-        Protocol::outboundBuffer->p1isaac(124);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 4) {
-        Protocol::outboundBuffer->p1isaac(199);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 5) {
-        Protocol::outboundBuffer->p1isaac(234);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 6) {
-        Protocol::outboundBuffer->p1isaac(168);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 7) {
-        Protocol::outboundBuffer->p1isaac(166);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 8) {
-        Protocol::outboundBuffer->p1isaac(64);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 9) {
-        Protocol::outboundBuffer->p1isaac(53);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
-    if (op == 10) {
-        Protocol::outboundBuffer->p1isaac(9);
-        Protocol::outboundBuffer->p4(componentId);
-        Protocol::outboundBuffer->p2(childId);
-    }
+    static const int OPCODES[] = {155, 196, 124, 199, 234, 168, 166, 64, 53, 9};
+    if (op < 1 || op > 10) return;
+    Protocol::outboundBuffer->p1isaac(OPCODES[op - 1]);
+    Protocol::outboundBuffer->p4(componentId);
+    Protocol::outboundBuffer->p2(childId);
 }
 
 void ClientProt::sendMovePacket(PathFinder::Reason reason) {
@@ -137,7 +68,7 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
     Packet& out = *Protocol::outboundBuffer;
     if (reason == PathFinder::CLICK) out.p1isaac(MOVE_GAMECLICK);
     else if (reason == PathFinder::MINIMAP_CLICK) out.p1isaac(MOVE_MINIMAPCLICK);
-    else out.p1isaac(77);
+    else out.p1isaac(MOVE_TO_TARGET);
     // More follows a click on the minimap.
     out.p1(length * 2 + 3 + (reason == PathFinder::MINIMAP_CLICK ? 14 : 0));
 
@@ -165,35 +96,23 @@ void ClientProt::closeWidget() {
 }
 
 void ClientProt::clickPlayerOption(int option, Text playerName) {
-    Text formattedName = playerName.toPlayerName().toTitleCase();
-    bool found = false;
+    const Text name = playerName.toPlayerName().toTitleCase();
+    Packet& out = *Protocol::outboundBuffer;
     for (int i = 0; i < PlayerList::size; i++) {
-        Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
-        if (player != nullptr && player->username != nullptr && player->username.equalsIgnoreCase(formattedName)) {
-            found = true;
-            PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
-            if (option == 1) {
-                Protocol::outboundBuffer->p1isaac(68);
-                Protocol::outboundBuffer->ip2add(PlayerList::ids[i]);
-            } else if (option == 4) {
-                Protocol::outboundBuffer->p1isaac(180);
-                Protocol::outboundBuffer->ip2add(PlayerList::ids[i]);
-            } else if (option == 5) {
-                Protocol::outboundBuffer->p1isaac(4);
-                Protocol::outboundBuffer->ip2(PlayerList::ids[i]);
-            } else if (option == 6) {
-                Protocol::outboundBuffer->p1isaac(133);
-                Protocol::outboundBuffer->ip2(PlayerList::ids[i]);
-            } else if (option == 7) {
-                Protocol::outboundBuffer->p1isaac(114);
-                Protocol::outboundBuffer->ip2add(PlayerList::ids[i]);
-            }
-            break;
+        const int id = PlayerList::ids[i];
+        const Ref<Player> player = PlayerList::players[id];
+        if (player == nullptr || player->username == nullptr || !player->username.equalsIgnoreCase(name)) continue;
+        PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
+        if (option == 1 || option == 4 || option == 7) {
+            out.p1isaac(option == 1 ? 68 : option == 4 ? 180 : 114);
+            out.ip2add(id);
+        } else if (option == 5 || option == 6) {
+            out.p1isaac(option == 5 ? 4 : 133);
+            out.ip2(id);
         }
+        return;
     }
-    if (!found) {
-        Chat::add("", 0, LocalizedText::UNABLETOFIND + formattedName);
-    }
+    Chat::add("", 0, LocalizedText::UNABLETOFIND + name);
 }
 
 void ClientProt::sendWindowDetails() {
