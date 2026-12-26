@@ -419,7 +419,7 @@ void LoginManager::processLogout() {
 void LoginManager::reconnect() {
     Protocol::reset();
     MiniMenu::isOpen = false;
-    MiniMenu::size = 0;
+    MiniMenu::truncate(0);
     MiniMap::flagX = 0;
     MiniMap::state = 0;
     Player::rebootTimer = 0;

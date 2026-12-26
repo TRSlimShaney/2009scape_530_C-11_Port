@@ -308,7 +308,7 @@ const ComponentInstruction DEEDS[] = {
     }},
     {1309, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        if (n[0] >= 1 && n[0] <= 10) c->setDragTarget(n[0] - 1, n[1]);
+        if (n[0] >= 1 && n[0] <= 10) c->setOpCursor(n[0] - 1, n[1]);
     }},
 };
 
@@ -405,7 +405,7 @@ const ComponentInstruction QUESTIONS[] = {
     {1612, getNumber<&Component::spriteId>},
     {1700, getNumber<&Component::objId>},
     {1701, [](ScriptRun& s, C c) { s.push(c->objId == -1 ? 0 : c->objCount); }},
-    {1800, [](ScriptRun& s, C c) { s.push(InterfaceList::getServerActiveProperties(c)->getTargetMask()); }},
+    {1800, [](ScriptRun& s, C c) { s.push(InterfaceList::getServerActiveProperties(*c)->getTargetMask()); }},
     {1801, [](ScriptRun& s, C c) {
         const int option = s.number() - 1;
         s.push(c->ops != nullptr && option < c->ops.length() && c->ops[option] != nullptr ? c->ops[option] : Text(""));

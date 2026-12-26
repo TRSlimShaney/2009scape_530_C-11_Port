@@ -62,21 +62,31 @@ void Component::removeOld() {
     fonts.removeOld();
 }
 
-void Component::setDragTarget(int index, int target) {
-    if ((dragTargets == nullptr) || (dragTargets.length() <= index)) {
+Component::Point Component::slotPosition(int slot) const {
+    const int SIZE = 32, PLACED = 20;  // the first may be moved from the grid
+    Point corner{slot % baseWidth * (invMarginX + SIZE), slot / baseWidth * (invMarginY + SIZE)};
+    if (slot < PLACED) {
+        corner.x += invOffsetX[slot];
+        corner.y += invOffsetY[slot];
+    }
+    return corner;
+}
+
+void Component::setOpCursor(int index, int target) {
+    if ((opCursors == nullptr) || (opCursors.length() <= index)) {
         Array<int> newTargets = Array<int>(index + 1);
-        if (dragTargets != nullptr) {
+        if (opCursors != nullptr) {
             int i = 0;
-            for (i = 0; i < dragTargets.length(); i++) {
-                newTargets[i] = dragTargets[i];
+            for (i = 0; i < opCursors.length(); i++) {
+                newTargets[i] = opCursors[i];
             }
-            for (i = dragTargets.length(); i < index; i++) {
+            for (i = opCursors.length(); i < index; i++) {
                 newTargets[i] = -1;
             }
         }
-        dragTargets = newTargets;
+        opCursors = newTargets;
     }
-    dragTargets[index] = target;
+    opCursors[index] = target;
 }
 
 bool Component::buildClickMask() {
@@ -664,22 +674,22 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
     int dragOpCount = opFlags >> 4;
     if (dragOpCount > 0) {
         targetOverride = buffer->g1();
-        dragTargets = Array<int>(targetOverride + 1);
-        for (int i = 0; i < dragTargets.length(); i++) {
-            dragTargets[i] = -1;
+        opCursors = Array<int>(targetOverride + 1);
+        for (int i = 0; i < opCursors.length(); i++) {
+            opCursors[i] = -1;
         }
-        dragTargets[targetOverride] = buffer->g2();
+        opCursors[targetOverride] = buffer->g2();
     }
     if (dragOpCount > 1) {
         targetOverride = buffer->g1();
-        dragTargets[targetOverride] = buffer->g2();
+        opCursors[targetOverride] = buffer->g2();
     }
     dragDeadzone = buffer->g1();
     dragDeadtime = buffer->g1();
     dragRenderBehavior = buffer->g1() == 1;
     targetOverride = -1;
     optionCircumfix = buffer->gjstr();
-    if (ServerActiveProperties::getTargetMask(flags) != 0) {
+    if (ServerActiveProperties(flags, -1).getTargetMask() != 0) {
         targetOverride = buffer->g2();
         targetCursor = buffer->g2();
         if (targetOverride == 65535) {

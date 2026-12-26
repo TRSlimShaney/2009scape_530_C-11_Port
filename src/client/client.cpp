@@ -113,6 +113,7 @@
 #include "ui/MapMarker.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
+#include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "ui/MouseRecorder.h"
 #include "ui/MouseWheel.h"
@@ -524,11 +525,7 @@ void client::reloadResourcesOnDisplayModeChange() {
     }
     Fonts::load(js5Archive13, js5Archive8);
     Sprites::load(js5Archive8);
-    MiniMenu::menuBottomEdgeSprite = nullptr;
-    MiniMenu::menuHeaderFillSprite = nullptr;
-    MiniMenu::menuSideFillSprite = nullptr;
-    MiniMenu::menuBottomFillSprite = nullptr;
-    MiniMenu::menuHeaderEdgeSprite = nullptr;
+    MiniMenu::clearSprites();
     if (gameState == 5) {
         TitleScreen::load(js5Archive8);
     }
@@ -559,15 +556,14 @@ void client::resetGameSessionState() {
     for (i = 0; i < MiniMap::hintMapMarkers.length(); i++) {
         MiniMap::hintMapMarkers[i] = nullptr;
     }
-    MiniMenu::size = 0;
+    MiniMenu::truncate(0);
     MiniMenu::isOpen = false;
     Mouse::setIdleLoops(0);
     for (i = 0; i < 100; i++) {
         Chat::messages[i] = nullptr;
     }
-    MiniMenu::itemTargetMode = 0;
+    Selection::clear();
     PlayerList::size = 0;
-    MiniMenu::isTargeting = false;
     SoundPlayer::clear();
     Camera::reset();  // and the map
     Chat::size = 0;
@@ -601,7 +597,7 @@ void client::resetGameSessionState() {
     InterfaceList::reset();
     InterfaceList::waitingComponent = nullptr;
     MiniMenu::isOpen = false;
-    MiniMenu::size = 0;
+    MiniMenu::truncate(0);
     PlayerAppearance::DEFAULT->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
     for (i = 0; i < 8; i++) {
         Player::options[i] = nullptr;
@@ -630,7 +626,7 @@ void client::resetGameSessionState() {
     Roofs::neverRemove = false;
     scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = Array<int16_t>(256);
     MiniMenu::clearSprites();
-    InterfaceList::useStyledMenu = false;
+    MiniMenu::isStyled = false;
     ClientProt::sendWindowDetails();
 }
 
@@ -1310,8 +1306,8 @@ void client::mainLoop() {
     loop++;
     if (loop % 1000 == 1) {
         const LocalDate now = LocalDate::now();
-        MiniMenu::gregorianDateSeed = now.hour * 600 + now.minute * 10 + now.second / 6;
-        aRandom1->setSeed((int64_t)MiniMenu::gregorianDateSeed);
+        MiniMenu::tooltipSeed = now.hour * 600 + now.minute * 10 + now.second / 6;
+        aRandom1->setSeed((int64_t)MiniMenu::tooltipSeed);
     }
     js5NetworkLoop();
     if (js5MasterIndex != nullptr) {

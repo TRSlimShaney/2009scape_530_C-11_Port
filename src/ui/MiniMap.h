@@ -15,6 +15,7 @@ class Sprite;
 class MiniMap {
 public:
     static int flagX, flagY;  // the tile the player walks to; none if flagX is 0
+    static int clickX, clickY;  // where on it the user clicked
     static int renderedLevel;  // or -1
     static Array<Array<int>> tileShapeMasks;
     static Array<Array<int>> tileShapeRotations;
@@ -33,9 +34,6 @@ public:
 
     static void reset();  // for a new player
     static void drift();  // turns and zooms it a little, now and then
-    static int useCursor;
-    static int examineCursor;
-    static int selectedComponentId;
 
     static void renderTile(const Array<int>& pixels, int index, int plane, int tileX, int tileY);
     static bool renderMap(int plane);
@@ -44,7 +42,6 @@ public:
     static void renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int dx, Ref<Component> component);
     static void addMenuEntries(const Component& component, int mouseX, int mouseY);  // to walk to that point of it
     static void drawCompass(Component& component, int x, int y);
-    static Text getTargetVerb(Ref<Component> component);
     static bool renderScenery(int tileX, Ref<LocType> locType, int tileY, int rotation);
     static bool renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane);
 };

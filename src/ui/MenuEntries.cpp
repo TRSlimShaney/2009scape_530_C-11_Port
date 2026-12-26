@@ -1,0 +1,361 @@
+#include "ui/MenuEntries.h"
+
+#include <algorithm>
+#include <cstdlib>
+
+#include "client/client.h"
+#include "config/LocType.h"
+#include "config/LocTypeList.h"
+#include "config/NpcType.h"
+#include "config/ObjType.h"
+#include "config/ObjTypeList.h"
+#include "config/ServerActiveProperties.h"
+#include "core/LocalizedText.h"
+#include "graphics/Model.h"
+#include "graphics/Rasteriser.h"
+#include "ui/Component.h"
+#include "ui/HeldItem.h"
+#include "ui/InterfaceList.h"
+#include "ui/MenuActions.h"
+#include "ui/MiniMenu.h"
+#include "ui/Selection.h"
+#include "world/GroundItems.h"
+#include "world/Npc.h"
+#include "world/NpcList.h"
+#include "world/Player.h"
+#include "world/PlayerList.h"
+#include "world/SceneGraph.h"
+
+namespace rt4 {
+
+namespace {
+
+typedef MiniMenu::Entry Entry;
+typedef MenuActions A;
+
+const char* const WHITE = "<col=ffffff>";
+const char* const NPC_COLOR = "<col=ffff00>";
+const char* const LOC_COLOR = "<col=00ffff>";
+const char* const ITEM_COLOR = "<col=ff9040>";
+const char* const ONTO = " -> ";
+
+const int NPC_ACTIONS[] = {A::NPC_1, A::NPC_2, A::NPC_3, A::NPC_4, A::NPC_5};
+const int PLAYER_ACTIONS[] = {A::PLAYER_1, A::PLAYER_2, A::PLAYER_3, A::PLAYER_4, A::PLAYER_5, A::PLAYER_6, A::PLAYER_7, A::PLAYER_8};
+const int LOC_ACTIONS[] = {A::LOC_1, A::LOC_2, A::LOC_3, A::LOC_4, A::LOC_5};
+const int GROUND_ITEM_ACTIONS[] = {A::GROUND_ITEM_1, A::GROUND_ITEM_2, A::GROUND_ITEM_3, A::GROUND_ITEM_4, A::GROUND_ITEM_5};
+const int ITEM_ACTIONS[] = {A::ITEM_1, A::ITEM_2, A::ITEM_3, A::ITEM_4, A::ITEM_5};
+const int INVENTORY_ACTIONS[] = {A::INVENTORY_1, A::INVENTORY_2, A::INVENTORY_3, A::INVENTORY_4, A::INVENTORY_5};
+
+// A thing the options are for: what the entries for it have in common
+struct Thing {
+    Text name;
+    int64_t key;
+    int a, b;
+
+    void add(const Text& op, int action, int cursor = -1) const { MiniMenu::add(Entry(op, name, action, key, a, b, cursor)); }
+
+    // The first is to end up on top.
+    void addOptions(const Array<Text>& options, const int* actions, int first, int last) const {
+        for (int i = last; i >= first && options != nullptr; i--) {
+            if (options[i] != nullptr) add(options[i], actions[i]);
+        }
+    }
+
+    void addUse(int action) const { MiniMenu::add(Entry(LocalizedText::USE, Selection::itemName + ONTO + name, action, key, a, b, MiniMenu::useCursor)); }
+    void addSelected(int action) const { MiniMenu::add(Entry(Selection::verb, Selection::name + ONTO + name, action, key, a, b, Selection::cursor)); }
+};
+
+// Some types have a cursor of their own for up to two of their options.
+template <typename Type>
+int cursorOf(const Type& type, int option) {
+    if (option == type.cursor2Op) return type.cursor2;
+    return option == type.cursor1Op ? type.cursor1 : -1;
+}
+
+bool isAttack(const Text& option) { return client::game == 0 && option.equalsIgnoreCase(LocalizedText::ATTACK); }
+
+// ---- In the world ----
+
+// Green if it is weak, red if it is strong
+const char* colorOfLevel(int level) {
+    const int above = level - PlayerList::self->combatLevel;
+    if (above > 9) return "<col=ff0000>";
+    if (above > 6) return "<col=ff3000>";
+    if (above > 3) return "<col=ff7000>";
+    if (above > 0) return "<col=ffb000>";
+    if (above < -9) return "<col=00ff00>";
+    if (above < -6) return "<col=40ff00>";
+    if (above < -3) return "<col=80ff00>";
+    return above < 0 ? "<col=c0ff00>" : "<col=ffff00>";
+}
+
+const Text& levelLabel() { return client::game == 1 ? LocalizedText::RATING : LocalizedText::LEVEL; }
+
+void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
+    if (MiniMenu::size() >= 400) return;
+    const Ref<NpcType> shown = original->multiNpcs == nullptr ? original : original->getMultiNpc();
+    if (shown == nullptr || !shown->interactive) return;
+    const NpcType& type = *shown;
+    Text name = NPC_COLOR + type.name;
+    if (type.combatLevel != 0) name = name + colorOfLevel(type.combatLevel) + " (" + levelLabel() + Text::number(type.combatLevel) + ")";
+    const Thing npc{name, id, x, y};
+    if (Selection::kind == Selection::ITEM) {
+        npc.addUse(A::ITEM_ON_NPC);
+    } else if (Selection::kind == Selection::COMPONENT) {
+        if (Selection::isUsableOn(Selection::NPCS, type.params)) npc.addSelected(A::COMPONENT_ON_NPC);
+    } else {
+        for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+            if (type.ops[i] != nullptr && !isAttack(type.ops[i])) npc.add(type.ops[i], NPC_ACTIONS[i], cursorOf(type, i));
+        }
+        // To attack is on top of the others, but not if the NPC is stronger.
+        const int later = type.combatLevel > PlayerList::self->combatLevel ? A::LATER : 0;
+        for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+            if (type.ops[i] != nullptr && isAttack(type.ops[i])) npc.add(type.ops[i], NPC_ACTIONS[i] + later, type.attackCursor);
+        }
+        npc.add(LocalizedText::EXAMINE, A::EXAMINE_NPC, MiniMenu::examineCursor);
+    }
+}
+
+// Whether the levels are close enough to fight in the wilderness, where that matters
+bool isInCombatRange(const Player& other) {
+    const Player& self = *PlayerList::self;
+    if (self.combatRange == -1 || other.combatRange == -1) return true;
+    const int most = std::max<int>(self.combatLevel, other.combatLevel) / 10 + std::min<int>(self.combatRange, other.combatRange) + 5;
+    return std::abs(self.combatLevel - other.combatLevel) <= most;
+}
+
+Text describe(const Player& player) {
+    if (player.skill != 0) return player.getName() + " (" + LocalizedText::SKILL + Text::number(player.skill) + ")";
+    const char* const color = isInCombatRange(player) ? colorOfLevel(player.combatLevel) : WHITE;
+    Text level = Text::number(player.combatLevel);
+    const int summoning = player.combatLevelWithSummoning - player.combatLevel;
+    if (summoning > 0) level = level + "+" + Text::number(summoning);
+    return player.getName() + color + " (" + levelLabel() + level + ")";
+}
+
+bool isPlayerOptionLater(int option, const Player& other) {
+    if (!isAttack(Player::options[option])) return Player::secondaryOptions[option];
+    const Player& self = *PlayerList::self;
+    if (self.team != 0 && other.team != 0) return self.team == other.team;
+    return other.combatLevel > self.combatLevel;
+}
+
+void addPlayer(const Ref<Player>& other, int id, int x, int y) {
+    if (other == PlayerList::self || MiniMenu::size() >= 400) return;
+    const Text name = WHITE + describe(*other);
+    const Thing player{name, id, x, y};
+    if (Selection::kind == Selection::ITEM) {
+        player.addUse(A::ITEM_ON_PLAYER);
+    } else if (Selection::kind == Selection::COMPONENT) {
+        if (Selection::isUsableOn(Selection::PLAYERS)) player.addSelected(A::COMPONENT_ON_PLAYER);
+    } else {
+        for (int i = 7; i >= 0; i--) {
+            if (Player::options[i] == nullptr) continue;
+            player.add(Player::options[i], PLAYER_ACTIONS[i] + (isPlayerOptionLater(i, *other) ? A::LATER : 0), Player::cursors[i]);
+        }
+    }
+    for (Entry& entry : MiniMenu::entries) {
+        if (entry.action != A::WALK) continue;
+        entry.name = name;
+        break;
+    }
+}
+
+int sizeOf(const Npc& npc) { return npc.type->size; }
+int sizeOf(const Player& player) { return player.getSize(); }
+
+// The tiles that someone who isn't walking stands on, in fine units
+struct Place {
+    int x, y, size;
+
+    template <typename Person>
+    explicit Place(const Person& person) : x(person.xFine + 64 - sizeOf(person) * 64), y(person.yFine + 64 - sizeOf(person) * 64), size(sizeOf(person)) {}
+
+    bool contains(const Place& other) const {
+        return other.x >= x && other.y >= y && other.size <= size - ((other.x - x) >> 7) && other.size <= size - ((other.y - y) >> 7);
+    }
+};
+
+// Whoever stands on the same tiles is listed as well, as they can't be told apart.
+template <typename Person>
+void addOthersAt(const Person& person, int x, int y) {
+    const Place place(person);
+    const PathingEntity* const self = &person;
+    for (int i = 0; i < NpcList::size; i++) {
+        const int id = NpcList::ids[i];
+        const Ref<Npc> npc = NpcList::npcs[id];
+        if (npc != nullptr && npc.get() != self && place.contains(Place(*npc))) addNpc(npc->type, id, x, y);
+    }
+    for (int i = 0; i < PlayerList::size; i++) {
+        const int id = PlayerList::ids[i];
+        const Ref<Player> player = PlayerList::players[id];
+        if (player != nullptr && player.get() != self && place.contains(Place(*player))) addPlayer(player, id, x, y);
+    }
+}
+
+bool isAtMiddle(const PathingEntity& person, int size) {
+    const int middle = (size & 1) == 0 ? 0 : 64;
+    return (person.xFine & 127) == middle && (person.yFine & 127) == middle;
+}
+
+void addLoc(int64_t key, int id, int x, int y) {
+    const Ref<LocType> original = LocTypeList::get(id);
+    const Ref<LocType> shown = original->multiLocs == nullptr ? original : original->getMultiLoc();
+    if (shown == nullptr) return;
+    const LocType& type = *shown;
+    const Thing loc{LOC_COLOR + type.name, key, x, y};
+    if (Selection::kind == Selection::ITEM) {
+        loc.addUse(A::ITEM_ON_LOC);
+    } else if (Selection::kind == Selection::COMPONENT) {
+        if (Selection::isUsableOn(Selection::LOCS, type.params)) loc.addSelected(A::COMPONENT_ON_LOC);
+    } else {
+        for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+            if (type.ops[i] != nullptr) loc.add(type.ops[i], LOC_ACTIONS[i], cursorOf(type, i));
+        }
+        Thing{loc.name, type.id, x, y}.add(LocalizedText::EXAMINE, A::EXAMINE_LOC, MiniMenu::examineCursor);
+    }
+}
+
+void addGroundItems(int x, int y) {
+    const GroundItems::Items& items = GroundItems::at(Player::plane, x, y);
+    for (auto each = items.rbegin(); each != items.rend(); ++each) {
+        const int id = (*each)->obj;
+        const ObjType& type = *ObjTypeList::get(id);
+        const Thing item{ITEM_COLOR + type.name, id, x, y};
+        if (Selection::kind == Selection::ITEM) {
+            item.addUse(A::ITEM_ON_GROUND_ITEM);
+        } else if (Selection::kind == Selection::COMPONENT) {
+            if (Selection::isUsableOn(Selection::GROUND_ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_GROUND_ITEM);
+        } else {
+            for (int i = 4; i >= 0 && type.ops != nullptr; i--) {
+                if (type.ops[i] != nullptr) item.add(type.ops[i], GROUND_ITEM_ACTIONS[i], cursorOf(type, i));
+            }
+            item.add(LocalizedText::EXAMINE, A::EXAMINE_GROUND_ITEM, MiniMenu::examineCursor);
+        }
+    }
+}
+
+// Where the mouse is on the ground is only found out if this is chosen.
+void addGround(int x, int y) {
+    if (Selection::kind == Selection::ITEM) return;
+    if (Selection::kind == Selection::COMPONENT && Selection::isUsableOn(Selection::TILES)) {
+        if (InterfaceList::getComponent(Selection::componentId, Selection::childId) == nullptr) Selection::cancel();
+        else MiniMenu::add(Entry(Selection::verb, " ->", A::COMPONENT_ON_TILE, 0, x, y, Selection::cursor));
+        return;
+    }
+    if (client::game == 1) MiniMenu::add(Entry(LocalizedText::FACEHERE, "", A::FACE_TILE, 0, x, y));
+    MiniMenu::add(Entry(MiniMenu::walkText, "", A::WALK, 0, x, y));
+}
+
+// ---- In interfaces ----
+
+void addButton(const Component& c) {
+    enum Button { NONE, PLAIN, SELECTABLE, CLOSE, TOGGLE, SET_VALUE, CONTINUE };  // of the older interfaces
+    const auto add = [&](const Text& op, int action, int child) { MiniMenu::add(Entry(op, "", action, 0, child, c.id)); };
+    switch (c.buttonType) {
+    case PLAIN: add(c.option, A::BUTTON, 0); break;
+    case CLOSE: add(LocalizedText::CLOSE, A::CLOSE, 0); break;
+    case TOGGLE: add(c.option, A::TOGGLE, 0); break;
+    case SET_VALUE: add(c.option, A::SET_VALUE, 0); break;
+    case CONTINUE:
+        if (InterfaceList::waitingComponent == nullptr) add(c.option, A::CONTINUE, -1);
+        break;
+    case SELECTABLE: {
+        if (Selection::kind == Selection::COMPONENT) break;
+        const Text verb = Selection::verbOf(c);
+        if (verb != nullptr) MiniMenu::add(Entry(verb, "<col=00ff00>" + c.optionSuffix, A::USE_COMPONENT, 0, -1, c.id));
+        break;
+    }
+    default: break;
+    }
+}
+
+void addItem(const Component& c, ServerActiveProperties& properties, int slot) {
+    const ObjType& type = *ObjTypeList::get(c.objTypes[slot] - 1);
+    const Thing item{ITEM_COLOR + type.name, type.id, slot, c.id};
+    const bool hasOptions = properties.isObjOpsEnabled();
+    if (Selection::kind == Selection::ITEM && hasOptions) {
+        if (Selection::inventoryId != c.id || Selection::itemSlot != slot) item.addUse(A::ITEM_ON_ITEM);
+    } else if (Selection::kind == Selection::COMPONENT && hasOptions) {
+        if (Selection::isUsableOn(Selection::ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_ITEM);
+    } else {
+        if (hasOptions) item.addOptions(type.iops, ITEM_ACTIONS, 3, 4);
+        if (properties.isObjUseEnabled()) item.add(LocalizedText::USE, A::USE_ITEM, MiniMenu::useCursor);
+        if (hasOptions) item.addOptions(type.iops, ITEM_ACTIONS, 0, 2);
+        item.addOptions(c.invOptions, INVENTORY_ACTIONS, 0, 4);
+        item.add(LocalizedText::EXAMINE, A::EXAMINE_ITEM, MiniMenu::examineCursor);
+    }
+}
+
+void addInventory(const Component& c, ServerActiveProperties& properties, int mouseX, int mouseY) {
+    for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
+        const Component::Point corner = c.slotPosition(slot);
+        if (mouseX < corner.x || mouseX >= corner.x + 32 || mouseY < corner.y || mouseY >= corner.y + 32) continue;
+        HeldItem::hovered = const_cast<Component*>(&c);
+        HeldItem::hoveredSlot = slot;
+        if (c.objTypes[slot] > 0) addItem(c, properties, slot);
+    }
+}
+
+void addOptions(const Component& c, ServerActiveProperties& properties, int first, int last, int action) {
+    for (int i = last; i >= first; i--) {
+        const Text op = InterfaceList::getOp(c, i);
+        if (op == nullptr) continue;
+        const bool isOn = properties.isButtonEnabled(i) || c.onOptionClick != nullptr;
+        const int cursor = isOn && c.opCursors != nullptr && i < c.opCursors.length() ? c.opCursors[i] : -1;
+        MiniMenu::add(Entry(op, c.optionBase, action, i + 1, c.createdComponentId, c.id, cursor));
+    }
+}
+
+} // namespace
+
+void MenuEntries::addComponent(const Component& c, int mouseX, int mouseY) {
+    enum { INVENTORY = 2 };
+    ServerActiveProperties& properties = *InterfaceList::getServerActiveProperties(c);
+    addButton(c);
+    if (c.type == INVENTORY) addInventory(c, properties, mouseX, mouseY);
+    if (!c.if3) return;
+    if (Selection::kind == Selection::COMPONENT) {
+        if (!properties.isUseTarget() || !Selection::isUsableOn(Selection::COMPONENTS)) return;
+        MiniMenu::add(Entry(Selection::verb, Selection::name + ONTO + c.optionBase, A::COMPONENT_ON_COMPONENT, 0, c.createdComponentId, c.id, Selection::cursor));
+        return;
+    }
+    addOptions(c, properties, 5, 9, A::LATER_OPTION);
+    const Text verb = Selection::verbOf(c);
+    if (verb != nullptr) MiniMenu::add(Entry(verb, c.optionBase, A::USE_COMPONENT, 0, c.createdComponentId, c.id));
+    addOptions(c, properties, 0, 4, A::OPTION);
+    if (properties.isResumePauseButtonEnabled()) MiniMenu::add(Entry(LocalizedText::CONTINUE, "", A::CONTINUE, 0, c.createdComponentId, c.id));
+}
+
+void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int mouseY) {
+    const int left = Rasteriser::screenLowerX, right = Rasteriser::screenUpperX, top = Rasteriser::screenLowerY, bottom = Rasteriser::screenUpperY;
+    addGround(left + divide((mouseX - x) * (right - left), width), top + divide((mouseY - y) * (bottom - top), height));
+
+    enum Kind { PLAYER, NPC, LOC, GROUND_ITEMS };
+    int64_t last = -1;
+    for (const int64_t key : Model::picked) {
+        if (key == last) continue;
+        last = key;
+        const int tileX = (int)key & 127, tileY = (int)key >> 7 & 127, id = (int)(key >> 32) & 0x7FFFFFFF;
+        switch ((int)key >> 29 & 3) {
+        case PLAYER: {
+            const Ref<Player> player = PlayerList::players[id];
+            if (isAtMiddle(*player, 1)) addOthersAt(*player, tileX, tileY);
+            addPlayer(player, id, tileX, tileY);
+            break;
+        }
+        case NPC: {
+            const Ref<Npc> npc = NpcList::npcs[id];
+            if (isAtMiddle(*npc, npc->type->size)) addOthersAt(*npc, tileX, tileY);
+            addNpc(npc->type, id, tileX, tileY);
+            break;
+        }
+        case LOC:
+            if (SceneGraph::hasKey(Player::plane, tileX, tileY, key)) addLoc(key, id, tileX, tileY);
+            break;
+        case GROUND_ITEMS: addGroundItems(tileX, tileY); break;
+        }
+    }
+}
+
+} // namespace rt4

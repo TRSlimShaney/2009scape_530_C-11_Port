@@ -1,6 +1,8 @@
 #include "platform/Smaa.h"
 #include "net/Connection.h"
 #include "ui/Cheat.h"
+#include "ui/Keyboard.h"
+#include "net/LoginManager.h"
 
 #include "cache/Js5NetQueue.h"
 #include "client/client.h"
@@ -180,6 +182,10 @@ void Cheat::sendCheatPacket(Text commandLine) {
 
 void Cheat::clinit() {
     shiftClick = GlobalConfig::USE_SHIFT_CLICK;
+}
+
+bool Cheat::isTeleportKeyDown() {
+    return LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT];
 }
 
 } // namespace rt4

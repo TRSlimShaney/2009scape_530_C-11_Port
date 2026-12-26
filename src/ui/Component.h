@@ -55,7 +55,7 @@ public:
     ScriptCall onResize;
     ScriptCall onRelease;
     ScriptCall onMouseOver;
-    Array<int> dragTargets;
+    Array<int> opCursors;  // the mouse's, while one of the ops is on top
     Array<int> objTypes;
     ScriptCall onMsg;
     Array<Ref<Component>> createdComponents;
@@ -183,13 +183,16 @@ public:
     int color = 0;
     int buttonType = 0;
 
+    struct Point { int x, y; };
+    Point slotPosition(int slot) const;  // of an inventory, from its corner
+
     Component();
     virtual ~Component();
 
     static void clean();
     static void clear();
     static void removeOld();
-    void setDragTarget(int index, int target);
+    void setOpCursor(int index, int target);
     bool buildClickMask();
     void setOp(Text op, int index);
     void decodeIf1(Ref<Buffer> buffer);

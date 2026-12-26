@@ -14,7 +14,7 @@
 #include "gamepad/PadTargets.h"
 #include "ui/ComponentPointer.h"
 #include "ui/InterfaceList.h"
-#include "ui/MiniMenu.h"
+#include "ui/Selection.h"
 #include "world/Camera.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -146,7 +146,7 @@ void PadQueue::frame(double seconds) {
 void PadQueue::run() {
     if (!on() || s_waiting.empty()) return;
     if (!s_now && (s_isDoing || windowOpen())) return;
-    if (MiniMenu::itemTargetMode == 1 || MiniMenu::isTargeting) return;  // its options would be other ones
+    if (Selection::kind != Selection::NONE) return;  // its options would be other ones
     const Entry e = s_waiting.front();
     s_waiting.erase(s_waiting.begin());
     s_now = false;

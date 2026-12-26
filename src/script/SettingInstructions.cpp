@@ -227,19 +227,9 @@ int16_t orDefault(int value, int otherwise) { return (int16_t)value <= 0 ? (int1
 
 void setMenuStyle(ScriptRun& s) {
     const int* const n = s.numbers(11);
-    MiniMenu::menuFillColor = n[0];
-    MiniMenu::menuFillTransparency = n[1];
-    MiniMenu::menuHighlightColor = n[2];
-    MiniMenu::menuHighlightTransparency = n[3];
-    MiniMenu::menuHeaderFillSpriteId = n[4];
-    MiniMenu::menuHeaderEdgeSpriteId = n[5];
-    MiniMenu::menuBottomFillSpriteId = n[6];
-    MiniMenu::menuSideFillSpriteId = n[7];
-    MiniMenu::menuBottomEdgeSpriteId = n[8];
-    MiniMenu::menuTextColor = n[9];
-    MiniMenu::menuHighlightTextColor = n[10];
+    MiniMenu::style = {n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10]};
     for (int i = 4; i <= 8; i++) client::js5Archive8->isFileReady(n[i]);  // asks for it, if not
-    InterfaceList::useStyledMenu = true;
+    MiniMenu::isStyled = true;
 }
 
 const ScriptInstruction WINDOW[] = {
@@ -301,13 +291,13 @@ const ScriptInstruction WINDOW[] = {
     {5424, setMenuStyle},
     {5425, [](ScriptRun&) {
         MiniMenu::clearSprites();
-        InterfaceList::useStyledMenu = false;
+        MiniMenu::isStyled = false;
     }},
     {5426, [](ScriptRun& s) { InterfaceList::scriptCursor = s.number(); }},
     {5427, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        MiniMap::useCursor = n[0];
-        MiniMap::examineCursor = n[1];
+        MiniMenu::useCursor = n[0];
+        MiniMenu::examineCursor = n[1];
     }},
     // How the scene fits into its component
     {6200, [](ScriptRun& s) {

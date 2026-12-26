@@ -28,7 +28,9 @@
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/MiniMap.h"
+#include "ui/HeldItem.h"
 #include "ui/MiniMenu.h"
+#include "world/TilePick.h"
 #include "ui/Mouse.h"
 #include "ui/MouseRecorder.h"
 #include "ui/MouseWheel.h"
@@ -102,43 +104,6 @@ void sendPreferences(Packet& out) {
     Preferences::sentToServer = true;
 }
 
-// The user's click on the world or the minimap
-
-void walkTo(int x, int y) {
-    const bool isStaffKeyDown = LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT];
-    if (isStaffKeyDown && MouseWheel::wheelRotation != 0) {
-        const PathingEntity::Step& at = PlayerList::self->steps[0];
-        Cheat::teleport(at.x + Camera::originX, at.y + Camera::originY, std::max(0, std::min(Player::plane - MouseWheel::wheelRotation, 3)));
-    }
-    const bool isTile = x != -1;
-    const int worldX = Camera::originX + x, worldY = Camera::originY + y;
-    Packet& out = *Protocol::outboundBuffer;
-    if (isStaffKeyDown) {
-        if (isTile) Cheat::teleport(worldX, worldY, Player::plane);
-        MiniMenu::tileTargetState = MiniMenu::tileChoiceState = 0;
-    } else if (MiniMenu::tileTargetState == 2) {
-        if (isTile) {
-            out.p1isaac(ClientProt::USE_ON_TILE);
-            out.mp4(MiniMenu::targetInterfaceId);
-            out.p2add(worldX);
-            out.ip2add(MiniMenu::targetChildId);
-            out.p2add(worldY);
-            Cross::show(Cross::WALK);
-        }
-        MiniMenu::tileTargetState = 0;
-    } else if (MiniMenu::tileChoiceState == 2) {
-        if (isTile) {
-            out.p1isaac(ClientProt::CHOOSE_TILE);
-            out.p2(worldY);
-            out.p2(worldX);
-            Cross::show(Cross::WALK);
-        }
-        MiniMenu::tileChoiceState = 0;
-    } else if (isTile && MiniMenu::tileTargetState == 0 && MiniMenu::tileChoiceState == 0) {
-        if (PathFinder::walkToOrNear(x, y, PathFinder::CLICK)) Cross::show(Cross::WALK);
-    }
-}
-
 } // namespace
 
 void GameLoop::reset() {
@@ -186,8 +151,7 @@ void GameLoop::update() {
     Cross::update();
     undrawnCycles++;
 
-    MiniMenu::updatePressedItem();
-    MiniMenu::updateHeldItem();
+    HeldItem::update();
     Dragging::startSearch();
     const Ref<Component> hoveredBefore = InterfaceList::hoveredComponent, tooltipBefore = InterfaceList::tooltipComponent;
     InterfaceList::hoveredComponent = InterfaceList::tooltipComponent = nullptr;
@@ -197,8 +161,7 @@ void GameLoop::update() {
     InterfaceList::runRequests();
     if (WorldMap::component == nullptr) InterfaceList::worldMapDragState = 0;
     Dragging::update();
-    walkTo(MiniMenu::clickTileX, MiniMenu::clickTileY);
-    MiniMenu::clickTileX = -1;
+    TilePick::update();
     MiniMenu::handleClick();
     InterfaceList::updateHover(hoveredBefore, tooltipBefore);
 
@@ -214,9 +177,9 @@ void GameLoop::update() {
 
 void GameLoop::draw() {
     if (!MiniMenu::isOpen) {
-        if (MiniMenu::clickProcessingState != 0) {
-            InterfaceList::mouseX = Mouse::lastHandledClickX;
-            InterfaceList::mouseY = Mouse::lastHandledClickY;
+        if (MiniMenu::waiting != MiniMenu::NOTHING) {
+            InterfaceList::mouseX = MiniMenu::waitingX;
+            InterfaceList::mouseY = MiniMenu::waitingY;
         } else if (Mouse::clickButton == 0) {
             InterfaceList::mouseX = Mouse::lastMouseX;
             InterfaceList::mouseY = Mouse::lastMouseY;
@@ -230,25 +193,12 @@ void GameLoop::draw() {
     InterfaceDrawing::draw();
     Raster::resetClip();
     MiniMenu::sort();
-    if (MiniMenu::isOpen) {
-        if (InterfaceList::useStyledMenu) {
-            MiniMenu::drawB();
-        } else {
-            MiniMenu::drawA();
-        }
-    } else {
-        InterfaceDrawing::drawTooltip();
-    }
+    if (MiniMenu::isOpen) MiniMenu::draw();
+    else InterfaceDrawing::drawTooltip();
     PadFocus::draw();
-    int cursor = MiniMenu::isOpen ? -1 : MiniMenu::activeCursor();
+    int cursor = MiniMenu::isOpen ? -1 : MiniMenu::top().cursor;
     if (cursor == -1) cursor = InterfaceList::scriptCursor;
     InterfaceList::setCursor(cursor);
-    if (MiniMenu::tileTargetState == 1) {
-        MiniMenu::tileTargetState = 2;
-    }
-    if (MiniMenu::tileChoiceState == 1) {
-        MiniMenu::tileChoiceState = 2;
-    }
     if (Cheat::rectDebug == 3) {
         for (int j = 0; j < InterfaceList::rectangles; j++) {
             if (InterfaceList::rectangleDirtySnapshot[j]) {

@@ -19,7 +19,10 @@
 #include "graphics/Model.h"
 #include "ui/GameView.h"
 #include "ui/InterfaceList.h"
+#include "ui/MenuActions.h"
+#include "ui/MenuEntries.h"
 #include "ui/MiniMenu.h"
+#include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "world/Camera.h"
 #include "world/GroundItems.h"
@@ -61,13 +64,12 @@ double s_east = 0.0, s_north = 1.0;
 int s_x = -1, s_y = -1;  // the target's label on the canvas
 int s_left = 0, s_top = 0, s_width = 0, s_height = 0;
 
-bool usingSomething() { return MiniMenu::itemTargetMode == 1 || MiniMenu::isTargeting; }
+bool usingSomething() { return Selection::kind != Selection::NONE; }
 
 // A spell says what it can be cast on; an item can be tried on anything.
 bool fits(Kind kind) {
-    if (!MiniMenu::isTargeting) return true;
-    const int bit = kind == PLAYER ? 0x8 : kind == NPC ? 0x2 : kind == LOC ? 0x4 : 0x1;
-    return (MiniMenu::targetMask & bit) != 0;
+    if (Selection::kind != Selection::COMPONENT) return true;
+    return Selection::isUsableOn(kind == PLAYER ? Selection::PLAYERS : kind == NPC ? Selection::NPCS : kind == LOC ? Selection::LOCS : Selection::GROUND_ITEMS);
 }
 
 bool hasOption(const Array<Text>& ops, const Text& which = nullptr) {
@@ -204,16 +206,16 @@ const Target* choose() {
 
 // Lists it as the game does what is under the pointer.
 void list(const Target& t) {
-    const int size = MiniMenu::size;
+    const int size = MiniMenu::size();
     std::vector<int64_t> picked = {t.key};
     picked.swap(Model::picked);
-    MiniMenu::addEntries(s_top, s_width, s_height, s_left, s_y, s_x);
+    MenuEntries::addScene(s_left, s_top, s_width, s_height, s_x, s_y);
     picked.swap(Model::picked);
-    for (int i = MiniMenu::size - 1; i >= size; i--) {
-        const int16_t action = MiniMenu::actions[i];
-        // the ground under the pointer, which there is none of
-        if (action == 60 || action == 36 || action == 11) MiniMenu::remove(i);
-    }
+    // not the ground under the pointer, which there is none of
+    std::vector<MiniMenu::Entry>& all = MiniMenu::entries;
+    all.erase(std::remove_if(all.begin() + size, all.end(), [](const MiniMenu::Entry& e) {
+        return e.action == MenuActions::WALK || e.action == MenuActions::FACE_TILE || e.action == MenuActions::COMPONENT_ON_TILE;
+    }), all.end());
     MiniMenu::sort();
 }
 
@@ -247,9 +249,9 @@ void outline(const Target& t, bool faint = false) {
 void label() {
     static const Text MORE = "More", LATER = "queue";
     const bool later = PadQueue::busy();
-    const Text what = MiniMenu::getOp(MiniMenu::size - 1);
+    const Text what = MiniMenu::entries.back().text();
     // more than its first option and Examine
-    const bool more = MiniMenu::size > 3;
+    const bool more = MiniMenu::size() > 3;
     const int gap = 5, width = PadDraw::buttonWidth(Gamepad::A) + gap + PadDraw::textWidth(what)
                                 + (later ? gap + PadDraw::textWidth(LATER) : 0)
                                 + (more ? gap * 3 + PadDraw::buttonWidth(Gamepad::X) + gap + PadDraw::textWidth(MORE) : 0);
@@ -305,9 +307,9 @@ void PadTargets::scene(int left, int top, int width, int height) {
         s_x = left + width / 2;
         s_y = top + height - 40;
     }
-    const int size = MiniMenu::size;
+    const int size = MiniMenu::size();
     list(*t);
-    if (MiniMenu::size == size) {  // nothing to do with it after all
+    if (MiniMenu::size() == size) {  // nothing to do with it after all
         s_key = 0;
         return;
     }
@@ -326,24 +328,24 @@ bool PadTargets::where(int& xFine, int& yFine) {
 }
 
 void PadTargets::act() {
-    if (!any() || MiniMenu::size < 2) return;
+    if (!any() || MiniMenu::size() < 2) return;
     // what is done is marked where the mouse clicked
     Mouse::clickX = s_x;
     Mouse::clickY = s_y + PadDraw::HEIGHT;
-    MiniMenu::doAction(MiniMenu::size - 1);
+    MenuActions::run(MiniMenu::entries.back());
 }
 
 bool PadTargets::describe(int row, PadQueue::Entry& e) {
     const Target* t = find(s_key);
-    const int i = MiniMenu::size - 1 - row;
-    if (!t || i < 1 || i >= MiniMenu::size || usingSomething()) return false;
-    const int action = MiniMenu::actions[i] % 2000;  // 2000 more only puts it further down
+    const int i = MiniMenu::size() - 1 - row;
+    if (!t || i < 1 || i >= MiniMenu::size() || usingSomething()) return false;
+    const int action = MiniMenu::entries[i].action % 2000;  // 2000 more only puts it further down
     if (action >= 1000) return false;
     e.walk = false;
     e.key = t->key;
     e.action = action;
-    e.op = MiniMenu::getOp(i);
-    e.fight = MiniMenu::ops[i] != nullptr && MiniMenu::ops[i].equalsIgnoreCase(LocalizedText::ATTACK);
+    e.op = MiniMenu::entries[i].text();
+    e.fight = MiniMenu::entries[i].op != nullptr && MiniMenu::entries[i].op.equalsIgnoreCase(LocalizedText::ATTACK);
     e.x0 = t->x0;
     e.y0 = t->y0;
     e.x1 = t->x1;
@@ -360,17 +362,17 @@ bool PadTargets::perform(const PadQueue::Entry& e) {
     const Target* t = find(e.key);
     if (!t) return false;
     if (!project(t->xFine, t->yFine, 0, s_x, s_y)) s_x = s_y = -100;
-    const int size = MiniMenu::size;
+    const int size = MiniMenu::size();
     list(*t);
     bool done = false;
-    for (int i = MiniMenu::size - 1; i >= 0 && !done; i--) {
-        if (MiniMenu::actions[i] % 2000 != e.action || MiniMenu::getOp(i) != e.op) continue;
+    for (int i = MiniMenu::size() - 1; i >= 0 && !done; i--) {
+        if (MiniMenu::entries[i].action % 2000 != e.action || MiniMenu::entries[i].text() != e.op) continue;
         Mouse::clickX = s_x;
         Mouse::clickY = s_y;
-        MiniMenu::doAction(i);
+        MenuActions::run(MiniMenu::entries[i]);
         done = true;
     }
-    MiniMenu::size = size;
+    MiniMenu::truncate(size);
     return done;
 }
 
@@ -390,10 +392,10 @@ void PadTargets::markWaiting(const PadQueue::Entry& e, const Text& number) {
 }
 
 void PadTargets::options() {
-    if (!any() || MiniMenu::size < 2) return;
+    if (!any() || MiniMenu::size() < 2) return;
     InterfaceList::mouseX = Mouse::clickX = s_x;
     InterfaceList::mouseY = Mouse::clickY = s_y;
-    MiniMenu::clickProcessingState = 0;
+    MiniMenu::waiting = MiniMenu::NOTHING;
     MiniMenu::open();
 }
 

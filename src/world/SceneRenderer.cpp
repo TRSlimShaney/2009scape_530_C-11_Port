@@ -19,7 +19,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
-#include "ui/MiniMenu.h"
+#include "world/TilePick.h"
 #include "world/Lights.h"
 #include "world/Occlusion.h"
 #include "world/Roofs.h"
@@ -177,8 +177,8 @@ struct Seen {
 
 // Whether the point the user clicked is in a triangle
 bool isClicked(const Seen& a, const Seen& b, const Seen& c) {
-    if (!MiniMenu::walkPending) return false;
-    const int x = MiniMenu::walkDestTileX + Rasteriser::centerX, y = MiniMenu::walkDestTileY + Rasteriser::centerY;
+    if (!TilePick::isPending) return false;
+    const int x = TilePick::x + Rasteriser::centerX, y = TilePick::y + Rasteriser::centerY;
     if (y < std::min({a.y, b.y, c.y}) || y > std::max({a.y, b.y, c.y}) || x < std::min({a.x, b.x, c.x}) || x > std::max({a.x, b.x, c.x})) return false;
     const auto side = [&](const Seen& from, const Seen& to) { return (y - from.y) * (to.x - from.x) - (x - from.x) * (to.y - from.y); };
     const int ab = side(a, b), bc = side(b, c), ca = side(c, a);
@@ -188,7 +188,7 @@ bool isClicked(const Seen& a, const Seen& b, const Seen& c) {
 // In HD, and where it is hidden, this only looks for the click: GlTile draws the ground.
 void drawGround(const GroundTile& ground, int x, int y, bool isHidden) {
     const bool isDrawn = !GlRenderer::enabled && !isHidden;
-    if (!isDrawn && !MiniMenu::walkPending) return;
+    if (!isDrawn && !TilePick::isPending) return;
     Seen seen[6];
     for (int i = 0; i < ground.vertexCount; i++) {
         const GroundTile::Vertex& vertex = ground.vertices[i];
@@ -205,8 +205,7 @@ void drawGround(const GroundTile& ground, int x, int y, bool isHidden) {
         const Seen &a = seen[triangle.vertex[0]], &b = seen[triangle.vertex[1]], &c = seen[triangle.vertex[2]];
         if ((a.x - b.x) * (c.y - b.y) - (a.y - b.y) * (c.x - b.x) <= 0) continue;  // seen from below
         if (isClicked(a, b, c)) {
-            MiniMenu::clickTileX = x;
-            MiniMenu::clickTileY = y;
+            TilePick::found(x, y);
         }
         if (!isDrawn) continue;
         int color[3] = {triangle.color[0], triangle.color[1], triangle.color[2]};
@@ -303,7 +302,7 @@ void drawFirstPart(Tile& tile, float depthLayer) {
         isGroundSeen = !Occlusion::isGroundHidden(tile.level, tile.x, tile.y);
         const bool isEmpty = ground.shape == GroundTile::PLAIN && ground.triangles[0].color[0] == colors::NO_COLOR;
         // Ground without a color is only there to click on, and not on a higher level than that of the click.
-        if (!isGroundSeen || !isEmpty || (MiniMenu::walkPending && tile.drawLevel <= MiniMenu::walkDestPlane)) drawGround(ground, tile.x, tile.y, !isGroundSeen);
+        if (!isGroundSeen || !isEmpty || (TilePick::isPending && tile.drawLevel <= TilePick::plane)) drawGround(ground, tile.x, tile.y, !isGroundSeen);
     }
     if (isGroundSeen) drawGroundDecor(tile, true, depthLayer);
 
@@ -640,7 +639,7 @@ void drawAll(int playerX, int playerY) {
         glPopMatrix();
     }
     const bool isLeftOver = drawTiles(false) && drawTiles(true);
-    if (isLeftOver || !s_underwater) MiniMenu::walkPending = false;
+    if (isLeftOver || !s_underwater) TilePick::stop();
 }
 
 } // namespace

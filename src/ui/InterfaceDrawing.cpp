@@ -46,10 +46,13 @@
 #include "ui/ComponentPointer.h"
 #include "ui/Dragging.h"
 #include "ui/GameView.h"
+#include "ui/HeldItem.h"
 #include "ui/InterfaceList.h"
+#include "ui/MenuEntries.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
+#include "ui/Selection.h"
 #include "ui/WorldMap.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
@@ -285,7 +288,7 @@ void drawText(const Placed& p) {
     if (c.if3 && c.objId != -1) {
         const Ref<ObjType> item = ObjTypeList::get(c.objId);
         text = item->name == nullptr ? Text("null") : item->name;
-        if ((item->stackable == 1 || c.objCount != 1) && c.objCount != -1) text = MiniMenu::COLOR_ITEM_ORANGE + text + "</col> x" + itemCount(c.objCount);
+        if ((item->stackable == 1 || c.objCount != 1) && c.objCount != -1) text = MiniMenu::ITEM_COLOR + text + "</col> x" + itemCount(c.objCount);
     }
     if (InterfaceList::waitingComponent == p.component) {
         text = LocalizedText::PLEASEWAIT;
@@ -432,7 +435,7 @@ void scrollWithItem(Component& list, int itemY) {
     const int cycles = GameLoop::undrawnCycles;
     const auto scroll = [&](int amount) {
         list.scrollY += amount;
-        InterfaceList::clickedInventoryComponentY -= amount;
+        HeldItem::grabY -= amount;
         InterfaceList::redraw(Ref<Component>(&list));
     };
     const int above = top - itemY, below = itemY + 32 - bottom;
@@ -442,39 +445,36 @@ void scrollWithItem(Component& list, int itemY) {
 }
 
 void drawHeldItem(const Placed& p, Sprite& sprite, int x, int y) {
-    int movedX = Mouse::lastMouseX - InterfaceList::clickedInventoryComponentX;
-    int movedY = Mouse::lastMouseY - InterfaceList::clickedInventoryComponentY;
-    if (std::abs(movedX) < 5 || InterfaceList::clickedInventoryComponentCycle < 5) movedX = 0;
-    if (std::abs(movedY) < 5 || InterfaceList::clickedInventoryComponentCycle < 5) movedY = 0;
+    int movedX = Mouse::lastMouseX - HeldItem::grabX;
+    int movedY = Mouse::lastMouseY - HeldItem::grabY;
+    if (std::abs(movedX) < 5 || HeldItem::cycles < 5) movedX = 0;
+    if (std::abs(movedY) < 5 || HeldItem::cycles < 5) movedY = 0;
     sprite.renderAlpha(x + movedX, y + movedY, 128);
     if (p.scrolled != nullptr) scrollWithItem(*p.scrolled, y + movedY);
 }
 
 void drawItem(const Placed& p, int slot, int x, int y) {
     const Component& c = *p.component;
-    const bool isHeld = InterfaceList::clickedInventoryComponent == p.component && InterfaceList::mouseOverInventoryObjectIndex == slot;
+    const bool isHeld = HeldItem::isHeld(c, slot);
     if (!p.clip.touches(x, y, 32) && !isHeld) return;
-    const bool isSelected = MiniMenu::itemTargetMode == 1 && MiniMenu::selectedObjSlot == slot && c.id == MiniMap::selectedComponentId;
+    const bool isSelected = Selection::kind == Selection::ITEM && Selection::itemSlot == slot && Selection::inventoryId == c.id;
     const Ref<Sprite> sprite = Inv::getObjectSprite(isSelected ? 2 : 1, c.objTypes[slot] - 1, c.objDrawText, c.objCounts[slot], isSelected ? 0 : 0x302020);
     if (Rasteriser::replacedTexture) InterfaceList::rectangleDirty[p.area] = true;
     if (sprite == nullptr) InterfaceList::redraw(p.component);
     else if (isHeld) drawHeldItem(p, *sprite, x, y);
-    else if (MiniMenu::pressedInventoryComponent == p.component && MiniMenu::pressedSlotIndex == slot) sprite->renderAlpha(x, y, 128);
+    else if (HeldItem::isPressed(c, slot)) sprite->renderAlpha(x, y, 128);
     else sprite->render(x, y);
 }
 
 void drawInventory(const Placed& p) {
-    const int PLACED_SLOTS = 20;  // that may have a place and a background of their own
+    const int WITH_BACKGROUND = 20;
     Component& c = *p.component;
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
-        int x = p.x + slot % c.baseWidth * (c.invMarginX + 32), y = p.y + slot / c.baseWidth * (c.invMarginY + 32);
-        if (slot < PLACED_SLOTS) {
-            x += c.invOffsetX[slot];
-            y += c.invOffsetY[slot];
-        }
+        const Component::Point corner = c.slotPosition(slot);
+        const int x = p.x + corner.x, y = p.y + corner.y;
         if (c.objTypes[slot] > 0) {
             drawItem(p, slot, x, y);
-        } else if (c.invSprite != nullptr && slot < PLACED_SLOTS) {
+        } else if (c.invSprite != nullptr && slot < WITH_BACKGROUND) {
             const Ref<Sprite> background = c.getInvSprite(slot);
             if (background != nullptr) background->render(x, y);
             else redrawIfFailed(p.component);
@@ -493,7 +493,7 @@ void drawInventoryAsText(const Placed& p) {
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
         if (c.objTypes[slot] <= 0) continue;
         const Ref<ObjType> item = ObjTypeList::get(c.objTypes[slot] - 1);
-        Text text = MiniMenu::COLOR_ITEM_ORANGE + item->name + "</col>";
+        Text text = MiniMenu::ITEM_COLOR + item->name + "</col>";
         if (item->stackable == 1 || c.objCounts[slot] != 1) text = text + " x" + itemCount(c.objCounts[slot]);
         const int x = p.x + slot % c.baseWidth * (c.invMarginX + 115), y = p.y + slot / c.baseWidth * (c.invMarginY + 12);
         if (c.halign == 0) font->renderLeft(text, x, y, c.color, shadow);
@@ -584,7 +584,7 @@ void addToMenu(const Placed& p) {
     PadFocus::found(p.component, p.x, p.y, visible.left, visible.top, visible.right, visible.bottom);
     if (MiniMenu::isOpen || !visible.hasMouse()) return;
     if (isCover && !Cheat::qaOpTest) MiniMenu::clear();
-    MiniMenu::addComponentEntries(InterfaceList::mouseY - p.y, InterfaceList::mouseX - p.x, p.component);
+    MenuEntries::addComponent(c, InterfaceList::mouseX - p.x, InterfaceList::mouseY - p.y);
 }
 
 void drawPlaced(const Placed& p, const Components& siblings) {
@@ -634,7 +634,7 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
         const int parent = layer & 0xFFFF;
         Component* const scrolled = layer != -1 && parent < components.length() ? components[parent].get() : nullptr;
         Placed placed{component, x + c.x, y + c.y, clip, clip, c.rectangle, c.alpha, scrolled};
-        if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == 0 || InterfaceList::getServerActiveProperties(component)->events != 0)) placed.transparency = 127;
+        if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == 0 || InterfaceList::getServerActiveProperties(*component)->events != 0)) placed.transparency = 127;
         if (isDragged) {
             if (layer != NO_LAYER && !c.dragRenderBehavior) {
                 s_dragged.components = components;
@@ -677,7 +677,7 @@ void InterfaceDrawing::draw() {
     }
     s_tooltip = nullptr;
     s_hasSceneTooltip = false;
-    InterfaceList::mouseOverInventoryInterface = nullptr;
+    HeldItem::hovered = nullptr;
     InterfaceList::currentRenderLoop = client::loop;
     if (GlRenderer::enabled) GameView::isDepthUsed = true;
     if (InterfaceList::topLevelInterface == -1) return;
@@ -696,8 +696,8 @@ void InterfaceDrawing::draw() {
 }
 
 void InterfaceDrawing::drawTooltip() {
-    if (s_tooltip != nullptr) MiniMenu::renderTooltip(s_tooltip, s_tooltipAt.y, s_tooltipAt.x);
-    else if (s_hasSceneTooltip) MiniMenu::renderTooltip(nullptr, s_sceneTooltipAt.y, s_sceneTooltipAt.x);
+    if (s_tooltip != nullptr) MiniMenu::drawTooltip(s_tooltip.get(), s_tooltipAt.x, s_tooltipAt.y);
+    else if (s_hasSceneTooltip) MiniMenu::drawTooltip(nullptr, s_sceneTooltipAt.x, s_sceneTooltipAt.y);
 }
 
 } // namespace rt4

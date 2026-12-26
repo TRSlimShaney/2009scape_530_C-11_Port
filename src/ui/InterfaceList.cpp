@@ -37,6 +37,7 @@
 #include "net/Protocol.h"
 #include "script/OldScripts.h"
 #include "ui/Dragging.h"
+#include "ui/HeldItem.h"
 #include "ui/InterfaceDrawing.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
@@ -47,6 +48,7 @@
 #include "ui/ComponentPointer.h"
 #include "ui/FriendsList.h"
 #include "ui/Keyboard.h"
+#include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
 #include "ui/MouseWheel.h"
@@ -89,22 +91,11 @@ int InterfaceList::transmitTimer = 1;
 int InterfaceList::miscTransmitAt = 0;
 Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
 Ref<Component> InterfaceList::gameViewportComponent;
-Ref<Component> InterfaceList::clickedInventoryComponent;
-Ref<Component> InterfaceList::mouseOverInventoryInterface;
-int InterfaceList::clickedInventoryComponentY = 0;
-int InterfaceList::menuWidth;
-int InterfaceList::menuHeight;
-int InterfaceList::menuY;
-int InterfaceList::clickedInventoryComponentCycle = 0;
-int InterfaceList::clickedInventoryComponentX = 0;
 Ref<Component> InterfaceList::hoveredComponent;
 Ref<Component> InterfaceList::tooltipComponent;
 int InterfaceList::tooltipTimer = 0;
-int InterfaceList::menuX;
 int InterfaceList::mouseX = 0, InterfaceList::mouseY = 0;
 int InterfaceList::scriptCursor = -1;
-int InterfaceList::mouseOverInventoryObjectIndex = 0;
-bool InterfaceList::draggingClickedInventoryObject = false;
 int InterfaceList::currentRenderLoop = -2;
 int InterfaceList::worldMapDragStartX;
 int InterfaceList::worldMapGrabX = 0, InterfaceList::worldMapGrabY = 0;
@@ -115,8 +106,6 @@ int InterfaceList::worldMapDragState = 0;
 int InterfaceList::scrollbarDragMargin = 0;
 bool InterfaceList::scrollbarDragging = false;
 int InterfaceList::currentCursorId = -1;
-int InterfaceList::clickOffsetX;
-bool InterfaceList::useStyledMenu = false;
 
 void InterfaceList::init(Ref<Js5> fontProvider, Ref<Js5> spriteProvider, Ref<Js5> interfaceProvider, Ref<Js5> modelProvider) {
     InterfaceList::spriteProvider = spriteProvider;
@@ -254,9 +243,9 @@ Ref<Component> InterfaceList::getComponent(int id) {
     }
 }
 
-Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(Ref<Component> component) {
-    Ref<ServerActiveProperties> props = properties->get(((int64_t)component->id << 32) + (int64_t)component->createdComponentId);
-    return props == nullptr ? component->properties : props;
+Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(const Component& component) {
+    Ref<ServerActiveProperties> props = properties->get(((int64_t)component.id << 32) + (int64_t)component.createdComponentId);
+    return props == nullptr ? component.properties : props;
 }
 
 void InterfaceList::redraw(Ref<Component> component) {
@@ -265,14 +254,11 @@ void InterfaceList::redraw(Ref<Component> component) {
     }
 }
 
-Text InterfaceList::getOp(Ref<Component> component, int opIndex) {
-    if (!getServerActiveProperties(component)->isButtonEnabled(opIndex) && component->onOptionClick == nullptr) {
-        return nullptr;
-    } else if ((component->ops == nullptr) || (component->ops.length() <= opIndex) || (component->ops[opIndex] == nullptr) || (component->ops[opIndex].trim().length() == 0)) {
-        return Cheat::qaOpTest ? "Hidden-" + Text::number(opIndex) : Text();
-    } else {
-        return component->ops[opIndex];
-    }
+Text InterfaceList::getOp(const Component& component, int index) {
+    if (!getServerActiveProperties(component)->isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
+    const bool isGiven = component.ops != nullptr && index < component.ops.length() && component.ops[index] != nullptr && component.ops[index].trim().length() > 0;
+    if (isGiven) return component.ops[index];
+    return Cheat::qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
 }
 
 Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
@@ -377,28 +363,7 @@ void InterfaceList::closeInterface(bool shouldUnload, Ref<ComponentPointer> poin
     if (component != nullptr) {
         redraw(component);
     }
-    int menuSize = MiniMenu::size;
-    int maxWidth = 0;
-    for (maxWidth = 0; maxWidth < menuSize; maxWidth++) {
-        if (isInterfaceAction(MiniMenu::actions[maxWidth])) {
-            MiniMenu::remove(maxWidth);
-        }
-    }
-    if (MiniMenu::size == 1) {
-        MiniMenu::isOpen = false;
-        redrawScreen(menuX, menuWidth, menuY, menuHeight);
-    } else {
-        redrawScreen(menuX, menuWidth, menuY, menuHeight);
-        maxWidth = Fonts::b12Full->getStringWidth(LocalizedText::CHOOSE_OPTION);
-        for (int i = 0; i < MiniMenu::size; i++) {
-            int opWidth = Fonts::b12Full->getStringWidth(MiniMenu::getOp(i));
-            if (maxWidth < opWidth) {
-                maxWidth = opWidth;
-            }
-        }
-        menuHeight = MiniMenu::size * 15 + (useStyledMenu ? 26 : 22);
-        menuWidth = maxWidth + 8;
-    }
+    MiniMenu::removeInterfaces();
     if (topLevelInterface != -1) {
         runScripts(1, topLevelInterface);
     }
@@ -431,7 +396,7 @@ void InterfaceList::calculatePosition(Ref<Component> component, int parentH, int
     } else {
         component->x = parentW - ((parentW * component->baseX) >> 14) - component->width;
     }
-    if (!Cheat::qaOpTest || (getServerActiveProperties(component)->events == 0 && component->type != 0)) {
+    if (!Cheat::qaOpTest || (getServerActiveProperties(*component)->events == 0 && component->type != 0)) {
         return;
     }
     if (component->y < 0) {
@@ -496,7 +461,7 @@ void InterfaceList::calculateSize(int parentH, int parentW, Ref<Component> compo
     if (component->dynamicHeightValue == 4) {
         component->height = divide(component->aspectHeight * component->width, component->aspectWidth);
     }
-    if (Cheat::qaOpTest && ((getServerActiveProperties(component)->events != 0) || (component->type == 0))) {
+    if (Cheat::qaOpTest && ((getServerActiveProperties(*component)->events != 0) || (component->type == 0))) {
         if (component->height < 5 && component->width < 5) {
             component->height = 5;
             component->width = 5;
@@ -601,7 +566,7 @@ void InterfaceList::processSubInterface(int scrollY, int y, int scrollX, int h, 
 void InterfaceList::processComponents(Array<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY) {
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> component = children[i];
-        if (component != nullptr && component->overlayer == overlayerId && (!component->if3 || (component->type == 0) || component->hasEventHandlers || (getServerActiveProperties(component)->events != 0) || (component == Dragging::area) || (component->clientCode == 1338)) && (!component->if3 || !isHidden(component))) {
+        if (component != nullptr && component->overlayer == overlayerId && (!component->if3 || (component->type == 0) || component->hasEventHandlers || (getServerActiveProperties(*component)->events != 0) || (component == Dragging::area) || (component->clientCode == 1338)) && (!component->if3 || !isHidden(component))) {
             int absX = component->x + parentX;
             int absY = component->y + parentY;
             int left = 0;
@@ -677,7 +642,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                     if (isClicked) {
                         Dragging::start(component, Mouse::clickX - absX, Mouse::clickY - absY);
                     }
-                    if (Dragging::component != nullptr && Dragging::component != component && isHovered && InterfaceList::getServerActiveProperties(component)->isDragTarget()) {
+                    if (Dragging::component != nullptr && Dragging::component != component && isHovered && InterfaceList::getServerActiveProperties(*component)->isDragTarget()) {
                         Dragging::target = component;
                     }
                     if (component == Dragging::area) Dragging::foundArea(absX, absY);
@@ -691,7 +656,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                             request->arguments = component->onScroll;
                             lowPriorityRequests->addTail(request);
                         }
-                        if ((Dragging::component != nullptr) || (clickedInventoryComponent != nullptr) || MiniMenu::isOpen || (component->clientCode != 1400 && InterfaceList::worldMapDragState > 0)) {
+                        if ((Dragging::component != nullptr) || (HeldItem::inventory != nullptr) || MiniMenu::isOpen || (component->clientCode != 1400 && InterfaceList::worldMapDragState > 0)) {
                             isClicked = false;
                             isPressed = false;
                             isHovered = false;
@@ -705,8 +670,8 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                             }
                             if (component->clientCode == 1338) {
                                 if (isClicked) {
-                                    clickOffsetX = Mouse::clickX - absX;
-                                    MiniMenu::clickOffsetY = Mouse::clickY - absY;
+                                    MiniMap::clickX = Mouse::clickX - absX;
+                                    MiniMap::clickY = Mouse::clickY - absY;
                                 }
                                 continue;
                             }
@@ -878,7 +843,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                         }
                     }
                 }
-                if (!component->if3 && Dragging::component == nullptr && InterfaceList::clickedInventoryComponent == nullptr && !MiniMenu::isOpen) {
+                if (!component->if3 && Dragging::component == nullptr && HeldItem::inventory == nullptr && !MiniMenu::isOpen) {
                     if (((component->hoverOverlayer >= 0) || (component->overColor != 0)) && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
                         if (component->hoverOverlayer >= 0) {
                             hoveredComponent = children[component->hoverOverlayer];
@@ -908,18 +873,6 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
     }
 }
 
-bool InterfaceList::isInterfaceAction(int16_t actionCode) {
-    if ((actionCode == 47) || (actionCode == 5) || (actionCode == 43) || (actionCode == 35) || (actionCode == 58) || (actionCode == 22) || (actionCode == 40) || (actionCode == 3)) {
-        return true;
-    } else if ((actionCode == 9) || (actionCode == 12) || (actionCode == 1006) || (actionCode == 1003)) {
-        return true;
-    } else if ((actionCode == 25) || (actionCode == 23) || (actionCode == 48) || (actionCode == 7) || (actionCode == 13)) {
-        return true;
-    } else {
-        return (actionCode == 8) || (actionCode == 32) || (actionCode == 28) || (actionCode == 59) || (actionCode == 51) || (actionCode == 41);
-    }
-}
-
 void InterfaceList::resetToLoginScreen(bool fullReset) {
     if (fullReset) {
         if (topLevelInterface != -1) {
@@ -936,7 +889,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
         InterfaceList::redrawAll();
         runOnLoadScripts(topLevelInterface);
     }
-    MiniMenu::defaultCursorId = -1;
+    MiniMenu::defaultCursor = -1;
     setCursor(InterfaceList::scriptCursor);
     PlayerList::self = makeRef<Player>();
     PlayerList::self->yFine = 3000;
@@ -984,7 +937,7 @@ int InterfaceList::addRectangle(int x, int y, int width, int height) {
 }
 
 Ref<Component> InterfaceList::getDragRenderParent(Ref<Component> component) {
-    int depth = getServerActiveProperties(component)->getDragDepth();
+    int depth = getServerActiveProperties(*component)->getDragDepth();
     if (depth == 0) {
         return nullptr;
     }
@@ -999,7 +952,7 @@ Ref<Component> InterfaceList::getDragRenderParent(Ref<Component> component) {
 
 bool InterfaceList::isHidden(Ref<Component> component) {
     if (Cheat::qaOpTest) {
-        if (getServerActiveProperties(component)->events != 0) {
+        if (getServerActiveProperties(*component)->events != 0) {
             return false;
         }
         if (component->type == 0) {
@@ -1150,19 +1103,7 @@ Ref<ComponentPointer> InterfaceList::openSub(int interfaceId, int parentId, int 
     if (parent != nullptr) redraw(parent);
     endPleaseWait();
 
-    // What was in the menu may not be there any more.
-    for (int i = 0, size = MiniMenu::size; i < size; i++) {
-        if (isInterfaceAction(MiniMenu::actions[i])) MiniMenu::remove(i);
-    }
-    redrawScreen(menuX, menuWidth, menuY, menuHeight);
-    if (MiniMenu::size == 1) {
-        MiniMenu::isOpen = false;
-    } else {
-        int width = Fonts::b12Full->getStringWidth(LocalizedText::CHOOSE_OPTION);
-        for (int i = 0; i < MiniMenu::size; i++) width = std::max(width, Fonts::b12Full->getStringWidth(MiniMenu::getOp(i)));
-        menuWidth = width + 8;
-        menuHeight = MiniMenu::size * 15 + (useStyledMenu ? 26 : 22);
-    }
+    MiniMenu::removeInterfaces();
     if (parent != nullptr) layoutComponent(parent, false);
     runOnLoadScripts(interfaceId);
     if (topLevelInterface != -1) runScripts(1, topLevelInterface);

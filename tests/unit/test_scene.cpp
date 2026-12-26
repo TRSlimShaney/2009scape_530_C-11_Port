@@ -56,7 +56,10 @@
 #include "ui/Cheat.h"
 #include "ui/Cross.h"
 #include "ui/Keyboard.h"
+#include "ui/HeldItem.h"
+#include "ui/MenuActions.h"
 #include "ui/MiniMenu.h"
+#include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "world/Camera.h"
 #include "world/CharacterShadow.h"
@@ -1073,14 +1076,14 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             // the drag: the component and the slot under the mouse (MiniMenu.clickedInventoryIndex;
             // the slot picked up is InterfaceList.mouseOverInventoryObjectIndex, the deob swapped
             // the names), then the first and sixth objects of the inventory component (149:0)
-            Ref<Component> dragged = InterfaceList::clickedInventoryComponent;
+            Ref<Component> dragged = HeldItem::inventory;
             Ref<Component> inv = InterfaceList::getComponent(149 << 16);
             check("  drag "
                   + (dragged == nullptr ? std::string("-")
-                                        : std::to_string(dragged->id) + ":" + std::to_string(MiniMenu::clickedInventoryIndex) + ","
-                                              + std::to_string(InterfaceList::clickedInventoryComponentCycle) + "," + sbool(InterfaceList::draggingClickedInventoryObject))
-                  + " over=" + std::to_string(InterfaceList::mouseOverInventoryInterface == nullptr ? -1 : InterfaceList::mouseOverInventoryInterface->id) + ":"
-                  + std::to_string(InterfaceList::mouseOverInventoryObjectIndex) + " objs="
+                                        : std::to_string(dragged->id) + ":" + std::to_string(HeldItem::hoveredSlot) + ","
+                                              + std::to_string(HeldItem::cycles) + "," + sbool(HeldItem::isMoved))
+                  + " over=" + std::to_string(HeldItem::hovered == nullptr ? -1 : HeldItem::hovered->id) + ":"
+                  + std::to_string(HeldItem::slot) + " objs="
                   + (inv == nullptr || inv->objTypes == nullptr ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
                   + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
                   + std::to_string(PathFinder::collisionMaps[0]->flags[50][50]));
@@ -1277,17 +1280,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         Player::cursors[option.slot - 1] = -1;
         Player::secondaryOptions[option.slot - 1] = option.top == 0;
     }
-    MiniMenu::menuFillColor = STYLED_MENU[0];
-    MiniMenu::menuFillTransparency = STYLED_MENU[1];
-    MiniMenu::menuHighlightColor = STYLED_MENU[2];
-    MiniMenu::menuHighlightTransparency = STYLED_MENU[3];
-    MiniMenu::menuHeaderFillSpriteId = STYLED_MENU[4];
-    MiniMenu::menuHeaderEdgeSpriteId = STYLED_MENU[5];
-    MiniMenu::menuBottomFillSpriteId = STYLED_MENU[6];
-    MiniMenu::menuSideFillSpriteId = STYLED_MENU[7];
-    MiniMenu::menuBottomEdgeSpriteId = STYLED_MENU[8];
-    MiniMenu::menuTextColor = STYLED_MENU[9];
-    MiniMenu::menuHighlightTextColor = STYLED_MENU[10];
+    const int* const s = STYLED_MENU;
+    MiniMenu::style = {s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10]};
     // the outbound cipher as login keys it, with a fixed seed
     Protocol::outboundBuffer->setKey(Array<int>{11, 22, 33, 44});
     Protocol::outboundBuffer->offset = 0;
@@ -1323,15 +1317,11 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
                 setUpFrame(iface);
             }
             MiniMenu::isOpen = false;
-            InterfaceList::useStyledMenu = probe[5] != 0;
+            MiniMenu::isStyled = probe[5] != 0;
             // GameLoop.draw
             InterfaceList::mouseX = probe[3];
             InterfaceList::mouseY = probe[4];
-            MiniMenu::size = 1;
-            MiniMenu::ops[0] = LocalizedText::CANCEL;
-            MiniMenu::opBases[0] = "";
-            MiniMenu::actions[0] = 1005;
-            MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
+            MiniMenu::clear();
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();
             InterfaceDrawing::drawTooltip();
@@ -1341,45 +1331,42 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         uint64_t h = hashPixels(hd, pixels);
         check("menu " + std::to_string(p) + " interface=" + std::to_string(probe[0]) + " mouse=" + std::to_string(probe[3]) + ","
               + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(Model::picked.size()) + " size="
-              + std::to_string(MiniMenu::size) + " pixels=" + std::to_string((long long)h));
+              + std::to_string(MiniMenu::size()) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + ".ppm", pixels);
-        for (int i = 0; i < MiniMenu::size; i++) {
-            check("  " + std::to_string(i) + " " + jstr(MiniMenu::getOp(i)) + " action=" + std::to_string(MiniMenu::actions[i])
-                  + " cursor=" + std::to_string(MiniMenu::cursors[i]) + " key=" + std::to_string((long long)MiniMenu::keys[i]) + " args="
-                  + std::to_string(MiniMenu::intArgs1[i]) + "," + std::to_string(MiniMenu::intArgs2[i]));
+        for (int i = 0; i < MiniMenu::size(); i++) {
+            check("  " + std::to_string(i) + " " + jstr(MiniMenu::entries[i].text()) + " action=" + std::to_string(MiniMenu::entries[i].action)
+                  + " cursor=" + std::to_string(MiniMenu::entries[i].cursor) + " key=" + std::to_string((long long)MiniMenu::entries[i].key) + " args="
+                  + std::to_string(MiniMenu::entries[i].a) + "," + std::to_string(MiniMenu::entries[i].b));
         }
         result = "ok";
         try {
             // a click where the mouse is (ScriptRunner.layoutMiniMenu opens the menu)
             Mouse::clickX = probe[3];
             Mouse::clickY = probe[4];
-            MiniMenu::clickProcessingState = 0;
+            MiniMenu::waiting = MiniMenu::NOTHING;
             MiniMenu::open();
             // the mouse moved onto the top entry, which the menu highlights
-            Mouse::lastMouseX = InterfaceList::menuX + 10;
-            Mouse::lastMouseY = InterfaceList::menuY + 31;
+            Mouse::lastMouseX = MiniMenu::x + 10;
+            Mouse::lastMouseY = MiniMenu::y + 31;
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();
-            if (MiniMenu::isOpen) {
-                if (InterfaceList::useStyledMenu) MiniMenu::drawB();
-                else MiniMenu::drawA();
-            }
+            if (MiniMenu::isOpen) MiniMenu::draw();
         } catch (const jvm::Throwable& t) {
             result = t.getClassName();
         }
         h = hashPixels(hd, pixels);
         check("menu " + std::to_string(p) + " open=" + (MiniMenu::isOpen ? "true" : "false") + " styled="
-              + (InterfaceList::useStyledMenu ? "true" : "false") + " " + result + " at=" + std::to_string(InterfaceList::menuX) + ","
-              + std::to_string(InterfaceList::menuY) + " " + std::to_string(InterfaceList::menuWidth) + "x"
-              + std::to_string(InterfaceList::menuHeight) + " pixels=" + std::to_string((long long)h));
+              + (MiniMenu::isStyled ? "true" : "false") + " " + result + " at=" + std::to_string(MiniMenu::x) + ","
+              + std::to_string(MiniMenu::y) + " " + std::to_string(MiniMenu::width) + "x"
+              + std::to_string(MiniMenu::height) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + "-open.ppm", pixels);
         MiniMenu::isOpen = false;
-        InterfaceList::useStyledMenu = false;
+        MiniMenu::isStyled = false;
         // every entry chosen in turn (MiniMenu.doAction), top first: the packets it sends
-        for (int i = MiniMenu::size - 1; i >= 1; i--) {
+        for (int i = MiniMenu::size() - 1; i >= 1; i--) {
             result = "ok";
             try {
-                MiniMenu::doAction(i);
+                MenuActions::run(MiniMenu::entries[i]);
             } catch (const jvm::Throwable& t) {
                 result = t.getClassName();
             }
@@ -1391,11 +1378,10 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             }
             Protocol::outboundBuffer->offset = 0;
             check("  do " + std::to_string(i) + " " + result + " sent=" + bytes + " cross=" + std::to_string(Cross::type) + ","
-                  + std::to_string(Cross::x) + "," + std::to_string(Cross::y) + " target=" + std::to_string(MiniMenu::itemTargetMode) + ","
-                  + (MiniMenu::isTargeting ? "true" : "false"));
+                  + std::to_string(Cross::x) + "," + std::to_string(Cross::y) + " target=" + std::to_string(Selection::kind == Selection::ITEM ? 1 : 0) + ","
+                  + (Selection::kind == Selection::COMPONENT ? "true" : "false"));
         }
-        MiniMenu::itemTargetMode = 0;
-        MiniMenu::isTargeting = false;
+        Selection::clear();
         // a left click at the probe point (Protocol.processDefaultAction, menu closed): the top
         // entry through MiniMenu.processClick, or an inventory object picked up to drag
         result = "ok";
@@ -1414,18 +1400,17 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             bytes += hex;
         }
         Protocol::outboundBuffer->offset = 0;
-        check("  click " + result + " sent=" + bytes + " state=" + std::to_string(MiniMenu::clickProcessingState) + " open="
+        check("  click " + result + " sent=" + bytes + " state=" + std::to_string((int)MiniMenu::waiting) + " open="
               + sbool(MiniMenu::isOpen) + " drag="
-              + std::to_string(InterfaceList::clickedInventoryComponent == nullptr ? -1 : InterfaceList::clickedInventoryComponent->id) + ","
-              + std::to_string(InterfaceList::mouseOverInventoryObjectIndex) + " target=" + std::to_string(MiniMenu::itemTargetMode) + ","
-              + sbool(MiniMenu::isTargeting));
+              + std::to_string(HeldItem::inventory == nullptr ? -1 : HeldItem::inventory->id) + ","
+              + std::to_string(HeldItem::slot) + " target=" + std::to_string(Selection::kind == Selection::ITEM ? 1 : 0) + ","
+              + sbool(Selection::kind == Selection::COMPONENT));
         Mouse::clickButton = 0;
-        MiniMenu::clickProcessingState = 0;
+        MiniMenu::waiting = MiniMenu::NOTHING;
         MiniMenu::isOpen = false;
-        InterfaceList::clickedInventoryComponent = nullptr;
+        HeldItem::inventory = nullptr;
         if (probe[6] == 0) {
-            MiniMenu::itemTargetMode = 0;
-            MiniMenu::isTargeting = false;
+            Selection::clear();
         }
     }
     if (name == "lumbridge") {

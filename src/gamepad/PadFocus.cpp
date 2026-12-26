@@ -19,7 +19,11 @@
 #include "ui/Component.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
+#include "ui/HeldItem.h"
+#include "ui/MenuActions.h"
+#include "ui/MenuEntries.h"
 #include "ui/MiniMenu.h"
+#include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "ui/WorldMap.h"
 
@@ -72,7 +76,7 @@ int s_afterScroll = -1;
 PadFocus::Rect s_drawn = {0, 0, 0, 0};  // where the ring and the label were
 
 bool login() { return client::gameState == 10; }
-bool armed() { return MiniMenu::itemTargetMode == 1 || MiniMenu::isTargeting; }
+bool armed() { return Selection::kind != Selection::NONE; }
 bool watching() { return Gamepad::inUse() && (login() || client::gameState == 30); }
 
 void point(int x, int y) {
@@ -197,12 +201,12 @@ void zoomMap(int by) {
 
 bool usable(const Ref<Component>& c) {
     // what the game would list with the pointer there, but over no item
-    const int size = MiniMenu::size;
-    const Ref<Component> over = InterfaceList::mouseOverInventoryInterface;
-    MiniMenu::addComponentEntries(-1000, -1000, c);
-    const bool some = MiniMenu::size > size;
-    MiniMenu::size = size;
-    InterfaceList::mouseOverInventoryInterface = over;
+    const int size = MiniMenu::size();
+    const Ref<Component> over = HeldItem::hovered;
+    MenuEntries::addComponent(*c, -1000, -1000);
+    const bool some = MiniMenu::size() > size;
+    MiniMenu::truncate(size);
+    HeldItem::hovered = over;
     // some do their own thing when clicked; those that do it while held are scroll bars
     return some || (c->if3 && c->onClickRepeat != nullptr && c->onHold == nullptr && c->onDrag == nullptr);
 }
@@ -241,10 +245,10 @@ void drawFocus() {
     PadDraw::frame(r.left - 2, r.top - 2, r.right - r.left + 4, r.bottom - r.top + 4, 0xFFC83C);
     PadDraw::frame(r.left - 1, r.top - 1, r.right - r.left + 2, r.bottom - r.top + 2, 0xFFC83C);
     s_drawn = PadFocus::Rect{r.left - 3, r.top - 3, r.right + 3, r.bottom + 3};
-    if (!login() && MiniMenu::size > 1 && !s_pressed) {
+    if (!login() && MiniMenu::size() > 1 && !s_pressed) {
         static const Text MORE = "More", WORLD = "World";
-        const Text what = MiniMenu::getOp(MiniMenu::size - 1);
-        const bool more = MiniMenu::size > 2, world = armed() && !s_windowMode;
+        const Text what = MiniMenu::entries.back().text();
+        const bool more = MiniMenu::size() > 2, world = armed() && !s_windowMode;
         const int gap = 5;
         auto part = [&](Gamepad::Button b, const Text& s) { return PadDraw::buttonWidth(b) + gap + PadDraw::textWidth(s); };
         const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
@@ -339,7 +343,7 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
     if (!usable(c)) return;
     note(c, -1, Rect{left, top, right, bottom});
     if (s_depth > 0 || !c->if3 || c->id >> 16 != InterfaceList::topLevelInterface || s_found.empty()) return;
-    const Text op = InterfaceList::getOp(c, 0);
+    const Text op = InterfaceList::getOp(*c, 0);
     if (op != nullptr) s_foundTabs.push_back(Tab{s_found.back(), op});
 }
 
@@ -398,7 +402,7 @@ void PadFocus::openTab(const Text& name, bool panel) {
     for (const Tab& t : s_tabs) {
         if (!t.op.equalsIgnoreCase(name)) continue;
         // a spell for someone in the world is let go of, or it would lead straight back there
-        if (panel && MiniMenu::isTargeting && (MiniMenu::targetMask & 0x30) == 0) PadControls::cancelUse();
+        if (panel && Selection::kind == Selection::COMPONENT && !Selection::isUsableOn(Selection::ITEMS) && !Selection::isUsableOn(Selection::COMPONENTS)) PadControls::cancelUse();
         s_tab = t.spot;
         enter(s_tab, false);
         press(1, s_tab);
@@ -448,15 +452,15 @@ void PadFocus::shortcut(int way) {
         return;
     }
     // its first option, as the game would list them with the pointer there
-    const int size = MiniMenu::size;
-    MiniMenu::addComponentEntries(y, x, c);
-    if (MiniMenu::size > size) {
+    const int size = MiniMenu::size();
+    MenuEntries::addComponent(*c, x, y);
+    if (MiniMenu::size() > size) {
         MiniMenu::sort();
-        MiniMenu::doAction(MiniMenu::size - 1);
+        MenuActions::run(MiniMenu::top());
     } else {
         tell("That can't be used now");
     }
-    MiniMenu::size = size;
+    MiniMenu::truncate(size);
 }
 
 void PadFocus::inventory() {
@@ -506,7 +510,7 @@ void PadFocus::frame(double seconds, int way) {
         if (y != 0) WorldMap::setViewY(WorldMap::viewY + y);
     }
     // a spell for someone in the world: on to there
-    if (!s_windowMode && !login() && MiniMenu::isTargeting && (MiniMenu::targetMask & 0x30) == 0) {
+    if (!s_windowMode && !login() && Selection::kind == Selection::COMPONENT && !Selection::isUsableOn(Selection::ITEMS) && !Selection::isUsableOn(Selection::COMPONENTS)) {
         leave();
         return;
     }

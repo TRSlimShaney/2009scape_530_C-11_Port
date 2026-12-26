@@ -14,6 +14,7 @@ public:
     static bool qaOpTest;
 
     static void teleport(int tileX, int tileY, int plane);
+    static bool isTeleportKeyDown();  // Ctrl and Shift, for staff: a click takes them there
     static void execute(Text command);
     static void sendCheatPacket(Text commandLine);
 

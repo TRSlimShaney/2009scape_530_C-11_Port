@@ -24,9 +24,7 @@ public:
     static std::atomic<int> currentMouseY;
     static std::atomic<int> currentMouseX;
     static std::atomic<int> pendingClickY;
-    static int lastHandledClickX;
     static int64_t prevClickTime;
-    static int lastHandledClickY;
 
     static void stop(Ref<jext::java_awt_Component> component);
     static void quit();

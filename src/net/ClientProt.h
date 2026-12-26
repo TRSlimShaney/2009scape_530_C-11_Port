@@ -7,6 +7,8 @@
 
 namespace rt4 {
 
+class Component;
+
 class ClientProt {
 public:
     enum Opcode {
@@ -47,6 +49,7 @@ public:
         IDLE = 245,
     };
 
+    static bool isForServer(const Component& button);  // and not something the client does itself
     static void sendButtonClick(Text opBase, int childId, int op, int componentId);
     static void sendMovePacket(PathFinder::Reason reason);  // of PathFinder's path
     static void closeWidget();

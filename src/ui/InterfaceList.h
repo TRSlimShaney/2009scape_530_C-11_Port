@@ -42,22 +42,11 @@ public:
     static int miscTransmitAt;
     static Ref<HashTable<ComponentPointer>> openInterfaces;
     static Ref<Component> gameViewportComponent;
-    static Ref<Component> clickedInventoryComponent;
-    static Ref<Component> mouseOverInventoryInterface;
-    static int clickedInventoryComponentY;
-    static int menuWidth;
-    static int menuHeight;
-    static int menuY;
-    static int clickedInventoryComponentCycle;
-    static int clickedInventoryComponentX;
     static Ref<Component> hoveredComponent;
     static Ref<Component> tooltipComponent;  // it's over
     static int tooltipTimer;                 // up to InterfaceList::TOOLTIP_DELAY, when the tooltip shows
-    static int menuX;
     static int mouseX, mouseY;  // where the interfaces take the mouse to be: of a click, that place
     static int scriptCursor;    // -1: scripts have chosen none
-    static int mouseOverInventoryObjectIndex;
-    static bool draggingClickedInventoryObject;
     static int currentRenderLoop;
     static constexpr int TOOLTIP_DELAY = 50;
     static Ref<Component> waitingComponent;  // a button that waits for the server
@@ -68,8 +57,6 @@ public:
     static int scrollbarDragMargin;
     static bool scrollbarDragging;
     static int currentCursorId;
-    static int clickOffsetX;
-    static bool useStyledMenu;
 
     static void init(Ref<Js5> fontProvider, Ref<Js5> spriteProvider, Ref<Js5> interfaceProvider, Ref<Js5> modelProvider);
     static void unload(int interfaceId);
@@ -78,10 +65,10 @@ public:
     static void redrawActiveInterfaces();
     static void fullRedrawAllInterfaces();
     static Ref<Component> getComponent(int id);
-    static Ref<ServerActiveProperties> getServerActiveProperties(Ref<Component> component);
+    static Ref<ServerActiveProperties> getServerActiveProperties(const Component& component);
     static void redraw(Ref<Component> component);
     static int addRectangle(int x, int y, int width, int height);  // of the screen, that is redrawn as one
-    static Text getOp(Ref<Component> component, int opIndex);
+    static Text getOp(const Component& component, int index);  // or null; also a script may give it one that isn't shown
     static Ref<Component> getComponent(int parentId, int childId);
     static void resetAnimations(int interfaceId);
     static void layoutTopLevel(bool forceResize);
@@ -102,7 +89,6 @@ public:
     static void runScriptsRecursive(Array<Ref<Component>> children, int scriptId);
     static void processSubInterface(int scrollY, int y, int scrollX, int h, int interfaceId, int x, int w);
     static void processComponents(Array<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY);
-    static bool isInterfaceAction(int16_t actionCode);
     static void resetToLoginScreen(bool fullReset);
     static void redrawAll();
     static void forceRedrawScreen(int x, int y, int h, int w);

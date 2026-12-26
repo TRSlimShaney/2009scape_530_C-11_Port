@@ -21,9 +21,7 @@ std::atomic<int> Mouse::pendingClickButton(0);
 std::atomic<int> Mouse::currentMouseY(-1);
 std::atomic<int> Mouse::currentMouseX(-1);
 std::atomic<int> Mouse::pendingClickY(0);
-int Mouse::lastHandledClickX = 0;
 int64_t Mouse::prevClickTime = INT64_C(0);
-int Mouse::lastHandledClickY = 0;
 
 void Mouse::stop(Ref<jext::java_awt_Component> component) {
     component->removeMouseListener(Ref<jext::java_awt_event_MouseListener>(instance));

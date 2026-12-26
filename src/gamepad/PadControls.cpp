@@ -26,7 +26,9 @@
 #include "ui/Cross.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
+#include "ui/MenuActions.h"
 #include "ui/MiniMenu.h"
+#include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
@@ -174,12 +176,9 @@ int64_t doorAt(int x, int y, int dx, int dy) {
 
 // As choosing it from the menu does.
 void open(int64_t door) {
-    static const int16_t ACTIONS[] = {42, 50, 49, 46, 1001};
-    const int size = MiniMenu::size;
-    MiniMenu::add(-1, door, "", (int)door & 0x7F, ACTIONS[openOption(door)], "", (int)door >> 7 & 0x7F);
-    if (MiniMenu::size == size) return;
-    MiniMenu::doAction(size);
-    MiniMenu::size = size;
+    static const int ACTIONS[] = {MenuActions::LOC_1, MenuActions::LOC_2, MenuActions::LOC_3, MenuActions::LOC_4, MenuActions::LOC_5};
+    if (MiniMenu::isOpen) return;
+    MenuActions::run(MiniMenu::Entry("", "", ACTIONS[openOption(door)], door, (int)door & 0x7F, (int)door >> 7 & 0x7F));
     Cross::type = 0;  // it would show where the mouse last clicked
 }
 
@@ -265,7 +264,7 @@ void point(int x, int y) {
 void moveOption(int way) {
     if (way == Overlay::UP) s_option--;
     if (way == Overlay::DOWN) s_option++;
-    s_option = (s_option + MiniMenu::size) % MiniMenu::size;
+    s_option = (s_option + MiniMenu::size()) % MiniMenu::size();
 }
 
 // Whether something was being used on the next target. It no longer is.
@@ -275,11 +274,6 @@ double s_heldFor = 0.0;
 int s_takenBack = 0;
 PadQueue::Entry s_entry;
 const double HOLD = 0.35, HOLD_LONG = 1.0;
-
-void closeOptions() {
-    MiniMenu::isOpen = false;
-    InterfaceList::redrawScreen(InterfaceList::menuX, InterfaceList::menuWidth, InterfaceList::menuY, InterfaceList::menuHeight);
-}
 
 void waitFor(Gamepad::Button button) {
     s_waitingFor = button;
@@ -299,7 +293,7 @@ void holding(double seconds) {
         if (held && s_heldFor < HOLD) return;
         if (held) PadQueue::doNow(s_entry);
         else PadQueue::add(s_entry);
-        if (MiniMenu::isOpen) closeOptions();
+        if (MiniMenu::isOpen) MiniMenu::close();
         s_waitingFor = Gamepad::BUTTONS;
         return;
     }
@@ -355,7 +349,7 @@ void optionsButton(Gamepad::Button button) {
         PadControls::click(1);
         if (waits) PadQueue::begun(e);
     }
-    if (button == Gamepad::B || button == Gamepad::X) closeOptions();
+    if (button == Gamepad::B || button == Gamepad::X) MiniMenu::close();
 }
 
 bool s_view = false;  // pressed, and not known yet for what
@@ -432,13 +426,8 @@ void PadControls::click(int button) {
 }
 
 bool PadControls::cancelUse() {
-    if (MiniMenu::isTargeting) {
-        MiniMenu::cancelTargeting();
-        return true;
-    }
-    if (MiniMenu::itemTargetMode == 0) return false;
-    MiniMenu::itemTargetMode = 0;
-    InterfaceList::redraw(InterfaceList::getComponent(MiniMap::selectedComponentId));
+    if (Selection::kind == Selection::NONE) return false;
+    Selection::cancel();
     return true;
 }
 
@@ -454,7 +443,7 @@ bool PadControls::walkTowards(int x, int y) {
 }
 
 void PadControls::pointAtOption(int row) {
-    point(InterfaceList::menuX + InterfaceList::menuWidth / 2, InterfaceList::menuY + row * 15 + (InterfaceList::useStyledMenu ? 30 : 26));
+    point(MiniMenu::x + MiniMenu::width / 2, MiniMenu::y + row * 15 + (MiniMenu::firstLineY() - 5));
 }
 
 void PadControls::onMap(double stickX, double stickY, double yaw, double& east, double& north) {

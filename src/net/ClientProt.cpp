@@ -33,6 +33,11 @@
 
 namespace rt4 {
 
+bool ClientProt::isForServer(const Component& button) {
+    enum { LOGOUT = 205 };
+    if (button.clientCode == LOGOUT) Protocol::logoutTimer = 250;
+    return button.clientCode <= 0 || button.clientCode == LOGOUT;
+}
 
 void ClientProt::sendButtonClick(Text opBase, int childId, int op, int componentId) {
     Ref<Component> component = InterfaceList::getComponent(componentId, childId);
@@ -47,13 +52,7 @@ void ClientProt::sendButtonClick(Text opBase, int childId, int op, int component
         hookRequest->op = op;
         ScriptRunner::run(hookRequest);
     }
-    bool sendToServer = true;
-    if (component->clientCode > 0) {
-        sendToServer = MiniMenu::handleSpecialButtonAction(component);
-    }
-    if (!sendToServer || !InterfaceList::getServerActiveProperties(component)->isButtonEnabled(op - 1)) {
-        return;
-    }
+    if (!isForServer(*component) || !InterfaceList::getServerActiveProperties(*component)->isButtonEnabled(op - 1)) return;
     static const int OPCODES[] = {155, 196, 124, 199, 234, 168, 166, 64, 53, 9};
     if (op < 1 || op > 10) return;
     Protocol::outboundBuffer->p1isaac(OPCODES[op - 1]);

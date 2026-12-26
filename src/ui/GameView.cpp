@@ -23,6 +23,7 @@
 #include "ui/Cross.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
+#include "ui/MenuEntries.h"
 #include "ui/MiniMenu.h"
 #include "ui/Overheads.h"
 #include "world/Camera.h"
@@ -181,7 +182,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     } else if (PadControls::playing()) {  // not in Java
         PadTargets::scene(x, y, width, height);
     } else if (!MiniMenu::isOpen && isMouseIn(x, y, width, height)) {
-        MiniMenu::addEntries(y, width, height, x, InterfaceList::mouseY, InterfaceList::mouseX);
+        MenuEntries::addScene(x, y, width, height, InterfaceList::mouseX, InterfaceList::mouseY);
     }
 }
 

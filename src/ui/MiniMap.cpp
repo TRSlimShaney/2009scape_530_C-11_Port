@@ -38,7 +38,9 @@
 #include "ui/FriendsList.h"
 #include "ui/InterfaceList.h"
 #include "ui/MapMarker.h"
+#include "ui/MenuActions.h"
 #include "ui/MiniMenu.h"
+#include "ui/Selection.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
 #include "world/GroundItems.h"
@@ -58,6 +60,7 @@ namespace rt4 {
 
 int MiniMap::flagX = 0;
 int MiniMap::flagY = 0;
+int MiniMap::clickX = 0, MiniMap::clickY = 0;
 Array<Array<int>> MiniMap::tileShapeMasks = Array<Array<int>>{Array<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, Array<int>{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
     Array<int>{1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1}, Array<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0},
     Array<int>{0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1}, Array<int>{0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
@@ -80,9 +83,6 @@ int MiniMap::zoomOffset = 0;
 int MiniMap::compassAngleOffset = 0;
 int MiniMap::angleJitterStep = 2;
 int MiniMap::zoomJitterStep = 1;
-int MiniMap::useCursor = -1;
-int MiniMap::examineCursor = -1;
-int MiniMap::selectedComponentId;
 
 void MiniMap::reset() {
     renderedLevel = -1;
@@ -441,16 +441,6 @@ void MiniMap::renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int
     }
 }
 
-Text MiniMap::getTargetVerb(Ref<Component> component) {
-    if (InterfaceList::getServerActiveProperties(component)->getTargetMask() == 0) {
-        return nullptr;
-    } else if ((component->optionCircumfix == nullptr) || (component->optionCircumfix.trim().length() == 0)) {
-        return Cheat::qaOpTest ? "Hidden-use" : Text();
-    } else {
-        return component->optionCircumfix;
-    }
-}
-
 bool MiniMap::renderScenery(int tileX, Ref<LocType> locType, int tileY, int rotation) {
     Ref<MsiType> msiType = MsiTypeList::get(locType->mapscene);
     if (msiType->spriteId == -1) {
@@ -633,13 +623,13 @@ void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY)
     const int x = (PlayerList::self->xFine + ((dy * sin + dx * cos) >> 11)) >> 7;
     const int y = (PlayerList::self->yFine - ((dy * cos - dx * sin) >> 11)) >> 7;
 
-    if (MiniMenu::isTargeting && (MiniMenu::targetMask & 0x40) != 0) {
-        if (InterfaceList::getComponent(MiniMenu::targetInterfaceId, MiniMenu::targetChildId) == nullptr) MiniMenu::cancelTargeting();
-        else MiniMenu::add(MiniMenu::targetCursorId, 1, " ->", x, MiniMenu::UNKNOWN_11, MiniMenu::targetVerb, y);
+    if (Selection::kind == Selection::COMPONENT && Selection::isUsableOn(Selection::TILES)) {
+        if (InterfaceList::getComponent(Selection::componentId, Selection::childId) == nullptr) Selection::cancel();
+        else MiniMenu::add(MiniMenu::Entry(Selection::verb, " ->", MenuActions::COMPONENT_ON_TILE, 1, x, y, Selection::cursor));
         return;
     }
-    if (client::game == 1) MiniMenu::add(-1, 1, "", x, MiniMenu::UNKNOWN_36, LocalizedText::FACEHERE, y);
-    MiniMenu::add(-1, 1, "", x, MiniMenu::WALK_HERE, MiniMenu::walkText, y);
+    if (client::game == 1) MiniMenu::add(MiniMenu::Entry(LocalizedText::FACEHERE, "", MenuActions::FACE_TILE, 1, x, y));
+    MiniMenu::add(MiniMenu::Entry(MiniMenu::walkText, "", MenuActions::WALK, 1, x, y));
 }
 
 void MiniMap::drawCompass(Component& component, int x, int y) {

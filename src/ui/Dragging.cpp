@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "config/VarpDomain.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
@@ -113,10 +112,8 @@ void Dragging::update() {
     if (Mouse::pressedButton != 0) return;
     if (hasMoved) {
         drop(component, x, y);
-    } else if ((VarpDomain::mouseButtons == 1 || MiniMenu::isComponentOptionAction(MiniMenu::size - 1)) && MiniMenu::size > 2) {
-        MiniMenu::open();
-    } else if (MiniMenu::size > 0) {
-        MiniMenu::processClick();
+    } else {
+        MiniMenu::click();
     }
     component = nullptr;
 }
