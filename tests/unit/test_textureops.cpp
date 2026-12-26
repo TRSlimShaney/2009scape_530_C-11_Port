@@ -9,7 +9,7 @@
 #include "core/Random.h"
 #include "graphics/Texture.h"
 #include "graphics/TextureProvider.h"
-#include "graphics/ops/TextureOpTiledSprite.h"
+#include "graphics/ops/PictureOps.h"
 #include "jvm/Exceptions.h"
 
 namespace rt4 { void clinitAll(); }
@@ -117,9 +117,9 @@ int run(const Case& test) {
         Ref<Buffer> data = makeRef<Buffer>(texture(test, random));
         const bool transpose = random.nextInt(2) == 0, flip = random.nextInt(2) == 0;
         try {
-            Ref<Texture> made = makeRef<Texture>(data);
-            add(made->generateArgbPixels(size, transpose, size, 0.7, nullptr, nullptr, flip));
-            add(made->generateRgbaBytes(size, size, transpose, nullptr, 0.7, nullptr));
+            Ref<Texture> made = makeRef<Texture>(*data);
+            add(made->drawArgb(size, transpose, flip, 0.7, nullptr, nullptr));
+            add(made->drawRgba(size, transpose, 0.7, nullptr, nullptr));
         } catch (const jvm::Throwable&) {
             hash = (hash ^ 0xdead) * 0x100000001b3ULL;
             threw++;
@@ -131,22 +131,28 @@ int run(const Case& test) {
 }
 
 // A sprite of its own, as there is no archive here to load one from
+struct OwnSprite : TiledSpriteOp {
+    Picture own;
+    Picture load() override { return own; }
+};
+
 int tiledSprite(uint64_t expected) {
     Random random(18);
     hash = 0xcbf29ce484222325ULL;
     for (int i = 0; i < 40; i++) {
-        Ref<TextureOpTiledSprite> op = makeRef<TextureOpTiledSprite>();
+        OwnSprite op;
         const int size = 32 << random.nextInt(3);
-        op->height = 1 + random.nextInt(40);
-        op->width = op->height + random.nextInt(20);
-        op->pixels = Array<int>(op->width * op->height);
-        for (int p = 0; p < op->pixels.length(); p++) op->pixels[p] = random.nextInt(1 << 24);
-        op->cacheHeight = 255;
-        Texture::setSize(size, size);
-        op->allocateImageCache(size, size);
+        op.own.height = 1 + random.nextInt(40);
+        op.own.width = op.own.height + random.nextInt(20);
+        op.own.pixels = Array<int>(op.own.width * op.own.height);
+        for (int p = 0; p < op.own.pixels.length(); p++) op.own.pixels[p] = random.nextInt(1 << 24);
+        const TextureSize drawn(size, size);
+        op.begin(drawn, nullptr, nullptr);
         for (int row = 0; row < size; row++) {
-            Array<Array<int>> colours = op->getColorOutput(row);
-            for (int c = 0; c < 3; c++) add(colours[c]);
+            const TextureOp::Colors colours = op.getColors(row);
+            for (const int* channel : colours.channel) {
+                for (int x = 0; x < size; x++) hash = (hash ^ (uint32_t)channel[x]) * 0x100000001b3ULL;
+            }
         }
     }
     const bool ok = hash == expected;

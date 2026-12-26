@@ -7,10 +7,8 @@
 #include "core/Buffer.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "graphics/ColorImageCache.h"
 #include "graphics/FogManager.h"
 #include "graphics/GlModel.h"
-#include "graphics/MonochromeImageCache.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareModel.h"
 #include "net/LoginManager.h"
@@ -31,7 +29,6 @@ namespace rt4 {
 
 void clinitAll() {
     Cheat::clinit();
-    ColorImageCache::clinit();
     Component::clinit();
     FogManager::clinit();
     GameShell::clinit();
@@ -39,7 +36,6 @@ void clinitAll() {
     Keyboard::clinit();
     LocalizedText::setLanguage(0);
     LoginManager::clinit();
-    MonochromeImageCache::clinit();
     Mouse::clinit();
     ParticleSystem::clinit();
     PlayerAppearance::clinit();

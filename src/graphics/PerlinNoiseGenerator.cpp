@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "core/RandomUtils.h"
-#include "graphics/MonochromeImageCache.h"
+#include "graphics/ops/TextureOp.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -63,7 +63,7 @@ void PerlinNoiseGenerator::generate() {
                     int gridX1 = gridX + 1;
                     int gridZ1 = gridZ + 1;
                     int scaledY = (yCoords[iy] * i) >> 12;
-                    int smoothX = MonochromeImageCache::smoothstepLookup[fracX];
+                    int smoothX = smoothstep4096(fracX);
                     int yProduct = scaledY * scaleY;
                     int permZ = gridZ & 0xFF;
                     int permX = gridX & 0xFF;
@@ -85,7 +85,7 @@ void PerlinNoiseGenerator::generate() {
                     int16_t permPZ1Y1 = permutations[gridY1 + permPZ1];
                     scaledZ = zProduct & 0xFFF;
                     gridY &= 0xFF;
-                    int smoothZ = MonochromeImageCache::smoothstepLookup[scaledZ];
+                    int smoothZ = smoothstep4096(scaledZ);
                     int16_t permPZ1Y = permutations[gridY + permPZ1];
                     int16_t permPZY = permutations[permPZ + gridY];
                     if (xBound <= gridX1) {
@@ -94,7 +94,7 @@ void PerlinNoiseGenerator::generate() {
                         gridX1 &= 0xFF;
                     }
                     int fracYm = scaledY - 4096;
-                    int smoothY = MonochromeImageCache::smoothstepLookup[scaledY];
+                    int smoothY = smoothstep4096(scaledY);
                     int fracZm = scaledZ - 4096;
                     int16_t permPZY1 = permutations[permPZ + gridY1];
                     int g000 = gradient(fracX, scaledZ, scaledY, (int)permutations[permPZY + permX]);

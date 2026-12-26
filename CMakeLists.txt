@@ -172,6 +172,7 @@ target_link_libraries(test_cache PRIVATE rt4_game)
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
   foreach(part 0 1 2 3)
     add_test(NAME cache530-${part} COMMAND test_cache ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt ${part} 4)
+    set_tests_properties(cache530-${part} PROPERTIES PROCESSORS 2)  # 2 GB each: not many at once
   endforeach()
 endif()
 

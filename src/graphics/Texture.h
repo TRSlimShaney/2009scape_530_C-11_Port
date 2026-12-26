@@ -1,7 +1,11 @@
 #ifndef RT4_TEXTURE_H
 #define RT4_TEXTURE_H
 
-#include "jvm/jvm.h"
+#include <memory>
+#include <vector>
+
+#include "core/Array.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
@@ -10,36 +14,26 @@ class Js5;
 class TextureOp;
 class TextureProvider;
 
+// A texture as the game's data has it: the operations (graphics/ops) that draw it, in any size.
 class Texture : public Object {
 public:
-    static Array<int> brightnessMap;
-    static constexpr int spriteGroupId = -1;
-    static double brightness;
-    static Ref<TextureProvider> provider;
-    static int width;
-    static Ref<Js5> spritesArchive;
-    static int height;
-    static Array<int> widthFractions;
-    static int heightMask;
-    static int widthMask;
-    static int widthScale;
-    static Array<int> heightFractions;
-    Array<int> requiredTextureIds;
-    Array<int> requiredSpriteIds;
-    Ref<TextureOp> colorOp;
-    Ref<TextureOp> alphaOp;
-    Array<Ref<TextureOp>> operations;
+    explicit Texture(Buffer& data);
+    ~Texture() override;
 
-    explicit Texture(Ref<Buffer> buf);
-    virtual ~Texture();
+    // Whether the sprites and other textures it is made from are there
+    bool isReady(const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const;
 
-    static void setBrightness(double value);
-    static Ref<TextureOp> decodeTextureOp(Ref<Buffer> buf);
-    static Ref<TextureOp> create(int type);
-    static void setSize(int height, int newWidth);
-    Array<int> generateArgbPixels(int texHeight, bool transpose, int texWidth, double brightnessValue, Ref<Js5> sprites, Ref<TextureProvider> texProvider, bool flipX);
-    Array<int8_t> generateRgbaBytes(int texHeight, int texWidth, bool transpose, Ref<TextureProvider> texProvider, double brightnessValue, Ref<Js5> sprites);
-    bool isReady(Ref<TextureProvider> texProvider, Ref<Js5> sprites);
+    // Square pictures; brightness is an exponent, 1 for none.
+    Array<int> drawArgb(int size, bool transposed, bool mirrored, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const;
+    Array<int8_t> drawRgba(int size, bool transposed, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const;  // mirrored
+
+private:
+    template <typename SetPixel>
+    void draw(int size, bool transposed, bool mirrored, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites, SetPixel setPixel) const;
+
+    std::vector<std::unique_ptr<TextureOp>> operations_;
+    TextureOp* color_;
+    TextureOp* alpha_;
 };
 
 } // namespace rt4

@@ -4,8 +4,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/MaterialManager.h"
 #include "graphics/MaterialRenderer.h"
-#include "graphics/ops/TextureOpPerlinNoise.h"
-#include "graphics/Texture.h"
+#include "graphics/ops/PerlinNoiseOp.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -51,17 +50,15 @@ LiquidMaterialRenderer::~LiquidMaterialRenderer() = default;
 
 Array<Array<int>> LiquidMaterialRenderer::generateNoiseTable(float persistence) {
     Array<Array<int>> table = newArray2D<int>(256, 64);
-    Ref<TextureOpPerlinNoise> perlinNoise = makeRef<TextureOpPerlinNoise>();
-    perlinNoise->persistence = truncToInt(persistence * 4096.0f);
-    perlinNoise->octaveCount = 3;
-    perlinNoise->frequencyY = 4;
-    perlinNoise->normalizeOutput = false;
-    perlinNoise->frequencyX = 8;
-    perlinNoise->postDecode();
-    Texture::setSize(256, 64);
-    for (int row = 0; row < 256; row++) {
-        perlinNoise->getNoiseRow(row, table[row]);
-    }
+    PerlinNoiseOp noise;
+    noise.persistence = truncToInt(persistence * 4096.0f);
+    noise.octaveCount = 3;
+    noise.frequencyX = 8;
+    noise.frequencyY = 4;
+    noise.aroundMiddle = false;
+    noise.prepare();
+    const TextureSize size(64, 256);
+    for (int row = 0; row < size.height; row++) noise.drawRow(size, row, table[row].data());
     return table;
 }
 

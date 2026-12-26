@@ -16,7 +16,7 @@ namespace rt4 {
 Array<int> GlTexture::scrollBuffer;
 
 GlTexture::GlTexture(Ref<Buffer> buf) {
-    texture = makeRef<Texture>(buf);
+    texture = makeRef<Texture>(*buf);
     blurred = buf->g1() == 1;
     mirrored = buf->g1() == 1;
     wrapS = buf->g1() == 1;
@@ -48,7 +48,7 @@ Array<int> GlTexture::getAnimatedPixels(Ref<TextureProvider> provider, float pro
             return nullptr;
         }
         int size = lowDetail ? 64 : 128;
-        animatedPixels = texture->generateArgbPixels(size, mirrored, size, (double)progress, archive, provider, true);
+        animatedPixels = texture->drawArgb(size, mirrored, true, (double)progress, provider, archive);
         animationProgress = progress;
         if (blurred) {
             Array<int> redSums = Array<int>(size);
@@ -153,7 +153,7 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
             Array<int8_t> rgba;
             int scale = mipmapMode == 2 ? TextureDetail::create(*this, size, provider, archive, rgba) : 1;
             if (scale == 1 && rgba == nullptr) {
-                rgba = texture->generateRgbaBytes(size, size, mirrored, provider, 0.7, archive);
+                rgba = texture->drawRgba(size, mirrored, 0.7, provider, archive);
             }
             Ref<jext::java_nio_ByteBuffer> pixels = scale == 1 ? jext::java_nio_ByteBuffer::wrap(rgba) : nullptr;
             if (mipmapMode == 2) {
@@ -182,7 +182,7 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
                         textureSize = pixels->limit() * 4 / 3;
                         break;
                     }
-                    pixels = jext::java_nio_ByteBuffer::wrap(texture->generateRgbaBytes(size, size, mirrored, provider, 0.7, archive));
+                    pixels = jext::java_nio_ByteBuffer::wrap(texture->drawRgba(size, mirrored, 0.7, provider, archive));
                 }
             } else {
                 gl->glTexImage2D(3553, 0, 6408, size, size, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(pixels));
@@ -218,7 +218,7 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
 Array<int> GlTexture::getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive) {
     if (texture->isReady(provider, archive)) {
         int size = lowDetail ? 64 : 128;
-        return texture->generateArgbPixels(size, mirrored, size, 1.0, archive, provider, false);
+        return texture->drawArgb(size, mirrored, false, 1.0, provider, archive);
     } else {
         return nullptr;
     }

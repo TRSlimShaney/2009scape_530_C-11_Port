@@ -2,9 +2,8 @@
 
 #include "core/Buffer.h"
 #include "core/MathUtils.h"
-#include "graphics/ops/TextureOpPerlinNoise.h"
+#include "graphics/ops/PerlinNoiseOp.h"
 #include "graphics/Rasteriser.h"
-#include "graphics/Texture.h"
 #include "world/LightMesh.h"
 #include "jvm/JavaExternals.h"
 
@@ -48,16 +47,13 @@ void Light::init() {
 
 Array<int> Light::craeteNoise(float persistence) {
     Array<int> noise = Array<int>(2048);
-    Ref<TextureOpPerlinNoise> perlin = makeRef<TextureOpPerlinNoise>();
-    perlin->frequencyX = 8;
-    perlin->octaveCount = 4;
-    perlin->seed = 35;
-    perlin->frequencyY = 8;
-    perlin->persistence = truncToInt(persistence * 4096.0f);
-    perlin->normalizeOutput = true;
-    perlin->postDecode();
-    Texture::setSize(1, 2048);
-    perlin->getNoiseRow(0, noise);
+    PerlinNoiseOp perlin;
+    perlin.frequencyX = perlin.frequencyY = 8;
+    perlin.octaveCount = 4;
+    perlin.seed = 35;
+    perlin.persistence = truncToInt(persistence * 4096.0f);
+    perlin.prepare();
+    perlin.drawRow(TextureSize(2048, 1), 0, noise.data());
     return noise;
 }
 

@@ -27,13 +27,10 @@
 #include "graphics/AnimBase.h"
 #include "graphics/AnimFrame.h"
 #include "graphics/AnimFrameset.h"
-#include "graphics/ColorImageCache.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
 #include "graphics/Js5GlTextureProvider.h"
 #include "graphics/Model.h"
-#include "graphics/MonochromeImageCache.h"
-#include "graphics/ops/TextureOpVoronoi.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareIndexedSprite.h"
@@ -202,8 +199,6 @@ int run(int argc, char** argv) {
     LocalizedText::setLanguage(0);
     RawModel::clinit();
     SoftwareModel::clinit();
-    ColorImageCache::clinit();
-    MonochromeImageCache::clinit();
 
     step = "open";
     diskCache.open(argv[1]);

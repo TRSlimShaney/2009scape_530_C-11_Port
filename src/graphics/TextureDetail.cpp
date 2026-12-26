@@ -62,7 +62,7 @@ bool prepareOne(const Ref<Js5GlTextureProvider>& from, int id) {
     Ref<GlTexture> texture = makeRef<GlTexture>(makeRef<Buffer>(data));
     if (texture->mipmapMode != 2) return true;
     if (!texture->isReady(Ref<TextureProvider>(from), from->sprites)) return false;
-    TextureCache::make(k, texture->texture->generateRgbaBytes(size, size, texture->mirrored, Ref<TextureProvider>(from), BRIGHTNESS, from->sprites),
+    TextureCache::make(k, texture->texture->drawRgba(size, texture->mirrored, BRIGHTNESS, Ref<TextureProvider>(from), from->sprites),
                        texture->wrapS, texture->wrapT, false);
     return true;
 }
@@ -86,7 +86,7 @@ int TextureDetail::create(GlTexture& texture, int size, const Ref<TextureProvide
         images = job->images;
     } else if (!TextureCache::load(k, images)) {
         // drawn as it is until the larger image is there
-        rgba = texture.texture->generateRgbaBytes(size, size, texture.mirrored, from, BRIGHTNESS, sprites);
+        rgba = texture.texture->drawRgba(size, texture.mirrored, BRIGHTNESS, from, sprites);
         texture.enlarging = TextureCache::make(k, rgba, texture.wrapS, texture.wrapT, true);
         return 1;
     }
