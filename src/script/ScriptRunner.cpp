@@ -69,16 +69,14 @@
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Raster.h"
-#include "graphics/Js5GlTextureProvider.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Textures.h"
+#include "graphics/Materials.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
-#include "graphics/Font.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
 #include "graphics/Sprites.h"
-#include "graphics/TextureProvider.h"
 #include "net/ClientProt.h"
 #include "net/CreateManager.h"
 #include "net/LoginManager.h"
@@ -351,12 +349,12 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         }
         LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
         GlRenderer::clearColorAndDepthBuffers(shakeOffset);
-        MaterialManager::setCameraTransform(Camera::cameraPitch, Camera::renderY, Camera::renderZ, Camera::renderX, Camera::cameraYaw);
+        Materials::setCamera(Camera::cameraPitch, Camera::cameraYaw, Camera::renderX, Camera::renderY, Camera::renderZ);
         GlRenderer::animationClock = client::loop;
         SceneGraph::setPlainTile(Camera::renderX, Camera::renderZ, Camera::renderY, Camera::cameraPitch, Camera::cameraYaw, roofVisibility, roofGroupMaxHeight, roofGroupMinX, roofGroupMaxX, roofGroupMaxZ, roofGroupMinZ, Player::plane + 1, roofCycle, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
         glSceneNeedsRender = true;
         LightingManager::resetActiveLights();
-        MaterialManager::setCameraTransform(0, 0, 0, 0, 0);
+        Materials::setCamera(0, 0, 0, 0, 0);
         // This port's own (off by default): the scene is done, what follows is drawn over it.
         GlRenderer::antiAliasViewport();
         clearSceneScenery();
@@ -369,7 +367,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         drawOverheads(top, width, left, 256, height, 256);
         MiniMap::renderHeadHints(width, left, height, 256, 256, top);
     }
-    (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->resetAnimatedTextures(Protocol::sceneDelta);
+    Rasteriser::textures->scroll(Protocol::sceneDelta);
     Player::renderCross(width, top, height, left);
     Camera::cameraPitch = savedCameraPitch;
     Camera::renderY = savedRenderY;
@@ -4721,7 +4719,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (opcode == 6006) {
                                                         isp--;
                                                         Preferences::highDetailTextures = intStack[isp] == 1;
-                                                        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->setLowDetail(!Preferences::highDetailTextures);
+                                                        Rasteriser::textures->setLowDetail(!Preferences::highDetailTextures);
                                                         Preferences::write(GameShell::signLink);
                                                         Preferences::sentToServer = false;
                                                         continue;
@@ -4767,7 +4765,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 6012) {
                                                         if (GlRenderer::enabled) {
-                                                            MaterialManager::setMaterial(0, 0);
+                                                            Materials::clear();
                                                         }
                                                         isp--;
                                                         Preferences::highDetailLighting = intStack[isp] == 1;

@@ -30,7 +30,7 @@
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
-#include "graphics/TextureProvider.h"
+#include "graphics/Textures.h"
 #include "net/ClientProt.h"
 #include "script/Cs1ScriptRunner.h"
 #include "ui/Cheat.h"
@@ -1694,7 +1694,7 @@ void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
         Ref<FloType> floType = FloTypeList::get(i);
         if (floType != nullptr) {
             int texture = floType->texture;
-            if (texture >= 0 && !Rasteriser::textureProvider->isTextureRepeating(texture)) {
+            if (texture >= 0 && !Rasteriser::textures->info(texture).repeating) {
                 texture = -1;
             }
             int color = 0;
@@ -1712,7 +1712,7 @@ void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
                 finalHsl = (hsl & 0x380) + ((lightJitter + hsl) & 0xFC00) + adjustedLight;
                 color = Rasteriser::palette[colors::shadeOverlay(finalHsl, 96)];
             } else if (texture >= 0) {
-                color = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textureProvider->getAverageColor(texture), 96)];
+                color = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textures->info(texture).averageColor, 96)];
             } else if (floType->baseColor == -1) {
                 color = -1;
             } else {

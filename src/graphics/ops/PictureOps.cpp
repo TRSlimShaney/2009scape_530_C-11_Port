@@ -5,7 +5,7 @@
 #include "core/Buffer.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/SpriteFile.h"
-#include "graphics/TextureProvider.h"
+#include "graphics/Textures.h"
 
 namespace rt4 {
 
@@ -36,7 +36,7 @@ void SpriteOp::decode(int parameter, Buffer& data) {
 PictureOp::Picture SpriteOp::load() {
     Picture loaded;
     if (spriteId_ < 0) return loaded;
-    const Ref<SoftwareSprite> sprite = SpriteFile::byId(*sprites, spriteId_).softwareSprite();
+    const Ref<SoftwareSprite> sprite = SpriteFile::byId(textures->sprites(), spriteId_).softwareSprite();
     sprite->fillBox();
     loaded.pixels = sprite->pixels;
     loaded.width = sprite->width;
@@ -54,8 +54,8 @@ void TexturePictureOp::decode(int parameter, Buffer& data) {
 PictureOp::Picture TexturePictureOp::load() {
     Picture loaded;
     if (textureId_ < 0) return loaded;
-    loaded.width = loaded.height = (*textures)->isLowDetail(textureId_) ? 64 : 128;
-    loaded.pixels = (*textures)->getPixels(textureId_);
+    loaded.width = loaded.height = textures->getSize(textureId_);
+    loaded.pixels = textures->getPixels(textureId_);
     return loaded;
 }
 

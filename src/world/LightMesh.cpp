@@ -114,7 +114,7 @@ void LightMesh::allocate() {
 void LightMesh::draw() {
     vertexBuffer->bindArray();
     glInterleavedArrays(GL_C4UB_V3F, 16, vertexBuffer->at(0));
-    GlRenderer::normalArrayEnabled = false;
+    GlRenderer::normalArrayChanged(false);
     indexBuffer->bindElementArray();
     glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, indexBuffer->at(0));
 }

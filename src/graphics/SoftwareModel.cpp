@@ -9,7 +9,7 @@
 #include "graphics/Model.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
-#include "graphics/TextureProvider.h"
+#include "graphics/Textures.h"
 #include "graphics/TriangleNormal.h"
 #include "graphics/VertexNormal.h"
 #include "ui/MiniMenu.h"
@@ -100,7 +100,7 @@ SoftwareModel::SoftwareModel(Ref<RawModel> model, int ambience, int contrast, in
         triangleTextures = Array<int16_t>(triangleCount);
         for (i = 0; i < triangleCount; i++) {
             int16_t texture = model->triangleTextures[i];
-            if (texture != -1 && Rasteriser::textureProvider->isTextureRepeating((int)texture)) {
+            if (texture != -1 && Rasteriser::textures->info((int)texture).repeating) {
                 triangleTextures[i] = texture;
             } else {
                 triangleTextures[i] = (int16_t)-1;

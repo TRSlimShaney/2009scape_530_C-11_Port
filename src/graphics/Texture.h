@@ -5,31 +5,29 @@
 #include <vector>
 
 #include "core/Array.h"
-#include "core/Object.h"
 
 namespace rt4 {
 
 class Buffer;
-class Js5;
 class TextureOp;
-class TextureProvider;
+class Textures;
 
 // A texture as the game's data has it: the operations (graphics/ops) that draw it, in any size.
-class Texture : public Object {
+class Texture {
 public:
     explicit Texture(Buffer& data);
-    ~Texture() override;
+    ~Texture();
 
     // Whether the sprites and other textures it is made from are there
-    bool isReady(const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const;
+    bool isReady(Textures& textures) const;
 
-    // Square pictures; brightness is an exponent, 1 for none.
-    Array<int> drawArgb(int size, bool transposed, bool mirrored, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const;
-    Array<int8_t> drawRgba(int size, bool transposed, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const;  // mirrored
+    // Square pictures; brightness is an exponent, 1 for none. textures may be null for one made without others.
+    Array<int> drawArgb(int size, bool transposed, bool mirrored, double brightness, Textures* textures) const;
+    Array<int8_t> drawRgba(int size, bool transposed, double brightness, Textures* textures) const;  // mirrored
 
 private:
     template <typename SetPixel>
-    void draw(int size, bool transposed, bool mirrored, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites, SetPixel setPixel) const;
+    void draw(int size, bool transposed, bool mirrored, double brightness, Textures* textures, SetPixel setPixel) const;
 
     std::vector<std::unique_ptr<TextureOp>> operations_;
     TextureOp* color_;

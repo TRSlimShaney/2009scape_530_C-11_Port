@@ -6,15 +6,12 @@
 #include "platform/TextureCache.h"
 #include "cache/Js5.h"
 #include "config/Preferences.h"
-#include "core/Buffer.h"
 #include "core/MonotonicClock.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlTexture.h"
-#include "graphics/Js5GlTextureProvider.h"
+#include "graphics/Textures.h"
 #include "graphics/Rasteriser.h"
-#include "graphics/Texture.h"
 #include "net/SignLink.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
@@ -23,47 +20,40 @@ namespace {
 using platform::Fsr;
 using platform::TextureCache;
 
-const double BRIGHTNESS = 0.7;  // GlTexture::bind's
-
 // What is being prepared; begun again when any of the first three change.
-Js5GlTextureProvider* s_provider = nullptr;
+const Textures* s_textures = nullptr;
 int s_scale = 1;
 bool s_lowDetail = false;
 std::deque<int> s_left, s_absent;  // absent: not downloaded yet
 int s_count = 0;
 
-Ref<Js5GlTextureProvider> provider() {
-    return Rasteriser::textureProvider == nullptr ? Ref<Js5GlTextureProvider>() : castRef<Js5GlTextureProvider>(Rasteriser::textureProvider);
+TextureCache::Key key(const Textures& from, int id, int size) {
+    return TextureCache::Key{id, size, Preferences::textureDetail, from.definitions()->getChecksum(), from.sprites()->getChecksum()};
 }
 
-TextureCache::Key key(const Js5GlTextureProvider& from, int id, int size) {
-    return TextureCache::Key{id, size, Preferences::textureDetail, from.textureDefs->getChecksum(), from.sprites->getChecksum()};
-}
-
-void restart(const Ref<Js5GlTextureProvider>& from) {
-    s_provider = from.get();
+void restart(const Textures& from) {
+    s_textures = &from;
     s_scale = Preferences::textureDetail;
-    s_lowDetail = from->lowDetail;
+    s_lowDetail = from.isLowDetail();
     s_left.clear();
     s_absent.clear();
-    for (int i = 0; i < from->defined.length(); i++)
-        if (from->defined[i]) s_left.push_back(i);
+    for (int i = 0; i < from.count(); i++)
+        if (from.info(i).exists) s_left.push_back(i);
     s_count = (int)s_left.size();
 }
 
 // False if the texture's files aren't there yet.
-bool prepareOne(const Ref<Js5GlTextureProvider>& from, int id) {
-    const int size = from->isLowDetail(id) ? 64 : 128;
-    const TextureCache::Key k = key(*from, id, size);
+bool prepareOne(Textures& from, int id) {
+    const int size = from.getSize(id);
+    const TextureCache::Key k = key(from, id, size);
     if (TextureCache::has(k)) return true;
-    Array<int8_t> data = from->textureDefs->fetchFile(id, 0);
+    const Array<int8_t> data = from.definitions()->fetchFile(id, 0);
     if (data == nullptr) return false;
-    // one of its own: the provider keeps few, and those are the ones being drawn
-    Ref<GlTexture> texture = makeRef<GlTexture>(makeRef<Buffer>(data));
-    if (texture->mipmapMode != 2) return true;
-    if (!texture->isReady(Ref<TextureProvider>(from), from->sprites)) return false;
-    TextureCache::make(k, texture->texture->drawRgba(size, texture->mirrored, BRIGHTNESS, Ref<TextureProvider>(from), from->sprites),
-                       texture->wrapS, texture->wrapT, false);
+    // one of its own: Textures keeps few, and those are the ones being drawn
+    const Ref<GlTexture> texture = makeRef<GlTexture>(id, data);
+    if (texture->mipmaps() != GlTexture::GENERATED) return true;
+    if (!texture->isReady(from)) return false;
+    TextureCache::make(k, texture->drawRgba(from, size), texture->repeatsX(), texture->repeatsY(), false);
     return true;
 }
 
@@ -71,23 +61,23 @@ bool prepareOne(const Ref<Js5GlTextureProvider>& from, int id) {
 
 void TextureDetail::apply() {
     if (Preferences::textureDetail != 1) TextureCache::setFolder(SignLink::homeDir.empty() ? std::string() : SignLink::homeDir + "textures/");
-    if (provider() != nullptr) provider()->clear();  // they are made again as they are next drawn
+    if (Rasteriser::textures != nullptr) Rasteriser::textures->clear();  // they are made again as they are next drawn
 }
 
-int TextureDetail::create(GlTexture& texture, int size, const Ref<TextureProvider>& from, const Ref<Js5>& sprites, Array<int8_t>& rgba) {
+int TextureDetail::create(GlTexture& texture, int size, Textures& textures, Array<int8_t>& rgba) {
     const int scale = Preferences::textureDetail;
     if (scale == 1) return 1;
     const int levels = 4;
     std::shared_ptr<TextureCache::Job> job = texture.enlarging;
     texture.enlarging.reset();
     TextureCache::Images images;
-    const TextureCache::Key k = key(*castRef<Js5GlTextureProvider>(from), (int)texture.key, size);
+    const TextureCache::Key k = key(textures, texture.id, size);
     if (job && job->done && job->key.scale == scale && job->key.size == size) {
         images = job->images;
     } else if (!TextureCache::load(k, images)) {
         // drawn as it is until the larger image is there
-        rgba = texture.texture->drawRgba(size, texture.mirrored, BRIGHTNESS, from, sprites);
-        texture.enlarging = TextureCache::make(k, rgba, texture.wrapS, texture.wrapT, true);
+        rgba = texture.drawRgba(textures, size);
+        texture.enlarging = TextureCache::make(k, rgba, texture.repeatsX(), texture.repeatsY(), true);
         return 1;
     }
     Fsr::upload(images.own, size, levels, images.large, scale);
@@ -97,10 +87,10 @@ int TextureDetail::create(GlTexture& texture, int size, const Ref<TextureProvide
 bool TextureDetail::finished(const GlTexture& texture) { return texture.enlarging && texture.enlarging->done; }
 
 bool TextureDetail::prepare(int milliseconds) {
-    if (Preferences::textureDetail == 1 || provider() == nullptr) return false;
-    const Ref<Js5GlTextureProvider> from = provider();
-    if (!from->textureDefs->isIndexReady() || !from->sprites->isIndexReady()) return false;
-    if (s_provider != from.get() || s_scale != Preferences::textureDetail || s_lowDetail != from->lowDetail) restart(from);
+    if (Preferences::textureDetail == 1 || Rasteriser::textures == nullptr) return false;
+    Textures& from = *Rasteriser::textures;
+    if (!from.definitions()->isIndexReady() || !from.sprites()->isIndexReady()) return false;
+    if (s_textures != &from || s_scale != Preferences::textureDetail || s_lowDetail != from.isLowDetail()) restart(from);
     const int64_t end = MonotonicClock::currentTimeMillis() + milliseconds;
     // enough to keep the threads busy, and no more in memory than that
     while (!s_left.empty() && TextureCache::unfinished() < TextureCache::threads() * 3) {

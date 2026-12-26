@@ -23,14 +23,12 @@
 #include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlTile.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Materials.h"
 #include "graphics/Model.h"
 #include "graphics/PerlinNoise.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "graphics/TextureProvider.h"
-#include "graphics/UnderwaterMaterialRenderer.h"
-#include "graphics/WaterMaterialRenderer.h"
+#include "graphics/Textures.h"
 #include "net/LoginManager.h"
 #include "script/ScriptRunner.h"
 #include "ui/MiniMap.h"
@@ -952,7 +950,7 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                                 int adjOverlay = tileOverlays[currentLevel][u][ny] & 0xFF;
                                                 if (adjOverlay != 0) {
                                                     Ref<FloType> adjFloType = FloTypeList::get(adjOverlay - 1);
-                                                    if (adjFloType->texture != -1 && Rasteriser::textureProvider->getMaterialType(adjFloType->texture) == MaterialManager::WATER) {
+                                                    if (adjFloType->texture != -1 && Rasteriser::textures->info(adjFloType->texture).material == Materials::WATER) {
                                                         tileWaterData[i][j] = adjFloType->waterColor + (adjFloType->waterOpacity << 24);
                                                         goto tileLoop_continue1;
                                                     }
@@ -969,7 +967,7 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                 int overlayRgb = 0;
                                 int texture = 0;
                                 if (GlRenderer::enabled && !underwater && SceneGraph::tileWaterData != nullptr && currentLevel == 0) {
-                                    if (overlayType->texture != -1 && Rasteriser::textureProvider->getMaterialType(overlayType->texture) == MaterialManager::WATER) {
+                                    if (overlayType->texture != -1 && Rasteriser::textures->info(overlayType->texture).material == Materials::WATER) {
                                         tileWaterData[i][j] = (overlayType->waterOpacity << 24) + overlayType->waterColor;
                                     } else {
                                         for (texture = i - 1; texture <= i + 1; texture++) {
@@ -978,7 +976,7 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                                     overlayRgb = tileOverlays[currentLevel][texture][overlayBaseColor] & 0xFF;
                                                     if (overlayRgb != 0) {
                                                         Ref<FloType> adjFloType2 = FloTypeList::get(overlayRgb - 1);
-                                                        if (adjFloType2->texture != -1 && Rasteriser::textureProvider->getMaterialType(adjFloType2->texture) == MaterialManager::WATER) {
+                                                        if (adjFloType2->texture != -1 && Rasteriser::textures->info(adjFloType2->texture).material == Materials::WATER) {
                                                             tileWaterData[i][j] = adjFloType2->waterColor + (adjFloType2->waterOpacity << 24);
                                                             goto adjacentWaterSearch_break2;
                                                         }
@@ -990,14 +988,14 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                     }
                                 }
                                 texture = overlayType->texture;
-                                if (texture >= 0 && !Rasteriser::textureProvider->isTextureRepeating(texture)) {
+                                if (texture >= 0 && !Rasteriser::textures->info(texture).repeating) {
                                     texture = -1;
                                 }
                                 int adjustedHsl = 0;
                                 int adjustedHue = 0;
                                 if (texture >= 0) {
                                     overlayBaseColor = -1;
-                                    overlayRgb = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textureProvider->getAverageColor(texture), 96)];
+                                    overlayRgb = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textures->info(texture).averageColor, 96)];
                                 } else if (overlayType->baseColor == -1) {
                                     overlayBaseColor = -2;
                                     overlayRgb = 0;
@@ -1650,16 +1648,18 @@ void SceneGraph::renderTile(Ref<Tile> startTile, bool checkInterior) {
                                                     var10 = var9 & 0xFFFFFF;
                                                     if (var10 != lastUnderwaterColor) {
                                                         lastUnderwaterColor = var10;
-                                                        WaterMaterialRenderer::setUnderwaterColor(var10);
-                                                        Atmosphere::setFogColor(WaterMaterialRenderer::getWaterFogColor().data());
+                                                        Materials::setWaterColor(var10);
+                                                        float fogColor[4];
+                                                        Materials::getWaterFogColor(fogColor);
+                                                        Atmosphere::setFogColor(fogColor);
                                                     }
                                                     i = ushr(var9, 24) << 3;
                                                     if (i != lastUnderwaterFogRange) {
                                                         lastUnderwaterFogRange = i;
-                                                        MaterialManager::setUnderwaterFogRange(i);
+                                                        Materials::setWaterDepth(i);
                                                     }
                                                     bestIndex = (surfaceTileHeights[0][tileX][tileY] + surfaceTileHeights[0][tileX + 1][tileY] + surfaceTileHeights[0][tileX][tileY + 1] + surfaceTileHeights[0][tileX + 1][tileY + 1]) >> 2;
-                                                    MaterialManager::setMaterial(-bestIndex, 3);
+                                                    Materials::set(Materials::UNDERWATER, -bestIndex);
                                                 }
                                                 depthLayer = 201.5f;
                                                 GlRenderer::setDepthLayer(depthLayer);
@@ -2899,12 +2899,11 @@ void SceneGraph::setPlainTile(int camX, int camZ, int camY, int pitch, int yaw, 
         setUnderwater(true);
         setShapedTile(camX, camZ, camY, nullptr, 0, (int8_t)0, entityMinX, entityMinY);
         if (GlRenderer::enabled) {
-            MaterialManager::renderingUnderwater = false;
-            MaterialManager::setMaterial(0, 0);
+            Materials::endBottom();
             Atmosphere::resetFogColor();
             if (skippedWater) {  // leave the colour and range Java would, for water drawn above
-                WaterMaterialRenderer::setUnderwaterColor(skippedWaterData & 0xFFFFFF);
-                MaterialManager::setUnderwaterFogRange(ushr(skippedWaterData, 24) << 3);
+                Materials::setWaterColor(skippedWaterData & 0xFFFFFF);
+                Materials::setWaterDepth(ushr(skippedWaterData, 24) << 3);
                 skippedWater = false;
             }
             LightingManager::resetActiveLights();
@@ -2976,10 +2975,8 @@ void SceneGraph::setShapedTile(int camX, int camZ, int camY, Array<Array<Array<i
         glPushMatrix();
         glTranslatef((float)(-camX), (float)(-camZ), (float)(-camY));
         if (isUnderwater) {
-            UnderwaterMaterialRenderer::applyFogFade();
-            MaterialManager::setMaterial(-1, 3);
-            MaterialManager::renderingUnderwater = true;
-            UnderwaterMaterialRenderer::enableSecondaryTexCoordArray();
+            Materials::darkenSurface();
+            Materials::beginBottom();
             lastUnderwaterColor = -1;
             lastUnderwaterFogRange = -1;
             for (x = 0; x < underwaterHdTiles[0].length(); x++) {
@@ -2987,12 +2984,14 @@ void SceneGraph::setShapedTile(int camX, int camZ, int camY, Array<Array<Array<i
                 float depth = 251.5f - (hdTile->blend ? 1.0f : 0.5f);
                 if (hdTile->underwaterColor != lastUnderwaterColor) {
                     lastUnderwaterColor = hdTile->underwaterColor;
-                    WaterMaterialRenderer::setUnderwaterColor(hdTile->underwaterColor);
-                    Atmosphere::setFogColor(WaterMaterialRenderer::getWaterFogColor().data());
+                    Materials::setWaterColor(hdTile->underwaterColor);
+                    float fogColor[4];
+                    Materials::getWaterFogColor(fogColor);
+                    Atmosphere::setFogColor(fogColor);
                 }
                 hdTile->renderTiles(tiles, depth, false);
             }
-            UnderwaterMaterialRenderer::disableSecondaryTexCoordArray();
+            Materials::disableDepthCoordinates();
         } else {
             x = startLevel;
             while (true) {
@@ -3003,8 +3002,8 @@ void SceneGraph::setShapedTile(int camX, int camZ, int camY, Array<Array<Array<i
                 for (y = 0; y < underwaterHdTiles[x].length(); y++) {
                     Ref<GlTile> hdTile = underwaterHdTiles[x][y];
                     float depth = 201.5f - (float)x * 50.0f - (hdTile->blend ? 1.0f : 0.5f);
-                    if (hdTile->texture != -1 && Rasteriser::textureProvider->getMaterialType(hdTile->texture) == MaterialManager::WATER && Preferences::highWaterDetail) {
-                        WaterMaterialRenderer::setUnderwaterColor(hdTile->underwaterColor);
+                    if (hdTile->texture != -1 && Rasteriser::textures->info(hdTile->texture).material == Materials::WATER && Preferences::highWaterDetail) {
+                        Materials::setWaterColor(hdTile->underwaterColor);
                     }
                     hdTile->renderTiles(tiles, depth, false);
                 }
@@ -3544,16 +3543,12 @@ Array<Ref<GlTile>> SceneGraph::buildGlPlainTiles(Array<Array<Array<int8_t>>> ren
                     glTile = makeRef<GlTile>((waterColor >> 16) - 1, (float)(waterColor & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                     tileTable->put(glTile, hashSW);
                 }
-                glTile->faceCapacity++;
-                glTile->vertexCapacity += vertCount;
                 if (hashNE != hashSW) {
                     glTile = tileTable->get(hashNE);
                     if (glTile == nullptr) {
                         glTile = makeRef<GlTile>((texKeyNE >> 16) - 1, (float)(texKeyNE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashNE);
                     }
-                    glTile->faceCapacity++;
-                    glTile->vertexCapacity += vertCount;
                 }
                 int64_t hashSE = ((int64_t)texKeySE << 32) | (int64_t)renderLevel;
                 if (hashSE != hashSW && hashSE != hashNE) {
@@ -3562,8 +3557,6 @@ Array<Ref<GlTile>> SceneGraph::buildGlPlainTiles(Array<Array<Array<int8_t>>> ren
                         glTile = makeRef<GlTile>((texKeySE >> 16) - 1, (float)(texKeySE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashSE);
                     }
-                    glTile->vertexCapacity += vertCount;
-                    glTile->faceCapacity++;
                 }
                 if (hashNW != hashSW && hashNE != hashNW && hashNW != hashSE) {
                     glTile = tileTable->get(hashNW);
@@ -3571,16 +3564,11 @@ Array<Ref<GlTile>> SceneGraph::buildGlPlainTiles(Array<Array<Array<int8_t>>> ren
                         glTile = makeRef<GlTile>((texKeyNW >> 16) - 1, (float)(texKeyNW & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashNW);
                     }
-                    glTile->faceCapacity++;
-                    glTile->vertexCapacity += vertCount;
                 }
             }
         }
     }
     Ref<GlTile> iter;
-    for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
-        iter->allocateBuffers();
-    }
     for (tx = 1; tx <= 102; tx++) {
         for (ty = 1; ty <= 102; ty++) {
             int8_t underlay = underlays[tx][ty];
@@ -3695,10 +3683,10 @@ Array<Ref<GlTile>> SceneGraph::buildGlPlainTiles(Array<Array<Array<int8_t>>> ren
         }
     }
     for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
-        if (iter->vertexCount == 0) {
+        if (iter->isEmpty()) {
             iter->unlink();
         } else {
-            iter->uploadVertexData();
+            iter->upload();
         }
     }
     Array<Ref<GlTile>> result = tileTable->toArray();
@@ -3843,7 +3831,7 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
                     Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE);
                 }
             } else if (!Preferences::manyGroundTextures) {
-                avgColor = Rasteriser::textureProvider->getAverageColor(tile->textureId);
+                avgColor = Rasteriser::textures->info(tile->textureId).averageColor;
                 Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, colors::shade(avgColor, tile->colorNE), colors::shade(avgColor, tile->colorNW), colors::shade(avgColor, tile->colorSE));
             } else if (tile->flat) {
                 Rasteriser::fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
@@ -3872,7 +3860,7 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
     } else if (Preferences::manyGroundTextures) {
         Rasteriser::fillTexturedTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile->colorSW, tile->colorSE, tile->colorNW, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
     } else {
-        avgColor = Rasteriser::textureProvider->getAverageColor(tile->textureId);
+        avgColor = Rasteriser::textures->info(tile->textureId).averageColor;
         Rasteriser::fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, colors::shade(avgColor, tile->colorSW), colors::shade(avgColor, tile->colorSE), colors::shade(avgColor, tile->colorNW));
     }
 }
@@ -4196,7 +4184,7 @@ void SceneGraph::drawShapedTile(Ref<ShapedTile> tile, int sinPitch, int cosPitch
                         Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i]);
                     }
                 } else if (!Preferences::manyGroundTextures) {
-                    int avgColor = Rasteriser::textureProvider->getAverageColor(tile->triangleTextureId[i]);
+                    int avgColor = Rasteriser::textures->info(tile->triangleTextureId[i]).averageColor;
                     Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, colors::shade(avgColor, tile->triangleColorA[i]), colors::shade(avgColor, tile->triangleColorB[i]), colors::shade(avgColor, tile->triangleColorC[i]));
                 } else if (tile->flat) {
                     Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], projectedX[0], projectedX[1], projectedX[3], projectedY[0], projectedY[1], projectedY[3], projectedZ[0], projectedZ[1], projectedZ[3], tile->triangleTextureId[i]);
@@ -4246,10 +4234,7 @@ Array<Ref<GlTile>> SceneGraph::buildGlShapedTiles(Array<Array<float>> normalsX, 
                 Ref<GlTile> glTile = getOrCreateGlTile(tileTable, floType);
                 int8_t shape = shapes[x][y];
                 Array<int> shapeVerts = UNDERLAY_SHAPE_VERTICES[shape];
-                glTile->vertexCapacity += shapeVerts.length() / 2;
-                glTile->faceCapacity++;
                 if (floType->blendTexture && underlayId != 0) {
-                    glTile->vertexCapacity += SHAPE_BLEND_VERTEX_COUNT[shape];
                 }
             }
             if (((underlays[x][y] & 0xFF) != 0) || (overlayId != 0 && shapes[x][y] == 0)) {
@@ -4419,20 +4404,11 @@ Array<Ref<GlTile>> SceneGraph::buildGlShapedTiles(Array<Array<float>> normalsX, 
                     blendMaskW = tileEdgeMasks[overlayE == j ? idx : 0];
                     Ref<FloType> neighborFlo2 = FloTypeList::get(j - 1);
                     Ref<GlTile> neighborTile = getOrCreateGlTile(tileTable, neighborFlo2);
-                    neighborTile->vertexCapacity += 5;
-                    neighborTile->vertexCapacity += edgeMask.length() - 2;
-                    neighborTile->vertexCapacity += blendMaskN.length() - 2;
-                    neighborTile->vertexCapacity += blendMaskS.length() - 2;
-                    neighborTile->vertexCapacity += blendMaskW.length() - 2;
-                    neighborTile->faceCapacity++;
                 }
             }
         }
     }
     Ref<GlTile> iter;
-    for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
-        iter->allocateBuffers();
-    }
     for (x = 1; x <= 102; x++) {
         for (y = 1; y <= 102; y++) {
             overlayId = underlays[x][y] & 0xFF;
@@ -4696,10 +4672,10 @@ Array<Ref<GlTile>> SceneGraph::buildGlShapedTiles(Array<Array<float>> normalsX, 
         }
     }
     for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
-        if (iter->vertexCount == 0) {
+        if (iter->isEmpty()) {
             iter->unlink();
         } else {
-            iter->uploadVertexData();
+            iter->upload();
         }
     }
     Array<Ref<GlTile>> result = tileTable->toArray();
@@ -4725,7 +4701,7 @@ Ref<GlTile> SceneGraph::getOrCreateGlTile(Ref<HashTable<GlTile>> table, Ref<FloT
 int SceneGraph::getTexturedColor(int texture, int color, int lightness) {
     int rgb = Rasteriser::palette[colors::shade(color, lightness)];
     if (texture > 0) {
-        int brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
+        int brightness = Rasteriser::textures->info(texture & 0xFFFF).grayness;
         int grayscale = 0;
         int green = 0;
         if (brightness != 0) {
@@ -4743,7 +4719,7 @@ int SceneGraph::getTexturedColor(int texture, int color, int lightness) {
                 rgb = ((((grayscale & 0xFF00) * brightness + green * (rgb & 0xFF00)) & 0xFF0000) + ((brightness * (grayscale & 0xFF00FF) + ((rgb & 0xFF00FF) * green)) & -16711936)) >> 8;
             }
         }
-        grayscale = Rasteriser::textureProvider->getTextureSpeed(texture & 0xFFFF);
+        grayscale = Rasteriser::textures->info(texture & 0xFFFF).light;
         if (grayscale != 0) {
             grayscale += 256;
             int red = ((rgb >> 16) & 0xFF) * grayscale;

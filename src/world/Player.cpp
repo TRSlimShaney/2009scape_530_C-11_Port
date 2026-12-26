@@ -409,7 +409,7 @@ void Player::render(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch,
     if (Preferences::characterShadowsOn && ((appearance->npcId == -1) || NpcTypeList::get(appearance->npcId)->hasshadow)) {
         shadowModel = ShadowModelList::getOrCreateShadow(160, seqStretches, movementSeq == nullptr ? seq : movementSeq, xFine, 0, yFine, 0, 1, bodyModel, yaw, movementSeq == nullptr ? seqFrame : movementSeqFrame, tileHeight, 240);
         if (GlRenderer::enabled) {
-            float projDist = GlRenderer::getProjectionDistance();
+            float projDist = GlRenderer::getDepthBiasDistance();
             float depthBias = GlRenderer::getDepthBias();
             GlRenderer::disableDepthMask();
             GlRenderer::setDepthBias(projDist, depthBias - 150.0f);
@@ -536,7 +536,7 @@ void Player::renderHintArrow(Ref<ParticleSystem> particles, int dy, Ref<Model> b
         arrowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, particles);
         return;
     }
-    float projDist = GlRenderer::getProjectionDistance();
+    float projDist = GlRenderer::getDepthBiasDistance();
     float depthBias = GlRenderer::getDepthBias();
     GlRenderer::disableDepthMask();
     GlRenderer::setDepthBias(projDist, depthBias - 150.0f);

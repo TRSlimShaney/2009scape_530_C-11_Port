@@ -4,13 +4,14 @@
 #ifndef RT4_TEXTUREDETAIL_H
 #define RT4_TEXTUREDETAIL_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
+#include "core/Array.h"
 
 namespace rt4 {
 
 class GlTexture;
-class Js5;
-class TextureProvider;
+class Textures;
 
 class TextureDetail {
 public:
@@ -19,7 +20,7 @@ public:
 
     // GlTexture::bind's image and mipmaps for the bound, empty texture. The scale it has them at: 1
     // if it did nothing. rgba is then the texture's own image if that was made on the way.
-    static int create(GlTexture& texture, int size, const Ref<TextureProvider>& provider, const Ref<Js5>& sprites, Array<int8_t>& rgba);
+    static int create(GlTexture& texture, int size, Textures& textures, Array<int8_t>& rgba);
     // Whether a texture drawn as it was has its larger image now.
     static bool finished(const GlTexture& texture);
 

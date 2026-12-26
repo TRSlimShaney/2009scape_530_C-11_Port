@@ -1,58 +1,59 @@
 #ifndef RT4_GLTILE_H
 #define RT4_GLTILE_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+
+#include "core/Array.h"
 #include "core/Node.h"
 
 namespace rt4 {
 
-class IntNode;
-class Buffer;
 class GlBuffer;
-template <typename T> class HashTable;
 class Tile;
 
+// The ground of one level that has the same texture, as one mesh for OpenGL
 class GlTile : public Node {
 public:
-    static Ref<Buffer> opaqueIndexBuffer;
-    static Ref<Buffer> blendIndexBuffer;
-    Array<float> vertexUnderwaterCoord;
-    Array<int> vertexColor;
-    Array<int> faceTileY;
-    Array<int> faceTileX;
-    Array<int> vertexZ;
-    Ref<HashTable<IntNode>> vertexDedup;
-    Array<float> vertexNormalZ;
-    Array<Array<int>> faceVertexIndices;
-    Array<int> vertexY;
-    Array<Array<int>> faceBlendIndices;
-    Ref<GlBuffer> vertexBuffer;
-    Array<float> vertexNormalY;
-    Array<int> facePlane;
-    Array<float> vertexNormalX;
-    Array<bool> faceBlend;
-    Array<int> vertexX;
-    int vertexCapacity = 0;
-    int blendIndexCount = 0;
-    int opaqueIndexCount = 0;
-    int vertexCount = 0;
-    int faceCapacity = 0;
-    int faceCount = 0;
-    int texture{};
-    float textureScale{};
-    bool blend{};
-    bool underwater{};
-    int underwaterColor{};
+    const int texture;  // or -1
+    const float textureScale;
+    const bool blend;  // some of it is drawn over the rest, see-through at its vertices without alpha
+    const bool underwater;
+    const int underwaterColor;
 
     GlTile(int texture, float textureScale, bool blend, bool underwater, int underwaterColor);
-    virtual ~GlTile();
+    ~GlTile() override;
 
-    static void resetStaticBuffers();
-    void allocateBuffers();
-    int addVertex(int x, int y, int z, float normalX, float normalY, float normalZ, int color, float underwaterCoord);
-    void uploadVertexData();
-    void renderTiles(Array<Array<Array<Ref<Tile>>>> tiles, float depthLayer, bool depthOnly);
-    int addFace(int plane, int tileX, int tileY, Array<int> vertexIndices, Array<int> blendIndices, bool isBlend);
+    // color: 0xRRGGBBAA; depth: under water, as part of that at which nothing can be seen. Gives its index,
+    // which is that of one already there if they meet at a side of a tile.
+    int addVertex(int x, int y, int z, float normalX, float normalY, float normalZ, int color, float depth);
+    // A polygon, drawn if the scene's tile there is visible. see-through: over the others. overlay: more
+    // triangles to draw over it, or null.
+    void addFace(int level, int tileX, int tileY, const Array<int>& polygon, const Array<int>& overlay, bool seeThrough);
+    bool isEmpty() const { return vertices_.empty(); }
+    void upload();  // after the last one
+
+    void renderTiles(const Array<Array<Array<Ref<Tile>>>>& tiles, float depthLayer, bool depthOnly);
+
+private:
+    struct Vertex {
+        float x, y, z;
+        uint8_t color[4];
+        float normalX, normalY, normalZ;
+        float u, v;
+        float depth;  // only sent if underwater
+    };
+    struct Face {
+        int level, tileX, tileY;
+        std::vector<int> triangles, overlay;
+        bool seeThrough;
+    };
+
+    std::vector<Vertex> vertices_;
+    std::unordered_map<int64_t, int> shared_;
+    std::vector<Face> faces_;
+    Ref<GlBuffer> buffer_;
 };
 
 } // namespace rt4

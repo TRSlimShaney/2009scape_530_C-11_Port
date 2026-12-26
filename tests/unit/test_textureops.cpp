@@ -8,7 +8,7 @@
 #include "core/Buffer.h"
 #include "core/Random.h"
 #include "graphics/Texture.h"
-#include "graphics/TextureProvider.h"
+#include "graphics/Textures.h"
 #include "graphics/ops/PictureOps.h"
 #include "jvm/Exceptions.h"
 
@@ -117,9 +117,9 @@ int run(const Case& test) {
         Ref<Buffer> data = makeRef<Buffer>(texture(test, random));
         const bool transpose = random.nextInt(2) == 0, flip = random.nextInt(2) == 0;
         try {
-            Ref<Texture> made = makeRef<Texture>(*data);
-            add(made->drawArgb(size, transpose, flip, 0.7, nullptr, nullptr));
-            add(made->drawRgba(size, transpose, 0.7, nullptr, nullptr));
+            Texture made(*data);
+            add(made.drawArgb(size, transpose, flip, 0.7, nullptr));
+            add(made.drawRgba(size, transpose, 0.7, nullptr));
         } catch (const jvm::Throwable&) {
             hash = (hash ^ 0xdead) * 0x100000001b3ULL;
             threw++;
@@ -147,7 +147,7 @@ int tiledSprite(uint64_t expected) {
         op.own.pixels = Array<int>(op.own.width * op.own.height);
         for (int p = 0; p < op.own.pixels.length(); p++) op.own.pixels[p] = random.nextInt(1 << 24);
         const TextureSize drawn(size, size);
-        op.begin(drawn, nullptr, nullptr);
+        op.begin(drawn, nullptr);
         for (int row = 0; row < size; row++) {
             const TextureOp::Colors colours = op.getColors(row);
             for (const int* channel : colours.channel) {

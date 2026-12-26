@@ -5,13 +5,13 @@
 #include "core/ColorUtils.h"
 #include "core/IntUtils.h"
 #include "graphics/SoftwareRaster.h"
-#include "graphics/TextureProvider.h"
+#include "graphics/Textures.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 int Rasteriser::centerY;
-Ref<TextureProvider> Rasteriser::textureProvider;
+Ref<Textures> Rasteriser::textures;
 int Rasteriser::screenLowerX;
 int Rasteriser::screenUpperX;
 int Rasteriser::screenLowerY;
@@ -34,14 +34,14 @@ void Rasteriser::prepare() {
 }
 
 void Rasteriser::fillTexturedTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
-    Array<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
+    Array<int> texels = textures->getMovingPixels(textureId, brightness);
     if (texels == nullptr) {
-        int averageColor = textureProvider->getAverageColor(textureId);
+        int averageColor = textures->info(textureId).averageColor;
         fillGouraudTriangle(yA, yB, yC, xA, xB, xC, colors::shade(averageColor, colorA), colors::shade(averageColor, colorB), colors::shade(averageColor, colorC));
         return;
     }
-    lowDetail = textureProvider->isLowDetail(textureId);
-    opaque = textureProvider->isOpaque(textureId);
+    lowDetail = textures->getSize(textureId) == 64;
+    opaque = textures->info(textureId).opaque;
     int dxAB = xB - xA;
     int dyAB = yB - yA;
     int dxAC = xC - xA;
@@ -602,15 +602,15 @@ void Rasteriser::setBrightness(float brightness) {
 }
 
 void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
-    Array<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
+    Array<int> texels = textures->getMovingPixels(textureId, brightness);
     if ((texels == nullptr) || (alpha > 10)) {
-        int average = textureProvider->getAverageColor(textureId);
+        int average = textures->info(textureId).averageColor;
         textureHasTransparency = true;
         fillGouraudTriangle(yA, yB, yC, xA, xB, xC, colors::shade(average, colorA), colors::shade(average, colorB), colors::shade(average, colorC));
         return;
     }
-    lowDetail = textureProvider->isLowDetail(textureId);
-    opaque = textureProvider->isOpaque(textureId);
+    lowDetail = textures->getSize(textureId) == 64;
+    opaque = textures->info(textureId).opaque;
     int dxAB = xB - xA;
     int dyAB = yB - yA;
     int dxAC = xC - xA;
@@ -1167,10 +1167,6 @@ void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int x
 
 int Rasteriser::getOffsetRemainder() {
     return modulo(offsets[0], SoftwareRaster::width);
-}
-
-void Rasteriser::unpackTextures(Ref<TextureProvider> provider) {
-    textureProvider = provider;
 }
 
 void Rasteriser::prepareOffsets() {

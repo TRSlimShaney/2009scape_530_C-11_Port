@@ -10,9 +10,8 @@
 namespace rt4 {
 
 class Buffer;
-class Js5;
 class Random;
-class TextureProvider;
+class Textures;
 
 // The size a texture is drawn at, powers of 2, and where each column and row is from 0 to 4096.
 struct TextureSize {
@@ -45,7 +44,7 @@ public:
     virtual int getTextureId() const { return -1; }  // another texture that must be there first
 
     // Before and after drawing
-    void begin(const TextureSize& size, const Ref<Js5>& sprites, const Ref<TextureProvider>& textures);
+    void begin(const TextureSize& size, Textures* textures);
     virtual void end();
 
     // They stay as they are until the operation has to give up the row for another.
@@ -69,8 +68,7 @@ protected:
     const TextureSize& size() const { return *size_; }
 
     bool monochrome;
-    const Ref<Js5>* sprites = nullptr;  // while drawing
-    const Ref<TextureProvider>* textures = nullptr;
+    Textures* textures = nullptr;  // while drawing
 
 private:
     // The place of a row among those kept. isNew: it still has to be drawn.

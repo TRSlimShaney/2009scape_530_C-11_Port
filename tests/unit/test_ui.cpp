@@ -104,10 +104,9 @@ void initGl() {
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    int result = GlRenderer::checkContext();
-    if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
-    GlRenderer::initDefaultTexture();
-    GlRenderer::initGlState();
+    if (!GlRenderer::checkContext()) throw jvm::RuntimeException("checkContext");
+    GlRenderer::createTextures();
+    GlRenderer::initState();
     glClear(GL_COLOR_BUFFER_BIT);
 }
 

@@ -6,7 +6,7 @@
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
-#include "graphics/TextureProvider.h"
+#include "graphics/Textures.h"
 #include "graphics/ops/TextureOp.h"
 
 namespace rt4 {
@@ -35,10 +35,10 @@ Texture::Texture(Buffer& data) {
 
 Texture::~Texture() = default;
 
-bool Texture::isReady(const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const {
+bool Texture::isReady(Textures& textures) const {
     for (const std::unique_ptr<TextureOp>& operation : operations_) {
-        if (operation->getSpriteId() >= 0 && !sprites->isFileReady(operation->getSpriteId())) return false;
-        if (operation->getTextureId() >= 0 && !textures->isTextureLoaded(operation->getTextureId())) return false;
+        if (operation->getSpriteId() >= 0 && !textures.sprites()->isFileReady(operation->getSpriteId())) return false;
+        if (operation->getTextureId() >= 0 && !textures.isReady(operation->getTextureId())) return false;
     }
     return true;
 }
@@ -59,12 +59,12 @@ int toByte(int value) { return ints::clamp(value >> 4, 0, 255); }
 } // namespace
 
 template <typename SetPixel>
-void Texture::draw(int size, bool transposed, bool mirrored, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites, SetPixel setPixel) const {
+void Texture::draw(int size, bool transposed, bool mirrored, double brightness, Textures* textures, SetPixel setPixel) const {
     // A texture made from another one comes out as bright as that one, because it sets this again
     // while the first row is drawn: as in the original.
     setBrightness(brightness);
     const TextureSize textureSize(size, size);
-    for (const std::unique_ptr<TextureOp>& operation : operations_) operation->begin(textureSize, sprites, textures);
+    for (const std::unique_ptr<TextureOp>& operation : operations_) operation->begin(textureSize, textures);
     for (int y = 0; y < size; y++) {
         const TextureOp::Colors colors = color_->getColors(y);
         const int* const alphas = alpha_->getRow(y);
@@ -77,17 +77,17 @@ void Texture::draw(int size, bool transposed, bool mirrored, double brightness, 
     for (const std::unique_ptr<TextureOp>& operation : operations_) operation->end();
 }
 
-Array<int> Texture::drawArgb(int size, bool transposed, bool mirrored, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const {
+Array<int> Texture::drawArgb(int size, bool transposed, bool mirrored, double brightness, Textures* textures) const {
     Array<int> pixels(size * size);
     int* const out = pixels.data();
-    draw(size, transposed, mirrored, brightness, textures, sprites, [out](int at, int r, int g, int b, int) { out[at] = r << 16 | g << 8 | b; });
+    draw(size, transposed, mirrored, brightness, textures, [out](int at, int r, int g, int b, int) { out[at] = r << 16 | g << 8 | b; });
     return pixels;
 }
 
-Array<int8_t> Texture::drawRgba(int size, bool transposed, double brightness, const Ref<TextureProvider>& textures, const Ref<Js5>& sprites) const {
+Array<int8_t> Texture::drawRgba(int size, bool transposed, double brightness, Textures* textures) const {
     Array<int8_t> pixels(size * size * 4);
     int8_t* const out = pixels.data();
-    draw(size, transposed, true, brightness, textures, sprites, [out](int at, int r, int g, int b, int alpha) {
+    draw(size, transposed, true, brightness, textures, [out](int at, int r, int g, int b, int alpha) {
         out[at * 4] = (int8_t)r;
         out[at * 4 + 1] = (int8_t)g;
         out[at * 4 + 2] = (int8_t)b;

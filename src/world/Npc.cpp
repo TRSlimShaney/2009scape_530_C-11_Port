@@ -71,7 +71,7 @@ void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int co
     if (Preferences::characterShadowsOn && resolvedType->hasshadow) {
         model = ShadowModelList::getOrCreateShadow((int)type->shadowcolormodifier1, seqStretches, movementSeq == nullptr ? seq : movementSeq, xFine, (int)type->shadowcolor2, yFine, (int)type->shadowcolor1, type->size, body, orientation, movementSeq == nullptr ? seqFrame : movementSeqFrame, tileHeight, (int)type->shadowcolormodifier2);
         if (GlRenderer::enabled) {
-            float projDist = GlRenderer::getProjectionDistance();
+            float projDist = GlRenderer::getDepthBiasDistance();
             float depthBias = GlRenderer::getDepthBias();
             GlRenderer::disableDepthMask();
             GlRenderer::setDepthBias(projDist, depthBias - 150.0f);

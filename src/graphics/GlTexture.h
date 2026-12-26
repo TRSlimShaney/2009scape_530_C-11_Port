@@ -1,46 +1,80 @@
 #ifndef RT4_GLTEXTURE_H
 #define RT4_GLTEXTURE_H
 
-#include "jvm/jvm.h"
+#include <memory>
+
+#include "core/Array.h"
+#include "core/Object.h"
+#include "graphics/Texture.h"
+#include "platform/OpenGL.h"
 #include "platform/TextureCache.h"
-#include "core/SecondaryNode.h"
 
 namespace rt4 {
 
-class Buffer;
-class Js5;
-class Texture;
-class TextureProvider;
+class Textures;
 
-class GlTexture : public SecondaryNode {
+// A texture of OpenGL's, which goes when this does
+class GlTextureHandle {
 public:
-    static Array<int> scrollBuffer;
-    float animationProgress{};
-    int contextId{};
-    Array<int> animatedPixels;
-    int textureId = -1;
-    bool animationDirty = false;
-    int textureSize = 0;
-    Ref<Texture> texture;
-    bool blurred{};
-    bool mirrored{};
-    bool wrapS{};
-    bool wrapT{};
-    int scrollSpeedU{};
-    int scrollSpeedV{};
-    int combineRgbMode{};
-    int mipmapMode{};
+    GlTextureHandle() {}
+    ~GlTextureHandle() { reset(); }
+    GlTextureHandle(const GlTextureHandle&) = delete;
+    GlTextureHandle& operator=(const GlTextureHandle&) = delete;
+
+    bool exists() const { return id_ != -1; }
+    int id() const { return id_; }
+    void create();
+    void setBytes(int bytes);  // what it takes on the card, for GlCleaner
+    void reset();
+
+private:
+    int id_ = -1, context_ = 0, bytes_ = 0;
+};
+
+// A texture of the game's, with its pixels for the software renderer or OpenGL. The sizes are 64 or 128.
+class GlTexture : public Object {
+public:
+    enum Mipmaps { NO_MIPMAPS, DRAWN, GENERATED };  // drawn: anew for each size
+
+    GlTexture(int id, const Array<int8_t>& data);
+    ~GlTexture() override;
+
+    bool isReady(Textures& textures) const { return texture_->isReady(textures); }
+    Array<int> getPixels(Textures& textures, int size) const;
+    Array<int> getMovingPixels(Textures& textures, int size, float brightness);
+    void scroll(int time);
+    bool bind(Textures& textures, int size);  // false if it isn't ready
+    Array<int8_t> drawRgba(Textures& textures, int size) const;
+
+    const int id;
     std::shared_ptr<platform::TextureCache::Job> enlarging;  // not in Java: TextureDetail's
+    bool repeatsX() const { return repeatsX_; }
+    bool repeatsY() const { return repeatsY_; }
+    Mipmaps mipmaps() const { return mipmaps_; }
 
-    explicit GlTexture(Ref<Buffer> buf);
-    virtual ~GlTexture();
+private:
+    void upload(Textures& textures, int size);
 
-    Array<int> getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail);
-    bool bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDetail);
-    Array<int> getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive);
-    bool isReady(Ref<TextureProvider> provider, Ref<Js5> archive);
-    void scrollAnimation(int clock_);
-    void finalize();
+    std::unique_ptr<Texture> texture_;
+    bool blurred_, transposed_, repeatsX_, repeatsY_;
+    int scrollX_, scrollY_;
+    GLenum colorCombine_;
+    Mipmaps mipmaps_;
+
+    Array<int> moving_;  // for the software renderer
+    float movingBrightness_ = 0.0f;
+    bool drawn_ = false;  // since the last scroll
+    GlTextureHandle handle_;
+};
+
+// One color, for a texture that isn't there yet
+class SolidColorTexture : public Object {
+public:
+    explicit SolidColorTexture(int hsl);
+    void bind() const;
+
+private:
+    GlTextureHandle handle_;
 };
 
 } // namespace rt4

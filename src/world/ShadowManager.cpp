@@ -3,7 +3,7 @@
 #include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/IndexedSprite.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Materials.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/Sprites.h"
 #include "world/Shadow.h"
@@ -113,11 +113,11 @@ void ShadowManager::addFloorShadow(int shape, int orientation, bool flag1, bool 
 }
 
 void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int unused, Array<Array<bool>> visibility, Array<Array<int>> heightmap) {
-    GlRenderer::setTextureCombineRgbMode(1);
-    GlRenderer::setTextureCombineAlphaMode(1);
+    GlRenderer::setColorCombine(GL_REPLACE);
+    GlRenderer::setAlphaCombine(GL_REPLACE);
     GlRenderer::resetTextureMatrix();
     GlRenderer::setLightingEnabled(false);
-    MaterialManager::setMaterial(0, 0);
+    Materials::clear();
     glDepthMask(false);
     for (int col = 0; col < gridColumns; col++) {
         for (int row = 0; row < gridRows; row++) {

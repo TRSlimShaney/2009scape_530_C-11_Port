@@ -5,12 +5,12 @@
 
 namespace rt4 {
 
-class TextureProvider;
+class Textures;
 
 class Rasteriser {
 public:
     static int centerY;
-    static Ref<TextureProvider> textureProvider;
+    static Ref<Textures> textures;
     static int screenLowerX;
     static int screenUpperX;
     static int screenLowerY;
@@ -33,7 +33,6 @@ public:
     static void setBrightness(float brightness);
     static void fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId);
     static int getOffsetRemainder();
-    static void unpackTextures(Ref<TextureProvider> provider);
     static void prepareOffsets();
     static void drawTexturedAlphaScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);
     static void drawTexturedScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);

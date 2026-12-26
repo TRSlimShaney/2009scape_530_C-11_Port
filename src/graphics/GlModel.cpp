@@ -15,12 +15,12 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/GlVertexBufferObject.h"
 #include "graphics/IndexedSprite.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Materials.h"
 #include "graphics/Model.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareIndexedSprite.h"
-#include "graphics/TextureProvider.h"
+#include "graphics/Textures.h"
 #include "graphics/TriangleNormal.h"
 #include "graphics/VertexNormal.h"
 #include "ui/MiniMenu.h"
@@ -61,7 +61,7 @@ GlModel::GlModel(Ref<RawModel> model, int ambience, int contrast, bool sortByPri
     Array<int> triOrder = Array<int>(model->triangleCount);
     vertexOffsets = Array<int>(model->vertexCount + 1);
     for (int i = 0; i < model->triangleCount; i++) {
-        if (((model->triangleInfo == nullptr) || (model->triangleInfo[i] != 2)) && ((model->triangleTextures == nullptr) || (model->triangleTextures[i] == -1) || !Rasteriser::textureProvider->isTextureFlipped(model->triangleTextures[i] & 0xFFFF))) {
+        if (((model->triangleInfo == nullptr) || (model->triangleInfo[i] != 2)) && ((model->triangleTextures == nullptr) || (model->triangleTextures[i] == -1) || !Rasteriser::textures->info(model->triangleTextures[i] & 0xFFFF).flipped)) {
             triOrder[triangleCount++] = i;
             vertexOffsets[model->triangleVertexA[i]]++;
             vertexOffsets[model->triangleVertexB[i]]++;
@@ -83,11 +83,11 @@ GlModel::GlModel(Ref<RawModel> model, int ambience, int contrast, bool sortByPri
         if (model->triangleTextures != nullptr) {
             texture = model->triangleTextures[k];
             if (texture != -1) {
-                materialType = Rasteriser::textureProvider->getMaterialType(texture & 0xFFFF);
-                animationType = Rasteriser::textureProvider->getAnimationType(texture & 0xFFFF);
+                materialType = Rasteriser::textures->info(texture & 0xFFFF).material;
+                animationType = Rasteriser::textures->info(texture & 0xFFFF).materialArgument;
             }
         }
-        bool hasTransparency = (model->triangleAlpha != nullptr && model->triangleAlpha[k] != 0) || (texture != -1 && !Rasteriser::textureProvider->isOpaque(texture & 0xFFFF));
+        bool hasTransparency = (model->triangleAlpha != nullptr && model->triangleAlpha[k] != 0) || (texture != -1 && !Rasteriser::textures->info(texture & 0xFFFF).opaque);
         if ((sortByPriority || hasTransparency) && model->trianglePriorities != nullptr) {
             sortKey += model->trianglePriorities[k] << 17;
         }
@@ -588,7 +588,7 @@ void GlModel::calculateCylindricalUV(int vx, int vy, int vz, int cx, int cy, int
 int GlModel::packColorToRGBA(int color, int16_t texture, int lightness, int8_t alpha) {
     int rgb = Rasteriser::palette[colors::shade(color, lightness)];
     if (texture != -1) {
-        int brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
+        int brightness = Rasteriser::textures->info(texture & 0xFFFF).grayness;
         int white = 0;
         int blended = 0;
         if (brightness != 0) {
@@ -606,7 +606,7 @@ int GlModel::packColorToRGBA(int color, int16_t texture, int lightness, int8_t a
                 rgb = ((((white & 0xFF00FF) * brightness + (rgb & 0xFF00FF) * blended) & -16711936) + (((white & 0xFF00) * brightness + (rgb & 0xFF00) * blended) & 0xFF0000)) >> 8;
             }
         }
-        white = Rasteriser::textureProvider->getTextureSpeed(texture & 0xFFFF);
+        white = Rasteriser::textures->info(texture & 0xFFFF).light;
         if (white != 0) {
             white += 256;
             int red = ((rgb >> 16) & 0xFF) * white;
@@ -1842,14 +1842,14 @@ void GlModel::retexture(int16_t oldTexture, int16_t newTexture) {
     i = 0;
     int oldSpeed = 0;
     if (oldTexture != -1) {
-        i = Rasteriser::textureProvider->getTextureBrightness(oldTexture & 0xFFFF);
-        oldSpeed = Rasteriser::textureProvider->getTextureSpeed(oldTexture & 0xFFFF);
+        i = Rasteriser::textures->info(oldTexture & 0xFFFF).grayness;
+        oldSpeed = Rasteriser::textures->info(oldTexture & 0xFFFF).light;
     }
     int newBrightness = 0;
     int newSpeed = 0;
     if (newTexture != -1) {
-        newBrightness = Rasteriser::textureProvider->getTextureBrightness(newTexture & 0xFFFF);
-        newSpeed = Rasteriser::textureProvider->getTextureSpeed(newTexture & 0xFFFF);
+        newBrightness = Rasteriser::textures->info(newTexture & 0xFFFF).grayness;
+        newSpeed = Rasteriser::textures->info(newTexture & 0xFFFF).light;
     }
     if ((i != newBrightness) || (oldSpeed != newSpeed)) {
         colorBuffer->valid = false;
@@ -2959,9 +2959,9 @@ void GlModel::ensureBuffersAndDraw() {
         int16_t texture = triangleTextures[startOffset];
         if (texture == -1) {
             GlRenderer::setTextureId(-1);
-            MaterialManager::setMaterial(0, 0);
+            Materials::clear();
         } else {
-            Rasteriser::textureProvider->bindTexture(texture & 0xFFFF);
+            Rasteriser::textures->bind(texture & 0xFFFF);
         }
         glDrawElements(GL_TRIANGLES, (endOffset - startOffset) * 3, GL_UNSIGNED_INT, indexBuffer->at(startOffset * 12));
     }

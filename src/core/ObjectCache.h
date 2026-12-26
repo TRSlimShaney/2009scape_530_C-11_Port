@@ -75,6 +75,11 @@ public:
         entries_.clear();
     }
 
+    template <typename Do>
+    void forEach(const Do& action) {
+        for (Entry& entry : entries_) action(entry.value);
+    }
+
     // The entries that aren't old.
     int size() const {
         int count = 0;

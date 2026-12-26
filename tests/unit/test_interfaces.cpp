@@ -44,8 +44,8 @@
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/Js5GlTextureProvider.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Textures.h"
+#include "graphics/Materials.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
@@ -131,10 +131,9 @@ void initGl() {
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    int result = GlRenderer::checkContext();
-    if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
-    GlRenderer::initDefaultTexture();
-    GlRenderer::initGlState();
+    if (!GlRenderer::checkContext()) throw jvm::RuntimeException("checkContext");
+    GlRenderer::createTextures();
+    GlRenderer::initState();
     glClear(GL_COLOR_BUFFER_BIT);
 }
 
@@ -286,12 +285,11 @@ int run(int argc, char** argv) {
     MsiTypeList::init(a[2], a[8]);
     Equipment::init();
     Sprites::load(a[8]);
-    Ref<Js5GlTextureProvider> textureProvider = makeRef<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
-    Rasteriser::unpackTextures(textureProvider);
-    if (hd) textureProvider->setCapacity(200);
+    Rasteriser::textures = makeRef<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+    if (hd) Rasteriser::textures->setCapacity(200);
     rt4::seedRandomDouble(530LL);
     Rasteriser::setBrightness(0.7f);
-    if (hd) MaterialManager::initNoiseTextures();
+    if (hd) Materials::prepareNoise();
     LoginManager::loginScreenId = a[3]->getGroupId("loginscreen");
     PlayerList::self = makeRef<Player>();
     PlayerList::self->xFine = 3000;

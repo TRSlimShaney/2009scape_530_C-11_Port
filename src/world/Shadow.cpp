@@ -108,7 +108,7 @@ void Shadow::renderShadow() {
     GlRenderer::setTextureId(textureId);
     vertexBuffer->bindArray();
     glInterleavedArrays(GL_T2F_V3F, 20, vertexBuffer->at(0));
-    GlRenderer::normalArrayEnabled = false;
+    GlRenderer::normalArrayChanged(false);
     indexBuffer->bindElementArray();
     glDrawElements(GL_TRIANGLES, 384, GL_UNSIGNED_INT, indexBuffer->at(0));
 }

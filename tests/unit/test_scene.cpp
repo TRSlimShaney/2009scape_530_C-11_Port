@@ -45,7 +45,7 @@
 #include "graphics/Atmosphere.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
-#include "graphics/Js5GlTextureProvider.h"
+#include "graphics/Textures.h"
 #include "net/LoginManager.h"
 #include "net/Protocol.h"
 #include "net/World.h"
@@ -69,7 +69,7 @@
 #include "world/SpotAnimNode.h"
 #include "platform/Smaa.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Materials.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/Sprites.h"
@@ -459,10 +459,9 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    int result = GlRenderer::checkContext();
-    if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
-    GlRenderer::initDefaultTexture();
-    GlRenderer::initGlState();
+    if (!GlRenderer::checkContext()) throw jvm::RuntimeException("checkContext");
+    GlRenderer::createTextures();
+    GlRenderer::initState();
     glClear(GL_COLOR_BUFFER_BIT);
     SoftwareModel::enableDepthSortMode();
     ShadowManager::init();
@@ -471,7 +470,7 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     Fonts::load(a13, a8);
     Sprites::load(a8);
     LightingManager::initLightGrid();
-    MaterialManager::initNoiseTextures();
+    Materials::prepareNoise();
 }
 
 void readPixels(Array<int>& pixels) {
@@ -1623,9 +1622,8 @@ int run(int argc, char** argv) {
         check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false") + (hd ? " hd" : ""));
 
         clearCaches();
-        Ref<Js5GlTextureProvider> textureProvider = makeRef<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
-        Rasteriser::unpackTextures(textureProvider);
-        if (hd) textureProvider->setCapacity(200);
+        Rasteriser::textures = makeRef<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+        if (hd) Rasteriser::textures->setCapacity(200);
         rt4::seedRandomDouble(530LL);
         Rasteriser::setBrightness(hd && Preferences::highDetailLighting ? 0.7f : 0.8f);
 
@@ -1855,13 +1853,13 @@ int run(int argc, char** argv) {
                 int fog = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->movementQueueX[0] >> 3, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness);
                 LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
                 GlRenderer::clearColorAndDepthBuffers(fog);
-                MaterialManager::setCameraTransform(view[3], camY, camZ, camX, view[4]);
+                Materials::setCamera(view[3], view[4], camX, camY, camZ);
                 GlRenderer::animationClock = client::loop;
                 SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], Array<Array<Array<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
                                          ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
                                          1, (int8_t)1, camX >> 7, camY >> 7);
                 LightingManager::resetActiveLights();
-                MaterialManager::setCameraTransform(0, 0, 0, 0, 0);
+                Materials::setCamera(0, 0, 0, 0, 0);
                 ScriptRunner::clearSceneScenery();
                 readPixels(pixels);
             } else {
@@ -1873,7 +1871,7 @@ int run(int argc, char** argv) {
                                          1, (int8_t)1, camX >> 7, camY >> 7);
                 ScriptRunner::clearSceneScenery();
             }
-            textureProvider->resetAnimatedTextures(Protocol::sceneDelta);
+            Rasteriser::textures->scroll(Protocol::sceneDelta);
             uint64_t h = FNV0;
             for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
             check("view " + std::to_string(v) + " cam=" + std::to_string(camX) + "," + std::to_string(camY) + "," + std::to_string(camZ)

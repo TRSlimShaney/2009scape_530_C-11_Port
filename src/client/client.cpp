@@ -74,8 +74,8 @@
 #include "graphics/GlCleaner.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/Js5GlTextureProvider.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Textures.h"
+#include "graphics/Materials.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
@@ -83,7 +83,6 @@
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
 #include "graphics/TextureDetail.h"
-#include "graphics/TextureProvider.h"
 #include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
 #include "net/CreateManager.h"
@@ -411,7 +410,7 @@ void client::setGameState(int state) {
         }
     }
     if (GlRenderer::enabled && ((state == 25) || (state == 28) || (state == 40))) {
-        GlRenderer::draw();
+        GlRenderer::copyFrontToBack();
     }
     gameState = state;
 }
@@ -478,7 +477,7 @@ void client::unload() {
     ShadowModelList::clear();
     FontMetricsList::fontMetrics.clear();
     if (!GlRenderer::enabled) {
-        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->clear();
+        Rasteriser::textures->clear();
     }
     ClientScriptList::scripts->clear();
     js5Archive0->discardUnpacked();
@@ -526,7 +525,7 @@ void client::reloadResourcesOnDisplayModeChange() {
     LightingManager::minimapRenderedPlane = -1;
     unload();
     LocType::tempLocEntity = makeRef<LocEntity>();
-    (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->clear();
+    Rasteriser::textures->clear();
     LightingManager::lightCount = 0;
     LightingManager::lights = Array<Ref<Light>>(255);
     GlModel::initCopyTargets();
@@ -1406,8 +1405,7 @@ void client::mainLoad() {
         }
     } else if (mainLoadState == 90) {
         if (js5Archive26->fetchAll()) {
-            Ref<Js5GlTextureProvider> textureProvider = makeRef<Js5GlTextureProvider>(js5Archive9, js5Archive26, js5Archive8, 20, !Preferences::highDetailTextures);
-            Rasteriser::unpackTextures(textureProvider);
+            Rasteriser::textures = makeRef<Textures>(js5Archive9, js5Archive26, js5Archive8, 20, !Preferences::highDetailTextures);
             if (Preferences::brightness == 1) {
                 Rasteriser::setBrightness(0.9f);
             }
@@ -1498,7 +1496,7 @@ void client::mainLoad() {
         mainLoadState = 150;
         clean_ = true;
     } else if (mainLoadState == 150) {
-        MaterialManager::initNoiseTextures();
+        Materials::prepareNoise();
         if (Preferences::safeMode) {
             Preferences::windowMode = 0;
             Preferences::antiAliasingMode = 0;

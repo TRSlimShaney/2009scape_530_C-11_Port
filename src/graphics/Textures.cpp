@@ -1,0 +1,89 @@
+#include "graphics/Textures.h"
+
+#include "cache/Js5.h"
+#include "core/Buffer.h"
+#include "graphics/GlTexture.h"
+
+namespace rt4 {
+
+Textures::Textures(const Ref<Js5>& definitions, const Ref<Js5>& infos, const Ref<Js5>& sprites, int capacity, bool lowDetail)
+    : definitions_(definitions), sprites_(sprites), lowDetail_(lowDetail) {
+    setCapacity(capacity);
+    Buffer data(infos->fetchFile(0, 0));
+    infos_ = Array<TextureInfo>(data.g2());
+    for (TextureInfo& info : infos_) info.exists = data.g1() == 1;
+    // One value of all the textures after the other
+    const auto each = [&](void (*read)(TextureInfo&, Buffer&)) {
+        for (TextureInfo& info : infos_)
+            if (info.exists) read(info, data);
+    };
+    each([](TextureInfo& info, Buffer& data) { info.repeating = data.g1() == 1; });
+    each([](TextureInfo& info, Buffer& data) { info.opaque = data.g1() == 1; });
+    each([](TextureInfo& info, Buffer& data) { info.small = data.g1() == 1; });
+    each([](TextureInfo& info, Buffer& data) { info.flipped = data.g1() == 1; });
+    each([](TextureInfo& info, Buffer& data) { info.light = data.g1(); });
+    each([](TextureInfo& info, Buffer& data) { info.grayness = data.g1(); });
+    each([](TextureInfo& info, Buffer& data) { info.material = (Materials::Type)data.g1(); });
+    each([](TextureInfo& info, Buffer& data) { info.materialArgument = data.g1(); });
+    each([](TextureInfo& info, Buffer& data) { info.averageColor = data.g2(); });
+}
+
+Textures::~Textures() = default;
+
+void Textures::setCapacity(int capacity) {
+    textures_.reset(new ObjectCache<Ref<GlTexture>>(capacity));
+    solidColors_.reset(new ObjectCache<Ref<SolidColorTexture>>(capacity));
+}
+
+void Textures::setLowDetail(bool lowDetail) {
+    lowDetail_ = lowDetail;
+    clear();
+}
+
+void Textures::clear() {
+    textures_->clear();
+    solidColors_->clear();
+}
+
+Ref<GlTexture> Textures::find(int id) {
+    Ref<GlTexture> texture = textures_->get(id);
+    if (texture != nullptr) return texture;
+    const Array<int8_t> data = definitions_->fetchFile(id, 0);
+    if (data == nullptr) return nullptr;
+    texture = makeRef<GlTexture>(id, data);
+    textures_->put(texture, id);
+    return texture;
+}
+
+bool Textures::isReady(int id) {
+    const Ref<GlTexture> texture = find(id);
+    return texture != nullptr && texture->isReady(*this);
+}
+
+Array<int> Textures::getPixels(int id) {
+    const Ref<GlTexture> texture = find(id);
+    return texture == nullptr ? Array<int>() : texture->getPixels(*this, getSize(id));
+}
+
+Array<int> Textures::getMovingPixels(int id, float brightness) {
+    const Ref<GlTexture> texture = find(id);
+    return texture == nullptr ? Array<int>() : texture->getMovingPixels(*this, getSize(id), brightness);
+}
+
+void Textures::scroll(int time) {
+    textures_->forEach([time](const Ref<GlTexture>& texture) { texture->scroll(time); });
+}
+
+void Textures::bind(int id) {
+    Materials::set(infos_[id].material, infos_[id].materialArgument);
+    const Ref<GlTexture> texture = find(id);
+    if (texture != nullptr && texture->bind(*this, getSize(id))) return;
+    Ref<SolidColorTexture> color = solidColors_->get(id);
+    if (color == nullptr) {
+        color = makeRef<SolidColorTexture>(infos_[id].averageColor);
+        solidColors_->put(color, id);
+    }
+    color->bind();
+}
+
+} // namespace rt4

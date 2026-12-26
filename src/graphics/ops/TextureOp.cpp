@@ -4,10 +4,8 @@
 #include <cmath>
 #include <map>
 
-#include "cache/Js5.h"
 #include "core/Arithmetic.h"
 #include "core/RandomUtils.h"
-#include "graphics/TextureProvider.h"
 #include "graphics/ops/PerlinNoiseOp.h"
 
 namespace rt4 {
@@ -28,10 +26,9 @@ std::unique_ptr<TextureOp> TextureOp::create(int type) {
     return std::unique_ptr<TextureOp>(op);
 }
 
-void TextureOp::begin(const TextureSize& size, const Ref<Js5>& sprites, const Ref<TextureProvider>& textures) {
+void TextureOp::begin(const TextureSize& size, Textures* textures) {
     size_ = &size;
-    this->sprites = &sprites;
-    this->textures = &textures;
+    this->textures = textures;
     capacity_ = rowsKept == 255 ? size.height : std::max(1, rowsKept);
     pixels_.assign((size_t)capacity_ * (monochrome ? 1 : 3) * size.width, 0);
     placeOf_.assign(size.height, -1);
@@ -40,7 +37,6 @@ void TextureOp::begin(const TextureSize& size, const Ref<Js5>& sprites, const Re
 
 void TextureOp::end() {
     size_ = nullptr;
-    sprites = nullptr;
     textures = nullptr;
     pixels_ = std::vector<int>();
 }

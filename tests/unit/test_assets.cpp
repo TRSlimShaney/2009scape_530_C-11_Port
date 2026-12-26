@@ -29,7 +29,7 @@
 #include "graphics/AnimFrameset.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
-#include "graphics/Js5GlTextureProvider.h"
+#include "graphics/Textures.h"
 #include "graphics/Model.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
@@ -216,9 +216,9 @@ int run(int argc, char** argv) {
     list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile::byId(sprites, id).softwareIndexedSprites()); });
 
     int textures = makeRef<Buffer>(a[26]->fetchFile(0, 0))->g2();
-    Ref<Js5GlTextureProvider> high = makeRef<Js5GlTextureProvider>(a[9], a[26], sprites, 20, false);
+    Ref<Textures> high = makeRef<Textures>(a[9], a[26], sprites, 20, false);
     list("Texture", range(textures), [&](std::string& s, int id) { fmt(s, high->getPixels(id)); });
-    Ref<Js5GlTextureProvider> low = makeRef<Js5GlTextureProvider>(a[9], a[26], sprites, 20, true);
+    Ref<Textures> low = makeRef<Textures>(a[9], a[26], sprites, 20, true);
     list("TextureLow", range(textures), [&](std::string& s, int id) { fmt(s, low->getPixels(id)); });
 
     step = "fonts";

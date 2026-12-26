@@ -1,261 +1,181 @@
 #include "graphics/GlTexture.h"
 
-#include "cache/Js5.h"
+#include <algorithm>
+
 #include "core/Buffer.h"
-#include "core/SecondaryNode.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/MaterialManager.h"
-#include "graphics/Texture.h"
+#include "graphics/Materials.h"
+#include "graphics/Rasteriser.h"
 #include "graphics/TextureDetail.h"
-#include "graphics/TextureProvider.h"
-#include "platform/OpenGL.h"
+#include "graphics/Textures.h"
 
 namespace rt4 {
 
-Array<int> GlTexture::scrollBuffer;
+void GlTextureHandle::create() {
+    reset();
+    id_ = platform::OpenGl::newTexture();
+    context_ = GlCleaner::contextId;
+}
 
-GlTexture::GlTexture(Ref<Buffer> buf) {
-    texture = makeRef<Texture>(*buf);
-    blurred = buf->g1() == 1;
-    mirrored = buf->g1() == 1;
-    wrapS = buf->g1() == 1;
-    wrapT = buf->g1() == 1;
-    int blendMode = buf->g1() & 0x3;
-    scrollSpeedU = (int)buf->g1b();
-    scrollSpeedV = (int)buf->g1b();
-    int mipmap = buf->g1();
-    buf->g1();
-    if (blendMode == 1) {
-        combineRgbMode = 2;
-    } else if (blendMode == 2) {
-        combineRgbMode = 3;
-    } else if (blendMode == 3) {
-        combineRgbMode = 4;
+void GlTextureHandle::setBytes(int bytes) {
+    GlCleaner::onCardTexture += bytes - bytes_;
+    bytes_ = bytes;
+}
+
+void GlTextureHandle::reset() {
+    if (id_ != -1) GlCleaner::deleteTexture(id_, bytes_, context_);
+    id_ = -1;
+    bytes_ = 0;
+}
+
+namespace {
+
+void setFilters(GLint smaller) {
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, smaller);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+}
+
+// Each pixel becomes the average of the 3 by 3 around it; the other side is next to the edge.
+Array<int> blur(const Array<int>& pixels, int size) {
+    Array<int> blurred(size * size);
+    const int mask = size - 1;
+    for (int y = 0; y < size; y++) {
+        const int* const rows[] = {&pixels[((y - 1) & mask) * size], &pixels[y * size], &pixels[((y + 1) & mask) * size]};
+        for (int x = 0; x < size; x++) {
+            int red = 0, green = 0, blue = 0;
+            for (const int* row : rows)
+                for (int i = x - 1; i <= x + 1; i++) {
+                    const int pixel = row[i & mask];
+                    red += (pixel >> 16) & 0xFF;
+                    green += (pixel >> 8) & 0xFF;
+                    blue += pixel & 0xFF;
+                }
+            blurred[y * size + x] = (red / 9) << 16 | (green / 9) << 8 | (blue / 9);
+        }
+    }
+    return blurred;
+}
+
+Array<int> s_scrolled;
+
+} // namespace
+
+GlTexture::GlTexture(int id, const Array<int8_t>& data) : id(id) {
+    Buffer buffer(data);
+    texture_.reset(new Texture(buffer));
+    blurred_ = buffer.g1() == 1;
+    transposed_ = buffer.g1() == 1;
+    repeatsX_ = buffer.g1() == 1;
+    repeatsY_ = buffer.g1() == 1;
+    static const GLenum COMBINES[] = {GL_MODULATE, GL_ADD, GL_SUBTRACT, GL_ADD_SIGNED};
+    colorCombine_ = COMBINES[buffer.g1() & 0x3];
+    scrollX_ = buffer.g1b();
+    scrollY_ = buffer.g1b();
+    const int mipmaps = (buffer.g1() >> 4) & 0xF;
+    mipmaps_ = mipmaps == 1 ? DRAWN : mipmaps == 2 ? GENERATED : NO_MIPMAPS;
+}
+
+GlTexture::~GlTexture() = default;
+
+Array<int> GlTexture::getPixels(Textures& textures, int size) const {
+    return isReady(textures) ? texture_->drawArgb(size, transposed_, false, 1.0, &textures) : Array<int>();
+}
+
+Array<int8_t> GlTexture::drawRgba(Textures& textures, int size) const { return texture_->drawRgba(size, transposed_, 0.7, &textures); }
+
+Array<int> GlTexture::getMovingPixels(Textures& textures, int size, float brightness) {
+    drawn_ = true;
+    if (moving_ == nullptr || movingBrightness_ != brightness) {
+        if (!isReady(textures)) return nullptr;
+        moving_ = texture_->drawArgb(size, transposed_, true, (double)brightness, &textures);
+        movingBrightness_ = brightness;
+        if (blurred_) moving_ = blur(moving_, size);
+    }
+    return moving_;
+}
+
+void GlTexture::scroll(int time) {
+    if (!drawn_) return;
+    drawn_ = false;
+    if (moving_ == nullptr || (scrollX_ == 0 && scrollY_ == 0)) return;
+    const int count = moving_.length();
+    if (s_scrolled == nullptr || s_scrolled.length() < count) s_scrolled = Array<int>(count);
+    const int size = count == 64 * 64 ? 64 : 128;
+    const int offsetX = time * scrollX_, offsetY = time * scrollY_;
+    for (int y = 0; y < size; y++) {
+        const int* const from = &moving_[((y + offsetY) & (size - 1)) * size];
+        int* const to = &s_scrolled[y * size];
+        for (int x = 0; x < size; x++) to[x] = from[(x + offsetX) & (size - 1)];
+    }
+    std::swap(moving_, s_scrolled);  // as in Java, a small one may get the array of a large one here
+}
+
+void GlTexture::upload(Textures& textures, int size) {
+    handle_.create();
+    GlRenderer::setTextureId(handle_.id());
+    // Not in Java: the texture detail setting, which makes the image larger
+    Array<int8_t> rgba;
+    const int scale = mipmaps_ == GENERATED ? TextureDetail::create(*this, size, textures, rgba) : 1;
+    if (scale == 1 && rgba == nullptr) rgba = drawRgba(textures, size);
+    int bytes = size * size * 4 * scale * scale;
+    if (mipmaps_ == GENERATED) {
+        if (scale == 1) {
+            glTexStorage2D(GL_TEXTURE_2D, 4, GL_RGBA8, size, size);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+            glGenerateMipmap(GL_TEXTURE_2D);
+        }
+        setFilters(GL_LINEAR_MIPMAP_LINEAR);
+        bytes = bytes * 4 / 3;
+    } else if (mipmaps_ == DRAWN) {
+        int level = 0;
+        for (int levelSize = size; levelSize > 0; levelSize >>= 1) {
+            if (level > 0) rgba = drawRgba(textures, levelSize);
+            glTexImage2D(GL_TEXTURE_2D, level++, GL_RGBA, levelSize, levelSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+        }
+        setFilters(GL_LINEAR_MIPMAP_LINEAR);
+        bytes = bytes * 4 / 3;
     } else {
-        combineRgbMode = 0;
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+        setFilters(GL_LINEAR);
     }
-    mipmapMode = (mipmap >> 4) & 0xF;
+    handle_.setBytes(bytes);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, repeatsX_ ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, repeatsY_ ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 }
 
-GlTexture::~GlTexture() {
-    GlTexture::finalize();   // Java ran finalize() when the object became unreachable
-}
-
-Array<int> GlTexture::getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail) {
-    if ((animatedPixels == nullptr) || (animationProgress != progress)) {
-        if (!texture->isReady(provider, archive)) {
-            return nullptr;
-        }
-        int size = lowDetail ? 64 : 128;
-        animatedPixels = texture->drawArgb(size, mirrored, true, (double)progress, provider, archive);
-        animationProgress = progress;
-        if (blurred) {
-            Array<int> redSums = Array<int>(size);
-            Array<int> blurredPixels = Array<int>(size * size);
-            Array<int> greenSums = Array<int>(size);
-            Array<int> blueSums = Array<int>(size);
-            int leadPos = 0;
-            int trailPos = leadPos = size;
-            int totalPixels = size * size;
-            int lastCol = size - 1;
-            int lastRow = size - 1;
-            int col = 0;
-            int i = 0;
-            for (i = 2; i >= 0; i--) {
-                for (col = lastRow; col >= 0; col--) {
-                    leadPos--;
-                    int pixel = animatedPixels[leadPos];
-                    redSums[col] += (pixel >> 16) & 0xFF;
-                    greenSums[col] += (pixel >> 8) & 0xFF;
-                    blueSums[col] += pixel & 0xFF;
-                }
-                if (leadPos == 0) {
-                    leadPos = totalPixels;
-                }
-            }
-            int destPos = totalPixels;
-            for (int row = lastCol; row >= 0; row--) {
-                int greenAcc = 0;
-                int blueAcc = 0;
-                int redAcc = 0;
-                int trailCol = 1;
-                int leadCol = 1;
-                for (col = 2; col >= 0; col--) {
-                    leadCol--;
-                    greenAcc += greenSums[leadCol];
-                    blueAcc += blueSums[leadCol];
-                    redAcc += redSums[leadCol];
-                    if (leadCol == 0) {
-                        leadCol = size;
-                    }
-                }
-                for (col = lastRow; col >= 0; col--) {
-                    trailCol--;
-                    int g = greenAcc / 9;
-                    int b = blueAcc / 9;
-                    leadCol--;
-                    i = redAcc / 9;
-                    destPos--;
-                    blurredPixels[destPos] = b | (i << 16) | (g << 8);
-                    redAcc += redSums[leadCol] - redSums[trailCol];
-                    blueAcc += blueSums[leadCol] - blueSums[trailCol];
-                    greenAcc += greenSums[leadCol] - greenSums[trailCol];
-                    if (trailCol == 0) {
-                        trailCol = size;
-                    }
-                    if (leadCol == 0) {
-                        leadCol = size;
-                    }
-                }
-                for (col = lastRow; col >= 0; col--) {
-                    trailPos--;
-                    int removedPixel = animatedPixels[trailPos];
-                    leadPos--;
-                    int addedPixel = animatedPixels[leadPos];
-                    redSums[col] += ((addedPixel >> 16) & 0xFF) - ((removedPixel >> 16) & 0xFF);
-                    greenSums[col] += ((addedPixel >> 8) & 0xFF) - ((removedPixel >> 8) & 0xFF);
-                    blueSums[col] += (addedPixel & 0xFF) - (removedPixel & 0xFF);
-                }
-                if (trailPos == 0) {
-                    trailPos = totalPixels;
-                }
-                if (leadPos == 0) {
-                    leadPos = totalPixels;
-                }
-            }
-            animatedPixels = blurredPixels;
-        }
+bool GlTexture::bind(Textures& textures, int size) {
+    if (!isReady(textures)) return false;
+    const int replaced = Materials::replaced();
+    if ((replaced & Materials::TEXTURE) == 0) {
+        if (!handle_.exists() || TextureDetail::finished(*this)) upload(textures, size);
+        else GlRenderer::setTextureId(handle_.id());
     }
-    return animatedPixels;
-}
-
-bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDetail) {
-    if (!texture->isReady(provider, archive)) {
-        return false;
-    }
-    int size = lowDetail ? 64 : 128;
-    int flags = MaterialManager::getFlags();
-    if ((flags & 0x1) == 0) {
-        if (textureId != -1 && TextureDetail::finished(*this)) {  // not in Java
-            GlCleaner::deleteTexture(textureId, textureSize, contextId);
-            textureSize = 0;
-            textureId = -1;
-        }
-        if (textureId == -1) {
-            contextId = GlCleaner::contextId;
-            textureId = platform::OpenGl::newTexture();
-            GlRenderer::setTextureId(textureId);
-            // Not in Java: the texture detail setting, which makes the image larger
-            Array<int8_t> rgba;
-            int scale = mipmapMode == 2 ? TextureDetail::create(*this, size, provider, archive, rgba) : 1;
-            if (scale == 1 && rgba == nullptr) {
-                rgba = texture->drawRgba(size, mirrored, 0.7, provider, archive);
-            }
-            if (mipmapMode == 2) {
-                int num_mipmaps = 4;
-                if (scale == 1) {
-                    glTexStorage2D(GL_TEXTURE_2D, num_mipmaps, GL_RGBA8, size, size);
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-                    glGenerateMipmap(GL_TEXTURE_2D);
-                }
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-                int bytes = size * size * 4 * scale * scale;
-                GlCleaner::onCardTexture += bytes * 4 / 3 - textureSize;
-                textureSize = bytes * 4 / 3;
-            } else if (mipmapMode == 1) {
-                int level = 0;
-                while (true) {
-                    glTexImage2D(GL_TEXTURE_2D, level++, GL_RGBA, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-                    size >>= 1;
-                    if (size == 0) {
-                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                        GlCleaner::onCardTexture += rgba.length() * 4 / 3 - textureSize;
-                        textureSize = rgba.length() * 4 / 3;
-                        break;
-                    }
-                    rgba = texture->drawRgba(size, mirrored, 0.7, provider, archive);
-                }
-            } else {
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                GlCleaner::onCardTexture += rgba.length() - textureSize;
-                textureSize = rgba.length();
-            }
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapS ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapT ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-        } else {
-            GlRenderer::setTextureId(textureId);
-        }
-    }
-    if ((flags & 0x2) == 0) {
-        GlRenderer::setTextureCombineRgbMode(combineRgbMode);
-    }
-    if ((flags & 0x4) == 0) {
-        GlRenderer::setTextureCombineAlphaMode(0);
-    }
-    if ((flags & 0x8) == 0) {
-        if (scrollSpeedV == 0 && scrollSpeedU == 0) {
-            GlRenderer::resetTextureMatrix();
-        } else {
-            float scrollV = (float)(scrollSpeedV * GlRenderer::animationClock) / (float)size;
-            float scrollU = (float)(scrollSpeedU * GlRenderer::animationClock) / (float)size;
-            GlRenderer::translateTextureMatrix(scrollU, scrollV, 0.0f);
-        }
+    if ((replaced & Materials::COLORS) == 0) GlRenderer::setColorCombine(colorCombine_);
+    if ((replaced & Materials::ALPHA) == 0) GlRenderer::setAlphaCombine(GL_MODULATE);
+    if ((replaced & Materials::MATRIX) == 0) {
+        const auto moved = [size](int speed) { return (float)(speed * GlRenderer::animationClock) / (float)size; };
+        if (scrollX_ == 0 && scrollY_ == 0) GlRenderer::resetTextureMatrix();
+        else GlRenderer::translateTextureMatrix(moved(scrollX_), moved(scrollY_), 0.0f);
     }
     return true;
 }
 
-Array<int> GlTexture::getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive) {
-    if (texture->isReady(provider, archive)) {
-        int size = lowDetail ? 64 : 128;
-        return texture->drawArgb(size, mirrored, false, 1.0, provider, archive);
-    } else {
-        return nullptr;
-    }
+SolidColorTexture::SolidColorTexture(int hsl) {
+    handle_.create();
+    GlRenderer::setTextureId(handle_.id());
+    const int rgb = Rasteriser::palette[hsl];
+    const uint8_t rgba[4] = {(uint8_t)(rgb >> 16), (uint8_t)(rgb >> 8), (uint8_t)rgb, 255};
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    setFilters(GL_LINEAR);
+    handle_.setBytes((int)sizeof rgba);
 }
 
-bool GlTexture::isReady(Ref<TextureProvider> provider, Ref<Js5> archive) {
-    return texture->isReady(provider, archive);
-}
-
-void GlTexture::scrollAnimation(int clock_) {
-    if ((animatedPixels == nullptr) || (scrollSpeedV == 0 && scrollSpeedU == 0)) {
-        return;
-    }
-    if ((scrollBuffer == nullptr) || (scrollBuffer.length() < animatedPixels.length())) {
-        scrollBuffer = Array<int>(animatedPixels.length());
-    }
-    int scrollU = clock_ * scrollSpeedU;
-    int size = animatedPixels.length() == 4096 ? 64 : 128;
-    int totalPixels = animatedPixels.length();
-    int sizeMask = size - 1;
-    int scrollVOffset = scrollSpeedV * clock_ * size;
-    int totalMask = totalPixels - 1;
-    for (int rowStart = 0; rowStart < totalPixels; rowStart += size) {
-        int srcRow = (scrollVOffset + rowStart) & totalMask;
-        for (int col = 0; col < size; col++) {
-            int srcIdx = (sizeMask & (col + scrollU)) + srcRow;
-            int destIdx = col + rowStart;
-            scrollBuffer[destIdx] = animatedPixels[srcIdx];
-        }
-    }
-    Array<int> temp = animatedPixels;
-    animatedPixels = scrollBuffer;
-    scrollBuffer = temp;
-}
-
-void GlTexture::finalize() {
-    if (textureId != -1) {
-        GlCleaner::deleteTexture(textureId, textureSize, contextId);
-        textureSize = 0;
-        textureId = -1;
-    }
+void SolidColorTexture::bind() const {
+    const int replaced = Materials::replaced();
+    if ((replaced & Materials::TEXTURE) == 0) GlRenderer::setTextureId(handle_.id());
+    if ((replaced & Materials::COLORS) == 0) GlRenderer::setColorCombine(GL_MODULATE);
+    if ((replaced & Materials::ALPHA) == 0) GlRenderer::setAlphaCombine(GL_MODULATE);
 }
 
 } // namespace rt4

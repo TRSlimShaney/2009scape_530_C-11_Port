@@ -3,7 +3,7 @@
 #include "config/Preferences.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
-#include "graphics/MaterialManager.h"
+#include "graphics/Materials.h"
 #include "world/Light.h"
 #include "world/LightMesh.h"
 #include "world/Tile.h"
@@ -358,8 +358,8 @@ void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<
     if (!Preferences::highDetailLighting) {
         return;
     }
-    MaterialManager::setMaterial(0, 0);
-    GlRenderer::setTextureCombineRgbMode(0);
+    Materials::clear();
+    GlRenderer::setColorCombine(GL_MODULATE);
     GlRenderer::resetTextureMatrix();
     GlRenderer::setTextureId(GlRenderer::defaultTextureId);
     glDepthMask(false);

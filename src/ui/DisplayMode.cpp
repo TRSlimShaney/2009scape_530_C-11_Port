@@ -12,11 +12,10 @@
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlTile.h"
-#include "graphics/Js5GlTextureProvider.h"
+#include "graphics/Textures.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/SoftwareRaster.h"
-#include "graphics/TextureProvider.h"
 #include "net/BufferedSocket.h"
 #include "net/ClientProt.h"
 #include "net/LoginManager.h"
@@ -153,7 +152,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         }
     }
     if (newMode == 0 && currentMode > 0) {
-        GlRenderer::createAndDestroyContext(GameShell::canvas);
+        GlRenderer::tryContext(GameShell::canvas);
     }
     if (useHD && newMode > 0) {
         GameShell::canvas->setIgnoreRepaint(true);
@@ -196,7 +195,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         GameShell::thread->setPriority(5);
         SoftwareRaster::frameBuffer = nullptr;
         SoftwareModel::enableDepthSortMode();
-        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(200);
+        Rasteriser::textures->setCapacity(200);
         if (Preferences::highDetailLighting) {
             Rasteriser::setBrightness(0.7f);
         }
@@ -210,7 +209,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         }
         SoftwareModel::enableBucketSortMode();
         ParticleSystem::quit();
-        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(20);
+        Rasteriser::textures->setCapacity(20);
         if (Preferences::highDetailLighting) {
             if (Preferences::brightness == 1) {
                 Rasteriser::setBrightness(0.9f);
@@ -225,7 +224,6 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
                 Rasteriser::setBrightness(0.6f);
             }
         }
-        GlTile::resetStaticBuffers();
         LoginManager::clearLoginScreenSprites();
     }
     SceneGraph::levelsHidden = !SceneGraph::allLevelsAreVisible();
