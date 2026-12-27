@@ -3,6 +3,7 @@
 //   GROUP          every entry is a file of this group of the archive, or
 //   FILE_BITS      the low bits of the number are the file, the rest the group
 //   CACHE_SIZE     how many entries to keep
+//   prepare        for what an entry has to know before it is read
 //   fetch, create  replace these when that isn't enough
 // Its .cpp file includes ConfigList.inl and instantiates the template.
 #ifndef RT4_CONFIG_CONFIGLIST_H
@@ -34,6 +35,7 @@ protected:
     static constexpr int MAX_AGE = 5;
 
     Array<int8_t> fetch(int id);
+    void prepare(Type&) {}
     Ref<Type> create(int id);
 
     Borrowed<Js5> archive;

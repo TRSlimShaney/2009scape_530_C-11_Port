@@ -173,15 +173,13 @@ static void buffers() {
 
 static void isaac() {
     p("# isaac");
-    theClient().config.USE_ISAAC = true;
     const int seeds[3][4] = {{0, 0, 0, 0}, {1, 2, 3, 4}, {-1, 0x7fffffff, INT32_MIN, 123456789}};
     for (int k = 0; k < 3; k++) {
-        IsaacRandom r(Array<int>{seeds[k][0], seeds[k][1], seeds[k][2], seeds[k][3]});
+        IsaacRandom r(Array<int>{seeds[k][0], seeds[k][1], seeds[k][2], seeds[k][3]}, true);
         std::string s = "isaac";
         for (int i = 0; i < 600; i++) s += " " + S(r.getNextKey());
         p(s);
     }
-    theClient().config.USE_ISAAC = false;
     p("isaac off " + S(IsaacRandom(Array<int>{1, 2, 3, 4}).getNextKey()));
 }
 

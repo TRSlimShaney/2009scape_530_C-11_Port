@@ -28,7 +28,8 @@ public:
     void accessBytes() { offset = (bitOffset_ + 7) / 8; }
 
 private:
-    std::unique_ptr<IsaacRandom> cipher_;
+    std::unique_ptr<IsaacRandom> cipher_;  // null before there is a key
+    int nextKey() { return cipher_ == nullptr ? 0 : cipher_->getNextKey(); }
     int bitOffset_ = 0;
 };
 

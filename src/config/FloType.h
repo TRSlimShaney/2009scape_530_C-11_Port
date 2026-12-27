@@ -9,6 +9,7 @@ class Buffer;
 
 class FloType : public ConfigType {
 public:
+    bool isWater = false;  // on the world map
     bool blendTexture = false;
     bool castsShadow = true;
     int texture = -1;

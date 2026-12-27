@@ -8,6 +8,11 @@ namespace rt4 {
 
 template class ConfigList<FloTypeList, FloType>;
 
+Ref<FloType> FloTypeList::create(int id) {
+    const Ref<FloType> type = ConfigList::create(id);
+    if (type->isWater) waterOverlayId = id;
+    return type;
+}
 
 void FloTypeList::init(Js5& js5) {
     archive = js5;

@@ -8,6 +8,7 @@
 #include "core/Object.h"
 #include "core/ObjectCache.h"
 #include "graphics/Materials.h"
+#include "graphics/Texture.h"
 
 namespace rt4 {
 
@@ -55,6 +56,8 @@ public:
 
     Js5& definitions() const { return definitions_; }
     Js5& sprites() const { return sprites_; }
+
+    TextureBrightness brightness;  // while they are drawn: one that is made from another takes over that one's
 
 private:
     Ref<GlTexture> find(int id);

@@ -19,7 +19,6 @@ namespace rt4 {
 class AudioChannel;
 class ScriptStacks;
 class PlayerModels;
-class TextureBrightness;
 class SoftwareModelWork;
 class GlModelMemory;
 class GlModelWork;
@@ -290,7 +289,6 @@ public:
     GlModelWork& glModelWork;
     GlModelMemory& glModelMemory;
     SoftwareModelWork& softwareModelWork;
-    TextureBrightness& textureBrightness;
     PlayerModels& playerModels;
     ScriptStacks& scriptStacks;
     // @parts@

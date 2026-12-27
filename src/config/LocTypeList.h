@@ -22,6 +22,7 @@ public:
 private:
     friend class ConfigList;
     static constexpr int FILE_BITS = 8;
+    void prepare(LocType& loc);
     Ref<LocType> create(int id);
 
     bool allowMembers = false;

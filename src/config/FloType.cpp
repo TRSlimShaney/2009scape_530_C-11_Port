@@ -1,7 +1,5 @@
 #include "config/FloType.h"
 
-#include "client/Client.h"
-#include "config/FloTypeList.h"
 
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
@@ -28,7 +26,7 @@ void FloType::decodeField(int field, Buffer& buffer) {
     } else if (field == 7) {
         secondaryColor = decodeColor(buffer.g3());
     } else if (field == 8) {
-        theClient().floTypes.waterOverlayId = id;
+        isWater = true;
     } else if (field == 9) {
         textureScale = buffer.g2();
     } else if (field == 10) {

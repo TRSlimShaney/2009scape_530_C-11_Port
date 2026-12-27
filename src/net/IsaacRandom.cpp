@@ -1,7 +1,5 @@
 #include "net/IsaacRandom.h"
 
-#include "client/Client.h"
-#include "config/GlobalConfig.h"
 #include "core/UniqueArray.h"
 
 namespace rt4 {
@@ -21,7 +19,7 @@ void mix(uint32_t (&s)[8]) {
 
 } // namespace
 
-IsaacRandom::IsaacRandom(ArrayView<const int> seed) {
+IsaacRandom::IsaacRandom(ArrayView<const int> seed, bool isUsed) : isUsed_(isUsed) {
     for (int i = 0; i < 256; i++) results_[i] = i < seed.length() ? (uint32_t)seed.at(i) : 0;
     uint32_t state[8];
     for (uint32_t& s : state) s = 0x9E3779B9u;  // the golden ratio
@@ -37,7 +35,7 @@ IsaacRandom::IsaacRandom(ArrayView<const int> seed) {
 }
 
 int IsaacRandom::getNextKey() {
-    if (!theClient().config.USE_ISAAC) return 0;
+    if (!isUsed_) return 0;
     if (left_ == 0) refill();
     return (int)results_[--left_];
 }

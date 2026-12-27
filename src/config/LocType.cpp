@@ -52,7 +52,7 @@ void LocType::postDecode() {
 void LocType::decodeModels(Buffer& buffer, bool withShapes) {
     const int count = buffer.g1();
     if (count == 0) return;
-    if (!models.empty() && !theClient().scene.levelsHidden) {
+    if (!models.empty() && !takesLastModels) {
         buffer.offset += count * (withShapes ? 3 : 2);
         return;
     }

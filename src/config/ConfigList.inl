@@ -41,6 +41,7 @@ Ref<Type> ConfigList<List, Type>::create(int id) {
     const Array<int8_t> data = self().fetch(id);
     Ref<Type> type = makeRef<Type>();
     type->id = id;
+    self().prepare(*type);
     if (data != nullptr) {
         Buffer buffer(data);
         type->decode(buffer);

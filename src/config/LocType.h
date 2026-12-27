@@ -64,6 +64,7 @@ public:
     bool breakroutefinding = false;
 
     // How it looks
+    bool takesLastModels = false;  // of several lists in the file, while it is read: they are for when upper floors are hidden
     UniqueArray<int> models;
     UniqueArray<int> shapes;  // the one each model is for; null: all of them are for a centrepiece
     ModelColors colors;

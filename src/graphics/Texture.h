@@ -5,6 +5,8 @@
 #include <memory>
 #include <vector>
 
+#include "core/IntUtils.h"
+#include "core/Arithmetic.h"
 #include "core/Array.h"
 
 namespace rt4 {
@@ -12,6 +14,17 @@ namespace rt4 {
 class Buffer;
 class TextureOp;
 class Textures;
+
+// How bright the channels of a texture come out
+class TextureBrightness {
+public:
+    void set(double brightness);
+    int of(int channel) const { return map_[ints::clamp(channel >> 4, 0, 255)]; }
+
+private:
+    double inUse_ = -1.0;
+    int map_[256] = {};
+};
 
 // A texture as the game's data has it: the operations (graphics/ops) that draw it, in any size.
 class Texture {
@@ -36,16 +49,6 @@ private:
     std::vector<std::unique_ptr<TextureOp>> operations_;
     TextureOp* color_;
     TextureOp* alpha_;
-};
-
-// How bright textures are drawn, as the last one was
-class TextureBrightness {
-public:
-    TextureBrightness();
-    ~TextureBrightness();
-
-    struct Hidden;
-    const std::unique_ptr<Hidden> hidden;
 };
 
 } // namespace rt4

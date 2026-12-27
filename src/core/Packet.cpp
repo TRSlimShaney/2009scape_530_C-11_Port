@@ -6,9 +6,9 @@
 
 namespace rt4 {
 
-int Packet::g1isaac() { return (g1() - cipher_->getNextKey()) & 0xFF; }
+int Packet::g1isaac() { return (g1() - nextKey()) & 0xFF; }
 
-void Packet::p1isaac(int value) { p1(value + cipher_->getNextKey()); }
+void Packet::p1isaac(int value) { p1(value + nextKey()); }
 
 void Packet::gBytesIsaac(const Array<int8_t>& dest, int length) {
     for (int i = 0; i < length; i++) dest.at(i) = (int8_t)g1isaac();

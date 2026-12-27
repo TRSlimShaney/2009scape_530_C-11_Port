@@ -326,7 +326,6 @@ struct Client::Parts {
     PublicServer publicServer;
     GlModelWork glModelWork;
     SoftwareModelWork softwareModelWork;
-    TextureBrightness textureBrightness;
     PlayerModels playerModels;
     ScriptStacks scriptStacks;
     // @parts@
@@ -460,7 +459,6 @@ Client::Client()
     , glModelWork(parts_->glModelWork)
     , glModelMemory(parts_->glModelMemory)
     , softwareModelWork(parts_->softwareModelWork)
-    , textureBrightness(parts_->textureBrightness)
     , playerModels(parts_->playerModels)
     , scriptStacks(parts_->scriptStacks)
       // @refs@

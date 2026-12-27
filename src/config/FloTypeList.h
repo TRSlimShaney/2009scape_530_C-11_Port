@@ -18,6 +18,7 @@ public:
 private:
     friend class ConfigList;
     static constexpr int GROUP = 4;
+    Ref<FloType> create(int id);
 };
 
 extern template class ConfigList<FloTypeList, FloType>;

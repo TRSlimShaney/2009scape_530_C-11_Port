@@ -6,6 +6,7 @@
 #include "core/Object.h"
 #include "core/Text.h"
 #include "world/LocModels.h"
+#include "world/SceneGraph.h"
 
 namespace rt4 {
 
@@ -17,6 +18,8 @@ void LocTypeList::init(Js5& locsJs5, Js5& modelsJs5) {
     modelsArchive = modelsJs5;
     archive = locsJs5;
 }
+
+void LocTypeList::prepare(LocType& loc) { loc.takesLastModels = theClient().scene.levelsHidden; }
 
 Ref<LocType> LocTypeList::create(int id) {
     Ref<LocType> loc = ConfigList::create(id);

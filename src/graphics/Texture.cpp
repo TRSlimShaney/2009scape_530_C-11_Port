@@ -8,7 +8,6 @@
 #include <string>
 
 #include "cache/Js5.h"
-#include "client/Client.h"
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
 #include "core/Errors.h"
@@ -71,34 +70,19 @@ bool Texture::isReady(Textures& textures) const {
     return true;
 }
 
-struct TextureBrightness::Hidden {
-    double inUse = -1.0;
-    int map[256];
-};
-
-namespace {
-
-typedef TextureBrightness::Hidden Hidden;
-
-void setBrightness(Hidden& my, double brightness) {
-    if (my.inUse == brightness) return;
-    for (int i = 0; i < 256; i++) my.map[i] = std::min(255, truncToInt(std::pow((double)i / 255.0, brightness) * 255.0));
-    my.inUse = brightness;
+void TextureBrightness::set(double brightness) {
+    if (inUse_ == brightness) return;
+    for (int i = 0; i < 256; i++) map_[i] = std::min(255, truncToInt(std::pow((double)i / 255.0, brightness) * 255.0));
+    inUse_ = brightness;
 }
-
-int toByte(int value) { return ints::clamp(value >> 4, 0, 255); }
-
-} // namespace
-
-TextureBrightness::TextureBrightness() : hidden(new Hidden()) {}
-TextureBrightness::~TextureBrightness() = default;
 
 template <typename SetPixel>
 void Texture::draw(int size, bool transposed, bool mirrored, double brightness, Textures* textures, SetPixel setPixel) const {
     // A texture made from another one comes out as bright as that one, because it sets this again
     // while the first row is drawn: as in the original.
-    TextureBrightness::Hidden& my = *theClient().textureBrightness.hidden;
-    setBrightness(my, brightness);
+    TextureBrightness alone;
+    TextureBrightness& bright = textures == nullptr ? alone : textures->brightness;
+    bright.set(brightness);
     const TextureSize textureSize(size, size);
     for (const std::unique_ptr<TextureOp>& operation : operations_) operation->begin(textureSize, textures);
     for (int y = 0; y < size; y++) {
@@ -106,8 +90,8 @@ void Texture::draw(int size, bool transposed, bool mirrored, double brightness, 
         const int* const alphas = alpha_->getRow(y);
         for (int i = 0; i < size; i++) {
             const int x = mirrored ? size - 1 - i : i;
-            setPixel(transposed ? i * size + y : y * size + i, my.map[toByte(colors.channel[0][x])],
-                     my.map[toByte(colors.channel[1][x])], my.map[toByte(colors.channel[2][x])], toByte(alphas[x]));
+            setPixel(transposed ? i * size + y : y * size + i, bright.of(colors.channel[0][x]),
+                     bright.of(colors.channel[1][x]), bright.of(colors.channel[2][x]), ints::clamp(alphas[x] >> 4, 0, 255));
         }
     }
     for (const std::unique_ptr<TextureOp>& operation : operations_) operation->end();

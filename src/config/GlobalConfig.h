@@ -31,7 +31,6 @@ public:
     static constexpr bool LOGIN_FAKE_IDX28 = true;
     static constexpr bool USE_SHIFT_CLICK = true;
     static constexpr bool USE_TWEENING = true;
-    bool USE_ISAAC = false;  // the 2009scape servers don't; the tests do
 };
 
 } // namespace rt4
