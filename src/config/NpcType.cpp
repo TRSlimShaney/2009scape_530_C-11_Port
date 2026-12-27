@@ -63,8 +63,7 @@ Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
         if (theClient().gl.enabled) castRef<GlModel>(model)->release(0, true);
         theClient().npcTypes.models.put(model, id);
     }
-    static bool s_hasFailed = false;
-    Ref<Model> body = animateBody(model, pose, bas.get(), s_hasFailed);
+    Ref<Model> body = animateBody(model, pose, bas.get(), theClient().npcTypes.hasAnimationFailed);
     if (body == nullptr) body = model->copyForEntity(true, true, true);
     if (resizeX != 128 || resizeY != 128) body->resize(resizeX, resizeY, resizeX);
     return body;

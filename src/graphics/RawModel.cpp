@@ -1,6 +1,7 @@
 #include "graphics/RawModel.h"
 
 #include "client/Client.h"
+#include "graphics/Rasteriser.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -543,7 +544,8 @@ void RawModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int of
     RawModel& other = *kept;
     const Bounds& box = other.bounds();
     other.calculateNormals();
-    static std::vector<char> shared, otherShared;  // which vertices
+    std::vector<char>& shared = theClient().rasteriser.sharedVertices;
+    std::vector<char>& otherShared = theClient().rasteriser.otherSharedVertices;
     shared.assign(vertexCount, 0);
     otherShared.assign(other.vertexCount, 0);
     int count = 0;

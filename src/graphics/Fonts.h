@@ -1,6 +1,8 @@
 #ifndef RT4_FONTS_H
 #define RT4_FONTS_H
 
+#include <memory>
+
 #include "core/Object.h"
 #include "core/Text.h"
 
@@ -13,6 +15,12 @@ class SoftwareFont;
 // The client's own fonts: the plain one of 11 and 12 pixels, and the bold one.
 class Fonts {
 public:
+    Fonts();
+    ~Fonts();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Fonts.cpp knows
+
     Ref<Font> p11Full;
     Ref<Font> p12Full;
     Ref<Font> b12Full;

@@ -23,10 +23,6 @@ struct StillModel : Object {
     const LocModel model;
 };
 
-ObjectCache<Ref<Entity>> s_sources(500);  // by what they are made of; for SD each is a RawModel, for HD a GlModel
-ObjectCache<Ref<Object>> s_still(30);     // by keyOf; on level ground
-ObjectCache<Ref<Entity>> s_moving(50);    // the same, before they move
-
 int64_t keyOf(const LocType& type, int shape, int rotation) { return (int64_t)((type.id << 10) + rotation + (type.shapes.empty() ? 0 : shape << 3)); }
 
 // These have a turn of an eighth, too.
@@ -61,18 +57,30 @@ Ref<RawModel> putTogether(ArrayView<const int> ids, Load load) {
 bool isResized(const LocType& type) { return type.resizex != 128 || type.resizey != 128 || type.resizez != 128; }
 bool isMoved(const LocType& type) { return type.xoff != 0 || type.yoff != 0 || type.zoff != 0; }
 
-Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
+} // namespace
+
+struct LocModels::Hidden {
+    ObjectCache<Ref<Entity>> sources{500};  // by what they are made of; for SD each is a RawModel, for HD a GlModel
+    ObjectCache<Ref<Object>> still{30};     // by keyOf; on level ground
+    ObjectCache<Ref<Entity>> moving{50};    // the same, before they move
+};
+
+namespace {
+
+typedef LocModels::Hidden Hidden;
+
+Ref<RawModel> makeRawModel(Hidden& my, const LocType& type, int shape, int rotation) {
     const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
     const bool isMirror = isMirrored(type, shape, rotation);
     const Ref<RawModel> source = putTogether(ids, [&](int id) {
         const int64_t key = id + (isMirror ? 65536 : 0);
-        Ref<RawModel> part = castRef<RawModel>(s_sources.get(key));
+        Ref<RawModel> part = castRef<RawModel>(my.sources.get(key));
         if (part == nullptr) {
             part = RawModel::create(theClient().locTypes.modelsArchive, id & 0xFFFF);
             if (part == nullptr) return part;
             if (isMirror) part->mirrorZ();
-            s_sources.put(part, key);
+            my.sources.put(part, key);
         }
         return part;
     });
@@ -95,19 +103,19 @@ Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
     return model;
 }
 
-Ref<GlModel> makeGlModel(const LocType& type, int shape, int rotation, bool moves) {
+Ref<GlModel> makeGlModel(Hidden& my, const LocType& type, int shape, int rotation, bool moves) {
     const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
     const int ambient = ambientOf(type), contrast = contrastOf(type);
     int64_t key = 0;
     for (const int id : ids) key = key * INT64_C(67783) + id;
     if (moves) key = type.shapes.empty() ? ~key : key + 65536;
-    Ref<GlModel> source = castRef<GlModel>(s_sources.get(key));
+    Ref<GlModel> source = castRef<GlModel>(my.sources.get(key));
     if (source == nullptr) {
         const Ref<RawModel> raw = putTogether(ids, [](int id) { return RawModel::create(theClient().locTypes.modelsArchive, id & 0xFFFF); });
         if (raw == nullptr) return nullptr;
         source = makeRef<GlModel>(*raw, ambient, contrast, moves);
-        s_sources.put(source, key);
+        my.sources.put(source, key);
     }
 
     const bool isMirror = isMirrored(type, shape, rotation);
@@ -135,15 +143,15 @@ Ref<GlModel> makeGlModel(const LocType& type, int shape, int rotation, bool move
     return model;
 }
 
-LocModel getStillGl(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
+LocModel getStillGl(Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     const int64_t key = keyOf(type, shape, rotation);
-    Ref<StillModel> still = castRef<StillModel>(s_still.get(key));
+    Ref<StillModel> still = castRef<StillModel>(my.still.get(key));
     if (still == nullptr) {
-        const Ref<GlModel> made = makeGlModel(type, shape, rotation, false);
+        const Ref<GlModel> made = makeGlModel(my, type, shape, rotation, false);
         if (made == nullptr) return LocModel();
         if (isDiagonalScenery(shape, rotation)) made->rotateY(256);
         still = makeRef<StillModel>(LocModel{made, castsShadow ? made->createShadow(spareShadow) : Ref<SoftwareIndexedSprite>()});
-        s_still.put(still, key);
+        my.still.put(still, key);
     }
     const Ref<GlModel> level = castRef<GlModel>(still->model.entity);
     const bool isSkewed = type.hillskewType != hillskew::NONE;
@@ -161,11 +169,11 @@ LocModel getStillGl(const LocType& type, int shape, int rotation, const LocSite&
     return {model, still->model.shadow};
 }
 
-Ref<Entity> getStillSoftware(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
+Ref<Entity> getStillSoftware(Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
     const int64_t key = keyOf(type, shape, rotation) | (merges ? INT64_MIN : 0);
-    Ref<Entity> level = castRef<Entity>(s_still.get(key));
+    Ref<Entity> level = castRef<Entity>(my.still.get(key));
     if (level == nullptr) {
-        const Ref<RawModel> raw = makeRawModel(type, shape, rotation);
+        const Ref<RawModel> raw = makeRawModel(my, type, shape, rotation);
         if (raw == nullptr) return nullptr;
         raw->removeBones();
         if (isDiagonalScenery(shape, rotation)) raw->rotateY(256);
@@ -177,7 +185,7 @@ Ref<Entity> getStillSoftware(const LocType& type, int shape, int rotation, const
         } else {
             level = makeRef<SoftwareModel>(*raw, ambientOf(type), contrastOf(type), -50, -10, -50);
         }
-        s_still.put(level, key);
+        my.still.put(level, key);
     }
     const bool isSkewed = type.hillskewType != hillskew::NONE;
     if (merges) {
@@ -190,29 +198,34 @@ Ref<Entity> getStillSoftware(const LocType& type, int shape, int rotation, const
 
 } // namespace
 
+LocModels::LocModels() : hidden(new Hidden()) {}
+LocModels::~LocModels() = default;
+
 LocModel LocModels::getStill(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
+    Hidden& my = *hidden;
     merges &= type.computeVertexColors;
-    if (theClient().gl.enabled) return getStillGl(type, shape, rotation, site, heightsAbove, merges, castsShadow, spareShadow);
-    return {getStillSoftware(type, shape, rotation, site, heightsAbove, merges), nullptr};
+    if (theClient().gl.enabled) return getStillGl(my, type, shape, rotation, site, heightsAbove, merges, castsShadow, spareShadow);
+    return {getStillSoftware(my, type, shape, rotation, site, heightsAbove, merges), nullptr};
 }
 
 LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
+    Hidden& my = *hidden;
     const bool isGl = theClient().gl.enabled;
     const int64_t key = keyOf(type, shape, rotation);
-    Ref<Model> still = castRef<Model>(s_moving.get(key));
+    Ref<Model> still = castRef<Model>(my.moving.get(key));
     if (still == nullptr) {
         if (isGl) {
-            const Ref<GlModel> made = makeGlModel(type, shape, rotation, true);
+            const Ref<GlModel> made = makeGlModel(my, type, shape, rotation, true);
             if (made == nullptr) return LocModel();
             made->createBones();
             made->release(0, true);
             still = made;
         } else {
-            const Ref<RawModel> raw = makeRawModel(type, shape, rotation);
+            const Ref<RawModel> raw = makeRawModel(my, type, shape, rotation);
             if (raw == nullptr) return LocModel();
             still = makeRef<SoftwareModel>(*raw, ambientOf(type), contrastOf(type), -50, -10, -50);
         }
-        s_moving.put(still, key);
+        my.moving.put(still, key);
     }
     Ref<Model> model = at.seq->animateLoc(still, at.frame, at.nextFrame, at.time, rotation);
     if (isDiagonalScenery(shape, rotation)) model->rotateY(256);
@@ -227,21 +240,24 @@ LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, cons
 }
 
 void LocModels::clear() {
-    s_sources.clear();
-    s_still.clear();
-    s_moving.clear();
+    Hidden& my = *hidden;
+    my.sources.clear();
+    my.still.clear();
+    my.moving.clear();
 }
 
 void LocModels::clean(int maxAge) {
-    s_sources.clean(maxAge);
-    s_still.clean(maxAge);
-    s_moving.clean(maxAge);
+    Hidden& my = *hidden;
+    my.sources.clean(maxAge);
+    my.still.clean(maxAge);
+    my.moving.clean(maxAge);
 }
 
 void LocModels::removeOld() {
-    s_sources.removeOld();
-    s_still.removeOld();
-    s_moving.removeOld();
+    Hidden& my = *hidden;
+    my.sources.removeOld();
+    my.still.removeOld();
+    my.moving.removeOld();
 }
 
 } // namespace rt4

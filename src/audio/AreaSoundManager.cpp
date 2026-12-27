@@ -84,10 +84,6 @@ struct NpcSound : EntitySound<Npc> {
 
 typedef EntitySound<Player> PlayerSound;
 
-std::list<LocSound> locSounds;
-std::list<NpcSound> npcSounds;
-std::list<PlayerSound> playerSounds;
-
 Ref<SoundPcmStream> play(int id, int volume, int loops) {
     const Owned<SynthSound> sound = SynthSound::create(theClient().archives.all[Archives::SOUNDS], id, 0);
     if (sound == nullptr) return nullptr;
@@ -155,15 +151,31 @@ void eraseAll(std::list<Sound>& sounds) {
     sounds.clear();
 }
 
-std::list<PlayerSound>::iterator find(const Ref<Player>& player) {
-    return std::find_if(playerSounds.begin(), playerSounds.end(), [&](const PlayerSound& sound) { return sound.entity->username == player->username; });
+} // namespace
+
+struct AreaSoundManager::Hidden {
+    std::list<LocSound> locSounds;
+    std::list<NpcSound> npcSounds;
+    std::list<PlayerSound> playerSounds;
+};
+
+namespace {
+
+typedef AreaSoundManager::Hidden Hidden;
+
+std::list<PlayerSound>::iterator find(Hidden& my, const Ref<Player>& player) {
+    return std::find_if(my.playerSounds.begin(), my.playerSounds.end(), [&](const PlayerSound& sound) { return sound.entity->username == player->username; });
 }
 
 } // namespace
 
+AreaSoundManager::AreaSoundManager() : hidden(new Hidden()) {}
+AreaSoundManager::~AreaSoundManager() = default;
+
 void AreaSoundManager::add(const Ref<LocType>& loc, int rotation, int level, int x, int y) {
-    locSounds.emplace_back();
-    LocSound& sound = locSounds.back();
+    Hidden& my = *hidden;
+    my.locSounds.emplace_back();
+    LocSound& sound = my.locSounds.back();
     const bool turned = (rotation & 1) != 0;
     sound.loc = loc;
     sound.isMulti = !loc->variants.ids.empty();
@@ -177,8 +189,9 @@ void AreaSoundManager::add(const Ref<LocType>& loc, int rotation, int level, int
 }
 
 void AreaSoundManager::add(const Ref<Npc>& npc, int level) {
-    npcSounds.emplace_back();
-    NpcSound& sound = npcSounds.back();
+    Hidden& my = *hidden;
+    my.npcSounds.emplace_back();
+    NpcSound& sound = my.npcSounds.back();
     sound.entity = npc;
     sound.level = level;
     sound.isMulti = !npc->type->variants.ids.empty();
@@ -189,9 +202,10 @@ void AreaSoundManager::add(const Ref<Npc>& npc, int level) {
 }
 
 void AreaSoundManager::addOrUpdate(const Ref<Player>& player, int level) {
-    auto found = find(player);
-    if (found == playerSounds.end()) {
-        found = playerSounds.emplace(playerSounds.end());
+    Hidden& my = *hidden;
+    auto found = find(my, player);
+    if (found == my.playerSounds.end()) {
+        found = my.playerSounds.emplace(my.playerSounds.end());
         found->entity = player;
         found->level = level;
     }
@@ -200,29 +214,33 @@ void AreaSoundManager::addOrUpdate(const Ref<Player>& player, int level) {
 }
 
 void AreaSoundManager::remove(const Ref<LocType>& loc, int level, int x, int y) {
-    erase(locSounds, std::find_if(locSounds.begin(), locSounds.end(), [&](const LocSound& sound) {
+    Hidden& my = *hidden;
+    erase(my.locSounds, std::find_if(my.locSounds.begin(), my.locSounds.end(), [&](const LocSound& sound) {
         return sound.level == level && sound.minX == x * 128 && sound.minY == y * 128 && sound.loc->id == loc->id;
     }));
 }
 
 void AreaSoundManager::remove(const Ref<Npc>& npc) {
-    erase(npcSounds, std::find_if(npcSounds.begin(), npcSounds.end(), [&](const NpcSound& sound) { return sound.entity == npc; }));
+    Hidden& my = *hidden;
+    erase(my.npcSounds, std::find_if(my.npcSounds.begin(), my.npcSounds.end(), [&](const NpcSound& sound) { return sound.entity == npc; }));
 }
 
-void AreaSoundManager::remove(const Ref<Player>& player) { erase(playerSounds, find(player)); }
+void AreaSoundManager::remove(const Ref<Player>& player) { Hidden& my = *hidden; erase(my.playerSounds, find(my, player)); }
 
 void AreaSoundManager::clear(bool npcsAndPlayers) {
-    eraseAll(locSounds);
+    Hidden& my = *hidden;
+    eraseAll(my.locSounds);
     if (!npcsAndPlayers) return;
-    eraseAll(npcSounds);
-    eraseAll(playerSounds);
+    eraseAll(my.npcSounds);
+    eraseAll(my.playerSounds);
 }
 
 void AreaSoundManager::updateMulti() {
-    for (LocSound& sound : locSounds) {
+    Hidden& my = *hidden;
+    for (LocSound& sound : my.locSounds) {
         if (sound.isMulti) sound.useType(sound.loc->getVariant());
     }
-    for (NpcSound& sound : npcSounds) {
+    for (NpcSound& sound : my.npcSounds) {
         if (!sound.isMulti) continue;
         const int id = sound.entity->getSound();
         if (id == sound.sound) continue;
@@ -233,12 +251,13 @@ void AreaSoundManager::updateMulti() {
 }
 
 void AreaSoundManager::update(int cycles, int xFine, int yFine, int level) {
-    for (LocSound& sound : locSounds) sound.hear(cycles, xFine, yFine, level);
-    for (NpcSound& sound : npcSounds) {
+    Hidden& my = *hidden;
+    for (LocSound& sound : my.locSounds) sound.hear(cycles, xFine, yFine, level);
+    for (NpcSound& sound : my.npcSounds) {
         follow(sound);
         sound.hear(cycles, xFine, yFine, level);
     }
-    for (PlayerSound& sound : playerSounds) {
+    for (PlayerSound& sound : my.playerSounds) {
         follow(sound);
         sound.hear(cycles, xFine, yFine, level);
     }

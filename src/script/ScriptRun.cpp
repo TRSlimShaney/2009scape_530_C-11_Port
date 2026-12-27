@@ -32,11 +32,6 @@ struct SharedArray {
         return elements[index];
     }
 };
-SharedArray& sharedArray(int index) {
-    static SharedArray arrays[ARRAYS];
-    if (index < 0 || index >= ARRAYS) throwIndexOutOfBounds(index);
-    return arrays[index];
-}
 
 struct Table {
     struct Entry {
@@ -61,28 +56,43 @@ struct Table {
     }
 };
 
-Ref<Component> activeComponents[2];
-
-// A script can be run by what another one does; then each has stacks of its own.
-int depth = 0;
-template <typename Stacks> Stacks& stacksAt(int at) {
-    static std::vector<std::unique_ptr<Stacks>> all;
-    while ((int)all.size() <= at) all.emplace_back(new Stacks());
-    return *all[at];
-}
-
 } // namespace
 
 constexpr int ScriptRun::STACK_SIZE;
 constexpr int ScriptRun::MOST_CALLS;
 
-ScriptRun::ScriptRun(const Ref<ClientScript>& script) : stacks_(stacksAt<Stacks>(depth)), numberCount_(0), textCount_(0), opcode_(-1) {
-    depth++;
+struct ScriptStacks::Hidden {
+    Ref<Component> activeComponents[2];
+    // A script can be run by what another one does; then each has stacks of its own.
+    int depth = 0;
+    std::vector<std::unique_ptr<ScriptRun::Stacks>> stacks;
+    SharedArray arrays[ARRAYS];
+
+    ScriptRun::Stacks& nextStacks() {
+        while ((int)stacks.size() <= depth) stacks.emplace_back(new ScriptRun::Stacks());
+        return *stacks[depth];
+    }
+};
+
+ScriptStacks::ScriptStacks() : hidden(new Hidden()) {}
+ScriptStacks::~ScriptStacks() = default;
+
+namespace {
+
+SharedArray& sharedArray(int index) {
+    if (index < 0 || index >= ARRAYS) throwIndexOutOfBounds(index);
+    return theClient().scriptStacks.hidden->arrays[index];
+}
+
+} // namespace
+
+ScriptRun::ScriptRun(const Ref<ClientScript>& script) : stacks_(theClient().scriptStacks.hidden->nextStacks()), numberCount_(0), textCount_(0), opcode_(-1) {
+    theClient().scriptStacks.hidden->depth++;
     at_.script = script;
     at_.instruction = -1;
 }
 
-ScriptRun::~ScriptRun() { depth--; }
+ScriptRun::~ScriptRun() { theClient().scriptStacks.hidden->depth--; }
 
 int ScriptRun::number() {
     if (numberCount_ < 1) throwIndexOutOfBounds(numberCount_ - 1);
@@ -118,7 +128,7 @@ void ScriptRun::push(const Text& text) {
 
 int ScriptRun::operand() const { return at_.script->intOperands.at(at_.instruction); }
 const Text& ScriptRun::textOperand() const { return at_.script->stringOperands.at(at_.instruction); }
-Ref<Component>& ScriptRun::active() const { return activeComponents[operand() == 1 ? 0 : 1]; }
+Ref<Component>& ScriptRun::active() const { return theClient().scriptStacks.hidden->activeComponents[operand() == 1 ? 0 : 1]; }
 
 void ScriptRun::setArguments(const HookRequest& request) {
     // Some numbers stand for what happened.
@@ -253,7 +263,7 @@ const ScriptInstruction FLOW[] = {
     {43, [](ScriptRun& s) {
         const int id = s.operand();
         theClient().varcs.varcs.at(id) = s.number();
-        DelayedStateChange::fromClient(DelayedStateChange::VARC, id);
+        theClient().stateChanges.fromClient(DelayedStateChange::VARC, id);
     }},
     {44, [](ScriptRun& s) {  // starts a shared array anew
         const int length = s.number();
@@ -275,7 +285,7 @@ const ScriptInstruction FLOW[] = {
     {48, [](ScriptRun& s) {
         const int id = s.operand();
         theClient().varcs.varcstrs.at(id) = s.text();
-        DelayedStateChange::fromClient(DelayedStateChange::VARC_STRING, id);
+        theClient().stateChanges.fromClient(DelayedStateChange::VARC_STRING, id);
     }},
     {51, [](ScriptRun& s) {  // jumps by a table
         const ClientScript::SwitchTable& table = s.script().switchTables.at(s.operand());

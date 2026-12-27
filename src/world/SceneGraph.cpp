@@ -11,16 +11,14 @@
 #include "graphics/GlTile.h"
 #include "world/MapLocs.h"
 #include "world/Occlusion.h"
+#include "graphics/SoftwareIndexedSprite.h"
 #include "world/Tile.h"
 
 namespace rt4 {
 
-
 namespace {
 
 const int SIZE = SceneGraph::SIZE;
-
-std::vector<Ref<Scenery>> s_moving;
 
 bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
@@ -169,13 +167,27 @@ void mergeDecorNormals(const Ref<Entity>& entity, int level, int x, int y) {
 
 } // namespace
 
+struct SceneGraph::Hidden {
+    std::vector<Ref<Scenery>> moving;
+};
+
+namespace {
+
+typedef SceneGraph::Hidden Hidden;
+
+} // namespace
+
+SceneGraph::SceneGraph() : hidden(new Hidden()) {}
+SceneGraph::~SceneGraph() = default;
+
 void SceneGraph::clear() {
+    Hidden& my = *hidden;
     for (Map* const map : {&surface, &underwater}) {
         map->tiles.clear();
         for (std::vector<Owned<GlTile>>& level : map->meshes) level.clear();
     }
-    s_moving.clear();
-    Occlusion::clear();
+    my.moving.clear();
+    theClient().occlusion.clear();
 }
 
 void SceneGraph::init(int tileVisibility, bool withUnderwater) {
@@ -429,6 +441,7 @@ void SceneGraph::addMoving(int level, int xFine, int yFine, int zFine, int radiu
 }
 
 void SceneGraph::addMovingOn(int level, int xFine, int yFine, int zFine, const Ref<Entity>& entity, int angle, int64_t key, int xMin, int yMin, int xMax, int yMax) {
+    Hidden& my = *hidden;
     if (entity == nullptr) return;
     const Ref<Scenery> scenery = makeScenery(level, xFine, yFine, zFine, entity, key);
     scenery->orientation = angle;
@@ -436,15 +449,16 @@ void SceneGraph::addMovingOn(int level, int xFine, int yFine, int zFine, const R
     scenery->yMin = yMin;
     scenery->xMax = xMax;
     scenery->yMax = yMax;
-    if (putOn(scenery)) s_moving.push_back(scenery);
+    if (putOn(scenery)) my.moving.push_back(scenery);
 }
 
 void SceneGraph::removeMoving() {
-    for (const Ref<Scenery>& scenery : s_moving) takeOff(scenery);
-    s_moving.clear();
+    Hidden& my = *hidden;
+    for (const Ref<Scenery>& scenery : my.moving) takeOff(scenery);
+    my.moving.clear();
 }
 
-int SceneGraph::movingCount() { return (int)s_moving.size(); }
+int SceneGraph::movingCount() { Hidden& my = *hidden; return (int)my.moving.size(); }
 
 void SceneGraph::pickTint() {
     hueJitter = truncToInt(randomDouble() * 17.0) - 8;

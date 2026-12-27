@@ -1,6 +1,7 @@
 #ifndef RT4_KEYBOARD_H
 #define RT4_KEYBOARD_H
 
+#include <memory>
 #include <atomic>
 
 #include "core/Array.h"
@@ -10,6 +11,12 @@ namespace rt4 {
 
 class Keyboard {
 public:
+    Keyboard();
+    ~Keyboard();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Keyboard.cpp knows
+
     // The game's numbers of some keys (platform/Keys.h has them all)
     enum Key { KEY_SHIFT = 81, KEY_CTRL = 82, KEY_ENTER = 84, KEY_BACK_SPACE = 85, KEY_ALT = 86, KEY_LEFT = 96, KEY_RIGHT = 97, KEY_UP = 98, KEY_DOWN = 99 };
 

@@ -26,47 +26,62 @@ const char* const UPPER[] = {"1234567890", "QWERTYUIOP", "ASDFGHJKL\"", "ZXCVBNM
 const char* const SYMBOLS[] = {"!\"#$%&'()*", "+-=/\\_@~^|", "<>[]{};:,.", "0123456789"};
 const int KEY = 26, GAP = 3, PAD = 8;
 
-bool s_open = false, s_upper = false, s_symbols = false;
-int s_row = 1, s_column = 0;
-
 } // namespace
 
 char PadKeys::key(int row, int column, bool upper, bool symbols) { return (symbols ? SYMBOLS : upper ? UPPER : LOWER)[row][column]; }
 
-bool PadKeys::active() { return s_open && Gamepad::inUse() && (theClient().state == Client::PLAYING || theClient().state == Client::TITLE); }
+struct PadKeys::Hidden {
+    bool open = false, upper = false, symbols = false;
+    int row = 1, column = 0;
+};
+
+namespace {
+
+typedef PadKeys::Hidden Hidden;
+
+} // namespace
+
+PadKeys::PadKeys() : hidden(new Hidden()) {}
+PadKeys::~PadKeys() = default;
+
+bool PadKeys::active() { Hidden& my = *hidden; return my.open && Gamepad::inUse() && (theClient().state == Client::PLAYING || theClient().state == Client::TITLE); }
 
 void PadKeys::open() {
-    s_open = true;
-    s_upper = s_symbols = false;
+    Hidden& my = *hidden;
+    my.open = true;
+    my.upper = my.symbols = false;
 }
 
-void PadKeys::close() { s_open = false; }
+void PadKeys::close() { Hidden& my = *hidden; my.open = false; }
 
 void PadKeys::script(int id) {
+    Hidden& my = *hidden;
     // for an amount (109), a name or a line of text
     if ((id == 108 || id == 109 || id == 110) && Gamepad::inUse()) {
         open();
-        if (id == 109) s_row = 0;
+        if (id == 109) my.row = 0;
     }
 }
 
 void PadKeys::move(int way) {
-    if (way == Overlay::UP) s_row = (s_row + ROWS - 1) % ROWS;
-    if (way == Overlay::DOWN) s_row = (s_row + 1) % ROWS;
-    if (way == Overlay::LEFT) s_column = (s_column + COLUMNS - 1) % COLUMNS;
-    if (way == Overlay::RIGHT) s_column = (s_column + 1) % COLUMNS;
+    Hidden& my = *hidden;
+    if (way == Overlay::UP) my.row = (my.row + ROWS - 1) % ROWS;
+    if (way == Overlay::DOWN) my.row = (my.row + 1) % ROWS;
+    if (way == Overlay::LEFT) my.column = (my.column + COLUMNS - 1) % COLUMNS;
+    if (way == Overlay::RIGHT) my.column = (my.column + 1) % COLUMNS;
 }
 
 void PadKeys::button(Gamepad::Button button) {
+    Hidden& my = *hidden;
     switch (button) {
         case Gamepad::A:
-            theClient().keyboard.type(-1, (uint8_t)key(s_row, s_column, s_upper, s_symbols));
-            s_upper = false;
+            theClient().keyboard.type(-1, (uint8_t)key(my.row, my.column, my.upper, my.symbols));
+            my.upper = false;
             return;
         case Gamepad::X: theClient().keyboard.type(Keyboard::KEY_BACK_SPACE, -1); return;
         case Gamepad::Y: theClient().keyboard.type(-1, ' '); return;
-        case Gamepad::LB: s_upper = !s_upper; s_symbols = false; return;
-        case Gamepad::RB: s_symbols = !s_symbols; return;
+        case Gamepad::LB: my.upper = !my.upper; my.symbols = false; return;
+        case Gamepad::RB: my.symbols = !my.symbols; return;
         case Gamepad::RT:
             theClient().keyboard.type(Keyboard::KEY_ENTER, -1);
             close();
@@ -78,6 +93,7 @@ void PadKeys::button(Gamepad::Button button) {
 }
 
 void PadKeys::draw() {
+    Hidden& my = *hidden;
     if (!active()) return;
     const int width = COLUMNS * (KEY + GAP) - GAP + PAD * 2, height = ROWS * (KEY + GAP) + PAD * 2 + PadDraw::HEIGHT * 2 + 6;
     const int left = (theClient().canvasWidth - width) / 2, top = theClient().canvasHeight - height - (theClient().state == Client::PLAYING ? 168 : 8);  // above the chat
@@ -86,9 +102,9 @@ void PadKeys::draw() {
     for (int row = 0; row < ROWS; row++) {
         for (int column = 0; column < COLUMNS; column++) {
             const int x = left + PAD + column * (KEY + GAP), y = top + PAD + row * (KEY + GAP);
-            const bool at = row == s_row && column == s_column;
+            const bool at = row == my.row && column == my.column;
             PadDraw::fill(x, y, KEY, KEY, at ? 0xFFC83C : 0x30363C, 256);
-            const Text s = PadDraw::string(std::string(1, key(row, column, s_upper, s_symbols)));
+            const Text s = PadDraw::string(std::string(1, key(row, column, my.upper, my.symbols)));
             PadDraw::text(s, x + (KEY - PadDraw::textWidth(s)) / 2, y + 4, at ? 0x101010 : 0xFFFFFF, !at);
         }
     }

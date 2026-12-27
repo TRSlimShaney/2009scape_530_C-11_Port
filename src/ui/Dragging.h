@@ -2,6 +2,8 @@
 #ifndef RT4_UI_DRAGGING_H
 #define RT4_UI_DRAGGING_H
 
+#include <memory>
+
 #include "core/Object.h"
 
 namespace rt4 {
@@ -10,6 +12,12 @@ class Component;
 
 class Dragging {
 public:
+    Dragging();
+    ~Dragging();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Dragging.cpp knows
+
     Ref<Component> component;  // or null
     Ref<Component> area;       // that it can't leave
     Ref<Component> target;     // what it is over, of those it can be dropped on

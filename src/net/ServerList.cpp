@@ -17,39 +17,51 @@ namespace {
 
 const int FIRST_PORT = 43594;  // a server's port is this and its world
 
-std::vector<ServerList::Server> s_servers;
-int s_chosen = ServerList::DEFAULT;
-ServerList::Server s_default, s_running;
-
 std::string trimmed(const std::string& s) {
     const char* const space = " \t\r\n";
     const size_t from = s.find_first_not_of(space);
     return from == std::string::npos ? std::string() : s.substr(from, s.find_last_not_of(space) - from + 1);
 }
 
-const ServerList::Server& current() { return s_chosen == ServerList::DEFAULT ? s_default : s_servers[(size_t)s_chosen]; }
+} // namespace
+
+struct ServerList::Hidden {
+    std::vector<ServerList::Server> servers;
+    int chosen = ServerList::DEFAULT;
+    ServerList::Server standard, running;
+};
+
+namespace {
+
+typedef ServerList::Hidden Hidden;
+
+const ServerList::Server& current(Hidden& my) { return my.chosen == ServerList::DEFAULT ? my.standard : my.servers[(size_t)my.chosen]; }
 
 const char* const FILE_NAME = "servers.txt";
 
-void save() { PortFile::write(FILE_NAME, ServerList::format(s_servers, s_chosen)); }
+void save(Hidden& my) { PortFile::write(FILE_NAME, ServerList::format(my.servers, my.chosen)); }
 
-void load() {
-    s_servers.clear();
-    s_chosen = ServerList::DEFAULT;
-    ServerList::parseFile(PortFile::read(FILE_NAME), s_servers, s_chosen);
+void load(Hidden& my) {
+    my.servers.clear();
+    my.chosen = ServerList::DEFAULT;
+    ServerList::parseFile(PortFile::read(FILE_NAME), my.servers, my.chosen);
 }
 
 } // namespace
 
+ServerList::ServerList() : hidden(new Hidden()) {}
+ServerList::~ServerList() = default;
+
 void ServerList::apply() {
+    Hidden& my = *hidden;
     const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
-    s_default.name = "Default";
-    s_default.address = config != nullptr ? config->ip_management : GlobalConfig::DEFAULT_HOSTNAME;
-    s_default.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + theClient().worldListId;
-    load();
-    s_running = current();
-    if (s_chosen == DEFAULT) return;
-    const Server& server = s_servers[(size_t)s_chosen];
+    my.standard.name = "Default";
+    my.standard.address = config != nullptr ? config->ip_management : GlobalConfig::DEFAULT_HOSTNAME;
+    my.standard.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + theClient().worldListId;
+    load(my);
+    my.running = current(my);
+    if (my.chosen == DEFAULT) return;
+    const Server& server = my.servers[(size_t)my.chosen];
     if (theClient().jsonConfig == nullptr) theClient().jsonConfig = makeOwned<GlobalJsonConfig>();
     GlobalJsonConfig& c = *theClient().jsonConfig;
     const int world = server.port - FIRST_PORT;
@@ -60,36 +72,39 @@ void ServerList::apply() {
     theClient().worldListId = c.world;
 }
 
-const std::vector<ServerList::Server>& ServerList::servers() { return s_servers; }
+const std::vector<ServerList::Server>& ServerList::servers() { Hidden& my = *hidden; return my.servers; }
 
-const ServerList::Server& ServerList::defaultServer() { return s_default; }
+const ServerList::Server& ServerList::defaultServer() { Hidden& my = *hidden; return my.standard; }
 
-int ServerList::chosen() { return s_chosen; }
+int ServerList::chosen() { Hidden& my = *hidden; return my.chosen; }
 
 void ServerList::choose(int index) {
-    s_chosen = index;
-    save();
+    Hidden& my = *hidden;
+    my.chosen = index;
+    save(my);
 }
 
 void ServerList::put(int index, const Server& server) {
-    if (index == DEFAULT) s_servers.push_back(server);
-    else s_servers[(size_t)index] = server;
-    save();
+    Hidden& my = *hidden;
+    if (index == DEFAULT) my.servers.push_back(server);
+    else my.servers[(size_t)index] = server;
+    save(my);
 }
 
 void ServerList::remove(int index) {
-    s_servers.erase(s_servers.begin() + index);
-    if (s_chosen == index) s_chosen = DEFAULT;
-    else if (s_chosen > index) s_chosen--;
-    save();
+    Hidden& my = *hidden;
+    my.servers.erase(my.servers.begin() + index);
+    if (my.chosen == index) my.chosen = DEFAULT;
+    else if (my.chosen > index) my.chosen--;
+    save(my);
 }
 
-bool ServerList::restartNeeded() { return current().toString() != s_running.toString(); }
+bool ServerList::restartNeeded() { Hidden& my = *hidden; return current(my).toString() != my.running.toString(); }
 
 bool ServerList::isPublic() {
-    if (PublicServer::is(theClient().gameServer.host) || PublicServer::is(theClient().worldListServer.host)) return true;
+    if (theClient().publicServer.is(theClient().gameServer.host) || theClient().publicServer.is(theClient().worldListServer.host)) return true;
     const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
-    return config != nullptr && (PublicServer::is(config->ip_management) || PublicServer::is(config->ip_address));
+    return config != nullptr && (theClient().publicServer.is(config->ip_management) || theClient().publicServer.is(config->ip_address));
 }
 
 bool ServerList::parse(const std::string& name, const std::string& address, const std::string& port, Server& server) {

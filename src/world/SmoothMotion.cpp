@@ -17,14 +17,10 @@ namespace {
 
 const int JUMP = 100;  // whoever goes farther than this in a step isn't walking there
 
-double s_part = 1.0;
-bool s_isRunning = false;
-
 struct Moved {
     Ref<PathingEntity> entity;
     int x, y, angle;
 };
-std::vector<Moved> s_moved;
 
 template <typename Do>
 void forEveryone(const Do& act) {
@@ -41,19 +37,34 @@ void forEveryone(const Do& act) {
 
 int rounded(double value) { return (int)std::floor(value + 0.5); }
 
-void moveBack(const Ref<PathingEntity>& entity) {
+} // namespace
+
+struct SmoothMotion::Hidden {
+    double part = 1.0;
+    bool isRunning = false;
+    std::vector<Moved> moved;
+};
+
+namespace {
+
+typedef SmoothMotion::Hidden Hidden;
+
+void moveBack(Hidden& my, const Ref<PathingEntity>& entity) {
     // In places of the world, as the map can begin somewhere else since
     const PathingEntity::Before& before = entity->before;
     const int fromX = before.x - theClient().camera.originX * 128, fromY = before.y - theClient().camera.originY * 128;
     if (!before.isKnown || std::abs(entity->xFine - fromX) > JUMP || std::abs(entity->yFine - fromY) > JUMP) return;
     if (fromX == entity->xFine && fromY == entity->yFine && before.angle == entity->currentAngle) return;
-    s_moved.push_back(Moved{entity, entity->xFine, entity->yFine, entity->currentAngle});
-    entity->xFine = rounded(SmoothMotion::between(fromX, entity->xFine));
-    entity->yFine = rounded(SmoothMotion::between(fromY, entity->yFine));
-    entity->currentAngle = rounded(SmoothMotion::turnBetween(before.angle, entity->currentAngle)) & 2047;
+    my.moved.push_back(Moved{entity, entity->xFine, entity->yFine, entity->currentAngle});
+    entity->xFine = rounded(theClient().smoothMotion.between(fromX, entity->xFine));
+    entity->yFine = rounded(theClient().smoothMotion.between(fromY, entity->yFine));
+    entity->currentAngle = rounded(theClient().smoothMotion.turnBetween(before.angle, entity->currentAngle)) & 2047;
 }
 
 } // namespace
+
+SmoothMotion::SmoothMotion() : hidden(new Hidden()) {}
+SmoothMotion::~SmoothMotion() = default;
 
 void SmoothMotion::beforeStep() {
     if (theClient().state == Client::PLAYING) {
@@ -65,12 +76,13 @@ void SmoothMotion::beforeStep() {
 }
 
 void SmoothMotion::setPart(double newPart) {
-    s_isRunning = true;
-    s_part = std::fmax(0.0, std::fmin(newPart, 1.0));
+    Hidden& my = *hidden;
+    my.isRunning = true;
+    my.part = std::fmax(0.0, std::fmin(newPart, 1.0));
 }
 
-bool SmoothMotion::isOn() { return s_isRunning && theClient().preferences.smoothMotion; }
-double SmoothMotion::part() { return isOn() ? s_part : 1.0; }
+bool SmoothMotion::isOn() { Hidden& my = *hidden; return my.isRunning && theClient().preferences.smoothMotion; }
+double SmoothMotion::part() { Hidden& my = *hidden; return isOn() ? my.part : 1.0; }
 
 double SmoothMotion::turnBetween(double from, double to) {
     double turn = std::fmod(to - from, 2048.0);
@@ -80,16 +92,18 @@ double SmoothMotion::turnBetween(double from, double to) {
 }
 
 SmoothMotion::Scope::Scope() {
-    if (isOn() && theClient().state == Client::PLAYING) forEveryone(moveBack);
+    SmoothMotion::Hidden& my = *theClient().smoothMotion.hidden;
+    if (theClient().smoothMotion.isOn() && theClient().state == Client::PLAYING) forEveryone([&my](const Ref<PathingEntity>& entity) { moveBack(my, entity); });
 }
 
 SmoothMotion::Scope::~Scope() {
-    for (const Moved& moved : s_moved) {
+    SmoothMotion::Hidden& my = *theClient().smoothMotion.hidden;
+    for (const Moved& moved : my.moved) {
         moved.entity->xFine = moved.x;
         moved.entity->yFine = moved.y;
         moved.entity->currentAngle = moved.angle;
     }
-    s_moved.clear();
+    my.moved.clear();
 }
 
 } // namespace rt4

@@ -29,14 +29,11 @@ using platform::Overlay;
 typedef PortMenuPages Pages;
 typedef Pages::Row Row;
 
-bool s_wasOpen = false;
-std::string s_drawn;  // what the picture shows, to draw it only when that changes
-
 // Where the rows are in the window, for the mouse
 struct Layout {
     int left, right, valueX, top;
     int rowHeight;  // 0 until it has been drawn
-} s_layout = {};
+};
 
 // ---- Input -------------------------------------------------------------------------------------
 
@@ -84,8 +81,20 @@ void type(char c) {
     if (field != nullptr && field->text.size() < field->most && field->takes(c)) field->text += c;
 }
 
-void useMouse(Overlay::Input::Kind kind, int x, int y) {
-    const Layout& l = s_layout;
+} // namespace
+
+struct PortMenu::Hidden {
+    bool wasOpen = false;
+    std::string drawn;  // what the picture shows, to draw it only when that changes
+    Layout layout = {};
+};
+
+namespace {
+
+typedef PortMenu::Hidden Hidden;
+
+void useMouse(Hidden& my, Overlay::Input::Kind kind, int x, int y) {
+    const Layout& l = my.layout;
     if (l.rowHeight == 0 || x < l.left || x >= l.right || y < l.top) return;
     const std::vector<Row> rows = theClient().portMenuPages.rows();
     const int at = (y - l.top) / l.rowHeight;
@@ -99,12 +108,12 @@ void useMouse(Overlay::Input::Kind kind, int x, int y) {
     else if (!isRight && row.field == nullptr) choose(row);
 }
 
-void take(const Overlay::Input& in) {
+void take(Hidden& my, const Overlay::Input& in) {
     switch (in.kind) {
     case Overlay::Input::KEY: press(in.x); break;
     case Overlay::Input::TEXT: type((char)in.x); break;
     case Overlay::Input::WHEEL: if (in.y != 0) move(in.y > 0 ? -1 : 1); break;
-    default: useMouse(in.kind, in.x, in.y); break;
+    default: useMouse(my, in.kind, in.x, in.y); break;
     }
 }
 
@@ -161,13 +170,13 @@ void drawRow(Overlay::Picture& p, const Row& row, bool isPicked, int y, int rowH
     if (showsChange || row.follow) write(p, ">", BOLD, size, p.width - margin - size, textY, color);
 }
 
-void draw() {
+void draw(Hidden& my) {
     const std::vector<Row> rows = theClient().portMenuPages.rows();
     const Pages::Size window = theClient().portMenuPages.windowSize();
     std::string state = theClient().portMenuPages.title() + std::to_string(window.width) + " x " + std::to_string(window.height) + "/" + std::to_string(theClient().portMenuPages.row) + (Gamepad::inUse() ? "pad" : "");
     for (const Row& row : rows) state += "/" + row.label + "=" + row.value + (row.isUsable ? "" : "!");
-    if (state == s_drawn) return;
-    s_drawn = state;
+    if (state == my.drawn) return;
+    my.drawn = state;
 
     // Everything is in units of the text's size, which follows the window's.
     const int size = std::max(13, std::min(window.height / 45, window.width / 50));
@@ -179,7 +188,7 @@ void draw() {
     p.y = (window.height - p.height) / 2;
     p.pixels.assign((size_t)p.width * p.height, PANEL);
     const int valueX = p.width * 53 / 100;
-    s_layout = Layout{p.x, p.x + p.width, p.x + valueX, p.y + head, rowHeight};
+    my.layout = Layout{p.x, p.x + p.width, p.x + valueX, p.y + head, rowHeight};
 
     fill(p, 0, 0, p.width, std::max(2, size / 6), LINE);
     write(p, theClient().portMenuPages.title(), BOLD, size * 4 / 3, size, size * 3 / 4, LINE);
@@ -190,28 +199,32 @@ void draw() {
 
 } // namespace
 
+PortMenu::PortMenu() : hidden(new Hidden()) {}
+PortMenu::~PortMenu() = default;
+
 void PortMenu::frame() {
+    Hidden& my = *hidden;
     if (theClient().mainWindow == nullptr) return;
     const bool isOpen = Overlay::isOpen();
-    if (isOpen && !s_wasOpen) {
+    if (isOpen && !my.wasOpen) {
         theClient().portMenuPages.open(Pages::SETTINGS);
         while (!theClient().portMenuPages.rows()[theClient().portMenuPages.row].isUsable) theClient().portMenuPages.row++;  // Close always is
-        s_drawn.clear();
-        s_layout.rowHeight = 0;
+        my.drawn.clear();
+        my.layout.rowHeight = 0;
     }
-    s_wasOpen = isOpen;
+    my.wasOpen = isOpen;
     if (!isOpen) return;
     Overlay::Input in;
-    while (Overlay::isOpen() && Overlay::next(in)) take(in);
+    while (Overlay::isOpen() && Overlay::next(in)) take(my, in);
     if (!Overlay::isOpen()) return;
     // the mode can change under the menu (full screen losing focus)
     if (theClient().portMenuPages.page == Pages::WINDOW_SIZE && theClient().portMenuPages.isFullScreen()) theClient().portMenuPages.open(Pages::SETTINGS);
     theClient().portMenuPages.row = std::min(theClient().portMenuPages.row, (int)theClient().portMenuPages.rows().size() - 1);
-    draw();
+    draw(my);
 }
 
 void PortMenu::applySaved() {
-    TextureDetail::apply();
+    theClient().textureDetail.apply();
     platform::Scaling::enable(theClient().preferences.sdScaling);
     if (theClient().preferences.tweening != 0) theClient().seqTypes.setTweening(theClient().preferences.tweening);
     if (theClient().preferences.frameLimit != 0) theClient().configureTargetFPS();

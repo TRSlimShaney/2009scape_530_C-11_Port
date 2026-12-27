@@ -1,6 +1,8 @@
 #ifndef RT4_DELAYEDSTATECHANGE_H
 #define RT4_DELAYEDSTATECHANGE_H
 
+#include <memory>
+
 #include "core/Text.h"
 
 namespace rt4 {
@@ -10,6 +12,12 @@ namespace rt4 {
 // something older doesn't undo it for a moment.
 class DelayedStateChange {
 public:
+    DelayedStateChange();
+    ~DelayedStateChange();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only DelayedStateChange.cpp knows
+
     enum Kind {        // with what fromServer takes:
         VARC,          // value
         VARC_STRING,   // text
@@ -26,12 +34,12 @@ public:
         ROTATION       // speed
     };
 
-    static void clear();
-    static void fromServer(Kind kind, int id, int first, int second = 0, int third = 0);
-    static void fromServer(Kind kind, int id, const Text& text);
-    static void fromClient(Kind kind, int id);  // a script has just changed that itself
+    void clear();
+    void fromServer(Kind kind, int id, int first, int second = 0, int third = 0);
+    void fromServer(Kind kind, int id, const Text& text);
+    void fromClient(Kind kind, int id);  // a script has just changed that itself
 
-    static void applyAll();  // those whose time has come
+    void applyAll();  // those whose time has come
 };
 
 } // namespace rt4

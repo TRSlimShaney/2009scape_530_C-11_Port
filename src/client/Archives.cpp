@@ -20,7 +20,6 @@
 
 namespace rt4 {
 
-
 namespace {
 
 const struct {
@@ -37,74 +36,82 @@ const int REVISION = 530;
 // What the server answers, or what went wrong
 enum Response { NONE = -1, OUT_OF_DATE = 6, FULL = 7, FULL_TOO = 9, CANT_CONNECT = 1000, NO_ANSWER = 1001, BROKEN = 1002 };
 
-Owned<FileOnDisk> s_computerId, s_data, s_masterIndexFile, s_indexFiles[Archives::COUNT];
-Owned<Cache> s_masterCache, s_caches[Archives::COUNT];
-Owned<Js5CacheQueue> s_cacheQueue;
-Owned<Js5MasterIndex> s_masterIndex;  // and what gets each archive
-Owned<Js5> s_archives[Archives::COUNT];
-
-// The connection until the queue has it
-enum { CONNECT, CONNECTING, GREET, WAIT, HAND_OVER } s_step = CONNECT;
-Owned<Connection> s_connection;
-int s_delay = 0;  // cycles until the next
-int s_previousErrors = 0;
-int64_t s_greetTime;
-
 bool isPlaying() { return theClient().state != Client::LOADING && theClient().state != Client::TITLE && theClient().state != Client::LOADING_TITLE_MAP; }
 
-void fail(int response) {
+enum Step { CONNECT, CONNECTING, GREET, WAIT, HAND_OVER };
+} // namespace
+
+struct Archives::Hidden {
+    Owned<FileOnDisk> computerId, data, masterIndexFile, indexFiles[Archives::COUNT];
+    Owned<Cache> masterCache, caches[Archives::COUNT];
+    Owned<Js5CacheQueue> cacheQueue;
+    Owned<Js5MasterIndex> masterIndex;  // and what gets each archive
+    Owned<Js5> archives[Archives::COUNT];
+    // The connection until the queue has it
+    Step step = CONNECT;
+    Owned<Connection> connection;
+    int delay = 0;  // cycles until the next
+    int previousErrors = 0;
+    int64_t greetTime;
+};
+
+namespace {
+
+typedef Archives::Hidden Hidden;
+
+void fail(Hidden& my, int response) {
     theClient().archives.netQueue->errors++;
     theClient().archives.netQueue->response = response;
-    s_connection = nullptr;
-    s_step = CONNECT;
+    my.connection = nullptr;
+    my.step = CONNECT;
 }
 
-void connect() {
+void connect(Hidden& my) {
     const bool isLoading = theClient().state == Client::STARTING || theClient().state == Client::LOADING;
     try {
-        if (s_step == CONNECT) {
+        if (my.step == CONNECT) {
             if (theClient().jsonConfig != nullptr) {
                 theClient().gameServer.host = theClient().jsonConfig->ip_management;
                 theClient().gameServer.port = theClient().jsonConfig->server_port + theClient().worldListId;
             }
-            s_connection = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
-            s_step = CONNECTING;
+            my.connection = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
+            my.step = CONNECTING;
         }
-        if (s_step == CONNECTING) {
-            if (s_connection->state() == Connection::FAILED) return fail(CANT_CONNECT);
-            if (s_connection->state() == Connection::OPEN) s_step = GREET;
+        if (my.step == CONNECTING) {
+            if (my.connection->state() == Connection::FAILED) return fail(my, CANT_CONNECT);
+            if (my.connection->state() == Connection::OPEN) my.step = GREET;
         }
-        if (s_step == GREET) {
+        if (my.step == GREET) {
             Buffer greeting(5);
             greeting.p1(15);
             greeting.p4(REVISION);
-            s_connection->write(greeting.data.data(), 5);
-            s_step = WAIT;
-            s_greetTime = MonotonicClock::currentTimeMillis();
+            my.connection->write(greeting.data.data(), 5);
+            my.step = WAIT;
+            my.greetTime = MonotonicClock::currentTimeMillis();
         }
-        if (s_step == WAIT) {
-            if (isLoading || s_connection->available() > 0) {
-                const int response = s_connection->read();
-                if (response != 0) return fail(response);
-                s_step = HAND_OVER;
-            } else if (MonotonicClock::currentTimeMillis() - s_greetTime > 30000) {
-                return fail(NO_ANSWER);
+        if (my.step == WAIT) {
+            if (isLoading || my.connection->available() > 0) {
+                const int response = my.connection->read();
+                if (response != 0) return fail(my, response);
+                my.step = HAND_OVER;
+            } else if (MonotonicClock::currentTimeMillis() - my.greetTime > 30000) {
+                return fail(my, NO_ANSWER);
             }
         }
-        if (s_step == HAND_OVER) {
-            theClient().archives.netQueue->start(isPlaying(), std::move(s_connection));
-            s_step = CONNECT;
+        if (my.step == HAND_OVER) {
+            theClient().archives.netQueue->start(isPlaying(), std::move(my.connection));
+            my.step = CONNECT;
         }
     } catch (const IoError&) {
-        fail(BROKEN);
+        fail(my, BROKEN);
     }
 }
 
 // After failures there is a pause before the next try, on the other port. After too many it is given up.
-const char* checkErrors() {
+const char* checkErrors(Hidden& my) {
     const int errors = theClient().archives.netQueue->errors, response = theClient().archives.netQueue->response;
-    if (s_previousErrors < errors) {
-        s_delay = std::min(250 * (errors - 1), 3000);
+    if (my.previousErrors < errors) {
+        my.delay = std::min(250 * (errors - 1), 3000);
         theClient().gameServer.switchPort();
         if (errors >= 2 && response == OUT_OF_DATE) return "js5connect_outofdate";
         if (errors >= 4 && response == NONE) return "js5crc";
@@ -113,32 +120,37 @@ const char* checkErrors() {
             return response > 0 ? "js5connect" : "js5io";
         }
     }
-    s_previousErrors = errors;
+    my.previousErrors = errors;
     return nullptr;
 }
 
 } // namespace
 
+Archives::Archives() : hidden(new Hidden()) {}
+Archives::~Archives() = default;
+
 void Archives::openFiles(int cacheId) {
+    Hidden& my = *hidden;
     const auto open = [&](const std::string& name, int64_t most) { return UserFolder::openCacheFile(cacheId, "runescape", "main_file_cache." + name, most); };
-    s_cacheQueue = makeOwned<Js5CacheQueue>();
+    my.cacheQueue = makeOwned<Js5CacheQueue>();
     netQueue = makeOwned<Js5NetQueue>();
-    s_computerId = UserFolder::openCacheFile(cacheId, "", "random.dat", COMPUTER_ID + 1);
-    s_data = open("dat2", 100 << 20);
-    s_masterIndexFile = open("idx255", 1 << 20);
-    for (int i = 0; i < COUNT; i++) s_indexFiles[i] = open("idx" + std::to_string(i), 1 << 20);
-    s_masterCache = makeOwned<Cache>(255, s_data, s_masterIndexFile, 500000);
+    my.computerId = UserFolder::openCacheFile(cacheId, "", "random.dat", COMPUTER_ID + 1);
+    my.data = open("dat2", 100 << 20);
+    my.masterIndexFile = open("idx255", 1 << 20);
+    for (int i = 0; i < COUNT; i++) my.indexFiles[i] = open("idx" + std::to_string(i), 1 << 20);
+    my.masterCache = makeOwned<Cache>(255, my.data, my.masterIndexFile, 500000);
 }
 
 bool Archives::open() {
-    if (s_masterIndex == nullptr) s_masterIndex = makeOwned<Js5MasterIndex>(netQueue, s_cacheQueue);
-    if (!s_masterIndex->isReady()) return false;
+    Hidden& my = *hidden;
+    if (my.masterIndex == nullptr) my.masterIndex = makeOwned<Js5MasterIndex>(netQueue, my.cacheQueue);
+    if (!my.masterIndex->isReady()) return false;
     for (int i = 0; i < COUNT; i++) {
-        if (s_data != nullptr) s_caches[i] = makeOwned<Cache>(i, s_data, s_indexFiles[i], 1000000);
-        providers[i] = s_masterIndex->getResourceProvider(i, s_caches[i], s_masterCache);
+        if (my.data != nullptr) my.caches[i] = makeOwned<Cache>(i, my.data, my.indexFiles[i], 1000000);
+        providers[i] = my.masterIndex->getResourceProvider(i, my.caches[i], my.masterCache);
         if (KINDS[i].isPrefetched) providers[i]->prefetchAll();
-        s_archives[i] = makeOwned<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked);
-        all[i] = s_archives[i];
+        my.archives[i] = makeOwned<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked);
+        all[i] = my.archives[i];
     }
     return true;
 }
@@ -150,30 +162,33 @@ int Archives::indexPercentage() {
 }
 
 const char* Archives::update() {
+    Hidden& my = *hidden;
     if (!netQueue->loop()) {
-        const char* const problem = checkErrors();
+        const char* const problem = checkErrors(my);
         if (problem != nullptr) return problem;
-        if (s_delay > 0) s_delay--;
-        else connect();
+        if (my.delay > 0) my.delay--;
+        else connect(my);
     }
-    if (s_masterIndex != nullptr) s_masterIndex->processResourceProviders();
+    if (my.masterIndex != nullptr) my.masterIndex->processResourceProviders();
     return nullptr;
 }
 
 void Archives::close() {
+    Hidden& my = *hidden;
     if (netQueue == nullptr) return;
     netQueue->quit();
-    s_cacheQueue->quit();
-    for (const Owned<FileOnDisk>* const file : {&s_data, &s_masterIndexFile, &s_computerId}) if (*file != nullptr) (*file)->close();
-    for (const Owned<FileOnDisk>& file : s_indexFiles) if (file != nullptr) file->close();
+    my.cacheQueue->quit();
+    for (const Owned<FileOnDisk>* const file : {&my.data, &my.masterIndexFile, &my.computerId}) if (*file != nullptr) (*file)->close();
+    for (const Owned<FileOnDisk>& file : my.indexFiles) if (file != nullptr) file->close();
 }
 
 void Archives::writeComputerId(Buffer& out) {
+    Hidden& my = *hidden;
     const Array<int8_t> bytes(COMPUTER_ID);
-    if (s_computerId != nullptr) {
+    if (my.computerId != nullptr) {
         bool isKnown = false;
         try {
-            s_computerId->readFully(0, bytes.data(), COMPUTER_ID);
+            my.computerId->readFully(0, bytes.data(), COMPUTER_ID);
             isKnown = std::any_of(bytes.begin(), bytes.end(), [](int8_t byte) { return byte != 0; });
         } catch (const Error&) {
         }
@@ -183,7 +198,8 @@ void Archives::writeComputerId(Buffer& out) {
 }
 
 void Archives::keepComputerId(const int8_t* bytes) {
-    if (s_computerId != nullptr) s_computerId->write(0, bytes, COMPUTER_ID);
+    Hidden& my = *hidden;
+    if (my.computerId != nullptr) my.computerId->write(0, bytes, COMPUTER_ID);
 }
 
 } // namespace rt4

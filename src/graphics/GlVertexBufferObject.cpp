@@ -3,15 +3,15 @@
 #include "client/Client.h"
 #include "graphics/GlCleaner.h"
 #include "platform/OpenGL.h"
+#include "graphics/GlRenderer.h"
 
 namespace rt4 {
 
 namespace {
-int64_t s_made = 0;  // all by the thread that draws
 }
 
 GlVertexBufferObject::GlVertexBufferObject(bool stream)
-    : number(++s_made), id_(platform::OpenGl::newBuffer()), contextId_(theClient().glCleaner.contextId), stream_(stream) {}
+    : number(++theClient().gl.buffersMade), id_(platform::OpenGl::newBuffer()), contextId_(theClient().glCleaner.contextId), stream_(stream) {}
 
 GlVertexBufferObject::~GlVertexBufferObject() { theClient().glCleaner.deleteBuffer(id_, size_, contextId_); }
 

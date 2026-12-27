@@ -390,18 +390,18 @@ void LoginManager::processLogout() {
     theClient().midiPlayer.fadeOut();
     theClient().midiPlayer.jingle = false;
     theClient().musicPlayer.groupId = -1;
-    AreaSoundManager::clear(true);
+    theClient().areaSounds.clear(true);
     theClient().scene.dynamicMapRegion = false;
     theClient().scene.centralZoneX = theClient().scene.centralZoneY = 0;
     theClient().camera.originX = theClient().camera.originY = 0;
     theClient().miniMap.arrows.fill(HintArrow());
     theClient().players.clear();
     theClient().npcs.clear();
-    GroundItems::clear();
+    theClient().groundItems.clear();
     theClient().camera.release();
     theClient().protocol.verifyId = 0;
     theClient().varps.reset();
-    TitleScreen::open();
+    theClient().titleScreen.open();
 }
 
 void LoginManager::reconnect() {

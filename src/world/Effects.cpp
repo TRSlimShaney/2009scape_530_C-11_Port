@@ -130,7 +130,7 @@ void Effects::addProjectilesToScene(int cycles) {
         }
         projectile->advance(cycles);
         // Not from before it was shot
-        const Projectile::Place place = projectile->before(theClient().cycle > projectile->start ? 1.0 - SmoothMotion::part() : 0.0);
+        const Projectile::Place place = projectile->before(theClient().cycle > projectile->start ? 1.0 - theClient().smoothMotion.part() : 0.0);
         theClient().scene.addMoving(theClient().user.plane, place.x, place.y, place.height, 60, projectile, projectile->yaw, -1, false);
     }
 }

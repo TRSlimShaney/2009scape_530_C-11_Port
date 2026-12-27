@@ -96,7 +96,7 @@ const ScriptInstruction PLAYER[] = {
     }},
     {3200, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
-        SoundPlayer::play(n[1], n[0], n[2]);
+        theClient().soundPlayer.play(n[1], n[0], n[2]);
     }},
     {3201, [](ScriptRun& s) { theClient().musicPlayer.playSong(s.number()); }},
     {3202, [](ScriptRun& s) { theClient().musicPlayer.playJingle(s.numbers(2)[0]); }},

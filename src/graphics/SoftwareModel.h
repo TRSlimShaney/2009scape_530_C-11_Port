@@ -1,6 +1,7 @@
 #ifndef RT4_SOFTWAREMODEL_H
 #define RT4_SOFTWAREMODEL_H
 
+#include <memory>
 #include <cstdint>
 
 #include "core/Array.h"
@@ -13,6 +14,8 @@ class RawModel;
 // A model for the software renderer, which draws its triangles from back to front.
 class SoftwareModel : public Model {
 public:
+    struct CopyTarget;  // what is changed for each frame, and used again
+
     // How triangles are sorted: by their exact depth, or (the usual way in SD) in the order they have
     // in the model where the depth is the same.
 
@@ -49,7 +52,6 @@ private:
     Array<TexturePlane> planes_;
     bool shadesOutdated_ = false;
 
-    struct CopyTarget;
     Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const;
 
     virtual void colorsChanged() override { shadesOutdated_ = true; }
@@ -59,6 +61,16 @@ private:
     void drawTriangles(int64_t key, bool picks, int depthOffset, int maxDepth, bool mayBeBehind) const;
     void drawSorted() const;
     void drawTriangle(int triangle) const;
+};
+
+// What the ones that are drawn or made share while that is done
+class SoftwareModelWork {
+public:
+    SoftwareModelWork();
+    ~SoftwareModelWork();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;
 };
 
 } // namespace rt4

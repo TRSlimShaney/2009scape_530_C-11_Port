@@ -11,10 +11,6 @@ namespace rt4 {
 
 namespace {
 
-
-int64_t s_numbers[100] = {};
-int s_nextNumber = 0;
-
 template <typename T>
 void push(UniqueArray<T>& values, const T& value) {
     std::copy_backward(values.begin(), values.end() - 1, values.end());
@@ -22,7 +18,6 @@ void push(UniqueArray<T>& values, const T& value) {
 }
 
 } // namespace
-
 
 void Chat::add(int phraseId, int type, const Text& message, const Text& clan, const Text& name) {
     push(types, type);
@@ -36,11 +31,26 @@ void Chat::add(int phraseId, int type, const Text& message, const Text& clan, co
 
 void Chat::add(const Text& name, int type, const Text& message) { add(-1, type, message, nullptr, name); }
 
-bool Chat::isRepeated(int64_t number) { return std::find(std::begin(s_numbers), std::end(s_numbers), number) != std::end(s_numbers); }
+struct Chat::Hidden {
+    int64_t numbers[100] = {};
+    int nextNumber = 0;
+};
+
+namespace {
+
+typedef Chat::Hidden Hidden;
+
+} // namespace
+
+Chat::Chat() : hidden(new Hidden()) {}
+Chat::~Chat() = default;
+
+bool Chat::isRepeated(int64_t number) { Hidden& my = *hidden; return std::find(std::begin(my.numbers), std::end(my.numbers), number) != std::end(my.numbers); }
 
 void Chat::remember(int64_t number) {
-    s_numbers[s_nextNumber] = number;
-    s_nextNumber = (s_nextNumber + 1) % 100;
+    Hidden& my = *hidden;
+    my.numbers[my.nextNumber] = number;
+    my.nextNumber = (my.nextNumber + 1) % 100;
 }
 
 bool Chat::isHidden(int64_t key, int rank, bool isQuickChat) {

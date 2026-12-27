@@ -3,21 +3,29 @@
 #ifndef RT4_PADSKY_H
 #define RT4_PADSKY_H
 
+#include <memory>
+
 
 namespace rt4 {
 
 class PadSky {
 public:
-    static bool on();     // the mode is, and a controller is in use
-    static bool away();   // and the marker isn't just with the player
-    static void toggle();
-    static void frame(double seconds, bool stick);  // stick: whether it is the marker's now
-    static void comeBack();
-    static void moveTo(int xFine, int yFine);
+    PadSky();
+    ~PadSky();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PadSky.cpp knows
+
+    bool on();     // the mode is, and a controller is in use
+    bool away();   // and the marker isn't just with the player
+    void toggle();
+    void frame(double seconds, bool stick);  // stick: whether it is the marker's now
+    void comeBack();
+    void moveTo(int xFine, int yFine);
     // Where the camera looks, and the marker is: in fine units, 128 to a tile. The player's when it isn't away.
-    static int x();
-    static int y();
-    static void draw(int left, int top, int width, int height, bool target);
+    int x();
+    int y();
+    void draw(int left, int top, int width, int height, bool target);
 
     // How far to go in some seconds, in tiles, for how far the stick is pushed; near: over something to use.
     static double glide(double push, bool near, double seconds);

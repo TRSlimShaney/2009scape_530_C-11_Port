@@ -1,6 +1,7 @@
 #ifndef RT4_SCENEGRAPH_H
 #define RT4_SCENEGRAPH_H
 
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -23,6 +24,12 @@ struct WallDecor;
 // SceneRenderer draws it. Heights (zFine) go down, in 128ths of a tile like xFine and yFine.
 class SceneGraph {
 public:
+    SceneGraph();
+    ~SceneGraph();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only SceneGraph.cpp knows
+
     static const int SIZE = 104;
 
     struct Map {

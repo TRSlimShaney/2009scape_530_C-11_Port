@@ -1,6 +1,8 @@
 #ifndef RT4_CHARACTERSHADOW_H
 #define RT4_CHARACTERSHADOW_H
 
+#include <memory>
+
 #include "config/Animation.h"
 #include "core/Object.h"
 
@@ -12,6 +14,12 @@ class SeqType;
 // The round shadow under people and animals
 class CharacterShadow {
 public:
+    CharacterShadow();
+    ~CharacterShadow();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only CharacterShadow.cpp knows
+
     struct Look {
         int centerColor, edgeColor;  // hue, saturation and lightness
         int centerAlpha, edgeAlpha;  // 0 is solid
@@ -25,11 +33,11 @@ public:
         int fineX, fineY, height;
     };
 
-    static Ref<Model> make(const Look& look, const Pose& pose);
+    Ref<Model> make(const Look& look, const Pose& pose);
 
-    static void clean();
-    static void removeOld();
-    static void clear();
+    void clean();
+    void removeOld();
+    void clear();
 };
 
 } // namespace rt4

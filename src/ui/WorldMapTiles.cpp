@@ -16,6 +16,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/Textures.h"
 #include "world/SceneGraph.h"
+#include "ui/WorldMap.h"
 
 namespace rt4 {
 
@@ -24,7 +25,6 @@ namespace {
 const int CHUNK = 64;
 const int BLUR = 5;  // the ground's colors are mixed with those of as many tiles around
 
-int s_groundLightness = 0, s_groundHue = 0;  // the tint
 
 // lightness and hue are added to the color's own; the hue counts from bit 10
 int tinted(int hsl, int lightness, int hue) {
@@ -82,8 +82,8 @@ WorldMapTiles::WorldMapTiles(int originX, int originY, int width, int length, in
 }
 
 void WorldMapTiles::pickTint() {
-    s_groundLightness = (truncToInt(randomDouble() * 33.0) - 16) >> 1;
-    s_groundHue = ((truncToInt(randomDouble() * 17.0) - 8) >> 2) << 10;
+    theClient().worldMap.groundLightness = (truncToInt(randomDouble() * 33.0) - 16) >> 1;
+    theClient().worldMap.groundHue = ((truncToInt(randomDouble() * 17.0) - 8) >> 2) << 10;
 }
 
 const WorldMapTiles::Chunk* WorldMapTiles::chunkAt(int x, int y) const {
@@ -138,7 +138,7 @@ void WorldMapTiles::readGround(Buffer& data) {
             if (y - BLUR >= 0) sum.add(columns[y - BLUR], -1);
             if (y < 0 || underlays[x * length + y] == 0) continue;
             Chunk& chunk = chunks_[x / CHUNK * (length / CHUNK) + y / CHUNK];
-            at(chunk.ground, y % CHUNK * CHUNK + x % CHUNK) = theClient().rasteriser.palette.at(colors::shadeUnderlay(tinted(sum.hsl(), s_groundLightness, s_groundHue), 96));
+            at(chunk.ground, y % CHUNK * CHUNK + x % CHUNK) = theClient().rasteriser.palette.at(colors::shadeUnderlay(tinted(sum.hsl(), theClient().worldMap.groundLightness, theClient().worldMap.groundHue), 96));
         }
     }
 }

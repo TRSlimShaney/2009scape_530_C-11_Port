@@ -1,6 +1,7 @@
 #ifndef RT4_WORLDLIST_H
 #define RT4_WORLDLIST_H
 
+#include <memory>
 #include <vector>
 
 #include "core/Text.h"
@@ -22,6 +23,12 @@ struct World {
 // The worlds to play in, which a server of its own has a list of
 class WorldList {
 public:
+    WorldList();
+    ~WorldList();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only WorldList.cpp knows
+
     struct Country {
         int flag = 0;
         Text name;

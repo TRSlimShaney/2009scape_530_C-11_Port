@@ -99,7 +99,7 @@ void runScript(Packet& in, int) {
     call[0] = in.g4();
     theClient().protocol.setVerifyId(verifyId);
     ScriptRunner::run(HookRequest(nullptr, call));
-    PadKeys::script(call[0].number);
+    theClient().padKeys.script(call[0].number);
 }
 
 void runTimerScripts(Packet&, int) {
@@ -109,20 +109,20 @@ void runTimerScripts(Packet&, int) {
 void setVarc(Packet& in, int) {
     const int verifyId = in.ig2(), value = in.g1neg(), id = in.ig2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::VARC, id, value);
+    theClient().stateChanges.fromServer(Change::VARC, id, value);
 }
 
 void setVarcLarge(Packet& in, int) {
     const int verifyId = in.ig2add(), value = in.g4(), id = in.g2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::VARC, id, value);
+    theClient().stateChanges.fromServer(Change::VARC, id, value);
 }
 
 void setVarcString(Packet& in, int) {
     const int id = in.ig2(), verifyId = in.g2add();
     const Text text = in.gjstr();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::VARC_STRING, id, text);
+    theClient().stateChanges.fromServer(Change::VARC_STRING, id, text);
 }
 
 void setVarcStringLong(Packet& in, int) {
@@ -130,7 +130,7 @@ void setVarcStringLong(Packet& in, int) {
     const Text text = in.gjstr();
     const int id = in.ig2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::VARC_STRING, id, text);
+    theClient().stateChanges.fromServer(Change::VARC_STRING, id, text);
 }
 
 // What a component looks like
@@ -139,74 +139,74 @@ void setText(Packet& in, int) {
     const int component = in.mg4();
     const Text text = in.gjstr();
     theClient().protocol.setVerifyId(in.g2add());
-    Change::fromServer(Change::TEXT, component, text);
+    theClient().stateChanges.fromServer(Change::TEXT, component, text);
 }
 
 void setHidden(Packet& in, int) {
     const int isHidden = in.g1neg(), verifyId = in.g2(), component = in.ig4();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::HIDDEN, component, isHidden);
+    theClient().stateChanges.fromServer(Change::HIDDEN, component, isHidden);
 }
 
 void setColor(Packet& in, int) {
     const int component = in.img4(), verifyId = in.g2add(), color = in.ig2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::COLOR, component, color);
+    theClient().stateChanges.fromServer(Change::COLOR, component, color);
 }
 
 void setPosition(Packet& in, int) {
     const int verifyId = in.g2add(), component = in.ig4(), x = in.g2b(), y = in.g2badd();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::POSITION, component, x, y);
+    theClient().stateChanges.fromServer(Change::POSITION, component, x, y);
 }
 
 void setScroll(Packet& in, int) {
     const int component = in.mg4(), position = in.ig2(), verifyId = in.g2();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::SCROLL, component, position);
+    theClient().stateChanges.fromServer(Change::SCROLL, component, position);
 }
 
 void setAnimation(Packet& in, int) {
     const int component = in.mg4(), seq = in.ig2b(), verifyId = in.g2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::ANIMATION, component, seq);
+    theClient().stateChanges.fromServer(Change::ANIMATION, component, seq);
 }
 
 void setView(Packet& in, int) {
     const int xAngle = in.g2(), verifyId = in.g2add(), zoom = in.ig2add(), yAngle = in.ig2add(), component = in.g4();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::VIEW, component, xAngle, yAngle, zoom);
+    theClient().stateChanges.fromServer(Change::VIEW, component, xAngle, yAngle, zoom);
 }
 
 void setRotation(Packet& in, int) {
     const int component = in.mg4(), verifyId = in.g2add(), xSpeed = in.g2(), ySpeed = in.g2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::ROTATION, component, (xSpeed << 16) + ySpeed);
+    theClient().stateChanges.fromServer(Change::ROTATION, component, (xSpeed << 16) + ySpeed);
 }
 
 void setModel(Packet& in, int) {
     const int component = in.ig4(), verifyId = in.ig2add(), model = in.g2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::MODEL, component, Component::FROM_CACHE, -1, idOrNone(model));
+    theClient().stateChanges.fromServer(Change::MODEL, component, Component::FROM_CACHE, -1, idOrNone(model));
 }
 
 void setNpcHead(Packet& in, int) {
     const int npc = in.g2add(), component = in.ig4(), verifyId = in.ig2();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::MODEL, component, Component::NPC_HEAD, -1, idOrNone(npc));
+    theClient().stateChanges.fromServer(Change::MODEL, component, Component::NPC_HEAD, -1, idOrNone(npc));
 }
 
 void setPlayerHead(Packet& in, int) {
     const int verifyId = in.ig2add(), component = in.img4();
     theClient().protocol.setVerifyId(verifyId);
     const Owned<PlayerAppearance>& appearance = theClient().players.self->appearance;
-    Change::fromServer(Change::MODEL, component, Component::PLAYER_HEAD, -1, appearance == nullptr ? 0 : appearance->getAppearanceHash());
+    theClient().stateChanges.fromServer(Change::MODEL, component, Component::PLAYER_HEAD, -1, appearance == nullptr ? 0 : appearance->getAppearanceHash());
 }
 
 void setOtherHead(Packet& in, int) {
     const int verifyId = in.g2add(), component = in.mg4(), first = in.ig2add(), second = in.ig2(), third = in.ig2add();
     theClient().protocol.setVerifyId(verifyId);
-    Change::fromServer(Change::MODEL, component, Component::OTHER_HEAD, first, second << 16 | third);
+    theClient().stateChanges.fromServer(Change::MODEL, component, Component::OTHER_HEAD, first, second << 16 | third);
 }
 
 void setObject(Packet& in, int) {
@@ -214,10 +214,10 @@ void setObject(Packet& in, int) {
     theClient().protocol.setVerifyId(in.ig2());
     Component& component = theClient().interfaces.needComponent(id);
     if (component.isNewer) {
-        Change::fromServer(Change::OBJECT, id, obj, count);
+        theClient().stateChanges.fromServer(Change::OBJECT, id, obj, count);
         const Ref<ObjType> type = theClient().objTypes.get(obj);
-        Change::fromServer(Change::VIEW, id, type->xAngle2D, type->yAngle2D, type->zoom2d);
-        Change::fromServer(Change::MODEL_OFFSET, id, type->xOffset2D, type->zAngle2D, type->yOffset2D);
+        theClient().stateChanges.fromServer(Change::VIEW, id, type->xAngle2D, type->yAngle2D, type->zoom2d);
+        theClient().stateChanges.fromServer(Change::MODEL_OFFSET, id, type->xOffset2D, type->zAngle2D, type->yOffset2D);
     } else if (obj == -1) {
         component.modelType = Component::NO_MODEL;
     } else {

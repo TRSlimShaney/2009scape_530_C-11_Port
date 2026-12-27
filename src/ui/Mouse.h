@@ -1,6 +1,7 @@
 #ifndef RT4_MOUSE_H
 #define RT4_MOUSE_H
 
+#include <memory>
 #include <atomic>
 #include <cstdint>
 
@@ -9,6 +10,12 @@ namespace rt4 {
 // Places are on the canvas, and -1, -1 when the mouse isn't there. Buttons: 0 for none, 1 left, 2 right.
 class Mouse {
 public:
+    Mouse();
+    ~Mouse();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Mouse.cpp knows
+
     // For the game, which takes what has come in once each cycle, with loop
     void loop();
     int lastMouseX = 0, lastMouseY = 0;

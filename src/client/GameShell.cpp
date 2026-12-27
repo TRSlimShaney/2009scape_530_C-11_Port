@@ -35,17 +35,10 @@
 
 namespace rt4 {
 
-
 namespace {
 
 const int64_t SECOND = 1000000000;  // nanoseconds
 const int STEP = 20;                // milliseconds, of the game
-
-std::atomic<bool> s_hasFocus(true);
-std::atomic<int64_t> s_canvasTime(0);  // when the canvas was made
-double s_scaleX = 1.0, s_scaleY = 1.0;  // canvasScale, exactly: the canvas is a whole number of pixels
-int64_t s_frameTime = STEP * 1000000;   // nanoseconds, from one to the next
-std::atomic<bool> s_isLeaving(false), s_isShutDown(false);
 
 } // namespace
 
@@ -55,25 +48,47 @@ platform::Window* GameShell::window() { return fullScreenWindow != nullptr ? ful
 
 double GameShell::hudScaleLimit(int width, int height) { return std::min(width / 765.0, height / 503.0); }
 
+struct GameShell::Hidden {
+    std::atomic<bool> hasFocus{true};
+    std::atomic<int64_t> canvasTime{0};  // when the canvas was made
+    double scaleX = 1.0, scaleY = 1.0;  // canvasScale, exactly: the canvas is a whole number of pixels
+    int64_t frameTime = STEP * 1000000;   // nanoseconds, from one to the next
+    std::atomic<bool> isLeaving{false}, isShutDown{false};
+    double rates[5] = {};  // how many frames there were each second, at the last moments
+    int nextRate = 0;
+    int64_t nextRateTime = 0;
+    int frames = 0;  // since all was drawn again
+};
+
+namespace {
+
+typedef GameShell::Hidden Hidden;
+
+} // namespace
+
+GameShell::GameShell() : hidden(new Hidden()) {}
+GameShell::~GameShell() = default;
+
 void GameShell::fitCanvas(int mode) {
+    Hidden& my = *hidden;
     const double scale = mode >= 2 ? std::min(theClient().preferences.hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
-    canvasScale = s_scaleX = s_scaleY = 1.0;
+    canvasScale = my.scaleX = my.scaleY = 1.0;
     if (scale > 1.0) {
         canvasWidth = std::max((int)(frameWidth / scale + 0.5), 765);
         canvasHeight = std::max((int)(frameHeight / scale + 0.5), 503);
         canvasScale = scale;
-        s_scaleX = (double)frameWidth / canvasWidth;
-        s_scaleY = (double)frameHeight / canvasHeight;
+        my.scaleX = (double)frameWidth / canvasWidth;
+        my.scaleY = (double)frameHeight / canvasHeight;
     }
     platform::Scaling::fillWindow(hudScaled());
 }
 
-bool GameShell::hudScaled() { return s_scaleX != 1.0 || s_scaleY != 1.0; }
+bool GameShell::hudScaled() { Hidden& my = *hidden; return my.scaleX != 1.0 || my.scaleY != 1.0; }
 
 // At its own size the original's rounding, for which a negative place is one further. Otherwise the edges are
 // rounded, not the length, so that what meets on the canvas meets in the window.
-int GameShell::windowX(int x) { return hudScaled() ? (int)std::floor(x * s_scaleX + 0.5) : truncToInt(x + 0.5); }
-int GameShell::windowY(int y) { return hudScaled() ? (int)std::floor(y * s_scaleY + 0.5) : truncToInt(y + 0.5); }
+int GameShell::windowX(int x) { Hidden& my = *hidden; return hudScaled() ? (int)std::floor(x * my.scaleX + 0.5) : truncToInt(x + 0.5); }
+int GameShell::windowY(int y) { Hidden& my = *hidden; return hudScaled() ? (int)std::floor(y * my.scaleY + 0.5) : truncToInt(y + 0.5); }
 int GameShell::windowWidth(int x, int width) { return hudScaled() ? windowX(x + width) - windowX(x) : windowX(width); }
 int GameShell::windowHeight(int y, int height) { return hudScaled() ? windowY(y + height) - windowY(y) : windowY(height); }
 
@@ -98,15 +113,16 @@ void GameShell::updateCanvasSize() {
 }
 
 void GameShell::renewCanvas() {
+    Hidden& my = *hidden;
     if (mainWindow != nullptr) mainWindow->removeCanvas();
     window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
     theClient().keyboard.releaseAll();
     theClient().mouse.letGo();
-    s_hasFocus = true;
+    my.hasFocus = true;
     focus = true;
     fullRedraw = true;
     replaceCanvas = false;
-    s_canvasTime = MonotonicClock::currentTimeMillis();
+    my.canvasTime = MonotonicClock::currentTimeMillis();
 }
 
 void GameShell::paintFrameLetterbox() {
@@ -131,10 +147,11 @@ void GameShell::setWindowTitle() {
 
 // ---- what the window tells ---------------------------------------------------------------------
 
-void GameShell::leave() { s_isLeaving = true; }
+void GameShell::leave() { Hidden& my = *hidden; my.isLeaving = true; }
 
 void GameShell::closing() {
-    if (s_isLeaving.exchange(true)) return;
+    Hidden& my = *hidden;
+    if (my.isLeaving.exchange(true)) return;
     // The game leaves by itself, unless it hangs.
     std::thread([this] {
         platform::sleep(5000);
@@ -143,7 +160,8 @@ void GameShell::closing() {
 }
 
 void GameShell::focusChanged(bool hasFocus) {
-    s_hasFocus = hasFocus;
+    Hidden& my = *hidden;
+    my.hasFocus = hasFocus;
     if (hasFocus) {
         fullRedraw = true;
     } else {
@@ -153,8 +171,9 @@ void GameShell::focusChanged(bool hasFocus) {
 }
 
 void GameShell::uncovered() {
+    Hidden& my = *hidden;
     fullRedraw = true;
-    if (!theClient().gl.enabled && MonotonicClock::currentTimeMillis() - s_canvasTime > 1000) replaceCanvas = true;
+    if (!theClient().gl.enabled && MonotonicClock::currentTimeMillis() - my.canvasTime > 1000) replaceCanvas = true;
 }
 
 void GameShell::keyPressed(int key) { theClient().keyboard.press(key); }
@@ -183,7 +202,7 @@ void GameShell::wheelTurned(int by) { theClient().mouse.turnWheel(by); }
 
 // ---- the loop ----------------------------------------------------------------------------------
 
-void GameShell::setFpsTarget(int fps) { s_frameTime = SECOND / std::max(fps, 1); }
+void GameShell::setFpsTarget(int fps) { Hidden& my = *hidden; my.frameTime = SECOND / std::max(fps, 1); }
 
 void GameShell::configureTargetFPS() {
     int fps = 0;
@@ -238,24 +257,25 @@ void GameShell::run() {
 }
 
 void GameShell::loop() {
+    Hidden& my = *hidden;
     int64_t lastDraw = 0;   // the last one was due then
     int64_t lastFrame = 0;  // and really was then
-    while (!s_isLeaving) {
+    while (!my.isLeaving) {
         const int64_t now = MonotonicClock::nanoseconds(), sinceDraw = now - lastDraw;
-        platform::sleep(std::min(timer.untilNext(), s_frameTime - sinceDraw) / 1000000);
+        platform::sleep(std::min(timer.untilNext(), my.frameTime - sinceDraw) / 1000000);
         // The original counted from when it last looked, which was late by some of a frame: in one of eight frames
         // two steps came at once.
         for (int steps = timer.count(STEP); steps > 0; steps--) {
-            SmoothMotion::beforeStep();
+            theClient().smoothMotion.beforeStep();
             updateGame();
         }
-        if (sinceDraw < s_frameTime) continue;
-        const int64_t due = s_frameTime;  // it can change on the way
+        if (sinceDraw < my.frameTime) continue;
+        const int64_t due = my.frameTime;  // it can change on the way
         renderDelta = now - lastFrame;
         lastFrame = now;
-        PadControls::frame((double)renderDelta / SECOND);  // not in the original
+        theClient().padControls.frame((double)renderDelta / SECOND);  // not in the original
         turnCamera();
-        SmoothMotion::setPart(1.0 - (double)timer.untilNext() / (STEP * 1000000));
+        theClient().smoothMotion.setPart(1.0 - (double)timer.untilNext() / (STEP * 1000000));
         redraw();
         platform::noteFrame();
         // The original waited a whole frame from however late the last one was, so the rate fell short of the limit and
@@ -267,32 +287,30 @@ void GameShell::loop() {
 }
 
 void GameShell::updateGame() {
-    focus = s_hasFocus;
+    Hidden& my = *hidden;
+    focus = my.hasFocus;
     setWindowTitle();
     mainLoop();
 }
 
 void GameShell::redraw() {
-    PortMenu::frame();  // not in the original
-    TextureDetail::frame();
+    Hidden& my = *hidden;
+    theClient().portMenu.frame();  // not in the original
+    theClient().textureDetail.frame();
 
     // The rate, as an average of what it was at five moments
-    static double rates[5] = {};
-    static int next = 0;
-    static int64_t nextTime = 0;
     const int64_t now = MonotonicClock::nanoseconds();
-    if (now > nextTime) {
-        rates[next] = (double)SECOND / (double)renderDelta;
-        next = (next + 1) % 5;
+    if (now > my.nextRateTime) {
+        my.rates[my.nextRate] = (double)SECOND / (double)renderDelta;
+        my.nextRate = (my.nextRate + 1) % 5;
         double total = 0.0;
-        for (double rate : rates) total += rate;
+        for (double rate : my.rates) total += rate;
         framesPerSecond = std::ceil(total / 5);
-        nextTime = now + SECOND;
+        my.nextRateTime = now + SECOND;
     }
 
-    static int frames = 0;
-    if (++frames > 50) {
-        frames = 0;
+    if (++my.frames > 50) {
+        my.frames = 0;
         fullRedraw = true;
     }
     mainRedraw();
@@ -308,7 +326,8 @@ void GameShell::turnCamera() {
 }
 
 void GameShell::shutdown() {
-    if (s_isShutDown.exchange(true)) return;
+    Hidden& my = *hidden;
+    if (my.isShutDown.exchange(true)) return;
     try {
         mainQuit();
     } catch (const std::exception& e) {

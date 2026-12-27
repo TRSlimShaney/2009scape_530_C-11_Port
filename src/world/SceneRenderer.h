@@ -1,6 +1,7 @@
 #ifndef RT4_SCENERENDERER_H
 #define RT4_SCENERENDERER_H
 
+#include <memory>
 #include <cstdint>
 
 namespace rt4 {
@@ -11,6 +12,12 @@ class Tile;
 // in HD it is for what can be seen through. A click on the ground is looked up on the way.
 class SceneRenderer {
 public:
+    SceneRenderer();
+    ~SceneRenderer();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only SceneRenderer.cpp knows
+
     struct Camera {
         int x, y, height;  // on the map in 128ths of a tile, heights going down
         int pitch, yaw;

@@ -54,27 +54,8 @@ struct Spot {
     int y() const { return (rect.top + rect.bottom) / 2; }
 };
 
-std::vector<Spot> s_spots, s_found;
-int s_depth = 0;  // in windows, while drawing
-bool s_active = false, s_windowMode = false, s_dismissed = false;
-Spot s_at;
 struct Tab { Spot spot; Text op; };
-std::vector<Tab> s_tabs, s_foundTabs;  // the buttons round the screen
-Spot s_tab;                            // the one last pressed
-bool s_inventoryShown = false, s_foundInventory = false, s_openedTab = false, s_again = false;
-bool s_map = false;
-double s_opening = 0.0, s_panX = 0.0, s_panY = 0.0;
-std::string s_note;
-double s_noteFor = 0.0;
-bool s_pressed = false;
-double s_pressedFor = 0.0;
-std::vector<int> s_windows;  // the interfaces that are in windows
-double s_wheel = 0.0;
 struct Area { PadFocus::Rect rect; int id; bool window; };
-std::vector<Area> s_areas, s_foundAreas;  // that scroll
-double s_aimFor = 0.0;                    // the pointer is over one of them, for the wheel
-int s_afterScroll = -1;
-PadFocus::Rect s_drawn = {0, 0, 0, 0};  // where the ring and the label were
 
 bool login() { return theClient().state == Client::TITLE; }
 bool armed() { return theClient().selection.kind != Selection::NONE; }
@@ -84,13 +65,41 @@ void point(int x, int y) {
     theClient().mouse.moveTo(x, y);
 }
 
-void release() {
-    if (s_pressed) theClient().mouse.letGo();
-    s_pressed = false;
+} // namespace
+
+struct PadFocus::Hidden {
+    std::vector<Spot> spots, found;
+    int depth = 0;  // in windows, while drawing
+    bool active = false, windowMode = false, dismissed = false;
+    Spot at;
+    std::vector<Tab> tabs, foundTabs;  // the buttons round the screen
+    Spot tab;                            // the one last pressed
+    bool inventoryShown = false, foundInventory = false, openedTab = false, again = false;
+    bool map = false;
+    double opening = 0.0, panX = 0.0, panY = 0.0;
+    std::string note;
+    double noteFor = 0.0;
+    bool pressed = false;
+    double pressedFor = 0.0;
+    std::vector<int> windows;  // the interfaces that are in windows
+    double wheel = 0.0;
+    std::vector<Area> areas, foundAreas;  // that scroll
+    double aimFor = 0.0;                    // the pointer is over one of them, for the wheel
+    int afterScroll = -1;
+    PadFocus::Rect drawn = {0, 0, 0, 0};  // where the ring and the label were
+};
+
+namespace {
+
+typedef PadFocus::Hidden Hidden;
+
+void release(Hidden& my) {
+    if (my.pressed) theClient().mouse.letGo();
+    my.pressed = false;
 }
 
-const Spot* find(const Spot& what) {
-    for (const Spot& s : s_spots)
+const Spot* find(Hidden& my, const Spot& what) {
+    for (const Spot& s : my.spots)
         if (s.is(what)) return &s;
     return nullptr;
 }
@@ -98,17 +107,17 @@ const Spot* find(const Spot& what) {
 double far(const Spot& a, const Spot& b) { return std::hypot((double)(a.x() - b.x()), (double)(a.y() - b.y())); }
 
 // The nearest to where it was: what had the focus is gone.
-const Spot* closest(bool window) {
+const Spot* closest(Hidden& my, bool window) {
     const Spot* best = nullptr;
-    for (const Spot& s : s_spots)
-        if ((!window || s.window) && (!best || far(s, s_at) < far(*best, s_at))) best = &s;
+    for (const Spot& s : my.spots)
+        if ((!window || s.window) && (!best || far(s, my.at) < far(*best, my.at))) best = &s;
     return best;
 }
 
 // The first as one reads, but in a bank or a shop an item rather than its buttons.
-const Spot* first(bool window, int interface_) {
+const Spot* first(Hidden& my, bool window, int interface_) {
     const Spot* best = nullptr;
-    for (const Spot& s : s_spots) {
+    for (const Spot& s : my.spots) {
         if ((window && !s.window) || (interface_ != -1 && s.id >> 16 != interface_)) continue;
         if (best && best->item != s.item) {
             if (s.item) best = &s;
@@ -119,19 +128,19 @@ const Spot* first(bool window, int interface_) {
     return best;
 }
 
-void enter(const Spot& at, bool window) {
-    s_active = true;
-    s_windowMode = window;
-    s_at = at;
+void enter(Hidden& my, const Spot& at, bool window) {
+    my.active = true;
+    my.windowMode = window;
+    my.at = at;
 }
 
-void press(int button, const Spot& at) {
+void press(Hidden& my, int button, const Spot& at) {
     point(at.x(), at.y());
-    PadControls::click(button);
+    theClient().padControls.click(button);
     if (button != 1) return;
     theClient().mouse.hold(1);
-    s_pressed = true;
-    s_pressedFor = 0.0;
+    my.pressed = true;
+    my.pressedFor = 0.0;
 }
 
 // Whether it is in the panel the tabs open.
@@ -141,25 +150,25 @@ bool inPanel(const Spot& s) {
     return s.x() > theClient().canvasWidth - 240 && s.y() > theClient().canvasHeight - 320;
 }
 
-const Spot* firstInPanel() {
+const Spot* firstInPanel(Hidden& my) {
     const Spot* best = nullptr;
-    for (const Spot& s : s_spots)
+    for (const Spot& s : my.spots)
         if (inPanel(s) && (!best || s.rect.top < best->rect.top - 4 || (s.rect.top <= best->rect.top + 4 && s.rect.left < best->rect.left))) best = &s;
     return best;
 }
 
-void tell(const std::string& what) {
-    s_note = what;
-    s_noteFor = 2.5;
+void tell(Hidden& my, const std::string& what) {
+    my.note = what;
+    my.noteFor = 2.5;
 }
 
 // The wheel is for what is under the pointer: with the focus on a button beside a list, the list next to it.
-const Area* besideFocus() {
+const Area* besideFocus(Hidden& my) {
     const Area* best = nullptr;
     double least = 0.0;
-    for (const Area& a : s_areas) {
-        if (a.window != s_at.window || a.id >> 16 != s_at.id >> 16) continue;
-        const double dx = std::max(0, std::max(a.rect.left - s_at.x(), s_at.x() - a.rect.right)), dy = std::max(0, std::max(a.rect.top - s_at.y(), s_at.y() - a.rect.bottom));
+    for (const Area& a : my.areas) {
+        if (a.window != my.at.window || a.id >> 16 != my.at.id >> 16) continue;
+        const double dx = std::max(0, std::max(a.rect.left - my.at.x(), my.at.x() - a.rect.right)), dy = std::max(0, std::max(a.rect.top - my.at.y(), my.at.y() - a.rect.bottom));
         if (best && dx * dx + dy * dy >= least) continue;
         best = &a;
         least = dx * dx + dy * dy;
@@ -173,23 +182,23 @@ bool canScroll(const Spot& s, int way) {
     return way == Overlay::DOWN && s.scroller->scrollY < s.scroller->contentHeight - s.scroller->height;
 }
 
-void move(int way, bool mayScroll) {
+void move(Hidden& my, int way, bool mayScroll) {
     std::vector<PadFocus::Rect> all;
     std::vector<const Spot*> spots;
-    for (const Spot& s : s_spots) {
+    for (const Spot& s : my.spots) {
         // in a window, not out to the buttons round the screen: only it and, for a bank or a shop, the items
-        if (s_windowMode && !s.window && !inPanel(s)) continue;
+        if (my.windowMode && !s.window && !inPanel(s)) continue;
         all.push_back(s.rect);
         spots.push_back(&s);
     }
-    const int to = PadFocus::nearest(all, s_at.rect, way);
+    const int to = PadFocus::nearest(all, my.at.rect, way);
     // to the end of a list before out of it
-    if (mayScroll && canScroll(s_at, way) && (to == -1 || spots[(size_t)to]->scroller != s_at.scroller)) {
-        s_wheel += way == Overlay::UP ? -1.0 : 1.0;
-        s_afterScroll = way;
+    if (mayScroll && canScroll(my.at, way) && (to == -1 || spots[(size_t)to]->scroller != my.at.scroller)) {
+        my.wheel += way == Overlay::UP ? -1.0 : 1.0;
+        my.afterScroll = way;
         return;
     }
-    if (to != -1) s_at = *spots[(size_t)to];
+    if (to != -1) my.at = *spots[(size_t)to];
 }
 
 void zoomMap(int by) {
@@ -211,14 +220,14 @@ bool usable(const Ref<Component>& c) {
     return some || (c->isNewer && c->onClickRepeat != nullptr && c->onHold == nullptr && c->onDrag == nullptr);
 }
 
-void note(const Ref<Component>& c, int slot, const PadFocus::Rect& r) {
+void note(Hidden& my, const Ref<Component>& c, int slot, const PadFocus::Rect& r) {
     if (r.right - r.left < 4 || r.bottom - r.top < 4) return;
     Spot s;
     s.rect = r;
     s.id = c->id;
     s.child = c->childId;
     s.slot = slot;
-    s.window = s_depth > 0;
+    s.window = my.depth > 0;
     s.item = slot != -1 || c->objId != -1;
     Ref<Component> up = c;
     for (int i = 0; i < 10 && up != nullptr && up->layer != -1; i++) {
@@ -229,33 +238,33 @@ void note(const Ref<Component>& c, int slot, const PadFocus::Rect& r) {
         }
     }
     // of two in one place, only the upper gets the click
-    for (size_t i = 0; i < s_found.size();) {
-        const PadFocus::Rect& o = s_found[i].rect;
-        if (o.left == r.left && o.top == r.top && o.right == r.right && o.bottom == r.bottom) s_found.erase(s_found.begin() + (std::ptrdiff_t)i);
+    for (size_t i = 0; i < my.found.size();) {
+        const PadFocus::Rect& o = my.found[i].rect;
+        if (o.left == r.left && o.top == r.top && o.right == r.right && o.bottom == r.bottom) my.found.erase(my.found.begin() + (std::ptrdiff_t)i);
         else i++;
     }
-    s_found.push_back(s);
+    my.found.push_back(s);
 }
 
-void drawFocus() {
-    s_drawn = PadFocus::Rect{0, 0, 0, 0};
-    if (!PadFocus::active() || theClient().miniMenu.isOpen || s_opening > 0.0) return;
-    const PadFocus::Rect r = s_at.rect;
+void drawFocus(Hidden& my) {
+    my.drawn = PadFocus::Rect{0, 0, 0, 0};
+    if (!theClient().padFocus.active() || theClient().miniMenu.isOpen || my.opening > 0.0) return;
+    const PadFocus::Rect r = my.at.rect;
     PadDraw::frame(r.left - 3, r.top - 3, r.right - r.left + 6, r.bottom - r.top + 6, 0x101010);
     PadDraw::frame(r.left - 2, r.top - 2, r.right - r.left + 4, r.bottom - r.top + 4, 0xFFC83C);
     PadDraw::frame(r.left - 1, r.top - 1, r.right - r.left + 2, r.bottom - r.top + 2, 0xFFC83C);
-    s_drawn = PadFocus::Rect{r.left - 3, r.top - 3, r.right + 3, r.bottom + 3};
-    if (!login() && theClient().miniMenu.size() > 1 && !s_pressed) {
+    my.drawn = PadFocus::Rect{r.left - 3, r.top - 3, r.right + 3, r.bottom + 3};
+    if (!login() && theClient().miniMenu.size() > 1 && !my.pressed) {
         static const Text MORE = "More", WORLD = "World";
         const Text what = theClient().miniMenu.entries.back().text();
-        const bool more = theClient().miniMenu.size() > 2, world = armed() && !s_windowMode;
+        const bool more = theClient().miniMenu.size() > 2, world = armed() && !my.windowMode;
         const int gap = 5;
         auto part = [&](Gamepad::Button b, const Text& s) { return PadDraw::buttonWidth(b) + gap + PadDraw::textWidth(s); };
         const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
         int x = std::max(6, std::min((r.left + r.right - width) / 2, theClient().canvasWidth - width - 6));
         const int y = r.top - PadDraw::HEIGHT - 9 >= 0 ? r.top - PadDraw::HEIGHT - 7 : r.bottom + 7;
         PadDraw::fill(x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 200);
-        s_drawn = PadFocus::Rect{std::min(s_drawn.left, x - 4), std::min(s_drawn.top, y - 3), std::max(s_drawn.right, x + width + 4), std::max(s_drawn.bottom, y + PadDraw::HEIGHT + 3)};
+        my.drawn = PadFocus::Rect{std::min(my.drawn.left, x - 4), std::min(my.drawn.top, y - 3), std::max(my.drawn.right, x + width + 4), std::max(my.drawn.bottom, y + PadDraw::HEIGHT + 3)};
         auto show = [&](Gamepad::Button b, const Text& s, int colour) {
             x += PadDraw::button(b, x, y) + gap;
             PadDraw::text(s, x, y, colour);
@@ -265,12 +274,15 @@ void drawFocus() {
         if (more) show(Gamepad::X, MORE, 0xC8C8C8);
         if (world) show(Gamepad::Y, WORLD, 0xC8C8C8);
     }
-    PadDraw::changed(s_drawn.left, s_drawn.top, s_drawn.right - s_drawn.left, s_drawn.bottom - s_drawn.top);
+    PadDraw::changed(my.drawn.left, my.drawn.top, my.drawn.right - my.drawn.left, my.drawn.bottom - my.drawn.top);
 }
 
 } // namespace
 
-bool PadFocus::active() { return s_active && watching(); }
+PadFocus::PadFocus() : hidden(new Hidden()) {}
+PadFocus::~PadFocus() = default;
+
+bool PadFocus::active() { Hidden& my = *hidden; return my.active && watching(); }
 
 int PadFocus::nearest(const std::vector<Rect>& all, const Rect& from, int way) {
     const bool level = way == Overlay::LEFT || way == Overlay::RIGHT, onward = way == Overlay::RIGHT || way == Overlay::DOWN;
@@ -299,138 +311,146 @@ int PadFocus::nearest(const std::vector<Rect>& all, const Rect& from, int way) {
 }
 
 void PadFocus::begin() {
+    Hidden& my = *hidden;
     if (!watching() || theClient().miniMenu.isOpen) return;
-    s_found.clear();
-    s_depth = 0;
-    s_foundInventory = false;
-    s_foundTabs.clear();
-    s_foundAreas.clear();
+    my.found.clear();
+    my.depth = 0;
+    my.foundInventory = false;
+    my.foundTabs.clear();
+    my.foundAreas.clear();
 }
 
-void PadFocus::window(bool entered) { s_depth += entered ? 1 : -1; }
+void PadFocus::window(bool entered) { Hidden& my = *hidden; my.depth += entered ? 1 : -1; }
 
 void PadFocus::cover(int left, int top, int right, int bottom) {
+    Hidden& my = *hidden;
     if (!watching() || theClient().miniMenu.isOpen) return;
-    for (size_t i = 0; i < s_found.size();) {
-        const int x = s_found[i].x(), y = s_found[i].y();
-        if (x >= left && x < right && y >= top && y < bottom) s_found.erase(s_found.begin() + (std::ptrdiff_t)i);
+    for (size_t i = 0; i < my.found.size();) {
+        const int x = my.found[i].x(), y = my.found[i].y();
+        if (x >= left && x < right && y >= top && y < bottom) my.found.erase(my.found.begin() + (std::ptrdiff_t)i);
         else i++;
     }
 }
 
 void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, int right, int bottom) {
+    Hidden& my = *hidden;
     if (!watching() || theClient().miniMenu.isOpen) return;
-    if (c->id >> 16 == INVENTORY) s_foundInventory = true;
+    if (c->id >> 16 == INVENTORY) my.foundInventory = true;
     if (c->type == Component::LAYER && c->contentHeight > c->height && right - left > 8 && bottom - top > 8)
-        s_foundAreas.push_back(Area{Rect{left, top, right, bottom}, c->id, s_depth > 0});
+        my.foundAreas.push_back(Area{Rect{left, top, right, bottom}, c->id, my.depth > 0});
     if (c->clientCode == Component::GAME || c->clientCode == Component::LOGIN_SCENE || c->clientCode == Component::MINI_MAP || c->clientCode == Component::WORLD_MAP) return;
     if (c->type == Component::INVENTORY) {
-        const bool carrying = s_pressed && s_pressedFor > CARRY_AFTER;
+        const bool carrying = my.pressed && my.pressedFor > CARRY_AFTER;
         int slot = 0;
         for (int row = 0; row < c->baseHeight; row++) {
             for (int column = 0; column < c->baseWidth; column++, slot++) {
-                if (c->objTypes.at(slot) <= 0 && !(carrying && c->id == s_at.id)) continue;
+                if (c->objTypes.at(slot) <= 0 && !(carrying && c->id == my.at.id)) continue;
                 int sx = x + column * (c->invMarginX + 32), sy = y + row * (c->invMarginY + 32);
                 if (slot < 20) {
                     sx += c->invOffsetX.at(slot);
                     sy += c->invOffsetY.at(slot);
                 }
                 if (sx + 16 < left || sx + 16 >= right || sy + 16 < top || sy + 16 >= bottom) continue;
-                note(c, slot, Rect{sx, sy, sx + 32, sy + 32});
+                note(my, c, slot, Rect{sx, sy, sx + 32, sy + 32});
             }
         }
     }
     if (!usable(c)) return;
-    note(c, -1, Rect{left, top, right, bottom});
-    if (s_depth > 0 || !c->isNewer || c->id >> 16 != theClient().interfaces.topLevelInterface || s_found.empty()) return;
+    note(my, c, -1, Rect{left, top, right, bottom});
+    if (my.depth > 0 || !c->isNewer || c->id >> 16 != theClient().interfaces.topLevelInterface || my.found.empty()) return;
     const Text op = theClient().interfaces.getOp(*c, 0);
-    if (op != nullptr) s_foundTabs.push_back(Tab{s_found.back(), op});
+    if (op != nullptr) my.foundTabs.push_back(Tab{my.found.back(), op});
 }
 
 void PadFocus::end() {
+    Hidden& my = *hidden;
     if (!watching() || theClient().miniMenu.isOpen) return;
-    s_spots.swap(s_found);
-    s_tabs.swap(s_foundTabs);
-    s_areas.swap(s_foundAreas);
-    const bool map = theClient().worldMap.component != nullptr, mapGone = s_map && !map;
-    s_map = map;
-    s_inventoryShown = s_foundInventory;
+    my.spots.swap(my.found);
+    my.tabs.swap(my.foundTabs);
+    my.areas.swap(my.foundAreas);
+    const bool map = theClient().worldMap.component != nullptr, mapGone = my.map && !map;
+    my.map = map;
+    my.inventoryShown = my.foundInventory;
     bool window = false;
     std::vector<int> windows;
     int opened = -1;  // one that wasn't there: it takes the focus, as a message over a shop
-    for (const Spot& s : s_spots) {
+    for (const Spot& s : my.spots) {
         window = window || s.window;
         if (!s.window || std::find(windows.begin(), windows.end(), s.id >> 16) != windows.end()) continue;
         windows.push_back(s.id >> 16);
-        if (std::find(s_windows.begin(), s_windows.end(), s.id >> 16) == s_windows.end()) opened = s.id >> 16;
+        if (std::find(my.windows.begin(), my.windows.end(), s.id >> 16) == my.windows.end()) opened = s.id >> 16;
     }
-    s_windows.swap(windows);
+    my.windows.swap(windows);
     if (login()) {
-        if (!s_active || !find(s_at)) {
-            const Spot* at = s_active ? closest(false) : first(false, -1);
-            if (at) enter(*at, false);
-            else s_active = false;
+        if (!my.active || !find(my, my.at)) {
+            const Spot* at = my.active ? closest(my, false) : first(my, false, -1);
+            if (at) enter(my, *at, false);
+            else my.active = false;
         }
-    } else if (s_map) {
-        if ((!s_active || s_opening > 0.0) && !s_spots.empty()) enter(*first(false, -1), false);
+    } else if (my.map) {
+        if ((!my.active || my.opening > 0.0) && !my.spots.empty()) enter(my, *first(my, false, -1), false);
     } else if (mapGone) {
         leave();
-    } else if (window && !s_windowMode && !s_dismissed) {
-        enter(*first(true, -1), true);
-    } else if (s_windowMode && opened != -1) {
-        enter(*first(true, opened), true);
+    } else if (window && !my.windowMode && !my.dismissed) {
+        enter(my, *first(my, true, -1), true);
+    } else if (my.windowMode && opened != -1) {
+        enter(my, *first(my, true, opened), true);
     } else if (!window) {
-        s_dismissed = false;
-        if (s_windowMode) leave();
+        my.dismissed = false;
+        if (my.windowMode) leave();
     }
-    if (!s_active) return;
-    if (const Spot* at = find(s_at)) s_at = *at;  // it may have moved
-    else if (const Spot* near_ = closest(s_windowMode)) s_at = *near_;
-    else if (s_opening <= 0.0) leave();
+    if (!my.active) return;
+    if (const Spot* at = find(my, my.at)) my.at = *at;  // it may have moved
+    else if (const Spot* near_ = closest(my, my.windowMode)) my.at = *near_;
+    else if (my.opening <= 0.0) leave();
 }
 
 void PadFocus::leave() {
-    release();
-    s_active = s_windowMode = s_openedTab = false;
-    s_opening = 0.0;
-    s_afterScroll = -1;
+    Hidden& my = *hidden;
+    release(my);
+    my.active = my.windowMode = my.openedTab = false;
+    my.opening = 0.0;
+    my.afterScroll = -1;
 }
 
-bool PadFocus::map() { return s_map && active(); }
+bool PadFocus::map() { Hidden& my = *hidden; return my.map && active(); }
 
 void PadFocus::openTab(const Text& name, bool panel) {
-    for (const Tab& t : s_tabs) {
+    Hidden& my = *hidden;
+    for (const Tab& t : my.tabs) {
         if (!t.op.equalsIgnoreCase(name)) continue;
         // a spell for someone in the world is let go of, or it would lead straight back there
-        if (panel && theClient().selection.kind == Selection::COMPONENT && !theClient().selection.isUsableOn(Selection::ITEMS) && !theClient().selection.isUsableOn(Selection::COMPONENTS)) PadControls::cancelUse();
-        s_tab = t.spot;
-        enter(s_tab, false);
-        press(1, s_tab);
-        s_openedTab = theClient().gl.enabled && panel;  // there a tab can be closed again
-        s_opening = OPEN_TIME;
-        s_again = !theClient().gl.enabled || !panel;
+        if (panel && theClient().selection.kind == Selection::COMPONENT && !theClient().selection.isUsableOn(Selection::ITEMS) && !theClient().selection.isUsableOn(Selection::COMPONENTS)) theClient().padControls.cancelUse();
+        my.tab = t.spot;
+        enter(my, my.tab, false);
+        press(my, 1, my.tab);
+        my.openedTab = theClient().gl.enabled && panel;  // there a tab can be closed again
+        my.opening = OPEN_TIME;
+        my.again = !theClient().gl.enabled || !panel;
         return;
     }
 }
 
 void PadFocus::assign(int way) {
+    Hidden& my = *hidden;
     if (!active() || login() || way < 0 || way > 3) return;
     PadSettings::Shortcut c;
-    c.component = s_at.id;
-    c.child = s_at.child;
-    const Ref<Component> in = theClient().interfaces.getComponent(s_at.id);
-    if (s_at.slot != -1 && in != nullptr) c.item = in->objTypes.at(s_at.slot) - 1;
-    PadSettings::now().shortcuts[way] = c;
-    PadSettings::save();
+    c.component = my.at.id;
+    c.child = my.at.child;
+    const Ref<Component> in = theClient().interfaces.getComponent(my.at.id);
+    if (my.at.slot != -1 && in != nullptr) c.item = in->objTypes.at(my.at.slot) - 1;
+    theClient().padSettings.now().shortcuts[way] = c;
+    theClient().padSettings.save();
     static const char* const NAMES[] = {"up", "down", "left", "right"};
-    tell(std::string("On the D-pad now: ") + NAMES[way]);
+    tell(my, std::string("On the D-pad now: ") + NAMES[way]);
 }
 
 void PadFocus::shortcut(int way) {
+    Hidden& my = *hidden;
     if (way < 0 || way > 3) return;
-    const PadSettings::Shortcut& s = PadSettings::now().shortcuts[way];
+    const PadSettings::Shortcut& s = theClient().padSettings.now().shortcuts[way];
     if (s.component == -1) {
-        tell("Hold LT and press the D-pad on an item or a spell to put it here");
+        tell(my, "Hold LT and press the D-pad on an item or a spell to put it here");
         return;
     }
     Ref<Component> c;
@@ -441,14 +461,14 @@ void PadFocus::shortcut(int way) {
         int slot = 0;
         while (slot < c->objTypes.length() && c->objTypes.at(slot) != s.item + 1) slot++;
         if (slot == c->objTypes.length()) {
-            tell("You have none of that");
+            tell(my, "You have none of that");
             return;
         }
         x = slot % c->baseWidth * (c->invMarginX + 32) + 16 + (slot < 20 ? c->invOffsetX.at(slot) : 0);
         y = slot / c->baseWidth * (c->invMarginY + 32) + 16 + (slot < 20 ? c->invOffsetY.at(slot) : 0);
     }
     if (c == nullptr) {
-        tell("That isn't there now");
+        tell(my, "That isn't there now");
         return;
     }
     // its first option, as the game would list them with the pointer there
@@ -458,130 +478,135 @@ void PadFocus::shortcut(int way) {
         theClient().miniMenu.sort();
         MenuActions::run(theClient().miniMenu.top());
     } else {
-        tell("That can't be used now");
+        tell(my, "That can't be used now");
     }
     theClient().miniMenu.truncate(size);
 }
 
 void PadFocus::inventory() {
-    if (s_inventoryShown) {
-        if (const Spot* at = first(false, INVENTORY)) enter(*at, false);
+    Hidden& my = *hidden;
+    if (my.inventoryShown) {
+        if (const Spot* at = first(my, false, INVENTORY)) enter(my, *at, false);
         return;
     }
     openTab(PadDraw::string("Inventory"));
 }
 
 void PadFocus::frame(double seconds, int way) {
-    s_noteFor = std::max(0.0, s_noteFor - seconds);
+    Hidden& my = *hidden;
+    my.noteFor = std::max(0.0, my.noteFor - seconds);
     if (!active()) {
-        if (s_active) leave();
+        if (my.active) leave();
         return;
     }
-    if (s_pressed) {
-        s_pressedFor += seconds;
-        if (s_pressedFor >= PRESS_TIME && !Gamepad::held(Gamepad::A)) release();
+    if (my.pressed) {
+        my.pressedFor += seconds;
+        if (my.pressedFor >= PRESS_TIME && !Gamepad::held(Gamepad::A)) release(my);
     }
-    if (s_opening > 0.0) {
-        s_opening -= seconds;
-        const double since = OPEN_TIME - s_opening;
-        const Spot* at = since > SETTLE_TIME ? firstInPanel() : nullptr;
+    if (my.opening > 0.0) {
+        my.opening -= seconds;
+        const double since = OPEN_TIME - my.opening;
+        const Spot* at = since > SETTLE_TIME ? firstInPanel(my) : nullptr;
         if (at) {
-            s_at = *at;
-            s_opening = 0.0;
-        } else if (since > TOGGLED_TIME && !s_again) {
-            press(1, s_tab);
-            s_again = true;
-            s_opening = OPEN_TIME;
-        } else if (s_opening <= 0.0) {
+            my.at = *at;
+            my.opening = 0.0;
+        } else if (since > TOGGLED_TIME && !my.again) {
+            press(my, 1, my.tab);
+            my.again = true;
+            my.opening = OPEN_TIME;
+        } else if (my.opening <= 0.0) {
             leave();
             return;
         }
-        point(s_at.x(), s_at.y());
+        point(my.at.x(), my.at.y());
         return;
     }
-    if (s_map) {
+    if (my.map) {
         const Gamepad::Stick l = Gamepad::leftStick();
-        s_panX += l.x * MAP_SPEED * seconds / theClient().worldMap.zoom;
-        s_panY -= l.y * MAP_SPEED * seconds / theClient().worldMap.zoom;
-        const int x = (int)s_panX, y = (int)s_panY;
-        s_panX -= x;
-        s_panY -= y;
+        my.panX += l.x * MAP_SPEED * seconds / theClient().worldMap.zoom;
+        my.panY -= l.y * MAP_SPEED * seconds / theClient().worldMap.zoom;
+        const int x = (int)my.panX, y = (int)my.panY;
+        my.panX -= x;
+        my.panY -= y;
         if (x != 0 || y != 0) theClient().worldMap.moveTo(theClient().worldMap.viewX + x, theClient().worldMap.viewY + y);
     }
     // a spell for someone in the world: on to there
-    if (!s_windowMode && !login() && theClient().selection.kind == Selection::COMPONENT && !theClient().selection.isUsableOn(Selection::ITEMS) && !theClient().selection.isUsableOn(Selection::COMPONENTS)) {
+    if (!my.windowMode && !login() && theClient().selection.kind == Selection::COMPONENT && !theClient().selection.isUsableOn(Selection::ITEMS) && !theClient().selection.isUsableOn(Selection::COMPONENTS)) {
         leave();
         return;
     }
-    if (s_afterScroll != -1) {
-        move(s_afterScroll, false);
-        s_afterScroll = -1;
+    if (my.afterScroll != -1) {
+        move(my, my.afterScroll, false);
+        my.afterScroll = -1;
     }
-    if (way != -1) move(way, true);
+    if (way != -1) move(my, way, true);
     const float push = Gamepad::rightStick().y;
-    s_wheel -= push * SCROLL_SPEED * seconds;
-    s_aimFor = push != 0.0f ? 0.15 : s_aimFor - seconds;
-    if (s_aimFor > 0.0 && s_at.scroller == nullptr && !s_pressed) {
-        if (const Area* a = besideFocus()) {
+    my.wheel -= push * SCROLL_SPEED * seconds;
+    my.aimFor = push != 0.0f ? 0.15 : my.aimFor - seconds;
+    if (my.aimFor > 0.0 && my.at.scroller == nullptr && !my.pressed) {
+        if (const Area* a = besideFocus(my)) {
             point((a->rect.left + a->rect.right) / 2, (a->rect.top + a->rect.bottom) / 2);
             return;
         }
     }
-    point(s_at.x(), s_at.y());
+    point(my.at.x(), my.at.y());
 }
 
 int PadFocus::takeWheel() {
-    const int whole = (int)s_wheel;
-    s_wheel -= whole;
+    Hidden& my = *hidden;
+    const int whole = (int)my.wheel;
+    my.wheel -= whole;
     return whole;
 }
 
 void PadFocus::button(Gamepad::Button button) {
-    if (s_opening > 0.0) return;
+    Hidden& my = *hidden;
+    if (my.opening > 0.0) return;
     switch (button) {
-        case Gamepad::A: press(1, s_at); return;
+        case Gamepad::A: press(my, 1, my.at); return;
         case Gamepad::X:
-            if (!login()) press(2, s_at);
+            if (!login()) press(my, 2, my.at);
             return;
         case Gamepad::Y:
-            if (login() || s_windowMode || s_map) PadKeys::open();
+            if (login() || my.windowMode || my.map) theClient().padKeys.open();
             else leave();
             return;
         case Gamepad::B:
-            if (login() || PadControls::cancelUse()) return;
-            if (s_windowMode) {
+            if (login() || theClient().padControls.cancelUse()) return;
+            if (my.windowMode) {
                 ClientProt::closeWidget();
                 leave();
-                s_dismissed = true;
+                my.dismissed = true;
                 return;
             }
-            if (s_map) {
+            if (my.map) {
                 openTab(PadDraw::string("Close"), false);
                 return;
             }
-            if (s_openedTab) press(1, s_tab);
+            if (my.openedTab) press(my, 1, my.tab);
             leave();
             return;
         case Gamepad::LB:
         case Gamepad::RB:
-            if (s_map) zoomMap(button == Gamepad::RB ? 1 : -1);
+            if (my.map) zoomMap(button == Gamepad::RB ? 1 : -1);
             return;
         default: return;
     }
 }
 
 void PadFocus::draw() {
-    if (s_drawn.right > s_drawn.left) PadDraw::changed(s_drawn.left, s_drawn.top, s_drawn.right - s_drawn.left, s_drawn.bottom - s_drawn.top);
-    drawFocus();
-    if (s_noteFor > 0.0) {
-        const Text s = PadDraw::string(s_note);
+    Hidden& my = *hidden;
+    if (my.drawn.right > my.drawn.left) PadDraw::changed(my.drawn.left, my.drawn.top, my.drawn.right - my.drawn.left, my.drawn.bottom - my.drawn.top);
+    drawFocus(my);
+    if (my.noteFor > 0.0) {
+        const Text s = PadDraw::string(my.note);
         const int width = PadDraw::textWidth(s) + 16, x = (theClient().canvasWidth - width) / 2, y = theClient().canvasHeight / 4;
         PadDraw::fill(x, y, width, 23, 0, 200);
         PadDraw::text(s, x + 8, y + 3, 0xFFC83C);
         PadDraw::changed(x, y, width, 23);
     }
-    PadWheel::draw();
-    PadKeys::draw();
+    theClient().padWheel.draw();
+    theClient().padKeys.draw();
 }
 
 } // namespace rt4

@@ -1,6 +1,7 @@
 #ifndef RT4_GROUNDITEMS_H
 #define RT4_GROUNDITEMS_H
 
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -26,16 +27,22 @@ private:
 // The items that lie on each tile. Changes are on the player's level.
 class GroundItems {
 public:
+    GroundItems();
+    ~GroundItems();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only GroundItems.cpp knows
+
     typedef std::vector<Ref<GroundItem>> Items;
 
-    static const Items& at(int level, int x, int y);
-    static void add(int x, int y, int obj, int amount);
-    static void setAmount(int x, int y, int obj, int from, int to);
-    static void remove(int x, int y, int obj);
-    static void clear(int x, int y);
-    static void clear();
-    static void shift(int x, int y);  // when the map begins somewhere else
-    static void show(int x, int y);   // puts them in the scene, the most valuable on top
+    const Items& at(int level, int x, int y);
+    void add(int x, int y, int obj, int amount);
+    void setAmount(int x, int y, int obj, int from, int to);
+    void remove(int x, int y, int obj);
+    void clear(int x, int y);
+    void clear();
+    void shift(int x, int y);  // when the map begins somewhere else
+    void show(int x, int y);   // puts them in the scene, the most valuable on top
 };
 
 } // namespace rt4

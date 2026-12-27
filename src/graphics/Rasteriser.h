@@ -1,6 +1,8 @@
 #ifndef RT4_RASTERISER_H
 #define RT4_RASTERISER_H
 
+#include <vector>
+
 #include <cstdint>
 
 #include "core/Array.h"
@@ -31,6 +33,7 @@ public:
     int top();
 
     int alpha = 0;           // of the next triangles; 0 is opaque
+    std::vector<char> sharedVertices, otherSharedVertices;  // while RawModel merges normals
     bool sortsByQuicksort = false;  // a model's triangles
     bool smoothShading = false;  // every pixel has a color of its own, not every fourth
     // Set when a texture is replaced by its average color; it may not be ready yet.

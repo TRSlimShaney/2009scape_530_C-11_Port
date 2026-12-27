@@ -21,8 +21,6 @@ namespace rt4 {
 
 namespace {
 
-ObjectCache<Ref<Model>> s_models(32);
-
 // A disc of three rings, the outer ones more like the edge. Where it is first seen shows a little in how
 // it is rounded.
 Ref<Model> build(const CharacterShadow::Look& look, int fineX, int fineY) {
@@ -58,12 +56,26 @@ Ref<Model> build(const CharacterShadow::Look& look, int fineX, int fineY) {
 
 } // namespace
 
+struct CharacterShadow::Hidden {
+    ObjectCache<Ref<Model>> models{32};
+};
+
+namespace {
+
+typedef CharacterShadow::Hidden Hidden;
+
+} // namespace
+
+CharacterShadow::CharacterShadow() : hidden(new Hidden()) {}
+CharacterShadow::~CharacterShadow() = default;
+
 Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
+    Hidden& my = *hidden;
     const int64_t key = ((int64_t)look.edgeColor << 48) + (int64_t)(look.size + (look.centerAlpha << 16) + (look.edgeAlpha << 24)) + ((int64_t)look.centerColor << 32);
-    Ref<Model> model = s_models.get(key);
+    Ref<Model> model = my.models.get(key);
     if (model == nullptr) {
         model = build(look, pose.fineX, pose.fineY);
-        s_models.put(model, key);
+        my.models.put(model, key);
     }
 
     // As large as the body, but not larger than its tiles
@@ -103,8 +115,8 @@ Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
     return model;
 }
 
-void CharacterShadow::clean() { s_models.clean(5); }
-void CharacterShadow::removeOld() { s_models.removeOld(); }
-void CharacterShadow::clear() { s_models.clear(); }
+void CharacterShadow::clean() { Hidden& my = *hidden; my.models.clean(5); }
+void CharacterShadow::removeOld() { Hidden& my = *hidden; my.models.removeOld(); }
+void CharacterShadow::clear() { Hidden& my = *hidden; my.models.clear(); }
 
 } // namespace rt4

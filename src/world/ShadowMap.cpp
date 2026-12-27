@@ -28,10 +28,6 @@ const int PARTS = 13;        // on each side of the map, of 8 tiles
 const int PART_SIZE = 128;   // in pixels
 const int STRIDE = PARTS * PART_SIZE + 2;  // with a border all around
 
-std::vector<int8_t> s_counts;  // empty if there is no shadow map
-
-int8_t* countAt(int x, int y) { return &s_counts[y * STRIDE + x]; }
-
 Owned<GlBuffer> upload(const void* from, int size) {
     Array<int8_t> bytes(size);
     std::memcpy(bytes.data(), from, size);
@@ -55,6 +51,7 @@ public:
     Part(const Part&) = delete;
     Part& operator=(const Part&) = delete;
 
+    static const int BYTES = PART_SIZE * PART_SIZE;
     bool isOutdated = true;
 
     void setGround(const Grid<int>& heights, int fromX, int fromY) {
@@ -73,8 +70,8 @@ public:
         indices_ = upload(indices, sizeof indices);
     }
 
-    void draw(int column, int row) {
-        if (isOutdated) updateTexture(countAt(column * PART_SIZE + 1, row * PART_SIZE + 1));
+    void draw(const int8_t* counts, uint8_t* pixels) {  // counts: from its first pixel on; pixels: room for as many as it has
+        if (isOutdated) updateTexture(counts, pixels);
         isOutdated = false;
         theClient().gl.setTextureId(texture_);
         vertices_->bindArray();
@@ -85,9 +82,7 @@ public:
     }
 
 private:
-    static const int BYTES = PART_SIZE * PART_SIZE;
-
-    void updateTexture(const int8_t* counts) {
+    void updateTexture(const int8_t* counts, uint8_t* pixels) {
         // Of how many pixels are in shadow in each row. As in the original, the texture stays if only their
         // places change.
         Wrapping hash;
@@ -97,16 +92,15 @@ private:
         }
         if (hash == hash_) return;
         hash_ = hash;
-        static uint8_t s_pixels[BYTES];
         for (int y = 0; y < PART_SIZE; y++) {
             for (int x = 0; x < PART_SIZE; x++) {
                 const int8_t* const count = counts + y * STRIDE + x;
                 const int shaded = *count != 0 ? 4 : (count[-1] != 0) + (count[1] != 0) + (count[-STRIDE] != 0) + (count[STRIDE] != 0);
-                s_pixels[y * PART_SIZE + x] = (uint8_t)(shaded * 17);
+                pixels[y * PART_SIZE + x] = (uint8_t)(shaded * 17);
             }
         }
         theClient().gl.setTextureId(texture_);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, PART_SIZE, PART_SIZE, 0, GL_ALPHA, GL_UNSIGNED_BYTE, s_pixels);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, PART_SIZE, PART_SIZE, 0, GL_ALPHA, GL_UNSIGNED_BYTE, pixels);
     }
 
     int texture_, context_;
@@ -114,12 +108,24 @@ private:
     Owned<GlBuffer> vertices_, indices_;
 };
 
-std::unique_ptr<Part> s_parts[PARTS][PARTS];
+} // namespace
+
+struct ShadowMap::Hidden {
+    std::vector<int8_t> counts;  // empty if there is no shadow map
+    std::unique_ptr<Part> parts[PARTS][PARTS];
+    uint8_t pixels[Part::BYTES];  // on their way to a texture
+};
+
+namespace {
+
+typedef ShadowMap::Hidden Hidden;
+
+int8_t* countAt(Hidden& my, int x, int y) { return &my.counts[y * STRIDE + x]; }
 
 // Of the pixels in a rectangle
-void setOutdated(int x, int y, int width, int height) {
+void setOutdated(Hidden& my, int x, int y, int width, int height) {
     for (int column = (x - 1) >> 7; column <= (x + width - 2) >> 7; column++) {
-        for (int row = (y - 1) >> 7; row <= (y + height - 2) >> 7; row++) s_parts[column][row]->isOutdated = true;
+        for (int row = (y - 1) >> 7; row <= (y + height - 2) >> 7; row++) my.parts[column][row]->isOutdated = true;
     }
 }
 
@@ -145,50 +151,58 @@ struct Overlap {
     bool isEmpty() const { return width <= 0 || height <= 0; }
 };
 
-void change(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int up, int fineY, int by) {
-    if (shadow == nullptr || s_counts.empty()) return;
+void change(Hidden& my, const Ref<SoftwareIndexedSprite>& shadow, int fineX, int up, int fineY, int by) {
+    if (shadow == nullptr || my.counts.empty()) return;
     const Overlap part(*shadow, fineX, up, fineY);
     if (part.isEmpty()) return;
     for (int y = 0; y < part.height; y++) {
-        int8_t* const to = countAt(part.x, part.y + y);
+        int8_t* const to = countAt(my, part.x, part.y + y);
         const int8_t* const from = part.pixels + y * part.stride;
         for (int x = 0; x < part.width; x++) to[x] = (int8_t)(to[x] + from[x] * by);
     }
-    setOutdated(part.x, part.y, part.width, part.height);
+    setOutdated(my, part.x, part.y, part.width, part.height);
 }
 
 } // namespace
 
+ShadowMap::ShadowMap() : hidden(new Hidden()) {}
+ShadowMap::~ShadowMap() = default;
+
 void ShadowMap::setup() {
-    s_counts.assign(STRIDE * STRIDE, 0);
-    for (auto& column : s_parts) {
+    Hidden& my = *hidden;
+    my.counts.assign(STRIDE * STRIDE, 0);
+    for (auto& column : my.parts) {
         for (std::unique_ptr<Part>& part : column) part.reset(new Part());
     }
 }
 
 void ShadowMap::destroy() {
-    s_counts.clear();
-    for (auto& column : s_parts) {
+    Hidden& my = *hidden;
+    my.counts.clear();
+    for (auto& column : my.parts) {
         for (std::unique_ptr<Part>& part : column) part.reset();
     }
     theClient().sprites.floorShadows.clear();
 }
 
 void ShadowMap::clear() {
-    if (s_counts.empty()) return;
-    std::fill(s_counts.begin(), s_counts.end(), 0);
-    setOutdated(1, 1, STRIDE - 2, STRIDE - 2);
+    Hidden& my = *hidden;
+    if (my.counts.empty()) return;
+    std::fill(my.counts.begin(), my.counts.end(), 0);
+    setOutdated(my, 1, 1, STRIDE - 2, STRIDE - 2);
 }
 
 void ShadowMap::setGround(const Grid<int>& heights) {
+    Hidden& my = *hidden;
     for (int column = 0; column < PARTS; column++) {
-        for (int row = 0; row < PARTS; row++) s_parts[column][row]->setGround(heights, column * 8, row * 8);
+        for (int row = 0; row < PARTS; row++) my.parts[column][row]->setGround(heights, column * 8, row * 8);
     }
 }
 
 void ShadowMap::addFloor(int x, int y, int height, int shape, int rotation, bool isUnderlaySolid, bool isOverlaySolid) {
+    Hidden& my = *hidden;
     if (shape == GroundTile::PLAIN || isUnderlaySolid == isOverlaySolid) {
-        if (isOverlaySolid) change(theClient().sprites.floorShadows[GroundTile::PLAIN], x * 128, height, y * 128, 1);
+        if (isOverlaySolid) change(my, theClient().sprites.floorShadows[GroundTile::PLAIN], x * 128, height, y * 128, 1);
         return;
     }
     const int left = shadowAt(x * 128, height, theClient().atmosphere.lightX), top = shadowAt(y * 128, height, theClient().atmosphere.lightZ);
@@ -198,22 +212,23 @@ void ShadowMap::addFloor(int x, int y, int height, int shape, int rotation, bool
         for (int column = 0; column < 16; column++) {
             const int fromColumn[] = {column, 15 - row, 15 - column, row}, fromRow[] = {15 - row, 15 - column, row, column};
             const int8_t pixel = overlay[fromRow[rotation] * 16 + fromColumn[rotation]];
-            *countAt(left + column, top + row) += isOverlaySolid ? pixel : 1 - pixel;
+            *countAt(my, left + column, top + row) += isOverlaySolid ? pixel : 1 - pixel;
         }
     }
-    setOutdated(left, top, 16, 16);
+    setOutdated(my, left, top, 16, 16);
 }
 
-void ShadowMap::addObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { change(shadow, fineX, height, fineY, 1); }
+void ShadowMap::addObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { Hidden& my = *hidden; change(my, shadow, fineX, height, fineY, 1); }
 
-void ShadowMap::removeObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { change(shadow, fineX, height, fineY, -1); }
+void ShadowMap::removeObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { Hidden& my = *hidden; change(my, shadow, fineX, height, fineY, -1); }
 
 bool ShadowMap::wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) {
-    if (shadow == nullptr || s_counts.empty()) return false;
+    Hidden& my = *hidden;
+    if (shadow == nullptr || my.counts.empty()) return false;
     const Overlap part(*shadow, fineX, height, fineY);
     if (part.isEmpty()) return false;
     for (int y = 0; y < part.height; y += 8) {
-        const int8_t* const row = countAt(part.x, part.y + y);
+        const int8_t* const row = countAt(my, part.x, part.y + y);
         for (int x = 0; x < part.width; x += 8) {
             if (row[x] == 0) return true;
         }
@@ -223,18 +238,19 @@ bool ShadowMap::wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, i
 }
 
 void ShadowMap::draw() {
+    Hidden& my = *hidden;
     theClient().gl.setColorCombine(GL_REPLACE);
     theClient().gl.setAlphaCombine(GL_REPLACE);
     theClient().gl.resetTextureMatrix();
     theClient().gl.setLightingEnabled(false);
-    Materials::clear();
+    theClient().materials.clear();
     glDepthMask(false);
     for (int column = 0; column < PARTS; column++) {
         for (int row = 0; row < PARTS; row++) {
             if (!theClient().sceneRenderer.isAnyInView(column * 8, column * 8 + 7, row * 8, row * 8 + 7)) continue;
             glPushMatrix();
             glTranslatef(column * 1024.0f, 0.0f, row * 1024.0f);
-            s_parts[column][row]->draw(column, row);
+            my.parts[column][row]->draw(countAt(my, column * PART_SIZE + 1, row * PART_SIZE + 1), my.pixels);
             glPopMatrix();
         }
     }

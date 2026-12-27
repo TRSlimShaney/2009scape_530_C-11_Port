@@ -21,7 +21,6 @@
 
 namespace rt4 {
 
-
 void MaterialState::applyCamera() {
     glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
     glRotatef(cameraPitch * 360.0f / 2048.0f, 1.0f, 0.0f, 0.0f);
@@ -45,22 +44,13 @@ private:
     }
 };
 
-std::unique_ptr<Material> s_materials[7];  // by type; none for NONE
-Materials::Type s_type = Materials::NONE;
-int s_argument = 0;
-bool s_bottom = false;
-bool s_depthOnUnit2 = false;  // else on unit 1
-
-// Kept: they take a while to make.
-Array<int8_t> s_ridges, s_streaks;
-
 NoiseTexture uploadNoise(const Array<int8_t>& noise) {
     NoiseTexture made;
     const auto filter = [](GLenum target) {
         glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     };
-    if (theClient().materials.hasNoiseDepth) {
+    if (theClient().materialState.hasNoiseDepth) {
         made.volume = platform::OpenGl::newTexture();
         glBindTexture(GL_TEXTURE_3D, made.volume);
         glTexImage3D(GL_TEXTURE_3D, 0, GL_LUMINANCE_ALPHA, SIZE, SIZE, SIZE, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, noise.data());
@@ -77,72 +67,97 @@ NoiseTexture uploadNoise(const Array<int8_t>& noise) {
     return made;
 }
 
+} // namespace
+
+struct Materials::Hidden {
+    std::unique_ptr<Material> materials[7];  // by type; none for NONE
+    Materials::Type type = Materials::NONE;
+    int argument = 0;
+    bool bottom = false;
+    bool depthOnUnit2 = false;  // else on unit 1
+    // Kept: they take a while to make.
+    Array<int8_t> ridges, streaks;
+};
+
+namespace {
+
+typedef Materials::Hidden Hidden;
+
 // After a change to something else the material depends on
-void updateIf(Materials::Type type) {
-    if (s_type == type) s_materials[type]->setArgument(s_argument);
+void updateIf(Hidden& my, Materials::Type type) {
+    if (my.type == type) my.materials[type]->setArgument(my.argument);
 }
 
 } // namespace
 
+Materials::Materials() : hidden(new Hidden()) {}
+Materials::~Materials() = default;
+
 void Materials::prepareNoise() {
-    if (s_ridges == nullptr) s_ridges = NoiseVolumes::makeRidges();
-    if (s_streaks == nullptr) s_streaks = NoiseVolumes::makeStreaks();
+    Hidden& my = *hidden;
+    if (my.ridges == nullptr) my.ridges = NoiseVolumes::makeRidges();
+    if (my.streaks == nullptr) my.streaks = NoiseVolumes::makeStreaks();
 }
 
 void Materials::load() {
+    Hidden& my = *hidden;
     prepareNoise();
-    theClient().materials.hasNoiseDepth = theClient().gl.extTexture3dSupported;
-    theClient().materials.ridges = uploadNoise(s_ridges);
-    theClient().materials.streaks = uploadNoise(s_streaks);
-    s_depthOnUnit2 = theClient().gl.maxTextureUnits > 2 && theClient().materials.hasNoiseDepth;
-    s_materials[SPECULAR] = makeSpecularMaterial();
-    s_materials[LIQUID] = makeLiquidMaterial();
-    s_materials[UNDERWATER] = makeUnderwaterMaterial();
-    s_materials[WATER] = makeWaterMaterial();
-    s_materials[WATERFALL] = makeWaterfallMaterial();
-    s_materials[UNLIT].reset(new UnlitMaterial());
+    theClient().materialState.hasNoiseDepth = theClient().gl.extTexture3dSupported;
+    theClient().materialState.ridges = uploadNoise(my.ridges);
+    theClient().materialState.streaks = uploadNoise(my.streaks);
+    my.depthOnUnit2 = theClient().gl.maxTextureUnits > 2 && theClient().materialState.hasNoiseDepth;
+    my.materials[SPECULAR] = makeSpecularMaterial();
+    my.materials[LIQUID] = makeLiquidMaterial();
+    my.materials[UNDERWATER] = makeUnderwaterMaterial();
+    my.materials[WATER] = makeWaterMaterial();
+    my.materials[WATERFALL] = makeWaterfallMaterial();
+    my.materials[UNLIT].reset(new UnlitMaterial());
 }
 
 // OpenGL's own go with the context.
 void Materials::unload() {
-    for (std::unique_ptr<Material>& material : s_materials) material.reset();
-    s_type = NONE;
-    s_bottom = false;
+    Hidden& my = *hidden;
+    for (std::unique_ptr<Material>& material : my.materials) material.reset();
+    my.type = NONE;
+    my.bottom = false;
 }
 
 void Materials::set(Type type, int argument) {
+    Hidden& my = *hidden;
     if (type == WATER && !theClient().preferences.highWaterDetail) {
         type = LIQUID;
         argument = 2;
     }
-    if (type == s_type) {
-        if (type == NONE || argument == s_argument) return;
+    if (type == my.type) {
+        if (type == NONE || argument == my.argument) return;
     } else {
-        if (s_bottom) return;
-        if (s_type != NONE) s_materials[s_type]->end();
-        if (type != NONE) s_materials[type]->begin();
-        s_type = type;
+        if (my.bottom) return;
+        if (my.type != NONE) my.materials[my.type]->end();
+        if (type != NONE) my.materials[type]->begin();
+        my.type = type;
     }
-    s_argument = argument;
-    if (type != NONE) s_materials[type]->setArgument(argument);
+    my.argument = argument;
+    if (type != NONE) my.materials[type]->setArgument(argument);
 }
 
-int Materials::replaced() { return s_type == NONE ? 0 : s_materials[s_type]->replaced(); }
+int Materials::replaced() { Hidden& my = *hidden; return my.type == NONE ? 0 : my.materials[my.type]->replaced(); }
 
 void Materials::beginBottom() {
+    Hidden& my = *hidden;
     set(UNDERWATER, -1);
-    s_bottom = true;
+    my.bottom = true;
     glClientActiveTexture(depthTextureUnit());
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     glClientActiveTexture(GL_TEXTURE0);
 }
 
 void Materials::endBottom() {
-    s_bottom = false;
+    Hidden& my = *hidden;
+    my.bottom = false;
     clear();
 }
 
-int Materials::depthTextureUnit() { return s_depthOnUnit2 ? GL_TEXTURE2 : GL_TEXTURE1; }
+int Materials::depthTextureUnit() { Hidden& my = *hidden; return my.depthOnUnit2 ? GL_TEXTURE2 : GL_TEXTURE1; }
 
 void Materials::disableDepthCoordinates() {
     glClientActiveTexture(depthTextureUnit());
@@ -177,28 +192,30 @@ void Materials::darkenSurface() {
 }
 
 void Materials::setCamera(double pitch, double yaw, double x, double y, double height) {
-    theClient().materials.cameraPitch = (float)pitch;
-    theClient().materials.cameraYaw = (float)yaw;
-    theClient().materials.cameraX = (float)x;
-    theClient().materials.cameraY = (float)y;
-    theClient().materials.cameraHeight = (float)height;
+    theClient().materialState.cameraPitch = (float)pitch;
+    theClient().materialState.cameraYaw = (float)yaw;
+    theClient().materialState.cameraX = (float)x;
+    theClient().materialState.cameraY = (float)y;
+    theClient().materialState.cameraHeight = (float)height;
 }
 
 void Materials::setWaterColor(int rgb) {
-    for (int i = 0; i < 3; i++) theClient().materials.waterColor[i] = (float)((rgb >> (16 - i * 8)) & 0xFF) / 255.0f;
-    updateIf(UNDERWATER);
-    updateIf(WATER);
+    Hidden& my = *hidden;
+    for (int i = 0; i < 3; i++) theClient().materialState.waterColor[i] = (float)((rgb >> (16 - i * 8)) & 0xFF) / 255.0f;
+    updateIf(my, UNDERWATER);
+    updateIf(my, WATER);
 }
 
 void Materials::setWaterDepth(int depth) {
-    theClient().materials.waterDepth = depth;
-    updateIf(UNDERWATER);
-    updateIf(WATER);
+    Hidden& my = *hidden;
+    theClient().materialState.waterDepth = depth;
+    updateIf(my, UNDERWATER);
+    updateIf(my, WATER);
 }
 
 void Materials::getWaterFogColor(float rgba[4]) {
     const float light = (theClient().atmosphere.ambient + theClient().atmosphere.sunlight) * 0.58823526f;
-    for (int i = 0; i < 3; i++) rgba[i] = theClient().materials.waterColor[i] * ((theClient().atmosphere.lightColor >> (16 - i * 8) & 0xFF) / 255.0f) * light;
+    for (int i = 0; i < 3; i++) rgba[i] = theClient().materialState.waterColor[i] * ((theClient().atmosphere.lightColor >> (16 - i * 8) & 0xFF) / 255.0f) * light;
     rgba[3] = 1.0f;
 }
 

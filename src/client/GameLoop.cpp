@@ -53,15 +53,11 @@
 
 namespace rt4 {
 
-
 namespace {
 
 const int MAX_SILENCE = 750;       // cycles without news from the server, until the connection counts as lost
 const int CAMERA_DELAY = 20;       // cycles between two messages about it
 const int IDLE_LIMIT = 15000;      // cycles without the user, until the player leaves
-
-bool s_wasFocused = true;
-int s_cameraDelay = 0;
 
 // What the server is told about the user
 
@@ -83,22 +79,33 @@ bool isCameraKeyDown() {
     });
 }
 
-void sendCamera(Packet& out) {
-    if (s_cameraDelay > 0) s_cameraDelay--;
+} // namespace
+
+struct GameLoop::Hidden {
+    bool wasFocused = true;
+    int cameraDelay = 0;
+};
+
+namespace {
+
+typedef GameLoop::Hidden Hidden;
+
+void sendCamera(Hidden& my, Packet& out) {
+    if (my.cameraDelay > 0) my.cameraDelay--;
     if (isCameraKeyDown()) theClient().gameLoop.isCameraMoved = true;
-    if (!theClient().gameLoop.isCameraMoved || s_cameraDelay > 0) return;
-    s_cameraDelay = CAMERA_DELAY;
+    if (!theClient().gameLoop.isCameraMoved || my.cameraDelay > 0) return;
+    my.cameraDelay = CAMERA_DELAY;
     theClient().gameLoop.isCameraMoved = false;
     out.p1isaac(ClientProt::EVENT_CAMERA_POSITION);
     out.p2add(truncToInt(theClient().camera.pitch));
     out.ip2(truncToInt(theClient().camera.yaw));
 }
 
-void sendFocus(Packet& out) {
-    if (theClient().focus == s_wasFocused) return;
-    s_wasFocused = theClient().focus;
+void sendFocus(Hidden& my, Packet& out) {
+    if (theClient().focus == my.wasFocused) return;
+    my.wasFocused = theClient().focus;
     out.p1isaac(ClientProt::EVENT_APPLET_FOCUS);
-    out.p1(s_wasFocused ? 1 : 0);
+    out.p1(my.wasFocused ? 1 : 0);
 }
 
 void sendPreferences(Packet& out) {
@@ -110,12 +117,17 @@ void sendPreferences(Packet& out) {
 
 } // namespace
 
+GameLoop::GameLoop() : hidden(new Hidden()) {}
+GameLoop::~GameLoop() = default;
+
 void GameLoop::reset() {
-    s_wasFocused = true;
+    Hidden& my = *hidden;
+    my.wasFocused = true;
     isCameraMoved = true;
 }
 
 void GameLoop::update() {
+    Hidden& my = *hidden;
     if (theClient().protocol.logoutTimer > 0) theClient().protocol.logoutTimer--;
     if (theClient().user.rebootTimer > 1) {
         theClient().user.rebootTimer--;
@@ -133,14 +145,14 @@ void GameLoop::update() {
     Packet& out = theClient().protocol.outboundBuffer;
     theClient().mouseRecorder.send(out);
     sendClick(out);
-    sendCamera(out);
-    sendFocus(out);
+    sendCamera(my, out);
+    sendFocus(my, out);
     sendPreferences(out);
 
     theClient().mapLoader.updateLevel();
     if (theClient().state != Client::PLAYING) return;
     theClient().locChanges.update();
-    SoundPlayer::update();
+    theClient().soundPlayer.update();
     theClient().musicPlayer.update();
     if (++theClient().login.ticksSinceLastPacket > MAX_SILENCE) {
         theClient().protocol.handleConnectionLost();
@@ -151,7 +163,7 @@ void GameLoop::update() {
     Overheads::update();
     if (theClient().worldMap.component != nullptr) theClient().worldMap.update();
     theClient().varps.update();
-    DelayedStateChange::applyAll();
+    theClient().stateChanges.applyAll();
     theClient().cross.update();
     undrawnCycles++;
 
@@ -190,12 +202,12 @@ void GameLoop::draw() {
         theClient().miniMenu.clear();
     }
     if (theClient().interfaces.topLevelInterface != -1) InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
-    InterfaceDrawing::draw();
+    theClient().interfaceDrawing.draw();
     Raster::resetClip();
     theClient().miniMenu.sort();
     if (theClient().miniMenu.isOpen) theClient().miniMenu.draw();
-    else InterfaceDrawing::drawTooltip();
-    PadFocus::draw();
+    else theClient().interfaceDrawing.drawTooltip();
+    theClient().padFocus.draw();
     int cursor = theClient().miniMenu.isOpen ? -1 : theClient().miniMenu.top().cursor;
     if (cursor == -1) cursor = theClient().mouseCursor.ofScripts;
     theClient().mouseCursor.show(cursor);
@@ -205,7 +217,7 @@ void GameLoop::draw() {
             if (area.isDrawn || area.isChanged) Raster::fillRectAlpha(area.x, area.y, area.width, area.height, area.isDrawn ? 0xFF00FF : 0xFF0000, 128);
         }
     }
-    AreaSoundManager::update(undrawnCycles, theClient().players.self->xFine, theClient().players.self->yFine, theClient().user.plane);
+    theClient().areaSounds.update(undrawnCycles, theClient().players.self->xFine, theClient().players.self->yFine, theClient().user.plane);
     undrawnCycles = 0;
 }
 

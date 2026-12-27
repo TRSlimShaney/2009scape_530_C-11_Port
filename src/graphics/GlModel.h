@@ -1,6 +1,7 @@
 #ifndef RT4_GLMODEL_H
 #define RT4_GLMODEL_H
 
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -142,6 +143,16 @@ private:
 // What the models that change in every frame are copied to
 struct GlModelCopies {
     GlModel::CopyTarget loc, entity, animation;
+};
+
+// What the ones that are drawn or made share while that is done
+class GlModelWork {
+public:
+    GlModelWork();
+    ~GlModelWork();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;
 };
 
 } // namespace rt4

@@ -14,7 +14,6 @@
 
 namespace rt4 {
 
-
 namespace {
 
 enum File {
@@ -25,7 +24,6 @@ const char* const NAMES[FILES] = {
     "mapfunction", "hitmarks", "hitbar_default", "headicons_pk", "headicons_prayer", "hint_headicons", "hint_mapmarkers", "mapflag",
     "cross", "mapdots", "scrollbar", "name_icons", "floorshadows", "compass", "hint_mapedge",
 };
-int s_ids[FILES];
 
 int randomUpTo(int most) { return truncToInt(randomDouble() * (2 * most + 1.0)) - most; }
 
@@ -45,18 +43,34 @@ void tint(ArrayView<const Ref<SoftwareSprite>> sprites) {
 
 const int Sprites::TOTAL = FILES;
 
+struct Sprites::Hidden {
+    int ids[FILES];
+};
+
+namespace {
+
+typedef Sprites::Hidden Hidden;
+
+} // namespace
+
+Sprites::Sprites() : hidden(new Hidden()) {}
+Sprites::~Sprites() = default;
+
 void Sprites::init(Js5& archive) {
-    for (int i = 0; i < FILES; i++) s_ids[i] = archive.getGroupId(NAMES[i]);
+    Hidden& my = *hidden;
+    for (int i = 0; i < FILES; i++) my.ids[i] = archive.getGroupId(NAMES[i]);
 }
 
 int Sprites::getReady(Js5& archive) {
+    Hidden& my = *hidden;
     int ready = 0;
-    for (const int id : s_ids) ready += archive.isFileReady(id);
+    for (const int id : my.ids) ready += archive.isFileReady(id);
     return ready;
 }
 
 void Sprites::load(Js5& archive) {
-    const auto file = [&archive](File which) { return SpriteFile(archive, s_ids[which]); };
+    Hidden& my = *hidden;
+    const auto file = [&archive, &my](File which) { return SpriteFile(archive, my.ids[which]); };
     mapfunctions = file(MAP_FUNCTIONS).softwareSprites();
     hitmarks = file(HITMARKS).alphaSprites();
     hitbars = file(HITBARS).alphaSprites();

@@ -12,7 +12,6 @@
 
 namespace rt4 {
 
-
 namespace {
 
 enum Step { IDLE, CONNECT, ASK, READ_COUNT, READ_NAMES };
@@ -20,16 +19,24 @@ enum Reply { SUGGESTIONS = 21, NONE_YET = -3, FAILED = -4, TIMED_OUT = -5 };
 
 const int MAX_CYCLES = 2000;
 
-int s_cycles = 0;
-bool s_isRetry = false;
-
 int randomNumber(double limit) { return truncToInt(randomDouble() * limit); }
 
-Packet& beginQuestion(int opcode) {
+} // namespace
+
+struct CreateManager::Hidden {
+    int cycles = 0;
+    bool isRetry = false;
+};
+
+namespace {
+
+typedef CreateManager::Hidden Hidden;
+
+Packet& beginQuestion(Hidden& my, int opcode) {
     theClient().accountCreation.step = CONNECT;
     theClient().accountCreation.reply = NONE_YET;
-    s_cycles = 0;
-    s_isRetry = false;
+    my.cycles = 0;
+    my.isRetry = false;
     theClient().protocol.outboundBuffer.offset = 0;
     theClient().protocol.outboundBuffer.p1(opcode);
     return theClient().protocol.outboundBuffer;
@@ -47,14 +54,14 @@ void finish(int reply) {
 }
 
 // Once, on the other port. False if that has happened.
-bool retry(int failure) {
-    if (s_isRetry) {
+bool retry(Hidden& my, int failure) {
+    if (my.isRetry) {
         finish(failure);
         return false;
     }
     theClient().protocol.close();
-    s_isRetry = true;
-    s_cycles = 0;
+    my.isRetry = true;
+    my.cycles = 0;
     theClient().accountCreation.step = CONNECT;
     theClient().gameServer.switchPort();
     return true;
@@ -96,20 +103,25 @@ bool advance() {
 
 } // namespace
 
+CreateManager::CreateManager() : hidden(new Hidden()) {}
+CreateManager::~CreateManager() = default;
+
 void CreateManager::loop() {
+    Hidden& my = *hidden;
     if (step == IDLE) return;
     try {
-        if (++s_cycles > MAX_CYCLES && !retry(TIMED_OUT)) return;
+        if (++my.cycles > MAX_CYCLES && !retry(my, TIMED_OUT)) return;
         while (advance()) {}
     } catch (const IoError&) {
-        retry(FAILED);
+        retry(my, FAILED);
     }
 }
 
-void CreateManager::checkName(int64_t name) { writeName(beginQuestion(186), name); }
+void CreateManager::checkName(int64_t name) { Hidden& my = *hidden; writeName(beginQuestion(my, 186), name); }
 
 void CreateManager::checkInfo(int year, int country, int day, int month) {
-    Packet& out = beginQuestion(147);
+    Hidden& my = *hidden;
+    Packet& out = beginQuestion(my, 147);
     out.p1(day);
     out.p1(month);
     out.p2(year);
@@ -117,6 +129,7 @@ void CreateManager::checkInfo(int year, int country, int day, int month) {
 }
 
 void CreateManager::createAccount(int day, int country, int month, const Text& password, int64_t name, int year) {
+    Hidden& my = *hidden;
     Buffer secret(GlobalConfig::MOST_ENCRYPTED);
     secret.p1(10);
     secret.p2(randomNumber(99999.0));
@@ -133,7 +146,7 @@ void CreateManager::createAccount(int day, int country, int month, const Text& p
     secret.p2(country);
     secret.p4(randomNumber(9.9999999E7));
     secret.rsaenc(GlobalConfig::rsaKey());
-    Packet& out = beginQuestion(36);
+    Packet& out = beginQuestion(my, 36);
     out.p1(secret.offset);
     out.pdata(secret.data, secret.offset);
 }

@@ -22,7 +22,8 @@ namespace {
 
 const int SIZE = SceneGraph::SIZE;
 const int64_t SELF_KEY = (int64_t)2047 << 32;
-int s_counts[SIZE][SIZE];  // of those standing on each tile
+
+typedef int Counts[SIZE][SIZE];  // of those standing on each tile
 
 struct Tiles {
     int fromX, fromY, toX, toY;
@@ -34,15 +35,15 @@ struct Tiles {
         toX = std::min(x + size, SIZE);
         toY = std::min(y + size, SIZE);
     }
-    void add(int count) const {
+    void add(Counts& counts, int count) const {
         for (int x = fromX; x < toX; x++) {
-            for (int y = fromY; y < toY; y++) s_counts[x][y] += count;
+            for (int y = fromY; y < toY; y++) counts[x][y] += count;
         }
     }
-    bool areAllShared() const {
+    bool areAllShared(const Counts& counts) const {
         for (int x = fromX; x < toX; x++) {
             for (int y = fromY; y < toY; y++) {
-                if (s_counts[x][y] <= 1) return false;
+                if (counts[x][y] <= 1) return false;
             }
         }
         return true;
@@ -55,25 +56,25 @@ bool isStanding(const PathingEntity& entity) {
     return (entity.xFine & 127) == middle && (entity.yFine & 127) == middle;
 }
 
-void count(const PathingEntity& entity) {
-    if (isStanding(entity)) Tiles(entity).add(1);
+void count(Counts& counts, const PathingEntity& entity) {
+    if (isStanding(entity)) Tiles(entity).add(counts, 1);
 }
 
 // There are others, that come later, on all its tiles.
-bool isHidden(const PathingEntity& entity) {
+bool isHidden(Counts& counts, const PathingEntity& entity) {
     if (!isStanding(entity)) return false;
     const Tiles tiles(entity);
-    if (!tiles.areAllShared()) return false;
-    tiles.add(-1);
+    if (!tiles.areAllShared(counts)) return false;
+    tiles.add(counts, -1);
     return true;
 }
 
-void add(const Ref<Player>& player, int64_t key) {
+void add(Counts& counts, const Ref<Player>& player, int64_t key) {
     player->lowDetail = false;
     if (key != SELF_KEY && theClient().players.size > 50) player->lowDetail = player->movement.id == player->getBasType()->idle;
     // The original never hides players of three tiles and the like, by mistake.
     const int size = player->getSize();
-    if ((size == 1 || (size & 1) == 0) && isHidden(*player)) return;
+    if ((size == 1 || (size & 1) == 0) && isHidden(counts, *player)) return;
     player->tileHeight = theClient().scene.getTileHeight(theClient().user.plane, player->xFine, player->yFine);
     const PathingEntity::Attachment& attachment = player->attachment;
     if (attachment.entity == nullptr || theClient().cycle < attachment.start || theClient().cycle >= attachment.end) {
@@ -86,25 +87,32 @@ void add(const Ref<Player>& player, int64_t key) {
 
 } // namespace
 
-void Crowd::begin() { std::memset(s_counts, 0, sizeof s_counts); }
+struct Crowd::Hidden {
+    Counts counts;
+};
+
+Crowd::Crowd() : hidden(new Hidden()) {}
+Crowd::~Crowd() = default;
+
+void Crowd::begin() { std::memset(hidden->counts, 0, sizeof hidden->counts); }
 
 void Crowd::addSelf() {
     const Ref<Player>& self = theClient().players.self;
     if (theClient().miniMap.flagX == self->xFine >> 7 && theClient().miniMap.flagY == self->yFine >> 7) theClient().miniMap.flagX = 0;
     if (!self->isVisible()) return;
-    count(*self);
-    add(self, SELF_KEY);
+    count(hidden->counts, *self);
+    add(hidden->counts, self, SELF_KEY);
 }
 
 void Crowd::addPlayers() {
-    const auto forEach = [](void (*act)(const Ref<Player>&, int64_t)) {
+    const auto forEach = [this](void (*act)(Counts&, const Ref<Player>&, int64_t)) {
         for (int i = 0; i < theClient().players.size; i++) {
             const int id = theClient().players.ids[i];
             const Ref<Player> player = theClient().players.players.at(id);
-            if (player != nullptr && player->isVisible()) act(player, (int64_t)id << 32);
+            if (player != nullptr && player->isVisible()) act(hidden->counts, player, (int64_t)id << 32);
         }
     };
-    forEach([](const Ref<Player>& player, int64_t) { count(*player); });
+    forEach([](Counts& counts, const Ref<Player>& player, int64_t) { count(counts, *player); });
     forEach(add);
 }
 
@@ -114,12 +122,12 @@ void Crowd::addNpcs(bool withPriority) {
     };
     for (int i = 0; i < theClient().npcs.size; i++) {
         const Ref<Npc>& npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
-        if (isShown(npc)) count(*npc);
+        if (isShown(npc)) count(hidden->counts, *npc);
     }
     for (int i = 0; i < theClient().npcs.size; i++) {
         const int id = theClient().npcs.ids[i];
         const Ref<Npc>& npc = theClient().npcs.npcs.at(id);
-        if (!isShown(npc) || isHidden(*npc)) continue;
+        if (!isShown(npc) || isHidden(hidden->counts, *npc)) continue;
         int64_t key = (int64_t)id << 32 | 0x20000000;
         if (!npc->type->interactive) key |= INT64_MIN;
         npc->tileHeight = theClient().scene.getTileHeight(theClient().user.plane, npc->xFine, npc->yFine);

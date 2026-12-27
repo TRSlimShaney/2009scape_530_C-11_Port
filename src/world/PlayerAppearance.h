@@ -1,6 +1,7 @@
 #ifndef RT4_PLAYERAPPEARANCE_H
 #define RT4_PLAYERAPPEARANCE_H
 
+#include <memory>
 #include <array>
 #include <cstdint>
 
@@ -30,8 +31,6 @@ public:
     Colors colors{{}};
     bool gender = false;  // true for a woman
 
-    static void useColorsOf(int game);
-    static int colorCount(int part);  // that can be chosen
     static Parts usualParts(bool female);
     void set(const Colors& newColors, int newNpcId, bool female, const Parts& newParts, int newBasId);
     void setGender(bool female);
@@ -44,10 +43,6 @@ public:
     Ref<Model> getHeadModel(int jaw, int beard, int hair, const AnimationFrame& at) const;  // of these kits
     int getAppearanceHash() const;
 
-    static void clean();
-    static void removeOld();
-    static void clear();
-    static int getModelCacheSize();
 
 private:
     Parts parts_{{}};
@@ -57,6 +52,24 @@ private:
     void updateChecksum();
     void recolor(RawModel& model) const;
     Ref<Model> makeBody(const Parts& parts) const;
+};
+
+// The bodies and heads that were made last, and the colors that there are
+class PlayerModels {
+public:
+    PlayerModels();
+    ~PlayerModels();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;
+
+    void useColorsOf(int game);
+    int colorCount(int part);  // that can be chosen
+
+    void clean();
+    void removeOld();
+    void clear();
+    int count();
 };
 
 } // namespace rt4

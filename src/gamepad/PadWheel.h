@@ -2,15 +2,23 @@
 #ifndef RT4_PADWHEEL_H
 #define RT4_PADWHEEL_H
 
+#include <memory>
+
 namespace rt4 {
 
 class PadWheel {
 public:
-    static bool active();
-    static void open();
-    static void cancel();
-    static void frame();
-    static void draw();
+    PadWheel();
+    ~PadWheel();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PadWheel.cpp knows
+
+    bool active();
+    void open();
+    void cancel();
+    void frame();
+    void draw();
     static int pick(double x, double y, int count);  // clockwise from the top; -1 with the stick let go
 };
 

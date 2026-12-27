@@ -1,6 +1,11 @@
 #ifndef RT4_GLRENDERER_H
 #define RT4_GLRENDERER_H
 
+#include <memory>
+#include <cstdint>
+#include <vector>
+
+#include "core/Array.h"
 #include "core/Object.h"
 #include "platform/OpenGL.h"
 
@@ -10,9 +15,21 @@ namespace rt4 {
 
 // The HD renderer: its window's OpenGL context, and the state of OpenGL that the rest shares. What is set
 // here is only sent to OpenGL when it changes.
+class GlSprite;
+
 class GlRenderer {
 public:
+    GlRenderer();
+    ~GlRenderer();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only GlRenderer.cpp knows
+
     bool enabled = false;
+    std::vector<int> solidIndices, seeThroughIndices;  // while a GlTile is drawn
+    Ref<GlSprite> lineMask;     // over the lines of text that are drawn, or null
+    Array<int> scrolledPixels;  // while a texture moves on
+    int64_t buffersMade = 0;    // all by the thread that draws
     bool streamsFromCard = false;  // buffers for models that are animated are on the graphics card
 
     // The canvas's size

@@ -1,6 +1,8 @@
 #ifndef RT4_VARPDOMAIN_H
 #define RT4_VARPDOMAIN_H
 
+#include <memory>
+
 #include "config/UpdateLog.h"
 #include "core/UniqueArray.h"
 
@@ -9,6 +11,12 @@ namespace rt4 {
 // The player's variables, as the server keeps them, and the varbits that are some bits of one.
 class VarpDomain {
 public:
+    VarpDomain();
+    ~VarpDomain();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only VarpDomain.cpp knows
+
     static const int COUNT = 3500;
 
     UniqueArray<int> varp = UniqueArray<int>(COUNT);         // what the server said last

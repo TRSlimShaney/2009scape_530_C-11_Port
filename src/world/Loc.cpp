@@ -62,12 +62,12 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
 
 void Loc::removeStaticShadow(const LocType& type, int shape, int rotation, int level, int x, int y, int offsetX, int offsetY) {
     const LocSite site(type, level, x, y, rotation);
-    const LocModel built = LocModels::getStill(type, shape, rotation, site, site.heightsAbove, false, true, nullptr);
-    ShadowMap::removeObject(built.shadow, site.fineX - offsetX, site.aboveGround, site.fineY - offsetY);
+    const LocModel built = theClient().locModels.getStill(type, shape, rotation, site, site.heightsAbove, false, true, nullptr);
+    theClient().shadowMap.removeObject(built.shadow, site.fineX - offsetX, site.aboveGround, site.fineY - offsetY);
 }
 
 void Loc::removeShadow() {
-    if (shadow_ != nullptr) ShadowMap::removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
+    if (shadow_ != nullptr) theClient().shadowMap.removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
     shadow_ = nullptr;
     shadowTypeId_ = shadowFrame_ = -1;
 }
@@ -104,7 +104,7 @@ void Loc::advance(int soundX, int soundY) {
         nextFrame_ = frameAfter(frame_);
     }
     while (elapsed > times.at(frame_)) {
-        SoundPlayer::playSeqSound(soundY, seq_, soundX, false, frame_);
+        theClient().soundPlayer.playSeqSound(soundY, seq_, soundX, false, frame_);
         elapsed -= times.at(frame_);
         frame_ = frameAfter(frame_);
         if (frame_ == -1) {
@@ -151,22 +151,22 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
     }
     if (onlyIfShadowChanges && !shadowChanges) return nullptr;
 
-    if (theClient().gl.enabled && shadowChanges) ShadowMap::removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
+    if (theClient().gl.enabled && shadowChanges) theClient().shadowMap.removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
     const bool isFirstShadow = shadow_ == nullptr;
     const Ref<SoftwareIndexedSprite> reusable = isFirstShadow ? theClient().scene.spareShadow : shadow_;
     const Grid<int>* const heightsAbove = isUnderwater ? &theClient().scene.surface.heights[0] : site.heightsAbove;
     const LocModel built = seq_ == nullptr
-        ? LocModels::getStill(*type, shape_, rotation_, site, heightsAbove, false, shadowChanges, reusable)
-        : LocModels::getMoving(*type, shape_, rotation_, site, heightsAbove, AnimationFrame(seq_, frame_, nextFrame_, frameTime_), shadowChanges, reusable);
+        ? theClient().locModels.getStill(*type, shape_, rotation_, site, heightsAbove, false, shadowChanges, reusable)
+        : theClient().locModels.getMoving(*type, shape_, rotation_, site, heightsAbove, AnimationFrame(seq_, frame_, nextFrame_, frameTime_), shadowChanges, reusable);
     if (seq_ != nullptr && built.entity == nullptr) return nullptr;
 
     if (theClient().gl.enabled && shadowChanges) {
         const Ref<SoftwareIndexedSprite> shadow = built.shadow;
         if (isFirstShadow) theClient().scene.spareShadow = shadow;
         // Its first shadow only comes when it can't be seen appearing.
-        if (waitsForShadow_ && ShadowMap::wouldShow(shadow, site.fineX, site.aboveGround, site.fineY)) waitsForShadow_ = false;
+        if (waitsForShadow_ && theClient().shadowMap.wouldShow(shadow, site.fineX, site.aboveGround, site.fineY)) waitsForShadow_ = false;
         if (!waitsForShadow_) {
-            ShadowMap::addObject(shadow, site.fineX, site.aboveGround, site.fineY);
+            theClient().shadowMap.addObject(shadow, site.fineX, site.aboveGround, site.fineY);
             shadow_ = shadow;
             shadowX_ = site.fineX;
             shadowY_ = site.fineY;

@@ -102,16 +102,25 @@ struct Placed {
 
 // The one that is dragged is drawn over all others, unless it should not be.
 const int NO_LAYER = -1412584499;
-struct {
+struct DraggedComponent {
     Components components;
     int x, y;
-} s_dragged;
+};
 
-bool s_hasSceneTooltip = false;
-Ref<Component> s_tooltip;  // that shows what a click does
-Point s_tooltipAt{0, 0}, s_sceneTooltipAt{0, 0};
+} // namespace
 
-void drawInterface(int id, const Clip& clip, int x, int y, int area);
+struct InterfaceDrawing::Hidden {
+    DraggedComponent dragged;
+    bool hasSceneTooltip = false;
+    Ref<Component> tooltip;  // that shows what a click does
+    Point tooltipAt{0, 0}, sceneTooltipAt{0, 0};
+};
+
+namespace {
+
+typedef InterfaceDrawing::Hidden Hidden;
+
+void drawInterface(Hidden& my, int id, const Clip& clip, int x, int y, int area);
 
 void setClip(const Clip& clip) { Raster::setClip(clip.left, clip.top, clip.right, clip.bottom); }
 
@@ -129,12 +138,12 @@ void redrawIfFailed(const Ref<Component>& component) {
 // ---- What the client itself puts in some components ----
 
 void updateDesignButton(Component& c, bool isForMen) {
-    static int s_sprite = -1, s_activeSprite = -1;
-    if (s_sprite == -1) {
-        s_sprite = c.spriteId;
-        s_activeSprite = c.activeSpriteId;
+    InterfaceDrawing& drawing = theClient().interfaceDrawing;
+    if (drawing.designSprite == -1) {
+        drawing.designSprite = c.spriteId;
+        drawing.activeDesignSprite = c.activeSpriteId;
     }
-    c.spriteId = theClient().user.defaultAppearance->gender == isForMen ? s_sprite : s_activeSprite;
+    c.spriteId = theClient().user.defaultAppearance->gender == isForMen ? drawing.designSprite : drawing.activeDesignSprite;
 }
 
 void turnPlayer(Component& c, int player) {
@@ -189,15 +198,15 @@ void drawStatistics(int right, int y) {
 }
 
 // Is it a component that is all the client's?
-bool drawContents(const Placed& p) {
+bool drawContents(Hidden& my, const Placed& p) {
     const Ref<Component>& component = p.component;
     switch (component->clientCode) {
     case Component::LOGIN_SCENE:
         if (!theClient().gl.enabled) return false;
     case Component::GAME:
         theClient().interfaces.gameViewportComponent = component;
-        s_hasSceneTooltip = true;
-        s_sceneTooltipAt = Point{p.x, p.y};
+        my.hasSceneTooltip = true;
+        my.sceneTooltipAt = Point{p.x, p.y};
         theClient().gameView.draw(p.x, p.y, component->width, component->height, component->clientCode == Component::LOGIN_SCENE);
         setClip(p.clip);
         return true;
@@ -226,7 +235,7 @@ bool drawContents(const Placed& p) {
         return true;
     case Component::FLAMES:
         if (theClient().gl.enabled) return true;
-        Flames::render(p.x, p.y);
+        theClient().flames.render(p.x, p.y);
         keepRedrawing(p.area);
         return true;
     case Component::STATISTICS:
@@ -234,8 +243,8 @@ bool drawContents(const Placed& p) {
         if (theClient().cheats.displayFps) drawStatistics(p.x + component->width, p.y);
         return true;
     case Component::CLICK_HINT:
-        s_tooltip = component;
-        s_tooltipAt = Point{p.x, p.y};
+        my.tooltip = component;
+        my.tooltipAt = Point{p.x, p.y};
         return true;
     default:
         return false;
@@ -558,25 +567,25 @@ void drawScrollbar(const Component& c, int x, int y) {
 
 // ---- All of them ----
 
-void drawLayer(const Components& components, int layer, const Clip& clip, int x, int y, int area);
+void drawLayer(Hidden& my, const Components& components, int layer, const Clip& clip, int x, int y, int area);
 
-void drawChildren(const Placed& p, const Components& siblings) {
+void drawChildren(Hidden& my, const Placed& p, const Components& siblings) {
     Component& c = *p.component;
     const Clip& visible = p.visible;
     const int x = p.x - c.scrollX, y = p.y - c.scrollY;
-    drawLayer(siblings, c.id, visible, x, y, p.area);
-    if (c.children != nullptr) drawLayer(c.children, c.id, visible, x, y, p.area);
+    drawLayer(my, siblings, c.id, visible, x, y, p.area);
+    if (c.children != nullptr) drawLayer(my, c.children, c.id, visible, x, y, p.area);
 
     const OpenInterface* const opened = theClient().interfaces.openInterfaces.get(c.id);
     if (opened != nullptr) {
         const bool isWindow = opened->type == 0;
         if (isWindow) {
             if (!theClient().miniMenu.isOpen && visible.hasMouse() && !theClient().cheats.qaOpTest) theClient().miniMenu.clear();
-            PadFocus::cover(visible.left, visible.top, visible.right, visible.bottom);
-            PadFocus::window(true);
+            theClient().padFocus.cover(visible.left, visible.top, visible.right, visible.bottom);
+            theClient().padFocus.window(true);
         }
-        drawInterface(opened->interfaceId, visible, p.x, p.y, p.area);
-        if (isWindow) PadFocus::window(false);
+        drawInterface(my, opened->interfaceId, visible, p.x, p.y, p.area);
+        if (isWindow) theClient().padFocus.window(false);
     }
     startClip(p.clip);
 }
@@ -585,23 +594,23 @@ void addToMenu(const Placed& p) {
     const Component& c = *p.component;
     const Clip& visible = p.visible;
     const bool isCover = c.type == Component::LAYER && c.blocksMouse;
-    if (isCover) PadFocus::cover(visible.left, visible.top, visible.right, visible.bottom);
-    PadFocus::found(p.component, p.x, p.y, visible.left, visible.top, visible.right, visible.bottom);
+    if (isCover) theClient().padFocus.cover(visible.left, visible.top, visible.right, visible.bottom);
+    theClient().padFocus.found(p.component, p.x, p.y, visible.left, visible.top, visible.right, visible.bottom);
     if (theClient().miniMenu.isOpen || !visible.hasMouse()) return;
     if (isCover && !theClient().cheats.qaOpTest) theClient().miniMenu.clear();
     MenuEntries::addComponent(c, theClient().interfaceInput.mouseX - p.x, theClient().interfaceInput.mouseY - p.y);
 }
 
-void drawPlaced(const Placed& p, const Components& siblings) {
+void drawPlaced(Hidden& my, const Placed& p, const Components& siblings) {
     Component& c = *p.component;
-    if (c.clientCode != 0 && drawContents(p)) return;
+    if (c.clientCode != 0 && drawContents(my, p)) return;
     addToMenu(p);
     if (c.type == Component::LAYER) {
         if (!c.isNewer) {
             if (theClient().interfaces.isHidden(*p.component) && !p.isHovered()) return;
             c.scrollY = std::max(std::min(c.scrollY, c.contentHeight - c.height), 0);
         }
-        drawChildren(p, siblings);
+        drawChildren(my, p, siblings);
     }
 
     if (!theClient().screenAreas.all[p.area].isDrawn && theClient().cheats.rectDebug <= 1) return;
@@ -623,7 +632,7 @@ void drawPlaced(const Placed& p, const Components& siblings) {
 }
 
 // The components that are in another, or -1 for those that are in none. area: of the screen, -1 if each is one.
-void drawLayer(const Components& components, int layer, const Clip& clip, int x, int y, int area) {
+void drawLayer(Hidden& my, const Components& components, int layer, const Clip& clip, int x, int y, int area) {
     startClip(clip);
     for (const Ref<Component>& component : components) {
         const bool isDragged = component != nullptr && component == theClient().dragging.component;
@@ -640,9 +649,9 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
         if (theClient().cheats.qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || theClient().interfaces.getServerActiveProperties(*component).events != 0)) placed.transparency = 127;
         if (isDragged) {
             if (layer != NO_LAYER && !c.dragRenderBehavior) {
-                s_dragged.components = components;
-                s_dragged.x = x;
-                s_dragged.y = y;
+                my.dragged.components = components;
+                my.dragged.x = x;
+                my.dragged.y = y;
                 continue;
             }
             if (theClient().dragging.hasMoved && theClient().dragging.isAreaFound()) {
@@ -656,13 +665,13 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
             const int edge = c.type == Component::LINE ? 1 : 0;
             placed.visible = clip.with(Clip{placed.x, placed.y, placed.x + c.width + edge, placed.y + c.height + edge});
         }
-        if (!c.isNewer || !placed.visible.isEmpty()) drawPlaced(placed, components);
+        if (!c.isNewer || !placed.visible.isEmpty()) drawPlaced(my, placed, components);
     }
 }
 
-void drawInterface(int id, const Clip& clip, int x, int y, int area) {
+void drawInterface(Hidden& my, int id, const Clip& clip, int x, int y, int area) {
     if (theClient().interfaces.load(id)) {
-        drawLayer(theClient().interfaces.components.at(id), -1, clip, x, y, area);
+        drawLayer(my, theClient().interfaces.components.at(id), -1, clip, x, y, area);
     } else if (area == -1) {
         theClient().screenAreas.redrawAll();
     } else {
@@ -672,30 +681,35 @@ void drawInterface(int id, const Clip& clip, int x, int y, int area) {
 
 } // namespace
 
+InterfaceDrawing::InterfaceDrawing() : hidden(new Hidden()) {}
+InterfaceDrawing::~InterfaceDrawing() = default;
+
 void InterfaceDrawing::draw() {
+    Hidden& my = *hidden;
     theClient().screenAreas.beginFrame();
-    s_tooltip = nullptr;
-    s_hasSceneTooltip = false;
+    my.tooltip = nullptr;
+    my.hasSceneTooltip = false;
     theClient().heldItem.hovered = nullptr;
     if (theClient().gl.enabled) theClient().gameView.isDepthUsed = true;
     if (theClient().interfaces.topLevelInterface == -1) return;
 
     theClient().screenAreas.clear();
     const Clip screen{0, 0, theClient().canvasWidth, theClient().canvasHeight};
-    s_dragged.components = nullptr;
-    PadFocus::begin();
-    drawInterface(theClient().interfaces.topLevelInterface, screen, 0, 0, -1);
-    if (s_dragged.components != nullptr) {
-        drawLayer(s_dragged.components, NO_LAYER, screen, s_dragged.x, s_dragged.y, theClient().dragging.area->area);
-        s_dragged.components = nullptr;
+    my.dragged.components = nullptr;
+    theClient().padFocus.begin();
+    drawInterface(my, theClient().interfaces.topLevelInterface, screen, 0, 0, -1);
+    if (my.dragged.components != nullptr) {
+        drawLayer(my, my.dragged.components, NO_LAYER, screen, my.dragged.x, my.dragged.y, theClient().dragging.area->area);
+        my.dragged.components = nullptr;
     }
-    PadFocus::end();
+    theClient().padFocus.end();
     Raster::resetClip();
 }
 
 void InterfaceDrawing::drawTooltip() {
-    if (s_tooltip != nullptr) theClient().miniMenu.drawTooltip(s_tooltip.get(), s_tooltipAt.x, s_tooltipAt.y);
-    else if (s_hasSceneTooltip) theClient().miniMenu.drawTooltip(nullptr, s_sceneTooltipAt.x, s_sceneTooltipAt.y);
+    Hidden& my = *hidden;
+    if (my.tooltip != nullptr) theClient().miniMenu.drawTooltip(my.tooltip.get(), my.tooltipAt.x, my.tooltipAt.y);
+    else if (my.hasSceneTooltip) theClient().miniMenu.drawTooltip(nullptr, my.sceneTooltipAt.x, my.sceneTooltipAt.y);
 }
 
 } // namespace rt4

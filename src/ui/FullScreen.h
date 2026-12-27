@@ -12,9 +12,15 @@ namespace rt4 {
 // The whole display for a window of its own.
 class FullScreen {
 public:
-    static std::unique_ptr<platform::Window> enter(int width, int height);  // null if that can't be done
-    static void leave(std::unique_ptr<platform::Window>& window);  // which is gone then
-    static bool isOn();
+    FullScreen();
+    ~FullScreen();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only FullScreen.cpp knows
+
+    std::unique_ptr<platform::Window> enter(int width, int height);  // null if that can't be done
+    void leave(std::unique_ptr<platform::Window>& window);  // which is gone then
+    bool isOn();
 };
 
 } // namespace rt4

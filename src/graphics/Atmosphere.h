@@ -1,6 +1,8 @@
 #ifndef RT4_ATMOSPHERE_H
 #define RT4_ATMOSPHERE_H
 
+#include <memory>
+
 #include "world/Environment.h"
 
 namespace rt4 {
@@ -9,6 +11,12 @@ namespace rt4 {
 // map's environment to the next one's.
 class Atmosphere {
 public:
+    Atmosphere();
+    ~Atmosphere();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Atmosphere.cpp knows
+
     Environment ordinary;  // where the map has none of its own
 
     Environment environments[13][13];  // by x and y, for each 8 by 8 tiles

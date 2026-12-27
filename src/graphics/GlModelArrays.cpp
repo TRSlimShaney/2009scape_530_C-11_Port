@@ -68,18 +68,24 @@ struct Place {
     int pool, firstVertex, vertexCount, firstIndex, indexCount;
 };
 
-std::vector<Pool> s_pools;
-int s_context = -1;  // of the pools
+} // namespace
 
-std::mutex s_lock;
-std::vector<Place> s_left;  // by models that are gone, on whichever thread
-int s_leftContext = -1;
+struct GlModelMemory::Hidden {
+    std::vector<Pool> pools;
+    int context = -1;  // of the pools
+    std::mutex lock;
+    std::vector<Place> left;  // by models that are gone, on whichever thread
+    int leftContext = -1;
+    bool isInScope = false;
+    int boundPool = -1;  // only told in a Scope
+    bool boundNormals;
+};
 
-bool s_isInScope = false;
-int s_boundPool = -1;  // only told in a Scope
-bool s_boundNormals;
+namespace {
 
-void addPool() {
+typedef GlModelMemory::Hidden Hidden;
+
+void addPool(Hidden& my) {
     Pool pool;
     for (int part = 0; part < PARTS; part++) {
         pool.buffers[part] = (GLuint)platform::OpenGl::newBuffer();
@@ -88,18 +94,18 @@ void addPool() {
         glBufferData(GL_COPY_WRITE_BUFFER, size, nullptr, GL_STATIC_DRAW);
         theClient().glCleaner.onCardGeometry += size;
     }
-    s_pools.push_back(pool);
+    my.pools.push_back(pool);
 }
 
-void freeLeftPlaces() {
-    std::lock_guard<std::mutex> lock(s_lock);
-    if (s_leftContext == s_context) {
-        for (const Place& place : s_left) {
-            s_pools[place.pool].vertices.give(place.firstVertex, place.vertexCount);
-            s_pools[place.pool].indices.give(place.firstIndex, place.indexCount);
+void freeLeftPlaces(Hidden& my) {
+    std::lock_guard<std::mutex> lock(my.lock);
+    if (my.leftContext == my.context) {
+        for (const Place& place : my.left) {
+            my.pools[place.pool].vertices.give(place.firstVertex, place.vertexCount);
+            my.pools[place.pool].indices.give(place.firstIndex, place.indexCount);
         }
     }
-    s_left.clear();
+    my.left.clear();
 }
 
 void copy(const GlBuffer& from, GLuint to, int first, int count, int size) {
@@ -111,9 +117,9 @@ void copy(const GlBuffer& from, GLuint to, int first, int count, int size) {
 // Whether it can be copied: on the card, not rewritten, and without other parts in between
 bool isStill(const GlBuffer& buffer, Part part) { return buffer.vbo && !buffer.vbo->isStream() && (part == INDICES || buffer.stride == SIZES[part]); }
 
-void bindPool(int index, bool withNormals) {
-    if (s_isInScope && s_boundPool == index && s_boundNormals == withNormals) return;
-    const Pool& pool = s_pools[index];
+void bindPool(Hidden& my, int index, bool withNormals) {
+    if (my.isInScope && my.boundPool == index && my.boundNormals == withNormals) return;
+    const Pool& pool = my.pools[index];
     glBindBuffer(GL_ARRAY_BUFFER, pool.buffers[VERTICES]);
     glVertexPointer(3, GL_FLOAT, SIZES[VERTICES], nullptr);
     glBindBuffer(GL_ARRAY_BUFFER, pool.buffers[COLORS]);
@@ -125,12 +131,12 @@ void bindPool(int index, bool withNormals) {
     glBindBuffer(GL_ARRAY_BUFFER, pool.buffers[TEXTURE_COORDINATES]);
     glTexCoordPointer(2, GL_FLOAT, SIZES[TEXTURE_COORDINATES], nullptr);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, pool.buffers[INDICES]);
-    s_boundPool = index;
-    s_boundNormals = withNormals;
+    my.boundPool = index;
+    my.boundNormals = withNormals;
 }
 
-void bindBuffers(const GlModelArrays::Buffers& buffers) {
-    s_boundPool = -1;
+void bindBuffers(Hidden& my, const GlModelArrays::Buffers& buffers) {
+    my.boundPool = -1;
     // Most often several are in the same buffer.
     const GlBuffer* bound = nullptr;
     const auto bind = [&bound](const GlBuffer& buffer) {
@@ -152,37 +158,42 @@ void bindBuffers(const GlModelArrays::Buffers& buffers) {
 
 } // namespace
 
+GlModelMemory::GlModelMemory() : hidden(new Hidden()) {}
+GlModelMemory::~GlModelMemory() = default;
+
 GlModelArrays::~GlModelArrays() { leavePlace(); }
 
 void GlModelArrays::leavePlace() {
+    GlModelMemory::Hidden& my = *theClient().glModelMemory.hidden;
     if (pool_ == -1) return;
-    std::lock_guard<std::mutex> lock(s_lock);
-    if (s_leftContext != context_) {
+    std::lock_guard<std::mutex> lock(my.lock);
+    if (my.leftContext != context_) {
         // Places are only told apart by context; those of an earlier one went with it.
-        if (context_ < s_leftContext) {
+        if (context_ < my.leftContext) {
             pool_ = -1;
             return;
         }
-        s_left.clear();
-        s_leftContext = context_;
+        my.left.clear();
+        my.leftContext = context_;
     }
-    s_left.push_back(Place{pool_, firstVertex_, vertexCount_, firstIndex_, indexCount_});
+    my.left.push_back(Place{pool_, firstVertex_, vertexCount_, firstIndex_, indexCount_});
     pool_ = -1;
 }
 
 void GlModelArrays::takePlace(const Buffers& buffers) {
+    GlModelMemory::Hidden& my = *theClient().glModelMemory.hidden;
     if (buffers.vertexCount > LARGEST || buffers.triangleCount * 3 > LARGEST) return;
-    if (s_context != theClient().glCleaner.contextId) {
-        s_pools.clear();
-        s_context = theClient().glCleaner.contextId;
+    if (my.context != theClient().glCleaner.contextId) {
+        my.pools.clear();
+        my.context = theClient().glCleaner.contextId;
     }
-    freeLeftPlaces();
+    freeLeftPlaces(my);
     vertexCount_ = buffers.vertexCount;
     indexCount_ = buffers.triangleCount * 3;
     int index = 0;
     for (;; index++) {
-        if (index == (int)s_pools.size()) addPool();
-        Pool& pool = s_pools[index];
+        if (index == (int)my.pools.size()) addPool(my);
+        Pool& pool = my.pools[index];
         firstVertex_ = pool.vertices.take(vertexCount_);
         if (firstVertex_ == -1) continue;
         firstIndex_ = pool.indices.take(indexCount_);
@@ -190,8 +201,8 @@ void GlModelArrays::takePlace(const Buffers& buffers) {
         pool.vertices.give(firstVertex_, vertexCount_);
     }
     pool_ = index;
-    context_ = s_context;
-    const GLuint* const to = s_pools[index].buffers;
+    context_ = my.context;
+    const GLuint* const to = my.pools[index].buffers;
     copy(buffers.vertices, to[VERTICES], firstVertex_, vertexCount_, SIZES[VERTICES]);
     copy(buffers.colors, to[COLORS], firstVertex_, vertexCount_, SIZES[COLORS]);
     if (buffers.normals) copy(*buffers.normals, to[NORMALS], firstVertex_, vertexCount_, SIZES[NORMALS]);
@@ -200,6 +211,7 @@ void GlModelArrays::takePlace(const Buffers& buffers) {
 }
 
 void GlModelArrays::use(const Buffers& buffers) {
+    GlModelMemory::Hidden& my = *theClient().glModelMemory.hidden;
     const bool canMove = platform::OpenGl::version() >= 32 && isStill(buffers.vertices, VERTICES) && isStill(buffers.colors, COLORS) &&
                          (!buffers.normals || isStill(*buffers.normals, NORMALS)) && isStill(buffers.textureCoordinates, TEXTURE_COORDINATES) &&
                          isStill(buffers.indices, INDICES);
@@ -216,8 +228,8 @@ void GlModelArrays::use(const Buffers& buffers) {
         leavePlace();
         key_ = Key{{}};
     }
-    if (pool_ != -1) bindPool(pool_, buffers.normals != nullptr);
-    else bindBuffers(buffers);
+    if (pool_ != -1) bindPool(my, pool_, buffers.normals != nullptr);
+    else bindBuffers(my, buffers);
 }
 
 void GlModelArrays::draw(const Buffers& buffers, int firstTriangle, int triangleCount) const {
@@ -226,10 +238,11 @@ void GlModelArrays::draw(const Buffers& buffers, int firstTriangle, int triangle
 }
 
 GlModelArrays::Scope::Scope() {
-    s_isInScope = true;
-    s_boundPool = -1;
+    GlModelMemory::Hidden& my = *theClient().glModelMemory.hidden;
+    my.isInScope = true;
+    my.boundPool = -1;
 }
 
-GlModelArrays::Scope::~Scope() { s_isInScope = false; }
+GlModelArrays::Scope::~Scope() { GlModelMemory::Hidden& my = *theClient().glModelMemory.hidden; my.isInScope = false; }
 
 } // namespace rt4

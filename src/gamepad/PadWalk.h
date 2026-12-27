@@ -1,6 +1,7 @@
 #ifndef RT4_PADWALK_H
 #define RT4_PADWALK_H
 
+#include <memory>
 #include <functional>
 
 #include "core/Array.h"
@@ -11,8 +12,14 @@ namespace rt4 {
 // Not in the original: walking with the left stick, which also opens the doors in the way if it is to (PadSettings::opensDoors).
 class PadWalk {
 public:
-    static void frame(double seconds);
-    static void stop();  // it is used for something else now
+    PadWalk();
+    ~PadWalk();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PadWalk.cpp knows
+
+    void frame(double seconds);
+    void stop();  // it is used for something else now
 
     // Where the stick leads on the map, east and north positive, with the camera turned by yaw (2048 to a
     // turn, 0 facing north and more to the west).

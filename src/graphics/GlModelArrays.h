@@ -1,6 +1,7 @@
 #ifndef RT4_GLMODELARRAYS_H
 #define RT4_GLMODELARRAYS_H
 
+#include <memory>
 #include <array>
 #include <cstdint>
 
@@ -50,6 +51,16 @@ private:
 
     void takePlace(const Buffers& buffers);
     void leavePlace();
+};
+
+// The memory of the graphics card that models lie in
+class GlModelMemory {
+public:
+    GlModelMemory();
+    ~GlModelMemory();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;
 };
 
 } // namespace rt4

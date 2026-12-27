@@ -3,6 +3,7 @@
 #ifndef RT4_PADQUEUE_H
 #define RT4_PADQUEUE_H
 
+#include <memory>
 #include <cstdint>
 
 #include "core/Text.h"
@@ -11,6 +12,12 @@ namespace rt4 {
 
 class PadQueue {
 public:
+    PadQueue();
+    ~PadQueue();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PadQueue.cpp knows
+
     static constexpr int MOST = 8;  // waiting, beside the one being done
 
     struct Entry {
@@ -32,18 +39,18 @@ public:
         bool done(bool busy, double seconds);
     };
 
-    static bool on();
-    static bool busy();                   // so a new one would wait
-    static void doNow(const Entry& e);    // instead of all others
-    static void begun(const Entry& e);    // the game was just told to do this one
-    static void add(const Entry& e);
-    static bool any();                    // waiting
-    static void takeBack();               // the last one
-    static void clear();
-    static void frame(double seconds);
+    bool on();
+    bool busy();                   // so a new one would wait
+    void doNow(const Entry& e);    // instead of all others
+    void begun(const Entry& e);    // the game was just told to do this one
+    void add(const Entry& e);
+    bool any();                    // waiting
+    void takeBack();               // the last one
+    void clear();
+    void frame(double seconds);
     // While the world is drawn, once what is near is known: starts the next one when it is time.
-    static void run();
-    static void draw(int left, int top);
+    void run();
+    void draw(int left, int top);
 };
 
 } // namespace rt4

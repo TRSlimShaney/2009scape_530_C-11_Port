@@ -1,6 +1,7 @@
 #ifndef RT4_LOCCHANGES_H
 #define RT4_LOCCHANGES_H
 
+#include <memory>
 #include <vector>
 
 namespace rt4 {
@@ -9,6 +10,12 @@ namespace rt4 {
 // the map is loaded anew.
 class LocChanges {
 public:
+    LocChanges();
+    ~LocChanges();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only LocChanges.cpp knows
+
     struct Look {
         int id;  // -1 for nothing
         int shape, angle;

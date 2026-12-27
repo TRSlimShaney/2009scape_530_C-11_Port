@@ -13,6 +13,7 @@ class NpcTypeList : public ConfigList<NpcTypeList, NpcType> {
 public:
     ObjectCache<Ref<Model>> models{50};
     ObjectCache<Ref<Model>> headModels{5};
+    bool hasAnimationFailed = false;  // the last one asked for
     Borrowed<Js5> modelsArchive;
 
     void init(Js5& modelsJs5, Js5& npcJs5);

@@ -58,18 +58,25 @@ bool canStep(const Grid<int>& flags, int x, int y, int dx, int dy) {
     return (flags.at(toX, toY) & corner) == 0;
 }
 
-bool s_walking = false, s_stepped = false;  // stepped: since the stick was pushed
-double s_sinceSent = 0.0, s_sinceStep = 0.0, s_sentAngle = 0.0;
-int s_sentX = -1, s_sentY = -1, s_lastX = -1, s_lastY = -1;  // aimed for, and where the player was; on the world's map
+} // namespace
 
-void walkTo(int x, int y) {
-    s_sinceSent = s_sinceStep = 0.0;
-    s_sentX = theClient().camera.originX + x;
-    s_sentY = theClient().camera.originY + y;
+struct PadWalk::Hidden {
+    bool walking = false, stepped = false;  // stepped: since the stick was pushed
+    double sinceSent = 0.0, sinceStep = 0.0, sentAngle = 0.0;
+    int sentX = -1, sentY = -1, lastX = -1, lastY = -1;  // aimed for, and where the player was; on the world's map
+    int64_t opened = 0;  // the door last opened with this push of the stick: a locked one is tried once
+};
+
+namespace {
+
+typedef PadWalk::Hidden Hidden;
+
+void walkTo(Hidden& my, int x, int y) {
+    my.sinceSent = my.sinceStep = 0.0;
+    my.sentX = theClient().camera.originX + x;
+    my.sentY = theClient().camera.originY + y;
     theClient().pathFinder.walkTo(x, y, PathFinder::CLICK);
 }
-
-int64_t s_opened = 0;  // the door last opened with this push of the stick: a locked one is tried once
 
 // Which of a loc's options opens it, if it is a door or a gate; -1 if not. By their names: nothing else tells
 // one from a chest.
@@ -90,7 +97,7 @@ int openOption(int64_t key) {
 // The closed door between a tile and the next one that way; 0 for none, or if it is for the player to open.
 int64_t doorAt(int x, int y, int dx, int dy) {
     const int toX = x + dx, toY = y + dy;
-    if (!PadSettings::opensDoors() || toX < 0 || toY < 0 || toX > 103 || toY > 103) return 0;
+    if (!theClient().padSettings.opensDoors() || toX < 0 || toY < 0 || toX > 103 || toY > 103) return 0;
     const int side = dx < 0 ? 0 : dy > 0 ? 1 : dx > 0 ? 2 : 3;  // a wall's angle: the side of its tile it is on
     const int64_t here = theClient().scene.getKey(theClient().user.plane, MapLocs::WALL, x, y), there = theClient().scene.getKey(theClient().user.plane, MapLocs::WALL, toX, toY);
     if (((int)here >> 20 & 3) == side && openOption(here) != -1) return here;
@@ -109,66 +116,70 @@ void open(int64_t door) {
 
 } // namespace
 
+PadWalk::PadWalk() : hidden(new Hidden()) {}
+PadWalk::~PadWalk() = default;
+
 void PadWalk::frame(double seconds) {
+    Hidden& my = *hidden;
     const Gamepad::Stick s = Gamepad::leftStick();
     const double push = std::sqrt(s.x * s.x + s.y * s.y);
     const int fromX = theClient().players.self->steps[0].x, fromY = theClient().players.self->steps[0].y;
     if (fromX < 0 || fromY < 0 || fromX > 103 || fromY > 103) return;
-    s_sinceSent += seconds;
-    s_sinceStep += seconds;
-    if (theClient().camera.originX + fromX != s_lastX || theClient().camera.originY + fromY != s_lastY) {
+    my.sinceSent += seconds;
+    my.sinceStep += seconds;
+    if (theClient().camera.originX + fromX != my.lastX || theClient().camera.originY + fromY != my.lastY) {
         // led by an action, or the server
-        if (!s_walking && s_lastX != -1) PadTargets::facing(theClient().camera.originX + fromX - s_lastX, theClient().camera.originY + fromY - s_lastY);
-        s_lastX = theClient().camera.originX + fromX;
-        s_lastY = theClient().camera.originY + fromY;
-        s_sinceStep = 0.0;
-        s_stepped = true;
+        if (!my.walking && my.lastX != -1) theClient().padTargets.facing(theClient().camera.originX + fromX - my.lastX, theClient().camera.originY + fromY - my.lastY);
+        my.lastX = theClient().camera.originX + fromX;
+        my.lastY = theClient().camera.originY + fromY;
+        my.sinceStep = 0.0;
+        my.stepped = true;
     }
-    if (push < (s_walking ? WALK_UNTIL : WALK_FROM)) {
+    if (push < (my.walking ? WALK_UNTIL : WALK_FROM)) {
         // stops here, rather than walking on to where it was aimed; but a flick of the stick, over before the
         // server takes a step, is for one
-        if (s_walking && (s_sentX != s_lastX || s_sentY != s_lastY)) {
+        if (my.walking && (my.sentX != my.lastX || my.sentY != my.lastY)) {
             int x = fromX, y = fromY;
-            if (!s_stepped) PadWalk::aim(theClient().pathFinder.collisionMaps.at(theClient().user.plane)->flags, std::cos(s_sentAngle), std::sin(s_sentAngle), 1, x, y);
-            walkTo(x, y);
+            if (!my.stepped) PadWalk::aim(theClient().pathFinder.collisionMaps.at(theClient().user.plane)->flags, std::cos(my.sentAngle), std::sin(my.sentAngle), 1, x, y);
+            walkTo(my, x, y);
         }
-        s_walking = false;
-        s_opened = 0;
+        my.walking = false;
+        my.opened = 0;
         return;
     }
     double east, north;
     PadWalk::onMap(s.x, s.y, theClient().camera.yaw, east, north);
-    PadTargets::facing(east, north);
+    theClient().padTargets.facing(east, north);
     const double angle = std::atan2(north, east);
-    if (s_walking) {
-        const double turned = std::fabs(std::remainder(angle - s_sentAngle, 2 * 3.14159265358979));
-        const int left = std::max(std::abs(s_sentX - s_lastX), std::abs(s_sentY - s_lastY));
-        if (s_sinceSent < SEND_EVERY || (turned < TURNED && left > SHORT && s_sinceStep < STUCK_AFTER)) return;
+    if (my.walking) {
+        const double turned = std::fabs(std::remainder(angle - my.sentAngle, 2 * 3.14159265358979));
+        const int left = std::max(std::abs(my.sentX - my.lastX), std::abs(my.sentY - my.lastY));
+        if (my.sinceSent < SEND_EVERY || (turned < TURNED && left > SHORT && my.sinceStep < STUCK_AFTER)) return;
     }
     int x = fromX, y = fromY;
     PadWalk::aim(theClient().pathFinder.collisionMaps.at(theClient().user.plane)->flags, east, north, AHEAD, x, y, [](int tileX, int tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
     // on its way there already, or nowhere to go
-    const bool same = s_walking && theClient().camera.originX + x == s_sentX && theClient().camera.originY + y == s_sentY;
+    const bool same = my.walking && theClient().camera.originX + x == my.sentX && theClient().camera.originY + y == my.sentY;
     const bool blocked = x == fromX && y == fromY;
-    if (blocked && s_walking && !same) walkTo(x, y);
-    if (!blocked && (!same || s_sinceStep >= STUCK_AFTER)) walkTo(x, y);
-    if (!s_walking) s_stepped = false;
-    s_walking = true;
-    s_sentAngle = angle;
+    if (blocked && my.walking && !same) walkTo(my, x, y);
+    if (!blocked && (!same || my.sinceStep >= STUCK_AFTER)) walkTo(my, x, y);
+    if (!my.walking) my.stepped = false;
+    my.walking = true;
+    my.sentAngle = angle;
     if (blocked) {
-        s_sentX = s_lastX;
-        s_sentY = s_lastY;
-        s_sinceSent = 0.0;
+        my.sentX = my.lastX;
+        my.sentY = my.lastY;
+        my.sinceSent = 0.0;
         int dx, dy;
         const int64_t door = mainWay(east, north, dx, dy) ? doorAt(fromX, fromY, dx, dy) : 0;
-        if (door != 0 && door != s_opened) {
-            s_opened = door;
+        if (door != 0 && door != my.opened) {
+            my.opened = door;
             open(door);
         }
     }
 }
 
-void PadWalk::stop() { s_walking = false; }
+void PadWalk::stop() { Hidden& my = *hidden; my.walking = false; }
 
 void PadWalk::onMap(double stickX, double stickY, double yaw, double& east, double& north) {
     const double angle = yaw * 3.14159265358979 / 1024.0;

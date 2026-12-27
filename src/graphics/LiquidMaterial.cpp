@@ -80,26 +80,26 @@ public:
         glActiveTexture(GL_TEXTURE1);
         glMatrixMode(GL_TEXTURE);
         // The camera's view the other way round
-        glTranslatef(theClient().materials.cameraX, theClient().materials.cameraHeight, theClient().materials.cameraY);
-        glRotatef(-(theClient().materials.cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
-        glRotatef(-(theClient().materials.cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
+        glTranslatef(theClient().materialState.cameraX, theClient().materialState.cameraHeight, theClient().materialState.cameraY);
+        glRotatef(-(theClient().materialState.cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(-(theClient().materialState.cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
         glRotatef(-180.0f, 1.0f, 0.0f, 0.0f);
         glMatrixMode(GL_MODELVIEW);
         const int time = theClient().gl.animationClock;
-        if (!theClient().materials.hasNoiseDepth) glBindTexture(GL_TEXTURE_2D, theClient().materials.ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
+        if (!theClient().materialState.hasNoiseDepth) glBindTexture(GL_TEXTURE_2D, theClient().materialState.ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
         glActiveTexture(GL_TEXTURE0);
         if (time_ == time) return;
         time_ = time;
         const float* const row = &noise_[(time & 0xFF) * 64 * 4];
         for (int i = 0; i < 64; i++) glProgramLocalParameter4fvARB(GL_VERTEX_PROGRAM_ARB, i, row + i * 4);
-        setParameter(TIME, theClient().materials.hasNoiseDepth ? (float)time * 0.005f : 0.0f, 0.0f, 0.0f, 1.0f);
+        setParameter(TIME, theClient().materialState.hasNoiseDepth ? (float)time * 0.005f : 0.0f, 0.0f, 0.0f, 1.0f);
     }
 
     void end() override { lists_.end(); }
 
     // 1, 2, 3: how much it wobbles; 0x40: bright whatever the light is; 0x80: no noise over it
     void setArgument(int argument) override {
-        const GLenum target = theClient().materials.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D;
+        const GLenum target = theClient().materialState.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D;
         glActiveTexture(GL_TEXTURE1);
         if ((argument & 0x80) == 0) glEnable(target);
         else glDisable(target);
@@ -120,7 +120,7 @@ private:
 
     void beginList() const {
         glActiveTexture(GL_TEXTURE1);
-        if (theClient().materials.hasNoiseDepth) glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
+        if (theClient().materialState.hasNoiseDepth) glBindTexture(GL_TEXTURE_3D, theClient().materialState.ridges.volume);
         texEnv(GL_COMBINE_RGB, GL_ADD);
         texEnv(GL_COMBINE_ALPHA, GL_REPLACE);
         texEnv(GL_SOURCE0_ALPHA, GL_PREVIOUS);
@@ -137,7 +137,7 @@ private:
         texEnv(GL_COMBINE_RGB, GL_MODULATE);
         texEnv(GL_COMBINE_ALPHA, GL_MODULATE);
         texEnv(GL_SOURCE0_ALPHA, GL_TEXTURE);
-        glDisable(theClient().materials.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D);
+        glDisable(theClient().materialState.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D);
         glActiveTexture(GL_TEXTURE0);
         glBindProgramARB(GL_VERTEX_PROGRAM_ARB, 0);
         glDisable(GL_VERTEX_PROGRAM_ARB);

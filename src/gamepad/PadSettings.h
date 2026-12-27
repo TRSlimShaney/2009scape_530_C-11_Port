@@ -2,6 +2,7 @@
 #ifndef RT4_PADSETTINGS_H
 #define RT4_PADSETTINGS_H
 
+#include <memory>
 #include <string>
 #include "platform/Gamepad.h"
 
@@ -9,6 +10,12 @@ namespace rt4 {
 
 class PadSettings {
 public:
+    PadSettings();
+    ~PadSettings();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PadSettings.cpp knows
+
     struct Shortcut {  // to a thing in an interface
         int component, child, item;  // -1 for none; an item wherever it is in that inventory
         Shortcut() : component(-1), child(-1), item(-1) {}
@@ -24,18 +31,18 @@ public:
         Values();
     };
 
-    static Values& now();
+    Values& now();
     // What the port may do by itself, beyond an action for each press: as it is set, and never on the public
     // server. Ask these rather than the values.
-    static bool opensDoors();
-    static bool queuesActions();
+    bool opensDoors();
+    bool queuesActions();
     // Swaps the button for one thing with the one by steps from it.
     static void stepButton(Values& values, int button, int by);
-    static void load();
-    static void save();   // and uses them
+    void load();
+    void save();   // and uses them
 
-    static std::string format(const Values& values);
-    static Values parse(const std::string& text);  // what is missing or wrong is as by default
+    std::string format(const Values& values);
+    Values parse(const std::string& text);  // what is missing or wrong is as by default
 };
 
 } // namespace rt4

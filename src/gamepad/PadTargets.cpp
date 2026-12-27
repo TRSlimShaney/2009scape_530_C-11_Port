@@ -56,18 +56,26 @@ struct Target {
     bool operator<(const Target& other) const { return cost < other.cost; }
 };
 
-// In tiles from the player: as far as the sky cursor goes (FURTHEST in PadSky.cpp) while it is away.
-int s_range = 0;  // instead, while not 0
-int range() { return s_range != 0 ? s_range : PadSky::away() ? 15 : 10; }
-const double REACH = 0.9;    // of the sky cursor, from its middle to their edge
+} // namespace
 
-std::vector<Target> s_near;  // as of the last frame, the best first
-int64_t s_key = 0;             // the target's; 0 for none
-bool s_chosen = false;       // by the player, with next(): it stays
-int s_chosenX = 0, s_chosenY = 0;  // where the player was then
-double s_east = 0.0, s_north = 1.0;
-int s_x = -1, s_y = -1;  // the target's label on the canvas
-int s_left = 0, s_top = 0, s_width = 0, s_height = 0;
+struct PadTargets::Hidden {
+    // In tiles from the player: as far as the sky cursor goes (FURTHEST in PadSky.cpp) while it is away.
+    int range = 0;  // instead, while not 0
+    std::vector<Target> near;  // as of the last frame, the best first
+    int64_t key = 0;             // the target's; 0 for none
+    bool chosen = false;       // by the player, with next(): it stays
+    int chosenX = 0, chosenY = 0;  // where the player was then
+    double east = 0.0, north = 1.0;
+    int x = -1, y = -1;  // the target's label on the canvas
+    int left = 0, top = 0, width = 0, height = 0;
+};
+
+namespace {
+
+typedef PadTargets::Hidden Hidden;
+
+int range(Hidden& my) { return my.range != 0 ? my.range : theClient().padSky.away() ? 15 : 10; }
+const double REACH = 0.9;    // of the sky cursor, from its middle to their edge
 
 bool usingSomething() { return theClient().selection.kind != Selection::NONE; }
 
@@ -84,8 +92,8 @@ bool hasOption(ArrayView<const Text> ops, const Text& which = nullptr) {
 }
 
 // By how far it is from the sky cursor instead, which has to be about over it.
-void addNearCursor(Target t, double extra) {
-    const double x = PadSky::x() / 128.0, y = PadSky::y() / 128.0;
+void addNearCursor(Hidden& my, Target t, double extra) {
+    const double x = theClient().padSky.x() / 128.0, y = theClient().padSky.y() / 128.0;
     const bool moving = t.kind == NPC || t.kind == PLAYER;
     const double w = (t.x1 - t.x0) / 2.0, h = (t.y1 - t.y0) / 2.0;
     const double middleX = moving ? t.xFine / 128.0 : (t.x0 + t.x1) / 2.0, middleY = moving ? t.yFine / 128.0 : (t.y0 + t.y1) / 2.0;
@@ -93,27 +101,27 @@ void addNearCursor(Target t, double extra) {
     t.edge = std::sqrt(dx * dx + dy * dy);
     // of two it is over, the one it is nearer the middle of
     t.cost = t.edge + 0.3 * std::sqrt((x - middleX) * (x - middleX) + (y - middleY) * (y - middleY)) + extra * 0.1;
-    s_near.push_back(t);
+    my.near.push_back(t);
 }
 
-void add(int64_t key, Kind kind, int x0, int y0, int x1, int y1, int xFine, int yFine, int above, bool enemy, double extra) {
+void add(Hidden& my, int64_t key, Kind kind, int x0, int y0, int x1, int y1, int xFine, int yFine, int above, bool enemy, double extra) {
     if (!fits(kind)) return;
     const int px = theClient().players.self->steps[0].x, py = theClient().players.self->steps[0].y;
     // from the nearest of its tiles
     const int x = std::max(x0, std::min(px, x1 - 1)), y = std::max(y0, std::min(py, y1 - 1));
-    if (std::abs(x - px) > range() || std::abs(y - py) > range()) return;
+    if (std::abs(x - px) > range(my) || std::abs(y - py) > range(my)) return;
     const double middleX = xFine / 128.0 - 0.5 - px, middleY = yFine / 128.0 - 0.5 - py;
     // near by its edge, but in the way of its middle
     const double far = std::sqrt((double)(x - px) * (x - px) + (y - py) * (y - py)), middle = std::sqrt(middleX * middleX + middleY * middleY);
     const double scale = middle > 0.0 ? far / middle : 0.0;
-    double cost = PadTargets::cost(middleX * scale, middleY * scale, s_east, s_north);
+    double cost = PadTargets::cost(middleX * scale, middleY * scale, my.east, my.north);
     if (far == 0.0 && middle > 0.0) cost = 0.5;
     Target t = {key, kind, x0, y0, x1, y1, xFine, yFine, above, enemy, cost + extra, 0.0};
-    if (PadSky::away()) addNearCursor(t, extra);
-    else s_near.push_back(t);
+    if (theClient().padSky.away()) addNearCursor(my, t, extra);
+    else my.near.push_back(t);
 }
 
-void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, int y0, int x1, int y1) {
+void addLoc(Hidden& my, int64_t key, int x, int y, int xFine, int yFine, int above, int x0, int y0, int x1, int y1) {
     if (key == 0 || (((int)key >> 29) & 3) != LOC) return;
     // scenery is on each of its tiles
     if (((int)key & 0x7F) != x || ((int)key >> 7 & 0x7F) != y) return;
@@ -122,37 +130,37 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
     if (type == nullptr) return;
     static const Text CLOSE = "Close";
     if (!hasOption(type->ops) && !(usingSomething() && type->interactable != 0)) return;
-    add(key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, hasOption(type->ops, CLOSE) ? 3.0 : 0.5);
+    add(my, key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, hasOption(type->ops, CLOSE) ? 3.0 : 0.5);
 }
 
-void addLocs(int x, int y) {
+void addLocs(Hidden& my, int x, int y) {
     const Owned<Tile>& tile = theClient().scene.tiles().at(theClient().user.plane, x, y);
     if (tile == nullptr) return;
     const int middleX = x * 128 + 64, middleY = y * 128 + 64;
-    if (tile->wall != nullptr) addLoc(tile->wall->key, x, y, middleX, middleY, 180, x, y, x + 1, y + 1);
-    if (tile->wallDecor != nullptr) addLoc(tile->wallDecor->key, x, y, middleX, middleY, 160, x, y, x + 1, y + 1);
-    if (tile->groundDecor != nullptr) addLoc(tile->groundDecor->key, x, y, middleX, middleY, 40, x, y, x + 1, y + 1);
+    if (tile->wall != nullptr) addLoc(my, tile->wall->key, x, y, middleX, middleY, 180, x, y, x + 1, y + 1);
+    if (tile->wallDecor != nullptr) addLoc(my, tile->wallDecor->key, x, y, middleX, middleY, 160, x, y, x + 1, y + 1);
+    if (tile->groundDecor != nullptr) addLoc(my, tile->groundDecor->key, x, y, middleX, middleY, 40, x, y, x + 1, y + 1);
     for (int i = 0; i < tile->sceneryLen; i++) {
         const Ref<Scenery> s = tile->scenery[i];
-        if (s != nullptr) addLoc(s->key, x, y, (s->xMin + s->xMax + 1) * 64, (s->yMin + s->yMax + 1) * 64, 130, s->xMin, s->yMin, s->xMax + 1, s->yMax + 1);
+        if (s != nullptr) addLoc(my, s->key, x, y, (s->xMin + s->xMax + 1) * 64, (s->yMin + s->yMax + 1) * 64, 130, s->xMin, s->yMin, s->xMax + 1, s->yMax + 1);
     }
 }
 
-void look() {
-    s_near.clear();
-    const int px = theClient().players.self->steps[0].x, py = theClient().players.self->steps[0].y, most = range();
+void look(Hidden& my) {
+    my.near.clear();
+    const int px = theClient().players.self->steps[0].x, py = theClient().players.self->steps[0].y, most = range(my);
     const bool fighting = theClient().players.self->hitpointsBarVisibleUntil > theClient().cycle;
     for (int x = std::max(0, px - most - 4); x <= std::min(103, px + most); x++) {
         for (int y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
-            addLocs(x, y);
-            if (!GroundItems::at(theClient().user.plane, x, y).empty())
-                add((int64_t)(x | y << 7 | ITEM << 29), ITEM, x, y, x + 1, y + 1, x * 128 + 64, y * 128 + 64, 30, false, 0.0);
+            addLocs(my, x, y);
+            if (!theClient().groundItems.at(theClient().user.plane, x, y).empty())
+                add(my, (int64_t)(x | y << 7 | ITEM << 29), ITEM, x, y, x + 1, y + 1, x * 128 + 64, y * 128 + 64, 30, false, 0.0);
         }
     }
-    auto entity = [](const Ref<PathingEntity>& e, int64_t key, Kind kind, bool enemy, double extra) {
+    auto entity = [&my](const Ref<PathingEntity>& e, int64_t key, Kind kind, bool enemy, double extra) {
         const int size = e->getSize(), x = (e->xFine - size * 64) >> 7, y = (e->yFine - size * 64) >> 7;
         if (x < 0 || y < 0 || x > 103 || y > 103) return;
-        add(key | (int64_t)((x + (size >> 1)) & 0x7F) | (int64_t)((y + (size >> 1)) & 0x7F) << 7, kind, x, y, x + size, y + size, e->xFine, e->yFine, e->getModelHeight() + 40, enemy, extra);
+        add(my, key | (int64_t)((x + (size >> 1)) & 0x7F) | (int64_t)((y + (size >> 1)) & 0x7F) << 7, kind, x, y, x + size, y + size, e->xFine, e->yFine, e->getModelHeight() + 40, enemy, extra);
     };
     for (int i = 0; i < theClient().npcs.size; i++) {
         const Ref<Npc> npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
@@ -172,7 +180,7 @@ void look() {
             entity(Ref<PathingEntity>(player), (int64_t)theClient().players.ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
         }
     }
-    std::sort(s_near.begin(), s_near.end());
+    std::sort(my.near.begin(), my.near.end());
 }
 
 // The same one, though it moved: without the tile in its key.
@@ -181,39 +189,39 @@ bool same(int64_t a, int64_t b) {
     return a == b;
 }
 
-const Target* find(int64_t key) {
+const Target* find(Hidden& my, int64_t key) {
     if (key == 0) return nullptr;
-    for (const Target& t : s_near)
+    for (const Target& t : my.near)
         if (same(t.key, key)) return &t;
     return nullptr;
 }
 
-const Target* choose() {
-    const Target* now = find(s_key);
-    if (PadSky::away()) {
+const Target* choose(Hidden& my) {
+    const Target* now = find(my, my.key);
+    if (theClient().padSky.away()) {
         // only what it is over; the last one stays a little longer
-        const Target* best = s_near.empty() ? nullptr : &s_near[0];
-        for (const Target& t : s_near)
+        const Target* best = my.near.empty() ? nullptr : &my.near[0];
+        for (const Target& t : my.near)
             if (t.edge <= REACH && best->edge > REACH) best = &t;
         if (now && now->edge > REACH * 1.3) now = nullptr;
         if (best && best->edge <= REACH && (!now || best->cost < now->cost - 0.2)) now = best;
-        s_key = now ? now->key : 0;
+        my.key = now ? now->key : 0;
         return now;
     }
     const int x = theClient().camera.originX + theClient().players.self->steps[0].x, y = theClient().camera.originY + theClient().players.self->steps[0].y;
-    if (s_chosen && (!now || std::max(std::abs(x - s_chosenX), std::abs(y - s_chosenY)) > 3)) s_chosen = false;
+    if (my.chosen && (!now || std::max(std::abs(x - my.chosenX), std::abs(y - my.chosenY)) > 3)) my.chosen = false;
     // another has to be clearly better, or it would go back and forth between two
-    if (!s_chosen && !s_near.empty() && (!now || s_near[0].cost < now->cost - 0.75)) now = &s_near[0];
-    s_key = now ? now->key : 0;
+    if (!my.chosen && !my.near.empty() && (!now || my.near[0].cost < now->cost - 0.75)) now = &my.near[0];
+    my.key = now ? now->key : 0;
     return now;
 }
 
 // Lists it as the game does what is under the pointer.
-void list(const Target& t) {
+void list(Hidden& my, const Target& t) {
     const int size = theClient().miniMenu.size();
     std::vector<int64_t> picked = {t.key};
     picked.swap(theClient().picks.keys);
-    MenuEntries::addScene(s_left, s_top, s_width, s_height, s_x, s_y);
+    MenuEntries::addScene(my.left, my.top, my.width, my.height, my.x, my.y);
     picked.swap(theClient().picks.keys);
     // not the ground under the pointer, which there is none of
     std::vector<MiniMenu::Entry>& all = theClient().miniMenu.entries;
@@ -237,7 +245,7 @@ void outline(const Target& t, bool faint = false) {
             const int x = x0 + corners[side][0] + (corners[side + 1][0] - corners[side][0]) * i / STEPS;
             const int y = y0 + corners[side][1] + (corners[side + 1][1] - corners[side][1]) * i / STEPS;
             int sx, sy;
-            const bool seen = PadTargets::project(x, y, 0, sx, sy);
+            const bool seen = theClient().padTargets.project(x, y, 0, sx, sy);
             if (seen && last && i > 0) {
                 PadDraw::line(lastX, lastY + 1, sx, sy + 1, 0);
                 PadDraw::line(lastX, lastY, sx, sy, colour);
@@ -250,17 +258,17 @@ void outline(const Target& t, bool faint = false) {
     }
 }
 
-void label() {
+void label(Hidden& my) {
     static const Text MORE = "More", LATER = "queue";
-    const bool later = PadQueue::busy();
+    const bool later = theClient().padQueue.busy();
     const Text what = theClient().miniMenu.entries.back().text();
     // more than its first option and Examine
     const bool more = theClient().miniMenu.size() > 3;
     const int gap = 5, width = PadDraw::buttonWidth(Gamepad::A) + gap + PadDraw::textWidth(what)
                                 + (later ? gap + PadDraw::textWidth(LATER) : 0)
                                 + (more ? gap * 3 + PadDraw::buttonWidth(Gamepad::X) + gap + PadDraw::textWidth(MORE) : 0);
-    int x = std::max(s_left + 6, std::min(s_x - width / 2, s_left + s_width - width - 6));
-    const int y = std::max(s_top + 24, std::min(s_y - PadDraw::HEIGHT, s_top + s_height - PadDraw::HEIGHT - 6));
+    int x = std::max(my.left + 6, std::min(my.x - width / 2, my.left + my.width - width - 6));
+    const int y = std::max(my.top + 24, std::min(my.y - PadDraw::HEIGHT, my.top + my.height - PadDraw::HEIGHT - 6));
     PadDraw::fill(x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 120);
     x += PadDraw::button(Gamepad::A, x, y) + gap;
     PadDraw::text(what, x, y, 0xFFFFFF);
@@ -277,6 +285,9 @@ void label() {
 
 } // namespace
 
+PadTargets::PadTargets() : hidden(new Hidden()) {}
+PadTargets::~PadTargets() = default;
+
 double PadTargets::cost(double east, double north, double facingEast, double facingNorth) {
     const double far = std::sqrt(east * east + north * north), facing = std::sqrt(facingEast * facingEast + facingNorth * facingNorth);
     if (far == 0.0 || facing == 0.0) return far;
@@ -284,47 +295,50 @@ double PadTargets::cost(double east, double north, double facingEast, double fac
 }
 
 bool PadTargets::project(int xFine, int yFine, int above, int& x, int& y) {
+    Hidden& my = *hidden;
     const GameView::Spot spot = theClient().gameView.project(xFine, yFine, above);
-    x = s_left + spot.x;
-    y = s_top + spot.y;
+    x = my.left + spot.x;
+    y = my.top + spot.y;
     return spot.isInFront;
 }
 
 void PadTargets::scene(int left, int top, int width, int height) {
-    s_left = left;
-    s_top = top;
-    s_width = width;
-    s_height = height;
+    Hidden& my = *hidden;
+    my.left = left;
+    my.top = top;
+    my.width = width;
+    my.height = height;
     if (theClient().miniMenu.isOpen) {  // its options are what they were
-        if (const Target* t = find(s_key)) outline(*t);
-        PadQueue::draw(left, top);
+        if (const Target* t = find(my, my.key)) outline(*t);
+        theClient().padQueue.draw(left, top);
         return;
     }
-    PadQueue::run();
-    look();
-    PadQueue::draw(left, top);
-    if (PadFocus::active()) return;
-    const Target* t = choose();
-    PadSky::draw(left, top, width, height, t != nullptr);
+    theClient().padQueue.run();
+    look(my);
+    theClient().padQueue.draw(left, top);
+    if (theClient().padFocus.active()) return;
+    const Target* t = choose(my);
+    theClient().padSky.draw(left, top, width, height, t != nullptr);
     if (!t) return;
-    if (!project(t->xFine, t->yFine, t->above, s_x, s_y)) {  // behind the camera
-        s_x = left + width / 2;
-        s_y = top + height - 40;
+    if (!project(t->xFine, t->yFine, t->above, my.x, my.y)) {  // behind the camera
+        my.x = left + width / 2;
+        my.y = top + height - 40;
     }
     const int size = theClient().miniMenu.size();
-    list(*t);
+    list(my, *t);
     if (theClient().miniMenu.size() == size) {  // nothing to do with it after all
-        s_key = 0;
+        my.key = 0;
         return;
     }
     outline(*t);
-    label();
+    label(my);
 }
 
-bool PadTargets::any() { return s_key != 0; }
+bool PadTargets::any() { Hidden& my = *hidden; return my.key != 0; }
 
 bool PadTargets::where(int& xFine, int& yFine) {
-    const Target* t = find(s_key);
+    Hidden& my = *hidden;
+    const Target* t = find(my, my.key);
     if (!t) return false;
     xFine = t->xFine;
     yFine = t->yFine;
@@ -332,15 +346,17 @@ bool PadTargets::where(int& xFine, int& yFine) {
 }
 
 void PadTargets::act() {
+    Hidden& my = *hidden;
     if (!any() || theClient().miniMenu.size() < 2) return;
     // what is done is marked where the mouse clicked
-    theClient().mouse.clickX = s_x;
-    theClient().mouse.clickY = s_y + PadDraw::HEIGHT;
+    theClient().mouse.clickX = my.x;
+    theClient().mouse.clickY = my.y + PadDraw::HEIGHT;
     MenuActions::run(theClient().miniMenu.entries.back());
 }
 
 bool PadTargets::describe(int row, PadQueue::Entry& e) {
-    const Target* t = find(s_key);
+    Hidden& my = *hidden;
+    const Target* t = find(my, my.key);
     const int i = theClient().miniMenu.size() - 1 - row;
     if (!t || i < 1 || i >= theClient().miniMenu.size() || usingSomething()) return false;
     const int action = theClient().miniMenu.entries[i].action % 2000;  // 2000 more only puts it further down
@@ -360,19 +376,20 @@ bool PadTargets::describe(int row, PadQueue::Entry& e) {
 }
 
 bool PadTargets::perform(const PadQueue::Entry& e) {
-    s_range = 40;  // the player may be well away from it by now
-    look();
-    s_range = 0;
-    const Target* t = find(e.key);
+    Hidden& my = *hidden;
+    my.range = 40;  // the player may be well away from it by now
+    look(my);
+    my.range = 0;
+    const Target* t = find(my, e.key);
     if (!t) return false;
-    if (!project(t->xFine, t->yFine, 0, s_x, s_y)) s_x = s_y = -100;
+    if (!project(t->xFine, t->yFine, 0, my.x, my.y)) my.x = my.y = -100;
     const int size = theClient().miniMenu.size();
-    list(*t);
+    list(my, *t);
     bool done = false;
     for (int i = theClient().miniMenu.size() - 1; i >= 0 && !done; i--) {
         if (theClient().miniMenu.entries[i].action % 2000 != e.action || theClient().miniMenu.entries[i].text() != e.op) continue;
-        theClient().mouse.clickX = s_x;
-        theClient().mouse.clickY = s_y;
+        theClient().mouse.clickX = my.x;
+        theClient().mouse.clickY = my.y;
         MenuActions::run(theClient().miniMenu.entries[i]);
         done = true;
     }
@@ -381,53 +398,58 @@ bool PadTargets::perform(const PadQueue::Entry& e) {
 }
 
 void PadTargets::markWaiting(const PadQueue::Entry& e, const Text& number) {
+    Hidden& my = *hidden;
     int x = (e.x0 + e.x1) * 64, y = (e.y0 + e.y1) * 64;
     if (!e.walk) {
-        const Target* t = find(e.key);
+        const Target* t = find(my, e.key);
         if (!t) return;  // out of reach for now
         outline(*t, true);
         x = t->xFine;
         y = t->yFine;
     }
     int sx, sy;
-    if (!project(x, y, 0, sx, sy) || sx < s_left || sy < s_top || sx > s_left + s_width || sy > s_top + s_height) return;
+    if (!project(x, y, 0, sx, sy) || sx < my.left || sy < my.top || sx > my.left + my.width || sy > my.top + my.height) return;
     PadDraw::fill(sx - 7, sy - 9, 15, PadDraw::HEIGHT + 1, 0, 140);
     PadDraw::text(number, sx - PadDraw::textWidth(number) / 2, sy - 8, 0xFFC83C);
 }
 
 void PadTargets::options() {
+    Hidden& my = *hidden;
     if (!any() || theClient().miniMenu.size() < 2) return;
-    theClient().interfaceInput.mouseX = theClient().mouse.clickX = s_x;
-    theClient().interfaceInput.mouseY = theClient().mouse.clickY = s_y;
+    theClient().interfaceInput.mouseX = theClient().mouse.clickX = my.x;
+    theClient().interfaceInput.mouseY = theClient().mouse.clickY = my.y;
     theClient().miniMenu.waiting = MiniMenu::NOTHING;
     theClient().miniMenu.open();
 }
 
 void PadTargets::next(int by) {
-    if (s_near.empty()) return;
+    Hidden& my = *hidden;
+    if (my.near.empty()) return;
     int at = 0;
-    while (at < (int)s_near.size() && !same(s_near[at].key, s_key)) at++;
-    if (at == (int)s_near.size()) at = by > 0 ? -1 : 0;
-    s_key = s_near[(at + by + s_near.size()) % s_near.size()].key;
-    s_chosen = true;
-    s_chosenX = theClient().camera.originX + theClient().players.self->steps[0].x;
-    s_chosenY = theClient().camera.originY + theClient().players.self->steps[0].y;
-    if (PadSky::on()) {  // the cursor goes there
+    while (at < (int)my.near.size() && !same(my.near[at].key, my.key)) at++;
+    if (at == (int)my.near.size()) at = by > 0 ? -1 : 0;
+    my.key = my.near[(at + by + my.near.size()) % my.near.size()].key;
+    my.chosen = true;
+    my.chosenX = theClient().camera.originX + theClient().players.self->steps[0].x;
+    my.chosenY = theClient().camera.originY + theClient().players.self->steps[0].y;
+    if (theClient().padSky.on()) {  // the cursor goes there
         int x, y;
-        if (where(x, y)) PadSky::moveTo(x, y);
+        if (where(x, y)) theClient().padSky.moveTo(x, y);
     }
 }
 
 void PadTargets::forget() {
-    s_near.clear();
-    s_key = 0;
-    s_chosen = false;
+    Hidden& my = *hidden;
+    my.near.clear();
+    my.key = 0;
+    my.chosen = false;
 }
 
 void PadTargets::facing(double east, double north) {
+    Hidden& my = *hidden;
     if (east == 0.0 && north == 0.0) return;
-    s_east = east;
-    s_north = north;
+    my.east = east;
+    my.north = north;
 }
 
 } // namespace rt4

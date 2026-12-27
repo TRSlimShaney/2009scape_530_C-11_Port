@@ -18,7 +18,6 @@
 
 namespace rt4 {
 
-
 namespace {
 
 enum Step { IDLE, ASK, READ_LENGTH, READ_LIST };
@@ -27,27 +26,34 @@ enum { NOT_YET = -1, DONE = 0, TIMED_OUT = 1000, NO_CONNECTION, UNREADABLE, BROK
 const int REFRESH_TIME = 5000, MAX_TIME = 30000;  // milliseconds
 const int MAX_ERRORS = 4;
 
-std::map<int, World> s_worlds;  // by id
-int s_size = 0;                 // of the list as it was sent
-size_t s_next = 1;              // for next()
+} // namespace
 
-int64_t s_start = 0, s_end = 0;
-int s_errors = 0;
-int s_length = 0;
-Array<int8_t> s_bytes;  // of the list
+struct WorldList::Hidden {
+    std::map<int, World> worlds;  // by id
+    int size = 0;                 // of the list as it was sent
+    size_t next = 1;              // for next()
+    int64_t start = 0, end = 0;
+    int errors = 0;
+    int length = 0;
+    Array<int8_t> bytes;  // of the list
+};
 
-int fail(int error) {
+namespace {
+
+typedef WorldList::Hidden Hidden;
+
+int fail(Hidden& my, int error) {
     theClient().protocol.close();
     theClient().worlds.step = IDLE;
-    if (++s_errors > MAX_ERRORS) {
-        s_errors = 0;
+    if (++my.errors > MAX_ERRORS) {
+        my.errors = 0;
         return error;
     }
     theClient().worldListServer.switchPort();
     return NOT_YET;
 }
 
-void readWorlds(Buffer& in) {
+void readWorlds(Hidden& my, Buffer& in) {
     theClient().worlds.countries.assign(in.gsmarts(), WorldList::Country());
     for (WorldList::Country& country : theClient().worlds.countries) {
         country.flag = in.gsmarts();
@@ -55,12 +61,12 @@ void readWorlds(Buffer& in) {
     }
     theClient().worlds.minId = in.gsmarts();
     theClient().worlds.maxId = in.gsmarts();
-    s_size = in.gsmarts();
+    my.size = in.gsmarts();
     theClient().worlds.sorted.clear();
-    s_worlds.clear();
-    for (int i = 0; i < s_size; i++) {
+    my.worlds.clear();
+    for (int i = 0; i < my.size; i++) {
         const int id = theClient().worlds.minId + in.gsmarts();
-        World& world = s_worlds[id];
+        World& world = my.worlds[id];
         world.id = id;
         world.country = in.g1();
         world.flags = in.g4();
@@ -72,59 +78,59 @@ void readWorlds(Buffer& in) {
 }
 
 // The worlds are only in it if they have changed.
-bool readList(Buffer& in) {
+bool readList(Hidden& my, Buffer& in) {
     if (in.g1() != 1) return false;
-    if (in.g1() == 1) readWorlds(in);
-    for (int i = 0; i < s_size; i++) {
-        const auto world = s_worlds.find(theClient().worlds.minId + in.gsmarts());
+    if (in.g1() == 1) readWorlds(my, in);
+    for (int i = 0; i < my.size; i++) {
+        const auto world = my.worlds.find(theClient().worlds.minId + in.gsmarts());
         const int players = in.g2();
-        if (world != s_worlds.end()) world->second.players = players == 65535 ? -1 : players;
+        if (world != my.worlds.end()) world->second.players = players == 65535 ? -1 : players;
     }
     theClient().worlds.sorted.clear();
-    for (const auto& world : s_worlds) theClient().worlds.sorted.push_back(&world.second);
+    for (const auto& world : my.worlds) theClient().worlds.sorted.push_back(&world.second);
     return true;
 }
 
-int advance() {
+int advance(Hidden& my) {
     if (theClient().worlds.step == IDLE) {
-        if (MonotonicClock::currentTimeMillis() - REFRESH_TIME < s_end) return DONE;
+        if (MonotonicClock::currentTimeMillis() - REFRESH_TIME < my.end) return DONE;
         if (theClient().jsonConfig != nullptr) {
             theClient().worldListServer.host = theClient().jsonConfig->ip_management;
             theClient().worldListServer.port = theClient().jsonConfig->wl_port;
         }
         theClient().protocol.socket = Connection::open(theClient().worldListServer.host, theClient().worldListServer.port);
-        s_start = MonotonicClock::currentTimeMillis();
+        my.start = MonotonicClock::currentTimeMillis();
         theClient().worlds.step = ASK;
     }
-    if (s_start + MAX_TIME < MonotonicClock::currentTimeMillis()) return fail(TIMED_OUT);
+    if (my.start + MAX_TIME < MonotonicClock::currentTimeMillis()) return fail(my, TIMED_OUT);
     if (theClient().worlds.step == ASK) {
-        if (theClient().protocol.socket->state() == Connection::FAILED) return fail(NO_CONNECTION);
+        if (theClient().protocol.socket->state() == Connection::FAILED) return fail(my, NO_CONNECTION);
         if (theClient().protocol.socket->state() != Connection::OPEN) return NOT_YET;
         Packet& out = theClient().protocol.outboundBuffer;
         out.offset = 0;
         out.p1(255);
         out.p4(theClient().worlds.loaded ? theClient().worlds.checksum : 0);
         const int answer = theClient().protocol.ask(out);
-        if (answer != 0) return fail(answer);
+        if (answer != 0) return fail(my, answer);
         theClient().worlds.step = READ_LENGTH;
     }
     if (theClient().worlds.step == READ_LENGTH) {
         if (theClient().protocol.socket->available() < 2) return NOT_YET;
         const int high = theClient().protocol.socket->read();
-        s_bytes = Array<int8_t>(high << 8 | theClient().protocol.socket->read());
-        s_length = 0;
+        my.bytes = Array<int8_t>(high << 8 | theClient().protocol.socket->read());
+        my.length = 0;
         theClient().worlds.step = READ_LIST;
     }
-    const int available = std::min(theClient().protocol.socket->available(), s_bytes.length() - s_length);
-    theClient().protocol.socket->read(s_bytes.data() + s_length, available);
-    s_length += available;
-    if (available == 0 || s_length < s_bytes.length()) return NOT_YET;
-    Buffer in(s_bytes);
-    if (!readList(in)) return fail(UNREADABLE);
+    const int available = std::min(theClient().protocol.socket->available(), my.bytes.length() - my.length);
+    theClient().protocol.socket->read(my.bytes.data() + my.length, available);
+    my.length += available;
+    if (available == 0 || my.length < my.bytes.length()) return NOT_YET;
+    Buffer in(my.bytes);
+    if (!readList(my, in)) return fail(my, UNREADABLE);
     theClient().protocol.close();
-    s_bytes = nullptr;
-    s_errors = 0;
-    s_end = MonotonicClock::currentTimeMillis();
+    my.bytes = nullptr;
+    my.errors = 0;
+    my.end = MonotonicClock::currentTimeMillis();
     theClient().worlds.step = IDLE;
     return DONE;
 }
@@ -186,17 +192,22 @@ void sortPart(int low, int high, const IsAfter& isAfter) {
 
 } // namespace
 
+WorldList::WorldList() : hidden(new Hidden()) {}
+WorldList::~WorldList() = default;
+
 int WorldList::fetch() {
+    Hidden& my = *hidden;
     try {
-        return advance();
+        return advance(my);
     } catch (const IoError&) {
-        return fail(BROKEN);
+        return fail(my, BROKEN);
     }
 }
 
 const World* WorldList::find(int id) {
-    const auto world = s_worlds.find(id);
-    return world == s_worlds.end() ? nullptr : &world->second;
+    Hidden& my = *hidden;
+    const auto world = my.worlds.find(id);
+    return world == my.worlds.end() ? nullptr : &world->second;
 }
 
 const WorldList::Country& WorldList::countryOf(const World& world) {
@@ -205,11 +216,12 @@ const WorldList::Country& WorldList::countryOf(const World& world) {
 }
 
 const World* WorldList::first() {
-    s_next = 0;
+    Hidden& my = *hidden;
+    my.next = 0;
     return next();
 }
 
-const World* WorldList::next() { return s_next < sorted.size() ? sorted[s_next++] : nullptr; }
+const World* WorldList::next() { Hidden& my = *hidden; return my.next < sorted.size() ? sorted[my.next++] : nullptr; }
 
 bool WorldList::hopWorld(int id) {
     const World* const world = find(id);

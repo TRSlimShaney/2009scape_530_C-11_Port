@@ -59,7 +59,6 @@ Array<int> blur(const Array<int>& pixels, int size) {
     return blurred;
 }
 
-Array<int> s_scrolled;
 
 } // namespace
 
@@ -102,15 +101,15 @@ void GlTexture::scroll(int time) {
     drawn_ = false;
     if (moving_ == nullptr || (scrollX_ == 0 && scrollY_ == 0)) return;
     const int count = moving_.length();
-    if (s_scrolled == nullptr || s_scrolled.length() < count) s_scrolled = Array<int>(count);
+    if (theClient().gl.scrolledPixels == nullptr || theClient().gl.scrolledPixels.length() < count) theClient().gl.scrolledPixels = Array<int>(count);
     const int size = count == 64 * 64 ? 64 : 128;
     const int offsetX = time * scrollX_, offsetY = time * scrollY_;
     for (int y = 0; y < size; y++) {
         const int* const from = &moving_[((y + offsetY) & (size - 1)) * size];
-        int* const to = &s_scrolled[y * size];
+        int* const to = &theClient().gl.scrolledPixels[y * size];
         for (int x = 0; x < size; x++) to[x] = from[(x + offsetX) & (size - 1)];
     }
-    std::swap(moving_, s_scrolled);  // as in the original, a small one may get the array of a large one here
+    std::swap(moving_, theClient().gl.scrolledPixels);  // as in the original, a small one may get the array of a large one here
 }
 
 void GlTexture::upload(Textures& textures, int size) {
@@ -118,7 +117,7 @@ void GlTexture::upload(Textures& textures, int size) {
     theClient().gl.setTextureId(handle_.id());
     // Not in the original: the texture detail setting, which makes the image larger
     Array<int8_t> rgba;
-    const int scale = mipmaps_ == GENERATED ? TextureDetail::create(*this, size, textures, rgba) : 1;
+    const int scale = mipmaps_ == GENERATED ? theClient().textureDetail.create(*this, size, textures, rgba) : 1;
     if (scale == 1 && rgba == nullptr) rgba = drawRgba(textures, size);
     int bytes = size * size * 4 * scale * scale;
     if (mipmaps_ == GENERATED) {
@@ -149,7 +148,7 @@ void GlTexture::upload(Textures& textures, int size) {
 bool GlTexture::bind(Textures& textures, int size) {
     if (!wasReady_ && !isReady(textures)) return false;
     wasReady_ = true;
-    const int replaced = Materials::replaced();
+    const int replaced = theClient().materials.replaced();
     if ((replaced & Materials::TEXTURE) == 0) {
         if (!handle_.exists() || TextureDetail::finished(*this)) upload(textures, size);
         else theClient().gl.setTextureId(handle_.id());
@@ -175,7 +174,7 @@ SolidColorTexture::SolidColorTexture(int hsl) {
 }
 
 void SolidColorTexture::bind() const {
-    const int replaced = Materials::replaced();
+    const int replaced = theClient().materials.replaced();
     if ((replaced & Materials::TEXTURE) == 0) theClient().gl.setTextureId(handle_.id());
     if ((replaced & Materials::COLORS) == 0) theClient().gl.setColorCombine(GL_MODULATE);
     if ((replaced & Materials::ALPHA) == 0) theClient().gl.setAlphaCombine(GL_MODULATE);

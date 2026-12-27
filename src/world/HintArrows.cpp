@@ -12,23 +12,31 @@
 
 namespace rt4 {
 
+struct HintArrows::Hidden {
+    ObjectCache<Ref<Model>> models{4};
+};
+
 namespace {
 
-ObjectCache<Ref<Model>> s_models(4);
+typedef HintArrows::Hidden Hidden;
 
 } // namespace
 
-void HintArrows::clean() { s_models.clean(5); }
-void HintArrows::removeOld() { s_models.removeOld(); }
-void HintArrows::clear() { s_models.clear(); }
+HintArrows::HintArrows() : hidden(new Hidden()) {}
+HintArrows::~HintArrows() = default;
+
+void HintArrows::clean() { Hidden& my = *hidden; my.models.clean(5); }
+void HintArrows::removeOld() { Hidden& my = *hidden; my.models.removeOld(); }
+void HintArrows::clear() { Hidden& my = *hidden; my.models.clear(); }
 
 Ref<Model> HintArrows::make(int modelId, int angle, int x, int y, int height, Model& body) {
-    Ref<Model> model = s_models.get(modelId);
+    Hidden& my = *hidden;
+    Ref<Model> model = my.models.get(modelId);
     if (model == nullptr) {
         const Ref<RawModel> raw = RawModel::create(theClient().archives.all[Archives::MODELS], modelId);
         if (raw == nullptr) return nullptr;
         model = raw->createModel(64, 768, -50, -10, -50);
-        s_models.put(model, modelId);
+        my.models.put(model, modelId);
     }
     model = model->copyForAnimation(true, true, true);
     if (angle != 0) model->rotateY(angle);

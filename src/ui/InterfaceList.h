@@ -3,6 +3,7 @@
 #ifndef RT4_INTERFACELIST_H
 #define RT4_INTERFACELIST_H
 
+#include <memory>
 #include <cstdint>
 #include <unordered_map>
 
@@ -19,6 +20,12 @@ class Js5;
 
 class InterfaceList {
 public:
+    InterfaceList();
+    ~InterfaceList();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only InterfaceList.cpp knows
+
     Borrowed<Js5> spriteProvider, fontProvider, interfaceProvider, modelProvider;
     void init(Js5& fonts, Js5& sprites, Js5& interfaces, Js5& models);
 

@@ -8,51 +8,60 @@
 
 namespace rt4 {
 
-
-namespace {
-
-std::mutex s_lock;
-
-struct Waiting {
+struct GlCleaner::Waiting {
     std::vector<GLuint> names;
     int size = 0;
 
-    void add(int name, int bytes, int context) {
-        std::lock_guard<std::mutex> lock(s_lock);
-        if (context != theClient().glCleaner.contextId) return;
-        names.push_back((GLuint)name);
-        size += bytes;
-    }
     void clear() {
         names.clear();
         size = 0;
     }
 };
-Waiting s_textures, s_textures2d, s_buffers, s_lists;
+
+struct GlCleaner::Hidden {
+    std::mutex lock;
+    Waiting textures, textures2d, buffers, lists;
+};
+
+namespace {
+
+typedef GlCleaner::Hidden Hidden;
 
 } // namespace
 
-void GlCleaner::deleteTexture(int id, int size, int context) { s_textures.add(id, size, context); }
-void GlCleaner::deleteTexture2d(int id, int size, int context) { s_textures2d.add(id, size, context); }
-void GlCleaner::deleteBuffer(int id, int size, int context) { s_buffers.add(id, size, context); }
-void GlCleaner::deleteList(int id, int context) { s_lists.add(id, 0, context); }
+GlCleaner::GlCleaner() : hidden(new Hidden()) {}
+GlCleaner::~GlCleaner() = default;
+
+void GlCleaner::add(Waiting& waiting, int name, int bytes, int context) {
+    std::lock_guard<std::mutex> lock(hidden->lock);
+    if (context != contextId) return;
+    waiting.names.push_back((GLuint)name);
+    waiting.size += bytes;
+}
+
+void GlCleaner::deleteTexture(int id, int size, int context) { add(hidden->textures, id, size, context); }
+void GlCleaner::deleteTexture2d(int id, int size, int context) { add(hidden->textures2d, id, size, context); }
+void GlCleaner::deleteBuffer(int id, int size, int context) { add(hidden->buffers, id, size, context); }
+void GlCleaner::deleteList(int id, int context) { add(hidden->lists, id, 0, context); }
 
 void GlCleaner::process() {
-    std::lock_guard<std::mutex> lock(s_lock);
-    onCardGeometry -= s_buffers.size;
-    onCard2d -= s_textures2d.size;
-    onCardTexture -= s_textures.size;
-    if (!s_buffers.names.empty()) glDeleteBuffers((GLsizei)s_buffers.names.size(), s_buffers.names.data());
-    for (Waiting* textures : {&s_textures2d, &s_textures})
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
+    onCardGeometry -= my.buffers.size;
+    onCard2d -= my.textures2d.size;
+    onCardTexture -= my.textures.size;
+    if (!my.buffers.names.empty()) glDeleteBuffers((GLsizei)my.buffers.names.size(), my.buffers.names.data());
+    for (Waiting* textures : {&my.textures2d, &my.textures})
         if (!textures->names.empty()) glDeleteTextures((GLsizei)textures->names.size(), textures->names.data());
-    for (GLuint list : s_lists.names) glDeleteLists(list, 1);
-    for (Waiting* waiting : {&s_buffers, &s_textures2d, &s_textures, &s_lists}) waiting->clear();
+    for (GLuint list : my.lists.names) glDeleteLists(list, 1);
+    for (Waiting* waiting : {&my.buffers, &my.textures2d, &my.textures, &my.lists}) waiting->clear();
 }
 
 void GlCleaner::clear() {
-    std::lock_guard<std::mutex> lock(s_lock);
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
     contextId++;
-    for (Waiting* waiting : {&s_buffers, &s_textures2d, &s_textures, &s_lists}) waiting->clear();
+    for (Waiting* waiting : {&my.buffers, &my.textures2d, &my.textures, &my.lists}) waiting->clear();
     onCardGeometry = 0;
     onCard2d = 0;
     onCardTexture = 0;

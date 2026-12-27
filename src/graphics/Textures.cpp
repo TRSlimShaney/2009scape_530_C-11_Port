@@ -1,5 +1,6 @@
 #include "graphics/Textures.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "cache/Js5.h"
@@ -82,7 +83,7 @@ void Textures::scroll(int time) {
 }
 
 void Textures::bind(int id) {
-    Materials::set(info(id).material, info(id).materialArgument);
+    theClient().materials.set(info(id).material, info(id).materialArgument);
     const Ref<GlTexture> texture = find(id);
     if (texture != nullptr && texture->bind(*this, getSize(id))) return;
     Ref<SolidColorTexture> color = solidColors_->get(id);

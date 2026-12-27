@@ -146,7 +146,7 @@ void playJingle(Packet& in, int) {
 
 void playSound(Packet& in, int) {
     const int sound = in.g2(), loops = in.g1(), delay = in.g2();
-    SoundPlayer::play(loops, idOrNone(sound), delay);
+    theClient().soundPlayer.play(loops, idOrNone(sound), delay);
 }
 
 // The minimap, and arrows that show where to go

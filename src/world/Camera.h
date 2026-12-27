@@ -1,6 +1,7 @@
 #ifndef RT4_CAMERA_H
 #define RT4_CAMERA_H
 
+#include <memory>
 #include <vector>
 
 #include "core/Array.h"
@@ -11,6 +12,12 @@ namespace rt4 {
 // Where the world is seen from. Angles are in 2048ths of a turn. Heights go down, as those of the ground.
 class Camera {
 public:
+    Camera();
+    ~Camera();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Camera.cpp knows
+
     int originX = 0, originY = 0;  // of the map, in tiles of the world
 
     enum Mode { NONE, FOLLOW, LOCKED, PATH };

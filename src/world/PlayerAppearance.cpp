@@ -26,10 +26,6 @@ const int PlayerAppearance::FEATURE_PARTS[FEATURES] = {8, 11, 4, 6, 9, 7, 10, 0}
 
 namespace {
 
-ObjectCache<Ref<Model>> s_bodies(260);
-ObjectCache<Ref<Model>> s_heads(5);
-int s_game = 0;
-
 class Crc64 {
 public:
     void add(int byte) {
@@ -69,28 +65,48 @@ Ref<Model> animateHead(const Ref<Model>& model, const AnimationFrame& at) {
 
 } // namespace
 
-void PlayerAppearance::useColorsOf(int game) { s_game = game; }
+struct PlayerModels::Hidden {
+    bool hasAnimationFailed = false;  // the last one asked for
+    ObjectCache<Ref<Model>> bodies{260};
+    ObjectCache<Ref<Model>> heads{5};
+    int game = 0;
+};
 
-int PlayerAppearance::colorCount(int part) { return (int)PlayerColors::of(s_game).to[part].size(); }
+namespace {
 
-void PlayerAppearance::clean() {
-    s_bodies.clean(5);
-    s_heads.clean(5);
+typedef PlayerModels::Hidden Hidden;
+
+} // namespace
+
+PlayerModels::PlayerModels() : hidden(new Hidden()) {}
+PlayerModels::~PlayerModels() = default;
+
+void PlayerModels::useColorsOf(int game) { Hidden& my = *hidden; my.game = game; }
+
+int PlayerModels::colorCount(int part) { Hidden& my = *hidden; return (int)PlayerColors::of(my.game).to[part].size(); }
+
+void PlayerModels::clean() {
+    Hidden& my = *hidden;
+    my.bodies.clean(5);
+    my.heads.clean(5);
 }
 
-void PlayerAppearance::removeOld() {
-    s_bodies.removeOld();
-    s_heads.removeOld();
+void PlayerModels::removeOld() {
+    Hidden& my = *hidden;
+    my.bodies.removeOld();
+    my.heads.removeOld();
 }
 
-void PlayerAppearance::clear() {
-    s_bodies.clear();
-    s_heads.clear();
+void PlayerModels::clear() {
+    Hidden& my = *hidden;
+    my.bodies.clear();
+    my.heads.clear();
 }
 
-int PlayerAppearance::getModelCacheSize() { return s_bodies.size(); }
+int PlayerModels::count() { Hidden& my = *hidden; return my.bodies.size(); }
 
 void PlayerAppearance::updateChecksum() {
+    PlayerModels::Hidden& my = *theClient().playerModels.hidden;
     const int64_t previous = checksum;
     Crc64 crc;
     crc.add(basId_ >> 8);
@@ -101,7 +117,7 @@ void PlayerAppearance::updateChecksum() {
     for (const int color : colors) crc.add(color);
     crc.add(gender ? 1 : 0);
     checksum = crc.value();
-    if (previous != 0 && checksum != previous) s_bodies.remove(previous);
+    if (previous != 0 && checksum != previous) my.bodies.remove(previous);
 }
 
 // The first kit there is for each feature
@@ -154,7 +170,8 @@ int PlayerAppearance::getAppearanceHash() const {
 }
 
 void PlayerAppearance::recolor(RawModel& model) const {
-    const PlayerColors& all = PlayerColors::of(s_game);
+    PlayerModels::Hidden& my = *theClient().playerModels.hidden;
+    const PlayerColors& all = PlayerColors::of(my.game);
     for (size_t i = 0; i < colors.size(); i++) {
         const int color = colors[i];
         if (color < (int)all.to[i].size()) model.recolor(all.from[i], all.to[i][color]);
@@ -179,6 +196,7 @@ Ref<Model> PlayerAppearance::makeBody(const Parts& parts) const {
 }
 
 Ref<Model> PlayerAppearance::getBodyModel(const BodyPose& pose) {
+    PlayerModels::Hidden& my = *theClient().playerModels.hidden;
     if (npcId != -1) return theClient().npcTypes.get(npcId)->getBodyModel(pose);
     Parts parts = parts_;
     int64_t key = checksum;
@@ -192,25 +210,25 @@ Ref<Model> PlayerAppearance::getBodyModel(const BodyPose& pose) {
         hold(5, pose.action.seq->mainhand, 32);
         hold(3, pose.action.seq->offhand, 0);
     }
-    Ref<Model> model = s_bodies.get(key);
+    Ref<Model> model = my.bodies.get(key);
     if (model == nullptr && !isBodyReady(parts, gender)) {
-        if (lastKey_ != -1) model = s_bodies.get(lastKey_);
+        if (lastKey_ != -1) model = my.bodies.get(lastKey_);
         if (model == nullptr) return nullptr;
     }
     if (model == nullptr) {
         model = makeBody(parts);
-        s_bodies.put(model, key);
+        my.bodies.put(model, key);
         lastKey_ = key;
     }
     const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : theClient().basTypes.get(basId_);
-    static bool s_hasFailed = false;
-    const Ref<Model> animated = animateBody(model, pose, bas.get(), s_hasFailed);
+    const Ref<Model> animated = animateBody(model, pose, bas.get(), my.hasAnimationFailed);
     return animated == nullptr ? model : animated;
 }
 
 Ref<Model> PlayerAppearance::getHeadModel(const AnimationFrame& at) {
+    PlayerModels::Hidden& my = *theClient().playerModels.hidden;
     if (npcId != -1) return theClient().npcTypes.get(npcId)->getHeadModel(at);
-    Ref<Model> model = s_heads.get(checksum);
+    Ref<Model> model = my.heads.get(checksum);
     if (model == nullptr) {
         if (!isHeadReady(parts_, gender)) return nullptr;
         UniqueArray<Ref<RawModel>> models((int)parts_.size());
@@ -222,14 +240,15 @@ Ref<Model> PlayerAppearance::getHeadModel(const AnimationFrame& at) {
         const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
         recolor(*whole);
         model = whole->createModel(64, 768, -50, -10, -50);
-        s_heads.put(model, checksum);
+        my.heads.put(model, checksum);
     }
     return animateHead(model, at);
 }
 
 Ref<Model> PlayerAppearance::getHeadModel(int jaw, int beard, int hair, const AnimationFrame& at) const {
+    PlayerModels::Hidden& my = *theClient().playerModels.hidden;
     const int64_t key = (int64_t)jaw | (int64_t)beard << 16 | (int64_t)hair << 32;
-    Ref<Model> model = s_heads.get(key);
+    Ref<Model> model = my.heads.get(key);
     if (model == nullptr) {
         Parts parts{{}};
         parts[0] = KIT | jaw;
@@ -241,7 +260,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int jaw, int beard, int hair, const An
         const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
         recolor(*whole);
         model = whole->createModel(64, 768, -50, -10, -50);
-        s_heads.put(model, key);
+        my.heads.put(model, key);
     }
     return animateHead(model, at);
 }

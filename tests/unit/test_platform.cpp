@@ -235,10 +235,10 @@ void smoothMotion() {
     self->xFine = 1000, self->yFine = 2000, self->currentAngle = 2040;
     {
         const SmoothMotion::Scope scope;
-        expect(!SmoothMotion::isOn() && self->xFine == 1000, "nothing is smoothed without the game's loop");
+        expect(!rt4::theClient().smoothMotion.isOn() && self->xFine == 1000, "nothing is smoothed without the game's loop");
     }
-    SmoothMotion::beforeStep();
-    SmoothMotion::setPart(0.5);
+    rt4::theClient().smoothMotion.beforeStep();
+    rt4::theClient().smoothMotion.setPart(0.5);
     self->xFine = 1008, self->yFine = 1996, self->currentAngle = 8;
     {
         const SmoothMotion::Scope scope;
@@ -346,27 +346,27 @@ void gamepad() {
         Gamepad::press("Down", true);
         Gamepad::press("Down", false);
     }
-    rt4::PadControls::frame(FRAME);
-    rt4::PadControls::frame(FRAME);
+    rt4::theClient().padControls.frame(FRAME);
+    rt4::theClient().padControls.frame(FRAME);
     expect(keys() == "DD", "two taps between frames are two");
     Gamepad::press("Up", true);
-    for (int i = 0; i < 10; i++) rt4::PadControls::frame(FRAME);
+    for (int i = 0; i < 10; i++) rt4::theClient().padControls.frame(FRAME);
     expect(keys() == "U", "a press is one");
-    for (int i = 0; i < 6; i++) rt4::PadControls::frame(FRAME);
+    for (int i = 0; i < 6; i++) rt4::theClient().padControls.frame(FRAME);
     expect(keys().size() >= 2, "and repeats when held");
     Gamepad::press("Up", false);
     Gamepad::move("left", 0, -1);
-    rt4::PadControls::frame(FRAME);
+    rt4::theClient().padControls.frame(FRAME);
     Gamepad::move("left", 0, 0);
     Gamepad::press("A", true);
     Gamepad::press("A", false);
     Gamepad::press("B", true);
     Gamepad::press("B", false);
-    rt4::PadControls::frame(FRAME);
+    rt4::theClient().padControls.frame(FRAME);
     expect(keys() == "DEB", "the stick, A and B");
     Gamepad::press("Menu", true);
     Gamepad::press("Menu", false);
-    rt4::PadControls::frame(FRAME);
+    rt4::theClient().padControls.frame(FRAME);
     expect(!Overlay::isOpen(), "closed by Menu");
 }
 
@@ -416,14 +416,14 @@ void padSky() {
     expect(PadSky::glide(1, true, 1) < PadSky::glide(1, false, 1), "and over something to use");
     using rt4::PadSettings;
     PadSettings::Values v;
-    expect(!v.sky && !PadSettings::parse("").sky && !PadSettings::parse("rubbish\n=\nleftStick=\n").sky, "direct unless chosen");
+    expect(!v.sky && !rt4::theClient().padSettings.parse("").sky && !rt4::theClient().padSettings.parse("rubbish\n=\nleftStick=\n").sky, "direct unless chosen");
     v.sky = true;
-    expect(PadSettings::parse(PadSettings::format(v)).sky, "and kept");
+    expect(rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).sky, "and kept");
     v.queue = false;
-    expect(PadSettings::parse("").queue && !PadSettings::parse(PadSettings::format(v)).queue, "the queue is on unless turned off");
+    expect(rt4::theClient().padSettings.parse("").queue && !rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).queue, "the queue is on unless turned off");
     v = PadSettings::Values();
     v.doors = false;
-    expect(PadSettings::parse("").doors && !PadSettings::parse(PadSettings::format(v)).doors && PadSettings::parse(PadSettings::format(v)).queue, "doors are opened unless turned off");
+    expect(rt4::theClient().padSettings.parse("").doors && !rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).doors && rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).queue, "doors are opened unless turned off");
 }
 
 // When a queued action counts as finished, and where it is once another part of the map is loaded.
@@ -467,7 +467,7 @@ void padTyping() {
     for (char c = 33; c < 127; c++) {
         bool found = c == '`';
         for (int i = 0; i < PadKeys::ROWS * PadKeys::COLUMNS * 3; i++)
-            found = found || PadKeys::key(i / PadKeys::COLUMNS % PadKeys::ROWS, i % PadKeys::COLUMNS, i / 40 == 1, i / 40 == 2) == c;
+            found = found || rt4::theClient().padKeys.key(i / PadKeys::COLUMNS % PadKeys::ROWS, i % PadKeys::COLUMNS, i / 40 == 1, i / 40 == 2) == c;
         if (!found) missing++;
     }
     expect(missing == 0, "every character can be typed");
@@ -478,7 +478,7 @@ void padTyping() {
     PadSettings::Values v;
     v.shortcuts[2].component = 9764864;
     v.shortcuts[2].item = 1265;
-    const PadSettings::Values w = PadSettings::parse(PadSettings::format(v));
+    const PadSettings::Values w = rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v));
     expect(w.shortcuts[2].component == 9764864 && w.shortcuts[2].child == -1 && w.shortcuts[2].item == 1265 && w.shortcuts[0].component == -1, "a shortcut is kept");
 }
 
@@ -494,9 +494,9 @@ void padSetup() {
     expect(v.buttons[Gamepad::A] == Gamepad::B && v.buttons[Gamepad::B] == Gamepad::A, "two buttons trade places");
     PadSettings::stepButton(v, Gamepad::VIEW, 1);
     expect(v.buttons[Gamepad::VIEW] == Gamepad::LS && v.buttons[Gamepad::MENU] == Gamepad::MENU, "past Menu, which stays");
-    const PadSettings::Values w = PadSettings::parse(PadSettings::format(v));
+    const PadSettings::Values w = rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v));
     expect(w.cameraSpeed == 150 && w.deadZone == 30 && w.invertTilt && !w.vibration && std::equal(v.buttons, v.buttons + Gamepad::BUTTONS, w.buttons), "the setup is kept");
-    const PadSettings::Values bad = PadSettings::parse("cameraSpeed=9999\ndeadZone=x\nbuttons=0,0,2,3,4,5,6,7,8,9,10,11,12,13,14,15\n");
+    const PadSettings::Values bad = rt4::theClient().padSettings.parse("cameraSpeed=9999\ndeadZone=x\nbuttons=0,0,2,3,4,5,6,7,8,9,10,11,12,13,14,15\n");
     expect(bad.cameraSpeed == 100 && bad.deadZone == 20 && bad.buttons[1] == 1, "and what is wrong is as usual");
     Gamepad::Button b;
     while (Gamepad::next(b)) {}
@@ -542,19 +542,19 @@ void serverList() {
     using rt4::PadSettings;
     const auto game = rt4::theClient().gameServer, list = rt4::theClient().worldListServer;
     Owned<GlobalJsonConfig> config = std::move(rt4::theClient().jsonConfig);
-    const auto isAutomatic = [] { return PadSettings::opensDoors() || PadSettings::queuesActions(); };
+    const auto isAutomatic = [] { return rt4::theClient().padSettings.opensDoors() || rt4::theClient().padSettings.queuesActions(); };
     rt4::theClient().jsonConfig = nullptr;
-    PadSettings::now() = PadSettings::Values();
+    rt4::theClient().padSettings.now() = PadSettings::Values();
     rt4::theClient().gameServer.host = rt4::theClient().worldListServer.host = "127.0.0.1";
-    expect(PadSettings::opensDoors() && PadSettings::queuesActions(), "both on another server");
-    PadSettings::now().doors = false;
-    expect(!PadSettings::opensDoors() && PadSettings::queuesActions(), "each has its setting");
-    PadSettings::now().doors = true;
-    PadSettings::now().queue = false;
-    expect(PadSettings::opensDoors() && !PadSettings::queuesActions(), "and the other");
-    PadSettings::now().queue = true;
+    expect(rt4::theClient().padSettings.opensDoors() && rt4::theClient().padSettings.queuesActions(), "both on another server");
+    rt4::theClient().padSettings.now().doors = false;
+    expect(!rt4::theClient().padSettings.opensDoors() && rt4::theClient().padSettings.queuesActions(), "each has its setting");
+    rt4::theClient().padSettings.now().doors = true;
+    rt4::theClient().padSettings.now().queue = false;
+    expect(rt4::theClient().padSettings.opensDoors() && !rt4::theClient().padSettings.queuesActions(), "and the other");
+    rt4::theClient().padSettings.now().queue = true;
     rt4::theClient().gameServer.host = "play.2009scape.org";
-    expect(!isAutomatic() && PadSettings::now().doors && PadSettings::now().queue, "neither on the public one, and the settings stay");
+    expect(!isAutomatic() && rt4::theClient().padSettings.now().doors && rt4::theClient().padSettings.now().queue, "neither on the public one, and the settings stay");
     rt4::theClient().portMenuPages.page = rt4::PortMenuPages::GAMEPAD;
     for (const auto& row : rt4::theClient().portMenuPages.rows())
         if (row.label == "Open doors" || row.label == "Action queue") expect(row.value == "Off on this server" && !row.isUsable, row.label + " in the menu");
@@ -582,7 +582,7 @@ void serverList() {
     platform::Network* const internet = platform::network;
     platform::network = &names;
     using rt4::PublicServer;
-    PublicServer::forget();
+    rt4::theClient().publicServer.forget();
     names.of = {{"play.2009scape.org", {"203.0.113.7"}}, {"203.0.113.7", {"203.0.113.7"}}, {"203.0.113.8", {"203.0.113.8"}}, {"alias.example", {"203.0.113.7"}},
                 {"104.167.241.85", {"104.167.241.85"}}};
     rt4::theClient().gameServer.host = "203.0.113.7";
@@ -590,23 +590,23 @@ void serverList() {
     names.run();
     expect(!isAutomatic() && names.jobs.empty(), "and by their number");
     const auto known = [&](const char* host) {
-        PublicServer::is(host);
+        rt4::theClient().publicServer.is(host);
         names.run();
-        return PublicServer::is(host);
+        return rt4::theClient().publicServer.is(host);
     };
     expect(known("alias.example"), "and by another name for it");
     expect(known("104.167.241.85"), "and by one they had");
     expect(!known("203.0.113.8"), "another number isn't theirs");
     rt4::theClient().gameServer.host = "203.0.113.8";
-    expect(PadSettings::opensDoors() && PadSettings::queuesActions(), "and has both");
+    expect(rt4::theClient().padSettings.opensDoors() && rt4::theClient().padSettings.queuesActions(), "and has both");
     expect(known("nowhere.example"), "one that isn't found may be");
     names.of.erase("play.2009scape.org");
-    PublicServer::forget();
+    rt4::theClient().publicServer.forget();
     expect(known("203.0.113.8"), "as any may when theirs isn't");
-    for (const char* host : {"127.0.0.1", "localhost", "10.1.2.3", "192.168.1.5", "172.16.0.1", "172.31.9.9"}) expect(!PublicServer::is(host), std::string("at home: ") + host);
+    for (const char* host : {"127.0.0.1", "localhost", "10.1.2.3", "192.168.1.5", "172.16.0.1", "172.31.9.9"}) expect(!rt4::theClient().publicServer.is(host), std::string("at home: ") + host);
     expect(names.jobs.empty(), "without looking");
     for (const char* host : {"172.32.0.1", "11.0.0.1", "192.169.1.1", "127.0.0.1.example", "10.0.0"}) expect(!PublicServer::isLocal(host), std::string("not at home: ") + host);
-    PublicServer::forget();
+    rt4::theClient().publicServer.forget();
     platform::network = internet;
     rt4::theClient().jsonConfig = std::move(config);
     rt4::theClient().gameServer = game;
@@ -817,14 +817,14 @@ int run() {
 
     // a frame, made full screen in the first mode
     if (!modes.empty()) {
-        std::unique_ptr<platform::Window> window = rt4::FullScreen::enter(modes[0].width, modes[0].height);
-        expect(window != nullptr && rt4::FullScreen::isOn(), "enter gives a window");
+        std::unique_ptr<platform::Window> window = rt4::theClient().fullScreen.enter(modes[0].width, modes[0].height);
+        expect(window != nullptr && rt4::theClient().fullScreen.isOn(), "enter gives a window");
         // DisplayMode::setWindowMode lays the canvas out by the window's size right after
         const platform::Window::Size size = window->size();
         expect(size.width == modes[0].width && size.height == modes[0].height, "the window takes the mode's size: " + std::to_string(size.width) + "x" + std::to_string(size.height));
-        rt4::FullScreen::leave(window);  // waits until the display has returned to the previous mode
-        expect(!rt4::FullScreen::isOn(), "leave returns to the previous mode");
-        expect(rt4::FullScreen::enter(123, 45) == nullptr && !rt4::FullScreen::isOn(), "a size the display doesn't have is refused");
+        rt4::theClient().fullScreen.leave(window);  // waits until the display has returned to the previous mode
+        expect(!rt4::theClient().fullScreen.isOn(), "leave returns to the previous mode");
+        expect(rt4::theClient().fullScreen.enter(123, 45) == nullptr && !rt4::theClient().fullScreen.isOn(), "a size the display doesn't have is refused");
         platform::DisplayModeInfo after;
         expect(platform::currentDisplayMode(after) && after.width == before.width && after.height == before.height, "the display is back in its mode");
     }

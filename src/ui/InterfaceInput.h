@@ -2,6 +2,7 @@
 #ifndef RT4_UI_INTERFACEINPUT_H
 #define RT4_UI_INTERFACEINPUT_H
 
+#include <memory>
 #include <vector>
 
 #include "core/Object.h"
@@ -13,6 +14,12 @@ class Component;
 
 class InterfaceInput {
 public:
+    InterfaceInput();
+    ~InterfaceInput();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only InterfaceInput.cpp knows
+
     struct Key { int code, character; };
     std::vector<Key> typed;  // in this cycle
 

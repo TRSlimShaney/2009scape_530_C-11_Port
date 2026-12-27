@@ -1,5 +1,6 @@
 #include "config/LocTypeList.h"
 
+#include "client/Client.h"
 #include "config/ConfigList.inl"
 #include "config/LocType.h"
 #include "core/Object.h"
@@ -36,17 +37,17 @@ void LocTypeList::setAllowMembers(bool allow) {
 
 void LocTypeList::clear() {
     ConfigList::clear();
-    LocModels::clear();
+    theClient().locModels.clear();
 }
 
 void LocTypeList::clean() {
     ConfigList::clean();
-    LocModels::clean(MAX_AGE);
+    theClient().locModels.clean(MAX_AGE);
 }
 
 void LocTypeList::removeOld() {
     ConfigList::removeOld();
-    LocModels::removeOld();
+    theClient().locModels.removeOld();
 }
 
 } // namespace rt4

@@ -375,7 +375,7 @@ void Terrain::buildLevel(int level) {
             if (overlay == nullptr) {
                 tile.ground = makeOwned<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
                 if (theClient().gl.enabled && level > 0 && underlayCastsShadow) {
-                    ShadowMap::addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
+                    theClient().shadowMap.addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
                 }
                 continue;
             }
@@ -399,7 +399,7 @@ void Terrain::buildLevel(int level) {
             const int shape = ground.shape[x][y] + GroundTile::PLAIN, rotation = ground.rotation[x][y];
             tile.ground = makeOwned<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
             if (theClient().gl.enabled && level > 0) {
-                ShadowMap::addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
+                theClient().shadowMap.addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
             }
         }
     }
@@ -433,14 +433,14 @@ void Terrain::addOccluders() {
             for (int x = 0; x <= SIZE; x++) {
                 if ((levels[level].hides[x][y] & GroundLevel::WEST_WALL) != 0 &&
                     grow(y, level, 3, along, across, [&](int atY, int atLevel) { return (levels[atLevel].hides[x][atY] & GroundLevel::WEST_WALL) != 0; }) >= 8) {
-                    Occlusion::add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights.at(across.last, x, along.first) - 240, heights.at(across.first, x, along.first)});
+                    theClient().occlusion.add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights.at(across.last, x, along.first) - 240, heights.at(across.first, x, along.first)});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[x][i] &= ~GroundLevel::WEST_WALL;
                     }
                 }
                 if ((levels[level].hides[x][y] & GroundLevel::SOUTH_WALL) != 0 &&
                     grow(x, level, 3, along, across, [&](int atX, int atLevel) { return (levels[atLevel].hides[atX][y] & GroundLevel::SOUTH_WALL) != 0; }) >= 8) {
-                    Occlusion::add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights.at(across.last, along.first, y) - 240, heights.at(across.first, along.first, y)});
+                    theClient().occlusion.add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights.at(across.last, along.first, y) - 240, heights.at(across.first, along.first, y)});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[i][y] &= ~GroundLevel::SOUTH_WALL;
                     }
@@ -448,7 +448,7 @@ void Terrain::addOccluders() {
                 if ((levels[level].hides[x][y] & GroundLevel::FLOOR) != 0 &&
                     grow(y, x, SIZE, along, across, [&](int atY, int atX) { return (levels[level].hides[atX][atY] & GroundLevel::FLOOR) != 0; }) >= 4) {
                     const int height = heights.at(level, across.first, along.first);
-                    Occlusion::add(Occlusion::FLOOR, {across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height});
+                    theClient().occlusion.add(Occlusion::FLOOR, {across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height});
                     for (int atX = across.first; atX <= across.last; atX++) {
                         for (int i = along.first; i <= along.last; i++) levels[level].hides[atX][i] &= ~GroundLevel::FLOOR;
                     }

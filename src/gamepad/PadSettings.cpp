@@ -1,6 +1,7 @@
 // See PadSettings.h.
 #include "gamepad/PadSettings.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -14,7 +15,6 @@ namespace {
 
 using platform::Gamepad;
 
-PadSettings::Values s_now;
 const char* const FILE_NAME = "gamepad.txt";
 const char* const WAYS[] = {"shortcutUp", "shortcutDown", "shortcutLeft", "shortcutRight"};
 
@@ -23,12 +23,25 @@ int number(const std::string& s, int least, int most, int otherwise) {
     return n >= least && n <= most ? n : otherwise;
 }
 
-void use() {
-    Gamepad::deadZone(s_now.deadZone / 100.0f);
-    Gamepad::assign(s_now.buttons);
+} // namespace
+
+struct PadSettings::Hidden {
+    PadSettings::Values now;
+};
+
+namespace {
+
+typedef PadSettings::Hidden Hidden;
+
+void use(Hidden& my) {
+    Gamepad::deadZone(my.now.deadZone / 100.0f);
+    Gamepad::assign(my.now.buttons);
 }
 
 } // namespace
+
+PadSettings::PadSettings() : hidden(new Hidden()) {}
+PadSettings::~PadSettings() = default;
 
 PadSettings::Values::Values() : sky(false), queue(true), doors(true), cameraSpeed(100), deadZone(20), invertTilt(false), vibration(true) {
     for (int i = 0; i < Gamepad::BUTTONS; i++) buttons[i] = i;
@@ -43,20 +56,22 @@ void PadSettings::stepButton(Values& v, int button, int by) {
     v.buttons[button] = to;
 }
 
-PadSettings::Values& PadSettings::now() { return s_now; }
+PadSettings::Values& PadSettings::now() { Hidden& my = *hidden; return my.now; }
 
-bool PadSettings::opensDoors() { return s_now.doors && !ServerList::isPublic(); }
+bool PadSettings::opensDoors() { Hidden& my = *hidden; return my.now.doors && !theClient().servers.isPublic(); }
 
-bool PadSettings::queuesActions() { return s_now.queue && !ServerList::isPublic(); }
+bool PadSettings::queuesActions() { Hidden& my = *hidden; return my.now.queue && !theClient().servers.isPublic(); }
 
 void PadSettings::load() {
-    s_now = parse(PortFile::read(FILE_NAME));
-    use();
+    Hidden& my = *hidden;
+    my.now = parse(PortFile::read(FILE_NAME));
+    use(my);
 }
 
 void PadSettings::save() {
-    PortFile::write(FILE_NAME, format(s_now));
-    use();
+    Hidden& my = *hidden;
+    PortFile::write(FILE_NAME, format(my.now));
+    use(my);
 }
 
 std::string PadSettings::format(const Values& v) {

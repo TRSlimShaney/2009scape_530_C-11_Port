@@ -29,7 +29,7 @@ typedef const Ref<Component>& C;
 
 // The server's changes to the same thing wait a little. It only knows components of the cache.
 void tell(C c, DelayedStateChange::Kind kind) {
-    if (c->childId == -1) DelayedStateChange::fromClient(kind, c->id);
+    if (c->childId == -1) theClient().stateChanges.fromClient(kind, c->id);
 }
 
 void redraw(C c, DelayedStateChange::Kind kind) {

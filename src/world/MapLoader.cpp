@@ -50,7 +50,6 @@
 
 namespace rt4 {
 
-
 int MapLoader::Region::tileX() const { return x * 64 - theClient().camera.originX; }
 int MapLoader::Region::tileY() const { return y * 64 - theClient().camera.originY; }
 
@@ -72,10 +71,7 @@ struct Missing {
         most = std::max(most, count);
     }
     int percent() const { return (most - now) * 50 / most; }
-} s_files, s_models;
-
-Text s_labels;                     // their group in the cache, until they are there
-std::vector<int> s_npcRegions;     // that had their NPCs put on the map; an NPC's index has the place in this list
+};
 
 int regionId(const Region& region) { return region.x << 8 | region.y; }
 
@@ -149,7 +145,23 @@ void MapLoader::loadLoginScreen() {
     moveTo(0, zoneX, zoneY, 8, 8, true);
 }
 
+struct MapLoader::Hidden {
+    Missing files, models;
+    Text labels;                     // their group in the cache, until they are there
+    std::vector<int> npcRegions;     // that had their NPCs put on the map; an NPC's index has the place in this list
+};
+
+namespace {
+
+typedef MapLoader::Hidden Hidden;
+
+} // namespace
+
+MapLoader::MapLoader() : hidden(new Hidden()) {}
+MapLoader::~MapLoader() = default;
+
 void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLoginScreen) {
+    Hidden& my = *hidden;
     if (plane < 0 || plane > 3) throw BoundsError("no level " + std::to_string(plane));
     if (theClient().scene.centralZoneX == zoneX && theClient().scene.centralZoneY == zoneY && (theClient().scene.centralPlane == plane || theClient().scene.allLevelsAreVisible())) return;
     theClient().scene.centralZoneX = zoneX;
@@ -165,7 +177,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     theClient().camera.originX = newOriginX;
     theClient().camera.originY = newOriginY;
     const MapInfo* const map = theClient().maps.findAt(zoneX * 8, zoneY * 8);
-    s_labels = map == nullptr ? Text() : map->group + "_labels";
+    my.labels = map == nullptr ? Text() : map->group + "_labels";
     labels.clear();
     if (isLoginScreen) theClient().npcs.size = 0;
     for (int i = 0; i < theClient().npcs.npcs.length(); i++) {
@@ -186,14 +198,14 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     }
     theClient().user.plane = plane;
     theClient().players.self->teleport(x, y, false);
-    GroundItems::shift(dx, dy);
+    theClient().groundItems.shift(dx, dy);
     theClient().locChanges.shift(dx, dy);
     if (isLoginScreen) {
         theClient().camera.shift(dx, dy);
     } else {
         theClient().camera.mode = Camera::FOLLOW;
     }
-    SoundPlayer::clear();
+    theClient().soundPlayer.clear();
     if (theClient().miniMap.flagX != 0) {
         theClient().miniMap.flagX += dx;
         theClient().miniMap.flagY += dy;
@@ -213,16 +225,17 @@ void MapLoader::updateLevel() {
 
 // ---- Getting the files ----------------------------------------------------------------------
 
-void MapLoader::begin() { s_files = s_models = Missing(); }
+void MapLoader::begin() { Hidden& my = *hidden; my.files = my.models = Missing(); }
 
 int MapLoader::getPercent() {
-    if (s_files.now > 0) return s_files.percent();
-    return s_models.now > 0 ? s_models.percent() + 50 : -1;
+    Hidden& my = *hidden;
+    if (my.files.now > 0) return my.files.percent();
+    return my.models.now > 0 ? my.models.percent() + 50 : -1;
 }
 
 namespace {
 
-int countMissingFiles() {
+int countMissingFiles(Hidden& my) {
     int missing = 0;
     const auto fetch = [&missing](File& file, ArrayView<const int> key) {
         if (file.group == -1 || file.data != nullptr) return;
@@ -238,13 +251,13 @@ int countMissingFiles() {
         }
         fetch(region.npcs, region.key);
     }
-    if (s_labels.isMissing()) return missing;
+    if (my.labels.isMissing()) return missing;
     Js5& archive = *theClient().archives.all[Archives::WORLD_MAPS];
-    if (archive.getGroupId(s_labels) != -1) {
-        if (!archive.isGroupReady(s_labels)) return missing + 1;
-        theClient().mapLoader.labels = MapLabel::load(s_labels, archive);
+    if (archive.getGroupId(my.labels) != -1) {
+        if (!archive.isGroupReady(my.labels)) return missing + 1;
+        theClient().mapLoader.labels = MapLabel::load(my.labels, archive);
     }
-    s_labels = Text();
+    my.labels = Text();
     return missing;
 }
 
@@ -289,11 +302,11 @@ void prefetchAround() {
 // ---- Making the map -------------------------------------------------------------------------
 
 // Those that stand behind the login screen
-void addNpcs(const Region& region) {
+void addNpcs(Hidden& my, const Region& region) {
     if (region.npcs.data == nullptr) return;
-    auto known = std::find(s_npcRegions.begin(), s_npcRegions.end(), regionId(region));
-    if (known == s_npcRegions.end()) known = s_npcRegions.insert(known, regionId(region));
-    const int slot = (int)(known - s_npcRegions.begin());
+    auto known = std::find(my.npcRegions.begin(), my.npcRegions.end(), regionId(region));
+    if (known == my.npcRegions.end()) known = my.npcRegions.insert(known, regionId(region));
+    const int slot = (int)(known - my.npcRegions.begin());
     if (slot >= 64) return;
     Buffer buffer(region.npcs.data);
     for (int i = 0; buffer.offset < region.npcs.data.length() && i < 511; i++) {
@@ -314,7 +327,7 @@ void addNpcs(const Region& region) {
     }
 }
 
-void makeMap() {
+void makeMap(Hidden& my) {
     Caches::clear();
     bool hasUnderwater = false;
     if (theClient().gl.enabled && theClient().preferences.highWaterDetail) {
@@ -327,9 +340,9 @@ void makeMap() {
             for (int y = 0; y < SIZE; y++) theClient().scene.renderFlags.at(level, x, y) = 0;
         }
     }
-    AreaSoundManager::clear(false);
+    theClient().areaSounds.clear(false);
     if (theClient().gl.enabled) {
-        ShadowMap::clear();
+        theClient().shadowMap.clear();
         theClient().lights.clear();
         theClient().atmosphere.clearEnvironments();
     }
@@ -341,7 +354,7 @@ void makeMap() {
         if (theClient().gl.enabled) theClient().atmosphere.setLightPosition(theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3);
         theClient().mapLoader.readLocs(terrain);
         if (!theClient().scene.dynamicMapRegion) {
-            for (const Region& region : theClient().mapLoader.regions) addNpcs(region);
+            for (const Region& region : theClient().mapLoader.regions) addNpcs(my, region);
         }
         Caches::clear();
         ClientProt::ping(true);
@@ -362,9 +375,9 @@ void makeMap() {
         ClientProt::ping(true);
         theClient().scene.setUnderwater(false);
     }
-    if (theClient().gl.enabled) ShadowMap::setGround(theClient().scene.tileHeights()[0]);
+    if (theClient().gl.enabled) theClient().shadowMap.setGround(theClient().scene.tileHeights()[0]);
     for (int x = 0; x < SIZE; x++) {
-        for (int y = 0; y < SIZE; y++) GroundItems::show(x, y);
+        for (int y = 0; y < SIZE; y++) theClient().groundItems.show(x, y);
     }
     theClient().roofs.reset();
     theClient().locChanges.redo();
@@ -374,18 +387,19 @@ void makeMap() {
 } // namespace
 
 void MapLoader::update() {
+    Hidden& my = *hidden;
     ClientProt::ping(false);
-    s_files.set(countMissingFiles());
-    if (s_files.now > 0) return;
+    my.files.set(countMissingFiles(my));
+    if (my.files.now > 0) return;
     int models = 0;
     for (const Region& region : regions) {
         models += countMissingModels(region, region.locs.data);
         if (theClient().gl.enabled) models += countMissingModels(region, region.underwaterLocs.data);
     }
-    s_models.set(models);
+    my.models.set(models);
     if (models > 0) return;
-    if (s_files.waited || s_models.waited) theClient().fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
-    makeMap();
+    if (my.files.waited || my.models.waited) theClient().fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
+    makeMap(my);
     if (theClient().mainWindow != nullptr && theClient().protocol.socket != nullptr && theClient().state == Client::LOADING_MAP) {
         theClient().protocol.outboundBuffer.p1isaac(20);
         theClient().protocol.outboundBuffer.p4(1057001181);

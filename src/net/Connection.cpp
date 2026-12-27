@@ -9,6 +9,7 @@
 #include "core/Errors.h"
 #include "core/MonotonicClock.h"
 #include "platform/Net.h"
+#include "client/Client.h"
 
 namespace rt4 {
 
@@ -16,7 +17,6 @@ namespace {
 
 const size_t MAX_UNSENT = 4900;
 
-std::atomic<int64_t> s_refusedUntil(0);
 
 } // namespace
 
@@ -45,7 +45,7 @@ Owned<Connection> Connection::open(const std::string& host, int port) {
     const std::shared_ptr<Line> line = connection->line_;
     platform::network->start([line, host, port] {
         try {
-            if (s_refusedUntil > MonotonicClock::currentTimeMillis()) throw IoError("refused for a test");
+            if (theClient().connectionsRefusedUntil > MonotonicClock::currentTimeMillis()) throw IoError("refused for a test");
             line->socket = platform::network->connect(host, port);
             line->state = OPEN;
         } catch (const std::exception&) {
@@ -129,6 +129,6 @@ void Connection::close() {
 }
 
 void Connection::breakOff() { isBroken_ = true; }
-void Connection::refuseNew() { s_refusedUntil = MonotonicClock::currentTimeMillis() + 5000; }
+void Connection::refuseNew() { theClient().connectionsRefusedUntil = MonotonicClock::currentTimeMillis() + 5000; }
 
 } // namespace rt4

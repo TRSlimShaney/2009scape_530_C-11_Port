@@ -18,10 +18,6 @@
 
 namespace rt4 {
 
-namespace {
-Ref<GlSprite> s_lineMask;
-} // namespace
-
 GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data, sprites), texture_(platform::OpenGl::newTexture()), context_(theClient().glCleaner.contextId) {
     int cell = 0;
     for (const Glyph& glyph : glyphs_) cell = std::max(cell, std::max(glyph.width, glyph.height));
@@ -69,15 +65,15 @@ GlFont::~GlFont() {
 
 void GlFont::setLineMask(const Ref<GlSprite>& mask) {
     if (mask->height != theClient().glRaster.clipBottom - theClient().glRaster.clipTop) throw ArgumentError();
-    s_lineMask = mask;
+    theClient().gl.lineMask = mask;
 }
 
-void GlFont::clearLineMask() { s_lineMask = nullptr; }
+void GlFont::clearLineMask() { theClient().gl.lineMask = nullptr; }
 
 void GlFont::drawGlyph(int character, int x, int y, int color, int alpha) {
     const Glyph& glyph = glyphs_[character];
     const int cell = textureSize_ / 16, column = character % 16, row = character / 16;
-    const bool masked = s_lineMask != nullptr && alpha == 256;
+    const bool masked = theClient().gl.lineMask != nullptr && alpha == 256;
     theClient().gl.begin2DModulate();
     theClient().gl.setTextureId(texture_);
     const HudFilter filter(column * cell, row * cell, glyph.width, glyph.height, HudFilter::Sharp::TINT | (masked ? HudFilter::Sharp::MASK : 0));
@@ -88,7 +84,7 @@ void GlFont::drawGlyph(int character, int x, int y, int color, int alpha) {
         glLoadIdentity();
         return;
     }
-    const SpriteMask mask(s_lineMask);
+    const SpriteMask mask(theClient().gl.lineMask);
     const auto corner = [&](int dx, int dy) {
         mask.at(x + dx, y + dy);
         glTexCoord2f((float)column / 16.0f + (float)dx / (float)textureSize_, (float)row / 16.0f + (float)dy / (float)textureSize_);

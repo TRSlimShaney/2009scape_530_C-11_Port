@@ -1,6 +1,7 @@
 #ifndef RT4_CREATEMANAGER_H
 #define RT4_CREATEMANAGER_H
 
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -11,6 +12,12 @@ namespace rt4 {
 // Asks the server for a new account.
 class CreateManager {
 public:
+    CreateManager();
+    ~CreateManager();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only CreateManager.cpp knows
+
     int step = 0;   // 0: nothing is asked
     int reply = -2;  // of the server; -2: nothing was asked, -3: none yet, -4: no connection, -5: it took too long
     std::vector<Text> suggestedNames;

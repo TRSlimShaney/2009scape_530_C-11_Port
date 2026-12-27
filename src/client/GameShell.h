@@ -16,7 +16,11 @@ namespace rt4 {
 // its own.
 class GameShell : public platform::WindowListener {
 public:
-    virtual ~GameShell() {}
+    GameShell();
+    virtual ~GameShell();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only GameShell.cpp knows
 
     // ---- the windows ----
     std::unique_ptr<platform::Window> mainWindow, fullScreenWindow;

@@ -155,7 +155,7 @@ void renderFrame() {
     theClient().screenAreas.changeAll();
     if (hd) theClient().glRaster.clear();
     else theClient().raster.clear();
-    InterfaceDrawing::draw();
+    theClient().interfaceDrawing.draw();
     if (hd) {
         theClient().glRaster.resetClip();
         readPixels();
@@ -277,7 +277,7 @@ int run(int argc, char** argv) {
     if (hd) theClient().rasteriser.textures->setCapacity(200);
     rt4::seedRandomDouble(530LL);
     theClient().rasteriser.setBrightness(0.7f);
-    if (hd) Materials::prepareNoise();
+    if (hd) theClient().materials.prepareNoise();
     theClient().login.loginScreenId = a[3]->getGroupId("loginscreen");
     theClient().players.self = makeRef<Player>();
     theClient().players.self->xFine = 3000;

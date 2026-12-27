@@ -3,6 +3,7 @@
 #ifndef RT4_UI_MINIMENU_H
 #define RT4_UI_MINIMENU_H
 
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -16,6 +17,12 @@ class Component;
 
 class MiniMenu {
 public:
+    MiniMenu();
+    ~MiniMenu();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only MiniMenu.cpp knows
+
     struct Entry {
         Text op, name;     // what to do, and with what
         int action;        // one of MenuActions

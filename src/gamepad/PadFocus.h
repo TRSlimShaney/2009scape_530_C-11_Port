@@ -4,6 +4,7 @@
 #ifndef RT4_PADFOCUS_H
 #define RT4_PADFOCUS_H
 
+#include <memory>
 #include <vector>
 #include "core/Object.h"
 #include "core/Text.h"
@@ -15,27 +16,33 @@ class Component;
 
 class PadFocus {
 public:
+    PadFocus();
+    ~PadFocus();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PadFocus.cpp knows
+
     struct Rect { int left, top, right, bottom; };
 
-    static bool active();
-    static void frame(double seconds, int way);  // way: an Overlay::Key that was pressed, or -1
-    static void button(platform::Gamepad::Button button);
-    static void inventory();  // opens it if need be, and goes there
-    static void leave();
-    static void openTab(const Text& name, bool panel = true);  // or, not in their panel, another button there
-    static bool map();  // the world map is open: the left stick moves that
+    bool active();
+    void frame(double seconds, int way);  // way: an Overlay::Key that was pressed, or -1
+    void button(platform::Gamepad::Button button);
+    void inventory();  // opens it if need be, and goes there
+    void leave();
+    void openTab(const Text& name, bool panel = true);  // or, not in their panel, another button there
+    bool map();  // the world map is open: the left stick moves that
     // The D-pad's shortcuts, by an Overlay::Key: to what has the focus, and using it.
-    static void assign(int way);
-    static void shortcut(int way);
-    static int takeWheel();  // what the right stick scrolled since the last call
+    void assign(int way);
+    void shortcut(int way);
+    int takeWheel();  // what the right stick scrolled since the last call
 
     // For InterfaceDrawing, as it draws.
-    static void begin();
-    static void end();
-    static void window(bool entered);  // a dialogue, a bank and so on, and all in it
-    static void cover(int left, int top, int right, int bottom);  // what is under it can't be clicked
-    static void found(const Ref<Component>& component, int x, int y, int left, int top, int right, int bottom);
-    static void draw();  // over all of them
+    void begin();
+    void end();
+    void window(bool entered);  // a dialogue, a bank and so on, and all in it
+    void cover(int left, int top, int right, int bottom);  // what is under it can't be clicked
+    void found(const Ref<Component>& component, int x, int y, int left, int top, int right, int bottom);
+    void draw();  // over all of them
 
     // Which of some is next from one that way, or -1.
     static int nearest(const std::vector<Rect>& all, const Rect& from, int way);

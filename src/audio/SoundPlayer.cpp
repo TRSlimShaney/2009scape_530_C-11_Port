@@ -61,22 +61,36 @@ struct Effect {
     }
 };
 
-std::vector<Effect> waiting;
+} // namespace
+
+struct SoundPlayer::Hidden {
+    std::vector<Effect> waiting;
+};
+
+namespace {
+
+typedef SoundPlayer::Hidden Hidden;
 
 } // namespace
 
+SoundPlayer::SoundPlayer() : hidden(new Hidden()) {}
+SoundPlayer::~SoundPlayer() = default;
+
 void SoundPlayer::play(int loops, int id, int delay) {
-    if (theClient().preferences.soundEffectVolume == 0 || loops == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
-    waiting.push_back(Effect{id, loops, delay, -1, 0, 0, nullptr});
+    Hidden& my = *hidden;
+    if (theClient().preferences.soundEffectVolume == 0 || loops == 0 || id == -1 || my.waiting.size() >= MAX_WAITING) return;
+    my.waiting.push_back(Effect{id, loops, delay, -1, 0, 0, nullptr});
 }
 
 void SoundPlayer::playAt(int tileX, int tileY, int range, int loops, int id, int delay) {
-    if (theClient().preferences.ambientSoundsVolume == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
-    waiting.push_back(Effect{id, loops, delay, range, tileX, tileY, nullptr});
+    Hidden& my = *hidden;
+    if (theClient().preferences.ambientSoundsVolume == 0 || id == -1 || my.waiting.size() >= MAX_WAITING) return;
+    my.waiting.push_back(Effect{id, loops, delay, range, tileX, tileY, nullptr});
 }
 
 void SoundPlayer::playSeqSound(int yFine, const Ref<SeqType>& seqType, int xFine, bool self, int frame) {
-    if (waiting.size() >= MAX_WAITING || seqType->soundeffect.empty() || frame >= seqType->soundeffect.length()) return;
+    Hidden& my = *hidden;
+    if (my.waiting.size() >= MAX_WAITING || seqType->soundeffect.empty() || frame >= seqType->soundeffect.length()) return;
     const UniqueArray<int>& effect = seqType->soundeffect.at(frame);
     if (effect.empty()) return;
     // The first number has the range and the loops too; the others are sounds to choose from.
@@ -88,10 +102,11 @@ void SoundPlayer::playSeqSound(int yFine, const Ref<SeqType>& seqType, int xFine
     else if (self) play(loops, id, 0);
 }
 
-void SoundPlayer::clear() { waiting.clear(); }
+void SoundPlayer::clear() { Hidden& my = *hidden; my.waiting.clear(); }
 
 void SoundPlayer::update() {
-    waiting.erase(std::remove_if(waiting.begin(), waiting.end(), [](Effect& effect) { return effect.advance(); }), waiting.end());
+    Hidden& my = *hidden;
+    my.waiting.erase(std::remove_if(my.waiting.begin(), my.waiting.end(), [](Effect& effect) { return effect.advance(); }), my.waiting.end());
 }
 
 } // namespace rt4

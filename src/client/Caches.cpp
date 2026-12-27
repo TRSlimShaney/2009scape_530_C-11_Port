@@ -35,17 +35,6 @@ namespace rt4 {
 
 namespace {
 
-struct Kind {
-    void (*age)();
-    void (*removeOld)();
-    void (*clear)();
-};
-
-template <typename Keeper>
-constexpr Kind of() { return {Keeper::clean, Keeper::removeOld, Keeper::clear}; }
-
-const Kind KINDS[] = {of<PlayerAppearance>(), of<HintArrows>(), of<CharacterShadow>()};
-
 struct Clean {
     template <typename List> void operator()(List& list) const { list.clean(); }
 };
@@ -72,27 +61,27 @@ template <typename Do> void forEachList(Client& client, Do act) {
     act(client.lightTypes);
     act(client.cursorTypes);
     act(client.componentAssets);
+    act(client.playerModels);
+    act(client.hintArrows);
+    act(client.characterShadow);
 }
 
 } // namespace
 
 void Caches::age() {
     forEachList(theClient(), Clean());
-    for (const Kind& kind : KINDS) kind.age();
     theClient().healthBars.hitBars.clean(5);
     theClient().fontMetrics.fontMetrics.clean(5);
 }
 
 void Caches::removeOld() {
     forEachList(theClient(), RemoveOld());
-    for (const Kind& kind : KINDS) kind.removeOld();
     theClient().healthBars.hitBars.removeOld();
     theClient().fontMetrics.fontMetrics.removeOld();
 }
 
 void Caches::clear() {
     forEachList(theClient(), Clear());
-    for (const Kind& kind : KINDS) kind.clear();
     theClient().healthBars.hitBars.clear();
     theClient().fontMetrics.fontMetrics.clear();
     if (!theClient().gl.enabled) theClient().rasteriser.textures->clear();

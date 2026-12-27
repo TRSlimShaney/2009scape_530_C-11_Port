@@ -22,13 +22,10 @@
 
 namespace rt4 {
 
-
 namespace {
 
 const int MIN_PITCH = 128, MAX_PITCH = 383;
 const double TO_ANGLE = 325.949;  // 2048 / 2 pi
-
-int s_minPitch = 0;            // over hills, in 256ths
 
 // So that no two players see quite the same, the view is a bit to the side, and that changes slowly.
 struct Wander {
@@ -43,8 +40,6 @@ struct Wander {
         if (value > most) step = -std::abs(step);
     }
 };
-Wander s_wanderX = {50, 2, 0}, s_wanderY = {55, 2, 0}, s_wanderYaw = {40, 1, 0};
-int s_wanderTime = 0;
 
 // The curves of PATH
 struct Curve {
@@ -61,11 +56,6 @@ struct Curve {
         }
     }
 };
-Curve s_placeCurve, s_targetCurve;
-int s_startSpeed = 0, s_endSpeed = 0;
-int s_progress = 0;  // of 65535
-bool s_hasEnded = false;
-float s_pitchRadians = 0, s_yawRadians = 0;
 
 // For SmoothMotion: how it was before the last step. Places are in the world, as the map can begin somewhere
 // else since.
@@ -76,7 +66,6 @@ struct Before {
     int ground, minPitch;
     Camera::Exact view;  // if it isn't for FOLLOW
 };
-Before s_before = {false, Camera::NONE, 0, 0, 0, 0, {0, 0, 0, 0, 0}};
 
 int middleOf(int tile) { return tile * 128 + 64; }
 int heightOf(const Camera::Goal& goal) { return theClient().scene.getTileHeight(theClient().user.plane, middleOf(goal.x), middleOf(goal.y)) - goal.height; }
@@ -120,39 +109,57 @@ void updateLocked() {
     if ((left < 0 && turn > 0) || (left > 0 && turn < 0)) view.yaw = yaw;
 }
 
-void updatePath() {
-    if (s_placeCurve.path == -1 || s_targetCurve.path == -1) return;
-    s_progress += (s_progress * (s_endSpeed - s_startSpeed) >> 16) + s_startSpeed;
-    const bool isEnd = s_progress >= 65535;
-    if (isEnd) s_progress = 65535;
-    theClient().camera.pathJustEnded = isEnd && !s_hasEnded;
-    s_hasEnded = isEnd;
-    const float t = (float)s_progress / 65535.0f;
+} // namespace
+
+struct Camera::Hidden {
+    int minPitch = 0;            // over hills, in 256ths
+    Wander wanderX = {50, 2, 0}, wanderY = {55, 2, 0}, wanderYaw = {40, 1, 0};
+    int wanderTime = 0;
+    Curve placeCurve, targetCurve;
+    int startSpeed = 0, endSpeed = 0;
+    int progress = 0;  // of 65535
+    bool hasEnded = false;
+    float pitchRadians = 0, yawRadians = 0;
+    Before before = {false, Camera::NONE, 0, 0, 0, 0, {0, 0, 0, 0, 0}};
+};
+
+namespace {
+
+typedef Camera::Hidden Hidden;
+
+void updatePath(Hidden& my) {
+    if (my.placeCurve.path == -1 || my.targetCurve.path == -1) return;
+    my.progress += (my.progress * (my.endSpeed - my.startSpeed) >> 16) + my.startSpeed;
+    const bool isEnd = my.progress >= 65535;
+    if (isEnd) my.progress = 65535;
+    theClient().camera.pathJustEnded = isEnd && !my.hasEnded;
+    my.hasEnded = isEnd;
+    const float t = (float)my.progress / 65535.0f;
     float place[3], target[3];
-    s_placeCurve.at(t, place);
-    s_targetCurve.at(t, target);
+    my.placeCurve.at(t, place);
+    my.targetCurve.at(t, target);
     Camera::View& view = theClient().camera.view;
     view.x = truncToInt(place[0]) - theClient().camera.originX * 128;
     view.y = truncToInt(place[2]) - theClient().camera.originY * 128;
     view.height = -truncToInt(place[1]);
     const float dx = target[0] - place[0], dy = target[2] - place[2], down = (target[1] - place[1]) * -1.0f;
-    s_pitchRadians = (float)std::atan2((double)down, std::sqrt((double)(dy * dy + dx * dx)));
-    s_yawRadians = -(float)std::atan2((double)dx, (double)dy);
-    view.pitch = truncToInt((double)s_pitchRadians * TO_ANGLE) & 2047;
-    view.yaw = truncToInt((double)s_yawRadians * TO_ANGLE) & 2047;
+    my.pitchRadians = (float)std::atan2((double)down, std::sqrt((double)(dy * dy + dx * dx)));
+    my.yawRadians = -(float)std::atan2((double)dx, (double)dy);
+    view.pitch = truncToInt((double)my.pitchRadians * TO_ANGLE) & 2047;
+    view.yaw = truncToInt((double)my.yawRadians * TO_ANGLE) & 2047;
 }
 
 int groundAtPlayer() {
     if (theClient().players.self == nullptr || theClient().scene.tileHeights().empty()) return 0;
-    return theClient().scene.getTileHeight(theClient().user.plane, PadSky::x(), PadSky::y());
+    return theClient().scene.getTileHeight(theClient().user.plane, theClient().padSky.x(), theClient().padSky.y());
 }
 
-Camera::Exact exactView() {
+Camera::Exact exactView(Hidden& my) {
     const Camera::View& view = theClient().camera.view;
     Camera::Exact exact = {(double)view.x, (double)view.y, (double)view.height, (double)view.pitch, (double)view.yaw};
     if (theClient().camera.mode == Camera::PATH) {
-        exact.pitch = s_pitchRadians * TO_ANGLE;
-        exact.yaw = s_yawRadians * TO_ANGLE;
+        exact.pitch = my.pitchRadians * TO_ANGLE;
+        exact.yaw = my.yawRadians * TO_ANGLE;
     }
     return exact;
 }
@@ -165,9 +172,9 @@ double distanceBehind(double pitch, int viewportHeight) {
     return (part * (most - least) / 100 + least) * distance / 256;
 }
 
-void updateFollowing() {
+void updateFollowing(Hidden& my) {
     // The player's place, unless a controller's cursor is elsewhere
-    const int x = PadSky::x() + s_wanderX.value, y = PadSky::y() + s_wanderY.value;
+    const int x = theClient().padSky.x() + my.wanderX.value, y = theClient().padSky.y() + my.wanderY.value;
     if (std::abs(theClient().camera.followedX - x) > 500 || std::abs(theClient().camera.followedY - y) > 500) {
         theClient().camera.followedX = x;
         theClient().camera.followedY = y;
@@ -187,28 +194,32 @@ void updateFollowing() {
     theClient().camera.limitAngles();
 }
 
-void wander() {
-    if (++s_wanderTime > 500) {
-        s_wanderTime = 0;
+void wander(Hidden& my) {
+    if (++my.wanderTime > 500) {
+        my.wanderTime = 0;
         const int which = (int)(randomDouble() * 8.0);
-        if ((which & 4) != 0) s_wanderYaw.move();
-        if ((which & 2) != 0) s_wanderY.move();
-        if ((which & 1) != 0) s_wanderX.move();
+        if ((which & 4) != 0) my.wanderYaw.move();
+        if ((which & 2) != 0) my.wanderY.move();
+        if ((which & 1) != 0) my.wanderX.move();
     }
-    for (Wander* const one : {&s_wanderX, &s_wanderY, &s_wanderYaw}) one->turnBack();
+    for (Wander* const one : {&my.wanderX, &my.wanderY, &my.wanderYaw}) one->turnBack();
 }
 
 } // namespace
 
+Camera::Camera() : hidden(new Hidden()) {}
+Camera::~Camera() = default;
+
 void Camera::getDegrees(float& pitchDegrees, float& yawDegrees) {
+    Hidden& my = *hidden;
     if (more.x != 0 || more.y != 0 || more.height != 0 || more.pitch != 0 || more.yaw != 0) {
         pitchDegrees = (float)((view.pitch + more.pitch) * 0.17578125);
         yawDegrees = (float)((view.yaw + more.yaw) * 0.17578125);
         return;
     }
     const bool isPath = mode == PATH;
-    pitchDegrees = isPath ? s_pitchRadians * 360.0f / 6.2831855f : (float)view.pitch * 0.17578125f;
-    yawDegrees = isPath ? s_yawRadians * 360.0f / 6.2831855f : (float)view.yaw * 0.17578125f;
+    pitchDegrees = isPath ? my.pitchRadians * 360.0f / 6.2831855f : (float)view.pitch * 0.17578125f;
+    yawDegrees = isPath ? my.yawRadians * 360.0f / 6.2831855f : (float)view.yaw * 0.17578125f;
 }
 
 void Camera::setAngles(int newPitch, int newYaw) {
@@ -222,6 +233,7 @@ void Camera::setAngles(int newPitch, int newYaw) {
 }
 
 void Camera::limitAngles() {
+    Hidden& my = *hidden;
     pitch = std::min(std::max(pitch, (double)MIN_PITCH), (double)MAX_PITCH);
     yaw = std::fmod(std::fmod(yaw, 2047.0) + 2047.0, 2047.0);  // not 2048, as in the original
     const int tileX = followedX >> 7, tileY = followedY >> 7;
@@ -236,37 +248,40 @@ void Camera::limitAngles() {
         }
     }
     const int goal = std::min(std::max(highest * 192, 32768), 98048);
-    s_minPitch += (goal - s_minPitch) / (goal > s_minPitch ? 24 : 80);
+    my.minPitch += (goal - my.minPitch) / (goal > my.minPitch ? 24 : 80);
 }
 
 void Camera::goTo(const Goal& newPlace, bool jumps) {
+    Hidden& my = *hidden;
     place = newPlace;
     if (jumps && place.speed >= 100) {
         jumpToPlace();
-        s_before.isKnown = false;
+        my.before.isKnown = false;
     }
     mode = LOCKED;
 }
 
 void Camera::lookAt(const Goal& newTarget) {
+    Hidden& my = *hidden;
     target = newTarget;
     if (target.speed >= 100) {
         findAngles(view.pitch, view.yaw);
-        s_before.isKnown = false;
+        my.before.isKnown = false;
     }
     mode = LOCKED;
 }
 
 bool Camera::followPath(int path, int from, int targetPath, int targetFrom, int startSpeed, int endSpeed) {
+    Hidden& my = *hidden;
     const auto exists = [this](int which, int point) { return which >= 0 && which < 2 && point >= 0 && (int)paths[which].size() / 2 > point + 1; };
     if (!exists(path, from) || !exists(targetPath, targetFrom)) return false;
-    s_placeCurve.path = path;
-    s_placeCurve.from = from;
-    s_targetCurve.path = targetPath;
-    s_targetCurve.from = targetFrom;
-    s_startSpeed = startSpeed;
-    s_endSpeed = endSpeed;
-    s_progress = 0;
+    my.placeCurve.path = path;
+    my.placeCurve.from = from;
+    my.targetCurve.path = targetPath;
+    my.targetCurve.from = targetFrom;
+    my.startSpeed = startSpeed;
+    my.endSpeed = endSpeed;
+    my.progress = 0;
     mode = PATH;
     return true;
 }
@@ -288,27 +303,29 @@ void Camera::shake() {
 }
 
 void Camera::beforeStep() {
-    s_before = {true, mode, followedX + originX * 128, followedY + originY * 128, groundAtPlayer(), s_minPitch, exactView()};
-    s_before.view.x += originX * 128;
-    s_before.view.y += originY * 128;
+    Hidden& my = *hidden;
+    my.before = {true, mode, followedX + originX * 128, followedY + originY * 128, groundAtPlayer(), my.minPitch, exactView(my)};
+    my.before.view.x += originX * 128;
+    my.before.view.y += originY * 128;
 }
 
 void Camera::placeSmoothly(int viewportHeight) {
+    Hidden& my = *hidden;
     more = {0, 0, 0, 0, 0};
     placeBehindPlayer(viewportHeight);
-    if (!SmoothMotion::isOn()) return;
-    Exact exact = exactView();
-    const bool isKnown = s_before.isKnown && s_before.mode == mode;
+    if (!theClient().smoothMotion.isOn()) return;
+    Exact exact = exactView(my);
+    const bool isKnown = my.before.isKnown && my.before.mode == mode;
     if (mode == FOLLOW) {
-        double x = followedX, y = followedY, ground = groundAtPlayer(), least = s_minPitch;
-        const int fromX = s_before.followedX - originX * 128, fromY = s_before.followedY - originY * 128;
+        double x = followedX, y = followedY, ground = groundAtPlayer(), least = my.minPitch;
+        const int fromX = my.before.followedX - originX * 128, fromY = my.before.followedY - originY * 128;
         if (isKnown && std::abs(followedX - fromX) < 100 && std::abs(followedY - fromY) < 100) {
-            x = SmoothMotion::between(fromX, x);
-            y = SmoothMotion::between(fromY, y);
-            least = SmoothMotion::between(s_before.minPitch, least);
-            if (std::abs(ground - s_before.ground) < 100) ground = SmoothMotion::between(s_before.ground, ground);
+            x = theClient().smoothMotion.between(fromX, x);
+            y = theClient().smoothMotion.between(fromY, y);
+            least = theClient().smoothMotion.between(my.before.minPitch, least);
+            if (std::abs(ground - my.before.ground) < 100) ground = theClient().smoothMotion.between(my.before.ground, ground);
         }
-        exact.yaw = s_wanderYaw.value + yaw;
+        exact.yaw = my.wanderYaw.value + yaw;
         exact.pitch = std::max(pitch, least / 256);
         if (shakes.at(PITCH).isOn) exact.pitch = std::max(exact.pitch, shakes.at(PITCH).amplitude + 128.0);
         const double distance = distanceBehind(exact.pitch, viewportHeight), up = exact.pitch / TO_ANGLE, turn = exact.yaw / TO_ANGLE;
@@ -316,13 +333,13 @@ void Camera::placeSmoothly(int viewportHeight) {
         exact.y = y - std::cos(turn) * std::cos(up) * distance;
         exact.height = ground - 50 - std::sin(up) * distance;
     } else if (isKnown) {
-        const double fromX = s_before.view.x - originX * 128, fromY = s_before.view.y - originY * 128;
+        const double fromX = my.before.view.x - originX * 128, fromY = my.before.view.y - originY * 128;
         if (std::abs(exact.x - fromX) > 512 || std::abs(exact.y - fromY) > 512) return;
-        exact.x = SmoothMotion::between(fromX, exact.x);
-        exact.y = SmoothMotion::between(fromY, exact.y);
-        exact.height = SmoothMotion::between(s_before.view.height, exact.height);
-        exact.pitch = SmoothMotion::turnBetween(s_before.view.pitch, exact.pitch);
-        exact.yaw = SmoothMotion::turnBetween(s_before.view.yaw, exact.yaw);
+        exact.x = theClient().smoothMotion.between(fromX, exact.x);
+        exact.y = theClient().smoothMotion.between(fromY, exact.y);
+        exact.height = theClient().smoothMotion.between(my.before.view.height, exact.height);
+        exact.pitch = theClient().smoothMotion.turnBetween(my.before.view.pitch, exact.pitch);
+        exact.yaw = theClient().smoothMotion.turnBetween(my.before.view.yaw, exact.yaw);
     }
     const auto split = [](double value, int& whole, double& rest) {
         whole = (int)std::floor(value + 0.5);
@@ -338,18 +355,20 @@ void Camera::placeSmoothly(int viewportHeight) {
 }
 
 void Camera::reset() {
-    s_wanderX.start();
+    Hidden& my = *hidden;
+    my.wanderX.start();
     yaw = (truncToInt(randomDouble() * 20.0) - 10) & 2047;
-    s_wanderY.start();
+    my.wanderY.start();
     theClient().miniMap.reset();  // here, as it takes its random numbers between those of the camera
-    s_wanderYaw.start();
+    my.wanderYaw.start();
     place = target = Goal();
 }
 
 void Camera::release() {
+    Hidden& my = *hidden;
     for (Shake& shake : shakes) shake.isOn = false;
     target.step = target.speed = 0;
-    s_placeCurve.path = s_targetCurve.path = -1;
+    my.placeCurve.path = my.targetCurve.path = -1;
     mode = FOLLOW;
 }
 
@@ -363,29 +382,32 @@ void Camera::shift(int x, int y) {
 }
 
 void Camera::update() {
-    if (mode == FOLLOW) updateFollowing();
+    Hidden& my = *hidden;
+    if (mode == FOLLOW) updateFollowing(my);
     else if (mode == LOCKED) updateLocked();
-    else updatePath();
+    else updatePath(my);
     for (Shake& shake : shakes) shake.time++;
-    wander();
+    wander(my);
 }
 
 void Camera::updateForLogin() {
+    Hidden& my = *hidden;
     if (mode == LOCKED) updateLocked();
-    else updatePath();
+    else updatePath(my);
 }
 
 void Camera::placeBehindPlayer(int viewportHeight) {
+    Hidden& my = *hidden;
     if (mode != FOLLOW) return;
-    view.yaw = (s_wanderYaw.value + truncToInt(yaw)) & 2047;
-    view.pitch = std::max(truncToInt(pitch), s_minPitch / 256);
+    view.yaw = (my.wanderYaw.value + truncToInt(yaw)) & 2047;
+    view.pitch = std::max(truncToInt(pitch), my.minPitch / 256);
     if (shakes.at(PITCH).isOn) view.pitch = std::max(view.pitch, shakes.at(PITCH).amplitude + 128);
     const int distance = (int)distanceBehind(view.pitch, viewportHeight);
     const int up = (2048 - view.pitch) & 2047, turn = (2048 - view.yaw) & 2047;
     const int away = MathUtils::cos.at(up) * distance >> 16;
     view.x = followedX - (MathUtils::sin.at(turn) * away >> 16);
     view.y = followedY - (MathUtils::cos.at(turn) * away >> 16);
-    view.height = theClient().scene.getTileHeight(theClient().user.plane, PadSky::x(), PadSky::y()) - 50 - (MathUtils::sin.at(up) * -distance >> 16);
+    view.height = theClient().scene.getTileHeight(theClient().user.plane, theClient().padSky.x(), theClient().padSky.y()) - 50 - (MathUtils::sin.at(up) * -distance >> 16);
 }
 
 } // namespace rt4

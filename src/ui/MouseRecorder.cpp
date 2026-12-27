@@ -15,7 +15,6 @@
 
 namespace rt4 {
 
-
 namespace {
 
 struct Place {
@@ -24,72 +23,91 @@ struct Place {
 const size_t MAX_PLACES = 500, PLACES_TO_SEND = 40;
 const int MAX_LENGTH = 240;
 
-std::mutex s_lock;  // for s_places
-std::vector<Place> s_places;
-std::atomic<bool> s_isRunning(false);
+} // namespace
 
-Place s_last = {0, 0};  // that was sent
-int s_idle = 0;         // places since then that were the same
+struct MouseRecorder::Hidden {
+    std::mutex lock;  // for places
+    std::vector<Place> places;
+    std::atomic<bool> isRunning{false};
+    std::thread thread;
+    Place last = {0, 0};  // that was sent
+    int idle = 0;         // places since then that were the same
+};
 
-void record() {
-    while (s_isRunning) {
+namespace {
+
+typedef MouseRecorder::Hidden Hidden;
+
+void record(Hidden& my) {
+    while (my.isRunning) {
         {
-            std::lock_guard<std::mutex> lock(s_lock);
-            if (s_places.size() < MAX_PLACES) s_places.push_back({theClient().mouse.lastMouseX, theClient().mouse.lastMouseY});
+            std::lock_guard<std::mutex> lock(my.lock);
+            if (my.places.size() < MAX_PLACES) my.places.push_back({theClient().mouse.lastMouseX, theClient().mouse.lastMouseY});
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 }
 
 // A place is sent as the way from the last, if that is short, with the time since then.
-void send(Packet& out, const Place& place) {
+void send(Hidden& my, Packet& out, const Place& place) {
     const bool isOutside = place.x == -1 && place.y == -1;
     const int x = isOutside ? -1 : std::max(0, std::min(place.x, 65534)), y = isOutside ? -1 : std::max(0, std::min(place.y, 65534));
-    const int dx = x - s_last.x, dy = y - s_last.y;
+    const int dx = x - my.last.x, dy = y - my.last.y;
     if (dx == 0 && dy == 0) {
-        if (s_idle < 2047) s_idle++;
+        if (my.idle < 2047) my.idle++;
         return;
     }
-    s_last = {x, y};
+    my.last = {x, y};
     const auto isWithin = [=](int limit) { return dx >= -limit && dx < limit && dy >= -limit && dy < limit; };
-    if (s_idle < 8 && isWithin(32)) {
-        out.p2((s_idle << 12) + ((dx + 32) << 6) + dy + 32);
-    } else if (s_idle < 32 && isWithin(128)) {
-        out.p1(s_idle + 128);
+    if (my.idle < 8 && isWithin(32)) {
+        out.p2((my.idle << 12) + ((dx + 32) << 6) + dy + 32);
+    } else if (my.idle < 32 && isWithin(128)) {
+        out.p1(my.idle + 128);
         out.p2(((dx + 128) << 8) + dy + 128);
     } else {
-        if (s_idle < 32) out.p1(s_idle + 192);
-        else out.p2(s_idle + 57344);
+        if (my.idle < 32) out.p1(my.idle + 192);
+        else out.p2(my.idle + 57344);
         out.p4(isOutside ? INT_MIN : x | y << 16);
     }
-    s_idle = 0;
+    my.idle = 0;
 }
 
 } // namespace
 
-void MouseRecorder::start() {
-    if (!s_isRunning.exchange(true)) std::thread(record).detach();
+MouseRecorder::MouseRecorder() : hidden(new Hidden()) {}
+MouseRecorder::~MouseRecorder() {
+    stop();
+    if (hidden->thread.joinable()) hidden->thread.join();
 }
 
-void MouseRecorder::stop() { s_isRunning = false; }
+void MouseRecorder::start() {
+    Hidden& my = *hidden;
+    if (my.isRunning.exchange(true)) return;
+    if (my.thread.joinable()) my.thread.join();  // it was told to end before
+    my.thread = std::thread([&my] { record(my); });
+}
+
+void MouseRecorder::stop() { Hidden& my = *hidden; my.isRunning = false; }
 
 void MouseRecorder::reset() {
-    std::lock_guard<std::mutex> lock(s_lock);
-    s_places.clear();
-    s_idle = 0;
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
+    my.places.clear();
+    my.idle = 0;
 }
 
 void MouseRecorder::send(Packet& out) {
-    std::lock_guard<std::mutex> lock(s_lock);
-    if (!isWanted) s_places.clear();
-    if (!isWanted || (theClient().mouse.clickButton == 0 && s_places.size() < PLACES_TO_SEND)) return;
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
+    if (!isWanted) my.places.clear();
+    if (!isWanted || (theClient().mouse.clickButton == 0 && my.places.size() < PLACES_TO_SEND)) return;
     out.p1isaac(ClientProt::EVENT_MOUSE_MOVE);
     out.p1(0);
     const int start = out.offset;
     size_t sent = 0;
-    while (sent < s_places.size() && out.offset - start < MAX_LENGTH) rt4::send(out, s_places[sent++]);
+    while (sent < my.places.size() && out.offset - start < MAX_LENGTH) rt4::send(my, out, my.places[sent++]);
     out.psize1(out.offset - start);
-    s_places.erase(s_places.begin(), s_places.begin() + sent);
+    my.places.erase(my.places.begin(), my.places.begin() + sent);
 }
 
 } // namespace rt4

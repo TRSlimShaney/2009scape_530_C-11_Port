@@ -63,8 +63,6 @@ struct Waiting {
     bool isOfMouse;  // not if something that is above the component has the mouse
 };
 
-std::deque<Waiting> s_timers, s_ends, s_others;  // they run in this order
-
 void add(std::deque<Waiting>& scripts, const Ref<Component>& component, const ScriptCall& script) {
     if (script != nullptr) scripts.push_back(Waiting{HookRequest(component, script), false});
 }
@@ -83,9 +81,6 @@ bool stillExists(const Component& component) {
 
 // ---- The world map, that can be dragged ----
 
-int s_grabX = 0, s_grabY = 0;    // where the mouse took it
-int s_startX = 0, s_startY = 0;  // what was in the middle then
-
 // For moderators
 void teleportTo(int x, int y) {
     const int mapX = theClient().worldMap.viewX + truncToInt((double)x * 2.0 / (double)theClient().worldMap.zoom);
@@ -94,7 +89,22 @@ void teleportTo(int x, int y) {
     ClientProt::closeWidget();
 }
 
-void dragMap(const Component& c, int x, int y, bool isClicked, bool isPressed) {
+} // namespace
+
+struct InterfaceInput::Hidden {
+    std::deque<Waiting> timers, ends, others;  // they run in this order
+    int grabX = 0, grabY = 0;    // where the mouse took it
+    int startX = 0, startY = 0;  // what was in the middle then
+    bool isScrolling = false;  // the mouse holds the bar, and may then be a bit beside it
+    Ref<Component> hoveredBefore, tooltipOfBefore;
+    int tooltipCycles = 0;
+};
+
+namespace {
+
+typedef InterfaceInput::Hidden Hidden;
+
+void dragMap(Hidden& my, const Component& c, int x, int y, bool isClicked, bool isPressed) {
     const int mouseX = theClient().mouse.lastMouseX, mouseY = theClient().mouse.lastMouseY;
     if (isClicked) {
         if (theClient().keyboard.pressedKeys.at(Keyboard::KEY_CTRL) && theClient().login.staffModLevel > 0) {
@@ -102,19 +112,19 @@ void dragMap(const Component& c, int x, int y, bool isClicked, bool isPressed) {
             return;
         }
         theClient().interfaceInput.worldMapDrag = InterfaceInput::HELD;
-        s_grabX = mouseX;
-        s_grabY = mouseY;
+        my.grabX = mouseX;
+        my.grabY = mouseY;
         return;
     }
     if (!isPressed) theClient().interfaceInput.worldMapDrag = InterfaceInput::NOT_DRAGGED;
-    if (theClient().interfaceInput.worldMapDrag == InterfaceInput::HELD && (s_grabX != mouseX || s_grabY != mouseY)) {
-        s_startX = theClient().worldMap.viewX;
-        s_startY = theClient().worldMap.viewY;
+    if (theClient().interfaceInput.worldMapDrag == InterfaceInput::HELD && (my.grabX != mouseX || my.grabY != mouseY)) {
+        my.startX = theClient().worldMap.viewX;
+        my.startY = theClient().worldMap.viewY;
         theClient().interfaceInput.worldMapDrag = InterfaceInput::MOVED;
     }
     if (theClient().interfaceInput.worldMapDrag == InterfaceInput::MOVED) {
-        theClient().worldMap.moveTo(s_startX + truncToInt((double)(s_grabX - mouseX) * 2.0 / (double)theClient().worldMap.targetZoom),
-                         s_startY + truncToInt((double)(s_grabY - mouseY) * 2.0 / (double)theClient().worldMap.targetZoom));
+        theClient().worldMap.moveTo(my.startX + truncToInt((double)(my.grabX - mouseX) * 2.0 / (double)theClient().worldMap.targetZoom),
+                         my.startY + truncToInt((double)(my.grabY - mouseY) * 2.0 / (double)theClient().worldMap.targetZoom));
     }
 }
 
@@ -145,7 +155,7 @@ void pressKeys(Component& c) {
 }
 
 // Whether it was one of those that the client fills in itself. They have no scripts for the mouse.
-bool updateContents(const Ref<Component>& component, int x, int y, const MouseState& mouse) {
+bool updateContents(Hidden& my, const Ref<Component>& component, int x, int y, const MouseState& mouse) {
     Component& c = *component;
     switch (c.clientCode) {
     case Component::GAME:
@@ -160,7 +170,7 @@ bool updateContents(const Ref<Component>& component, int x, int y, const MouseSt
         return true;
     case Component::WORLD_MAP:
         theClient().worldMap.component = component;
-        dragMap(c, x, y, mouse.isClicked, mouse.isDown);
+        dragMap(my, c, x, y, mouse.isClicked, mouse.isDown);
         return true;
     case Component::WORLD_MAP_OVERVIEW:
         if (mouse.isDown) theClient().worldMap.moveToPlaceOnOverview(theClient().mouse.lastMouseX - x, theClient().mouse.lastMouseY - y, c.width, c.height);
@@ -172,64 +182,64 @@ bool updateContents(const Ref<Component>& component, int x, int y, const MouseSt
     }
 }
 
-void addMouseScripts(const Ref<Component>& component, int x, int y, const MouseState& mouse) {
+void addMouseScripts(Hidden& my, const Ref<Component>& component, int x, int y, const MouseState& mouse) {
     Component& c = *component;
     const int mouseX = theClient().mouse.lastMouseX - x, mouseY = theClient().mouse.lastMouseY - y;
     if (!c.isHeld && mouse.isClicked) {
         c.isHeld = true;
-        addOfMouse(s_others, component, c.onClickRepeat, theClient().mouse.clickX - x, theClient().mouse.clickY - y);
+        addOfMouse(my.others, component, c.onClickRepeat, theClient().mouse.clickX - x, theClient().mouse.clickY - y);
     }
-    if (c.isHeld && mouse.isDown) addOfMouse(s_others, component, c.onDrag, mouseX, mouseY);
+    if (c.isHeld && mouse.isDown) addOfMouse(my.others, component, c.onDrag, mouseX, mouseY);
     if (c.isHeld && !mouse.isDown) {
         c.isHeld = false;
-        addOfMouse(s_ends, component, c.onRelease, mouseX, mouseY);
+        addOfMouse(my.ends, component, c.onRelease, mouseX, mouseY);
     }
-    if (mouse.isDown) addOfMouse(s_others, component, c.onHold, mouseX, mouseY);
+    if (mouse.isDown) addOfMouse(my.others, component, c.onHold, mouseX, mouseY);
     if (!c.isHovered && mouse.isOver) {
         c.isHovered = true;
-        addOfMouse(s_others, component, c.onMouseOver, mouseX, mouseY);
+        addOfMouse(my.others, component, c.onMouseOver, mouseX, mouseY);
     }
-    if (c.isHovered && mouse.isOver) addOfMouse(s_others, component, c.onMouseRepeat, mouseX, mouseY);
+    if (c.isHovered && mouse.isOver) addOfMouse(my.others, component, c.onMouseRepeat, mouseX, mouseY);
     if (c.isHovered && !mouse.isOver) {
         c.isHovered = false;
-        addOfMouse(s_ends, component, c.onMouseLeave, mouseX, mouseY);
+        addOfMouse(my.ends, component, c.onMouseLeave, mouseX, mouseY);
     }
 }
 
 template <typename Log>
-void addIfNew(const Ref<Component>& component, const ScriptCall& script, const Log& log, int& reader, ArrayView<const int> ids) {
-    if (script != nullptr && log.isNewTo(reader) && log.read(reader, ids)) add(s_others, component, script);
+void addIfNew(Hidden& my, const Ref<Component>& component, const ScriptCall& script, const Log& log, int& reader, ArrayView<const int> ids) {
+    if (script != nullptr && log.isNewTo(reader) && log.read(reader, ids)) add(my.others, component, script);
 }
 
 // For what has changed since it was last here
-void addOtherScripts(const Ref<Component>& component) {
+void addOtherScripts(Hidden& my, const Ref<Component>& component) {
     Component& c = *component;
-    add(s_timers, component, c.onTimer);
-    addIfNew(component, c.onVarcTransmit, theClient().varcs.updates, c.varcsSeen, c.varcTriggers);
-    addIfNew(component, c.onVarcstrTransmit, theClient().varcs.stringUpdates, c.varcstrsSeen, c.varcstrTriggers);
-    addIfNew(component, c.onVarpTransmit, theClient().varps.updates, c.varpsSeen, c.varpTriggers);
-    addIfNew(component, c.onInvTransmit, theClient().inventories.updates, c.inventoriesSeen, c.inventoryTriggers);
-    addIfNew(component, c.onStatTransmit, theClient().skills.updates, c.statsSeen, c.statTriggers);
+    add(my.timers, component, c.onTimer);
+    addIfNew(my, component, c.onVarcTransmit, theClient().varcs.updates, c.varcsSeen, c.varcTriggers);
+    addIfNew(my, component, c.onVarcstrTransmit, theClient().varcs.stringUpdates, c.varcstrsSeen, c.varcstrTriggers);
+    addIfNew(my, component, c.onVarpTransmit, theClient().varps.updates, c.varpsSeen, c.varpTriggers);
+    addIfNew(my, component, c.onInvTransmit, theClient().inventories.updates, c.inventoriesSeen, c.inventoryTriggers);
+    addIfNew(my, component, c.onStatTransmit, theClient().skills.updates, c.statsSeen, c.statTriggers);
     const int last = c.lastTransmitTimer;
-    if (theClient().chat.transmitAt > last) add(s_others, component, c.onMsg);
-    if (theClient().friendsList.transmitAt > last) add(s_others, component, c.onFriendTransmit);
-    if (theClient().clanChat.transmitAt > last) add(s_others, component, c.onClanTransmit);
-    if (theClient().stockMarket.transmitAt > last) add(s_others, component, c.onStockTransmit);
-    if (theClient().interfaces.miscTransmitAt > last) add(s_others, component, c.onMiscTransmit);
+    if (theClient().chat.transmitAt > last) add(my.others, component, c.onMsg);
+    if (theClient().friendsList.transmitAt > last) add(my.others, component, c.onFriendTransmit);
+    if (theClient().clanChat.transmitAt > last) add(my.others, component, c.onClanTransmit);
+    if (theClient().stockMarket.transmitAt > last) add(my.others, component, c.onStockTransmit);
+    if (theClient().interfaces.miscTransmitAt > last) add(my.others, component, c.onMiscTransmit);
     c.lastTransmitTimer = theClient().interfaces.transmitTimer;
     if (c.onKey != nullptr) {
         for (const InterfaceInput::Key& key : theClient().interfaceInput.typed) {
             HookRequest request(component, c.onKey);
             request.keyCode = key.code;
             request.keyChar = key.character;
-            s_others.push_back(Waiting{request, false});
+            my.others.push_back(Waiting{request, false});
         }
     }
-    if (theClient().camera.pathJustEnded) add(s_others, component, c.onMinimapUnlock);
+    if (theClient().camera.pathJustEnded) add(my.others, component, c.onMinimapUnlock);
 }
 
 // One of the newer kind. Returns false if nothing in it needs a look.
-bool updateNewer(const Ref<Component>& component, const Box& box, int x, int y) {
+bool updateNewer(Hidden& my, const Ref<Component>& component, const Box& box, int x, int y) {
     Component& c = *component;
     MouseState mouse;
     mouse.isOver = box.contains(theClient().mouse.lastMouseX, theClient().mouse.lastMouseY);
@@ -242,24 +252,22 @@ bool updateNewer(const Ref<Component>& component, const Box& box, int x, int y) 
     }
     if (component == theClient().dragging.area) theClient().dragging.foundArea(x, y);
     if (!c.hasScripts && c.clientCode == 0) return true;
-    if (mouse.isOver && theClient().mouse.wheelRotation != 0) addOfMouse(s_others, component, c.onScroll, 0, theClient().mouse.wheelRotation);
+    if (mouse.isOver && theClient().mouse.wheelRotation != 0) addOfMouse(my.others, component, c.onScroll, 0, theClient().mouse.wheelRotation);
     const bool isMouseBusy = theClient().dragging.component != nullptr || theClient().heldItem.inventory != nullptr || theClient().miniMenu.isOpen || (c.clientCode != Component::WORLD_MAP && theClient().interfaceInput.worldMapDrag != InterfaceInput::NOT_DRAGGED);
     if (isMouseBusy) mouse = MouseState{false, false, false};
-    if (updateContents(component, x, y, mouse)) return false;
-    addMouseScripts(component, x, y, mouse);
-    addOtherScripts(component);
+    if (updateContents(my, component, x, y, mouse)) return false;
+    addMouseScripts(my, component, x, y, mouse);
+    addOtherScripts(my, component);
     return true;
 }
 
 // ---- The older kind ----
 
-bool s_isScrolling = false;  // the mouse holds the bar, and may then be a bit beside it
-
-void scroll(Component& c, int barX, int barY) {
+void scroll(Hidden& my, Component& c, int barX, int barY) {
     const int ARROW = 16, WIDTH = 16, PER_TURN = 45;
     const int mouseX = theClient().mouse.lastMouseX, mouseY = theClient().mouse.lastMouseY, end = barY + c.height;
-    const int beside = s_isScrolling ? 32 : 0;
-    s_isScrolling = false;
+    const int beside = my.isScrolling ? 32 : 0;
+    my.isScrolling = false;
     if (theClient().mouse.pressedButton != 0) {
         const bool isOnBar = mouseX >= barX && mouseX < barX + WIDTH;
         if (isOnBar && mouseY >= barY && mouseY < barY + ARROW) {
@@ -272,7 +280,7 @@ void scroll(Component& c, int barX, int barY) {
             const int thumb = std::max(divide(c.height * (c.height - 2 * ARROW), c.contentHeight), 8);
             c.scrollY = divide((c.contentHeight - c.height) * (mouseY - thumb / 2 - barY - ARROW), c.height - thumb - 2 * ARROW);
             theClient().interfaces.redraw(c);
-            s_isScrolling = true;
+            my.isScrolling = true;
         }
     }
     if (theClient().mouse.wheelRotation != 0 && mouseX >= barX - c.width && mouseX < barX + WIDTH && mouseY >= barY && mouseY <= end) {
@@ -281,7 +289,7 @@ void scroll(Component& c, int barX, int barY) {
     }
 }
 
-void updateOlder(const Ref<Component>& component, const Components& components, const Box& box, int x, int y) {
+void updateOlder(Hidden& my, const Ref<Component>& component, const Components& components, const Box& box, int x, int y) {
     Component& c = *component;
     if (theClient().dragging.component != nullptr || theClient().heldItem.inventory != nullptr || theClient().miniMenu.isOpen) return;
     if (box.contains(theClient().mouse.lastMouseX, theClient().mouse.lastMouseY)) {
@@ -289,19 +297,19 @@ void updateOlder(const Ref<Component>& component, const Components& components, 
         else if (c.overColor != 0) theClient().interfaceInput.hovered = component;
         if (c.type == Component::TOOLTIP) theClient().interfaceInput.tooltipOf = component;
     }
-    if (c.contentHeight > c.height) scroll(c, x + c.width, y);
+    if (c.contentHeight > c.height) scroll(my, c, x + c.width, y);
 }
 
 // ---- All of them ----
 
-void updateInterface(int id, const Box& clip, int x, int y);
+void updateInterface(Hidden& my, int id, const Box& clip, int x, int y);
 
 // Something that lets nothing below it have the mouse
-void blockBelow() {
-    for (const Waiting& waiting : s_others) {
+void blockBelow(Hidden& my) {
+    for (const Waiting& waiting : my.others) {
         if (waiting.isOfMouse) waiting.request.source->isHovered = false;
     }
-    s_others.erase(std::remove_if(s_others.begin(), s_others.end(), [](const Waiting& waiting) { return waiting.isOfMouse; }), s_others.end());
+    my.others.erase(std::remove_if(my.others.begin(), my.others.end(), [](const Waiting& waiting) { return waiting.isOfMouse; }), my.others.end());
     if (theClient().dragging.cycles == 0) theClient().dragging.cancel();
     theClient().interfaceInput.worldMapDrag = InterfaceInput::NOT_DRAGGED;
 }
@@ -311,7 +319,7 @@ bool canDoSomething(const Component& c) {
 }
 
 // Those that are in a layer. x, y: its corner
-void updateLayer(const Components components, int layer, const Box& clip, int x, int y) {
+void updateLayer(Hidden& my, const Components components, int layer, const Box& clip, int x, int y) {
     for (int i = 0; i < components.length(); i++) {
         const Ref<Component> component = components.at(i);  // a key that is pressed may close the interface
         if (component == nullptr || component->layer != layer) continue;
@@ -323,27 +331,24 @@ void updateLayer(const Components components, int layer, const Box& clip, int x,
         if (c.isNewer && box.isEmpty()) continue;
         if (c.type == Component::LAYER) {
             if (!c.isNewer && theClient().interfaces.isHidden(c) && theClient().interfaceInput.hovered != component) continue;
-            if (c.blocksMouse && box.contains(theClient().mouse.lastMouseX, theClient().mouse.lastMouseY)) blockBelow();
+            if (c.blocksMouse && box.contains(theClient().mouse.lastMouseX, theClient().mouse.lastMouseY)) blockBelow(my);
         }
         if (c.isNewer) {
-            if (!updateNewer(component, box, left, top)) continue;
+            if (!updateNewer(my, component, box, left, top)) continue;
         } else {
-            updateOlder(component, components, box, left, top);
+            updateOlder(my, component, components, box, left, top);
         }
         if (c.type != Component::LAYER) continue;
-        updateLayer(components, c.id, box, left - c.scrollX, top - c.scrollY);
-        if (c.children != nullptr) updateLayer(c.children, c.id, box, left - c.scrollX, top - c.scrollY);
+        updateLayer(my, components, c.id, box, left - c.scrollX, top - c.scrollY);
+        if (c.children != nullptr) updateLayer(my, c.children, c.id, box, left - c.scrollX, top - c.scrollY);
         const OpenInterface* const opened = theClient().interfaces.openInterfaces.get(c.id);
-        if (opened != nullptr) updateInterface(opened->interfaceId, box, left, top);
+        if (opened != nullptr) updateInterface(my, opened->interfaceId, box, left, top);
     }
 }
 
-void updateInterface(int id, const Box& clip, int x, int y) {
-    if (theClient().interfaces.load(id)) updateLayer(theClient().interfaces.components.at(id), NO_LAYER, clip, x, y);
+void updateInterface(Hidden& my, int id, const Box& clip, int x, int y) {
+    if (theClient().interfaces.load(id)) updateLayer(my, theClient().interfaces.components.at(id), NO_LAYER, clip, x, y);
 }
-
-Ref<Component> s_hoveredBefore, s_tooltipOfBefore;
-int s_tooltipCycles = 0;
 
 void redrawBoth(const Ref<Component>& before, const Ref<Component>& now) {
     if (before == now) return;
@@ -353,9 +358,11 @@ void redrawBoth(const Ref<Component>& before, const Ref<Component>& now) {
 
 } // namespace
 
+InterfaceInput::InterfaceInput() : hidden(new Hidden()) {}
+InterfaceInput::~InterfaceInput() = default;
 
-bool InterfaceInput::isTooltipShown() { return s_tooltipCycles == TOOLTIP_DELAY; }
-void InterfaceInput::addScript(const Ref<Component>& component, const ScriptCall& script) { add(s_others, component, script); }
+bool InterfaceInput::isTooltipShown() { Hidden& my = *hidden; return my.tooltipCycles == TOOLTIP_DELAY; }
+void InterfaceInput::addScript(const Ref<Component>& component, const ScriptCall& script) { Hidden& my = *hidden; add(my.others, component, script); }
 
 void InterfaceInput::begin() {
     typed.clear();
@@ -363,16 +370,18 @@ void InterfaceInput::begin() {
 }
 
 void InterfaceInput::update() {
-    s_hoveredBefore = hovered;
-    s_tooltipOfBefore = tooltipOf;
+    Hidden& my = *hidden;
+    my.hoveredBefore = hovered;
+    my.tooltipOfBefore = tooltipOf;
     hovered = tooltipOf = nullptr;
     theClient().worldMap.component = nullptr;
-    if (theClient().interfaces.topLevelInterface != -1) updateInterface(theClient().interfaces.topLevelInterface, Box{0, 0, theClient().canvasWidth, theClient().canvasHeight}, 0, 0);
+    if (theClient().interfaces.topLevelInterface != -1) updateInterface(my, theClient().interfaces.topLevelInterface, Box{0, 0, theClient().canvasWidth, theClient().canvasHeight}, 0, 0);
     theClient().interfaces.transmitTimer++;
 }
 
 void InterfaceInput::runScripts() {
-    for (std::deque<Waiting>* const scripts : {&s_timers, &s_ends, &s_others}) {
+    Hidden& my = *hidden;
+    for (std::deque<Waiting>* const scripts : {&my.timers, &my.ends, &my.others}) {
         while (!scripts->empty()) {
             const HookRequest request = scripts->front().request;
             scripts->pop_front();
@@ -383,12 +392,13 @@ void InterfaceInput::runScripts() {
 }
 
 void InterfaceInput::end() {
-    redrawBoth(s_hoveredBefore, hovered);
-    if (isTooltipShown()) redrawBoth(s_tooltipOfBefore, tooltipOf);
+    Hidden& my = *hidden;
+    redrawBoth(my.hoveredBefore, hovered);
+    if (isTooltipShown()) redrawBoth(my.tooltipOfBefore, tooltipOf);
     if (tooltipOf == nullptr) {
-        if (s_tooltipCycles > 0) s_tooltipCycles--;
+        if (my.tooltipCycles > 0) my.tooltipCycles--;
     } else if (!isTooltipShown()) {
-        s_tooltipCycles++;
+        my.tooltipCycles++;
         if (isTooltipShown()) theClient().interfaces.redraw(*tooltipOf);
     }
 }

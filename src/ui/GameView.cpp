@@ -72,7 +72,7 @@ void prepareHd() {
     theClient().gl.setupPerspectiveView(x, y, width, height, width / 2 + x, height / 2 + y, pitchDegrees, yawDegrees, theClient().gameView.zoom, theClient().gameView.zoom);
     const Camera::Exact& more = theClient().camera.more;
     if (more.x != 0 || more.y != 0 || more.height != 0) glTranslatef((float)-more.x, (float)-more.height, (float)-more.y);
-    theClient().rasteriser.screenMargin = SmoothMotion::isOn() ? 6 : 0;
+    theClient().rasteriser.screenMargin = theClient().smoothMotion.isOn() ? 6 : 0;
 }
 
 void drawHd(const SceneRenderer::Camera& camera) {
@@ -86,12 +86,12 @@ void drawHd(const SceneRenderer::Camera& camera) {
     theClient().lights.animate(theClient().cycle, !theClient().preferences.flickeringEffectsOn);
     theClient().gl.clearColorAndDepthBuffers(fogColor);
     const Camera::Exact& more = theClient().camera.more;
-    Materials::setCamera(camera.pitch + more.pitch, camera.yaw + more.yaw, camera.x + more.x, camera.y + more.y, camera.height + more.height);
+    theClient().materials.setCamera(camera.pitch + more.pitch, camera.yaw + more.yaw, camera.x + more.x, camera.y + more.y, camera.height + more.height);
     theClient().gl.animationClock = theClient().cycle;
     theClient().sceneRenderer.draw(camera, self.xFine >> 7, self.yFine >> 7);
     theClient().gameView.isDepthUsed = true;
     theClient().lights.turnOff();
-    Materials::setCamera(0, 0, 0, 0, 0);
+    theClient().materials.setCamera(0, 0, 0, 0, 0);
     // This port's own (off by default): the scene is done, what follows is drawn over it.
     theClient().gl.antiAliasViewport();
 }
@@ -150,13 +150,13 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     theClient().camera.placeSmoothly(height);
     const Camera::View steadyView = theClient().camera.view;
     const SmoothMotion::Scope smoothly;
-    Crowd::begin();
+    theClient().crowd.begin();
     if (!isWithoutPeople) {
-        Crowd::addSelf();
-        Crowd::addNpcs(true);
-        Crowd::addPlayers();
+        theClient().crowd.addSelf();
+        theClient().crowd.addNpcs(true);
+        theClient().crowd.addPlayers();
     }
-    Crowd::addNpcs(false);
+    theClient().crowd.addNpcs(false);
     if (!isWithoutPeople) theClient().effects.addProjectilesToScene(theClient().gameLoop.undrawnCycles);
     theClient().effects.addSpotsToScene(theClient().gameLoop.undrawnCycles);
     theClient().camera.shake();
@@ -194,8 +194,8 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         theClient().fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
     } else if (isWithoutPeople) {
         return;
-    } else if (PadControls::playing()) {  // not in the original
-        PadTargets::scene(x, y, width, height);
+    } else if (theClient().padControls.playing()) {  // not in the original
+        theClient().padTargets.scene(x, y, width, height);
     } else if (!theClient().miniMenu.isOpen && isMouseIn(x, y, width, height)) {
         MenuEntries::addScene(x, y, width, height, theClient().interfaceInput.mouseX, theClient().interfaceInput.mouseY);
     }
@@ -206,7 +206,7 @@ GameView::Spot GameView::project(int xFine, int yFine, int above) {
     if (xFine < 128 || yFine < 128 || xFine > 13056 || yFine > 13056) return nowhere;
     const int dx = xFine - theClient().camera.view.x, dy = yFine - theClient().camera.view.y;
     const int dz = theClient().scene.getTileHeight(theClient().user.plane, xFine, yFine) - above - theClient().camera.view.height;
-    if (SmoothMotion::isOn() && theClient().gl.enabled) {
+    if (theClient().smoothMotion.isOn() && theClient().gl.enabled) {
         // As exact as what is under it, or it would shake against that
         const Camera::Exact& more = theClient().camera.more;
         const double toRadians = 3.141592653589793 / 1024, pitch = (theClient().camera.view.pitch + more.pitch) * toRadians, yaw = (theClient().camera.view.yaw + more.yaw) * toRadians;

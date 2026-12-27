@@ -26,7 +26,7 @@ public:
         theClient().gl.resetTextureMatrix();
         lists_.begin();
         const float farthest = (float)GlobalConfig::VIEW_DISTANCE - GlobalConfig::VIEW_FADE_DISTANCE;
-        float nearest = 2662.4001f + (theClient().materials.cameraPitch - 128.0f) * 0.5f;
+        float nearest = 2662.4001f + (theClient().materialState.cameraPitch - 128.0f) * 0.5f;
         if (nearest >= farthest) nearest = farthest - 1.0f;
         texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 0.0f, 1.0f / (nearest - farthest), nearest / (nearest - farthest));
         glPopMatrix();
@@ -39,12 +39,12 @@ public:
 
     void setArgument(int argument) override {
         glActiveTexture(GL_TEXTURE1);
-        glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, theClient().materials.waterColor);
+        glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, theClient().materialState.waterColor);
         glActiveTexture(GL_TEXTURE0);
         const bool moving = (argument & 0x1) == 1;
         const int time = theClient().gl.animationClock;
-        if (!theClient().materials.hasNoiseDepth) {
-            theClient().gl.setTextureId(theClient().materials.ridges.pictures[moving ? time * 64 / 100 % 64 : 0]);
+        if (!theClient().materialState.hasNoiseDepth) {
+            theClient().gl.setTextureId(theClient().materialState.ridges.pictures[moving ? time * 64 / 100 % 64 : 0]);
         } else if (!moving) {
             texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, 0.0f);
         } else if (time_ != time) {
@@ -76,8 +76,8 @@ private:
         texGenPlane(GL_T, GL_OBJECT_PLANE, 0.0f, 0.0f, 9.765625E-4f, 0.0f);
         glEnable(GL_TEXTURE_GEN_S);
         glEnable(GL_TEXTURE_GEN_T);
-        if (theClient().materials.hasNoiseDepth) {
-            glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
+        if (theClient().materialState.hasNoiseDepth) {
+            glBindTexture(GL_TEXTURE_3D, theClient().materialState.ridges.volume);
             texGenMode(GL_R, GL_OBJECT_LINEAR);
             texGenMode(GL_Q, GL_OBJECT_LINEAR);
             texGenPlane(GL_Q, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -117,7 +117,7 @@ private:
         texEnv(GL_SOURCE1_ALPHA, GL_PREVIOUS);
         glDisable(GL_TEXTURE_GEN_S);
         glDisable(GL_TEXTURE_GEN_T);
-        if (theClient().materials.hasNoiseDepth) {
+        if (theClient().materialState.hasNoiseDepth) {
             glDisable(GL_TEXTURE_GEN_R);
             glDisable(GL_TEXTURE_GEN_Q);
             glDisable(GL_TEXTURE_3D);

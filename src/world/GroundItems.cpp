@@ -25,25 +25,39 @@ void GroundItem::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, i
 namespace {
 
 const int SIZE = SceneGraph::SIZE;
-GroundItems::Items s_items[4][SIZE][SIZE];
 
-GroundItems::Items& here(int x, int y) { return s_items[theClient().user.plane][x][y]; }
+} // namespace
+
+struct GroundItems::Hidden {
+    GroundItems::Items items[4][SIZE][SIZE];
+};
+
+namespace {
+
+typedef GroundItems::Hidden Hidden;
+
+GroundItems::Items& here(Hidden& my, int x, int y) { return my.items[theClient().user.plane][x][y]; }
 
 bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
 } // namespace
 
-const GroundItems::Items& GroundItems::at(int level, int x, int y) { return s_items[level][x][y]; }
+GroundItems::GroundItems() : hidden(new Hidden()) {}
+GroundItems::~GroundItems() = default;
+
+const GroundItems::Items& GroundItems::at(int level, int x, int y) { Hidden& my = *hidden; return my.items[level][x][y]; }
 
 void GroundItems::add(int x, int y, int obj, int amount) {
+    Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    here(x, y).push_back(makeRef<GroundItem>(obj, amount));
+    here(my, x, y).push_back(makeRef<GroundItem>(obj, amount));
     show(x, y);
 }
 
 void GroundItems::setAmount(int x, int y, int obj, int from, int to) {
+    Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    for (const Ref<GroundItem>& item : here(x, y)) {
+    for (const Ref<GroundItem>& item : here(my, x, y)) {
         if (item->obj != obj || item->amount != from) continue;
         item->amount = to;
         break;
@@ -52,21 +66,24 @@ void GroundItems::setAmount(int x, int y, int obj, int from, int to) {
 }
 
 void GroundItems::remove(int x, int y, int obj) {
+    Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    Items& items = here(x, y);
+    Items& items = here(my, x, y);
     const auto found = std::find_if(items.begin(), items.end(), [obj](const Ref<GroundItem>& item) { return item->obj == obj; });
     if (found != items.end()) items.erase(found);
     show(x, y);
 }
 
 void GroundItems::clear(int x, int y) {
-    if (!isOnMap(x, y) || here(x, y).empty()) return;
-    here(x, y).clear();
+    Hidden& my = *hidden;
+    if (!isOnMap(x, y) || here(my, x, y).empty()) return;
+    here(my, x, y).clear();
     show(x, y);
 }
 
 void GroundItems::clear() {
-    for (auto& level : s_items) {
+    Hidden& my = *hidden;
+    for (auto& level : my.items) {
         for (auto& column : level) {
             for (Items& items : column) items.clear();
         }
@@ -74,8 +91,9 @@ void GroundItems::clear() {
 }
 
 void GroundItems::shift(int x, int y) {
+    Hidden& my = *hidden;
     // In an order in which none is overwritten before it is moved
-    for (auto& level : s_items) {
+    for (auto& level : my.items) {
         for (int i = 0; i < SIZE; i++) {
             const int toX = x > 0 ? SIZE - 1 - i : i;
             for (int j = 0; j < SIZE; j++) {
@@ -89,7 +107,8 @@ void GroundItems::shift(int x, int y) {
 }
 
 void GroundItems::show(int x, int y) {
-    Items& items = here(x, y);
+    Hidden& my = *hidden;
+    Items& items = here(my, x, y);
     auto best = items.end();
     int bestValue = -99999999;
     for (auto item = items.begin(); item != items.end(); ++item) {

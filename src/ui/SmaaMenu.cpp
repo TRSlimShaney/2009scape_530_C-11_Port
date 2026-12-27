@@ -149,8 +149,7 @@ bool closesOthers(const Menu& m, const ClientScript& s) {
 // Whether the cache's screen is the one described by m. Kept once it is: until the archives are
 // here the answer is no.
 bool known(const Menu& m) {
-    static bool yes[2];
-    bool& y = yes[&m - MENUS];
+    bool& y = theClient().smaaMenu.isKnown[&m - MENUS];
     if (y) return true;
     if (!theClient().interfaces.interfaceProvider->isGroupReady(m.interfaceId) || theClient().interfaces.interfaceProvider->getGroupCapacity(m.interfaceId) != m.fileCount) return false;
     Ref<ClientScript> all = theClient().scripts.decode(m.refreshAll);

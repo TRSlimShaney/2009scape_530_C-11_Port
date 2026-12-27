@@ -1,6 +1,8 @@
 #ifndef RT4_INV_H
 #define RT4_INV_H
 
+#include <memory>
+
 #include "config/UpdateLog.h"
 
 namespace rt4 {
@@ -9,6 +11,12 @@ namespace rt4 {
 // bank... A place of one has an item's number, or -1, and how many of them there are.
 class Inv {
 public:
+    Inv();
+    ~Inv();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Inv.cpp knows
+
     UpdateLog updates;
 
     void set(int inv, int slot, int obj, int count);

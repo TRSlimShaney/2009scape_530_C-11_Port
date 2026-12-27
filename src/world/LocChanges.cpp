@@ -18,11 +18,9 @@
 
 namespace rt4 {
 
-
 namespace {
 
 const int SIZE = SceneGraph::SIZE;
-std::vector<LocChanges::Attachment> s_attachments;  // new ones
 
 // If its models are loaded; if not, they will be.
 bool isReady(const LocChanges::Look& look) {
@@ -91,16 +89,30 @@ void LocChanges::set(int level, int layer, int x, int y, const Look& look, int s
     change->end = end;
 }
 
-void LocChanges::attach(const Attachment& attachment) { s_attachments.push_back(attachment); }
+struct LocChanges::Hidden {
+    std::vector<LocChanges::Attachment> attachments;  // new ones
+};
+
+namespace {
+
+typedef LocChanges::Hidden Hidden;
+
+} // namespace
+
+LocChanges::LocChanges() : hidden(new Hidden()) {}
+LocChanges::~LocChanges() = default;
+
+void LocChanges::attach(const Attachment& attachment) { Hidden& my = *hidden; my.attachments.push_back(attachment); }
 
 void LocChanges::update() {
+    Hidden& my = *hidden;
     for (size_t i = 0; i < all.size();) {
         if (updateOne(all[i])) all.erase(all.begin() + i);
         else i++;
     }
-    while (!s_attachments.empty()) {
-        const Attachment next = s_attachments.front();
-        s_attachments.erase(s_attachments.begin());
+    while (!my.attachments.empty()) {
+        const Attachment next = my.attachments.front();
+        my.attachments.erase(my.attachments.begin());
         attachNow(next);
     }
 }

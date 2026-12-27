@@ -1,6 +1,8 @@
 #ifndef RT4_SPRITES_H
 #define RT4_SPRITES_H
 
+#include <memory>
+
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 
@@ -15,6 +17,12 @@ class Sprite;
 // The pictures that the client itself draws, not the interfaces of the cache.
 class Sprites {
 public:
+    Sprites();
+    ~Sprites();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Sprites.cpp knows
+
     Ref<Sprite> compass;
     Ref<Sprite> mapflags;
     UniqueArray<Ref<Sprite>> mapdots;

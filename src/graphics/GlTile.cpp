@@ -62,23 +62,24 @@ void GlTile::upload() {
 }
 
 void GlTile::renderTiles(float depthLayer, bool depthOnly) {
-    static std::vector<int> s_solid, s_seeThrough;
-    s_solid.clear();
-    s_seeThrough.clear();
+    std::vector<int>& solid = theClient().gl.solidIndices;
+    std::vector<int>& seeThrough = theClient().gl.seeThroughIndices;
+    solid.clear();
+    seeThrough.clear();
     int triangle = 0, overlay = 0;
     for (const Face& face : faces_) {
         if (theClient().sceneRenderer.isUntouched(face.tile)) {
-            if (overlay != face.overlayEnd) s_seeThrough.insert(s_seeThrough.end(), overlays_.begin() + overlay, overlays_.begin() + face.overlayEnd);
-            std::vector<int>& indices = face.seeThrough ? s_seeThrough : s_solid;
+            if (overlay != face.overlayEnd) seeThrough.insert(seeThrough.end(), overlays_.begin() + overlay, overlays_.begin() + face.overlayEnd);
+            std::vector<int>& indices = face.seeThrough ? seeThrough : solid;
             for (int i = triangle; i < face.triangleEnd; i++) indices.push_back(triangles_[i]);
         }
         triangle = face.triangleEnd;
         overlay = face.overlayEnd;
     }
-    if (s_solid.empty() && s_seeThrough.empty()) return;
+    if (solid.empty() && seeThrough.empty()) return;
     if (texture == -1 || depthOnly) {
         theClient().gl.setTextureId(-1);
-        Materials::clear();
+        theClient().materials.clear();
     } else {
         theClient().rasteriser.textures->bind(texture);
     }
@@ -89,19 +90,19 @@ void GlTile::renderTiles(float depthLayer, bool depthOnly) {
     if (theClient().preferences.highDetailLighting) glNormalPointer(GL_FLOAT, stride, buffer_->at(offsetof(Vertex, normalX)));
     glTexCoordPointer(2, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, u)));
     if (underwater) {
-        glClientActiveTexture(Materials::depthTextureUnit());
+        glClientActiveTexture(theClient().materials.depthTextureUnit());
         glTexCoordPointer(1, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, depth)));
         glClientActiveTexture(GL_TEXTURE0);
     }
     if (theClient().gl.arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-    if (!s_solid.empty()) {
+    if (!solid.empty()) {
         theClient().gl.setDepthLayer(depthLayer);
-        glDrawElements(GL_TRIANGLES, (GLsizei)s_solid.size(), GL_UNSIGNED_INT, s_solid.data());
+        glDrawElements(GL_TRIANGLES, (GLsizei)solid.size(), GL_UNSIGNED_INT, solid.data());
     }
-    if (!s_seeThrough.empty()) {
+    if (!seeThrough.empty()) {
         theClient().gl.setDepthLayer(depthLayer - 100.0f);
         theClient().gl.disableDepthMask();
-        glDrawElements(GL_TRIANGLES, (GLsizei)s_seeThrough.size(), GL_UNSIGNED_INT, s_seeThrough.data());
+        glDrawElements(GL_TRIANGLES, (GLsizei)seeThrough.size(), GL_UNSIGNED_INT, seeThrough.data());
         theClient().gl.enableDepthMask();
     }
 }

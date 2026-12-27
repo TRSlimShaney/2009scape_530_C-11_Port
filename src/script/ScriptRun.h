@@ -6,6 +6,7 @@
 #ifndef RT4_SCRIPT_SCRIPTRUN_H
 #define RT4_SCRIPT_SCRIPTRUN_H
 
+#include <memory>
 #include <vector>
 
 #include "core/Array.h"
@@ -64,6 +65,7 @@ public:
     bool finish();  // goes back to the script that called; false if there is none
 
 private:
+    friend class ScriptStacks;
     struct Stacks {
         int numbers[STACK_SIZE];
         Text texts[STACK_SIZE];
@@ -112,6 +114,16 @@ void addValueInstructions(ScriptInstructions& to);      // sums, texts, dates an
 void addGameInstructions(ScriptInstructions& to);       // the player, the server, other players
 void addMapInstructions(ScriptInstructions& to);        // the world map and the camera
 void addSettingInstructions(ScriptInstructions& to);    // settings, the window, logging in
+
+// What scripts share, and the stacks for those that run at the same time
+class ScriptStacks {
+public:
+    ScriptStacks();
+    ~ScriptStacks();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;
+};
 
 } // namespace rt4
 

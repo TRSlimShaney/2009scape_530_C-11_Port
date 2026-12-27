@@ -25,6 +25,9 @@ public:
     void draw(const Component& component, int x, int y);
     void drawCompass(const Component& component, int x, int y);
     void addMenuEntries(const Component& component, int mouseX, int mouseY);  // to walk to that point of it
+
+private:
+    int driftCycles_ = 0, turn_ = 2, grow_ = 1;  // for drift()
 };
 
 } // namespace rt4

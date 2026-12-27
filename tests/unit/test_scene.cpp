@@ -472,12 +472,12 @@ void initGl(Js5& a8, Js5& a13) {
     theClient().gl.initState();
     glClear(GL_COLOR_BUFFER_BIT);
     theClient().rasteriser.sortsByQuicksort = true;
-    ShadowMap::setup();
+    theClient().shadowMap.setup();
     theClient().sprites.init(a8);
     theClient().fonts.init(a8);
     theClient().fonts.load(a8, a13);
     theClient().sprites.load(a8);
-    Materials::prepareNoise();
+    theClient().materials.prepareNoise();
 }
 
 void readPixels(Array<int>& pixels) {
@@ -502,8 +502,8 @@ void clearCaches() {
     theClient().varpTypes.clear();
     theClient().basTypes.clear();
     theClient().lightTypes.clear();
-    PlayerAppearance::clear();
-    CharacterShadow::clear();
+    theClient().playerModels.clear();
+    theClient().characterShadow.clear();
 }
 
 int seqFrames(int seqId) {
@@ -584,7 +584,7 @@ void renderFrame(bool hd) {
     theClient().screenAreas.changeAll();
     if (hd) theClient().glRaster.clear();
     else theClient().raster.clear();
-    InterfaceDrawing::draw();
+    theClient().interfaceDrawing.draw();
     if (hd) theClient().glRaster.resetClip();
     else theClient().raster.resetClip();
 }
@@ -772,7 +772,7 @@ void printProtocolState() {
                         + " locreq=" + std::to_string(theClient().locChanges.all.size());
     for (int x = 16; x < 24; x++) {
         for (int y = 16; y < 24; y++) {
-            const GroundItems::Items& items = GroundItems::at(theClient().user.plane, x, y);
+            const GroundItems::Items& items = theClient().groundItems.at(theClient().user.plane, x, y);
             if (items.empty()) continue;
             world += " obj@" + std::to_string(x) + "," + std::to_string(y);
             for (const Ref<GroundItem>& item : items) world += ":" + std::to_string(item->obj) + "x" + std::to_string(item->amount);
@@ -1519,7 +1519,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             theClient().miniMenu.clear();
             drawFrame(iface, probe[1], probe[2], hd);
             theClient().miniMenu.sort();
-            InterfaceDrawing::drawTooltip();
+            theClient().interfaceDrawing.drawTooltip();
         } catch (const std::exception& t) {
             result = originalName(t);
         }
@@ -1694,7 +1694,7 @@ int run(int argc, char** argv) {
     theClient().idkTypes.init(a[7], a[2]);
     theClient().equipment.init();
     }
-    PlayerAppearance::useColorsOf(0);
+    theClient().playerModels.useColorsOf(0);
     for (int i = 0; i < 4; i++) theClient().pathFinder.collisionMaps[i] = makeOwned<CollisionMap>(104, 104);
     Array<int> pixels(W * H);
     theClient().raster.setSize(pixels, W, H);
@@ -1785,7 +1785,7 @@ int run(int argc, char** argv) {
             for (int x = 0; x < 104; x++)
                 for (int y = 0; y < 104; y++) theClient().scene.renderFlags.at(i, x, y) = 0;
         if (hd) {
-            ShadowMap::clear();
+            theClient().shadowMap.clear();
             theClient().lights.clear();
             theClient().atmosphere.clearEnvironments();
         }
@@ -1806,7 +1806,7 @@ int run(int argc, char** argv) {
             bed->build();
             theClient().scene.setUnderwater(false);
         }
-        if (hd) ShadowMap::setGround(theClient().scene.tileHeights()[0]);
+        if (hd) theClient().shadowMap.setGround(theClient().scene.tileHeights()[0]);
         uint64_t col = FNV0;
         for (int i = 0; i < 4; i++) {
             const Grid<int>& f = theClient().pathFinder.collisionMaps[i]->flags;
@@ -1815,7 +1815,7 @@ int run(int argc, char** argv) {
         }
         check("built firstVisibleLevel=" + std::to_string(theClient().scene.firstVisibleLevel) + " heights=" + hash3(theClient().scene.surface.heights)
               + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(theClient().scene.movingCount())
-              + " occluders=" + std::to_string(Occlusion::count())
+              + " occluders=" + std::to_string(theClient().occlusion.count())
               + " jitter=" + std::to_string(theClient().scene.lightnessJitter) + "," + std::to_string(theClient().scene.hueJitter)
               + " rng=" + std::to_string((long long)rt4::bitsOf(rt4::randomDouble())));
 
@@ -1930,11 +1930,11 @@ int run(int argc, char** argv) {
             int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
             int camZ = theClient().scene.getTileHeight(0, camX, camY) - view[2];
             const auto drawView = [&] {
-                Crowd::begin();
-                Crowd::addSelf();
-                Crowd::addNpcs(true);
-                Crowd::addPlayers();
-                Crowd::addNpcs(false);
+                theClient().crowd.begin();
+                theClient().crowd.addSelf();
+                theClient().crowd.addNpcs(true);
+                theClient().crowd.addPlayers();
+                theClient().crowd.addNpcs(false);
                 theClient().cycle += 3;
                 theClient().gameLoop.undrawnCycles = 3;
                 theClient().effects.addProjectilesToScene(theClient().gameLoop.undrawnCycles);
@@ -1952,11 +1952,11 @@ int run(int argc, char** argv) {
                     int fog = theClient().atmosphere.update(theClient().gameLoop.undrawnCycles, theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3, theClient().preferences.brightness);
                     theClient().lights.animate(theClient().cycle, !theClient().preferences.flickeringEffectsOn);
                     theClient().gl.clearColorAndDepthBuffers(fog);
-                    Materials::setCamera(view[3], view[4], camX, camY, camZ);
+                    theClient().materials.setCamera(view[3], view[4], camX, camY, camZ);
                     theClient().gl.animationClock = theClient().cycle;
                     theClient().sceneRenderer.draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
                     theClient().lights.turnOff();
-                    Materials::setCamera(0, 0, 0, 0, 0);
+                    theClient().materials.setCamera(0, 0, 0, 0, 0);
                     theClient().scene.removeMoving();
                 } else {
                     theClient().raster.setClip(0, 0, W, H);

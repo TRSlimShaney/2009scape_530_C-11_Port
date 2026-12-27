@@ -6,58 +6,75 @@
 
 namespace rt4 {
 
-
 namespace {
 
-std::mutex s_lock;
-int s_held = 0;
-struct {
+struct Click {
     int button, x, y;
     int64_t time;
-} s_click = {0, 0, 0, 0};
-int s_wheel = 0;
+};
 
 } // namespace
 
+struct Mouse::Hidden {
+    std::mutex lock;
+    int held = 0;
+    Click click = {0, 0, 0, 0};
+    int wheel = 0;
+};
+
+namespace {
+
+typedef Mouse::Hidden Hidden;
+
+} // namespace
+
+Mouse::Mouse() : hidden(new Hidden()) {}
+Mouse::~Mouse() = default;
+
 void Mouse::loop() {
-    std::lock_guard<std::mutex> lock(s_lock);
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
     idleLoops++;
     lastMouseX = currentMouseX;
     lastMouseY = currentMouseY;
-    pressedButton = s_held;
-    clickButton = s_click.button;
-    clickX = s_click.x;
-    clickY = s_click.y;
-    clickTime = s_click.time;
-    s_click.button = 0;
-    wheelRotation = s_wheel;
-    s_wheel = 0;
+    pressedButton = my.held;
+    clickButton = my.click.button;
+    clickX = my.click.x;
+    clickY = my.click.y;
+    clickTime = my.click.time;
+    my.click.button = 0;
+    wheelRotation = my.wheel;
+    my.wheel = 0;
 }
 
 void Mouse::moveTo(int x, int y) {
-    std::lock_guard<std::mutex> lock(s_lock);
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
     currentMouseX = x;
     currentMouseY = y;
 }
 
 void Mouse::click(int button) {
-    std::lock_guard<std::mutex> lock(s_lock);
-    s_click.button = button;
-    s_click.x = currentMouseX;
-    s_click.y = currentMouseY;
-    s_click.time = MonotonicClock::currentTimeMillis();
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
+    my.click.button = button;
+    my.click.x = currentMouseX;
+    my.click.y = currentMouseY;
+    my.click.time = MonotonicClock::currentTimeMillis();
 }
 
 void Mouse::hold(int button) {
-    std::lock_guard<std::mutex> lock(s_lock);
-    s_held = button;
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
+    my.held = button;
 }
 
 void Mouse::letGo() { hold(0); }
 
 void Mouse::turnWheel(int by) {
-    std::lock_guard<std::mutex> lock(s_lock);
-    s_wheel += by;
+    Hidden& my = *hidden;
+    std::lock_guard<std::mutex> lock(my.lock);
+    my.wheel += by;
 }
 
 } // namespace rt4

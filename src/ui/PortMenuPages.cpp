@@ -25,7 +25,6 @@
 
 namespace rt4 {
 
-
 namespace {
 
 typedef PortMenuPages Pages;
@@ -34,8 +33,6 @@ typedef std::vector<Row> Rows;
 using platform::Gamepad;
 
 const size_t MAX_LABEL = 28, MAX_VALUE = 24;
-
-int s_leftAt[6] = {};  // the row that led on to another page, for each page
 
 std::string shortened(const std::string& text, size_t most) { return text.size() <= most ? text : text.substr(0, most - 3) + "..."; }
 std::string percent(int value) { return std::to_string(value) + "%"; }
@@ -76,13 +73,13 @@ Row textureRow() {
     std::string value = "High Detail only";
     if (theClient().gl.enabled) {
         value = detail == 1 ? "Original" : std::to_string(detail) + "x (FSR)";
-        if (detail != 1 && TextureDetail::percentage() < 100) value += " - " + percent(TextureDetail::percentage());
+        if (detail != 1 && theClient().textureDetail.percentage() < 100) value += " - " + percent(theClient().textureDetail.percentage());
     }
     Row row("Texture detail", value, "Sharper textures up close, kept on disk once made");
     row.isUsable = theClient().gl.enabled;
     row.change = [detail](int by) {
         theClient().preferences.textureDetail = 1 << step(detail / 2, by, 3);
-        TextureDetail::apply();
+        theClient().textureDetail.apply();
         theClient().preferences.write();
     };
     return row;
@@ -164,9 +161,9 @@ Rows settingsRows() {
     rows.back().isUsable = !theClient().portMenuPages.isFullScreen();
     leadsTo(rows.back(), Pages::WINDOW_SIZE);
 
-    const int server = ServerList::chosen();
-    const std::string name = server == ServerList::DEFAULT ? "Default" : ServerList::servers()[(size_t)server].name;
-    rows.push_back(Row("Server", ServerList::restartNeeded() ? "After a restart" : shortened(name, MAX_VALUE), "Enter: choose or add a server"));
+    const int server = theClient().servers.chosen();
+    const std::string name = server == ServerList::DEFAULT ? "Default" : theClient().servers.servers()[(size_t)server].name;
+    rows.push_back(Row("Server", theClient().servers.restartNeeded() ? "After a restart" : shortened(name, MAX_VALUE), "Enter: choose or add a server"));
     leadsTo(rows.back(), Pages::SERVERS);
 
     rows.push_back(Row("Gamepad", Gamepad::connected() ? "Connected" : "Not connected", "Enter: sticks, camera, buttons"));
@@ -200,39 +197,48 @@ Rows sizeRows() {
 
 // ---- The servers -------------------------------------------------------------------------------
 
-int s_edited = ServerList::DEFAULT;  // which server; DEFAULT for a new one
-Pages::Field s_name = {"", 40, [](char) { return true; }};
-Pages::Field s_address = {"", 260, [](char c) { return c != ' '; }};
-Pages::Field s_port = {"", 5, [](char c) { return c >= '0' && c <= '9'; }};
+} // namespace
 
-void editServer(int server) {
-    s_edited = server;
+struct PortMenuPages::Hidden {
+    int leftAt[6] = {};  // the row that led on to another page, for each page
+    int edited = ServerList::DEFAULT;  // which server; DEFAULT for a new one
+    Pages::Field name = {"", 40, [](char) { return true; }};
+    Pages::Field address = {"", 260, [](char c) { return c != ' '; }};
+    Pages::Field port = {"", 5, [](char c) { return c >= '0' && c <= '9'; }};
+};
+
+namespace {
+
+typedef PortMenuPages::Hidden Hidden;
+
+void editServer(Hidden& my, int server) {
+    my.edited = server;
     const bool isNew = server == ServerList::DEFAULT;
-    s_name.text = isNew ? "" : ServerList::servers()[(size_t)server].name;
-    s_address.text = isNew ? "" : ServerList::servers()[(size_t)server].address;
-    s_port.text = isNew ? "43595" : std::to_string(ServerList::servers()[(size_t)server].port);
+    my.name.text = isNew ? "" : theClient().servers.servers()[(size_t)server].name;
+    my.address.text = isNew ? "" : theClient().servers.servers()[(size_t)server].address;
+    my.port.text = isNew ? "43595" : std::to_string(theClient().servers.servers()[(size_t)server].port);
     theClient().portMenuPages.open(Pages::EDIT_SERVER);
 }
 
 Row serverRow(int server, const std::string& name, const ServerList::Server& address, const std::string& hint) {
-    Row row((server == ServerList::chosen() ? "* " : "") + name, shortened(address.toString(), MAX_VALUE), hint);
+    Row row((server == theClient().servers.chosen() ? "* " : "") + name, shortened(address.toString(), MAX_VALUE), hint);
     row.choose = [server] {
-        ServerList::choose(server);
-        if (ServerList::restartNeeded()) theClient().portMenuPages.row = (int)theClient().portMenuPages.rows().size() - 2;  // the row that does it
+        theClient().servers.choose(server);
+        if (theClient().servers.restartNeeded()) theClient().portMenuPages.row = (int)theClient().portMenuPages.rows().size() - 2;  // the row that does it
     };
     return row;
 }
 
-Rows serverRows() {
-    Rows rows = {serverRow(ServerList::DEFAULT, "Default", ServerList::defaultServer(), "Enter: use it. From config.json, or built in")};
-    const std::vector<ServerList::Server>& servers = ServerList::servers();
+Rows serverRows(Hidden& my) {
+    Rows rows = {serverRow(ServerList::DEFAULT, "Default", theClient().servers.defaultServer(), "Enter: use it. From config.json, or built in")};
+    const std::vector<ServerList::Server>& servers = theClient().servers.servers();
     for (int i = 0; i < (int)servers.size(); i++) {
         rows.push_back(serverRow(i, shortened(servers[i].name, MAX_LABEL - 2), servers[i], "Enter: use it    Right: change or remove it"));
-        rows.back().follow = [i] { editServer(i); };
+        rows.back().follow = [i, &my] { editServer(my, i); };
     }
     rows.push_back(Row("Add a server", "", "Its address and port"));
-    rows.back().follow = [] { editServer(ServerList::DEFAULT); };
-    if (ServerList::restartNeeded()) {
+    rows.back().follow = [&my] { editServer(my, ServerList::DEFAULT); };
+    if (theClient().servers.restartNeeded()) {
         rows.push_back(Row("Restart now to switch", "", "Closes the game and starts it on the server chosen"));
         rows.back().choose = [] {
             platform::restartOnExit();
@@ -251,23 +257,23 @@ Row fieldRow(const std::string& label, Pages::Field& field, const std::string& h
     return row;
 }
 
-Rows editRows() {
+Rows editRows(Hidden& my) {
     ServerList::Server server;
-    const bool isGood = ServerList::parse(s_name.text, s_address.text, s_port.text, server);
-    Rows rows = {fieldRow("Name", s_name, "Type a name, or leave it empty"), fieldRow("Address", s_address, "Type or paste (Ctrl+V) an IP address or a host name"),
-                 fieldRow("Port", s_port, "43594 + the server's world: 43595 for world 1")};
-    rows.push_back(Row("Save", isGood ? "" : s_address.text.empty() ? "Needs an address" : "Check address and port", "Keeps it in the list"));
+    const bool isGood = ServerList::parse(my.name.text, my.address.text, my.port.text, server);
+    Rows rows = {fieldRow("Name", my.name, "Type a name, or leave it empty"), fieldRow("Address", my.address, "Type or paste (Ctrl+V) an IP address or a host name"),
+                 fieldRow("Port", my.port, "43594 + the server's world: 43595 for world 1")};
+    rows.push_back(Row("Save", isGood ? "" : my.address.text.empty() ? "Needs an address" : "Check address and port", "Keeps it in the list"));
     rows.back().isUsable = isGood;
-    rows.back().choose = [server] {
-        const int place = s_edited == ServerList::DEFAULT ? (int)ServerList::servers().size() : s_edited;
-        ServerList::put(s_edited, server);
+    rows.back().choose = [server, &my] {
+        const int place = my.edited == ServerList::DEFAULT ? (int)theClient().servers.servers().size() : my.edited;
+        theClient().servers.put(my.edited, server);
         theClient().portMenuPages.open(Pages::SERVERS);
         theClient().portMenuPages.row = place + 1;
     };
-    if (s_edited != ServerList::DEFAULT) {
+    if (my.edited != ServerList::DEFAULT) {
         rows.push_back(Row("Remove", "", "Takes it off the list"));
-        rows.back().choose = [] {
-            ServerList::remove(s_edited);
+        rows.back().choose = [&my] {
+            theClient().servers.remove(my.edited);
             theClient().portMenuPages.open(Pages::SERVERS);
         };
     }
@@ -281,15 +287,15 @@ Rows editRows() {
 Row padRow(const std::string& label, const std::string& value, const std::string& hint, const std::function<void(PadSettings::Values&, int)>& change) {
     Row row(label, value, hint);
     row.change = [change](int by) {
-        change(PadSettings::now(), by);
-        PadSettings::save();
+        change(theClient().padSettings.now(), by);
+        theClient().padSettings.save();
     };
     return row;
 }
 
 // Something the port does by itself. isFor: with the way the left stick is set now
 Row automaticRow(const std::string& label, bool isOn, bool isFor, const std::string& otherwise, const std::string& hint, const std::function<void(PadSettings::Values&, int)>& change) {
-    const bool isPublic = ServerList::isPublic();
+    const bool isPublic = theClient().servers.isPublic();
     Row row = padRow(label, isPublic ? "Off on this server" : isFor ? onOff(isOn) : otherwise, isPublic ? "For 2009scape's public servers, or one not known yet" : hint, change);
     row.isUsable = isFor && !isPublic;
     return row;
@@ -297,9 +303,9 @@ Row automaticRow(const std::string& label, bool isOn, bool isFor, const std::str
 
 Rows padRows() {
     typedef PadSettings::Values Values;
-    const Values& now = PadSettings::now();
+    const Values& now = theClient().padSettings.now();
     Rows rows = {
-        padRow("Left stick", now.sky ? "Sky cursor" : "Walks", now.sky ? "Moves a marker over the ground, to act from there" : "Walks the way it is pushed", [](Values&, int) { PadSky::toggle(); }),
+        padRow("Left stick", now.sky ? "Sky cursor" : "Walks", now.sky ? "Moves a marker over the ground, to act from there" : "Walks the way it is pushed", [](Values&, int) { theClient().padSky.toggle(); }),
         automaticRow("Open doors", now.doors, !now.sky, "Walking only", "Walking into a closed door or gate opens it", [](Values& v, int) { v.doors = !v.doors; }),
         automaticRow("Action queue", now.queue, now.sky, "Sky cursor only", "What you choose while busy waits its turn", [](Values& v, int) { v.queue = !v.queue; }),
         padRow("Camera speed", percent(now.cameraSpeed), "Of the right stick", [](Values& v, int by) { v.cameraSpeed = std::max(25, std::min(300, v.cameraSpeed + by * 25)); }),
@@ -330,8 +336,8 @@ Rows buttonRows() {
     rows.push_back(Row("As they were", "", "Enter: every button back to its own"));
     rows.back().choose = [] {
         const PadSettings::Values usual;
-        std::copy(usual.buttons, usual.buttons + Gamepad::BUTTONS, PadSettings::now().buttons);
-        PadSettings::save();
+        std::copy(usual.buttons, usual.buttons + Gamepad::BUTTONS, theClient().padSettings.now().buttons);
+        theClient().padSettings.save();
     };
     addBack(rows, "Back");
     return rows;
@@ -339,13 +345,17 @@ Rows buttonRows() {
 
 } // namespace
 
+PortMenuPages::PortMenuPages() : hidden(new Hidden()) {}
+PortMenuPages::~PortMenuPages() = default;
+
 // ---- Going from one to another -----------------------------------------------------------------
 
 std::vector<Row> PortMenuPages::rows() {
+    Hidden& my = *hidden;
     switch (page) {
     case WINDOW_SIZE: return sizeRows();
-    case SERVERS: return serverRows();
-    case EDIT_SERVER: return editRows();
+    case SERVERS: return serverRows(my);
+    case EDIT_SERVER: return editRows(my);
     case GAMEPAD: return padRows();
     case BUTTONS: return buttonRows();
     default: return settingsRows();
@@ -353,10 +363,11 @@ std::vector<Row> PortMenuPages::rows() {
 }
 
 std::string PortMenuPages::title() {
+    Hidden& my = *hidden;
     switch (page) {
     case WINDOW_SIZE: return "Window size";
     case SERVERS: return "Server";
-    case EDIT_SERVER: return s_edited == ServerList::DEFAULT ? "Add a server" : "Change a server";
+    case EDIT_SERVER: return my.edited == ServerList::DEFAULT ? "Add a server" : "Change a server";
     case GAMEPAD: return "Gamepad";
     case BUTTONS: return "Gamepad buttons";
     default: return "Port settings";
@@ -364,20 +375,22 @@ std::string PortMenuPages::title() {
 }
 
 void PortMenuPages::open(Page newPage) {
-    s_leftAt[page] = row;
+    Hidden& my = *hidden;
+    my.leftAt[page] = row;
     page = newPage;
     row = 0;
-    if (page == SERVERS) row = ServerList::chosen() + 1;  // the default is first
+    if (page == SERVERS) row = theClient().servers.chosen() + 1;  // the default is first
     if (page != WINDOW_SIZE) return;
     const Rows sizes = rows();
     for (size_t i = 0; i < sizes.size(); i++) if (!sizes[i].value.empty()) row = (int)i;  // the current one
 }
 
 void PortMenuPages::back() {
+    Hidden& my = *hidden;
     if (page == SETTINGS) return platform::Overlay::close();
     if (page == EDIT_SERVER) return open(SERVERS);
     page = page == BUTTONS ? GAMEPAD : SETTINGS;
-    row = s_leftAt[page];
+    row = my.leftAt[page];
 }
 
 bool PortMenuPages::isFullScreen() { return theClient().fullScreenWindow != nullptr; }

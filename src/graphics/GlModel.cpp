@@ -31,7 +31,6 @@ namespace rt4 {
 
 GlModel::CopyTarget::CopyTarget() : model(makeRef<GlModel>()), vertexBuffer(makeRef<GlBuffer>()), colorBuffer(makeRef<GlBuffer>()), normalBuffer(makeRef<GlBuffer>()) {}
 
-
 namespace {
 
 // Of each corner, in bytes
@@ -39,12 +38,9 @@ const int VERTEX_SIZE = 12, COLOR_SIZE = 4, NORMAL_SIZE = 12, TEXTURE_COORDINATE
 
 const float DEGREES = 360.0f / 2048.0f;
 
-std::vector<uint8_t> s_bytes;     // vertices on their way to a buffer
-Array<int8_t> s_streamedBytes;    // or that are drawn from here
 struct ScreenPoint {
     int x, y;
 };
-std::vector<ScreenPoint> s_points;  // of each corner, for picking and shadows
 
 template <typename T>
 Array<T> toArray(const std::vector<T>& values) {
@@ -549,8 +545,24 @@ void GlModel::release(int parts, bool now) {
     }
 }
 
+struct GlModelWork::Hidden {
+    std::vector<uint8_t> bytes;     // vertices on their way to a buffer
+    Array<int8_t> streamedBytes;    // or that are drawn from here
+    std::vector<ScreenPoint> points;  // of each corner, for picking and shadows
+};
+
+namespace {
+
+typedef GlModelWork::Hidden Hidden;
+
+} // namespace
+
+GlModelWork::GlModelWork() : hidden(new Hidden()) {}
+GlModelWork::~GlModelWork() = default;
+
 // Puts these parts, one after the other, in a buffer; stream: one that is used again.
 void GlModel::pack(int parts, bool stream) {
+    GlModelWork::Hidden& my = *theClient().glModelWork.hidden;
     int size = 0;
     const auto place = [&](int part, const Ref<GlBuffer>& buffer, int stride) {
         if (!(parts & part)) return;
@@ -562,19 +574,19 @@ void GlModel::pack(int parts, bool stream) {
     place(NORMALS, normalBuffer_, NORMAL_SIZE);
     place(TEXTURE_COORDINATES, textureBuffer_, TEXTURE_COORDINATE_SIZE);
     if (size == 0) return;
-    if ((int)s_bytes.size() < size) s_bytes.resize(size + 4000);
+    if ((int)my.bytes.size() < size) my.bytes.resize(size + 4000);
     if (parts & VERTICES) {
-        uint8_t* const bytes = &s_bytes[vertexBuffer_->pointer];
+        uint8_t* const bytes = &my.bytes[vertexBuffer_->pointer];
         for (int i = 0; i < vertexCount; i++) {
             const float x = (float)vertexX[i], y = (float)vertexY[i], z = (float)vertexZ[i];
             forCorners(i, [&](int corner) { putFloats(bytes + corner * VERTEX_SIZE, x, y, z); });
         }
     }
-    if (parts & COLORS) packColors(&s_bytes[colorBuffer_->pointer]);
+    if (parts & COLORS) packColors(&my.bytes[colorBuffer_->pointer]);
     if (parts & NORMALS) {
         const float scale = 3.0f / (float)contrast_;
         const float flatScale = 3.0f / (float)(contrast_ + contrast_ / 2);
-        uint8_t* bytes = &s_bytes[normalBuffer_->pointer];
+        uint8_t* bytes = &my.bytes[normalBuffer_->pointer];
         for (int i = 0; i < cornerCount_; i++, bytes += NORMAL_SIZE) {
             const int faces = normals_.faces[i];
             const float by = faces == 0 ? flatScale : scale / (float)faces;
@@ -582,7 +594,7 @@ void GlModel::pack(int parts, bool stream) {
         }
     }
     if (parts & TEXTURE_COORDINATES) {
-        uint8_t* bytes = &s_bytes[textureBuffer_->pointer];
+        uint8_t* bytes = &my.bytes[textureBuffer_->pointer];
         for (int i = 0; i < cornerCount_; i++, bytes += TEXTURE_COORDINATE_SIZE) {
             const float values[2] = {cornerU_[i], cornerV_[i]};
             std::memcpy(bytes, values, sizeof values);
@@ -593,18 +605,18 @@ void GlModel::pack(int parts, bool stream) {
     Array<int8_t> bytes;
     if (stream && theClient().gl.streamsFromCard) {
         if (!streamed_) streamed_ = makeRef<GlVertexBufferObject>(true);
-        streamed_->update(s_bytes.data(), size);
+        streamed_->update(my.bytes.data(), size);
         card = streamed_;
     } else if (stream) {
-        if (!s_streamedBytes || s_streamedBytes.length() < size) s_streamedBytes = Array<int8_t>(size + 4000);
-        std::memcpy(s_streamedBytes.data(), s_bytes.data(), size);
-        bytes = s_streamedBytes;
+        if (!my.streamedBytes || my.streamedBytes.length() < size) my.streamedBytes = Array<int8_t>(size + 4000);
+        std::memcpy(my.streamedBytes.data(), my.bytes.data(), size);
+        bytes = my.streamedBytes;
     } else if (theClient().gl.arbVboSupported) {
         card = makeRef<GlVertexBufferObject>();
-        card->set(s_bytes.data(), size);
+        card->set(my.bytes.data(), size);
     } else {
         bytes = Array<int8_t>(size);
-        std::memcpy(bytes.data(), s_bytes.data(), size);
+        std::memcpy(bytes.data(), my.bytes.data(), size);
     }
     if (parts & VERTICES) vertexBuffer_->set(card, bytes, VERTEX_SIZE);
     if (parts & COLORS) colorBuffer_->set(card, bytes, COLOR_SIZE);
@@ -673,7 +685,7 @@ void GlModel::drawBuffers() {
         const int16_t texture = triangleTextures[start];
         if (texture == -1) {
             theClient().gl.setTextureId(-1);
-            Materials::clear();
+            theClient().materials.clear();
         } else {
             theClient().rasteriser.textures->bind(texture & 0xFFFF);
         }
@@ -683,19 +695,20 @@ void GlModel::drawBuffers() {
 
 // The key counts if the pointer is near a triangle; not if part of the model is behind the camera.
 void GlModel::pickTriangles(const View& view, int64_t key) const {
+    GlModelWork::Hidden& my = *theClient().glModelWork.hidden;
     if (!vertexX || !vertexStarts_ || !triangleA_) return;
-    if ((int)s_points.size() < cornerCount_) s_points.resize(cornerCount_ + 100);
+    if ((int)my.points.size() < cornerCount_) my.points.resize(cornerCount_ + 100);
     for (int i = 0; i < vertexCount; i++) {
         int x = vertexX[i], y = vertexY[i], z = vertexZ[i];
         view.apply(x, y, z);
         if (z < 50) return;
         const ScreenPoint point = {(x << 9) / z, (y << 9) / z};
-        forCorners(i, [&point](int corner) { s_points[corner] = point; });
+        forCorners(i, [&point, &my](int corner) { my.points[corner] = point; });
     }
     for (int i = 0; i < triangleCount; i++) {
-        const ScreenPoint& a = s_points[triangleA_[i]];
-        const ScreenPoint& b = s_points[triangleB_[i]];
-        const ScreenPoint& c = s_points[triangleC_[i]];
+        const ScreenPoint& a = my.points[triangleA_[i]];
+        const ScreenPoint& b = my.points[triangleB_[i]];
+        const ScreenPoint& c = my.points[triangleC_[i]];
         if (!isNearTriangle(theClient().picks.x, theClient().picks.y, a.x, a.y, b.x, b.y, c.x, c.y)) continue;
         theClient().picks.keys.push_back(key);
         return;
@@ -730,6 +743,7 @@ void GlModel::draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t) {
 }
 
 Ref<SoftwareIndexedSprite> GlModel::createShadow(const Ref<SoftwareIndexedSprite>& reusable) {
+    GlModelWork::Hidden& my = *theClient().glModelWork.hidden;
     if (cornerCount_ == 0) return nullptr;
     const Bounds& box = bounds();
     const int lightX = theClient().atmosphere.lightX, lightZ = theClient().atmosphere.lightZ;
@@ -750,15 +764,15 @@ Ref<SoftwareIndexedSprite> GlModel::createShadow(const Ref<SoftwareIndexedSprite
     }
     shadow->xOffset = minX;
     shadow->yOffset = minZ;
-    if ((int)s_points.size() < cornerCount_) s_points.resize(cornerCount_ + 100);
+    if ((int)my.points.size() < cornerCount_) my.points.resize(cornerCount_ + 100);
     for (int i = 0; i < vertexCount; i++) {
         const ScreenPoint point = {edge(vertexX[i], vertexY[i], lightX) - minX, edge(vertexZ[i], vertexY[i], lightZ) - minZ};
-        forCorners(i, [&point](int corner) { s_points[corner] = point; });
+        forCorners(i, [&point, &my](int corner) { my.points[corner] = point; });
     }
     for (int i = 0; i < triangleCount; i++) {
-        const ScreenPoint& a = s_points[triangleA_[i]];
-        const ScreenPoint& b = s_points[triangleB_[i]];
-        const ScreenPoint& c = s_points[triangleC_[i]];
+        const ScreenPoint& a = my.points[triangleA_[i]];
+        const ScreenPoint& b = my.points[triangleB_[i]];
+        const ScreenPoint& c = my.points[triangleC_[i]];
         if ((a.x - b.x) * (b.y - c.y) - (b.y - a.y) * (c.x - b.x) <= 0) continue;
         Rasteriser::fillMask(shadow->pixels, width, {a.x, a.y, 0}, {b.x, b.y, 0}, {c.x, c.y, 0});
     }

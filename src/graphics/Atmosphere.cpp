@@ -12,24 +12,15 @@
 
 namespace rt4 {
 
-
 namespace {
 
-float s_backlight = -1.0f;
-int s_mapLight[3];  // the direction of the light on the map
-float s_fogColor[4];
-int s_fogRgb = -1, s_fogDepth = -1;
-
 const int FADE_LENGTH = 65536;
-bool s_finishFade = true;
-int s_faded = 0;
 Environment none() {
     Environment environment;
     environment.lightColor = environment.fogColor = 0;
     environment.ambient = environment.sunlight = environment.backlight = 0.0f;
     return environment;
 }
-Environment s_from = none(), s_now = none(), s_to = none();
 
 float withBrightness(float ambient, int brightness) { return ((float)brightness * 0.1f + 0.7f) * ambient; }
 
@@ -40,7 +31,27 @@ void colorTimes(int color, float factor, float* rgba) {
 
 } // namespace
 
+struct Atmosphere::Hidden {
+    float backlight = -1.0f;
+    int mapLight[3];  // the direction of the light on the map
+    float fogColor[4];
+    int fogRgb = -1, fogDepth = -1;
+    bool finishFade = true;
+    int faded = 0;
+    Environment from = none(), now = none(), to = none();
+};
+
+namespace {
+
+typedef Atmosphere::Hidden Hidden;
+
+} // namespace
+
+Atmosphere::Atmosphere() : hidden(new Hidden()) {}
+Atmosphere::~Atmosphere() = default;
+
 void Atmosphere::setup() {
+    Hidden& my = *hidden;
     glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
     glEnable(GL_COLOR_MATERIAL);
     const float black[] = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -49,7 +60,7 @@ void Atmosphere::setup() {
         glEnable(light);
     }
     lightColor = -1;
-    s_fogRgb = -1;
+    my.fogRgb = -1;
     const Environment& day = ordinary;
     setLight(day.lightColor, day.ambient, day.sunlight, day.backlight);
     aimLight(day.lightX, day.lightY, day.lightZ);
@@ -68,43 +79,45 @@ void Atmosphere::clearEnvironments() {
     for (auto& column : environments) std::fill(std::begin(column), std::end(column), ordinary);
 }
 
-void Atmosphere::finishFade() { s_finishFade = true; }
+void Atmosphere::finishFade() { Hidden& my = *hidden; my.finishFade = true; }
 
 int Atmosphere::update(int delta, int chunkX, int chunkY, int brightness) {
+    Hidden& my = *hidden;
     Environment to = environments[chunkX][chunkY];
     to.ambient = withBrightness(to.ambient, brightness);
     if (!theClient().preferences.fogEnabled) to.fogDepth = 0;
-    if (to.lightColor != s_to.lightColor || to.ambient != s_to.ambient || to.sunlight != s_to.sunlight || to.backlight != s_to.backlight
-        || to.fogColor != s_to.fogColor || to.fogDepth != s_to.fogDepth) {
-        s_from = s_now;
-        s_to = to;
-        s_faded = 0;
+    if (to.lightColor != my.to.lightColor || to.ambient != my.to.ambient || to.sunlight != my.to.sunlight || to.backlight != my.to.backlight
+        || to.fogColor != my.to.fogColor || to.fogDepth != my.to.fogDepth) {
+        my.from = my.now;
+        my.to = to;
+        my.faded = 0;
     }
-    if (s_faded < FADE_LENGTH) {
-        s_faded = s_finishFade ? FADE_LENGTH : std::min(s_faded + delta * 250, FADE_LENGTH);
-        const int weight = s_faded >> 8, oldWeight = (FADE_LENGTH - s_faded) >> 8;
-        const float part = (float)s_faded / 65536.0f, oldPart = (float)(FADE_LENGTH - s_faded) / 65536.0f;
-        s_now.lightColor = blit::mix(s_to.lightColor, weight, s_from.lightColor, oldWeight);
-        s_now.fogColor = blit::mix(s_to.fogColor, weight, s_from.fogColor, oldWeight);
-        s_now.fogDepth = (weight * s_to.fogDepth + oldWeight * s_from.fogDepth) >> 8;
-        s_now.ambient = oldPart * s_from.ambient + part * s_to.ambient;
-        s_now.sunlight = oldPart * s_from.sunlight + part * s_to.sunlight;
-        s_now.backlight = oldPart * s_from.backlight + part * s_to.backlight;
+    if (my.faded < FADE_LENGTH) {
+        my.faded = my.finishFade ? FADE_LENGTH : std::min(my.faded + delta * 250, FADE_LENGTH);
+        const int weight = my.faded >> 8, oldWeight = (FADE_LENGTH - my.faded) >> 8;
+        const float part = (float)my.faded / 65536.0f, oldPart = (float)(FADE_LENGTH - my.faded) / 65536.0f;
+        my.now.lightColor = blit::mix(my.to.lightColor, weight, my.from.lightColor, oldWeight);
+        my.now.fogColor = blit::mix(my.to.fogColor, weight, my.from.fogColor, oldWeight);
+        my.now.fogDepth = (weight * my.to.fogDepth + oldWeight * my.from.fogDepth) >> 8;
+        my.now.ambient = oldPart * my.from.ambient + part * my.to.ambient;
+        my.now.sunlight = oldPart * my.from.sunlight + part * my.to.sunlight;
+        my.now.backlight = oldPart * my.from.backlight + part * my.to.backlight;
     }
-    s_finishFade = false;
-    setLight(s_now.lightColor, s_now.ambient, s_now.sunlight, s_now.backlight);
-    setFog(s_now.fogColor, s_now.fogDepth);
-    aimLight(s_mapLight[0], s_mapLight[1], s_mapLight[2]);
+    my.finishFade = false;
+    setLight(my.now.lightColor, my.now.ambient, my.now.sunlight, my.now.backlight);
+    setFog(my.now.fogColor, my.now.fogDepth);
+    aimLight(my.mapLight[0], my.mapLight[1], my.mapLight[2]);
     applyLightPosition();
-    return s_now.fogColor;
+    return my.now.fogColor;
 }
 
 void Atmosphere::setLight(int color, float newAmbient, float newSunlight, float backlight) {
-    if (lightColor == color && ambient == newAmbient && sunlight == newSunlight && s_backlight == backlight) return;
+    Hidden& my = *hidden;
+    if (lightColor == color && ambient == newAmbient && sunlight == newSunlight && my.backlight == backlight) return;
     lightColor = color;
     ambient = newAmbient;
     sunlight = newSunlight;
-    s_backlight = backlight;
+    my.backlight = backlight;
     float rgba[4];
     colorTimes(color, ambient, rgba);
     glLightModelfv(GL_LIGHT_MODEL_AMBIENT, rgba);
@@ -115,11 +128,12 @@ void Atmosphere::setLight(int color, float newAmbient, float newSunlight, float 
 }
 
 void Atmosphere::setFog(int color, int depth) {
-    if (s_fogRgb == color && s_fogDepth == depth) return;
-    s_fogRgb = color;
-    s_fogDepth = depth;
-    colorTimes(color, 1.0f, s_fogColor);
-    s_fogColor[3] = 0.0f;
+    Hidden& my = *hidden;
+    if (my.fogRgb == color && my.fogDepth == depth) return;
+    my.fogRgb = color;
+    my.fogDepth = depth;
+    colorTimes(color, 1.0f, my.fogColor);
+    my.fogColor[3] = 0.0f;
     glFogi(GL_FOG_MODE, GL_LINEAR);
     glFogf(GL_FOG_DENSITY, 0.95f);
     glHint(GL_FOG_HINT, GL_FASTEST);
@@ -130,10 +144,11 @@ void Atmosphere::setFog(int color, int depth) {
 }
 
 void Atmosphere::setLightPosition(int chunkX, int chunkY) {
+    Hidden& my = *hidden;
     const Environment& environment = environments[chunkX][chunkY];
-    s_mapLight[0] = environment.lightX;
-    s_mapLight[1] = environment.lightY;
-    s_mapLight[2] = environment.lightZ;
+    my.mapLight[0] = environment.lightX;
+    my.mapLight[1] = environment.lightY;
+    my.mapLight[2] = environment.lightZ;
     aimLight(environment.lightX, environment.lightY, environment.lightZ);
 }
 
@@ -152,6 +167,6 @@ void Atmosphere::applyLightPosition() {
 }
 
 void Atmosphere::setFogColor(const float* rgba) { glFogfv(GL_FOG_COLOR, rgba); }
-void Atmosphere::resetFogColor() { setFogColor(s_fogColor); }
+void Atmosphere::resetFogColor() { Hidden& my = *hidden; setFogColor(my.fogColor); }
 
 } // namespace rt4

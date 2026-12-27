@@ -198,7 +198,7 @@ void Roofs::update() {
         if (ground - theClient().camera.view.height < 800) leaveOutIfRoofed(cameraX, cameraY, groups[1]);
         return;
     }
-    const int playerX = PadSky::x() >> 7, playerY = PadSky::y() >> 7;
+    const int playerX = theClient().padSky.x() >> 7, playerY = theClient().padSky.y() >> 7;
     leaveOutIfRoofed(playerX, playerY, groups[0]);
     if (theClient().camera.view.pitch < 310) leaveOutBetween(cameraX, cameraY, playerX, playerY, groups[1]);
 }

@@ -114,7 +114,7 @@ const ScriptInstruction SETTING[] = {
         save();
     }},
     {6012, [](ScriptRun& s) {
-        if (theClient().gl.enabled) Materials::clear();
+        if (theClient().gl.enabled) theClient().materials.clear();
         theClient().preferences.highDetailLighting = s.flag();
         theClient().displayMode.useBrightness();
         remakeScene();

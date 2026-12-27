@@ -19,10 +19,6 @@ namespace rt4 {
 
 namespace {
 
-Dragging::Point s_grab{0, 0};  // where on the component the mouse holds it
-Dragging::Point s_component{0, 0}, s_area{-1, 0};
-bool s_isComponentFound = false, s_isAreaFound = false;
-
 // What it can be dragged in, if the server says so
 Ref<Component> areaByServer(const Component& component) {
     const int depth = theClient().interfaces.getServerActiveProperties(component).getDragDepth();
@@ -60,14 +56,29 @@ void drop(const Ref<Component>& component, int x, int y) {
 
 } // namespace
 
+struct Dragging::Hidden {
+    Dragging::Point grab{0, 0};  // where on the component the mouse holds it
+    Dragging::Point component{0, 0}, area{-1, 0};
+    bool isComponentFound = false, isAreaFound = false;
+};
+
+namespace {
+
+typedef Dragging::Hidden Hidden;
+
+} // namespace
+
+Dragging::Dragging() : hidden(new Hidden()) {}
+Dragging::~Dragging() = default;
 
 void Dragging::start(const Ref<Component>& taken, int grabX, int grabY) {
+    Hidden& my = *hidden;
     if (component != nullptr || theClient().miniMenu.isOpen || taken == nullptr) return;
     const Ref<Component> around = areaOf(*taken);
     if (around == nullptr) return;
     component = taken;
     area = around;
-    s_grab = Point{grabX, grabY};
+    my.grab = Point{grabX, grabY};
     hasMoved = false;
     cycles = 0;
 }
@@ -75,41 +86,46 @@ void Dragging::start(const Ref<Component>& taken, int grabX, int grabY) {
 void Dragging::cancel() { component = area = nullptr; }
 
 void Dragging::startSearch() {
+    Hidden& my = *hidden;
     target = nullptr;
-    s_isComponentFound = s_isAreaFound = false;
+    my.isComponentFound = my.isAreaFound = false;
 }
 
 void Dragging::foundComponent(int x, int y) {
-    s_component = Point{x, y};
-    s_isComponentFound = true;
+    Hidden& my = *hidden;
+    my.component = Point{x, y};
+    my.isComponentFound = true;
 }
 
 void Dragging::foundArea(int x, int y) {
-    s_area = Point{x, y};
-    s_isAreaFound = true;
+    Hidden& my = *hidden;
+    my.area = Point{x, y};
+    my.isAreaFound = true;
 }
 
-bool Dragging::isAreaFound() { return s_isAreaFound; }
+bool Dragging::isAreaFound() { Hidden& my = *hidden; return my.isAreaFound; }
 
 Dragging::Point Dragging::position() {
-    return Point{within(theClient().mouse.lastMouseX - s_grab.x, s_area.x, area->width, component->width),
-                 within(theClient().mouse.lastMouseY - s_grab.y, s_area.y, area->height, component->height)};
+    Hidden& my = *hidden;
+    return Point{within(theClient().mouse.lastMouseX - my.grab.x, my.area.x, area->width, component->width),
+                 within(theClient().mouse.lastMouseY - my.grab.y, my.area.y, area->height, component->height)};
 }
 
 void Dragging::update() {
+    Hidden& my = *hidden;
     if (component == nullptr) return;
     theClient().interfaces.redraw(*component);
     cycles++;
-    if (!s_isComponentFound || !s_isAreaFound) {
+    if (!my.isComponentFound || !my.isAreaFound) {
         if (cycles > 1) component = nullptr;
         return;
     }
 
     const Point at = position();
-    const int moved = std::max(std::abs(at.x - s_component.x), std::abs(at.y - s_component.y));
+    const int moved = std::max(std::abs(at.x - my.component.x), std::abs(at.y - my.component.y));
     if (cycles > component->dragDeadtime && moved > component->dragDeadzone) hasMoved = true;
 
-    const int x = at.x - s_area.x + area->scrollX, y = at.y - s_area.y + area->scrollY;
+    const int x = at.x - my.area.x + area->scrollX, y = at.y - my.area.y + area->scrollY;
     if (hasMoved && component->onDragStart != nullptr) runHook(component, component->onDragStart, nullptr, x, y);
     if (theClient().mouse.pressedButton != 0) return;
     if (hasMoved) {

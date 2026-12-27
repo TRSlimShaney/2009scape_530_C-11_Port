@@ -1,6 +1,8 @@
 #ifndef RT4_SHADOWMAP_H
 #define RT4_SHADOWMAP_H
 
+#include <memory>
+
 #include "core/Array.h"
 #include "core/Grid.h"
 
@@ -13,19 +15,25 @@ class SoftwareIndexedSprite;
 // and heights are from the ground, going down.
 class ShadowMap {
 public:
-    static void setup();    // in a new OpenGL context
-    static void destroy();
-    static void clear();
-    static void setGround(const Grid<int>& heights);  // of the tiles' corners
+    ShadowMap();
+    ~ShadowMap();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only ShadowMap.cpp knows
+
+    void setup();    // in a new OpenGL context
+    void destroy();
+    void clear();
+    void setGround(const Grid<int>& heights);  // of the tiles' corners
 
     // The shape is one of GroundTile. If the underlay or the overlay throws none, only the other part counts.
-    static void addFloor(int x, int y, int height, int shape, int rotation, bool isUnderlaySolid, bool isOverlaySolid);
-    static void addObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY);
-    static void removeObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY);
+    void addFloor(int x, int y, int height, int shape, int rotation, bool isUnderlaySolid, bool isOverlaySolid);
+    void addObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY);
+    void removeObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY);
     // Whether a new shadow there would show; it only looks at some pixels.
-    static bool wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY);
+    bool wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY);
 
-    static void draw();
+    void draw();
 };
 
 } // namespace rt4

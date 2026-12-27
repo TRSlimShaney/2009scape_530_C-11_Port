@@ -40,9 +40,6 @@ namespace {
 const int MOST = 500;
 const int LINE_HEIGHT = 15;
 
-// The sprites of the style, once they are loaded
-Ref<Sprite> s_header, s_headerEdge, s_bottom, s_side, s_bottomEdge;
-
 bool load(std::initializer_list<std::pair<Ref<Sprite>*, int>> sprites) {
     bool areLoaded = true, areReady = true;
     for (const auto& each : sprites) areLoaded = areLoaded && *each.first != nullptr;
@@ -143,13 +140,24 @@ void drawAcross(const Ref<Sprite>& sprite, int y) {
     for (int i = 0; i < times; i++) sprite->render(theClient().miniMenu.x + i * sprite->width, y);
 }
 
-void drawStyled() {
+} // namespace
+
+struct MiniMenu::Hidden {
+    // The sprites of the style, once they are loaded
+    Ref<Sprite> header, headerEdge, bottom, side, bottomEdge;
+};
+
+namespace {
+
+typedef MiniMenu::Hidden Hidden;
+
+void drawStyled(Hidden& my) {
     const MiniMenu::Style& style = theClient().miniMenu.style;
     const int x = theClient().miniMenu.x, y = theClient().miniMenu.y, width = theClient().miniMenu.width, bottom = y + theClient().miniMenu.height;
     const int HEADER = 20;
-    if (load({{&s_header, style.headerSprite}, {&s_headerEdge, style.headerEdgeSprite}})) {
-        drawAcross(s_header, y);
-        drawAtSides(s_headerEdge, y);
+    if (load({{&my.header, style.headerSprite}, {&my.headerEdge, style.headerEdgeSprite}})) {
+        drawAcross(my.header, y);
+        drawAtSides(my.headerEdge, y);
     } else {
         Raster::fillRectAlpha(x, y, width, HEADER, style.color, 256 - style.transparency);
     }
@@ -158,11 +166,11 @@ void drawStyled() {
     for (int i = 0; i < theClient().miniMenu.size(); i++) {
         if (isUnderMouse(i)) Raster::fillRectAlpha(x, lineY(i) - 13, width, 16, style.hoverColor, 256 - style.hoverTransparency);
     }
-    if (load({{&s_bottom, style.bottomSprite}, {&s_side, style.sideSprite}, {&s_bottomEdge, style.bottomEdgeSprite}})) {
-        drawAcross(s_bottom, bottom - s_bottom->height);
-        const int times = divide(theClient().miniMenu.height - HEADER, s_side->height);
-        for (int i = 0; i < times; i++) drawAtSides(s_side, y + HEADER + i * s_side->height);
-        drawAtSides(s_bottomEdge, bottom - s_bottomEdge->height);
+    if (load({{&my.bottom, style.bottomSprite}, {&my.side, style.sideSprite}, {&my.bottomEdge, style.bottomEdgeSprite}})) {
+        drawAcross(my.bottom, bottom - my.bottom->height);
+        const int times = divide(theClient().miniMenu.height - HEADER, my.side->height);
+        for (int i = 0; i < times; i++) drawAtSides(my.side, y + HEADER + i * my.side->height);
+        drawAtSides(my.bottomEdge, bottom - my.bottomEdge->height);
     }
     for (int i = 0; i < theClient().miniMenu.size(); i++) {
         theClient().fonts.b12Full->renderLeft(theClient().miniMenu.entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? style.hoverTextColor : style.textColor, 0);
@@ -180,6 +188,9 @@ Text tooltipText() {
 }
 
 } // namespace
+
+MiniMenu::MiniMenu() : hidden(new Hidden()) {}
+MiniMenu::~MiniMenu() = default;
 
 const char* const MiniMenu::ITEM_COLOR = "<col=ff9040>";
 
@@ -224,7 +235,7 @@ void MiniMenu::removeInterfaces() {
     }
 }
 
-void MiniMenu::clearSprites() { s_header = s_headerEdge = s_bottom = s_side = s_bottomEdge = nullptr; }
+void MiniMenu::clearSprites() { Hidden& my = *hidden; my.header = my.headerEdge = my.bottom = my.side = my.bottomEdge = nullptr; }
 
 int MiniMenu::firstLineY() { return isStyled ? 35 : 31; }
 
@@ -269,7 +280,8 @@ void MiniMenu::handleClick() {
 }
 
 void MiniMenu::draw() {
-    if (isStyled) drawStyled();
+    Hidden& my = *hidden;
+    if (isStyled) drawStyled(my);
     else drawPlain();
     theClient().screenAreas.change(x, y, width, height);
 }

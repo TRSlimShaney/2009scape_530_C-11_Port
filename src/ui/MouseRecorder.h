@@ -1,6 +1,8 @@
 #ifndef RT4_MOUSERECORDER_H
 #define RT4_MOUSERECORDER_H
 
+#include <memory>
+
 namespace rt4 {
 
 class Packet;
@@ -8,6 +10,12 @@ class Packet;
 // Notes where the mouse is, 20 times a second, for a server that asks for it.
 class MouseRecorder {
 public:
+    MouseRecorder();
+    ~MouseRecorder();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only MouseRecorder.cpp knows
+
     bool isWanted = false;
 
     void start();

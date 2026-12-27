@@ -1,6 +1,7 @@
 #ifndef RT4_CHAT_H
 #define RT4_CHAT_H
 
+#include <memory>
 #include <cstdint>
 
 #include "core/Array.h"
@@ -11,6 +12,12 @@ namespace rt4 {
 
 class Chat {
 public:
+    Chat();
+    ~Chat();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Chat.cpp knows
+
     static const int MAX_SIZE = 100;
 
     // The last 100 messages, the newest first

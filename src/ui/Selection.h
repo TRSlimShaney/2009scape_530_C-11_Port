@@ -2,6 +2,8 @@
 #ifndef RT4_UI_SELECTION_H
 #define RT4_UI_SELECTION_H
 
+#include <memory>
+
 #include "core/Object.h"
 #include "core/Text.h"
 
@@ -12,6 +14,12 @@ class ParamTable;
 
 class Selection {
 public:
+    Selection();
+    ~Selection();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Selection.cpp knows
+
     enum Kind { NONE, ITEM, COMPONENT };
     Kind kind = NONE;
 

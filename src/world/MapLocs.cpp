@@ -98,7 +98,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     const Grid<int>* const heightsAbove = underwater ? &theClient().scene.surface.heights[0] : site.heightsAbove;
     const int64_t key = keyOf(*type, id, x, y, shape, rotation, underwater);
     const bool castsShadow = type->castshadow && !underwater;
-    if (type->hasAreaSound()) AreaSoundManager::add(type, rotation, level, x, y);
+    if (type->hasAreaSound()) theClient().areaSounds.add(type, rotation, level, x, y);
 
     const bool blocks = type->blockwalk != 0 && collision != nullptr;
     const auto blockScenery = [&] {
@@ -110,8 +110,8 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     const bool changes = type->anim != -1 || type->variants || type->dynamic;
     const auto build = [&](const Part& part) -> Ref<Entity> {
         if (changes) return makeRef<Loc>(id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
-        const LocModel built = LocModels::getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
-        if (theClient().gl.enabled && castsShadow) ShadowMap::addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
+        const LocModel built = theClient().locModels.getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
+        if (theClient().gl.enabled && castsShadow) theClient().shadowMap.addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
         return built.entity;
     };
     const Parts parts = partsOf(shape, rotation);
@@ -195,7 +195,7 @@ void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& c
     if (key == 0) return;
     const int shape = (int)key >> 14 & 0x1F, rotation = (int)key >> 20 & 3;
     const Ref<LocType> type = theClient().locTypes.get(idOf(key));
-    if (type->hasAreaSound()) AreaSoundManager::remove(type, level, x, y);
+    if (type->hasAreaSound()) theClient().areaSounds.remove(type, level, x, y);
 
     const bool blocks = type->blockwalk != 0;
     Ref<Entity> entities[2];

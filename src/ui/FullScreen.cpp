@@ -6,16 +6,24 @@ namespace rt4 {
 
 namespace {
 
-bool s_isOn = false;
-platform::DisplayModeInfo s_previous;  // of the display, before
-
 bool isEqual(const platform::DisplayModeInfo& a, const platform::DisplayModeInfo& b) {
     return a.width == b.width && a.height == b.height && a.bitDepth == b.bitDepth && a.refreshRate == b.refreshRate;
 }
 
+} // namespace
+
+struct FullScreen::Hidden {
+    bool isOn = false;
+    platform::DisplayModeInfo previous;  // of the display, before
+};
+
+namespace {
+
+typedef FullScreen::Hidden Hidden;
+
 // The most colours, and then the refresh rate that is nearest to the present one
-bool chooseMode(int width, int height, platform::DisplayModeInfo& chosen) {
-    const auto difference = [](const platform::DisplayModeInfo& mode) { return std::abs(mode.refreshRate - s_previous.refreshRate); };
+bool chooseMode(Hidden& my, int width, int height, platform::DisplayModeInfo& chosen) {
+    const auto difference = [&my](const platform::DisplayModeInfo& mode) { return std::abs(mode.refreshRate - my.previous.refreshRate); };
     bool isFound = false;
     for (const platform::DisplayModeInfo& mode : platform::displayModes()) {
         if (mode.width != width || mode.height != height) continue;
@@ -27,30 +35,35 @@ bool chooseMode(int width, int height, platform::DisplayModeInfo& chosen) {
 }
 
 // The display gets its previous mode back with that. False if it hasn't yet.
-bool giveBack() {
+bool giveBack(Hidden& my) {
     platform::endFullScreen();
     platform::DisplayModeInfo now;
-    if (s_isOn && (!platform::currentDisplayMode(now) || !isEqual(now, s_previous))) return false;
-    s_isOn = false;
+    if (my.isOn && (!platform::currentDisplayMode(now) || !isEqual(now, my.previous))) return false;
+    my.isOn = false;
     return true;
 }
 
 } // namespace
 
+FullScreen::FullScreen() : hidden(new Hidden()) {}
+FullScreen::~FullScreen() = default;
+
 std::unique_ptr<platform::Window> FullScreen::enter(int width, int height) {
+    Hidden& my = *hidden;
     platform::DisplayModeInfo mode;
-    if (!platform::currentDisplayMode(s_previous) || !chooseMode(width, height, mode)) return nullptr;
+    if (!platform::currentDisplayMode(my.previous) || !chooseMode(my, width, height, mode)) return nullptr;
     std::unique_ptr<platform::Window> window(new platform::Window());
-    s_isOn = true;
+    my.isOn = true;
     if (!window->fillDisplay(mode)) leave(window);
     return window;
 }
 
 void FullScreen::leave(std::unique_ptr<platform::Window>& window) {
-    while (!giveBack()) platform::sleep(100);
+    Hidden& my = *hidden;
+    while (!giveBack(my)) platform::sleep(100);
     window.reset();
 }
 
-bool FullScreen::isOn() { return s_isOn; }
+bool FullScreen::isOn() { Hidden& my = *hidden; return my.isOn; }
 
 } // namespace rt4

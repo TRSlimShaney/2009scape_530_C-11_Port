@@ -3,6 +3,8 @@
 #ifndef RT4_UI_HELDITEM_H
 #define RT4_UI_HELDITEM_H
 
+#include <memory>
+
 #include "core/Object.h"
 
 namespace rt4 {
@@ -11,6 +13,12 @@ class Component;
 
 class HeldItem {
 public:
+    HeldItem();
+    ~HeldItem();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only HeldItem.cpp knows
+
     Ref<Component> inventory;  // null if none is held
     int slot = 0;
     int grabX = 0, grabY = 0;  // where the mouse took it

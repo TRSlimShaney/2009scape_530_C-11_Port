@@ -5,6 +5,7 @@
 #ifndef RT4_SERVERLIST_H
 #define RT4_SERVERLIST_H
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,12 @@ namespace rt4 {
 
 class ServerList {
 public:
+    ServerList();
+    ~ServerList();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only ServerList.cpp knows
+
     struct Server {
         std::string name, address;
         int port;  // the one it listens on: 43594 + its world, as servers for this client have it
@@ -21,23 +28,23 @@ public:
 
     // As the client starts, before it uses config.json's server: reads the file and puts the chosen
     // server in its place.
-    static void apply();
+    void apply();
 
-    static const std::vector<Server>& servers();
-    static const Server& defaultServer();
+    const std::vector<Server>& servers();
+    const Server& defaultServer();
     // The chosen one: DEFAULT or a place in servers().
-    static int chosen();
-    static void choose(int index);
+    int chosen();
+    void choose(int index);
     // Puts a server at index, or at the end for DEFAULT.
-    static void put(int index, const Server& server);
-    static void remove(int index);
+    void put(int index, const Server& server);
+    void remove(int index);
     // Whether the chosen server isn't the one this run of the client uses.
-    static bool restartNeeded();
+    bool restartNeeded();
 
     // Whether the client is on 2009scape's own public servers, where the port does nothing by itself for the
     // player (PadSettings::opensDoors, queuesActions) and takes no input from a file. Also on a world of theirs that
     // has another address, and by the number of theirs (PublicServer).
-    static bool isPublic();
+    bool isPublic();
 
     // Fills in a server from what was typed: an address may have its port with it ("host:43595").
     // False if it can't be one.

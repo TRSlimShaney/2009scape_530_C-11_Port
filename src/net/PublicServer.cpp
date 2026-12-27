@@ -34,7 +34,6 @@ struct Lookups {
     std::mutex lock;
     std::map<std::string, Lookup> of;
 };
-std::shared_ptr<Lookups> s_lookups = std::make_shared<Lookups>();
 
 std::string plain(const std::string& host) {
     const char* const space = " \t\r\n";
@@ -76,11 +75,25 @@ bool PublicServer::isLocal(const std::string& host) {
     return a == 127 || a == 10 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31) || (a == 169 && b == 254);
 }
 
+struct PublicServer::Hidden {
+    std::shared_ptr<Lookups> lookups = std::make_shared<Lookups>();
+};
+
+namespace {
+
+typedef PublicServer::Hidden Hidden;
+
+} // namespace
+
+PublicServer::PublicServer() : hidden(new Hidden()) {}
+PublicServer::~PublicServer() = default;
+
 bool PublicServer::is(const std::string& host) {
+    Hidden& my = *hidden;
     const std::string name = plain(host);
     if (name.empty() || isLocal(name)) return false;
     if (isName(name)) return true;
-    const std::shared_ptr<Lookups> lookups = s_lookups;
+    const std::shared_ptr<Lookups> lookups = my.lookups;
     const int64_t now = MonotonicClock::currentTimeMillis();
     {
         std::lock_guard<std::mutex> hold(lookups->lock);
@@ -98,6 +111,6 @@ bool PublicServer::is(const std::string& host) {
     return true;
 }
 
-void PublicServer::forget() { s_lookups = std::make_shared<Lookups>(); }
+void PublicServer::forget() { Hidden& my = *hidden; my.lookups = std::make_shared<Lookups>(); }
 
 } // namespace rt4

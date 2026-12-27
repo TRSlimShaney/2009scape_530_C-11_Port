@@ -20,6 +20,8 @@ class WorldMapTiles;
 // The map of the world: which one is shown, and what of it. Its tiles count from the top left.
 class WorldMap {
 public:
+    int groundLightness = 0, groundHue = 0;  // the tint
+
     Ref<Component> component;  // that shows it, if it is open
     const MapInfo* current = nullptr;  // or null
     int loadPercentage = 0;        // of the current map; 100 once it can be shown

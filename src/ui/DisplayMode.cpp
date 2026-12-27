@@ -26,17 +26,13 @@
 
 namespace rt4 {
 
-
 namespace {
-
-bool s_isResizable = false;
-bool s_wasHd = false;  // since the client started
 
 void useFullScreen(int newMode, int width, int height) {
     if (theClient().fullScreenWindow != nullptr && (newMode != DisplayMode::FULL_SCREEN || width != theClient().preferences.fullScreenWidth || height != theClient().preferences.fullScreenHeight))
-        FullScreen::leave(theClient().fullScreenWindow);
+        theClient().fullScreen.leave(theClient().fullScreenWindow);
     if (newMode != DisplayMode::FULL_SCREEN || theClient().fullScreenWindow != nullptr) return;
-    theClient().fullScreenWindow = FullScreen::enter(width, height);
+    theClient().fullScreenWindow = theClient().fullScreen.enter(width, height);
     if (theClient().fullScreenWindow == nullptr) return;
     theClient().preferences.fullScreenWidth = width;
     theClient().preferences.fullScreenHeight = height;
@@ -79,10 +75,25 @@ void DisplayMode::useBrightness() {
     else if (brightness >= 1 && brightness <= 4) theClient().rasteriser.setBrightness(EXPONENTS[brightness - 1]);
 }
 
+struct DisplayMode::Hidden {
+    bool isResizable = false;
+    bool wasHd = false;  // since the client started
+};
+
+namespace {
+
+typedef DisplayMode::Hidden Hidden;
+
+} // namespace
+
+DisplayMode::DisplayMode() : hidden(new Hidden()) {}
+DisplayMode::~DisplayMode() = default;
+
 int DisplayMode::getWindowMode() {
+    Hidden& my = *hidden;
     if (theClient().fullScreenWindow != nullptr) return FULL_SCREEN;
     if (!theClient().gl.enabled) return SD;
-    return s_isResizable ? HD_RESIZABLE : HD_FIXED;
+    return my.isResizable ? HD_RESIZABLE : HD_FIXED;
 }
 
 void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int height) {
@@ -94,6 +105,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int 
 }
 
 void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, int oldMode, int width, int height) {
+    Hidden& my = *hidden;
     if (isRendererNew) theClient().gl.quit();
     useFullScreen(newMode, width, height);
     if (newMode == FULL_SCREEN && theClient().fullScreenWindow == nullptr) return change(true, theClient().preferences.windowMode, true, oldMode, -1, -1);
@@ -102,10 +114,10 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
 
     if (newMode == SD && oldMode != SD) theClient().gl.tryContext(*theClient().window());
     if (isRendererNew && newMode != SD) {
-        if (!s_wasHd) {
+        if (!my.wasHd) {
             tellLoading();
             theClient().raster.frameBuffer = oldMode == SD ? FrameBuffer::create(765, 503) : nullptr;
-            s_wasHd = true;
+            my.wasHd = true;
         }
         theClient().gl.init(*theClient().window(), theClient().preferences.antiAliasingMode * 2);
     }
@@ -115,7 +127,7 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
     else if (newMode == SD && oldMode != SD) useSdResources();
     theClient().scene.levelsHidden = !theClient().scene.allLevelsAreVisible();
     if (isRendererNew) theClient().reloadForRenderer();
-    s_isResizable = newMode == HD_RESIZABLE;
+    my.isResizable = newMode == HD_RESIZABLE;
     if (theClient().interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(true);
     if (theClient().protocol.socket != nullptr && (theClient().state == Client::PLAYING || theClient().state == Client::LOADING_MAP)) ClientProt::sendWindowDetails();
     theClient().screenAreas.redrawAll();

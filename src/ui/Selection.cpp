@@ -17,14 +17,11 @@ namespace rt4 {
 
 namespace {
 
-int s_param = -1;  // that what it's used on needs to have, or -1
-
 void runHook(const Ref<Component>& component, const ScriptCall& call) {
     if (call != nullptr) ScriptRunner::run(HookRequest(component, call));
 }
 
 } // namespace
-
 
 void Selection::pickItem(int inventory, int slot, int item) {
     cancel();
@@ -36,7 +33,21 @@ void Selection::pickItem(int inventory, int slot, int item) {
     theClient().interfaces.redraw(*theClient().interfaces.getComponent(inventory));
 }
 
+struct Selection::Hidden {
+    int param = -1;  // that what it's used on needs to have, or -1
+};
+
+namespace {
+
+typedef Selection::Hidden Hidden;
+
+} // namespace
+
+Selection::Selection() : hidden(new Hidden()) {}
+Selection::~Selection() = default;
+
 void Selection::pick(const Component& picked) {
+    Hidden& my = *hidden;
     cancel();
     const Ref<Component> component = theClient().interfaces.getComponent(picked.id, picked.childId);
     if (component == nullptr) return;
@@ -47,7 +58,7 @@ void Selection::pick(const Component& picked) {
     componentId = component->id;
     childId = component->childId;
     targets = properties.getTargetMask();
-    s_param = properties.targetParam;
+    my.param = properties.targetParam;
     cursor = targetCursor;
     theClient().miniMenu.defaultCursor = defaultCursor;
     verb = verbOf(*component);
@@ -74,10 +85,11 @@ void Selection::cancel() {
 void Selection::clear() { kind = NONE; }
 
 bool Selection::isUsableOn(Target target, const ParamTable& params) {
+    Hidden& my = *hidden;
     if (!isUsableOn(target)) return false;
-    if (s_param == -1) return true;
-    const int usual = theClient().paramTypes.get(s_param)->defaultInt;
-    return params.getInt(s_param, usual) != usual;
+    if (my.param == -1) return true;
+    const int usual = theClient().paramTypes.get(my.param)->defaultInt;
+    return params.getInt(my.param, usual) != usual;
 }
 
 Text Selection::verbOf(const Component& component) {

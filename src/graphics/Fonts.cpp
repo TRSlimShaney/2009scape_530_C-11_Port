@@ -13,33 +13,47 @@
 
 namespace rt4 {
 
-
 namespace {
 
 enum { PLAIN_11, PLAIN_12, BOLD_12, FONTS };
-int s_ids[FONTS];
 
 } // namespace
 
 const int Fonts::TOTAL = 2 * FONTS;
 
+struct Fonts::Hidden {
+    int ids[FONTS];
+};
+
+namespace {
+
+typedef Fonts::Hidden Hidden;
+
+} // namespace
+
+Fonts::Fonts() : hidden(new Hidden()) {}
+Fonts::~Fonts() = default;
+
 void Fonts::init(Js5& sprites) {
-    s_ids[PLAIN_11] = sprites.getGroupId("p11_full");
-    s_ids[PLAIN_12] = sprites.getGroupId("p12_full");
-    s_ids[BOLD_12] = sprites.getGroupId("b12_full");
+    Hidden& my = *hidden;
+    my.ids[PLAIN_11] = sprites.getGroupId("p11_full");
+    my.ids[PLAIN_12] = sprites.getGroupId("p12_full");
+    my.ids[BOLD_12] = sprites.getGroupId("b12_full");
 }
 
 int Fonts::getReady(Js5& sprites, Js5& metrics) {
+    Hidden& my = *hidden;
     int ready = 0;
-    for (const int id : s_ids) ready += sprites.isFileReady(id) + metrics.isFileReady(id);
+    for (const int id : my.ids) ready += sprites.isFileReady(id) + metrics.isFileReady(id);
     return ready;
 }
 
 void Fonts::load(Js5& sprites, Js5& metrics) {
-    p11Full = Font::load(s_ids[PLAIN_11], sprites, metrics);
-    p11FullSoftware = theClient().gl.enabled ? SoftwareFont::load(s_ids[PLAIN_11], sprites, metrics) : castRef<SoftwareFont>(p11Full);
-    p12Full = Font::load(s_ids[PLAIN_12], sprites, metrics);
-    b12Full = Font::load(s_ids[BOLD_12], sprites, metrics);
+    Hidden& my = *hidden;
+    p11Full = Font::load(my.ids[PLAIN_11], sprites, metrics);
+    p11FullSoftware = theClient().gl.enabled ? SoftwareFont::load(my.ids[PLAIN_11], sprites, metrics) : castRef<SoftwareFont>(p11Full);
+    p12Full = Font::load(my.ids[PLAIN_12], sprites, metrics);
+    b12Full = Font::load(my.ids[BOLD_12], sprites, metrics);
 }
 
 void Fonts::drawTextOnScreen(bool isShown, const Text& text) {

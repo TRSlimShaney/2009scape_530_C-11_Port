@@ -16,7 +16,7 @@ namespace {
 class UnderwaterMaterial : public Material {
 public:
     UnderwaterMaterial()
-        : light_(Materials::depthTextureUnit() == GL_TEXTURE2), depths_(makeDepths()), lists_([this] { beginList(); }, [this] { endList(); }) {}
+        : light_(theClient().materials.depthTextureUnit() == GL_TEXTURE2), depths_(makeDepths()), lists_([this] { beginList(); }, [this] { endList(); }) {}
 
     void begin() override { lists_.begin(); }
     void end() override { lists_.end(); }
@@ -26,7 +26,7 @@ public:
         if (light_ || surface >= 0) {
             glPushMatrix();
             glLoadIdentity();
-            theClient().materials.applyCamera();
+            theClient().materialState.applyCamera();
             if (light_) {
                 texGenPlane(GL_S, GL_EYE_PLANE, 0.001f, 9.0E-4f, 0.0f, 0.0f);
                 texGenPlane(GL_T, GL_EYE_PLANE, 0.0f, 9.0E-4f, 0.001f, 0.0f);
@@ -34,10 +34,10 @@ public:
                 glActiveTexture(GL_TEXTURE2);
             }
             float water[4];
-            Materials::getWaterFogColor(water);
+            theClient().materials.getWaterFogColor(water);
             glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, water);
             if (surface >= 0) {
-                const float depth = (float)theClient().materials.waterDepth;
+                const float depth = (float)theClient().materialState.waterDepth;
                 texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 1.0f / depth, 0.0f, (float)surface * 1.0f / depth);
                 glEnable(GL_TEXTURE_GEN_S);
             } else {
@@ -66,7 +66,7 @@ private:
     void beginList() const {
         glActiveTexture(GL_TEXTURE1);
         if (light_) {
-            glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
+            glBindTexture(GL_TEXTURE_3D, theClient().materialState.ridges.volume);
             texEnv(GL_COMBINE_RGB, GL_ADD);
             texEnv(GL_OPERAND0_RGB, GL_SRC_COLOR);
             texEnv(GL_COMBINE_ALPHA, GL_REPLACE);

@@ -1,6 +1,7 @@
 #ifndef RT4_ARCHIVES_H
 #define RT4_ARCHIVES_H
 
+#include <memory>
 #include <cstdint>
 
 #include "core/Object.h"
@@ -17,6 +18,12 @@ class Js5NetQueue;
 // isn't there or has changed.
 class Archives {
 public:
+    Archives();
+    ~Archives();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Archives.cpp knows
+
     enum Id {
         SKELETONS, BASES, CONFIG, INTERFACES, SOUNDS, MAPS, MUSIC, MODELS, SPRITES, TEXTURE_OPS, BINARY, JINGLES, SCRIPTS, FONTS,
         SAMPLES, INSTRUMENTS, LOCS, ENUMS, NPCS, ITEMS, SEQUENCES, SPOT_ANIMS, VARBITS, WORLD_MAPS, PHRASES, GLOBAL_PHRASES, MATERIALS, PARTICLES,

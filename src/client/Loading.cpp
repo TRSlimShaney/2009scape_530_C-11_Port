@@ -55,7 +55,6 @@
 
 namespace rt4 {
 
-
 namespace {
 
 const Text& phrase(Phrase which) { return LocalizedText::of(which); }
@@ -87,8 +86,8 @@ bool loadIndexes(Text& text) {
     }
     theClient().sprites.init(archive(Archives::SPRITES));
     theClient().fonts.init(archive(Archives::SPRITES));
-    TitleScreen::init(archive(Archives::SPRITES));
-    Flames::init(archive(Archives::SPRITES));
+    theClient().titleScreen.init(archive(Archives::SPRITES));
+    theClient().flames.init(archive(Archives::SPRITES));
     return true;
 }
 
@@ -107,7 +106,7 @@ bool fetchFonts(Text& text) {
 }
 
 bool fetchTitleScreen(Text& text) {
-    const int ready = TitleScreen::getReady(archive(Archives::SPRITES)), all = TitleScreen::TOTAL;
+    const int ready = theClient().titleScreen.getReady(archive(Archives::SPRITES)), all = TitleScreen::TOTAL;
     if (ready >= all) return true;
     text = phrase(Phrase::MAINLOAD60) + percent(ready, all);
     return false;
@@ -178,11 +177,11 @@ bool loadMaterials(Text& text) {
 }
 
 bool prepareTextures(Text& text) {
-    if (TextureDetail::prepare(30)) {  // not in the original
-        text = Text("Preparing textures - ") + Text::number(TextureDetail::percentage()) + "%";
+    if (theClient().textureDetail.prepare(30)) {  // not in the original
+        text = Text("Preparing textures - ") + Text::number(theClient().textureDetail.percentage()) + "%";
         return false;
     }
-    return Flames::isReady(archive(Archives::SPRITES));
+    return theClient().flames.isReady(archive(Archives::SPRITES));
 }
 
 bool startRecorder(Text&) {
@@ -233,7 +232,7 @@ bool discardNames(Text&) {
 
 // Until the title screen is there, the settings are the safe ones: they may be why it never is.
 bool useDisplayMode(Text&) {
-    Materials::prepareNoise();
+    theClient().materials.prepareNoise();
     if (theClient().preferences.safeMode) {
         theClient().preferences.nextAntiAliasingMode = 0;
         theClient().preferences.antiAliasingMode = 0;
@@ -247,7 +246,7 @@ bool useDisplayMode(Text&) {
 }
 
 bool openTitleScreen(Text&) {
-    TitleScreen::open();
+    theClient().titleScreen.open();
     return false;
 }
 
@@ -278,18 +277,31 @@ const struct {
     {useDisplayMode, 100, 100, Phrase::MAINLOAD150B},
     {openTitleScreen, 100, 100, SAME},
 };
-int s_step = 0;
 
 } // namespace
 
+struct Loading::Hidden {
+    int step = 0;
+};
+
+namespace {
+
+typedef Loading::Hidden Hidden;
+
+} // namespace
+
+Loading::Loading() : hidden(new Hidden()) {}
+Loading::~Loading() = default;
+
 void Loading::update() {
+    Hidden& my = *hidden;
     while (!theClient().preferences.safeMode && theClient().keyboard.nextKey()) theClient().preferences.safeMode = theClient().keyboard.keyChar == 's' || theClient().keyboard.keyChar == 'S';
-    const auto& step = STEPS[s_step];
+    const auto& step = STEPS[my.step];
     const bool isStepDone = step.isDone(text);
     percentage = isStepDone ? step.done : step.waiting;
     if (!isStepDone) return;
     if (step.text != SAME) text = phrase(step.text);
-    s_step++;
+    my.step++;
 }
 
 } // namespace rt4

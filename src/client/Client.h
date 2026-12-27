@@ -1,6 +1,7 @@
 #ifndef RT4_CLIENT_H
 #define RT4_CLIENT_H
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -16,6 +17,42 @@
 namespace rt4 {
 
 class AudioChannel;
+class ScriptStacks;
+class PlayerModels;
+class TextureBrightness;
+class SoftwareModelWork;
+class GlModelMemory;
+class GlModelWork;
+class PublicServer;
+class SoundPlayer;
+class AreaSoundManager;
+class Materials;
+class LocModels;
+class CharacterShadow;
+class Crowd;
+class SmoothMotion;
+class Occlusion;
+class ShadowMap;
+class HintArrows;
+class GroundItems;
+class TitleScreen;
+class PortMenu;
+class InterfaceDrawing;
+class FullScreen;
+class Find;
+class DelayedStateChange;
+class ServerList;
+class TextureDetail;
+class Flames;
+class PadWheel;
+class PadWalk;
+class PadTargets;
+class PadSky;
+class PadSettings;
+class PadQueue;
+class PadKeys;
+class PadFocus;
+class PadControls;
 struct GlModelCopies;
 struct ModelPivot;
 struct ModelPicks;
@@ -116,13 +153,13 @@ class MixerPcmStream;
 // The game in its window: what it is doing, and what it was started with.
 class Client : public GameShell {
 public:
-    static Owned<Client> instance;
+    static Client* instance;  // the one there is, or null
     Client();
     ~Client() override;
 
 private:
     struct Parts;
-    const std::unique_ptr<Parts> parts_;
+    std::unique_ptr<Parts> parts_;
 
 public:
     // ---- what it is made of ----
@@ -211,7 +248,7 @@ public:
     Sprites& sprites;
     Atmosphere& atmosphere;
     GlCleaner& glCleaner;
-    MaterialState& materials;
+    MaterialState& materialState;
     FontMetricsList& fontMetrics;
     Owned<HuffmanCodec> chatCodec;           // null until it is loaded
     Owned<GlobalJsonConfig> jsonConfig;      // null without the file, or one that is wrong
@@ -220,6 +257,42 @@ public:
     ModelPicks& picks;
     ModelPivot& pivot;
     GlModelCopies& glModelCopies;
+    PadControls& padControls;
+    PadFocus& padFocus;
+    PadKeys& padKeys;
+    PadQueue& padQueue;
+    PadSettings& padSettings;
+    PadSky& padSky;
+    PadTargets& padTargets;
+    PadWalk& padWalk;
+    PadWheel& padWheel;
+    Flames& flames;
+    TextureDetail& textureDetail;
+    ServerList& servers;
+    DelayedStateChange& stateChanges;
+    Find& find;
+    FullScreen& fullScreen;
+    InterfaceDrawing& interfaceDrawing;
+    PortMenu& portMenu;
+    TitleScreen& titleScreen;
+    GroundItems& groundItems;
+    HintArrows& hintArrows;
+    ShadowMap& shadowMap;
+    Occlusion& occlusion;
+    SmoothMotion& smoothMotion;
+    Crowd& crowd;
+    CharacterShadow& characterShadow;
+    LocModels& locModels;
+    Materials& materials;
+    AreaSoundManager& areaSounds;
+    SoundPlayer& soundPlayer;
+    PublicServer& publicServer;
+    GlModelWork& glModelWork;
+    GlModelMemory& glModelMemory;
+    SoftwareModelWork& softwareModelWork;
+    TextureBrightness& textureBrightness;
+    PlayerModels& playerModels;
+    ScriptStacks& scriptStacks;
     // @parts@
 
 
@@ -254,6 +327,7 @@ public:
     // ---- sound ----
     Ref<MidiPcmStream> musicStream;
     Ref<MixerPcmStream> soundStream;
+    std::atomic<int64_t> connectionsRefusedUntil{0};  // new ones, for a test
     void startAudio();
     void reopenAudio();     // after a change of the settings
     void ignoreAudioGap();  // a pause of the game isn't the audio device's fault
@@ -262,6 +336,11 @@ public:
     void mainLoop() override;
     void mainRedraw() override;
     void mainQuit() override;
+
+private:
+    Ref<AudioChannel> musicChannel_, soundChannel_;
+    void openAudio();
+    void closeAudio();
 };
 
 // The client there is, for what isn't handed it yet

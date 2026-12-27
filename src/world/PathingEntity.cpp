@@ -41,7 +41,7 @@ Ref<BasType> PathingEntity::getBasType() const {
 
 int PathingEntity::getModelHeight() const { return minY == -32768 ? 200 : -minY; }
 
-void PathingEntity::playSound(const Ref<SeqType>& seq, int frame) const { SoundPlayer::playSeqSound(yFine, seq, xFine, isSelf(), frame); }
+void PathingEntity::playSound(const Ref<SeqType>& seq, int frame) const { theClient().soundPlayer.playSeqSound(yFine, seq, xFine, isSelf(), frame); }
 
 // ---- What the server tells ------------------------------------------------------------------
 

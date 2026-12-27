@@ -1,6 +1,8 @@
 #ifndef RT4_PORTMENU_H
 #define RT4_PORTMENU_H
 
+#include <memory>
+
 namespace rt4 {
 
 // Not in the original: the port's own settings menu, over the game. F10 opens and closes it, on any screen.
@@ -11,12 +13,18 @@ namespace rt4 {
 // when the client can't reach its server.
 class PortMenu {
 public:
+    PortMenu();
+    ~PortMenu();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PortMenu.cpp knows
+
     static constexpr int UNLIMITED = 1000;  // Preferences::frameLimit for as many as it can draw
 
     // Once a frame, on the game's thread: takes the menu's input and redraws it.
-    static void frame();
+    void frame();
     // After Preferences::read: uses the textures, SD picture, animation smoothing, frame limit and window size it found.
-    static void applySaved();
+    void applySaved();
 };
 
 } // namespace rt4

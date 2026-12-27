@@ -24,6 +24,7 @@ public:
 
     // Off until the client starts, so that the tests see the cache's own screens.
     bool enabled = false;
+    bool isKnown[2] = {};  // the cache's screen, for each of the two
 
     // Uses a setting from now on and saves it with the preferences.
     void set(platform::Smaa::Preset preset);

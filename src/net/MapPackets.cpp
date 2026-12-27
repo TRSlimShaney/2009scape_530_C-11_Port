@@ -135,31 +135,31 @@ void playSound(Packet& in, int) {
     if (!at.isOnMap() || theClient().preferences.ambientSoundsVolume == 0 || loops == 0) return;
     const PathingEntity::Step& self = theClient().players.self->steps[0];
     if (std::abs(self.x - at.x) > radius + 1 || std::abs(self.y - at.y) > radius + 1) return;
-    SoundPlayer::playAt(at.x, at.y, radius, loops, idOrNone(sound), delay);
+    theClient().soundPlayer.playAt(at.x, at.y, radius, loops, idOrNone(sound), delay);
 }
 
 void addItem(Packet& in, int) {
     const int owner = in.ig2add();
     const Place at = tileOf(in.g1neg());
     const int amount = in.ig2(), obj = in.ig2();
-    if (owner != theClient().players.selfId) GroundItems::add(at.x, at.y, obj, amount);
+    if (owner != theClient().players.selfId) theClient().groundItems.add(at.x, at.y, obj, amount);
 }
 
 void revealItem(Packet& in, int) {
     const int obj = in.ig2();
     const Place at = tileOf(in.g1());
-    GroundItems::add(at.x, at.y, obj, in.g2add());
+    theClient().groundItems.add(at.x, at.y, obj, in.g2add());
 }
 
 void setItemAmount(Packet& in, int) {
     const Place at = tileOf(in.g1());
     const int obj = in.g2(), from = in.g2(), to = in.g2();
-    GroundItems::setAmount(at.x, at.y, obj & 0x7FFF, from, to);
+    theClient().groundItems.setAmount(at.x, at.y, obj & 0x7FFF, from, to);
 }
 
 void removeItem(Packet& in, int) {
     const Place at = tileOf(in.g1sub());
-    GroundItems::remove(at.x, at.y, in.g2() & 0x7FFF);
+    theClient().groundItems.remove(at.x, at.y, in.g2() & 0x7FFF);
 }
 
 // Changes in the zone of 8x8 tiles that was named last
@@ -188,7 +188,7 @@ void clearZone(Packet& in, int) {
     theClient().scene.currentChunkX = in.g1();
     theClient().scene.currentChunkY = in.g1neg();
     for (int x = 0; x < 8; x++) {
-        for (int y = 0; y < 8; y++) GroundItems::clear(theClient().scene.currentChunkX + x, theClient().scene.currentChunkY + y);
+        for (int y = 0; y < 8; y++) theClient().groundItems.clear(theClient().scene.currentChunkX + x, theClient().scene.currentChunkY + y);
     }
     theClient().locChanges.undo(theClient().user.plane, theClient().scene.currentChunkX, theClient().scene.currentChunkY, 8);
 }

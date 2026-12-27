@@ -29,14 +29,6 @@
 
 namespace rt4 {
 
-namespace {
-
-int s_backgroundId = -1, s_logoId = -1;
-Ref<Sprite> s_background;
-Ref<IndexedSprite> s_logo;
-
-} // namespace
-
 void TitleScreen::open() {
     theClient().interfaces.closeAll();
     theClient().interfaces.topLevelInterface = theClient().login.loginScreenId;
@@ -53,7 +45,7 @@ void TitleScreen::start() {
     theClient().players.self = makeRef<Player>();
     theClient().players.self->xFine = theClient().players.self->yFine = 3000;
     if (!theClient().gl.enabled) {
-        Flames::load(theClient().archives.all[Archives::SPRITES]);
+        theClient().flames.load(theClient().archives.all[Archives::SPRITES]);
         theClient().setState(Client::TITLE);
         return;
     }
@@ -70,36 +62,55 @@ void TitleScreen::start() {
 
 void TitleScreen::draw() {
     if (theClient().interfaces.topLevelInterface != -1) InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
-    InterfaceDrawing::draw();
+    theClient().interfaceDrawing.draw();
     Raster::resetClip();
-    PadFocus::draw();  // not in the original
+    theClient().padFocus.draw();  // not in the original
     theClient().gameLoop.undrawnCycles = 0;
 }
 
+struct TitleScreen::Hidden {
+    int backgroundId = -1, logoId = -1;
+    Ref<Sprite> background;
+    Ref<IndexedSprite> logo;
+};
+
+namespace {
+
+typedef TitleScreen::Hidden Hidden;
+
+} // namespace
+
+TitleScreen::TitleScreen() : hidden(new Hidden()) {}
+TitleScreen::~TitleScreen() = default;
+
 void TitleScreen::drawBackground() {
+    Hidden& my = *hidden;
     const int height = theClient().canvasHeight, width = height * 956 / 503;
-    s_background->renderResized((theClient().canvasWidth - width) / 2, 0, width, height);
-    s_logo->renderTransparent(theClient().canvasWidth / 2 - s_logo->width / 2, 18);
+    my.background->renderResized((theClient().canvasWidth - width) / 2, 0, width, height);
+    my.logo->renderTransparent(theClient().canvasWidth / 2 - my.logo->width / 2, 18);
 }
 
 void TitleScreen::load(Js5& archive) {
-    if (s_background != nullptr) return;
+    Hidden& my = *hidden;
+    if (my.background != nullptr) return;
     Raster::clear();
-    s_background = SpriteFile::byId(archive, s_backgroundId).sprite();
-    s_logo = SpriteFile::byId(archive, s_logoId).indexedSprite();
+    my.background = SpriteFile::byId(archive, my.backgroundId).sprite();
+    my.logo = SpriteFile::byId(archive, my.logoId).indexedSprite();
     drawBackground();
 }
 
 void TitleScreen::clear() {
-    s_background = nullptr;
-    s_logo = nullptr;
+    Hidden& my = *hidden;
+    my.background = nullptr;
+    my.logo = nullptr;
 }
 
 void TitleScreen::init(Js5& archive) {
-    s_backgroundId = archive.getGroupId("titlebg");
-    s_logoId = archive.getGroupId("logo");
+    Hidden& my = *hidden;
+    my.backgroundId = archive.getGroupId("titlebg");
+    my.logoId = archive.getGroupId("logo");
 }
 
-int TitleScreen::getReady(Js5& archive) { return archive.isFileReady(s_backgroundId) + archive.isFileReady(s_logoId); }
+int TitleScreen::getReady(Js5& archive) { Hidden& my = *hidden; return archive.isFileReady(my.backgroundId) + archive.isFileReady(my.logoId); }
 
 } // namespace rt4

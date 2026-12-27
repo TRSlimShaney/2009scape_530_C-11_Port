@@ -32,13 +32,7 @@ struct Shade {
     } ranges[2];
 };
 
-std::vector<Occluder> s_occluders;
-std::vector<Shade> s_shades;
-int s_camera[3];
-
 const int SIZE = SceneGraph::SIZE;
-int s_drawing = 0;
-int s_ground[4][SIZE][SIZE];  // s_drawing if a tile's ground is hidden, -s_drawing if not
 
 bool isRoofLeftOut(const Occlusion::Box& box) {
     const int top = std::min(box.minHeight, box.maxHeight);
@@ -50,14 +44,28 @@ bool isRoofLeftOut(const Occlusion::Box& box) {
     return false;
 }
 
+} // namespace
+
+struct Occlusion::Hidden {
+    std::vector<Occluder> occluders;
+    std::vector<Shade> shades;
+    int camera[3];
+    int drawing = 0;
+    int ground[4][SIZE][SIZE];  // drawing if a tile's ground is hidden, -drawing if not
+};
+
+namespace {
+
+typedef Occlusion::Hidden Hidden;
+
 // Adds its shade, unless the camera is almost level with it
-void addShade(const Occluder& occluder) {
+void addShade(Hidden& my, const Occluder& occluder) {
     const Occlusion::Box& box = occluder.box;
     const int min[] = {box.minX, box.minY, box.minHeight}, max[] = {box.maxX, box.maxY, box.maxHeight};
     Shade shade;
     shade.axis = occluder.kind;
     shade.at = min[shade.axis];
-    int distance = shade.at - s_camera[shade.axis];
+    int distance = shade.at - my.camera[shade.axis];
     shade.direction = distance < 0 ? -1 : 1;
     distance *= shade.direction;
     // A floor only hides what is below it.
@@ -65,38 +73,44 @@ void addShade(const Occluder& occluder) {
     Shade::Range* range = shade.ranges;
     for (int axis = 0; axis < 3; axis++) {
         if (axis == shade.axis) continue;
-        *range++ = {axis, min[axis], max[axis], divide((min[axis] - s_camera[axis]) << 8, distance), divide((max[axis] - s_camera[axis]) << 8, distance)};
+        *range++ = {axis, min[axis], max[axis], divide((min[axis] - my.camera[axis]) << 8, distance), divide((max[axis] - my.camera[axis]) << 8, distance)};
     }
-    s_shades.push_back(shade);
+    my.shades.push_back(shade);
 }
 
 } // namespace
 
+Occlusion::Occlusion() : hidden(new Hidden()) {}
+Occlusion::~Occlusion() = default;
+
 void Occlusion::clear() {
-    s_occluders.clear();
-    s_shades.clear();
+    Hidden& my = *hidden;
+    my.occluders.clear();
+    my.shades.clear();
 }
 
-void Occlusion::add(Kind kind, const Box& box) { s_occluders.push_back({kind, box}); }
+void Occlusion::add(Kind kind, const Box& box) { Hidden& my = *hidden; my.occluders.push_back({kind, box}); }
 
-int Occlusion::count() { return (int)s_occluders.size(); }
+int Occlusion::count() { Hidden& my = *hidden; return (int)my.occluders.size(); }
 
 void Occlusion::setCamera(int x, int y, int height) {
-    s_camera[0] = x;
-    s_camera[1] = y;
-    s_camera[2] = height;
-    s_shades.clear();
-    for (const Occluder& occluder : s_occluders) {
+    Hidden& my = *hidden;
+    my.camera[0] = x;
+    my.camera[1] = y;
+    my.camera[2] = height;
+    my.shades.clear();
+    for (const Occluder& occluder : my.occluders) {
         const Box& box = occluder.box;
-        if (!isRoofLeftOut(box) && theClient().sceneRenderer.isAnyInView(box.minX / 128, box.maxX / 128, box.minY / 128, box.maxY / 128)) addShade(occluder);
+        if (!isRoofLeftOut(box) && theClient().sceneRenderer.isAnyInView(box.minX / 128, box.maxX / 128, box.minY / 128, box.maxY / 128)) addShade(my, occluder);
     }
 }
 
-void Occlusion::startDrawing() { s_drawing++; }
+void Occlusion::startDrawing() { Hidden& my = *hidden; my.drawing++; }
 
 bool Occlusion::isHidden(int x, int y, int height) {
+    Hidden& my = *hidden;
     const int place[] = {x, y, height};
-    for (const Shade& shade : s_shades) {
+    for (const Shade& shade : my.shades) {
         const int behind = (place[shade.axis] - shade.at) * shade.direction;
         if (behind <= 0) continue;
         const Shade::Range &a = shade.ranges[0], &b = shade.ranges[1];
@@ -113,16 +127,17 @@ namespace {
 bool areCornersHidden(int level, int x, int y, int height) {
     const Grid<int>& heights = theClient().scene.tileHeights()[level];
     const int west = x * 128 + 1, east = x * 128 + 127, south = y * 128 + 1, north = y * 128 + 127;
-    return Occlusion::isHidden(west, south, heights.at(x, y) + height) && Occlusion::isHidden(east, south, heights.at(x + 1, y) + height) &&
-           Occlusion::isHidden(east, north, heights.at(x + 1, y + 1) + height) && Occlusion::isHidden(west, north, heights.at(x, y + 1) + height);
+    return theClient().occlusion.isHidden(west, south, heights.at(x, y) + height) && theClient().occlusion.isHidden(east, south, heights.at(x + 1, y) + height) &&
+           theClient().occlusion.isHidden(east, north, heights.at(x + 1, y + 1) + height) && theClient().occlusion.isHidden(west, north, heights.at(x, y + 1) + height);
 }
 
 } // namespace
 
 bool Occlusion::isGroundHidden(int level, int x, int y) {
-    int& known = s_ground[level][x][y];
-    if (known != s_drawing && known != -s_drawing) known = areCornersHidden(level, x, y, 0) ? s_drawing : -s_drawing;
-    return known == s_drawing;
+    Hidden& my = *hidden;
+    int& known = my.ground[level][x][y];
+    if (known != my.drawing && known != -my.drawing) known = areCornersHidden(level, x, y, 0) ? my.drawing : -my.drawing;
+    return known == my.drawing;
 }
 
 bool Occlusion::isHiddenAbove(int level, int x, int y, int height) {
@@ -130,6 +145,7 @@ bool Occlusion::isHiddenAbove(int level, int x, int y, int height) {
 }
 
 bool Occlusion::isWallHidden(int level, int x, int y, int side) {
+    Hidden& my = *hidden;
     if (!isGroundHidden(level, x, y)) return false;
     const int west = x * 128, south = y * 128, east = west + 128, north = south + 128;
     const int ground = theClient().scene.tileHeights().at(level, x, y) - 1;
@@ -139,10 +155,10 @@ bool Occlusion::isWallHidden(int level, int x, int y, int side) {
         return (!isBottomSeen || isHiddenAt(ground)) && (level == 0 || isHiddenAt(middle)) && isHiddenAt(top);
     };
     switch (side) {
-        case WEST: return isLineHidden(west, south, west, north, west > s_camera[0]);
-        case NORTH: return isLineHidden(west, north, east, north, south < s_camera[1]);
-        case EAST: return isLineHidden(east, south, east, north, west < s_camera[0]);
-        case SOUTH: return isLineHidden(west, south, east, south, south > s_camera[1]);
+        case WEST: return isLineHidden(west, south, west, north, west > my.camera[0]);
+        case NORTH: return isLineHidden(west, north, east, north, south < my.camera[1]);
+        case EAST: return isLineHidden(east, south, east, north, west < my.camera[0]);
+        case SOUTH: return isLineHidden(west, south, east, south, south > my.camera[1]);
         default: break;
     }
     if (!isHidden(west + 64, south + 64, peak)) return false;
@@ -156,10 +172,11 @@ bool Occlusion::isWallHidden(int level, int x, int y, int side) {
 }
 
 bool Occlusion::isAreaHidden(int level, int xMin, int xMax, int yMin, int yMax, int height) {
+    Hidden& my = *hidden;
     if (xMin == xMax && yMin == yMax) return isHiddenAbove(level, xMin, yMin, height);
     for (int x = xMin; x <= xMax; x++) {
         for (int y = yMin; y <= yMax; y++) {
-            if (s_ground[level][x][y] == -s_drawing) return false;
+            if (my.ground[level][x][y] == -my.drawing) return false;
         }
     }
     const int west = xMin * 128 + 1, south = yMin * 128 + 2, east = xMax * 128 - 1, north = yMax * 128 - 1;

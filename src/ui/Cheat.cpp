@@ -96,7 +96,7 @@ const struct {
 } COMMANDS[] = {
     {"::gc", false, showMemory},
     {"::mm", false, cleanUpMemory},
-    {"::pcachesize", false, [](const Text&) { say("Number of player models in cache:" + Text::number(PlayerAppearance::getModelCacheSize())); }},
+    {"::pcachesize", false, [](const Text&) { say("Number of player models in cache:" + Text::number(theClient().playerModels.count())); }},
     {"::cardmem", false, showCardMemory},
     {"::clientdrop", false, [](const Text&) { theClient().protocol.handleConnectionLost(); }},
     {"::clientjs5drop", false, [](const Text&) { theClient().archives.netQueue->quit(); }},

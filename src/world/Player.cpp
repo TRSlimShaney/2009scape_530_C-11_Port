@@ -89,7 +89,7 @@ void Player::decodeAppearance(Buffer& buffer) {
     PlayerAppearance::Colors colors;
     for (size_t i = 0; i < colors.size(); i++) {
         const int color = buffer.g1();
-        colors[i] = color < PlayerAppearance::colorCount((int)i) ? color : 0;
+        colors[i] = color < theClient().playerModels.colorCount((int)i) ? color : 0;
     }
     basTypeId = buffer.g2();
     username = Base37::decode37(buffer.g8()).toTitleCase();
@@ -101,7 +101,7 @@ void Player::decodeAppearance(Buffer& buffer) {
 
     const int newRadius = buffer.g1();
     if (newRadius == 0) {
-        AreaSoundManager::remove(Ref<Player>(this));
+        theClient().areaSounds.remove(Ref<Player>(this));
     } else {
         bool isNew = newRadius != soundRadius;
         for (int* const sound : {&idleSound, &crawlSound, &walkSound, &runSound}) {
@@ -110,7 +110,7 @@ void Player::decodeAppearance(Buffer& buffer) {
             *sound = id;
         }
         soundRadius = newRadius;
-        if (isNew) AreaSoundManager::addOrUpdate(Ref<Player>(this), theClient().user.plane);
+        if (isNew) theClient().areaSounds.addOrUpdate(Ref<Player>(this), theClient().user.plane);
     }
     soundRadius = newRadius;
 
@@ -143,7 +143,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
     minY = body->getMinY();
     const auto drawBelow = [&](Model& model) { drawFlat(model, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level); };
     if (theClient().preferences.characterShadowsOn && (appearance->npcId == -1 || theClient().npcTypes.get(appearance->npcId)->hasshadow)) {
-        drawBelow(*CharacterShadow::make({0, 0, 160, 240, 1}, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight}));
+        drawBelow(*theClient().characterShadow.make({0, 0, 160, 240, 1}, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight}));
     }
     if (static_cast<const Object*>(theClient().players.self.get()) == static_cast<const Object*>(this)) {
         // Arrows around the user, towards the places that are marked
@@ -151,7 +151,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
             const int distance = Wrapping(dx) * dx + Wrapping(dy) * dy;  // in quarters of a tile, squared
             if (distance < 16 || distance > 360000) return;
             const int angle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
-            const Ref<Model> arrow = HintArrows::make(hint.model, angle, xFine, yFine, tileHeight, *body);
+            const Ref<Model> arrow = theClient().hintArrows.make(hint.model, angle, xFine, yFine, tileHeight, *body);
             if (arrow != nullptr) drawBelow(*arrow);
         };
         for (int i = (int)theClient().miniMap.arrows.size() - 1; i >= 0; i--) {

@@ -27,11 +27,11 @@ void ObjTypeList::init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, J
 
 Ref<ObjType> ObjTypeList::create(int id) {
     // Items made of other ones are made of plain ones.
-    static int depth = 0;
     struct Nested {
-        Nested() { depth++; }
+        explicit Nested(int& depth) : depth(depth) { depth++; }
         ~Nested() { depth--; }
-    } nested;
+        int& depth;
+    } nested(depth);
     if (depth > 8) throw Error("Items made of each other");
     Ref<ObjType> obj = ConfigList::create(id);
     if (obj->certtemplate != -1) obj->makeCertificate(*get(obj->certlink), *get(obj->certtemplate));

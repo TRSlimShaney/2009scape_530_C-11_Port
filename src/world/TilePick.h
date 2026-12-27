@@ -2,10 +2,18 @@
 #ifndef RT4_WORLD_TILEPICK_H
 #define RT4_WORLD_TILEPICK_H
 
+#include <memory>
+
 namespace rt4 {
 
 class TilePick {
 public:
+    TilePick();
+    ~TilePick();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only TilePick.cpp knows
+
     enum Use { WALK, USE_SELECTION, FACE };  // on it, to it
 
     bool isPending = false;

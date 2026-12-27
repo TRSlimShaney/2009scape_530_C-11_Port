@@ -1,6 +1,8 @@
 #ifndef RT4_TITLESCREEN_H
 #define RT4_TITLESCREEN_H
 
+#include <memory>
+
 #include "core/Object.h"
 
 namespace rt4 {
@@ -11,17 +13,23 @@ class Sprite;
 
 class TitleScreen {
 public:
-    static void open();  // the interface to log in with, instead of all others
+    TitleScreen();
+    ~TitleScreen();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only TitleScreen.cpp knows
+
+    void open();  // the interface to log in with, instead of all others
     static void start();  // what is behind it
-    static void draw();
+    void draw();
 
     // Its two pictures
     enum { TOTAL = 2 };
-    static void init(Js5& archive);     // finds them
-    static int getReady(Js5& archive);  // how many have come; asks for the others
-    static void load(Js5& archive);     // draws them, too
-    static void clear();
-    static void drawBackground();
+    void init(Js5& archive);     // finds them
+    int getReady(Js5& archive);  // how many have come; asks for the others
+    void load(Js5& archive);     // draws them, too
+    void clear();
+    void drawBackground();
 };
 
 } // namespace rt4

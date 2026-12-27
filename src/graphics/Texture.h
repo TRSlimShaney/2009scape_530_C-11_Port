@@ -38,6 +38,16 @@ private:
     TextureOp* alpha_;
 };
 
+// How bright textures are drawn, as the last one was
+class TextureBrightness {
+public:
+    TextureBrightness();
+    ~TextureBrightness();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;
+};
+
 } // namespace rt4
 
 #endif

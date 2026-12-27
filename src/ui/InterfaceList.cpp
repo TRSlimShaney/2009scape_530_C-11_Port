@@ -29,8 +29,6 @@ namespace {
 
 typedef Array<Ref<Component>> Components;
 
-UniqueArray<bool> s_isLoaded;
-
 Ref<Component> decode(int id, const Array<int8_t>& data) {
     const int NEWER = -1;
     const Ref<Component> component = makeRef<Component>();
@@ -98,7 +96,6 @@ void runOpenedOrClosed() {
 
 } // namespace
 
-
 void InterfaceList::init(Js5& fonts, Js5& sprites, Js5& interfaces, Js5& models) {
     fontProvider = fonts;
     spriteProvider = sprites;
@@ -107,13 +104,28 @@ void InterfaceList::init(Js5& fonts, Js5& sprites, Js5& interfaces, Js5& models)
     reset();
 }
 
+struct InterfaceList::Hidden {
+    UniqueArray<bool> isLoaded;
+};
+
+namespace {
+
+typedef InterfaceList::Hidden Hidden;
+
+} // namespace
+
+InterfaceList::InterfaceList() : hidden(new Hidden()) {}
+InterfaceList::~InterfaceList() = default;
+
 void InterfaceList::reset() {
+    Hidden& my = *hidden;
     components = UniqueArray<Components>(interfaceProvider->capacity());
-    s_isLoaded = UniqueArray<bool>(interfaceProvider->capacity());
+    my.isLoaded = UniqueArray<bool>(interfaceProvider->capacity());
 }
 
 bool InterfaceList::load(int id) {
-    if (s_isLoaded.at(id)) return true;
+    Hidden& my = *hidden;
+    if (my.isLoaded.at(id)) return true;
     if (!interfaceProvider->isGroupReady(id)) return false;
     const int count = interfaceProvider->getGroupCapacity(id);
     if (count > 0) {
@@ -126,13 +138,14 @@ bool InterfaceList::load(int id) {
         checkLayers(components.at(id));
         theClient().smaaMenu.addComponents(id);  // not in the original
     }
-    s_isLoaded.at(id) = true;
+    my.isLoaded.at(id) = true;
     return true;
 }
 
 // The inventories stay: they have the items.
 void InterfaceList::unload(int id) {
-    if (id < 0 || id >= s_isLoaded.length() || !s_isLoaded[id]) return;
+    Hidden& my = *hidden;
+    if (id < 0 || id >= my.isLoaded.length() || !my.isLoaded[id]) return;
     interfaceProvider->discardUnpacked(id);
     if (components.at(id) == nullptr) return;
     bool isEmpty = true;
@@ -141,7 +154,7 @@ void InterfaceList::unload(int id) {
         else component = nullptr;
     }
     if (isEmpty) components.at(id) = nullptr;
-    s_isLoaded.at(id) = false;
+    my.isLoaded.at(id) = false;
 }
 
 Ref<Component> InterfaceList::getComponent(int id) {

@@ -164,7 +164,7 @@ void readPlayerDetails(Packet& in, int id) {
     if ((flags & 0x1) != 0) {
         const int damage = in.gsmarts(), type = in.g1add();
         player->addHit(type, damage);
-        if (player == theClient().players.self) PadControls::hurt(damage);
+        if (player == theClient().players.self) theClient().padControls.hurt(damage);
         player->hitpointsBarVisibleUntil = theClient().cycle + 300;
         player->hitpointsBar = in.g1sub();
     }
@@ -204,7 +204,7 @@ void readPlayerDetails(Packet& in, int id) {
     if ((flags & 0x200) != 0) {
         const int damage = in.gsmarts(), type = in.g1sub();
         player->addHit(type, damage);
-        if (player == theClient().players.self) PadControls::hurt(damage);
+        if (player == theClient().players.self) theClient().padControls.hurt(damage);
     }
     if ((flags & 0x800) != 0) {
         for (int left = in.g1neg(); left > 0; left--) {
@@ -231,7 +231,7 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
         const Ref<Npc> npc = theClient().npcs.npcs.at(id);
         theClient().npcs.ids[theClient().npcs.size++] = id;
         npc->lastSeenLoop = theClient().cycle;
-        if (npc->type != nullptr && npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
+        if (npc->type != nullptr && npc->type->hasAreaSound()) theClient().areaSounds.remove(npc);
         const bool isJump = in.gBits(1) == 1;
         const int angle = PathingEntity::ANGLES[in.gBits(3)];
         if (isNew) npc->targetAngle = npc->currentAngle = angle;
@@ -242,7 +242,7 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
         npc->turnSpeed = npc->type->rotationspeed;
         if (npc->turnSpeed == 0) npc->currentAngle = 0;
         npc->teleport(theClient().players.self->steps[0].x + dx, theClient().players.self->steps[0].y + dy, isJump);
-        if (npc->type->hasAreaSound()) AreaSoundManager::add(npc, theClient().user.plane);
+        if (npc->type->hasAreaSound()) theClient().areaSounds.add(npc, theClient().user.plane);
     }
 }
 
@@ -270,9 +270,9 @@ void readNpcDetails(Packet& in, const Ref<Npc>& npc) {
         npc->showSpot(idOrNone(spot), place >> 16, place & 0xFFFF);
     }
     if ((flags & 0x1) != 0) {
-        if (npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
+        if (npc->type->hasAreaSound()) theClient().areaSounds.remove(npc);
         npc->setType(theClient().npcTypes.get(in.ig2()));
-        if (npc->type->hasAreaSound()) AreaSoundManager::add(npc, theClient().user.plane);
+        if (npc->type->hasAreaSound()) theClient().areaSounds.add(npc, theClient().user.plane);
     }
     if ((flags & 0x20) != 0) {
         npc->chatMessage = in.gjstr();
@@ -301,7 +301,7 @@ void readPlayers(Packet& in, int length) {
     for (const int id : lists.gone) {
         Ref<Player>& player = theClient().players.players.at(id);
         if (need(player).lastSeenLoop == theClient().cycle) continue;  // came again
-        if (player->soundRadius > 0) AreaSoundManager::remove(player);
+        if (player->soundRadius > 0) theClient().areaSounds.remove(player);
         player = nullptr;
     }
     checkAll(in, length, theClient().players.players, theClient().players.ids, theClient().players.size, "gpp");
@@ -317,7 +317,7 @@ void readNpcs(Packet& in, int length) {
     for (const int id : lists.gone) {
         Ref<Npc>& npc = theClient().npcs.npcs.at(id);
         if (need(npc).lastSeenLoop == theClient().cycle) continue;  // came again
-        if (npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
+        if (npc->type->hasAreaSound()) theClient().areaSounds.remove(npc);
         npc->type = nullptr;
         npc = nullptr;
     }

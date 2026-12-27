@@ -1,6 +1,7 @@
 #ifndef RT4_PORTMENUPAGES_H
 #define RT4_PORTMENUPAGES_H
 
+#include <memory>
 #include <functional>
 #include <string>
 #include <vector>
@@ -10,6 +11,12 @@ namespace rt4 {
 // What is on each page of the port's menu, and what its rows do
 class PortMenuPages {
 public:
+    PortMenuPages();
+    ~PortMenuPages();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only PortMenuPages.cpp knows
+
     enum Page { SETTINGS, WINDOW_SIZE, SERVERS, EDIT_SERVER, GAMEPAD, BUTTONS };
 
     // What can be typed in

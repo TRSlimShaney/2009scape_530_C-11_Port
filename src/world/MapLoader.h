@@ -1,6 +1,7 @@
 #ifndef RT4_MAPLOADER_H
 #define RT4_MAPLOADER_H
 
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -16,6 +17,12 @@ class Terrain;
 // regions of 64x64 tiles; zones are 8x8 tiles.
 class MapLoader {
 public:
+    MapLoader();
+    ~MapLoader();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only MapLoader.cpp knows
+
     typedef FixedArray<int, 4> Key;  // to an encrypted file
     struct File {
         int group = -1;  // in the archive of maps, or -1 for none

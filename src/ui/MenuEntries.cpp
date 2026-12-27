@@ -222,7 +222,7 @@ void addLoc(int64_t key, int id, int x, int y) {
 }
 
 void addGroundItems(int x, int y) {
-    const GroundItems::Items& items = GroundItems::at(theClient().user.plane, x, y);
+    const GroundItems::Items& items = theClient().groundItems.at(theClient().user.plane, x, y);
     for (auto each = items.rbegin(); each != items.rend(); ++each) {
         const int id = (*each)->obj;
         const ObjType& type = *theClient().objTypes.get(id);

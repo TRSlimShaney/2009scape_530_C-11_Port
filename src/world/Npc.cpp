@@ -50,7 +50,7 @@ void Npc::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int came
     const Ref<NpcType> now = type->variants ? type->getVariant() : type;
     if (theClient().preferences.characterShadowsOn && now->hasshadow) {
         const CharacterShadow::Look look = {type->shadowcolor1, type->shadowcolor2, type->shadowcolormodifier1, type->shadowcolormodifier2, type->size};
-        const Ref<Model> shadow = CharacterShadow::make(look, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight});
+        const Ref<Model> shadow = theClient().characterShadow.make(look, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight});
         drawFlat(*shadow, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level);
     }
     lean(*body);

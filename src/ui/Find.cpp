@@ -19,42 +19,54 @@ struct Found {
     Text name;
     int id;
 };
-std::vector<Found> s_found;
-size_t s_next = 0;
+
+} // namespace
+
+struct Find::Hidden {
+    std::vector<Found> found;
+    size_t next = 0;
+};
+
+namespace {
+
+typedef Find::Hidden Hidden;
 
 // The original's own sort, because it decides which comes first of those with the same name.
-void sort(int left, int right) {
+void sort(Hidden& my, int left, int right) {
     if (right <= left) return;
-    std::swap(s_found[(left + right) / 2], s_found[right]);
+    std::swap(my.found[(left + right) / 2], my.found[right]);
     int place = left;
-    for (int i = left; i < right; i++) if (s_found[i].name.compare(s_found[right].name) < (i & 1)) std::swap(s_found[i], s_found[place++]);
-    std::swap(s_found[place], s_found[right]);
-    sort(left, place - 1);
-    sort(place + 1, right);
+    for (int i = left; i < right; i++) if (my.found[i].name.compare(my.found[right].name) < (i & 1)) std::swap(my.found[i], my.found[place++]);
+    std::swap(my.found[place], my.found[right]);
+    sort(my, left, place - 1);
+    sort(my, place + 1, right);
 }
 
 // nameOf(id): the name of one, or a missing text if it can't be found
-template <typename NameOf> int find(const Text& part, int from, int to, size_t most, const NameOf& nameOf) {
+template <typename NameOf> int find(Hidden& my, const Text& part, int from, int to, size_t most, const NameOf& nameOf) {
     const Text wanted = part.toLowerCase();
-    s_found.clear();
-    s_next = 0;
+    my.found.clear();
+    my.next = 0;
     for (int id = from; id < to; id++) {
         const Text name = nameOf(id);
         if (name.isMissing() || name.toLowerCase().indexOf(wanted) == -1) continue;
-        if (s_found.size() == most) {
-            s_found.clear();
+        if (my.found.size() == most) {
+            my.found.clear();
             return -1;
         }
-        s_found.push_back(Found{name, id});
+        my.found.push_back(Found{name, id});
     }
-    sort(0, (int)s_found.size() - 1);
-    return (int)s_found.size();
+    sort(my, 0, (int)my.found.size() - 1);
+    return (int)my.found.size();
 }
 
 } // namespace
 
+Find::Find() : hidden(new Hidden()) {}
+Find::~Find() = default;
+
 int Find::items(const Text& part, bool isForSale) {
-    return find(part, 0, theClient().objTypes.capacity, 250, [isForSale](int id) {
+    return find(*hidden, part, 0, theClient().objTypes.capacity, 250, [isForSale](int id) {
         const Ref<ObjType> type = theClient().objTypes.get(id);
         const bool isNormal = type->certtemplate == -1 && type->lentTemplate == -1 && type->dummyItem == 0;
         return isNormal && (!isForSale || type->stockMarket) ? type->name : Text();
@@ -63,14 +75,14 @@ int Find::items(const Text& part, bool isForSale) {
 
 int Find::phrases(const Text& part, bool isOfSecondList) {
     const int from = isOfSecondList ? 32768 : 0, count = isOfSecondList ? theClient().quickChatPhrases.archive2PhraseCount : theClient().quickChatPhrases.archive1PhraseCount;
-    return find(part, from, from + count, 50, [](int id) {
+    return find(*hidden, part, from, from + count, 50, [](int id) {
         const Ref<QuickChatPhraseType> phrase = theClient().quickChatPhrases.get(id);
         return phrase->searchable ? phrase->getText() : Text();
     });
 }
 
-int Find::next() { return s_next < s_found.size() ? s_found[s_next++].id : -1; }
+int Find::next() { Hidden& my = *hidden; return my.next < my.found.size() ? my.found[my.next++].id : -1; }
 
-void Find::restart() { s_next = 0; }
+void Find::restart() { Hidden& my = *hidden; my.next = 0; }
 
 } // namespace rt4

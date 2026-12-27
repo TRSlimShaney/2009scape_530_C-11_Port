@@ -19,9 +19,6 @@ namespace rt4 {
 
 namespace {
 
-Ref<Component> s_pressed;
-int s_pressedSlot = 0, s_pressedCycles = 0;
-
 void move(const Ref<Component>& inventory, int from, int to) {
     enum { BANK = 206 };
     UniqueArray<int>& types = inventory->objTypes;
@@ -51,7 +48,6 @@ void move(const Ref<Component>& inventory, int from, int to) {
 
 } // namespace
 
-
 void HeldItem::take(const Ref<Component>& from, int which) {
     inventory = from;
     slot = which;
@@ -62,21 +58,37 @@ void HeldItem::take(const Ref<Component>& from, int which) {
     theClient().interfaces.redraw(*inventory);
 }
 
+struct HeldItem::Hidden {
+    Ref<Component> pressed;
+    int pressedSlot = 0, pressedCycles = 0;
+};
+
+namespace {
+
+typedef HeldItem::Hidden Hidden;
+
+} // namespace
+
+HeldItem::HeldItem() : hidden(new Hidden()) {}
+HeldItem::~HeldItem() = default;
+
 void HeldItem::press(int inventoryId, int which) {
-    s_pressed = theClient().interfaces.getComponent(inventoryId);
-    s_pressedSlot = which;
-    s_pressedCycles = 0;
-    if (s_pressed != nullptr) theClient().interfaces.redraw(*s_pressed);
+    Hidden& my = *hidden;
+    my.pressed = theClient().interfaces.getComponent(inventoryId);
+    my.pressedSlot = which;
+    my.pressedCycles = 0;
+    if (my.pressed != nullptr) theClient().interfaces.redraw(*my.pressed);
 }
 
 bool HeldItem::isHeld(const Component& component, int which) { return inventory.get() == &component && slot == which; }
 
-bool HeldItem::isPressed(const Component& component, int which) { return s_pressed.get() == &component && s_pressedSlot == which; }
+bool HeldItem::isPressed(const Component& component, int which) { Hidden& my = *hidden; return my.pressed.get() == &component && my.pressedSlot == which; }
 
 void HeldItem::update() {
-    if (s_pressed != nullptr && ++s_pressedCycles >= 15) {
-        theClient().interfaces.redraw(*s_pressed);
-        s_pressed = nullptr;
+    Hidden& my = *hidden;
+    if (my.pressed != nullptr && ++my.pressedCycles >= 15) {
+        theClient().interfaces.redraw(*my.pressed);
+        my.pressed = nullptr;
     }
 
     const Ref<Component> held = inventory;
@@ -92,7 +104,7 @@ void HeldItem::update() {
         theClient().miniMenu.click();
     }
     theClient().mouse.clickButton = 0;
-    s_pressedCycles = 10;
+    my.pressedCycles = 10;
     inventory = nullptr;
 }
 

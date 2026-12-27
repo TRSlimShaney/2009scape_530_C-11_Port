@@ -1,6 +1,7 @@
 #ifndef RT4_DISPLAYMODE_H
 #define RT4_DISPLAYMODE_H
 
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -10,6 +11,12 @@ namespace rt4 {
 
 class DisplayMode {
 public:
+    DisplayMode();
+    ~DisplayMode();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only DisplayMode.cpp knows
+
     // As the server and the scripts know them
     enum Mode { SD, HD_FIXED, HD_RESIZABLE, FULL_SCREEN };
 

@@ -27,19 +27,27 @@ struct Change {
 };
 typedef std::list<Change> Changes;
 
-Changes s_ready;    // from the server, with no change of the client's before them
-Changes s_waiting;  // the client's, in order of time, and the server's that came after one
-
 Changes::iterator find(Changes& changes, DelayedStateChange::Kind kind, int id) {
     return std::find_if(changes.begin(), changes.end(), [kind, id](const Change& change) { return change.kind == kind && change.id == id; });
 }
 
-Change& changeFromServer(DelayedStateChange::Kind kind, int id) {
-    Changes::iterator change = find(s_waiting, kind, id);
-    if (change == s_waiting.end()) {
-        change = find(s_ready, kind, id);
-        if (change == s_ready.end()) {
-            change = s_ready.insert(s_ready.end(), Change());
+} // namespace
+
+struct DelayedStateChange::Hidden {
+    Changes ready;    // from the server, with no change of the client's before them
+    Changes waiting;  // the client's, in order of time, and the server's that came after one
+};
+
+namespace {
+
+typedef DelayedStateChange::Hidden Hidden;
+
+Change& changeFromServer(Hidden& my, DelayedStateChange::Kind kind, int id) {
+    Changes::iterator change = find(my.waiting, kind, id);
+    if (change == my.waiting.end()) {
+        change = find(my.ready, kind, id);
+        if (change == my.ready.end()) {
+            change = my.ready.insert(my.ready.end(), Change());
             change->kind = kind;
             change->id = id;
         }
@@ -139,28 +147,35 @@ void apply(const Change& change) {
 
 } // namespace
 
+DelayedStateChange::DelayedStateChange() : hidden(new Hidden()) {}
+DelayedStateChange::~DelayedStateChange() = default;
+
 void DelayedStateChange::clear() {
-    s_ready.clear();
-    s_waiting.clear();
+    Hidden& my = *hidden;
+    my.ready.clear();
+    my.waiting.clear();
 }
 
 void DelayedStateChange::fromServer(Kind kind, int id, int first, int second, int third) {
-    Change& change = changeFromServer(kind, id);
+    Hidden& my = *hidden;
+    Change& change = changeFromServer(my, kind, id);
     change.first = first;
     change.second = second;
     change.third = third;
 }
 
 void DelayedStateChange::fromServer(Kind kind, int id, const Text& text) {
-    changeFromServer(kind, id).text = text;
+    Hidden& my = *hidden;
+    changeFromServer(my, kind, id).text = text;
 }
 
 void DelayedStateChange::fromClient(Kind kind, int id) {
-    Changes* from = &s_waiting;
-    Changes::iterator change = find(s_waiting, kind, id);
-    if (change == s_waiting.end()) {
-        from = &s_ready;
-        change = find(s_ready, kind, id);
+    Hidden& my = *hidden;
+    Changes* from = &my.waiting;
+    Changes::iterator change = find(my.waiting, kind, id);
+    if (change == my.waiting.end()) {
+        from = &my.ready;
+        change = find(my.ready, kind, id);
     }
     if (change == from->end()) {
         change = from->insert(from->end(), Change());
@@ -168,18 +183,19 @@ void DelayedStateChange::fromClient(Kind kind, int id) {
         change->id = id;
     }
     change->time = MonotonicClock::currentTimeMillis() + DELAY;
-    s_waiting.splice(s_waiting.end(), *from, change);
+    my.waiting.splice(my.waiting.end(), *from, change);
 }
 
 void DelayedStateChange::applyAll() {
-    while (!s_ready.empty()) {
-        const Change change = s_ready.front();
-        s_ready.pop_front();
+    Hidden& my = *hidden;
+    while (!my.ready.empty()) {
+        const Change change = my.ready.front();
+        my.ready.pop_front();
         apply(change);
     }
-    while (!s_waiting.empty() && s_waiting.front().time <= MonotonicClock::currentTimeMillis()) {
-        const Change change = s_waiting.front();
-        s_waiting.pop_front();
+    while (!my.waiting.empty() && my.waiting.front().time <= MonotonicClock::currentTimeMillis()) {
+        const Change change = my.waiting.front();
+        my.waiting.pop_front();
         if (change.isFromServer) apply(change);
     }
 }

@@ -20,10 +20,6 @@ namespace rt4 {
 
 namespace {
 
-TilePick::Use s_use = TilePick::WALK;
-bool s_isFound = false;
-int s_tileX = 0, s_tileY = 0;
-
 void act(int x, int y, TilePick::Use use) {
     const int worldX = theClient().camera.originX + x, worldY = theClient().camera.originY + y;
     Packet& out = theClient().protocol.outboundBuffer;
@@ -53,33 +49,50 @@ void act(int x, int y, TilePick::Use use) {
 
 } // namespace
 
+struct TilePick::Hidden {
+    TilePick::Use use = TilePick::WALK;
+    bool isFound = false;
+    int tileX = 0, tileY = 0;
+};
+
+namespace {
+
+typedef TilePick::Hidden Hidden;
+
+} // namespace
+
+TilePick::TilePick() : hidden(new Hidden()) {}
+TilePick::~TilePick() = default;
 
 void TilePick::start(int screenX, int screenY, Use use) {
+    Hidden& my = *hidden;
     isPending = true;
     plane = theClient().user.plane;
     x = screenX;
     y = screenY;
-    s_use = use;
-    s_isFound = false;
+    my.use = use;
+    my.isFound = false;
 }
 
 void TilePick::found(int tileX, int tileY) {
-    s_isFound = true;
-    s_tileX = tileX;
-    s_tileY = tileY;
+    Hidden& my = *hidden;
+    my.isFound = true;
+    my.tileX = tileX;
+    my.tileY = tileY;
 }
 
 void TilePick::stop() { isPending = false; }
 
 void TilePick::update() {
+    Hidden& my = *hidden;
     // Staff go up and down with the wheel.
     if (theClient().mouse.wheelRotation != 0 && theClient().cheats.isTeleportKeyDown()) {
         const PathingEntity::Step& at = theClient().players.self->steps[0];
         theClient().cheats.teleport(at.x + theClient().camera.originX, at.y + theClient().camera.originY, std::max(0, std::min(theClient().user.plane - theClient().mouse.wheelRotation, 3)));
     }
-    if (!s_isFound) return;
-    s_isFound = false;
-    act(s_tileX, s_tileY, s_use);
+    if (!my.isFound) return;
+    my.isFound = false;
+    act(my.tileX, my.tileY, my.use);
 }
 
 } // namespace rt4

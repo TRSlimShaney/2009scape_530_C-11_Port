@@ -162,7 +162,7 @@ Dot dotOf(const Player& player) {
 
 void drawDots(const Dial& dial) {
     for (int x = 0; x < 104; x++) {
-        for (int y = 0; y < 104; y++) if (!GroundItems::at(theClient().user.plane, x, y).empty()) dial.drawIcon(theClient().sprites.mapdots.at(ITEM_DOT), offsetToTile(x, y));
+        for (int y = 0; y < 104; y++) if (!theClient().groundItems.at(theClient().user.plane, x, y).empty()) dial.drawIcon(theClient().sprites.mapdots.at(ITEM_DOT), offsetToTile(x, y));
     }
     for (int i = 0; i < theClient().npcs.size; i++) {
         const Ref<Npc>& npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
@@ -201,17 +201,16 @@ void MiniMap::reset() {
 }
 
 void MiniMap::drift() {
-    static int s_cycles = 0, s_turn = 2, s_grow = 1;
-    if (++s_cycles > 500) {
-        s_cycles = 0;
+    if (++driftCycles_ > 500) {
+        driftCycles_ = 0;
         const int which = (int)(randomDouble() * 8.0);
-        if (which & 1) extraAngle += s_turn;
-        if (which & 2) extraZoom += s_grow;
+        if (which & 1) extraAngle += turn_;
+        if (which & 2) extraZoom += grow_;
     }
-    if (extraAngle < -60) s_turn = 2;
-    if (extraAngle > 60) s_turn = -2;
-    if (extraZoom < -20) s_grow = 1;
-    if (extraZoom > 10) s_grow = -1;
+    if (extraAngle < -60) turn_ = 2;
+    if (extraAngle > 60) turn_ = -2;
+    if (extraZoom < -20) grow_ = 1;
+    if (extraZoom > 10) grow_ = -1;
 }
 
 void MiniMap::draw(const Component& component, int x, int y) {

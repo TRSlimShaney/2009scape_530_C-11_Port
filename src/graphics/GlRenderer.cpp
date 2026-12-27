@@ -21,52 +21,62 @@
 #include "platform/GlWindow.h"
 #include "platform/Platform.h"
 #include "platform/Smaa.h"
+#include "graphics/GlSprite.h"
 #include "world/Lights.h"
 
 namespace rt4 {
 
-
-
 namespace {
-
-std::unique_ptr<platform::GlWindow> s_window;
-
-float s_projection[16];
-// Its values for the depth without a bias
-float s_depthScale, s_depthOffset;
 
 // The scene's sides are at these places, at this distance.
 const float NEAREST = 50.0f;
 const float NEAREST_SCALE = 0.09765625f;  // NEAREST / 512
 
-void setProjection() {
+} // namespace
+
+struct GlRenderer::Hidden {
+    std::unique_ptr<platform::GlWindow> window;
+    float projection[16];
+    // Its values for the depth without a bias
+    float depthScale, depthOffset;
+};
+
+namespace {
+
+typedef GlRenderer::Hidden Hidden;
+
+void setProjection(Hidden& my) {
     glMatrixMode(GL_PROJECTION);
-    glLoadMatrixf(s_projection);
+    glLoadMatrixf(my.projection);
     glMatrixMode(GL_MODELVIEW);
 }
 
-void setPerspective(float left, float right, float bottom, float top, float nearest, float farthest) {
+void setPerspective(Hidden& my, float left, float right, float bottom, float top, float nearest, float farthest) {
     const float width = right - left, height = top - bottom;
-    std::fill(s_projection, s_projection + 16, 0.0f);
-    s_projection[0] = nearest * 2.0f / width;
-    s_projection[5] = nearest * 2.0f / height;
-    s_projection[8] = (right + left) / width;
-    s_projection[9] = (top + bottom) / height;
-    s_projection[10] = s_depthScale = -(farthest + nearest) / (farthest - nearest);
-    s_projection[11] = -1.0f;
-    s_projection[14] = s_depthOffset = -(nearest * 2.0f * farthest) / (farthest - nearest);
-    setProjection();
+    std::fill(my.projection, my.projection + 16, 0.0f);
+    my.projection[0] = nearest * 2.0f / width;
+    my.projection[5] = nearest * 2.0f / height;
+    my.projection[8] = (right + left) / width;
+    my.projection[9] = (top + bottom) / height;
+    my.projection[10] = my.depthScale = -(farthest + nearest) / (farthest - nearest);
+    my.projection[11] = -1.0f;
+    my.projection[14] = my.depthOffset = -(nearest * 2.0f * farthest) / (farthest - nearest);
+    setProjection(my);
 }
 
 } // namespace
 
+GlRenderer::GlRenderer() : hidden(new Hidden()) {}
+GlRenderer::~GlRenderer() = default;
+
 // ---- the window ----------------------------------------------------------------------------
 
 void GlRenderer::init(platform::Window& window, int samples) {
+    Hidden& my = *hidden;
     try {
-        s_window.reset();
-        s_window.reset(new platform::GlWindow(window, samples > 0 ? samples * 4 : 0));
-        for (int attempt = 0; !s_window->makeCurrent(); attempt++) {
+        my.window.reset();
+        my.window.reset(new platform::GlWindow(window, samples > 0 ? samples * 4 : 0));
+        for (int attempt = 0; !my.window->makeCurrent(); attempt++) {
             if (attempt > 5) return;
             platform::sleep(1000);
         }
@@ -81,7 +91,7 @@ void GlRenderer::init(platform::Window& window, int samples) {
         createTextures();
         initState();
         glClear(GL_COLOR_BUFFER_BIT);
-        s_window->swapBuffers();
+        my.window->swapBuffers();
         glClear(GL_COLOR_BUFFER_BIT);
     } catch (const std::exception&) {
         quit();
@@ -141,7 +151,7 @@ void GlRenderer::createTextures() {
     const uint32_t white = 0xFFFFFFFF;
     glBindTexture(GL_TEXTURE_2D, defaultTextureId);
     glTexImage2D(GL_TEXTURE_2D, 0, 4, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &white);
-    Materials::load();
+    theClient().materials.load();
 }
 
 void GlRenderer::initState() {
@@ -152,7 +162,7 @@ void GlRenderer::initState() {
     glEnable(GL_FOG);
     glEnable(GL_DEPTH_TEST);
     lighting_ = depthTest_ = fog_ = true;
-    Materials::clear();
+    theClient().materials.clear();
     for (GLenum unit : {GL_TEXTURE1, GL_TEXTURE0}) {
         glActiveTexture(unit);
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
@@ -194,10 +204,11 @@ void GlRenderer::initState() {
 }
 
 void GlRenderer::quit() {
-    Materials::unload();
-    if (s_window) {
+    Hidden& my = *hidden;
+    theClient().materials.unload();
+    if (my.window) {
         theClient().glCleaner.clear();
-        s_window.reset();
+        my.window.reset();
     }
     theClient().lights.clear();
     enabled = false;
@@ -211,15 +222,17 @@ void GlRenderer::setCanvasSize(int width, int height) {
 }
 
 GlRenderer::WindowArea GlRenderer::windowArea(int x, int y, int width, int height) {
+    Hidden& my = *hidden;
     int left = 0, bottom = 0;
-    if (s_window) s_window->getCanvasOrigin(left, bottom);
+    if (my.window) my.window->getCanvasOrigin(left, bottom);
     return {left + theClient().windowX(x), bottom + theClient().windowY(y), theClient().windowWidth(x, width), theClient().windowHeight(y, height)};
 }
 
 void GlRenderer::swapBuffers() {
-    if (!s_window) return;
+    Hidden& my = *hidden;
+    if (!my.window) return;
     try {
-        s_window->swapBuffers();
+        my.window->swapBuffers();
     } catch (const Error&) {  // the window is gone
     }
 }
@@ -263,7 +276,7 @@ void GlRenderer::setViewport(int x, int y, int width, int height) {
 }
 
 void GlRenderer::begin2D() {
-    Materials::clear();
+    theClient().materials.clear();
     if (!flat_) {
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
@@ -297,9 +310,10 @@ void GlRenderer::begin2DNoTexture() {
 }
 
 void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitch, float yaw, int scaleX, int scaleY) {
+    Hidden& my = *hidden;
     const int left = divide((x - centerX) << 8, scaleX), right = divide((x + width - centerX) << 8, scaleX);
     const int top = divide((y - centerY) << 8, scaleY), bottom = divide((y + height - centerY) << 8, scaleY);
-    setPerspective((float)left * NEAREST_SCALE, (float)right * NEAREST_SCALE, (float)-bottom * NEAREST_SCALE, (float)-top * NEAREST_SCALE, NEAREST, (float)GlobalConfig::VIEW_DISTANCE);
+    setPerspective(my, (float)left * NEAREST_SCALE, (float)right * NEAREST_SCALE, (float)-bottom * NEAREST_SCALE, (float)-top * NEAREST_SCALE, NEAREST, (float)GlobalConfig::VIEW_DISTANCE);
     biasDistance_ = depthBias_ = 0.0f;
     setViewport(x, canvasHeight - y - height, width, height);
     glLoadIdentity();
@@ -333,17 +347,18 @@ void GlRenderer::setupModelPreview(int centerX, int centerY, int zoom, int depth
 }
 
 void GlRenderer::setDepthBias(float distance, float bias) {
+    Hidden& my = *hidden;
     if (flat_ || (distance == biasDistance_ && bias == depthBias_)) return;
     biasDistance_ = distance;
     depthBias_ = bias;
-    s_projection[10] = s_depthScale;
-    s_projection[14] = s_depthOffset;
+    my.projection[10] = my.depthScale;
+    my.projection[14] = my.depthOffset;
     if (bias != 0.0f) {
         const float scale = distance / (bias + distance);
-        s_projection[10] += -s_depthOffset * (1.0f - scale) * (1.0f - scale) / bias;
-        s_projection[14] = s_depthOffset * (scale * scale);
+        my.projection[10] += -my.depthOffset * (1.0f - scale) * (1.0f - scale) / bias;
+        my.projection[14] = my.depthOffset * (scale * scale);
     }
-    setProjection();
+    setProjection(my);
 }
 
 void GlRenderer::setDepthLayer(float layer) { setDepthBias(3000.0f, layer * 1.5f); }

@@ -35,6 +35,7 @@ private:
     bool allowMembers = false;
     UniqueArray<Text> defaultOps;
     UniqueArray<Text> defaultIops;
+    int depth = 0;  // of the items that are being made, for one another
 };
 
 extern template class ConfigList<ObjTypeList, ObjType>;

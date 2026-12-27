@@ -1,6 +1,7 @@
 #ifndef RT4_LIGHTS_H
 #define RT4_LIGHTS_H
 
+#include <memory>
 #include <vector>
 
 #include "world/Light.h"
@@ -10,6 +11,12 @@ namespace rt4 {
 // The lamps of the map, in HD. OpenGL shines with up to four of them on what is being drawn.
 class Lights {
 public:
+    Lights();
+    ~Lights();
+
+    struct Hidden;
+    const std::unique_ptr<Hidden> hidden;  // what only Lights.cpp knows
+
     std::vector<Light> all;
 
     void setup();  // in a new OpenGL context
