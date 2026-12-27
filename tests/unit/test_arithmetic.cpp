@@ -193,9 +193,11 @@ static void selfChecks() {
     bool threw = false;
     try { a.at(5); } catch (BoundsError&) { threw = true; }
     CHECK(threw);
+#ifdef RT4_CHECKED
     threw = false;
     try { Array<int> n; n.length(); } catch (NullError&) { threw = true; }
     CHECK(threw);
+#endif
     Array<Array<Array<int> > > c = newArray3D<int>(2, 3, 4);
     CHECK(c[1][2].length() == 4);
     Array<Ref<Counted> > objs(3);

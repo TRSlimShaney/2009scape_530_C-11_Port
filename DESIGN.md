@@ -69,7 +69,7 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
   than the call, except for what lives as long as the client.
 - **`Ref` and `Array` count their references** (`core/Object.h`, `core/Array.h`), for what is really shared. Take
   them as const references.
-- **`RT4_CHECKED`** (on by default) makes a null reference or an index outside an array throw an `Error`. Bad
+- **`RT4_CHECKED`** (off by default, on in the builds for tests) makes a null reference or an index outside an array throw an `Error`. Bad
   data must not get that far: what reads it turns it down, with `at()`, `need()` or an `Error` of its own.
 - **Text is `Text`**, in the game's character set. It is converted only where it enters or leaves: files,
   the network, the clipboard.
@@ -116,7 +116,8 @@ The program leaves without running destructors (`core/QuickExit.h`), since OpenG
 
 ## Tests
 
-`ctest` runs them all. Those marked * need a revision 530 cache in `testdata/cache530` and the Java client's
+`ctest` runs them all. Configure the build for them with `-DRT4_CHECKED=ON`: without it a null reference or a bad
+index goes unnoticed. What people play is built without it. Those marked * need a revision 530 cache in `testdata/cache530` and the Java client's
 results in `testdata/golden`, written by the scripts in `tools/java-oracle`. Neither is in the repository.
 
 | Test | What it compares or checks |

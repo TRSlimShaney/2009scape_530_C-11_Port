@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-option(RT4_CHECKED "Bounds/null checks on Array and Ref (an Error instead of undefined behaviour)" ON)
+option(RT4_CHECKED "Bounds/null checks on Array and Ref (an Error instead of undefined behaviour), for testing" OFF)
 option(RT4_FIND_OVERFLOWS "Report whole numbers that overflow, and fail the tests it happens in" OFF)
 option(RT4_HARDENED "Have the library's containers check their indexes, too" OFF)
 option(RT4_WERROR "Treat warnings as errors" OFF)
