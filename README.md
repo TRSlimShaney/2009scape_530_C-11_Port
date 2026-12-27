@@ -147,8 +147,12 @@ python tools/js5server.py <cache dir>
 ## Tests
 
 ```sh
-ctest --test-dir build-rel --output-on-failure
+cmake -S . -B build-test -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/zig-toolchain.cmake -DCMAKE_BUILD_TYPE=Release -DRT4_CHECKED=ON
+cmake --build build-test
+ctest --test-dir build-test --output-on-failure
 ```
+
+`RT4_CHECKED` reports null references and indexes outside an array, which the build to play with leaves out.
 
 A fresh clone runs the tests that need no game data. The rest compare against the Java client using a
 revision 530 cache in `testdata/cache530` and golden files written by the scripts in

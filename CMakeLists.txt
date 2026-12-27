@@ -8,7 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(RT4_CHECKED "Bounds/null checks on Array and Ref (an Error instead of undefined behaviour), for testing" OFF)
 option(RT4_FIND_OVERFLOWS "Report whole numbers that overflow, and fail the tests it happens in" OFF)
-option(RT4_HARDENED "Have the library's containers check their indexes, too" OFF)
+option(RT4_HARDENED "Have the library's containers and plain arrays check their indexes, too" OFF)
 option(RT4_WERROR "Treat warnings as errors" OFF)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -40,7 +40,8 @@ if(RT4_FIND_OVERFLOWS)
                          -fsanitize-recover=signed-integer-overflow,shift-exponent,float-cast-overflow)
 endif()
 if(RT4_HARDENED)
-  target_compile_options(rt4_core PUBLIC -include ${CMAKE_SOURCE_DIR}/tests/support/Hardened.h)
+  target_compile_options(rt4_core PUBLIC -include ${CMAKE_SOURCE_DIR}/tests/support/Hardened.h
+                         -fsanitize=array-bounds -fsanitize-trap=array-bounds)  # stops the program, as the containers do
 endif()
 if(RT4_CHECKED)
   target_compile_definitions(rt4_core PUBLIC RT4_CHECKED=1)

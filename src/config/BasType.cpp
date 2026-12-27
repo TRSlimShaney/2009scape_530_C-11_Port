@@ -4,12 +4,17 @@
 #include <cstdint>
 #include <iterator>
 
+#include "core/Array.h"
 #include "core/Buffer.h"
 #include "core/MathUtils.h"
 #include "graphics/RawModel.h"
 
 namespace rt4 {
 
+int BasType::partIndex(int index) {
+    if (index < 0 || index >= PARTS) throwIndexOutOfBounds(index);
+    return index;
+}
 
 bool BasType::placesParts() const {
     return std::any_of(std::begin(parts), std::end(parts), [](const Part& part) { return part.isPlaced; });
@@ -80,7 +85,7 @@ void BasType::decodeField(int field, Buffer& buffer) {
             groundLength = (int16_t)(buffer.g1() * 4);
             break;
         case 27: {
-            Part& part = parts[buffer.g1()];
+            Part& part = parts[partIndex(buffer.g1())];
             part.isPlaced = true;
             for (int* const value : {&part.x, &part.y, &part.z, &part.angleX, &part.angleY, &part.angleZ}) *value = buffer.g2b();
             break;

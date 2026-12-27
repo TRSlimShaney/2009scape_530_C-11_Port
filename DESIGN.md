@@ -61,8 +61,9 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
 - **C++11**, without compiler extensions.
 - **An `int` must not overflow.** What may wrap around, as hashes, noise, and drawing far off the picture do, is
   a `Wrapping` or a `uint32_t`; `-DRT4_FIND_OVERFLOWS=ON` finds what was missed. Shifts to the left may push
-  bits out, which the compilers used here define. Shifts by more than the width, division by zero and conversion of large fractions go through
-  `core/Arithmetic.h`. `-ffp-contract=off` keeps fractions the same on every processor.
+  bits out, which the compilers used here define. Shifts by more than the width, division by zero and
+  conversion of large fractions go through `core/Arithmetic.h`. `-ffp-contract=off` keeps fractions the same
+  on every processor.
 - **Everything has one owner**, unless "Who owns what" says otherwise. The owner has it as a plain value, a
   standard container, an `Owned` (a `std::unique_ptr` that checks for null), a `UniqueArray`, `FixedArray` or
   `Grid`. Others get a `T&`, a `Borrowed` if it can be missing, or an `ArrayView`; they don't keep those longer
@@ -71,7 +72,8 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
   them as const references.
 - **`RT4_CHECKED`** (off by default, on in the builds for tests) makes a null reference or an index outside an
   array throw an `Error`. Bad data must not get that far: what reads it turns it down, with `at()`, `need()` or
-  an `Error` of its own.
+  an `Error` of its own. A plain array (`int x[4]`) is only checked by `RT4_HARDENED`: a number from a file or
+  the server has to be checked before it is an index for one.
 - **There are no global values** outside `core` and `platform`. `Client` (`client/Client.h`) owns one object of
   each kind (`client.scene`, `client.chat`, ...), and `main` owns the client. A function that needs any of them
   takes a `Client& client` first; an object that needs them all the time keeps it as `client_`; scripts have
@@ -94,7 +96,7 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
 | Lamps and the light they throw | `Lights` |
 | Textures, the picture to draw on | `Rasteriser`, `SoftwareRaster` |
 | Which interfaces are open, what the server allows in them | `InterfaceList`, as values |
-| Songs and sounds being decoded | `MidiPlayer`, `SoundPlayer` |
+| Songs and sounds being decoded, and the setup that all Vorbis sounds share | `MidiPlayer`, `SoundPlayer` |
 
 Shared (`Ref`, `Array`), and why:
 
@@ -124,9 +126,11 @@ The program leaves without running destructors (`core/QuickExit.h`), since OpenG
 
 ## Tests
 
-`ctest` runs them all. Configure the build for them with `-DRT4_CHECKED=ON`: without it a null reference or a bad
-index goes unnoticed. What people play is built without it. Those marked * need a revision 530 cache in `testdata/cache530` and the Java client's
-results in `testdata/golden`, written by the scripts in `tools/java-oracle`. Neither is in the repository.
+`ctest` runs them all. Configure the build for them with `-DRT4_CHECKED=ON`: without it a null reference or a
+bad index goes unnoticed. What people play is built without it. Those marked * need a revision 530 cache in
+`testdata/cache530` and the Java client's results in `testdata/golden`, written by the scripts in
+`tools/java-oracle`. Neither is in the repository. Tests that need a client have one of their own
+(`tests/support/TheClient.h`).
 
 | Test | What it compares or checks |
 |---|---|
@@ -155,7 +159,8 @@ Beside those:
   in. `RT4_OVERFLOW_LOG=<file>` collects them, as when playing with it.
 - `test_damage <cache> <seed> <rounds>` and `test_scene <cache> - --game [--hd] [--damage-cache <rarity>] --damage <seed> <sessions>`
   look further than the suite does, with other seeds. They have no network, and open no web pages.
-- `-DRT4_HARDENED=ON` has the library's containers check their indexes, and stops where one is bad.
+- `-DRT4_HARDENED=ON` has the library's containers and plain arrays check their indexes, and stops where one is
+  bad. It is the build to play with damaged files in; don't cut a run off, which looks like a crash.
 - `-DRT4_CHECKED_HEAP=ON` finds memory used after it was freed, freed twice or overrun.
 - `tools/measure.py <build>` measures time and memory, and compares two builds.
 - `test_scene <cache> <results> [--hd] --time <frames>` measures how long each view of the scenes takes to draw.
@@ -191,7 +196,8 @@ Beside those:
 The recorded results contain those marked * (changing worlds, not creating an account). So
 `GlobalConfig::keepsMistakes` brings them back for the test that compares with the recordings, and only there.
 
-**Kept**, although it is wrong, because the recorded results contain it: smaller mistakes in `RawModel::copyOnTerrain`, path finding, `SeqType` and inserting in the bank.
+**Kept**, although it is wrong, because the recorded results contain it: smaller mistakes in
+`RawModel::copyOnTerrain`, path finding, `SeqType` and inserting in the bank.
 
 **Left out:** the plugins, what only made sense on a web page, and answers about the client's own Java
 classes. `ReflectionCheck` answers those as a client without them would.

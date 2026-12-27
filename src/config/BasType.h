@@ -46,7 +46,9 @@ public:
         void place(RawModel& model) const;
         UniqueArray<int> matrix() const;  // for Model::applyMaskedAnimation; missing if it isn't placed
     };
-    Part parts[12];
+    static const int PARTS = 12;
+    Part parts[PARTS];
+    static int partIndex(int index);  // from a file or the server; throws if there is no such part
     bool placesParts() const;  // any of them
 
 protected:

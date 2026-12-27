@@ -1,6 +1,6 @@
 # Refactoring the client into native C++
 
-*Steps 1 to 10 were finished on 2026-12-26; they are described as they were carried out. Part two, at the end, is under way.*
+*Steps 1 to 10 were finished on 2026-12-26; they are described as they were carried out. Part two, at the end, was finished the same day.*
 
 **Goal:** code that reads as if it had been written in C++, with no Java runtime layer (`src/jvm`), and a client that plays, looks and sounds the same as now. No new features along the way.
 
@@ -75,7 +75,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 
 **Goal:** clear owners instead of shared references, flat map grids, less global state, and no reliance on `-fwrapv` or on caught null and bounds errors. The client plays, looks and sounds the same.
 
-**Where it stands:** `Ref` 1,738 uses, `Array` 1,146 (88 of them arrays of arrays, 56 in `world`), about 560 lines of changeable state in headers. Most of it is in `graphics`, `world`, `ui` and `config`.
+**Where it stood at the start:** `Ref` 1,738 uses, `Array` 1,146 (88 of them arrays of arrays, 56 in `world`), about 560 lines of changeable state in headers. Most of it is in `graphics`, `world`, `ui` and `config`.
 
 ### Steps, each tested and committed separately
 11. **Measure.** *(Done)* `test_scene ... --time <frames>` now times its 36 views. Together they take 68.5 ms in SD and 41.2 ms in HD. Without null and bounds checks it is 2% less in SD and 6% less in HD; counting references without atomic operations changes nothing that can be told from noise. So steps 12 to 15 are about clear code, and speed only has to stay the same. What nested grids cost shows in step 12.
@@ -85,7 +85,18 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 15. **Global state.** *(Done)* `Client` owns one object of each kind, and whatever needs the client is handed it: functions take a `Client&` first, and objects that live as long as the client or need it all the time keep it as `client_`. There is no way to ask for it from anywhere else. About 990 functions take it, 110 classes keep it. What only one source file knows is in its class's `Hidden`. Frames take as long as before the step. `platform` and `core` keep what belongs to the whole program: the window system, OpenGL's functions, the clock, the chosen language and the error log; so do the lock and the stereo flag of the sound thread and the folder of the user's files. The plan was: Group it into objects owned by one `Client` and passed in: `world`, `ui`, `net`, `graphics`, then settings. Fixed text (107 lines in `LocalizedText`) becomes one table that is loaded once.
 16. **Overflow.** *(Done)* `-DRT4_FIND_OVERFLOWS=ON` reports overflows and fails the tests they happen in. It found 69 places in 13 files in the tests, and one more, the angle of the cutscene camera, only in live play. Those, and what reading by hand added (scripts, sound filters, clicking on the ground, far-away arrows on the minimap), are `Wrapping` numbers now, and `-fwrapv` is gone. The plan was: Build with a detector that reports every overflow, run all tests and a live session, and mark each place that needs wrapping with helpers in `core/Arithmetic.h`. Read the hash, random, cipher, sound and drawing code by hand, too. When the detector finds nothing more, remove `-fwrapv`, in a commit of its own so that it is easy to take back. The detector build then stays as a regular check, run like the memory-error build.
 17. **Checks.** *(Done)* What reads the cache and the packets now turns bad data down itself. New tests play with damaged packets (`test_scene --damage`) and damaged caches (`--damage-cache`), and read damaged files (`test_damage`); a build with `-DRT4_HARDENED=ON` checks the library's containers as well. They found, among others, an interface open inside itself, items and textures made of each other, and a Vorbis header that was trusted throughout. No check is set off any more in SD, HD, or the files. Without `RT4_CHECKED` drawing takes 2 to 3% less time, about as much as the measurements vary. What people play now goes without them (`RT4_CHECKED` is off by default); the builds for tests keep them. Live sessions in SD and HD went well without them. The plan was: Go through the 19 files that catch these errors. Bad cache and network data gets rejected where it is read, so nothing further in depends on catching a null or a bad index. Then feed the client damaged cache files and random packets, with the checks on, until none is ever set off. Then try the build people play without `RT4_CHECKED`, in a commit of its own, and measure what it gains. A build with the checks stays for the tests, run like the memory-error build.
-18. **Finish.** Update `DESIGN.md`, count again, and compare speed with step 11.
+18. **Finish.** *(Done)* `DESIGN.md` and `README.md` are up to date. Measured one after the other on the same computer, the 36 views take 64.0 ms in SD against 67.0 ms at step 11, and 51.4 ms in HD against 54.6 ms.
+
+    | | Step 11 | Now |
+    |---|---|---|
+    | `Ref` | 1,738 | 1,100 |
+    | `Array` | 1,146 | 468 |
+    | Arrays of arrays | 88 | 4 |
+    | Lines of code | 62,113 | 64,535 |
+
+    There is more code because functions are handed what they used to take from anywhere, and because damaged data is turned down where it is read.
+
+    More runs on damaged data, and reading after them, found six places that step 17 had missed. Five needed damaged files: the numbers of body parts in a `bas` type, which wrote outside their array; a picture in a texture that can't be read, or is taller than wide; too many letters in the chat's codes; an archive without names; and pictures of the title screen and the menu that are missing. The sixth is the body part that a projectile leaves from, a number the server sends. No build had checked plain arrays, so the hardened one does now.
 
 ### Staying safe
 - Expected results are never regenerated. Every commit passes the 30 tests and the start-up check.

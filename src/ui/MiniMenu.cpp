@@ -47,7 +47,7 @@ bool load(Client& client, std::initializer_list<std::pair<Ref<Sprite>*, int>> sp
     for (const auto& each : sprites) areReady = areReady && client.archives.all[Archives::SPRITES]->isFileReady(each.second);
     if (!areReady) return false;
     for (const auto& each : sprites) *each.first = Sprite::forRenderer(client, SpriteFile(client.archives.all[Archives::SPRITES], each.second).softwareAlphaSprite());
-    return true;
+    return std::all_of(sprites.begin(), sprites.end(), [](const std::pair<Ref<Sprite>*, int>& each) { return *each.first != nullptr; });  // or they are damaged
 }
 
 // The one that a click does: with a cheat on, Shift does the second one.

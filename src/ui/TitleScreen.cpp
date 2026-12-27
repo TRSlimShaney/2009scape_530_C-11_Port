@@ -94,8 +94,11 @@ void TitleScreen::load(Js5& archive) {
     Hidden& my = *hidden;
     if (my.background != nullptr) return;
     Raster::clear(client_);
-    my.background = SpriteFile::byId(archive, my.backgroundId).sprite(client_);
+    const Ref<Sprite> background = SpriteFile::byId(archive, my.backgroundId).sprite(client_);
     my.logo = SpriteFile::byId(archive, my.logoId).indexedSprite(client_);
+    need(background);
+    need(my.logo);
+    my.background = background;
     drawBackground();
 }
 

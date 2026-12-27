@@ -55,7 +55,7 @@ void moveToBody(Client& client, Projectile::Path& path, int target) {
     if (target > 0) entity = client.npcs.npcs.at(id);
     else entity = client.players.withServerId(id);
     if (entity == nullptr) return;
-    const BasType::Part& from = entity->getBasType(client)->parts[source >> 11 & 15];
+    const BasType::Part& from = entity->getBasType(client)->parts[BasType::partIndex(source >> 11 & 15)];
     if (!from.isPlaced) return;
     const int sin = MathUtils::sin.at(entity->currentAngle), cos = MathUtils::cos.at(entity->currentAngle);
     path.fromX += (from.x * cos + from.z * sin) >> 16;

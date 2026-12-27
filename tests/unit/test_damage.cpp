@@ -224,6 +224,32 @@ void damagedCache(int64_t seed) {
     });
 }
 
+// Damage that random numbers seldom find
+bool isRefused(const char* name, const std::function<void()>& job) {
+    try {
+        job();
+    } catch (const Error&) {
+        return true;
+    }
+    std::printf("MISSED %s\n", name);
+    failures++;
+    return false;
+}
+
+void knownDamage() {
+    for (const int part : {BasType::PARTS, 15, 255}) {
+        isRefused("a part that a body doesn't have", [part] {
+            Array<int8_t> data(15);
+            data.at(0) = 27;
+            data.at(1) = (int8_t)part;
+            Buffer buffer(data);
+            BasType().decode(buffer);
+        });
+        isRefused("the number of such a part", [part] { BasType::partIndex(part); });
+    }
+    isRefused("codes for more letters than there are", [] { HuffmanCodec(Array<int8_t>(257)); });
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -235,6 +261,7 @@ int main(int argc, char** argv) {
     LocalizedText::setLanguage(0);
     setUpClient();
     diskCache.open(argv[1]);
+    knownDamage();
     const int seed = std::atoi(argv[2]), rounds = std::atoi(argv[3]);
     for (int i = 0; i < rounds; i++) {
         damagedCache(seed + i);

@@ -19,8 +19,9 @@ int PictureOp::sourceRow(int y) const { return y * picture.height / size().heigh
 
 void PictureOp::draw(int y, int* const out[3]) {
     if (picture.pixels == nullptr) picture = load();
-    if (picture.pixels == nullptr) return;
+    if (picture.pixels == nullptr || picture.width <= 0 || picture.height <= 0) return;
     const int row = sourceRow(y);
+    if (row + picture.width > picture.pixels.length()) return;  // tiles that are taller than wide
     for (int i = 0; i < size().width; i++) {
         const int color = picture.pixels[row + sourceX(i)];
         out[0][i] = red4096(color);
@@ -37,6 +38,7 @@ PictureOp::Picture SpriteOp::load() {
     Picture loaded;
     if (spriteId_ < 0) return loaded;
     const Ref<SoftwareSprite> sprite = SpriteFile::byId(textures->sprites(), spriteId_).softwareSprite();
+    if (sprite == nullptr) return loaded;  // damaged
     sprite->fillBox();
     loaded.pixels = sprite->pixels;
     loaded.width = sprite->width;

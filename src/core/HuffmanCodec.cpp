@@ -9,9 +9,10 @@
 
 namespace rt4 {
 
-
-HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : codes_(codeLengths == nullptr ? 0 : codeLengths.length()), tree_(1) {
+HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : tree_(1) {
     if (codeLengths == nullptr) throw NullError("no code lengths");
+    if (codeLengths.length() > 256) throw Error("Too many letters");
+    codes_.resize(codeLengths.length());
     std::array<uint32_t, 33> next = {};  // the next free code of each length
     for (int letter = 0; letter < codeLengths.length(); letter++) {
         const int length = codeLengths.at(letter);

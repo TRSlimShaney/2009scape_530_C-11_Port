@@ -49,12 +49,15 @@ UniqueArray<int> Js5::getFileIds(int group) {
 }
 
 int Js5::getGroupId(const Text& group) {
-    if (!isIndexReady()) return -1;
+    if (!isIndexReady() || index_->groupNameHashTable == nullptr) return -1;  // an index can be without names
     const int id = index_->groupNameHashTable->get(group.toLowerCase().hash());
     return isGroupValid(id) ? id : -1;
 }
 
-int Js5::getFileId(int group, const Text& file) const { return index_->fileNameHashTables.at(group)->get(file.toLowerCase().hash()); }
+int Js5::getFileId(int group, const Text& file) const {
+    if (group >= index_->fileNameHashTables.length() || index_->fileNameHashTables.at(group) == nullptr) return -1;
+    return index_->fileNameHashTables.at(group)->get(file.toLowerCase().hash());
+}
 
 void Js5::discardNames(bool groups) {
     if (!isIndexReady()) return;
