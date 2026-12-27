@@ -8,6 +8,8 @@ namespace rt4 {
 
 template class ConfigList<BasTypeList, BasType>;
 
+BasTypeList::BasTypeList() : standard(makeRef<BasType>()) {}
+
 void BasTypeList::init(Js5& js5) {
     archive = js5;
 }

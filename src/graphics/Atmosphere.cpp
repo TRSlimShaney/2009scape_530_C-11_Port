@@ -50,14 +50,14 @@ void Atmosphere::setup() {
     }
     lightColor = -1;
     s_fogRgb = -1;
-    const Environment day;
+    const Environment& day = ordinary;
     setLight(day.lightColor, day.ambient, day.sunlight, day.backlight);
     aimLight(day.lightX, day.lightY, day.lightZ);
     setFog(day.fogColor, 0);
 }
 
 void Atmosphere::useDefault(int brightness) {
-    const Environment day;
+    const Environment& day = ordinary;
     setLight(day.lightColor, withBrightness(day.ambient, brightness), day.sunlight, day.sunlight);
     aimLight(day.lightX, day.lightY, day.lightZ);
     setFog(day.fogColor, 0);
@@ -65,7 +65,7 @@ void Atmosphere::useDefault(int brightness) {
 }
 
 void Atmosphere::clearEnvironments() {
-    for (auto& column : environments) std::fill(std::begin(column), std::end(column), Environment());
+    for (auto& column : environments) std::fill(std::begin(column), std::end(column), ordinary);
 }
 
 void Atmosphere::finishFade() { s_finishFade = true; }

@@ -14,6 +14,7 @@
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -74,10 +75,10 @@ void PadSky::frame(double seconds, bool stick) {
     s_time += seconds;
     // taken elsewhere: the marker comes along
     const int px = theClient().camera.originX + theClient().players.self->steps[0].x, py = theClient().camera.originY + theClient().players.self->steps[0].y;
-    if (std::max(std::abs(px - s_playerX), std::abs(py - s_playerY)) > 8 || Player::plane != s_plane) s_away = false;
+    if (std::max(std::abs(px - s_playerX), std::abs(py - s_playerY)) > 8 || theClient().user.plane != s_plane) s_away = false;
     s_playerX = px;
     s_playerY = py;
-    s_plane = Player::plane;
+    s_plane = theClient().user.plane;
     const Gamepad::Stick s = Gamepad::leftStick();
     const double push = stick ? std::sqrt(s.x * s.x + s.y * s.y) : 0.0;
     int targetX, targetY;

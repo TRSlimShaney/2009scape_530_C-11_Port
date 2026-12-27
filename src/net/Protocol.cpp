@@ -26,9 +26,9 @@ bool Protocol::isOpen() {
 
 int Protocol::ask(const Packet& out) {
     socket->write(out.data.data(), out.offset);
-    Client::ignoreAudioGap();  // reading waits
+    theClient().ignoreAudioGap();  // reading waits
     const int answer = socket->read();
-    Client::ignoreAudioGap();
+    theClient().ignoreAudioGap();
     return answer;
 }
 
@@ -147,7 +147,7 @@ void Protocol::handleConnectionLost() {
         theClient().login.processLogout();
     } else {
         previousSocket = std::move(socket);
-        Client::setState(Client::RECONNECTING);
+        theClient().setState(Client::RECONNECTING);
     }
 }
 

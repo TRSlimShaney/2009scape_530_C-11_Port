@@ -15,6 +15,7 @@
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -97,8 +98,8 @@ private:
             return total;
         }
         case 10: return items(true);
-        case 11: return Player::runEnergy;
-        case 12: return Player::weight;
+        case 11: return theClient().user.runEnergy;
+        case 12: return theClient().user.weight;
         case 13: {
             const int bits = entry(theClient().varps.activeVarps);
             return bits >> (next() & 31) & 1;
@@ -145,7 +146,7 @@ Text OldScripts::fillIn(const Component& component, Text text) {
         }
     }
     for (int at = text.indexOf("%dns"); at != -1; at = text.indexOf("%dns")) {
-        text = text.substring(0, at) + (Player::lastLogin == nullptr ? Text("") : Player::lastLogin->text()) + text.substring(at + 4);
+        text = text.substring(0, at) + (theClient().user.lastLogin == nullptr ? Text("") : theClient().user.lastLogin->text()) + text.substring(at + 4);
     }
     return text;
 }

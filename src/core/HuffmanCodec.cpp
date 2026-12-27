@@ -9,7 +9,6 @@
 
 namespace rt4 {
 
-Owned<HuffmanCodec> HuffmanCodec::chat;
 
 HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : codes_(codeLengths == nullptr ? 0 : codeLengths.length()), tree_(1) {
     if (codeLengths == nullptr) throw NullError("no code lengths");

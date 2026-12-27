@@ -139,18 +139,11 @@ public:
     bool buildClickMask();  // or false if the sprite isn't loaded
 
     // ---- What it shows, or null; and whether that is because it isn't loaded yet ----
-    static bool loadFailed;
     Ref<Sprite> getSprite(bool active) const;
     Ref<Sprite> getInvSprite(int slot) const;
     Ref<Font> getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) const;
     Ref<Model> getModel(const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const;
 
-    static ObjectCache<Ref<Sprite>> sprites;
-    static ObjectCache<Ref<Model>> models;
-    static ObjectCache<Ref<Font>> fonts;
-    static void clean();  // some of what wasn't used lately
-    static void removeOld();
-    static void clear();
 
 private:
     ScriptCall decodeScript(Buffer& in);

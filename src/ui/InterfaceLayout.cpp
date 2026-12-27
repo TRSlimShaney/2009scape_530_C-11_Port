@@ -106,7 +106,7 @@ void fitInterface(int id, int width, int height, bool runsScripts) {
 
 } // namespace
 
-void InterfaceLayout::fitAll(bool runsScripts) { fitInterface(theClient().interfaces.topLevelInterface, GameShell::canvasWidth, GameShell::canvasHeight, runsScripts); }
+void InterfaceLayout::fitAll(bool runsScripts) { fitInterface(theClient().interfaces.topLevelInterface, theClient().canvasWidth, theClient().canvasHeight, runsScripts); }
 
 void InterfaceLayout::fitContents(const Component& layer, bool runsScripts) {
     const int width = layer.contentWidth == 0 ? layer.width : layer.contentWidth;
@@ -120,7 +120,7 @@ void InterfaceLayout::fitContents(const Component& layer, bool runsScripts) {
 void InterfaceLayout::fit(Component& component) {
     const Ref<Component> parent = theClient().interfaces.getParent(component);
     if (parent != nullptr) fitIn(component, parent->width, parent->height, false);
-    else fitIn(component, GameShell::canvasWidth, GameShell::canvasHeight, false);
+    else fitIn(component, theClient().canvasWidth, theClient().canvasHeight, false);
 }
 
 } // namespace rt4

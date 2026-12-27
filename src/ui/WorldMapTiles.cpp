@@ -92,7 +92,7 @@ const WorldMapTiles::Chunk* WorldMapTiles::chunkAt(int x, int y) const {
 
 int WorldMapTiles::backgroundAt(int x, int y) const {
     if (background_ != -1) return background_;
-    return (x & 4) == (y & 4) ? overlayColors_[FloType::waterOverlayId + 1] : 0x4B5368;
+    return (x & 4) == (y & 4) ? overlayColors_[theClient().floTypes.waterOverlayId + 1] : 0x4B5368;
 }
 
 int WorldMapTiles::colorOf(const Overlays& overlays, int tile) const {

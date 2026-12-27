@@ -93,8 +93,8 @@ bool loadIndexes(Text& text) {
 }
 
 bool startAudio(Text&) {
-    Client::startAudio();
-    theClient().midiPlayer.init(Client::musicStream, archive(Archives::INSTRUMENTS), archive(Archives::SAMPLES), archive(Archives::SOUNDS));
+    theClient().startAudio();
+    theClient().midiPlayer.init(theClient().musicStream, archive(Archives::INSTRUMENTS), archive(Archives::SAMPLES), archive(Archives::SOUNDS));
     theClient().musicPlayer.titleSong = archive(Archives::MUSIC)->getGroupId("scape main");
     return true;
 }
@@ -115,7 +115,7 @@ bool fetchTitleScreen(Text& text) {
 
 bool showTitleScreen(Text&) {
     theClient().fonts.load(archive(Archives::SPRITES), archive(Archives::FONTS));
-    Client::setState(Client::LOADING);
+    theClient().setState(Client::LOADING);
     return true;
 }
 
@@ -196,7 +196,7 @@ bool loadChatCodes(Text& text) {
         text = phrase(Phrase::MAINLOAD120) + "0%";
         return false;
     }
-    HuffmanCodec::chat = makeOwned<HuffmanCodec>(binary->fetchFile("huffman", ""));
+    theClient().chatCodec = makeOwned<HuffmanCodec>(binary->fetchFile("huffman", ""));
     return true;
 }
 
@@ -217,9 +217,9 @@ bool fetchInterfaces(Text& text) {
 bool fetchWorlds(Text& text) {
     const int answer = theClient().worlds.fetch();
     if (answer == -1) text = phrase(Phrase::MAINLOAD135);
-    else if (answer == 7 || answer == 9) Client::fail("worldlistfull");
+    else if (answer == 7 || answer == 9) theClient().fail("worldlistfull");
     else if (theClient().worlds.loaded) return true;
-    else Client::fail("worldlistio_" + std::to_string(answer));
+    else theClient().fail("worldlistio_" + std::to_string(answer));
     return false;
 }
 

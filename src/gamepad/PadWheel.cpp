@@ -1,6 +1,7 @@
 // See PadWheel.h.
 #include "gamepad/PadWheel.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include "platform/Gamepad.h"
@@ -54,7 +55,7 @@ void PadWheel::frame() {
 
 void PadWheel::draw() {
     if (!s_open) return;
-    const int w = 230, h = 155, x0 = GameShell::canvasWidth / 2, y0 = GameShell::canvasHeight / 2;
+    const int w = 230, h = 155, x0 = theClient().canvasWidth / 2, y0 = theClient().canvasHeight / 2;
     for (int i = 0; i < COUNT; i++) {
         const double a = i * 2 * PI / COUNT;
         const Text s = PadDraw::string(TABS[i]);

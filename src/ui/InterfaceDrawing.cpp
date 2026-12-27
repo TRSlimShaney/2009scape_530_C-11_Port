@@ -60,6 +60,8 @@
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
+#include "ui/ComponentAssets.h"
 
 namespace rt4 {
 
@@ -121,7 +123,7 @@ void startClip(const Clip& clip) {
 void keepRedrawing(int area) { theClient().screenAreas.all[area].isStale = theClient().screenAreas.all[area].isChanged = true; }
 
 void redrawIfFailed(const Ref<Component>& component) {
-    if (Component::loadFailed) theClient().interfaces.redraw(*component);
+    if (theClient().componentAssets.loadFailed) theClient().interfaces.redraw(*component);
 }
 
 // ---- What the client itself puts in some components ----
@@ -132,12 +134,12 @@ void updateDesignButton(Component& c, bool isForMen) {
         s_sprite = c.spriteId;
         s_activeSprite = c.activeSpriteId;
     }
-    c.spriteId = PlayerAppearance::DEFAULT->gender == isForMen ? s_sprite : s_activeSprite;
+    c.spriteId = theClient().user.defaultAppearance->gender == isForMen ? s_sprite : s_activeSprite;
 }
 
 void turnPlayer(Component& c, int player) {
     c.modelXAngle = 150;
-    c.modelYAngle = truncToInt(std::sin((double)Client::cycle / 40.0) * 256.0) & 0x7FF;
+    c.modelYAngle = truncToInt(std::sin((double)theClient().cycle / 40.0) * 256.0) & 0x7FF;
     c.modelType = Component::OWN_BODY;
     c.modelId = player;
 }
@@ -168,7 +170,7 @@ void drawStatistics(int right, int y) {
         y += 15;
         theClient().fonts.p12Full->renderRight(text, right, y, color, 0);
     };
-    line("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), YELLOW);
+    line("FPS: " + Text::number(truncToInt(theClient().framesPerSecond)), YELLOW);
     const int memory = GameShell::USED_MEMORY / 1024 / 1024;
     line("RAM: " + Text::number(memory) + " MB", memory > 128 ? RED : YELLOW);
     if (theClient().gl.enabled) {
@@ -351,7 +353,7 @@ void drawSprite(const Placed& p) {
 }
 
 Ref<Model> playerModel(const Component& c, const Ref<SeqType>& seq) {
-    if (c.modelId == -1) return PlayerAppearance::DEFAULT->getBodyModel(BodyPose());
+    if (c.modelId == -1) return theClient().user.defaultAppearance->getBodyModel(BodyPose());
     // Its lowest bits are who it is, the others are of the name.
     const int id = c.modelId & 0x7FF;
     const Ref<Player> player = theClient().players.players.at(id == theClient().players.selfId ? 2047 : id);
@@ -627,7 +629,7 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
         const bool isDragged = component != nullptr && component == theClient().dragging.component;
         if (component == nullptr || (component->layer != layer && !(layer == NO_LAYER && isDragged))) continue;
         Component& c = *component;
-        c.areaCycle = Client::cycle;
+        c.areaCycle = theClient().cycle;
         c.area = area != -1 ? area : theClient().screenAreas.add(x + c.x, y + c.y, c.width, c.height);
         if (c.isNewer && theClient().interfaces.isHidden(*component)) continue;
         if (c.clientCode > 0) updateContents(c);
@@ -679,7 +681,7 @@ void InterfaceDrawing::draw() {
     if (theClient().interfaces.topLevelInterface == -1) return;
 
     theClient().screenAreas.clear();
-    const Clip screen{0, 0, GameShell::canvasWidth, GameShell::canvasHeight};
+    const Clip screen{0, 0, theClient().canvasWidth, theClient().canvasHeight};
     s_dragged.components = nullptr;
     PadFocus::begin();
     drawInterface(theClient().interfaces.topLevelInterface, screen, 0, 0, -1);

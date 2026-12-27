@@ -9,6 +9,8 @@ namespace rt4 {
 // map's environment to the next one's.
 class Atmosphere {
 public:
+    Environment ordinary;  // where the map has none of its own
+
     Environment environments[13][13];  // by x and y, for each 8 by 8 tiles
 
     // As they are now. The light's direction is lightX, lightZ to 256 up.

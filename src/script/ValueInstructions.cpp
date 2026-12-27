@@ -176,7 +176,7 @@ const ScriptInstruction TEXTS[] = {
     {4123, [](ScriptRun& s) { s.push(letters::toUpperCase(s.number())); }},
     {4124, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        s.push(formatNumber(Client::language, n[1] != 0, 0, n[0]));
+        s.push(formatNumber(theClient().language, n[1] != 0, 0, n[0]));
     }},
 };
 

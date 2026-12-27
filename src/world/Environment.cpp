@@ -4,10 +4,7 @@
 
 namespace rt4 {
 
-int Environment::defaultLightColor = 0xFFFFFF;
-int Environment::defaultFogColor = 0xC8C0A8;
-
-Environment::Environment(Buffer& buffer) {
+Environment::Environment(const Environment& ordinary, Buffer& buffer) : Environment(ordinary) {
     const int present = buffer.g1();
     if ((present & 0x1) != 0) lightColor = buffer.g4();
     if ((present & 0x2) != 0) ambient = (float)buffer.g2() / 256.0f;

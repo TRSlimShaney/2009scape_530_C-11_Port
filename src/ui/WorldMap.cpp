@@ -74,7 +74,7 @@ void WorldMap::comeBack() {
 
 void WorldMap::reset() {
     clear(false);
-    Client::setState(Client::LOADING_MAP);
+    theClient().setState(Client::LOADING_MAP);
 }
 
 // The percentages are also the steps.
@@ -86,7 +86,7 @@ void WorldMap::load() {
             loadPercentage = theClient().maps.archive->getPercentageComplete(current->group) / 10;
             return;
         }
-        Client::clearScene();
+        theClient().clearScene();
         loadPercentage = FETCHED;
     }
     bool isLong = false;
@@ -126,7 +126,7 @@ void WorldMap::load() {
         isLong = true;
     }
     if (isLong) ClientProt::ping(true);
-    GameShell::resetTimer();
+    theClient().resetTimer();
 }
 
 void WorldMap::start() {
@@ -256,7 +256,7 @@ void drawLoadingBar(int x, int y, int width, int height, int percentage) {
 
 void drawStatistics(int right, int bottom) {
     const int memory = GameShell::USED_MEMORY / 1024 / 1024;
-    theClient().fonts.p12Full->renderRight("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
+    theClient().fonts.p12Full->renderRight("FPS: " + Text::number(truncToInt(theClient().framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
     theClient().fonts.p12Full->renderRight("RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
 }
 
@@ -314,7 +314,7 @@ void WorldMap::drawOverview(int x, int y, int width, int height) {
     // The part that is shown large
     const int left = x + divide(width * shownX, theClient().worldMap.width), top = y + divide(height * shownY, length);
     const int boxWidth = divide(width * shownWidth, theClient().worldMap.width), boxHeight = divide(height * shownHeight, length);
-    const int color = Client::game == 1 ? 0xFFFFFF : 0xFF0000;
+    const int color = theClient().game == 1 ? 0xFFFFFF : 0xFF0000;
     Raster::fillRectAlpha(left, top, boxWidth, boxHeight, color, 128);
     Raster::drawRect(left, top, boxWidth, boxHeight, color);
 

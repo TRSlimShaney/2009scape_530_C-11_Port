@@ -27,6 +27,7 @@
 #include "net/WorldList.h"
 #include "platform/Net.h"
 #include "world/Player.h"
+#include "world/User.h"
 
 using namespace rt4;
 
@@ -121,8 +122,8 @@ void run(int cycles) {
 }
 
 void account() {
-    Client::gameServer.port = Client::gameServer.defaultPort = 43594;
-    Client::gameServer.alternatePort = 443;
+    theClient().gameServer.port = theClient().gameServer.defaultPort = 43594;
+    theClient().gameServer.alternatePort = 443;
     network.refusedPorts.clear();
     network.answer = {2};
     theClient().accountCreation.checkInfo(1990, 77, 5, 11);
@@ -170,7 +171,7 @@ void account() {
 
 // A login or a change of world begins with something encrypted, too.
 void login() {
-    Player::worldId = -1;
+    theClient().user.worldId = -1;
     int longest = 0;
     bool hasThrown = false;
     for (int i = 0; i < 200 && !hasThrown; i++) {
@@ -191,8 +192,8 @@ std::string order() {
 }
 
 void worlds() {
-    Client::worldListServer.port = Client::worldListServer.defaultPort = 43595;
-    Client::worldListServer.alternatePort = 43596;
+    theClient().worldListServer.port = theClient().worldListServer.defaultPort = 43595;
+    theClient().worldListServer.alternatePort = 43596;
     Buffer list(1000);
     const auto text = [&](const char* s) {
         list.p1(0);
@@ -239,7 +240,7 @@ void worlds() {
     expect(sorted(WorldList::BY_ACTIVITY, true, WorldList::BY_ID, false) == "6 2 3 1 4 ", "and the other way, those without still last: " + order());
     expect(sorted(WorldList::BY_MEMBERS, true, WorldList::BY_PLAYERS, false) == "4 1 6 3 2 ", "those for members first: " + order());
     expect(sorted(WorldList::BY_ID, false, -1, false) == "1 2 3 4 6 ", "by number again");
-    expect(theClient().worlds.hopWorld(3) && Player::worldId == 3 && Client::gameServer.host == "host" && !theClient().worlds.hopWorld(5), "one is chosen");
+    expect(theClient().worlds.hopWorld(3) && theClient().user.worldId == 3 && theClient().gameServer.host == "host" && !theClient().worlds.hopWorld(5), "one is chosen");
 
     expect(theClient().worlds.fetch() == 0, "it isn't fetched again at once");
     MonotonicClock::leapMillis += 6000;

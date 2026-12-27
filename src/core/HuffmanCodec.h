@@ -18,7 +18,6 @@ class Buffer;
 // of each letter's code, which is all it takes to work the codes out.
 class HuffmanCodec {
 public:
-    static Owned<HuffmanCodec> chat;
 
     explicit HuffmanCodec(const Array<int8_t>& codeLengths);
 

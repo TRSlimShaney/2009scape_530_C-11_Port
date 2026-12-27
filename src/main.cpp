@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
     if (!platform::init()) return 1;
     try {
         rt4::Client::setUp();
-        rt4::Client::start(rest);
+        rt4::theClient().start(rest);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());
         return 1;

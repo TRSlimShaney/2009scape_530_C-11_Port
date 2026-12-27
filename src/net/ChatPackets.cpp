@@ -17,6 +17,7 @@
 #include "ui/IgnoreList.h"
 #include "ui/InterfaceList.h"
 #include "world/Player.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -43,7 +44,7 @@ void readMessage(Packet& in, int) {
     for (const Notice& notice : NOTICES) {
         const Text ending = notice.ending;
         if (!message.endsWith(ending)) continue;
-        if (Player::inTutorialIsland != 0 && notice.type != CLAN_NOTICE) return;
+        if (theClient().user.inTutorialIsland != 0 && notice.type != CLAN_NOTICE) return;
         if (!notice.isPlayer) {
             theClient().chat.add("", notice.type, message.substring(0, message.indexOf(ending)));
             return;
@@ -66,12 +67,12 @@ int64_t readNumber(Packet& in) {
 
 // Also remembers it
 bool isWanted(int64_t number, int64_t sender, int rank, bool isQuickChat) {
-    if (theClient().chat.isRepeated(number) || theClient().chat.isHidden(sender, rank, isQuickChat) || Player::inTutorialIsland != 0) return false;
+    if (theClient().chat.isRepeated(number) || theClient().chat.isHidden(sender, rank, isQuickChat) || theClient().user.inTutorialIsland != 0) return false;
     theClient().chat.remember(number);
     return true;
 }
 
-Text readText(Packet& in) { return Font::escape(HuffmanCodec::chat->read(in).toSentenceCase()); }
+Text readText(Packet& in) { return Font::escape(theClient().chatCodec->read(in).toSentenceCase()); }
 Text readPhrase(int phrase) { return theClient().quickChatPhrases.get(phrase)->decodeMessage(theClient().protocol.inboundBuffer); }
 
 void readPrivate(Packet& in, int) {

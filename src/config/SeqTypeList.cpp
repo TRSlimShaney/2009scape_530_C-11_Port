@@ -40,4 +40,11 @@ void SeqTypeList::removeOld() {
     animFramesets.removeOld();
 }
 
+void SeqTypeList::setTweening(int tweening) {
+    applyTweening = tweening == SeqType::ALL;
+    neverTween = tweening == SeqType::OFF;
+}
+
+int SeqTypeList::tweening() { return applyTweening ? SeqType::ALL : neverTween ? SeqType::OFF : SeqType::GAME; }
+
 } // namespace rt4

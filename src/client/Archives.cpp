@@ -50,7 +50,7 @@ int s_delay = 0;  // cycles until the next
 int s_previousErrors = 0;
 int64_t s_greetTime;
 
-bool isPlaying() { return Client::state != Client::LOADING && Client::state != Client::TITLE && Client::state != Client::LOADING_TITLE_MAP; }
+bool isPlaying() { return theClient().state != Client::LOADING && theClient().state != Client::TITLE && theClient().state != Client::LOADING_TITLE_MAP; }
 
 void fail(int response) {
     theClient().archives.netQueue->errors++;
@@ -60,14 +60,14 @@ void fail(int response) {
 }
 
 void connect() {
-    const bool isLoading = Client::state == Client::STARTING || Client::state == Client::LOADING;
+    const bool isLoading = theClient().state == Client::STARTING || theClient().state == Client::LOADING;
     try {
         if (s_step == CONNECT) {
-            if (GlobalJsonConfig::instance != nullptr) {
-                Client::gameServer.host = GlobalJsonConfig::instance->ip_management;
-                Client::gameServer.port = GlobalJsonConfig::instance->server_port + Client::worldListId;
+            if (theClient().jsonConfig != nullptr) {
+                theClient().gameServer.host = theClient().jsonConfig->ip_management;
+                theClient().gameServer.port = theClient().jsonConfig->server_port + theClient().worldListId;
             }
-            s_connection = Connection::open(Client::gameServer.host, Client::gameServer.port);
+            s_connection = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
             s_step = CONNECTING;
         }
         if (s_step == CONNECTING) {
@@ -105,10 +105,10 @@ const char* checkErrors() {
     const int errors = theClient().archives.netQueue->errors, response = theClient().archives.netQueue->response;
     if (s_previousErrors < errors) {
         s_delay = std::min(250 * (errors - 1), 3000);
-        Client::gameServer.switchPort();
+        theClient().gameServer.switchPort();
         if (errors >= 2 && response == OUT_OF_DATE) return "js5connect_outofdate";
         if (errors >= 4 && response == NONE) return "js5crc";
-        if (errors >= 4 && (Client::state == Client::STARTING || Client::state == Client::LOADING)) {
+        if (errors >= 4 && (theClient().state == Client::STARTING || theClient().state == Client::LOADING)) {
             if (response == FULL || response == FULL_TOO) return "js5connect_full";
             return response > 0 ? "js5connect" : "js5io";
         }

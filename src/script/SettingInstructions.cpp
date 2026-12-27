@@ -42,6 +42,7 @@
 #include "world/PlayerList.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -67,8 +68,8 @@ void set(ScriptRun& s, bool& flag) {
 
 // The map is made anew, for what it's made with has changed.
 void remakeScene() {
-    if (Client::state == Client::TITLE && theClient().gl.enabled) Client::setState(Client::LOADING_TITLE_MAP);
-    if (Client::state == Client::PLAYING) Client::setState(Client::LOADING_MAP);
+    if (theClient().state == Client::TITLE && theClient().gl.enabled) theClient().setState(Client::LOADING_TITLE_MAP);
+    if (theClient().state == Client::PLAYING) theClient().setState(Client::LOADING_MAP);
 }
 
 const ScriptInstruction SETTING[] = {
@@ -131,12 +132,12 @@ const ScriptInstruction SETTING[] = {
     }},
     {6016, [](ScriptRun& s) {
         const int mode = s.number();
-        if (theClient().gl.enabled) GameShell::replaceCanvas = true;
+        if (theClient().gl.enabled) theClient().replaceCanvas = true;
         theClient().preferences.antiAliasingMode = choice(mode);
     }},
     {6017, [](ScriptRun& s) {
         theClient().preferences.stereo = s.flag();
-        Client::reopenAudio();
+        theClient().reopenAudio();
         save();
     }},
     {6018, [](ScriptRun& s) {
@@ -210,12 +211,12 @@ const ScriptInstruction SETTING[] = {
 typedef std::vector<platform::DisplayModeInfo> Modes;
 
 void leaveFullScreen() {
-    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
+    if (theClient().fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
 }
 
 Text settingsPage() {
-    return Text("http://") + (Client::modeWhere != 0 ? "www-wtqa" : "www") + ".runescape.com/l=" + Text::number(Client::language) + "/a=" + Text::number(Client::affiliate)
-        + (Client::settings != nullptr ? "/p=" + Client::settings : Text("")) + "/";
+    return Text("http://") + (theClient().modeWhere != 0 ? "www-wtqa" : "www") + ".runescape.com/l=" + Text::number(theClient().language) + "/a=" + Text::number(theClient().affiliate)
+        + (theClient().settings != nullptr ? "/p=" + theClient().settings : Text("")) + "/";
 }
 
 int16_t orDefault(int value, int otherwise) { return (int16_t)value <= 0 ? (int16_t)otherwise : (int16_t)value; }
@@ -231,7 +232,7 @@ const ScriptInstruction WINDOW[] = {
     {5300, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
         theClient().displayMode.setWindowMode(false, 3, n[0], n[1]);
-        s.pushFlag(GameShell::fullScreenWindow != nullptr);
+        s.pushFlag(theClient().fullScreenWindow != nullptr);
     }},
     {5301, [](ScriptRun&) { leaveFullScreen(); }},
     {5302, [](ScriptRun& s) { s.push((int)theClient().displayMode.fullScreenModes().size()); }},
@@ -258,7 +259,7 @@ const ScriptInstruction WINDOW[] = {
     }},
     {5401, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        Client::recolorPalette.at(n[0]) = (int16_t)colors::rgbToHsl(n[1]);
+        theClient().recolorPalette.at(n[0]) = (int16_t)colors::rgbToHsl(n[1]);
         theClient().objTypes.models.clear();
         theClient().objTypes.objectSpriteCache.clear();
         theClient().npcTypes.models.clear();
@@ -267,9 +268,9 @@ const ScriptInstruction WINDOW[] = {
     }},
     {5411, [](ScriptRun&) {
         leaveFullScreen();
-        if (GameShell::mainWindow != nullptr) std::exit(0);
+        if (theClient().mainWindow != nullptr) std::exit(0);
     }},
-    {5419, [](ScriptRun& s) { s.push(Player::lastLogin == nullptr ? Text("") : Player::lastLogin->text()); }},
+    {5419, [](ScriptRun& s) { s.push(theClient().user.lastLogin == nullptr ? Text("") : theClient().user.lastLogin->text()); }},
     {5420, [](ScriptRun& s) { s.push(0); }},
     {5421, [](ScriptRun& s) {
         leaveFullScreen();
@@ -332,7 +333,7 @@ const ScriptInstruction WINDOW[] = {
 // ---- Logging in and the worlds -----------------------------------------------------------------
 
 // Nothing is asked of a server.
-bool isIdle() { return Client::state == Client::TITLE && theClient().login.hopStep == 0 && theClient().login.step == 0 && theClient().accountCreation.step == 0; }
+bool isIdle() { return theClient().state == Client::TITLE && theClient().login.hopStep == 0 && theClient().login.step == 0 && theClient().accountCreation.step == 0; }
 bool isIdleWithoutList() { return isIdle() && theClient().worlds.step == 0; }
 
 void pushWorld(ScriptRun& s, const World* world, int flagsOfNone) {

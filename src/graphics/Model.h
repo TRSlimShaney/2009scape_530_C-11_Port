@@ -19,9 +19,6 @@ class Model : public Mesh {
 public:
     // Finding out what is under the pointer: while pickEnabled, drawing a model that covers the point
     // adds its key to "picked".
-    static bool pickEnabled;
-    static int pickX, pickY;
-    static std::vector<int64_t> picked;
 
     bool pickable = false;  // the box around it is good enough, no matter where the triangles are
     // By the number of the bone (the groups of an AnimBase refer to these). Missing if it has none.
@@ -132,8 +129,6 @@ protected:
     static bool isNearTriangle(int x, int y, int xA, int yA, int xB, int yB, int xC, int yC);
 
 private:
-    static int originX_, originY_, originZ_;  // what the next transformations turn around
-    static bool originIsNew_;
 
     struct Frames;
     bool startAnimation();

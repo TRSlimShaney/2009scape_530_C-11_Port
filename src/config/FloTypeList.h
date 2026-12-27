@@ -10,6 +10,7 @@ class FloType;
 
 class FloTypeList : public ConfigList<FloTypeList, FloType> {
 public:
+    int waterOverlayId = 0;
     int capacity = 0;
 
     void init(Js5& js5);

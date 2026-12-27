@@ -233,8 +233,8 @@ void MiniMenu::open() {
     isOpen = true;
     width = widthOfAll();
     height = heightOfAll();
-    x = std::max(std::min(theClient().interfaceInput.mouseX - width / 2, GameShell::canvasWidth - width), 0);
-    y = std::max(std::min(theClient().interfaceInput.mouseY, GameShell::canvasHeight - (size() * LINE_HEIGHT + 21)), 0);
+    x = std::max(std::min(theClient().interfaceInput.mouseX - width / 2, theClient().canvasWidth - width), 0);
+    y = std::max(std::min(theClient().interfaceInput.mouseY, theClient().canvasHeight - (size() * LINE_HEIGHT + 21)), 0);
 }
 
 void MiniMenu::close() {

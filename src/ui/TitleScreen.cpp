@@ -54,7 +54,7 @@ void TitleScreen::start() {
     theClient().players.self->xFine = theClient().players.self->yFine = 3000;
     if (!theClient().gl.enabled) {
         Flames::load(theClient().archives.all[Archives::SPRITES]);
-        Client::setState(Client::TITLE);
+        theClient().setState(Client::TITLE);
         return;
     }
     if (theClient().camera.mode == Camera::LOCKED) {
@@ -65,7 +65,7 @@ void TitleScreen::start() {
     }
     theClient().atmosphere.finishFade();
     theClient().mapLoader.loadLoginScreen();
-    Client::setState(Client::LOADING_TITLE_MAP);
+    theClient().setState(Client::LOADING_TITLE_MAP);
 }
 
 void TitleScreen::draw() {
@@ -77,9 +77,9 @@ void TitleScreen::draw() {
 }
 
 void TitleScreen::drawBackground() {
-    const int height = GameShell::canvasHeight, width = height * 956 / 503;
-    s_background->renderResized((GameShell::canvasWidth - width) / 2, 0, width, height);
-    s_logo->renderTransparent(GameShell::canvasWidth / 2 - s_logo->width / 2, 18);
+    const int height = theClient().canvasHeight, width = height * 956 / 503;
+    s_background->renderResized((theClient().canvasWidth - width) / 2, 0, width, height);
+    s_logo->renderTransparent(theClient().canvasWidth / 2 - s_logo->width / 2, 18);
 }
 
 void TitleScreen::load(Js5& archive) {

@@ -13,6 +13,7 @@ namespace rt4 {
 class GlRenderer {
 public:
     bool enabled = false;
+    bool streamsFromCard = false;  // buffers for models that are animated are on the graphics card
 
     // The canvas's size
     int canvasWidth = 0, canvasHeight = 0;

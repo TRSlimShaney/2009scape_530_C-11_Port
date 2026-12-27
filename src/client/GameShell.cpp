@@ -35,21 +35,6 @@
 
 namespace rt4 {
 
-Borrowed<GameShell> GameShell::instance;
-std::unique_ptr<platform::Window> GameShell::mainWindow, GameShell::fullScreenWindow;
-int GameShell::frameWidth = 0;
-int GameShell::frameHeight = 0;
-int GameShell::canvasWidth = 0;
-int GameShell::canvasHeight = 0;
-int GameShell::leftMargin = 0;
-int GameShell::topMargin = 0;
-bool GameShell::focus = false;
-std::atomic<bool> GameShell::fullRedraw(true);
-std::atomic<bool> GameShell::replaceCanvas(false);
-double GameShell::canvasScale = 1.0;
-double GameShell::framesPerSecond = 0.0;
-int64_t GameShell::renderDelta = 0;
-Timer GameShell::timer;
 
 namespace {
 
@@ -135,8 +120,8 @@ void GameShell::paintFrameLetterbox() {
 
 void GameShell::setWindowTitle() {
     std::string title = "2009Scape [Test]";
-    if (GlobalJsonConfig::instance != nullptr) {
-        const std::string& address = GlobalJsonConfig::instance->ip_management;
+    if (theClient().jsonConfig != nullptr) {
+        const std::string& address = theClient().jsonConfig->ip_management;
         if (address == "play.2009scape.org") title = "2009Scape [Live]";
         else if (address != "test.2009scape.org") title = "2009Scape [Local]";
     }
@@ -224,7 +209,6 @@ void GameShell::error(const std::string& name) {
 }
 
 void GameShell::startApplication() {
-    instance = *this;
     canvasWidth = frameWidth = 1024;
     canvasHeight = frameHeight = 768;
     mainWindow.reset(new platform::Window());

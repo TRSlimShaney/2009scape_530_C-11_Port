@@ -14,6 +14,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -73,14 +74,14 @@ void add(const Ref<Player>& player, int64_t key) {
     // The original never hides players of three tiles and the like, by mistake.
     const int size = player->getSize();
     if ((size == 1 || (size & 1) == 0) && isHidden(*player)) return;
-    player->tileHeight = theClient().scene.getTileHeight(Player::plane, player->xFine, player->yFine);
+    player->tileHeight = theClient().scene.getTileHeight(theClient().user.plane, player->xFine, player->yFine);
     const PathingEntity::Attachment& attachment = player->attachment;
-    if (attachment.entity == nullptr || Client::cycle < attachment.start || Client::cycle >= attachment.end) {
-        theClient().scene.addMoving(Player::plane, player->xFine, player->yFine, player->tileHeight, (size - 1) * 64 + 60, player, player->currentAngle, key, player->stretches);
+    if (attachment.entity == nullptr || theClient().cycle < attachment.start || theClient().cycle >= attachment.end) {
+        theClient().scene.addMoving(theClient().user.plane, player->xFine, player->yFine, player->tileHeight, (size - 1) * 64 + 60, player, player->currentAngle, key, player->stretches);
         return;
     }
     player->lowDetail = false;
-    theClient().scene.addMovingOn(Player::plane, player->xFine, player->yFine, player->tileHeight, player, player->currentAngle, key, attachment.fromX, attachment.fromY, attachment.toX, attachment.toY);
+    theClient().scene.addMovingOn(theClient().user.plane, player->xFine, player->yFine, player->tileHeight, player, player->currentAngle, key, attachment.fromX, attachment.fromY, attachment.toX, attachment.toY);
 }
 
 } // namespace
@@ -121,8 +122,8 @@ void Crowd::addNpcs(bool withPriority) {
         if (!isShown(npc) || isHidden(*npc)) continue;
         int64_t key = (int64_t)id << 32 | 0x20000000;
         if (!npc->type->interactive) key |= INT64_MIN;
-        npc->tileHeight = theClient().scene.getTileHeight(Player::plane, npc->xFine, npc->yFine);
-        theClient().scene.addMoving(Player::plane, npc->xFine, npc->yFine, npc->tileHeight, npc->getSize() * 64 - 4, npc, npc->currentAngle, key, npc->stretches);
+        npc->tileHeight = theClient().scene.getTileHeight(theClient().user.plane, npc->xFine, npc->yFine);
+        theClient().scene.addMoving(theClient().user.plane, npc->xFine, npc->yFine, npc->tileHeight, npc->getSize() * 64 - 4, npc, npc->currentAngle, key, npc->stretches);
     }
 }
 

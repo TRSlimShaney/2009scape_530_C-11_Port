@@ -13,6 +13,7 @@
 #include "world/Player.h"
 #include "world/SceneGraph.h"
 #include "world/Tile.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -82,7 +83,7 @@ void markAbove(int level, int x, int y, int8_t mark) {
 
 // Marks the whole roof above a tile. False if there is none, or it was already.
 bool leaveOut(int fromX, int fromY, Roofs::Group& group) {
-    const int level = Player::plane;
+    const int level = theClient().user.plane;
     if (level < 0 || level >= 3) return false;
     const int8_t mark = currentMark();
     Grid<int8_t>& below = theClient().roofs.marks[level];
@@ -135,7 +136,7 @@ bool leaveOut(int fromX, int fromY, Roofs::Group& group) {
 }
 
 bool leaveOutIfRoofed(int x, int y, Roofs::Group& group) {
-    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE || !isRoofed(Player::plane, x, y)) return false;
+    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE || !isRoofed(theClient().user.plane, x, y)) return false;
     leaveOut(x, y, group);
     return true;
 }
@@ -188,12 +189,12 @@ void Roofs::update() {
     if (modeNow() != REMOVE_NEAR || marks.empty()) return;
     // Marks come back after 256 frames; the old ones have to be gone by then.
     for (Grid<int8_t>& level : marks) level.fillColumn(theClient().gameView.frame % SIZE, oldMark());
-    if (Player::plane == 3) return;
+    if (theClient().user.plane == 3) return;
     for (Group& group : groups) group = {1000000, 0, 1000000, 0, NONE};
 
     const int cameraX = theClient().camera.view.x >> 7, cameraY = theClient().camera.view.y >> 7;
     if (theClient().camera.mode != Camera::FOLLOW) {
-        const int ground = theClient().scene.getTileHeight(Player::plane, theClient().camera.view.x, theClient().camera.view.y);
+        const int ground = theClient().scene.getTileHeight(theClient().user.plane, theClient().camera.view.x, theClient().camera.view.y);
         if (ground - theClient().camera.view.height < 800) leaveOutIfRoofed(cameraX, cameraY, groups[1]);
         return;
     }
@@ -202,6 +203,6 @@ void Roofs::update() {
     if (theClient().camera.view.pitch < 310) leaveOutBetween(cameraX, cameraY, playerX, playerY, groups[1]);
 }
 
-bool Roofs::isLeftOut(int level, int x, int y) { return !marks.empty() && level > Player::plane && marks.at(level, x, y) == currentMark(); }
+bool Roofs::isLeftOut(int level, int x, int y) { return !marks.empty() && level > theClient().user.plane && marks.at(level, x, y) == currentMark(); }
 
 } // namespace rt4

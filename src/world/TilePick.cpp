@@ -14,6 +14,7 @@
 #include "world/PathFinder.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -27,7 +28,7 @@ void act(int x, int y, TilePick::Use use) {
     const int worldX = theClient().camera.originX + x, worldY = theClient().camera.originY + y;
     Packet& out = theClient().protocol.outboundBuffer;
     if (theClient().cheats.isTeleportKeyDown()) {
-        theClient().cheats.teleport(worldX, worldY, Player::plane);
+        theClient().cheats.teleport(worldX, worldY, theClient().user.plane);
         return;
     }
     switch (use) {
@@ -55,7 +56,7 @@ void act(int x, int y, TilePick::Use use) {
 
 void TilePick::start(int screenX, int screenY, Use use) {
     isPending = true;
-    plane = Player::plane;
+    plane = theClient().user.plane;
     x = screenX;
     y = screenY;
     s_use = use;
@@ -74,7 +75,7 @@ void TilePick::update() {
     // Staff go up and down with the wheel.
     if (theClient().mouse.wheelRotation != 0 && theClient().cheats.isTeleportKeyDown()) {
         const PathingEntity::Step& at = theClient().players.self->steps[0];
-        theClient().cheats.teleport(at.x + theClient().camera.originX, at.y + theClient().camera.originY, std::max(0, std::min(Player::plane - theClient().mouse.wheelRotation, 3)));
+        theClient().cheats.teleport(at.x + theClient().camera.originX, at.y + theClient().camera.originY, std::max(0, std::min(theClient().user.plane - theClient().mouse.wheelRotation, 3)));
     }
     if (!s_isFound) return;
     s_isFound = false;

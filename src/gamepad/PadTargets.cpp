@@ -35,6 +35,8 @@
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
 #include "world/Tile.h"
+#include "world/User.h"
+#include "graphics/ModelPicks.h"
 
 namespace rt4 {
 
@@ -124,7 +126,7 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
 }
 
 void addLocs(int x, int y) {
-    const Owned<Tile>& tile = theClient().scene.tiles().at(Player::plane, x, y);
+    const Owned<Tile>& tile = theClient().scene.tiles().at(theClient().user.plane, x, y);
     if (tile == nullptr) return;
     const int middleX = x * 128 + 64, middleY = y * 128 + 64;
     if (tile->wall != nullptr) addLoc(tile->wall->key, x, y, middleX, middleY, 180, x, y, x + 1, y + 1);
@@ -139,11 +141,11 @@ void addLocs(int x, int y) {
 void look() {
     s_near.clear();
     const int px = theClient().players.self->steps[0].x, py = theClient().players.self->steps[0].y, most = range();
-    const bool fighting = theClient().players.self->hitpointsBarVisibleUntil > Client::cycle;
+    const bool fighting = theClient().players.self->hitpointsBarVisibleUntil > theClient().cycle;
     for (int x = std::max(0, px - most - 4); x <= std::min(103, px + most); x++) {
         for (int y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
             addLocs(x, y);
-            if (!GroundItems::at(Player::plane, x, y).empty())
+            if (!GroundItems::at(theClient().user.plane, x, y).empty())
                 add((int64_t)(x | y << 7 | ITEM << 29), ITEM, x, y, x + 1, y + 1, x * 128 + 64, y * 128 + 64, 30, false, 0.0);
         }
     }
@@ -161,11 +163,11 @@ void look() {
         const bool enemy = hasOption(type->ops, LocalizedText::of(Phrase::ATTACK));
         entity(Ref<PathingEntity>(npc), (int64_t)theClient().npcs.ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);
     }
-    if (hasOption(Player::options) || usingSomething()) {
+    if (hasOption(theClient().user.options) || usingSomething()) {
         for (int i = 0; i < theClient().players.size; i++) {
             const Ref<Player> player = theClient().players.players.at(theClient().players.ids[i]);
             if (player == nullptr || player == theClient().players.self || !player->isVisible()) continue;
-            const bool enemy = hasOption(Player::options, LocalizedText::of(Phrase::ATTACK));
+            const bool enemy = hasOption(theClient().user.options, LocalizedText::of(Phrase::ATTACK));
             // behind everything else: they stand about where one is busy
             entity(Ref<PathingEntity>(player), (int64_t)theClient().players.ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
         }
@@ -210,9 +212,9 @@ const Target* choose() {
 void list(const Target& t) {
     const int size = theClient().miniMenu.size();
     std::vector<int64_t> picked = {t.key};
-    picked.swap(Model::picked);
+    picked.swap(theClient().picks.keys);
     MenuEntries::addScene(s_left, s_top, s_width, s_height, s_x, s_y);
-    picked.swap(Model::picked);
+    picked.swap(theClient().picks.keys);
     // not the ground under the pointer, which there is none of
     std::vector<MiniMenu::Entry>& all = theClient().miniMenu.entries;
     all.erase(std::remove_if(all.begin() + size, all.end(), [](const MiniMenu::Entry& e) {

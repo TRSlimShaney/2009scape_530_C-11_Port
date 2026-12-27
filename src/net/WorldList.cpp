@@ -14,6 +14,7 @@
 #include "net/Connection.h"
 #include "net/Protocol.h"
 #include "world/Player.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -42,7 +43,7 @@ int fail(int error) {
         s_errors = 0;
         return error;
     }
-    Client::worldListServer.switchPort();
+    theClient().worldListServer.switchPort();
     return NOT_YET;
 }
 
@@ -87,11 +88,11 @@ bool readList(Buffer& in) {
 int advance() {
     if (theClient().worlds.step == IDLE) {
         if (MonotonicClock::currentTimeMillis() - REFRESH_TIME < s_end) return DONE;
-        if (GlobalJsonConfig::instance != nullptr) {
-            Client::worldListServer.host = GlobalJsonConfig::instance->ip_management;
-            Client::worldListServer.port = GlobalJsonConfig::instance->wl_port;
+        if (theClient().jsonConfig != nullptr) {
+            theClient().worldListServer.host = theClient().jsonConfig->ip_management;
+            theClient().worldListServer.port = theClient().jsonConfig->wl_port;
         }
-        theClient().protocol.socket = Connection::open(Client::worldListServer.host, Client::worldListServer.port);
+        theClient().protocol.socket = Connection::open(theClient().worldListServer.host, theClient().worldListServer.port);
         s_start = MonotonicClock::currentTimeMillis();
         theClient().worlds.step = ASK;
     }
@@ -213,9 +214,9 @@ const World* WorldList::next() { return s_next < sorted.size() ? sorted[s_next++
 bool WorldList::hopWorld(int id) {
     const World* const world = find(id);
     if (world == nullptr) return false;
-    Client::gameServer.host = world->hostname.toUtf8();
-    Player::worldId = id;
-    if (Client::modeWhere != 0) Client::gameServer.port = Client::gameServer.defaultPort = Client::gameServer.alternatePort = id + 43594;
+    theClient().gameServer.host = world->hostname.toUtf8();
+    theClient().user.worldId = id;
+    if (theClient().modeWhere != 0) theClient().gameServer.port = theClient().gameServer.defaultPort = theClient().gameServer.alternatePort = id + 43594;
     return true;
 }
 

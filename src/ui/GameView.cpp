@@ -41,6 +41,8 @@
 #include "world/SceneGraph.h"
 #include "world/SmoothMotion.h"
 #include "world/SceneRenderer.h"
+#include "world/User.h"
+#include "graphics/ModelPicks.h"
 
 namespace rt4 {
 
@@ -54,12 +56,12 @@ bool isMouseIn(int left, int top, int width, int height) {
 
 // The models under the mouse are to be found while they're drawn.
 void preparePicking() {
-    Model::pickEnabled = !theClient().miniMenu.isOpen && isMouseIn(theClient().gameView.x, theClient().gameView.y, theClient().gameView.width, theClient().gameView.height);
-    Model::picked.clear();
-    if (!Model::pickEnabled) return;
+    theClient().picks.isEnabled = !theClient().miniMenu.isOpen && isMouseIn(theClient().gameView.x, theClient().gameView.y, theClient().gameView.width, theClient().gameView.height);
+    theClient().picks.keys.clear();
+    if (!theClient().picks.isEnabled) return;
     const int minX = theClient().rasteriser.screenLowerX, maxX = theClient().rasteriser.screenUpperX, minY = theClient().rasteriser.screenLowerY, maxY = theClient().rasteriser.screenUpperY;
-    Model::pickX = minX + divide((maxX - minX) * (theClient().interfaceInput.mouseX - theClient().gameView.x), theClient().gameView.width);
-    Model::pickY = minY + divide((maxY - minY) * (theClient().interfaceInput.mouseY - theClient().gameView.y), theClient().gameView.height);
+    theClient().picks.x = minX + divide((maxX - minX) * (theClient().interfaceInput.mouseX - theClient().gameView.x), theClient().gameView.width);
+    theClient().picks.y = minY + divide((maxY - minY) * (theClient().interfaceInput.mouseY - theClient().gameView.y), theClient().gameView.height);
 }
 
 void prepareHd() {
@@ -77,15 +79,15 @@ void drawHd(const SceneRenderer::Camera& camera) {
     theClient().gl.restoreLighting();
     theClient().gl.setDepthTestEnabled(true);
     theClient().gl.setFogEnabled(true);
-    const bool isLogin = Client::state == Client::TITLE;
+    const bool isLogin = theClient().state == Client::TITLE;
     const Player& self = *theClient().players.self;
     const int zoneX = isLogin ? camera.x >> 10 : self.steps[0].x >> 3, zoneY = isLogin ? camera.y >> 10 : self.steps[0].y >> 3;
     const int fogColor = theClient().atmosphere.update(theClient().gameLoop.undrawnCycles, zoneX, zoneY, theClient().preferences.brightness);
-    theClient().lights.animate(Client::cycle, !theClient().preferences.flickeringEffectsOn);
+    theClient().lights.animate(theClient().cycle, !theClient().preferences.flickeringEffectsOn);
     theClient().gl.clearColorAndDepthBuffers(fogColor);
     const Camera::Exact& more = theClient().camera.more;
     Materials::setCamera(camera.pitch + more.pitch, camera.yaw + more.yaw, camera.x + more.x, camera.y + more.y, camera.height + more.height);
-    theClient().gl.animationClock = Client::cycle;
+    theClient().gl.animationClock = theClient().cycle;
     theClient().sceneRenderer.draw(camera, self.xFine >> 7, self.yFine >> 7);
     theClient().gameView.isDepthUsed = true;
     theClient().lights.turnOff();
@@ -178,7 +180,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     Overheads::draw();
     theClient().rasteriser.textures->scroll(theClient().gameLoop.undrawnCycles);
     theClient().cross.draw();
-    Player::setTutorialIsland();
+    theClient().user.setTutorialIsland();
     theClient().camera.view = steadyView;
     const struct Restore {
         const Camera::View& to;
@@ -203,7 +205,7 @@ GameView::Spot GameView::project(int xFine, int yFine, int above) {
     const Spot nowhere = {-1, -1, false};
     if (xFine < 128 || yFine < 128 || xFine > 13056 || yFine > 13056) return nowhere;
     const int dx = xFine - theClient().camera.view.x, dy = yFine - theClient().camera.view.y;
-    const int dz = theClient().scene.getTileHeight(Player::plane, xFine, yFine) - above - theClient().camera.view.height;
+    const int dz = theClient().scene.getTileHeight(theClient().user.plane, xFine, yFine) - above - theClient().camera.view.height;
     if (SmoothMotion::isOn() && theClient().gl.enabled) {
         // As exact as what is under it, or it would shake against that
         const Camera::Exact& more = theClient().camera.more;

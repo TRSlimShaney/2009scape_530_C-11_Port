@@ -50,13 +50,13 @@ private:
 // Noise that moves (NoiseVolumes): one texture with depth, or else one for each picture of it
 struct NoiseTexture {
     static const int SIZE = 64;
-    static bool hasDepth;
 
     int volume = 0;
     std::vector<int> pictures;
 };
 
 struct MaterialState {
+    bool hasNoiseDepth = false;
     NoiseTexture ridges, streaks;
 
     float cameraX = 0.0f, cameraY = 0.0f, cameraHeight = 0.0f, cameraPitch = 0.0f, cameraYaw = 0.0f;

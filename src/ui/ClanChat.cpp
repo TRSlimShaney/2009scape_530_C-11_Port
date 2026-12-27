@@ -8,6 +8,7 @@
 #include "net/Protocol.h"
 #include "ui/InterfaceList.h"
 #include "world/Player.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -53,7 +54,7 @@ void ClanChat::clear() {
 void ClanChat::setMembers(const std::vector<Member>& newMembers) {
     members = newMembers;
     for (const Member& member : members) {
-        if (member.key == Player::name37) rank = member.rank;
+        if (member.key == theClient().user.name37) rank = member.rank;
     }
     std::stable_sort(members.begin(), members.end(), isBefore);
 }
@@ -76,7 +77,7 @@ void ClanChat::updateMember(const Member& member) {
         if (members.size() >= MAX_SIZE) return;
         members.insert(place, member);
     }
-    if (member.key == Player::name37) rank = member.rank;
+    if (member.key == theClient().user.name37) rank = member.rank;
     transmitAt = theClient().interfaces.transmitTimer;
 }
 

@@ -26,7 +26,7 @@ namespace {
 
 // Removes a stream from what is heard.
 void stop(Ref<SoundPcmStream>& stream) {
-    if (stream != nullptr) Client::soundStream->removeSubStream(stream);
+    if (stream != nullptr) theClient().soundStream->removeSubStream(stream);
     stream = nullptr;
 }
 
@@ -94,7 +94,7 @@ Ref<SoundPcmStream> play(int id, int volume, int loops) {
     const Ref<SoundPcmStream> stream = SoundPcmStream::create(sound->toPcmSound(), volume);
     if (stream == nullptr) return nullptr;
     stream->setLoops(loops);
-    Client::soundStream->addSubStream(stream);
+    theClient().soundStream->addSubStream(stream);
     return stream;
 }
 

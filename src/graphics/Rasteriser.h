@@ -31,6 +31,7 @@ public:
     int top();
 
     int alpha = 0;           // of the next triangles; 0 is opaque
+    bool sortsByQuicksort = false;  // a model's triangles
     bool smoothShading = false;  // every pixel has a color of its own, not every fourth
     // Set when a texture is replaced by its average color; it may not be ready yet.
     bool replacedTexture = false;

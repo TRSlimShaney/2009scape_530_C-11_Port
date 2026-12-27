@@ -43,7 +43,7 @@ public:
         glActiveTexture(GL_TEXTURE0);
         const bool moving = (argument & 0x1) == 1;
         const int time = theClient().gl.animationClock;
-        if (!NoiseTexture::hasDepth) {
+        if (!theClient().materials.hasNoiseDepth) {
             theClient().gl.setTextureId(theClient().materials.ridges.pictures[moving ? time * 64 / 100 % 64 : 0]);
         } else if (!moving) {
             texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -76,7 +76,7 @@ private:
         texGenPlane(GL_T, GL_OBJECT_PLANE, 0.0f, 0.0f, 9.765625E-4f, 0.0f);
         glEnable(GL_TEXTURE_GEN_S);
         glEnable(GL_TEXTURE_GEN_T);
-        if (NoiseTexture::hasDepth) {
+        if (theClient().materials.hasNoiseDepth) {
             glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
             texGenMode(GL_R, GL_OBJECT_LINEAR);
             texGenMode(GL_Q, GL_OBJECT_LINEAR);
@@ -117,7 +117,7 @@ private:
         texEnv(GL_SOURCE1_ALPHA, GL_PREVIOUS);
         glDisable(GL_TEXTURE_GEN_S);
         glDisable(GL_TEXTURE_GEN_T);
-        if (NoiseTexture::hasDepth) {
+        if (theClient().materials.hasNoiseDepth) {
             glDisable(GL_TEXTURE_GEN_R);
             glDisable(GL_TEXTURE_GEN_Q);
             glDisable(GL_TEXTURE_3D);

@@ -10,6 +10,9 @@ class BasType;
 
 class BasTypeList : public ConfigList<BasTypeList, BasType> {
 public:
+    BasTypeList();
+    const Ref<BasType> standard;  // for who has none
+
     void init(Js5& js5);
 
 private:

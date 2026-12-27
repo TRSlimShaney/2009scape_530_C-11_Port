@@ -9,7 +9,6 @@ class Buffer;
 
 class FloType : public ConfigType {
 public:
-    static int waterOverlayId;
     bool blendTexture = false;
     bool castsShadow = true;
     int texture = -1;

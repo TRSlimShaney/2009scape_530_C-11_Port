@@ -21,7 +21,7 @@ void FrameBuffer::makeTarget() {
 void FrameBuffer::show() const { show(0, 0, width, height); }
 
 void FrameBuffer::show(int x, int y, int partWidth, int partHeight) const {
-    platform::Window* const window = GameShell::window();
+    platform::Window* const window = theClient().window();
     if (window != nullptr) window->drawOnCanvas(pixels.data(), width, height, {x, y, partWidth, partHeight});
 }
 

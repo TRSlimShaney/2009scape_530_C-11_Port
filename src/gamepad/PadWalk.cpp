@@ -23,6 +23,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -91,10 +92,10 @@ int64_t doorAt(int x, int y, int dx, int dy) {
     const int toX = x + dx, toY = y + dy;
     if (!PadSettings::opensDoors() || toX < 0 || toY < 0 || toX > 103 || toY > 103) return 0;
     const int side = dx < 0 ? 0 : dy > 0 ? 1 : dx > 0 ? 2 : 3;  // a wall's angle: the side of its tile it is on
-    const int64_t here = theClient().scene.getKey(Player::plane, MapLocs::WALL, x, y), there = theClient().scene.getKey(Player::plane, MapLocs::WALL, toX, toY);
+    const int64_t here = theClient().scene.getKey(theClient().user.plane, MapLocs::WALL, x, y), there = theClient().scene.getKey(theClient().user.plane, MapLocs::WALL, toX, toY);
     if (((int)here >> 20 & 3) == side && openOption(here) != -1) return here;
     if (((int)there >> 20 & 3) == ((side + 2) & 3) && openOption(there) != -1) return there;
-    const int64_t scenery = theClient().scene.getKey(Player::plane, MapLocs::SCENERY, toX, toY);
+    const int64_t scenery = theClient().scene.getKey(theClient().user.plane, MapLocs::SCENERY, toX, toY);
     return ((int)scenery >> 29 & 3) == 2 && openOption(scenery) != -1 ? scenery : 0;
 }
 
@@ -128,7 +129,7 @@ void PadWalk::frame(double seconds) {
         // server takes a step, is for one
         if (s_walking && (s_sentX != s_lastX || s_sentY != s_lastY)) {
             int x = fromX, y = fromY;
-            if (!s_stepped) PadWalk::aim(theClient().pathFinder.collisionMaps.at(Player::plane)->flags, std::cos(s_sentAngle), std::sin(s_sentAngle), 1, x, y);
+            if (!s_stepped) PadWalk::aim(theClient().pathFinder.collisionMaps.at(theClient().user.plane)->flags, std::cos(s_sentAngle), std::sin(s_sentAngle), 1, x, y);
             walkTo(x, y);
         }
         s_walking = false;
@@ -145,7 +146,7 @@ void PadWalk::frame(double seconds) {
         if (s_sinceSent < SEND_EVERY || (turned < TURNED && left > SHORT && s_sinceStep < STUCK_AFTER)) return;
     }
     int x = fromX, y = fromY;
-    PadWalk::aim(theClient().pathFinder.collisionMaps.at(Player::plane)->flags, east, north, AHEAD, x, y, [](int tileX, int tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
+    PadWalk::aim(theClient().pathFinder.collisionMaps.at(theClient().user.plane)->flags, east, north, AHEAD, x, y, [](int tileX, int tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
     // on its way there already, or nowhere to go
     const bool same = s_walking && theClient().camera.originX + x == s_sentX && theClient().camera.originY + y == s_sentY;
     const bool blocked = x == fromX && y == fromY;

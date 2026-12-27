@@ -56,7 +56,7 @@ void moveBack(const Ref<PathingEntity>& entity) {
 } // namespace
 
 void SmoothMotion::beforeStep() {
-    if (Client::state == Client::PLAYING) {
+    if (theClient().state == Client::PLAYING) {
         forEveryone([](const Ref<PathingEntity>& entity) {
             entity->before = {true, entity->xFine + theClient().camera.originX * 128, entity->yFine + theClient().camera.originY * 128, entity->currentAngle};
         });
@@ -80,7 +80,7 @@ double SmoothMotion::turnBetween(double from, double to) {
 }
 
 SmoothMotion::Scope::Scope() {
-    if (isOn() && Client::state == Client::PLAYING) forEveryone(moveBack);
+    if (isOn() && theClient().state == Client::PLAYING) forEveryone(moveBack);
 }
 
 SmoothMotion::Scope::~Scope() {

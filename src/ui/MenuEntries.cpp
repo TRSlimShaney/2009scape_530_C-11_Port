@@ -28,6 +28,8 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
+#include "world/User.h"
+#include "graphics/ModelPicks.h"
 
 namespace rt4 {
 
@@ -75,7 +77,7 @@ int cursorOf(const Type& type, int option) {
     return option == type.cursor1Op ? type.cursor1 : -1;
 }
 
-bool isAttack(const Text& option) { return Client::game == 0 && option.equalsIgnoreCase(LocalizedText::of(Phrase::ATTACK)); }
+bool isAttack(const Text& option) { return theClient().game == 0 && option.equalsIgnoreCase(LocalizedText::of(Phrase::ATTACK)); }
 
 // ---- In the world ----
 
@@ -92,7 +94,7 @@ const char* colorOfLevel(int level) {
     return above < 0 ? "<col=c0ff00>" : "<col=ffff00>";
 }
 
-const Text& levelLabel() { return Client::game == 1 ? LocalizedText::of(Phrase::RATING) : LocalizedText::of(Phrase::LEVEL); }
+const Text& levelLabel() { return theClient().game == 1 ? LocalizedText::of(Phrase::RATING) : LocalizedText::of(Phrase::LEVEL); }
 
 void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
     if (theClient().miniMenu.size() >= 400) return;
@@ -137,7 +139,7 @@ Text describe(const Player& player) {
 }
 
 bool isPlayerOptionLater(int option, const Player& other) {
-    if (!isAttack(Player::options.at(option))) return Player::secondaryOptions.at(option);
+    if (!isAttack(theClient().user.options.at(option))) return theClient().user.secondaryOptions.at(option);
     const Player& self = *theClient().players.self;
     if (self.team != 0 && other.team != 0) return self.team == other.team;
     return other.combatLevel > self.combatLevel;
@@ -153,8 +155,8 @@ void addPlayer(const Ref<Player>& other, int id, int x, int y) {
         if (theClient().selection.isUsableOn(Selection::PLAYERS)) player.addSelected(A::COMPONENT_ON_PLAYER);
     } else {
         for (int i = 7; i >= 0; i--) {
-            if (Player::options.at(i) == nullptr) continue;
-            player.add(Player::options.at(i), PLAYER_ACTIONS[i] + (isPlayerOptionLater(i, *other) ? A::LATER : 0), Player::cursors.at(i));
+            if (theClient().user.options.at(i) == nullptr) continue;
+            player.add(theClient().user.options.at(i), PLAYER_ACTIONS[i] + (isPlayerOptionLater(i, *other) ? A::LATER : 0), theClient().user.cursors.at(i));
         }
     }
     for (Entry& entry : theClient().miniMenu.entries) {
@@ -220,7 +222,7 @@ void addLoc(int64_t key, int id, int x, int y) {
 }
 
 void addGroundItems(int x, int y) {
-    const GroundItems::Items& items = GroundItems::at(Player::plane, x, y);
+    const GroundItems::Items& items = GroundItems::at(theClient().user.plane, x, y);
     for (auto each = items.rbegin(); each != items.rend(); ++each) {
         const int id = (*each)->obj;
         const ObjType& type = *theClient().objTypes.get(id);
@@ -246,7 +248,7 @@ void addGround(int x, int y) {
         else theClient().miniMenu.add(Entry(theClient().selection.verb, " ->", A::COMPONENT_ON_TILE, 0, x, y, theClient().selection.cursor));
         return;
     }
-    if (Client::game == 1) theClient().miniMenu.add(Entry(LocalizedText::of(Phrase::FACEHERE), "", A::FACE_TILE, 0, x, y));
+    if (theClient().game == 1) theClient().miniMenu.add(Entry(LocalizedText::of(Phrase::FACEHERE), "", A::FACE_TILE, 0, x, y));
     theClient().miniMenu.add(Entry(theClient().miniMenu.walkText, "", A::WALK, 0, x, y));
 }
 
@@ -335,7 +337,7 @@ void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int 
 
     enum Kind { PLAYER, NPC, LOC, GROUND_ITEMS };
     int64_t last = -1;
-    for (const int64_t key : Model::picked) {
+    for (const int64_t key : theClient().picks.keys) {
         if (key == last) continue;
         last = key;
         const int tileX = (int)key & 127, tileY = (int)key >> 7 & 127, id = (int)(key >> 32) & 0x7FFFFFFF;
@@ -353,7 +355,7 @@ void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int 
             break;
         }
         case LOC:
-            if (theClient().scene.hasKey(Player::plane, tileX, tileY, key)) addLoc(key, id, tileX, tileY);
+            if (theClient().scene.hasKey(theClient().user.plane, tileX, tileY, key)) addLoc(key, id, tileX, tileY);
             break;
         case GROUND_ITEMS: addGroundItems(tileX, tileY); break;
         }

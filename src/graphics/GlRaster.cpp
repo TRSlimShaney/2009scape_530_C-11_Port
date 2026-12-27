@@ -116,19 +116,19 @@ void GlRaster::resetClip() {
 }
 
 void GlRaster::drawHorizontalLine(int x, int y, int length, int color) {
-    if (GameShell::hudScaled()) fillRect(x, y, length, 1, color);
+    if (theClient().hudScaled()) fillRect(x, y, length, 1, color);
     else drawLines(GL_LINES, color, 255, {x, y, x + length, y});
 }
 
 void GlRaster::drawVerticalLine(int x, int y, int length, int color) {
-    if (GameShell::hudScaled()) fillRect(x, y, 1, length, color);
+    if (theClient().hudScaled()) fillRect(x, y, 1, length, color);
     else drawLines(GL_LINES, color, 255, {x, y, x, y + length});
 }
 
 void GlRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
     theClient().gl.begin2DNoTexture();
     setColor(color);
-    const float middle = GameShell::hudScaled() ? 0.5f : 0.3f;
+    const float middle = theClient().hudScaled() ? 0.5f : 0.3f;
     glBegin(GL_LINE_LOOP);
     place(x1, y1, middle);
     place(x2, y2, middle);
@@ -152,7 +152,7 @@ void GlRaster::drawRect(int x, int y, int width, int height, int color) { drawRe
 
 void GlRaster::drawRectAlpha(int x, int y, int width, int height, int color, int alpha) {
     const int right = x + width - 1, bottom = y + height - 1;
-    if (GameShell::hudScaled()) fillSides(x, y, width, height, color, alpha);
+    if (theClient().hudScaled()) fillSides(x, y, width, height, color, alpha);
     else drawLines(GL_LINE_LOOP, color, alpha, {x, y, x, bottom, right, bottom, right, y});
 }
 
@@ -170,13 +170,13 @@ void GlRaster::fillRectAlpha(int x, int y, int width, int height, int color, int
 }
 
 void GlRaster::drawPixels(const Array<int>& pixels, int x, int y, int width, int height) {
-    if (GameShell::hudScaled()) {
+    if (theClient().hudScaled()) {
         drawPixelsScaled(pixels, x, y, width, height);
         return;
     }
     theClient().gl.begin2DNoTexture();
     glRasterPos2i(x, theClient().gl.canvasHeight - y);
-    glPixelZoom((float)GameShell::canvasScale, (float)(-GameShell::canvasScale));
+    glPixelZoom((float)theClient().canvasScale, (float)(-theClient().canvasScale));
     glDisable(GL_BLEND);
     glDisable(GL_ALPHA_TEST);
     glDrawPixels(width, height, GL_BGRA, GL_UNSIGNED_BYTE, pixels.data());

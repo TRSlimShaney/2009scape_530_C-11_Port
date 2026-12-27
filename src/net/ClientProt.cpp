@@ -112,13 +112,13 @@ void ClientProt::clickPlayerOption(int option, const Text& playerName) {
 void ClientProt::sendWindowDetails() {
     theClient().protocol.outboundBuffer.p1isaac(WINDOW_STATUS);
     theClient().protocol.outboundBuffer.p1(theClient().displayMode.getWindowMode());
-    theClient().protocol.outboundBuffer.p2(GameShell::canvasWidth);
-    theClient().protocol.outboundBuffer.p2(GameShell::canvasHeight);
+    theClient().protocol.outboundBuffer.p2(theClient().canvasWidth);
+    theClient().protocol.outboundBuffer.p2(theClient().canvasHeight);
     theClient().protocol.outboundBuffer.p1(theClient().preferences.antiAliasingMode);
 }
 
 void ClientProt::ping(bool force) {
-    if (Client::state != Client::PLAYING && Client::state != Client::LOADING_MAP) {
+    if (theClient().state != Client::PLAYING && theClient().state != Client::LOADING_MAP) {
         return;
     }
     theClient().protocol.ticksSinceWrite++;

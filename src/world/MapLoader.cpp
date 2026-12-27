@@ -46,6 +46,7 @@
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
 #include "world/Terrain.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -155,7 +156,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     theClient().scene.centralZoneY = zoneY;
     theClient().scene.centralPlane = plane;
     if (theClient().scene.allLevelsAreVisible()) theClient().scene.centralPlane = 0;
-    Client::setState(isLoginScreen ? Client::LOADING_TITLE_MAP : Client::LOADING_MAP);
+    theClient().setState(isLoginScreen ? Client::LOADING_TITLE_MAP : Client::LOADING_MAP);
     theClient().fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING));
 
     // Everything is moved along with the map's origin.
@@ -183,7 +184,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     for (const Ref<Player>& player : theClient().players.players) {
         if (player != nullptr) player->shift(dx, dy);
     }
-    Player::plane = plane;
+    theClient().user.plane = plane;
     theClient().players.self->teleport(x, y, false);
     GroundItems::shift(dx, dy);
     theClient().locChanges.shift(dx, dy);
@@ -203,9 +204,9 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
 }
 
 void MapLoader::updateLevel() {
-    if (!theClient().scene.allLevelsAreVisible() && theClient().scene.centralPlane != Player::plane) {
-        moveTo(Player::plane, theClient().scene.centralZoneX, theClient().scene.centralZoneY, theClient().players.self->steps[0].x, theClient().players.self->steps[0].y);
-    } else if (theClient().miniMapPicture.update(Player::plane)) {
+    if (!theClient().scene.allLevelsAreVisible() && theClient().scene.centralPlane != theClient().user.plane) {
+        moveTo(theClient().user.plane, theClient().scene.centralZoneX, theClient().scene.centralZoneY, theClient().players.self->steps[0].x, theClient().players.self->steps[0].y);
+    } else if (theClient().miniMapPicture.update(theClient().user.plane)) {
         theClient().roofs.reset();
     }
 }
@@ -304,7 +305,7 @@ void addNpcs(const Region& region) {
         const Ref<Npc> npc = makeRef<Npc>();
         theClient().npcs.npcs.at(index) = npc;
         theClient().npcs.ids[theClient().npcs.size++] = index;
-        npc->lastSeenLoop = Client::cycle;
+        npc->lastSeenLoop = theClient().cycle;
         npc->setType(type);
         npc->turnSpeed = type->rotationspeed;
         npc->targetAngle = PathingEntity::ANGLES[type->spawndirection];
@@ -385,19 +386,19 @@ void MapLoader::update() {
     if (models > 0) return;
     if (s_files.waited || s_models.waited) theClient().fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
     makeMap();
-    if (GameShell::mainWindow != nullptr && theClient().protocol.socket != nullptr && Client::state == Client::LOADING_MAP) {
+    if (theClient().mainWindow != nullptr && theClient().protocol.socket != nullptr && theClient().state == Client::LOADING_MAP) {
         theClient().protocol.outboundBuffer.p1isaac(20);
         theClient().protocol.outboundBuffer.p4(1057001181);
     }
     if (!theClient().scene.dynamicMapRegion) prefetchAround();
-    if (Client::state == Client::LOADING_TITLE_MAP) {
-        Client::setState(Client::TITLE);
+    if (theClient().state == Client::LOADING_TITLE_MAP) {
+        theClient().setState(Client::TITLE);
     } else {
-        Client::setState(Client::PLAYING);
+        theClient().setState(Client::PLAYING);
         if (theClient().protocol.socket != nullptr) theClient().protocol.outboundBuffer.p1isaac(110);
     }
     theClient().worldMap.comeBack();
-    GameShell::resetTimer();
+    theClient().resetTimer();
 }
 
 namespace {

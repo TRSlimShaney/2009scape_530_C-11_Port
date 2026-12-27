@@ -17,22 +17,6 @@ class HostName;
 
 class Player : public PathingEntity {
 public:
-    // What to do with other players, as the server told
-    static UniqueArray<Text> options;
-    static UniqueArray<int> cursors;
-    static UniqueArray<bool> secondaryOptions;
-    // Of the user
-    static Text password;
-    static Text usernameInput;
-    static int inTutorialIsland;
-    static int plane;
-    static int runEnergy;
-    static int weight;
-    static int worldId;
-    static int rebootTimer;
-    static int64_t name37;
-    static Ref<HostName> lastLogin;  // from which computer
-
     Owned<PlayerAppearance> appearance;  // null until it is known
     Text username;
     int prayerHeadIcon = -1, skullHeadIcon = -1;
@@ -47,8 +31,6 @@ public:
 
     Player();
     ~Player() override;
-
-    static void setTutorialIsland();
 
     void decodeAppearance(Buffer& buffer);
     Text getName() const;   // with the title

@@ -29,6 +29,7 @@
 #include "world/CharacterShadow.h"
 #include "world/HintArrows.h"
 #include "world/PlayerAppearance.h"
+#include "ui/ComponentAssets.h"
 
 namespace rt4 {
 
@@ -43,7 +44,7 @@ struct Kind {
 template <typename Keeper>
 constexpr Kind of() { return {Keeper::clean, Keeper::removeOld, Keeper::clear}; }
 
-const Kind KINDS[] = {of<PlayerAppearance>(), of<Component>(), of<HintArrows>(), of<CharacterShadow>()};
+const Kind KINDS[] = {of<PlayerAppearance>(), of<HintArrows>(), of<CharacterShadow>()};
 
 struct Clean {
     template <typename List> void operator()(List& list) const { list.clean(); }
@@ -70,6 +71,7 @@ template <typename Do> void forEachList(Client& client, Do act) {
     act(client.msiTypes);
     act(client.lightTypes);
     act(client.cursorTypes);
+    act(client.componentAssets);
 }
 
 } // namespace

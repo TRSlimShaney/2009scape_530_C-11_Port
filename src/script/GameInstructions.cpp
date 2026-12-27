@@ -38,6 +38,7 @@
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -99,7 +100,7 @@ const ScriptInstruction PLAYER[] = {
     }},
     {3201, [](ScriptRun& s) { theClient().musicPlayer.playSong(s.number()); }},
     {3202, [](ScriptRun& s) { theClient().musicPlayer.playJingle(s.numbers(2)[0]); }},
-    {3300, [](ScriptRun& s) { s.push(Client::cycle); }},
+    {3300, [](ScriptRun& s) { s.push(theClient().cycle); }},
     {3301, askContainer<&Inv::getItemType, false>},
     {3302, askContainer<&Inv::getItemCount, false>},
     {3303, askContainer<&Inv::getSlotTotal, false>},
@@ -109,7 +110,7 @@ const ScriptInstruction PLAYER[] = {
     {3307, [](ScriptRun& s) { s.push(theClient().skills.experience.at(s.number())); }},
     {3308, [](ScriptRun& s) {
         const Player& self = *theClient().players.self;
-        s.push(tileNumber(Player::plane, theClient().camera.originX + (self.xFine >> 7), theClient().camera.originY + (self.yFine >> 7)));
+        s.push(tileNumber(theClient().user.plane, theClient().camera.originX + (self.xFine >> 7), theClient().camera.originY + (self.yFine >> 7)));
     }},
     {3309, [](ScriptRun& s) { s.push((s.number() >> 14) & 0x3FFF); }},  // a tile's x
     {3310, [](ScriptRun& s) { s.push(s.number() >> 28); }},             // plane
@@ -119,10 +120,10 @@ const ScriptInstruction PLAYER[] = {
     {3314, askContainer<&Inv::getItemCount, true>},
     {3315, askContainer<&Inv::getSlotTotal, true>},
     {3316, [](ScriptRun& s) { s.push(theClient().login.staffModLevel < 2 ? 0 : theClient().login.staffModLevel); }},
-    {3317, [](ScriptRun& s) { s.push(Player::rebootTimer); }},
-    {3318, [](ScriptRun& s) { s.push(Player::worldId); }},
-    {3321, [](ScriptRun& s) { s.push(Player::runEnergy); }},
-    {3322, [](ScriptRun& s) { s.push(Player::weight); }},
+    {3317, [](ScriptRun& s) { s.push(theClient().user.rebootTimer); }},
+    {3318, [](ScriptRun& s) { s.push(theClient().user.worldId); }},
+    {3321, [](ScriptRun& s) { s.push(theClient().user.runEnergy); }},
+    {3322, [](ScriptRun& s) { s.push(theClient().user.weight); }},
     {3323, [](ScriptRun& s) { s.pushFlag(blackMarks() != 0); }},
     {3324, [](ScriptRun& s) { s.push(blackMarks()); }},
     {3325, [](ScriptRun& s) { s.pushFlag(theClient().login.playerMember); }},
@@ -134,12 +135,12 @@ const ScriptInstruction PLAYER[] = {
     {3331, askTotal<false>},
     {3332, askTotal<true>},
     {3333, [](ScriptRun& s) { s.push(theClient().login.loginType); }},
-    {3335, [](ScriptRun& s) { s.push(Client::language); }},
+    {3335, [](ScriptRun& s) { s.push(theClient().language); }},
     {3336, [](ScriptRun& s) {  // moves a tile
         const int* const n = s.numbers(4);
         s.push(Wrapping(n[0]) + tileNumber(n[2], n[1], n[3]));
     }},
-    {3337, [](ScriptRun& s) { s.push(Client::affiliate); }},
+    {3337, [](ScriptRun& s) { s.push(theClient().affiliate); }},
     {5100, [](ScriptRun& s) { s.pushFlag(theClient().keyboard.pressedKeys.at(Keyboard::KEY_ALT)); }},
     {5101, [](ScriptRun& s) { s.pushFlag(theClient().keyboard.pressedKeys.at(Keyboard::KEY_CTRL)); }},
     {5102, [](ScriptRun& s) { s.pushFlag(theClient().keyboard.pressedKeys.at(Keyboard::KEY_SHIFT)); }},
@@ -268,7 +269,7 @@ const ScriptInstruction OTHERS[] = {
         s.pushFlag(one != nullptr && one->sameGame);
     }},
     {3628, [](ScriptRun& s) { s.push(theClient().friendsList.indexOf(nameOf(s.text()))); }},
-    {3629, [](ScriptRun& s) { s.push(Client::country); }},
+    {3629, [](ScriptRun& s) { s.push(theClient().country); }},
 };
 
 // ---- The Grand Exchange ------------------------------------------------------------------------
@@ -306,7 +307,7 @@ const P LOCAL_EFFECTS[] = {P::CHATEFFECT1, P::CHATEFFECT2, P::CHATEFFECT3, P::CH
 template <int N> int takeOff(Text& message, const P (&words)[N], const P (&localWords)[N]) {
     const Text lower = message.toLowerCase();
     for (const auto* some : {&words, &localWords}) {
-        if (some == &localWords && Client::language == 0) break;
+        if (some == &localWords && theClient().language == 0) break;
         for (int i = 0; i < N; i++) {
             const Text& word = LocalizedText::of((*some)[i]);
             if (!lower.startsWith(word)) continue;
@@ -325,7 +326,7 @@ void say(ScriptRun& s) {
     sendSized(ClientProt::MESSAGE_PUBLIC, [&](Packet& out) {
         out.p1(color == -1 ? 0 : color);
         out.p1(effect + 1);
-        HuffmanCodec::chat->write(out, message);
+        theClient().chatCodec->write(out, message);
     });
 }
 
@@ -334,7 +335,7 @@ void tell(ScriptRun& s) {
     if (!mayTalk()) return;
     sendSized(ClientProt::MESSAGE_PRIVATE, [&](Packet& out) {
         out.p8(t[0].toBase37());
-        HuffmanCodec::chat->write(out, t[1]);
+        theClient().chatCodec->write(out, t[1]);
     });
 }
 
@@ -380,7 +381,7 @@ const ScriptInstruction CHAT[] = {
     }},
     {5015, [](ScriptRun& s) {
         const bool isLoggedIn = theClient().players.self != nullptr && theClient().players.self->username != nullptr;
-        s.push(isLoggedIn ? theClient().players.self->getName() : Player::usernameInput);
+        s.push(isLoggedIn ? theClient().players.self->getName() : theClient().user.usernameInput);
     }},
     {5016, [](ScriptRun& s) { s.push(theClient().chat.tradeFilter); }},
     {5017, [](ScriptRun& s) { s.push(theClient().chat.size); }},

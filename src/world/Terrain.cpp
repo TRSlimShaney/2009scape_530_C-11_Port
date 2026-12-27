@@ -68,7 +68,7 @@ Environment readLights(Buffer& buffer, const Place& place) {
                 if (buffer.g1() == 1) buffer.offset += 256;
             }
         } else if (kind == 0) {
-            environment = Environment(buffer);
+            environment = Environment(theClient().atmosphere.ordinary, buffer);
         } else if (kind == 1) {
             for (int left = buffer.g1(); left > 0; left--) {
                 Light light(buffer);

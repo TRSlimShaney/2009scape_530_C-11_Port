@@ -10,7 +10,6 @@
 
 namespace rt4 {
 
-Ref<BasType> BasType::DEFAULT = makeRef<BasType>();
 
 bool BasType::placesParts() const {
     return std::any_of(std::begin(parts), std::end(parts), [](const Part& part) { return part.isPlaced; });

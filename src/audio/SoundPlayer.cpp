@@ -55,7 +55,7 @@ struct Effect {
         const Ref<SoundPcmStream> stream = loudness > 0 ? SoundPcmStream::create(sound->toPcmSound(), loudness) : nullptr;
         if (stream != nullptr) {
             stream->setLoops(loops - 1);
-            Client::soundStream->addSubStream(stream);
+            theClient().soundStream->addSubStream(stream);
         }
         return true;
     }

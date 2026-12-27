@@ -21,6 +21,7 @@
 #include "ui/DisplayMode.h"
 #include "ui/PortMenu.h"
 #include "ui/SmaaMenu.h"
+#include "config/SeqTypeList.h"
 
 namespace rt4 {
 
@@ -100,7 +101,7 @@ Row scalingRow() {
 
 Row hudRow() {
     static const int SCALES[] = {100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400};
-    const double most = GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0;
+    const double most = GameShell::hudScaleLimit(theClient().frameWidth, theClient().frameHeight) * 100.0;
     std::vector<int> scales;  // that the window has room for
     for (int scale : SCALES) if (scale == 100 || scale <= most) scales.push_back(scale);
 
@@ -113,7 +114,7 @@ Row hudRow() {
         // from a saved scale the window has no room for, left leads to the largest it has
         if (theClient().preferences.hudScale > scales.back() && by < 0) at++;
         theClient().preferences.hudScale = scales[step(at, by, (int)scales.size())];
-        GameShell::updateCanvasSize();
+        theClient().updateCanvasSize();
         theClient().displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
         theClient().preferences.write();
     };
@@ -121,13 +122,13 @@ Row hudRow() {
 }
 
 Row animationRow() {
-    const int tweening = SeqType::tweening();  // which ::tween changes too
+    const int tweening = theClient().seqTypes.tweening();  // which ::tween changes too
     Row row("Animation smoothing", tweening == SeqType::ALL ? "All" : tweening == SeqType::GAME ? "Game's own" : "Off",
             tweening == SeqType::ALL ? "Every animation is blended between its frames"
             : tweening == SeqType::GAME ? "Only the animations the game marks for it" : "Animations step from frame to frame");
     row.change = [tweening](int by) {
         theClient().preferences.tweening = step(tweening, by, 3);
-        SeqType::setTweening(theClient().preferences.tweening);
+        theClient().seqTypes.setTweening(theClient().preferences.tweening);
         theClient().preferences.write();
     };
     return row;
@@ -150,7 +151,7 @@ Row frameLimitRow() {
             "The most frames drawn each second");
     row.change = [limit](int by) {
         theClient().preferences.frameLimit = LIMITS[step(placeOf(LIMITS, limit), by, (int)(sizeof LIMITS / sizeof *LIMITS))];
-        GameShell::instance->configureTargetFPS();
+        theClient().configureTargetFPS();
         theClient().preferences.write();
     };
     return row;
@@ -189,7 +190,7 @@ Rows sizeRows() {
         rows.back().choose = [size] {
             theClient().preferences.windowWidth = size.width;
             theClient().preferences.windowHeight = size.height;
-            GameShell::mainWindow->setSize(size.width, size.height);
+            theClient().mainWindow->setSize(size.width, size.height);
             theClient().preferences.write();
         };
     }
@@ -236,7 +237,7 @@ Rows serverRows() {
         rows.back().choose = [] {
             platform::restartOnExit();
             platform::Overlay::close();
-            GameShell::leave();
+            theClient().leave();
         };
     }
     addBack(rows, "Back", "* is the server in use");
@@ -379,10 +380,10 @@ void PortMenuPages::back() {
     row = s_leftAt[page];
 }
 
-bool PortMenuPages::isFullScreen() { return GameShell::fullScreenWindow != nullptr; }
+bool PortMenuPages::isFullScreen() { return theClient().fullScreenWindow != nullptr; }
 
 PortMenuPages::Size PortMenuPages::windowSize() {
-    const platform::Window::Size size = GameShell::window()->size();
+    const platform::Window::Size size = theClient().window()->size();
     return Size{size.width, size.height};
 }
 

@@ -70,10 +70,10 @@ void GlRenderer::init(platform::Window& window, int samples) {
             if (attempt > 5) return;
             platform::sleep(1000);
         }
-        glLineWidth((float)GameShell::canvasScale);
+        glLineWidth((float)theClient().canvasScale);
         enabled = true;
-        canvasWidth = GameShell::canvasWidth;
-        canvasHeight = GameShell::canvasHeight;
+        canvasWidth = theClient().canvasWidth;
+        canvasHeight = theClient().canvasHeight;
         if (!checkContext()) {
             quit();
             return;
@@ -131,7 +131,7 @@ bool GlRenderer::checkContext() {
         }
         if (model >= 7000 && model <= 7999) arbVboSupported = false;
         if (model >= 7000 && model <= 9250) extTexture3dSupported = false;
-        GlModel::streamsFromCard = arbVboSupported;  // on others it stays false, as in the original
+        theClient().gl.streamsFromCard = arbVboSupported;  // on others it stays false, as in the original
     }
     return true;
 }
@@ -207,13 +207,13 @@ void GlRenderer::setCanvasSize(int width, int height) {
     canvasWidth = width;
     canvasHeight = height;
     flat_ = false;
-    if (platform::OpenGl::isLoaded()) glLineWidth((float)GameShell::canvasScale);  // not in the original: it can change
+    if (platform::OpenGl::isLoaded()) glLineWidth((float)theClient().canvasScale);  // not in the original: it can change
 }
 
 GlRenderer::WindowArea GlRenderer::windowArea(int x, int y, int width, int height) {
     int left = 0, bottom = 0;
     if (s_window) s_window->getCanvasOrigin(left, bottom);
-    return {left + GameShell::windowX(x), bottom + GameShell::windowY(y), GameShell::windowWidth(x, width), GameShell::windowHeight(y, height)};
+    return {left + theClient().windowX(x), bottom + theClient().windowY(y), theClient().windowWidth(x, width), theClient().windowHeight(y, height)};
 }
 
 void GlRenderer::swapBuffers() {
@@ -235,7 +235,7 @@ void GlRenderer::copyFrontToBack() {
     for (GLenum capability : {GL_FOG, GL_BLEND, GL_DEPTH_TEST, GL_ALPHA_TEST}) glDisable(capability);
     glRasterPos2i(0, 0);
     const WindowArea canvas = windowArea(0, 0, canvasWidth, canvasHeight);
-    glCopyPixels(canvas.x, canvas.y, GameShell::windowX(canvasWidth), GameShell::windowY(canvasHeight), GL_COLOR);
+    glCopyPixels(canvas.x, canvas.y, theClient().windowX(canvasWidth), theClient().windowY(canvasHeight), GL_COLOR);
     glPopAttrib();
     glDrawBuffer(drawBuffer);
     glReadBuffer(readBuffer);

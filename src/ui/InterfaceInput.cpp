@@ -136,11 +136,11 @@ void pressKeys(Component& c) {
             if (!c.keyRepeatTimers.empty()) c.keyRepeatTimers.at(i) = 0;
             continue;
         }
-        if ((!c.keyRepeatTimers.empty() && Client::cycle < c.keyRepeatTimers.at(i)) || !areModifiersDown(c.keyModifiers.at(i))) continue;
+        if ((!c.keyRepeatTimers.empty() && theClient().cycle < c.keyRepeatTimers.at(i)) || !areModifiersDown(c.keyModifiers.at(i))) continue;
         ClientProt::sendButtonClick("", -1, i + 1, c.id);
         const int delay = c.keyRepeatDelays.at(i);
         if (c.keyRepeatTimers.empty()) c.keyRepeatTimers = UniqueArray<int>(c.keyCodes.length());
-        c.keyRepeatTimers.at(i) = delay == 0 ? INT_MAX : Client::cycle + delay;
+        c.keyRepeatTimers.at(i) = delay == 0 ? INT_MAX : theClient().cycle + delay;
     }
 }
 
@@ -367,7 +367,7 @@ void InterfaceInput::update() {
     s_tooltipOfBefore = tooltipOf;
     hovered = tooltipOf = nullptr;
     theClient().worldMap.component = nullptr;
-    if (theClient().interfaces.topLevelInterface != -1) updateInterface(theClient().interfaces.topLevelInterface, Box{0, 0, GameShell::canvasWidth, GameShell::canvasHeight}, 0, 0);
+    if (theClient().interfaces.topLevelInterface != -1) updateInterface(theClient().interfaces.topLevelInterface, Box{0, 0, theClient().canvasWidth, theClient().canvasHeight}, 0, 0);
     theClient().interfaces.transmitTimer++;
 }
 

@@ -16,6 +16,13 @@
 namespace rt4 {
 
 class AudioChannel;
+struct GlModelCopies;
+struct ModelPivot;
+struct ModelPicks;
+class ComponentAssets;
+class User;
+class GlobalJsonConfig;
+class HuffmanCodec;
 class FontMetricsList;
 struct MaterialState;
 class GlCleaner;
@@ -206,43 +213,50 @@ public:
     GlCleaner& glCleaner;
     MaterialState& materials;
     FontMetricsList& fontMetrics;
+    Owned<HuffmanCodec> chatCodec;           // null until it is loaded
+    Owned<GlobalJsonConfig> jsonConfig;      // null without the file, or one that is wrong
+    User& user;
+    ComponentAssets& componentAssets;
+    ModelPicks& picks;
+    ModelPivot& pivot;
+    GlModelCopies& glModelCopies;
     // @parts@
 
 
     // ---- the start ----
     static void setUp();  // what has to be there before anything else of the game
-    static void start(std::vector<std::string> arguments);
-    static int worldListId;  // the world, until another is chosen
-    static ServerAddress gameServer, worldListServer;
+    void start(std::vector<std::string> arguments);
+    int worldListId = 1;  // the world, until another is chosen
+    ServerAddress gameServer = {"", 0, 0, 0}, worldListServer = {"", 0, 0, 0};
 
     // What the original could be started with, or was told by the web page around it
-    static int modeWhere;  // 0 for the real servers
-    static int modeWhat;
-    static int game;  // 1 for the other one that this client was made for
-    static int language, country, affiliate;
-    static bool advertSuppressed;
-    static Text settings;
+    int modeWhere = 0;  // 0 for the real servers
+    int modeWhat = 0;
+    int game = 0;  // 1 for the other one that this client was made for
+    int language = 0, country = 0, affiliate = 0;
+    bool advertSuppressed = false;
+    Text settings;
 
     // ---- what it is doing ----
     enum State {
         STARTING, LOADING = 5, TITLE = 10, LOADING_MAP = 25, LOADING_TITLE_MAP = 28, PLAYING = 30, RECONNECTING = 40,
         FAILED = 1000  // for good
     };
-    static State state;
-    static void setState(State next);
-    static void fail(const std::string& name);
-    static int cycle;  // 50 each second
-    static void startSession();  // forgets the last player's
-    static void clearScene();
-    static void reloadForRenderer();  // it's another one, and what was made for the last is of no use
-    static UniqueArray<int16_t> recolorPalette;  // by the scripts, for the models that use it
+    State state = STARTING;
+    void setState(State next);
+    void fail(const std::string& name);
+    int cycle = 0;  // 50 each second
+    void startSession();  // forgets the last player's
+    void clearScene();
+    void reloadForRenderer();  // it's another one, and what was made for the last is of no use
+    UniqueArray<int16_t> recolorPalette = UniqueArray<int16_t>(256);  // by the scripts, for the models that use it
 
     // ---- sound ----
-    static Ref<MidiPcmStream> musicStream;
-    static Ref<MixerPcmStream> soundStream;
-    static void startAudio();
-    static void reopenAudio();     // after a change of the settings
-    static void ignoreAudioGap();  // a pause of the game isn't the audio device's fault
+    Ref<MidiPcmStream> musicStream;
+    Ref<MixerPcmStream> soundStream;
+    void startAudio();
+    void reopenAudio();     // after a change of the settings
+    void ignoreAudioGap();  // a pause of the game isn't the audio device's fault
 
     void mainInit() override;
     void mainLoop() override;

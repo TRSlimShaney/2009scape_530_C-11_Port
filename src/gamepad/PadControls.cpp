@@ -283,7 +283,7 @@ bool PadControls::cancelUse() {
     return true;
 }
 
-bool PadControls::playing() { return Gamepad::inUse() && Client::state == Client::PLAYING && theClient().players.self != nullptr; }
+bool PadControls::playing() { return Gamepad::inUse() && theClient().state == Client::PLAYING && theClient().players.self != nullptr; }
 
 bool PadControls::inWorld() { return playing() && !PadFocus::active(); }
 
@@ -305,7 +305,7 @@ void PadControls::hurt(int damage) {
 void PadControls::frame(double seconds) {
     seconds = std::min(seconds, 0.1);  // after a long wait
     // at play, and with the camera the player's own rather than a scene's
-    const bool playing = Client::state == Client::PLAYING, ownCamera = playing && theClient().camera.mode == Camera::FOLLOW;
+    const bool playing = theClient().state == Client::PLAYING, ownCamera = playing && theClient().camera.mode == Camera::FOLLOW;
     bool used = false;
     Gamepad::Button button;
     while (Gamepad::next(button)) {

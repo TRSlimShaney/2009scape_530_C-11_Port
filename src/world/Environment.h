@@ -7,18 +7,16 @@ class Buffer;
 
 // The light and the fog in a part of the map. Without data from the map it is ordinary daylight.
 struct Environment {
-    static int defaultLightColor, defaultFogColor;  // they depend on the game
-
-    int lightColor = defaultLightColor;
+    int lightColor = 0xFFFFFF;
     float ambient = 1.1523438f;    // light from everywhere
     float sunlight = 0.69921875f;  // from the light's direction
     float backlight = 1.2f;        // what is taken away of it from the other side
     int lightX = -50, lightY = -60, lightZ = -50;
-    int fogColor = defaultFogColor;
+    int fogColor = 0xC8C0A8;
     int fogDepth = 0;  // how much closer than usual the fog starts
 
     Environment() {}
-    explicit Environment(Buffer& buffer);
+    Environment(const Environment& ordinary, Buffer& buffer);  // what the data doesn't tell is as usual
 };
 
 } // namespace rt4

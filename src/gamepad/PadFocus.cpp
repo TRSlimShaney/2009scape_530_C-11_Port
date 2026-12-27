@@ -76,9 +76,9 @@ double s_aimFor = 0.0;                    // the pointer is over one of them, fo
 int s_afterScroll = -1;
 PadFocus::Rect s_drawn = {0, 0, 0, 0};  // where the ring and the label were
 
-bool login() { return Client::state == Client::TITLE; }
+bool login() { return theClient().state == Client::TITLE; }
 bool armed() { return theClient().selection.kind != Selection::NONE; }
-bool watching() { return Gamepad::inUse() && (login() || Client::state == Client::PLAYING); }
+bool watching() { return Gamepad::inUse() && (login() || theClient().state == Client::PLAYING); }
 
 void point(int x, int y) {
     theClient().mouse.moveTo(x, y);
@@ -138,7 +138,7 @@ void press(int button, const Spot& at) {
 bool inPanel(const Spot& s) {
     if (s.window || s.id >> 16 == theClient().interfaces.topLevelInterface) return false;
     if (!theClient().gl.enabled) return s.x() > 516 && s.y() > 200;
-    return s.x() > GameShell::canvasWidth - 240 && s.y() > GameShell::canvasHeight - 320;
+    return s.x() > theClient().canvasWidth - 240 && s.y() > theClient().canvasHeight - 320;
 }
 
 const Spot* firstInPanel() {
@@ -252,7 +252,7 @@ void drawFocus() {
         const int gap = 5;
         auto part = [&](Gamepad::Button b, const Text& s) { return PadDraw::buttonWidth(b) + gap + PadDraw::textWidth(s); };
         const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
-        int x = std::max(6, std::min((r.left + r.right - width) / 2, GameShell::canvasWidth - width - 6));
+        int x = std::max(6, std::min((r.left + r.right - width) / 2, theClient().canvasWidth - width - 6));
         const int y = r.top - PadDraw::HEIGHT - 9 >= 0 ? r.top - PadDraw::HEIGHT - 7 : r.bottom + 7;
         PadDraw::fill(x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 200);
         s_drawn = PadFocus::Rect{std::min(s_drawn.left, x - 4), std::min(s_drawn.top, y - 3), std::max(s_drawn.right, x + width + 4), std::max(s_drawn.bottom, y + PadDraw::HEIGHT + 3)};
@@ -575,7 +575,7 @@ void PadFocus::draw() {
     drawFocus();
     if (s_noteFor > 0.0) {
         const Text s = PadDraw::string(s_note);
-        const int width = PadDraw::textWidth(s) + 16, x = (GameShell::canvasWidth - width) / 2, y = GameShell::canvasHeight / 4;
+        const int width = PadDraw::textWidth(s) + 16, x = (theClient().canvasWidth - width) / 2, y = theClient().canvasHeight / 4;
         PadDraw::fill(x, y, width, 23, 0, 200);
         PadDraw::text(s, x + 8, y + 3, 0xFFC83C);
         PadDraw::changed(x, y, width, 23);

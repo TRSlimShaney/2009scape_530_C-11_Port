@@ -162,8 +162,14 @@
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/Sprite.h"
 #include "graphics/IndexedSprite.h"
+#include "world/User.h"
+#include "ui/ComponentAssets.h"
+#include "graphics/ModelPicks.h"
+#include "graphics/GlBuffer.h"
+#include "core/HuffmanCodec.h"
 
 namespace rt4 {
+
 
 Owned<Client> Client::instance;
 
@@ -255,6 +261,11 @@ struct Client::Parts {
     GlCleaner glCleaner;
     MaterialState materials;
     FontMetricsList fontMetrics;
+    User user;
+    ComponentAssets componentAssets;
+    ModelPicks picks;
+    ModelPivot pivot;
+    GlModelCopies glModelCopies;
     // @parts@
 };
 
@@ -348,26 +359,15 @@ Client::Client()
     , glCleaner(parts_->glCleaner)
     , materials(parts_->materials)
     , fontMetrics(parts_->fontMetrics)
+    , user(parts_->user)
+    , componentAssets(parts_->componentAssets)
+    , picks(parts_->picks)
+    , pivot(parts_->pivot)
+    , glModelCopies(parts_->glModelCopies)
       // @refs@
 {}
 
 Client::~Client() = default;
-int Client::worldListId = 1;
-ServerAddress Client::gameServer = {"", 0, 0, 0};
-ServerAddress Client::worldListServer = {"", 0, 0, 0};
-int Client::modeWhere = 0;
-int Client::modeWhat = 0;
-int Client::game = 0;
-int Client::language = 0;
-int Client::country = 0;
-int Client::affiliate = 0;
-bool Client::advertSuppressed = false;
-Text Client::settings;
-Client::State Client::state = STARTING;
-int Client::cycle = 0;
-UniqueArray<int16_t> Client::recolorPalette(256);
-Ref<MidiPcmStream> Client::musicStream;
-Ref<MixerPcmStream> Client::soundStream;
 
 namespace {
 
@@ -401,7 +401,7 @@ void configure(const std::vector<std::string>& arguments) {
     GlobalJsonConfig::load(path);
     // This port's own: "smaa" in config.json, or -Drt4.smaa=<preset> over it.
     std::string smaa = options::get("rt4.smaa");
-    if (smaa.empty() && GlobalJsonConfig::instance != nullptr) smaa = GlobalJsonConfig::instance->smaa;
+    if (smaa.empty() && theClient().jsonConfig != nullptr) smaa = theClient().jsonConfig->smaa;
     platform::Smaa::Preset preset = platform::Smaa::OFF;
     if (!smaa.empty() && !platform::Smaa::parse(smaa, preset)) std::fprintf(stderr, "smaa: expected off, low, medium, high or ultra, not %s\n", smaa.c_str());
     platform::Smaa::setPreset(preset);  // until Preferences.read finds a saved choice
@@ -418,8 +418,8 @@ int choice(const std::string& value, const char* name, const std::vector<std::st
 
 void openAudio() {
     AudioChannel::stereo = theClient().preferences.stereo;
-    s_musicChannel = AudioChannel::open(GlobalConfig::AUDIO_SAMPLE_RATE, Client::musicStream);  // (a second ahead)
-    s_soundChannel = AudioChannel::open(2048, Client::soundStream);
+    s_musicChannel = AudioChannel::open(GlobalConfig::AUDIO_SAMPLE_RATE, theClient().musicStream);  // (a second ahead)
+    s_soundChannel = AudioChannel::open(2048, theClient().soundStream);
 }
 
 void closeAudio() {
@@ -466,22 +466,22 @@ void seedTooltips() {
 
 // The canvas after a change of the window, once that is over
 void followWindow() {
-    const bool isShown = Client::state == Client::PLAYING || Client::state == Client::TITLE;
+    const bool isShown = theClient().state == Client::PLAYING || theClient().state == Client::TITLE;
     const bool isDue = theClient().displayMode.canvasReplaceTime != 0 && theClient().displayMode.canvasReplaceTime < MonotonicClock::currentTimeMillis();
-    if (isShown && (GameShell::replaceCanvas || isDue))
-        theClient().displayMode.setWindowMode(GameShell::replaceCanvas, theClient().displayMode.getWindowMode(), theClient().preferences.fullScreenWidth, theClient().preferences.fullScreenHeight);
-    if (GameShell::fullScreenWindow == nullptr) {
-        const platform::Window::Size size = GameShell::mainWindow->size();
-        if (size.width == GameShell::frameWidth && size.height == GameShell::frameHeight) return;
-        GameShell::updateCanvasSize();
+    if (isShown && (theClient().replaceCanvas || isDue))
+        theClient().displayMode.setWindowMode(theClient().replaceCanvas, theClient().displayMode.getWindowMode(), theClient().preferences.fullScreenWidth, theClient().preferences.fullScreenHeight);
+    if (theClient().fullScreenWindow == nullptr) {
+        const platform::Window::Size size = theClient().mainWindow->size();
+        if (size.width == theClient().frameWidth && size.height == theClient().frameHeight) return;
+        theClient().updateCanvasSize();
         theClient().displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;
-    } else if (!GameShell::focus && isShown) {
+    } else if (!theClient().focus && isShown) {
         theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
     }
 }
 
 void draw(bool isEverything) {
-    switch (Client::state) {
+    switch (theClient().state) {
         case Client::STARTING: StartupBar::draw(isEverything, LocalizedText::of(Phrase::GAME0_LOADING), theClient().loading.text, theClient().loading.percentage); break;
         case Client::LOADING: LoadingBar::render(false, theClient().fonts.b12Full); break;
         case Client::TITLE: TitleScreen::draw(); break;
@@ -502,7 +502,7 @@ void show(bool isEverything) {
     if (theClient().gl.enabled) {
         theClient().gl.swapBuffers();
         theClient().screenAreas.showAll();
-    } else if ((Client::state == Client::PLAYING || Client::state == Client::TITLE) && theClient().cheats.rectDebug == 0 && !isEverything) {
+    } else if ((theClient().state == Client::PLAYING || theClient().state == Client::TITLE) && theClient().cheats.rectDebug == 0 && !isEverything) {
         for (int i = 0; i < theClient().screenAreas.count; i++) {
             ScreenAreas::Area& area = theClient().screenAreas.all[i];
             if (area.isChanged) theClient().raster.frameBuffer->show(area.x, area.y, area.width, area.height);
@@ -534,7 +534,7 @@ void Client::start(std::vector<std::string> arguments) {
     try {
         if (arguments.size() != 4) arguments = {"1", "live", "english", "game0"};
         worldListId = Text(arguments[0]).toNumber();
-        if (GlobalJsonConfig::instance != nullptr) worldListId = GlobalJsonConfig::instance->world;
+        if (theClient().jsonConfig != nullptr) worldListId = theClient().jsonConfig->world;
         modeWhere = 2;
         modeWhat = choice(arguments[1], "modewhat", {"live", "rc", "wip"});
         const int code = LocalizedText::languageId(Text(arguments[2]));
@@ -542,7 +542,7 @@ void Client::start(std::vector<std::string> arguments) {
         LocalizedText::setLanguage(language);
         game = choice(arguments[3], "game", {"game0", "game1"});
         settings = "";
-        instance->startApplication();
+        startApplication();
     } catch (const Error& error) {
         reportError(error);
     }
@@ -555,17 +555,17 @@ void Client::mainInit() {
     PadSettings::load();
     ServerList::apply();
 
-    const Borrowed<GlobalJsonConfig> config = GlobalJsonConfig::instance;
+    const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
     const std::string host = config != nullptr ? config->ip_address : GlobalConfig::DEFAULT_HOSTNAME;
     const int port = config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT + worldListId;
     const int alternatePort = (config != nullptr ? config->server_port : GlobalConfig::ALTERNATE_PORT) + worldListId;
     gameServer = worldListServer = {host, port, port, alternatePort};
-    Player::worldId = worldListId;
+    theClient().user.worldId = worldListId;
 
     if (game == 1) {
         theClient().cheats.shiftClick = true;
-        Environment::defaultLightColor = 0xFFFFFF;
-        Environment::defaultFogColor = 0;
+        atmosphere.ordinary.lightColor = 0xFFFFFF;
+        atmosphere.ordinary.fogColor = 0;
     }
     PlayerAppearance::useColorsOf(game);
     theClient().archives.openFiles(modeWhat + 32);
@@ -602,13 +602,13 @@ void Client::setState(State next) {
 }
 
 void Client::fail(const std::string& name) {
-    instance->error(name);
+    error(name);
     state = FAILED;
 }
 
 void Client::startSession() {
     theClient().gameLoop.reset();
-    GameShell::focus = true;
+    theClient().focus = true;
     theClient().mouse.prevClickTime = 0;
     theClient().mouse.idleLoops = 0;
     theClient().mouseRecorder.reset();
@@ -620,7 +620,7 @@ void Client::startSession() {
     theClient().protocol.inboundBuffer.offset = 0;
     theClient().login.ticksSinceLastPacket = 0;
     theClient().reflectionCheck.all.clear();
-    Player::rebootTimer = 0;
+    theClient().user.rebootTimer = 0;
 
     std::fill(theClient().players.players.begin(), theClient().players.players.end(), nullptr);
     std::fill(theClient().players.appearanceCache.begin(), theClient().players.appearanceCache.end(), nullptr);
@@ -648,11 +648,11 @@ void Client::startSession() {
     DelayedStateChange::clear();
     std::fill(theClient().varcs.varcs.begin(), theClient().varcs.varcs.end(), -1);
     for (int i = 0; i < 25; i++) theClient().skills.boostedLevels.at(i) = theClient().skills.baseLevels.at(i) = theClient().skills.experience.at(i) = 0;
-    PlayerAppearance::DEFAULT->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
+    theClient().user.defaultAppearance->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
     for (int i = 0; i < 8; i++) {
-        Player::options.at(i) = nullptr;
-        Player::secondaryOptions.at(i) = false;
-        Player::cursors.at(i) = -1;
+        theClient().user.options.at(i) = nullptr;
+        theClient().user.secondaryOptions.at(i) = false;
+        theClient().user.cursors.at(i) = -1;
     }
 
     theClient().selection.clear();

@@ -29,22 +29,10 @@
 #include "world/NpcList.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
-UniqueArray<Text> Player::options = UniqueArray<Text>(8);
-UniqueArray<int> Player::cursors = UniqueArray<int>(8);
-UniqueArray<bool> Player::secondaryOptions = UniqueArray<bool>(8);
-Text Player::password = "";
-Text Player::usernameInput = "";
-int Player::inTutorialIsland = 0;
-int Player::plane;
-int Player::runEnergy = 0;
-int Player::weight = 0;
-int Player::worldId = -1;
-int Player::rebootTimer = 0;
-int64_t Player::name37;
-Ref<HostName> Player::lastLogin;
 
 Player::Player() = default;
 Player::~Player() = default;
@@ -54,12 +42,6 @@ int Player::getSound() const {
     if (movement.id == bas->idle) return idleSound;
     if (bas->run.has(movement.id)) return runSound;
     return bas->crawl.has(movement.id) ? crawlSound : walkSound;
-}
-
-void Player::setTutorialIsland() {
-    const int x = theClient().camera.originX + (theClient().players.self->xFine >> 7), y = theClient().camera.originY + (theClient().players.self->yFine >> 7);
-    const auto isIn = [&](int fromX, int toX, int fromY, int toY) { return x >= fromX && x <= toX && y >= fromY && y <= toY; };
-    inTutorialIsland = (isIn(3053, 3156, 3056, 3136) && !isIn(3139, 3199, 3008, 3062)) || isIn(3072, 3118, 9492, 9535) ? 1 : 0;
 }
 
 int Player::getSize() const { return appearance == nullptr || appearance->npcId == -1 ? size : theClient().npcTypes.get(appearance->npcId)->size; }
@@ -128,7 +110,7 @@ void Player::decodeAppearance(Buffer& buffer) {
             *sound = id;
         }
         soundRadius = newRadius;
-        if (isNew) AreaSoundManager::addOrUpdate(Ref<Player>(this), plane);
+        if (isNew) AreaSoundManager::addOrUpdate(Ref<Player>(this), theClient().user.plane);
     }
     soundRadius = newRadius;
 
@@ -144,11 +126,11 @@ void Player::decodeAppearance(Buffer& buffer) {
 // Only while it is time for it. In place, but not turned: that comes with the body.
 Ref<Model> Player::getAttachedModel() {
     if (lowDetail || attachment.entity == nullptr) return nullptr;
-    if (Client::cycle >= attachment.end) {
+    if (theClient().cycle >= attachment.end) {
         attachment.entity = nullptr;
         return nullptr;
     }
-    if (Client::cycle < attachment.start) return nullptr;
+    if (theClient().cycle < attachment.start) return nullptr;
     const Ref<Model> model = castRef<Model>(instanceOf<Loc>(attachment.entity) ? castRef<Loc>(attachment.entity)->getEntity() : attachment.entity);
     return model;
 }

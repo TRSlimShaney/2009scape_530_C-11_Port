@@ -32,7 +32,7 @@ int Npc::getSound() const {
 }
 
 int Npc::getBasId() const {
-    if (Client::game != 0 && type->variants) {
+    if (theClient().game != 0 && type->variants) {
         const Ref<NpcType> now = type->getVariant();
         if (now != nullptr && now->bastypeid != -1) return now->bastypeid;
     }

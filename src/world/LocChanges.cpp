@@ -14,6 +14,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -52,15 +53,15 @@ bool updateOne(LocChanges::Change& change) {
 void attachNow(const LocChanges::Attachment& from) {
     const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(theClient().players.withServerId(-from.entity - 1)) : Ref<PathingEntity>(theClient().npcs.npcs.at(from.entity - 1));
     if (entity == nullptr) return;
-    const LocSite site(*theClient().locTypes.get(from.id), Player::plane, from.x, from.y, from.angle);
+    const LocSite site(*theClient().locTypes.get(from.id), theClient().user.plane, from.x, from.y, from.angle);
     const int layer = MapLocs::layerOf(from.shape);
-    const Ref<Entity>* const found = theClient().scene.getEntity(Player::plane, layer, from.x, from.y);
+    const Ref<Entity>* const found = theClient().scene.getEntity(theClient().user.plane, layer, from.x, from.y);
     if (found == nullptr || *found == nullptr) return;
-    theClient().locChanges.set(Player::plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
+    theClient().locChanges.set(theClient().user.plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
     PathingEntity::Attachment& to = entity->attachment;
     to.entity = *found;
-    to.start = Client::cycle + from.start;
-    to.end = Client::cycle + from.end;
+    to.start = theClient().cycle + from.start;
+    to.end = theClient().cycle + from.end;
     to.xFine = site.fineX;
     to.yFine = site.fineY;
     to.height = site.height;

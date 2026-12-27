@@ -22,6 +22,7 @@
 #include "world/NpcList.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -131,10 +132,10 @@ void PadQueue::frame(double seconds) {
     s_noteFor = std::max(0.0, s_noteFor - seconds);
     // died, or taken elsewhere: what was planned here is over
     const int x = theClient().camera.originX + theClient().players.self->steps[0].x, y = theClient().camera.originY + theClient().players.self->steps[0].y;
-    if (std::max(std::abs(x - s_playerX), std::abs(y - s_playerY)) > 8 || Player::plane != s_plane) clear();
+    if (std::max(std::abs(x - s_playerX), std::abs(y - s_playerY)) > 8 || theClient().user.plane != s_plane) clear();
     s_playerX = x;
     s_playerY = y;
-    s_plane = Player::plane;
+    s_plane = theClient().user.plane;
     if (s_isDoing && s_judge.done(acting() || (s_doing.fight && fighting()), seconds)) s_isDoing = false;
     for (size_t i = 0; i < s_waiting.size();) {
         if (s_waiting[i].rebase(theClient().camera.originX, theClient().camera.originY)) i++;

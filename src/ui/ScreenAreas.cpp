@@ -17,7 +17,7 @@ bool isTouched(const ScreenAreas::Area& area, int x, int y, int width, int heigh
 const int ScreenAreas::MOST;
 
 void ScreenAreas::beginFrame() {
-    cycle = Client::cycle;
+    cycle = theClient().cycle;
     for (int i = 0; i < count; i++) {
         Area& area = all[i];
         area.isChanged = area.isChanged || area.isStale;

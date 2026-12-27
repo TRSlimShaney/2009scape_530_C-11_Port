@@ -15,12 +15,8 @@ public:
     // Not in the original, which has applyTweening alone (on: every animation): GAME leaves the ones the cache marks,
     // OFF none.
     enum Tweening { ALL, GAME, OFF };
-    static void setTweening(int tweening);
-    static int tweening();
-    static bool neverTween;
-    bool tweens() const { return applyTweening || (tween && !neverTween); }
+    bool tweens() const;
 
-    static bool applyTweening;
     UniqueArray<int> frames;
     UniqueArray<bool> framegroup;
     UniqueArray<UniqueArray<int>> soundeffect;

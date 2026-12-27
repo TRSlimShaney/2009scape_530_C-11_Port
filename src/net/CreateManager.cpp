@@ -56,7 +56,7 @@ bool retry(int failure) {
     s_isRetry = true;
     s_cycles = 0;
     theClient().accountCreation.step = CONNECT;
-    Client::gameServer.switchPort();
+    theClient().gameServer.switchPort();
     return true;
 }
 
@@ -65,7 +65,7 @@ bool advance() {
     std::vector<Text>& names = theClient().accountCreation.suggestedNames;
     switch (theClient().accountCreation.step) {
         case CONNECT:
-            theClient().protocol.socket = Connection::open(Client::gameServer.host, Client::gameServer.port);
+            theClient().protocol.socket = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
             theClient().accountCreation.step = ASK;
             return true;
         case ASK: {
@@ -125,7 +125,7 @@ void CreateManager::createAccount(int day, int country, int month, const Text& p
     secret.p4(randomNumber(9.9999999E7));
     secret.pjstr(password);
     secret.p4(randomNumber(9.9999999E7));
-    secret.p2(Client::affiliate);
+    secret.p2(theClient().affiliate);
     secret.p1(day);
     secret.p1(month);
     secret.p4(randomNumber(9.9999999E7));

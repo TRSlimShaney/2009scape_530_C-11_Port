@@ -245,8 +245,8 @@ int run(int argc, char** argv) {
     for (int i = 0; i <= 28; i++) a[i] = js5(i);
     for (int i = 0; i < Archives::COUNT; i++) theClient().archives.all[i] = a[i];
 
-    GameShell::canvasWidth = W;
-    GameShell::canvasHeight = H;
+    theClient().canvasWidth = W;
+    theClient().canvasHeight = H;
     theClient().raster.setSize(pixels, W, H);
     if (hd) initGl();
     theClient().sprites.init(a[8]);
@@ -288,7 +288,7 @@ int run(int argc, char** argv) {
     for (int id : INTERFACES) ids.push_back(id);
     for (int id : ids) {
         rt4::seedRandomDouble(id);
-        Client::cycle = 0;
+        theClient().cycle = 0;
         theClient().interfaces.topLevelInterface = -1;
         theClient().interfaces.openInterfaces.clear();
         theClient().interfaces.reset();
@@ -307,7 +307,7 @@ int run(int argc, char** argv) {
             std::string r = "ok";
             try {
                 for (int c = 0; c < (f == 0 ? 0 : CYCLES_PER_FRAME); c++) {
-                    Client::cycle++;
+                    theClient().cycle++;
                     InterfaceAnimation::update(id);
                 }
                 renderFrame();

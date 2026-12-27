@@ -15,15 +15,9 @@
 
 namespace rt4 {
 
-bool SeqType::applyTweening = GlobalConfig::USE_TWEENING;
-bool SeqType::neverTween = false;
 
-void SeqType::setTweening(int tweening) {
-    applyTweening = tweening == ALL;
-    neverTween = tweening == OFF;
-}
 
-int SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; }
+bool SeqType::tweens() const { return theClient().seqTypes.applyTweening || (tween && !theClient().seqTypes.neverTween); }
 
 namespace {
 

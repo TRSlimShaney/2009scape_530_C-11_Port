@@ -30,6 +30,7 @@
 #include "ui/StockMarketManager.h"
 #include "world/Camera.h"
 #include "world/Player.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -78,17 +79,17 @@ void setSkill(Packet& in, int) {
 
 void setRunEnergy(Packet& in, int) {
     theClient().interfaces.redrawOlder();
-    Player::runEnergy = in.g1();
+    theClient().user.runEnergy = in.g1();
     theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
 }
 
 void setWeight(Packet& in, int) {
     theClient().interfaces.redrawOlder();
-    Player::weight = in.g2b();
+    theClient().user.weight = in.g2b();
     theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
 }
 
-void setLastLogin(Packet& in, int) { Player::lastLogin = HostName::find(in.img4()); }
+void setLastLogin(Packet& in, int) { theClient().user.lastLogin = HostName::find(in.img4()); }
 
 void setExchangeOffer(Packet& in, int) {
     const int offer = in.g1();
@@ -183,9 +184,9 @@ void setPlayerOption(Packet& in, int) {
     const int slot = in.g1() - 1;
     const Text option = in.gjstr();
     if (slot < 0 || slot >= 8) return;
-    Player::options.at(slot) = option.equalsIgnoreCase("null") ? Text() : option;
-    Player::cursors.at(slot) = idOrNone(cursor);
-    Player::secondaryOptions.at(slot) = isSecondary;
+    theClient().user.options.at(slot) = option.equalsIgnoreCase("null") ? Text() : option;
+    theClient().user.cursors.at(slot) = idOrNone(cursor);
+    theClient().user.secondaryOptions.at(slot) = isSecondary;
 }
 
 void setWalkText(Packet& in, int length) { theClient().miniMenu.walkText = length == 0 ? LocalizedText::of(Phrase::WALKHERE) : in.gjstr(); }
@@ -195,7 +196,7 @@ void setWalkText(Packet& in, int length) { theClient().miniMenu.walkText = lengt
 void logOut(Packet&, int) { theClient().login.processLogout(); }
 
 void setRebootTimer(Packet& in, int) {
-    Player::rebootTimer = in.g2() * 30;
+    theClient().user.rebootTimer = in.g2() * 30;
     theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
 }
 
@@ -208,10 +209,10 @@ void setUserId(Packet& in, int) {
     }
 }
 
-void setSettings(Packet& in, int) { Client::settings = in.gjstr(); }
+void setSettings(Packet& in, int) { theClient().settings = in.gjstr(); }
 
 void openUrl(Packet& in, int length) {
-    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
+    if (theClient().fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
     const Array<int8_t> bytes(length);
     in.gBytesIsaac(bytes, length);
     WebPage::open(Text::fromBytes(bytes, 0, length));

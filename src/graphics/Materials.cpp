@@ -21,7 +21,6 @@
 
 namespace rt4 {
 
-bool NoiseTexture::hasDepth;
 
 void MaterialState::applyCamera() {
     glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
@@ -61,7 +60,7 @@ NoiseTexture uploadNoise(const Array<int8_t>& noise) {
         glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     };
-    if (NoiseTexture::hasDepth) {
+    if (theClient().materials.hasNoiseDepth) {
         made.volume = platform::OpenGl::newTexture();
         glBindTexture(GL_TEXTURE_3D, made.volume);
         glTexImage3D(GL_TEXTURE_3D, 0, GL_LUMINANCE_ALPHA, SIZE, SIZE, SIZE, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, noise.data());
@@ -92,10 +91,10 @@ void Materials::prepareNoise() {
 
 void Materials::load() {
     prepareNoise();
-    NoiseTexture::hasDepth = theClient().gl.extTexture3dSupported;
+    theClient().materials.hasNoiseDepth = theClient().gl.extTexture3dSupported;
     theClient().materials.ridges = uploadNoise(s_ridges);
     theClient().materials.streaks = uploadNoise(s_streaks);
-    s_depthOnUnit2 = theClient().gl.maxTextureUnits > 2 && NoiseTexture::hasDepth;
+    s_depthOnUnit2 = theClient().gl.maxTextureUnits > 2 && theClient().materials.hasNoiseDepth;
     s_materials[SPECULAR] = makeSpecularMaterial();
     s_materials[LIQUID] = makeLiquidMaterial();
     s_materials[UNDERWATER] = makeUnderwaterMaterial();

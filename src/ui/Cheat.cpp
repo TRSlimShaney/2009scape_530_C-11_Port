@@ -26,6 +26,7 @@
 #include "ui/SmaaMenu.h"
 #include "world/PathFinder.h"
 #include "world/PlayerAppearance.h"
+#include "config/SeqTypeList.h"
 
 namespace rt4 {
 
@@ -79,8 +80,8 @@ void debugRectangles(const Text& mode) {
 }
 
 void toggleTweening(const Text&) {
-    SeqType::applyTweening = !SeqType::applyTweening;
-    say(SeqType::applyTweening ? "Forced tweening ENABLED!" : "Forced tweening disabled.");
+    theClient().seqTypes.applyTweening = !theClient().seqTypes.applyTweening;
+    say(theClient().seqTypes.applyTweening ? "Forced tweening ENABLED!" : "Forced tweening disabled.");
 }
 
 void toggleShiftClick(const Text&) {
@@ -101,11 +102,11 @@ const struct {
     {"::clientjs5drop", false, [](const Text&) { theClient().archives.netQueue->quit(); }},
     {"::serverjs5drop", false, [](const Text&) { theClient().archives.netQueue->drop(); }},
     {"::breakcon", false, breakConnections},
-    {"::replacecanvas", false, [](const Text&) { GameShell::replaceCanvas = true; }},
-    {"::rebuild", false, [](const Text&) { Client::setState(Client::LOADING_MAP); }},
+    {"::replacecanvas", false, [](const Text&) { theClient().replaceCanvas = true; }},
+    {"::rebuild", false, [](const Text&) { theClient().setState(Client::LOADING_MAP); }},
     {"::fpson", false, [](const Text&) { theClient().cheats.displayFps = true; }},
     {"::fpsoff", false, [](const Text&) { theClient().cheats.displayFps = false; }},
-    {"::fps ", true, [](const Text& rate) { if (Client::modeWhere != 0) GameShell::setFpsTarget(rate.toNumber()); }},
+    {"::fps ", true, [](const Text& rate) { if (theClient().modeWhere != 0) theClient().setFpsTarget(rate.toNumber()); }},
     {"::wm0", false, [](const Text&) { theClient().displayMode.setWindowMode(false, 0, -1, -1); }},
     {"::wm1", false, [](const Text&) { theClient().displayMode.setWindowMode(false, 1, -1, -1); }},
     {"::wm2", false, [](const Text&) { theClient().displayMode.setWindowMode(false, 2, -1, -1); }},

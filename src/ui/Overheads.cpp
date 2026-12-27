@@ -56,7 +56,7 @@ void drawNpcIcons(PathingEntity& npc, const NpcType& type, int id) {
     const GameView::Spot at = spotOver(npc, heightOf(npc, &type) + 15);
     if (!at.isVisible()) return;
     if (type.headicon >= 0 && type.headicon < theClient().sprites.headiconPrayers.length()) drawIcon(theClient().sprites.headiconPrayers, type.headicon, at, 30);
-    if (Client::cycle % 20 >= 10) return;
+    if (theClient().cycle % 20 >= 10) return;
     for (const HintArrow& arrow : theClient().miniMap.arrows) {
         if (arrow.kind == HintArrow::NPC && arrow.target == id) drawIcon(theClient().sprites.headhints, arrow.sprite, at, 28);
     }
@@ -81,7 +81,7 @@ void drawPlayerIcons(Player& player, int id) {  // id: -1 for the user
 }
 
 void drawPlaceArrows() {
-    if (Client::cycle % 20 >= 10) return;
+    if (theClient().cycle % 20 >= 10) return;
     for (const HintArrow& arrow : theClient().miniMap.arrows) {
         if (arrow.kind != HintArrow::TILE) continue;
         const int xFine = ((arrow.x - theClient().camera.originX) << 7) + arrow.fineX, yFine = ((arrow.y - theClient().camera.originY) << 7) + arrow.fineY;
@@ -127,7 +127,7 @@ void drawHits(PathingEntity& one, const NpcType* type) {
     static const struct { int x, y; } MOVED[] = {{0, 0}, {0, -20}, {-15, -10}, {15, -10}};
     for (int i = 0; i < 4; i++) {
         const PathingEntity::Hit& hit = one.hits[i];
-        if (hit.end <= Client::cycle) continue;
+        if (hit.end <= theClient().cycle) continue;
         const GameView::Spot at = spotOver(one, heightOf(one, type) / 2);
         if (!at.isVisible()) continue;
         const int x = theClient().gameView.x + at.x + MOVED[i].x, y = theClient().gameView.y + at.y + MOVED[i].y;
@@ -227,7 +227,7 @@ void drawPerson(PathingEntity& one, Player* player, const Npc* npc, int id, std:
         const GameView::Spot at = spotOver(one, one.getModelHeight());
         if (at.isVisible()) messages.push_back({&one, at.x, at.y, theClient().fonts.b12Full->getStringWidth(one.chatMessage) / 2, theClient().fonts.b12Full->lineHeight});
     }
-    if (one.hitpointsBarVisibleUntil > Client::cycle) drawHealth(one, npc);
+    if (one.hitpointsBarVisibleUntil > theClient().cycle) drawHealth(one, npc);
     drawHits(one, npc == nullptr ? nullptr : npc->type.get());
 }
 

@@ -14,6 +14,7 @@ class GlTile;
 struct GroundDecor;
 template <typename T> class LinkedList;
 struct Scenery;
+class SoftwareIndexedSprite;
 class Tile;
 struct Wall;
 struct WallDecor;
@@ -92,6 +93,8 @@ public:
     void addMovingOn(int level, int xFine, int yFine, int zFine, const Ref<Entity>& entity, int angle, int64_t key, int xMin, int yMin, int xMax, int yMax);
     void removeMoving();
     int movingCount();
+
+    Ref<SoftwareIndexedSprite> spareShadow;  // of an object that changed, to be used again
 
 private:
     Map* shown = &surface;

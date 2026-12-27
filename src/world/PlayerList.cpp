@@ -25,7 +25,7 @@ void PlayerList::update() {
 Ref<Player> PlayerList::withServerId(int id) { return id == selfId ? self : players.at(id); }
 
 void PlayerList::setTitle(UniqueArray<Text>& titles, int which, const Text& title) {
-    if (titles.empty()) titles = UniqueArray<Text>(Client::game == 1 ? 4 : 1);
+    if (titles.empty()) titles = UniqueArray<Text>(theClient().game == 1 ? 4 : 1);
     titles.at(which) = title;
 }
 

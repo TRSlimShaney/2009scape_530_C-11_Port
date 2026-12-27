@@ -22,7 +22,7 @@ void readPairs(Buffer& buffer, Array<int16_t>& from, Array<int16_t>& to) {
 template <typename ModelKind> void change(ModelKind& model, const ModelColors& colors, int fromPalette) {
     const int count = colors.from ? colors.from.length() : 0, textures = colors.texturesFrom ? colors.texturesFrom.length() : 0;
     for (int i = 0; i < count; i++) {
-        model.recolor(colors.from[i], i < fromPalette ? Client::recolorPalette.at(colors.palette.at(i) & 0xFF) : colors.to[i]);
+        model.recolor(colors.from[i], i < fromPalette ? theClient().recolorPalette.at(colors.palette.at(i) & 0xFF) : colors.to[i]);
     }
     for (int i = 0; i < textures; i++) model.retexture(colors.texturesFrom.at(i), colors.texturesTo.at(i));
 }

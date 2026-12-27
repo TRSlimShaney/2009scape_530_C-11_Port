@@ -1,5 +1,7 @@
 #include "config/GlobalJsonConfig.h"
 
+#include "client/Client.h"
+
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -11,7 +13,6 @@
 
 namespace rt4 {
 
-Owned<GlobalJsonConfig> GlobalJsonConfig::instance;
 
 namespace {
 
@@ -161,7 +162,7 @@ void GlobalJsonConfig::load(const std::string& path) {
         config->server_port = numberOf(members, "server_port");
         config->wl_port = numberOf(members, "wl_port");
         config->smaa = textOf(members, "smaa");
-        instance = std::move(config);
+        theClient().jsonConfig = std::move(config);
     } catch (const Error& error) {
         std::fprintf(stderr, "config.json is wrong, using defaults: %s\n", error.what());
     }

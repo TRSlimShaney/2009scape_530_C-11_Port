@@ -86,20 +86,20 @@ public:
         glRotatef(-180.0f, 1.0f, 0.0f, 0.0f);
         glMatrixMode(GL_MODELVIEW);
         const int time = theClient().gl.animationClock;
-        if (!NoiseTexture::hasDepth) glBindTexture(GL_TEXTURE_2D, theClient().materials.ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
+        if (!theClient().materials.hasNoiseDepth) glBindTexture(GL_TEXTURE_2D, theClient().materials.ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
         glActiveTexture(GL_TEXTURE0);
         if (time_ == time) return;
         time_ = time;
         const float* const row = &noise_[(time & 0xFF) * 64 * 4];
         for (int i = 0; i < 64; i++) glProgramLocalParameter4fvARB(GL_VERTEX_PROGRAM_ARB, i, row + i * 4);
-        setParameter(TIME, NoiseTexture::hasDepth ? (float)time * 0.005f : 0.0f, 0.0f, 0.0f, 1.0f);
+        setParameter(TIME, theClient().materials.hasNoiseDepth ? (float)time * 0.005f : 0.0f, 0.0f, 0.0f, 1.0f);
     }
 
     void end() override { lists_.end(); }
 
     // 1, 2, 3: how much it wobbles; 0x40: bright whatever the light is; 0x80: no noise over it
     void setArgument(int argument) override {
-        const GLenum target = NoiseTexture::hasDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D;
+        const GLenum target = theClient().materials.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D;
         glActiveTexture(GL_TEXTURE1);
         if ((argument & 0x80) == 0) glEnable(target);
         else glDisable(target);
@@ -120,7 +120,7 @@ private:
 
     void beginList() const {
         glActiveTexture(GL_TEXTURE1);
-        if (NoiseTexture::hasDepth) glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
+        if (theClient().materials.hasNoiseDepth) glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
         texEnv(GL_COMBINE_RGB, GL_ADD);
         texEnv(GL_COMBINE_ALPHA, GL_REPLACE);
         texEnv(GL_SOURCE0_ALPHA, GL_PREVIOUS);
@@ -137,7 +137,7 @@ private:
         texEnv(GL_COMBINE_RGB, GL_MODULATE);
         texEnv(GL_COMBINE_ALPHA, GL_MODULATE);
         texEnv(GL_SOURCE0_ALPHA, GL_TEXTURE);
-        glDisable(NoiseTexture::hasDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D);
+        glDisable(theClient().materials.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D);
         glActiveTexture(GL_TEXTURE0);
         glBindProgramARB(GL_VERTEX_PROGRAM_ARB, 0);
         glDisable(GL_VERTEX_PROGRAM_ARB);

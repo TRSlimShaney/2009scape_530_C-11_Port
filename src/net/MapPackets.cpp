@@ -22,6 +22,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -83,12 +84,12 @@ void shootFromBody(Packet& in, int) { shoot(in, halfTileOf(in.g1()), true); }
 void showSpot(Packet& in, int) {
     const Place at = tileOf(in.g1());
     const int spot = in.g2(), height = in.g1(), delay = in.g2();
-    if (at.isOnMap()) theClient().effects.show(spot, Player::plane, at.x * 128 + 64, at.y * 128 + 64, height, delay);
+    if (at.isOnMap()) theClient().effects.show(spot, theClient().user.plane, at.x * 128 + 64, at.y * 128 + 64, height, delay);
 }
 
 void changeLoc(const Place& at, int id, int packed) {
     const int shape = packed >> 2;
-    if (at.isOnMap()) theClient().locChanges.set(Player::plane, MapLocs::layerOf(shape), at.x, at.y, {id, shape, packed & 3});
+    if (at.isOnMap()) theClient().locChanges.set(theClient().user.plane, MapLocs::layerOf(shape), at.x, at.y, {id, shape, packed & 3});
 }
 
 void addLoc(Packet& in, int) {
@@ -105,7 +106,7 @@ void removeLoc(Packet& in, int) {
 void animateLoc(Packet& in, int) {
     const Place at = tileOf(in.g1sub());
     const int packed = in.g1sub(), seq = in.ig2(), shape = packed >> 2;
-    MapLocs::animate(Player::plane, MapLocs::layerOf(shape), at.x, at.y, shape, packed & 3, idOrNone(seq));
+    MapLocs::animate(theClient().user.plane, MapLocs::layerOf(shape), at.x, at.y, shape, packed & 3, idOrNone(seq));
 }
 
 void attachLoc(Packet& in, int) {
@@ -189,7 +190,7 @@ void clearZone(Packet& in, int) {
     for (int x = 0; x < 8; x++) {
         for (int y = 0; y < 8; y++) GroundItems::clear(theClient().scene.currentChunkX + x, theClient().scene.currentChunkY + y);
     }
-    theClient().locChanges.undo(Player::plane, theClient().scene.currentChunkX, theClient().scene.currentChunkY, 8);
+    theClient().locChanges.undo(theClient().user.plane, theClient().scene.currentChunkX, theClient().scene.currentChunkY, 8);
 }
 
 void readZoneChanges(Packet& in, int length) {

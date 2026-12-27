@@ -166,6 +166,8 @@
 #include "ui/InterfaceInput.h"
 #include "ui/InterfaceAnimation.h"
 #include "ui/ScreenAreas.h"
+#include "world/User.h"
+#include "graphics/ModelPicks.h"
 
 
 using namespace rt4;
@@ -255,7 +257,7 @@ void setOverheads() {
         e->chatLoops = spec[3];
         if (spec[4] != -1) e->addHit(spec[4], spec[5]);
         if (spec[6] != -1) {
-            e->hitpointsBarVisibleUntil = Client::cycle + 300;
+            e->hitpointsBarVisibleUntil = theClient().cycle + 300;
             e->hitpointsBar = spec[6];
         }
     }
@@ -469,7 +471,7 @@ void initGl(Js5& a8, Js5& a13) {
     theClient().gl.createTextures();
     theClient().gl.initState();
     glClear(GL_COLOR_BUFFER_BIT);
-    SoftwareModel::sortsByQuicksort = true;
+    theClient().rasteriser.sortsByQuicksort = true;
     ShadowMap::setup();
     theClient().sprites.init(a8);
     theClient().fonts.init(a8);
@@ -567,7 +569,7 @@ void drawFrame(int iface, int yaw, int pitch, bool hd) {
 }
 
 void updateFrame(int iface, int yaw, int pitch) {
-    Client::cycle += 3;
+    theClient().cycle += 3;
     theClient().gameLoop.undrawnCycles = 3;
     theClient().camera.yaw = yaw;
     theClient().camera.pitch = pitch;
@@ -733,15 +735,15 @@ void printProtocolState() {
         stats = fnv(stats, theClient().skills.boostedLevels[i]);
         stats = fnv(stats, theClient().skills.baseLevels[i]);
     }
-    check("  vars varp=" + sll(varp) + " varc=" + sll(varc) + " varcstr=" + sll(varcstr) + " stats=" + sll(stats) + " run=" + std::to_string(Player::runEnergy)
-          + " weight=" + std::to_string(Player::weight) + " reboot=" + std::to_string(Player::rebootTimer) + " verify=" + std::to_string(theClient().protocol.verifyId));
+    check("  vars varp=" + sll(varp) + " varc=" + sll(varc) + " varcstr=" + sll(varcstr) + " stats=" + sll(stats) + " run=" + std::to_string(theClient().user.runEnergy)
+          + " weight=" + std::to_string(theClient().user.weight) + " reboot=" + std::to_string(theClient().user.rebootTimer) + " verify=" + std::to_string(theClient().protocol.verifyId));
     std::string chat = "  chat size=" + std::to_string(theClient().chat.size) + " filters=" + std::to_string(theClient().chat.publicFilter) + "," + std::to_string(theClient().chat.privateFilter)
                        + "," + std::to_string(theClient().chat.tradeFilter);
     for (int i = 0; i < 6; i++)
         chat += " [" + std::to_string(theClient().chat.types[i]) + "|" + jstr(theClient().chat.names[i]) + "|" + jstr(theClient().chat.clans[i]) + "|" + jstr(theClient().chat.messages[i]) + "]";
     check(chat);
     check("  inv 93" + inv(93) + " 94" + inv(94));
-    std::string ui = "  ui top=" + std::to_string(theClient().interfaces.topLevelInterface) + " walk=" + jstr(theClient().miniMenu.walkText) + " opt2=" + jstr(Player::options[1])
+    std::string ui = "  ui top=" + std::to_string(theClient().interfaces.topLevelInterface) + " walk=" + jstr(theClient().miniMenu.walkText) + " opt2=" + jstr(theClient().user.options[1])
                      + " minimap=" + std::to_string(theClient().miniMap.state);
     const rt4::HintArrow& arrow = theClient().miniMap.arrows[0];
     ui += " hint=" + (arrow.kind == rt4::HintArrow::NONE ? std::string("none") : std::to_string(arrow.kind) + "," + std::to_string(arrow.target) + ","
@@ -770,7 +772,7 @@ void printProtocolState() {
                         + " locreq=" + std::to_string(theClient().locChanges.all.size());
     for (int x = 16; x < 24; x++) {
         for (int y = 16; y < 24; y++) {
-            const GroundItems::Items& items = GroundItems::at(Player::plane, x, y);
+            const GroundItems::Items& items = GroundItems::at(theClient().user.plane, x, y);
             if (items.empty()) continue;
             world += " obj@" + std::to_string(x) + "," + std::to_string(y);
             for (const Ref<GroundItem>& item : items) world += ":" + std::to_string(item->obj) + "x" + std::to_string(item->amount);
@@ -780,7 +782,7 @@ void printProtocolState() {
     world += " npc1=" + (theClient().npcs.npcs[1] == nullptr ? std::string("-") : std::to_string(theClient().npcs.npcs[1]->action.id)) + " npc2="
              + (theClient().npcs.npcs[2] == nullptr ? std::string("-") : std::to_string(theClient().npcs.npcs[2]->spot.id)) + " p1="
              + (theClient().players.players[1] == nullptr ? std::string("-") : std::to_string(theClient().players.players[1]->spot.id)) + " self=" + std::to_string(theClient().players.self->steps[0].x) + ","
-             + std::to_string(theClient().players.self->steps[0].y) + "," + std::to_string(Player::plane);
+             + std::to_string(theClient().players.self->steps[0].y) + "," + std::to_string(theClient().user.plane);
     check(world);
     std::string players = "  players size=" + std::to_string(theClient().players.size);
     for (int i = -1; i < theClient().players.size; i++) {
@@ -809,17 +811,17 @@ std::vector<int8_t> hexBytes(const std::string& s) {
 // world is chosen: LoginManager.loopAuto asks the world list server first.
 void login(const std::string& user, const std::string& password, bool hop) {
     rt4::seedRandomDouble(532LL);  // the login keys and resetGameSessionState's camera drift
-    Client::advertSuppressed = true;
-    Player::worldId = hop ? -1 : 1;
-    Client::settings = "oracle";  // the applet's "settings" parameter
+    theClient().advertSuppressed = true;
+    theClient().user.worldId = hop ? -1 : 1;
+    theClient().settings = "oracle";  // the applet's "settings" parameter
     // the game ports as client.init sets them for a live world (the stand-in ignores the port;
     // a login that times out switches to the other)
-    Client::gameServer.defaultPort = 43594;
-    Client::gameServer.alternatePort = 443;
-    Client::gameServer.port = Client::gameServer.defaultPort;
-    Client::worldListServer.defaultPort = 43594;
-    Client::worldListServer.alternatePort = 443;
-    Client::worldListServer.port = Client::worldListServer.defaultPort;
+    theClient().gameServer.defaultPort = 43594;
+    theClient().gameServer.alternatePort = 443;
+    theClient().gameServer.port = theClient().gameServer.defaultPort;
+    theClient().worldListServer.defaultPort = 43594;
+    theClient().worldListServer.alternatePort = 443;
+    theClient().worldListServer.port = theClient().worldListServer.defaultPort;
     theClient().login.startLogin(javaText(user), javaText(password), 0);
 }
 
@@ -831,16 +833,16 @@ void startPlaying(Server& server) {
     theClient().protocol.opcode = -1;
     theClient().protocol.outboundBuffer.offset = 0;
     // the sound effects mixer as client.mainLoad sets it up, without an audio device
-    Client::soundStream = makeRef<MixerPcmStream>();
+    theClient().soundStream = makeRef<MixerPcmStream>();
     // and the music player (MidiPlayer over a MidiPcmStream)
-    Client::musicStream = makeRef<MidiPcmStream>();
-    theClient().midiPlayer.init(Client::musicStream, theClient().archives.all[Archives::INSTRUMENTS], theClient().archives.all[Archives::SAMPLES], theClient().archives.all[Archives::SOUNDS]);
+    theClient().musicStream = makeRef<MidiPcmStream>();
+    theClient().midiPlayer.init(theClient().musicStream, theClient().archives.all[Archives::INSTRUMENTS], theClient().archives.all[Archives::SAMPLES], theClient().archives.all[Archives::SOUNDS]);
     // client.mainLoad's chat codec (public chat is Huffman coded)
-    HuffmanCodec::chat = makeOwned<HuffmanCodec>(theClient().archives.all[Archives::BINARY]->fetchFile("huffman", ""));
+    theClient().chatCodec = makeOwned<HuffmanCodec>(theClient().archives.all[Archives::BINARY]->fetchFile("huffman", ""));
     theClient().quickChatPhrases.init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
     theClient().quickChatCategories.init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
     // GameShell.run's frame timer, which rebuildMap resets
-    GameShell::timer.reset();
+    theClient().timer.reset();
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
     // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
     theClient().archives.netQueue = makeOwned<Js5NetQueue>();
@@ -848,7 +850,7 @@ void startPlaying(Server& server) {
     // chatbox's key script takes typing only while varc 130 is -1
     for (int i = 0; i < theClient().varcs.varcs.length(); i++) theClient().varcs.varcs[i] = -1;
     theClient().musicPlayer.titleSong = theClient().archives.all[Archives::MUSIC]->getGroupId("scape main");
-    Client::state = Client::PLAYING;
+    theClient().state = Client::PLAYING;
 }
 
 // SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
@@ -964,14 +966,14 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             drop = false;
             try {
                 // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
-                Client::cycle++;
+                theClient().cycle++;
                 if (listen > 0) {
                     // (listen: the audio thread mixes this much before the cycle)
                     uint64_t heard = FNV0;
                     for (int k = 0; k < listen; k++) {
                         Array<int> sound(441), chunk(441);
-                        Client::soundStream->read(sound, 0, 441);
-                        Client::musicStream->read(chunk, 0, 441);
+                        theClient().soundStream->read(sound, 0, 441);
+                        theClient().musicStream->read(chunk, 0, 441);
                         for (int i = 0; i < chunk.length(); i++) heard = fnv(heard, chunk[i]);
                     }
                     listened = "  listen " + std::to_string(listen) + " music=" + sll(heard) + " playing=" + sbool(theClient().midiPlayer.isPlaying()) + " state=" + std::to_string(theClient().midiPlayer.state)
@@ -1011,10 +1013,10 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                     mouseAt.clear();
                 }
                 // (28: in HD the login screen's own map, after a logout)
-                if (Client::state == Client::LOADING_MAP || Client::state == Client::LOADING_TITLE_MAP) theClient().mapLoader.update();
+                if (theClient().state == Client::LOADING_MAP || theClient().state == Client::LOADING_TITLE_MAP) theClient().mapLoader.update();
                 // client.mainLoop on the login screen (its mainUpdate and the account creation
                 // and auto-login steps are left out: they only run the login screen's interface)
-                if (Client::state == Client::TITLE) {
+                if (theClient().state == Client::TITLE) {
                     // the world switcher's script op, polled each cycle
                     if (fetchWorlds) fetched = theClient().worlds.fetch();
                     theClient().login.loopAuto();
@@ -1025,8 +1027,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                         theClient().login.loop();
                     }
                 }
-                if (Client::state == Client::PLAYING) theClient().gameLoop.update();
-                else if (Client::state == Client::RECONNECTING) {
+                if (theClient().state == Client::PLAYING) theClient().gameLoop.update();
+                else if (theClient().state == Client::RECONNECTING) {
                     // client.mainLoop while the connection is lost: log in again
                     theClient().login.loop();
                     if (theClient().login.reply != -3) {
@@ -1058,11 +1060,11 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             uint64_t h = hashPixels(hd, pixels);
             // one cycle (20 ms) of the mixed sound effects
             Array<int> samples(441);
-            Client::soundStream->read(samples, 0, samples.length());
+            theClient().soundStream->read(samples, 0, samples.length());
             uint64_t audio = FNV0;
             for (int i = 0; i < samples.length(); i++) audio = fnv(audio, samples[i]);
             samples = Array<int>(441);
-            Client::musicStream->read(samples, 0, samples.length());
+            theClient().musicStream->read(samples, 0, samples.length());
             uint64_t music = FNV0;
             for (int i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
             check("cycle " + std::to_string(c) + " " + label + " " + result + " read=" + std::to_string(read) + " left=" + std::to_string(stream->available())
@@ -1074,13 +1076,13 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             }
             if (stall > 0) {
                 check("  stall " + std::to_string(stall) + " loops=" + std::to_string(theClient().login.loops) + " errors=" + std::to_string(theClient().login.errors)
-                      + " port=" + std::to_string(Client::gameServer.port) + " hop=" + std::to_string(theClient().login.hopLoops) + "," + std::to_string(theClient().login.hopErrors) + ","
-                      + std::to_string(Client::worldListServer.port));
+                      + " port=" + std::to_string(theClient().gameServer.port) + " hop=" + std::to_string(theClient().login.hopLoops) + "," + std::to_string(theClient().login.hopErrors) + ","
+                      + std::to_string(theClient().worldListServer.port));
                 stall = 0;
             }
-            check("  login state=" + std::to_string(Client::state) + " step=" + std::to_string(theClient().login.step) + " reply=" + std::to_string(theClient().login.reply)
+            check("  login state=" + std::to_string(theClient().state) + " step=" + std::to_string(theClient().login.step) + " reply=" + std::to_string(theClient().login.reply)
                   + " staff=" + std::to_string(theClient().login.staffModLevel) + " self=" + std::to_string(theClient().players.selfId) + " member=" + sbool(theClient().login.playerMember)
-                  + "," + sbool(theClient().login.mapMembers) + " name=" + std::to_string(Player::name37)
+                  + "," + sbool(theClient().login.mapMembers) + " name=" + std::to_string(theClient().user.name37)
                   + " hop=" + std::to_string(theClient().login.hopTime) + " disallow=" + std::to_string(theClient().login.disallowResult));
             // the drag: the component and the slot under the mouse (MiniMenu.clickedInventoryIndex;
             // the slot picked up is InterfaceList.mouseOverInventoryObjectIndex, the deob swapped
@@ -1094,15 +1096,15 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                   + " over=" + std::to_string(theClient().heldItem.hovered == nullptr ? -1 : theClient().heldItem.hovered->id) + ":"
                   + std::to_string(theClient().heldItem.slot) + " objs="
                   + (inv == nullptr || inv->objTypes.empty() ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
-                  + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(theClient().cheats.shiftClick) + "," + sbool(theClient().cheats.qaOpTest) + ","
+                  + " cheat=" + sbool(theClient().seqTypes.applyTweening) + "," + sbool(theClient().cheats.shiftClick) + "," + sbool(theClient().cheats.qaOpTest) + ","
                   + std::to_string(theClient().pathFinder.collisionMaps[0]->flags.at(50, 50)));
             printProtocolState();
             if (hasNetwork) {
-                const Ref<HostName> host = Player::lastLogin;
+                const Ref<HostName> host = theClient().user.lastLogin;
                 const bool isOpening = !network.opening.empty();
                 check("  signlink answered=" + answered + " lastlog="
                       + (host == nullptr ? std::string("-") : std::to_string(host->address) + (host->isKnown() ? "/1/" + jstr(host->text()) : std::string("/0/null")))
-                      + " settings=" + jstr(Client::settings) + " url=" + (isOpening ? network.opening : std::string("null")) + " newtab=" + sbool(isOpening)
+                      + " settings=" + jstr(theClient().settings) + " url=" + (isOpening ? network.opening : std::string("null")) + " newtab=" + sbool(isOpening)
                       + " openurl=" + (isOpening ? "16/0" : "-") + " checks=" + std::to_string(theClient().reflectionCheck.all.size()));
             }
             if (fetchWorlds) {
@@ -1126,7 +1128,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     }
     theClient().protocol.socket = nullptr;
     platform::network = internet;
-    Client::state = Client::TITLE;
+    theClient().state = Client::TITLE;
     theClient().cheats.qaOpTest = false;  // typed in the cheat cycles; no command turns it off
 }
 
@@ -1352,7 +1354,7 @@ int runDamage(int64_t seed, int sessions, bool hd) {
         Server server;
         const std::string name = "session " + std::to_string(seed + session);
         std::string at = "map";
-        const auto isPlaying = [] { return Client::state == Client::PLAYING || Client::state == Client::LOADING_MAP; };
+        const auto isPlaying = [] { return theClient().state == Client::PLAYING || theClient().state == Client::LOADING_MAP; };
         // A try as the client has it around each cycle and each frame
         const auto guarded = [&](const std::function<void()>& job) {
             const int missed = missedChecks();
@@ -1360,11 +1362,11 @@ int runDamage(int64_t seed, int sessions, bool hd) {
                 job();
             } catch (const Error& error) {
                 errors[at + ": " + error.what()]++;
-                Client::state = Client::TITLE;
+                theClient().state = Client::TITLE;
             } catch (const std::exception& error) {  // gets past where the client catches errors
                 noteMissedCheck();
                 std::printf("NOT AN ERROR: %s\n", error.what());
-                Client::state = Client::TITLE;
+                theClient().state = Client::TITLE;
             }
             if (missedChecks() != missed) {
                 failures++;
@@ -1394,18 +1396,18 @@ int runDamage(int64_t seed, int sessions, bool hd) {
             receive(162, map);
         });
         const auto cycle = [&] {
-            Client::cycle++;
+            theClient().cycle++;
             if (hd) theClient().glCleaner.process();
             theClient().gameLoop.undrawnCycles = 1;
             guarded([] {
-                for (int i = 0; i < 50 && Client::state == Client::LOADING_MAP; i++) theClient().mapLoader.update();
-                if (Client::state == Client::PLAYING) theClient().gameLoop.update();
+                for (int i = 0; i < 50 && theClient().state == Client::LOADING_MAP; i++) theClient().mapLoader.update();
+                if (theClient().state == Client::PLAYING) theClient().gameLoop.update();
             });
             theClient().mouse.clickButton = 0;
             theClient().protocol.outboundBuffer.offset = 0;
         };
         cycle();
-        if (!isPlaying()) std::printf("DEAD %s: state %d\n", name.c_str(), (int)Client::state);
+        if (!isPlaying()) std::printf("DEAD %s: state %d\n", name.c_str(), (int)theClient().state);
         const int before = received;
         for (const RecordedPacket& packet : recorded) {
             if (!isPlaying()) break;
@@ -1457,7 +1459,7 @@ int runDamage(int64_t seed, int sessions, bool hd) {
 void runGame(const std::string& name, bool hd, const std::string& images, Array<int>& pixels) {
     rt4::seedRandomDouble(531LL);
     theClient().miniMapPicture.forget();
-    bool minimap = theClient().miniMapPicture.update(Player::plane);
+    bool minimap = theClient().miniMapPicture.update(theClient().user.plane);
     theClient().roofs.reset();
     check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(theClient().miniMapPicture.icons.size()));
     theClient().camera.mode = Camera::FOLLOW;
@@ -1469,9 +1471,9 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     for (const ChatLine& line : CHAT_LINES) theClient().chat.add(javaText(line.name), line.type, javaText(line.text));
     theClient().miniMenu.walkText = LocalizedText::of(Phrase::WALKHERE);  // client's login reset
     for (const PlayerOption& option : PLAYER_OPTIONS) {
-        Player::options[option.slot - 1] = javaText(option.text);
-        Player::cursors[option.slot - 1] = -1;
-        Player::secondaryOptions[option.slot - 1] = option.top == 0;
+        theClient().user.options[option.slot - 1] = javaText(option.text);
+        theClient().user.cursors[option.slot - 1] = -1;
+        theClient().user.secondaryOptions[option.slot - 1] = option.top == 0;
     }
     const int* const s = STYLED_MENU;
     theClient().miniMenu.style = {s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10]};
@@ -1523,7 +1525,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         }
         uint64_t h = hashPixels(hd, pixels);
         check("menu " + std::to_string(p) + " interface=" + std::to_string(probe[0]) + " mouse=" + std::to_string(probe[3]) + ","
-              + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(Model::picked.size()) + " size="
+              + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(theClient().picks.keys.size()) + " size="
               + std::to_string(theClient().miniMenu.size()) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + ".ppm", pixels);
         for (int i = 0; i < theClient().miniMenu.size(); i++) {
@@ -1671,8 +1673,8 @@ int run(int argc, char** argv) {
         for (int i = 0; i < Archives::COUNT; i++) theClient().archives.all[i] = a[i];
         W = 765;
         H = 503;
-        GameShell::canvasWidth = W;
-        GameShell::canvasHeight = H;
+        theClient().canvasWidth = W;
+        theClient().canvasHeight = H;
     } else {
         for (int i : {0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
     }
@@ -1728,7 +1730,7 @@ int run(int argc, char** argv) {
         theClient().preferences.highWaterDetail = !low && water;
         check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false") + (hd ? " hd" : ""));
 
-        if (timed > 0) Client::cycle = 0;  // or what was built before the clock is set back would start in the future
+        if (timed > 0) theClient().cycle = 0;  // or what was built before the clock is set back would start in the future
         clearCaches();
         theClient().rasteriser.textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
         if (hd) theClient().rasteriser.textures->setCapacity(200);
@@ -1824,7 +1826,7 @@ int run(int argc, char** argv) {
             Ref<Npc> npc = makeRef<Npc>();
             theClient().npcs.npcs[n] = npc;
             theClient().npcs.ids[theClient().npcs.size++] = n;
-            npc->lastSeenLoop = Client::cycle;
+            npc->lastSeenLoop = theClient().cycle;
             npc->setType(theClient().npcTypes.get(spec[0]));
             npc->targetAngle = npc->currentAngle = PathingEntity::ANGLES[spec[3]];
             npc->turnSpeed = npc->type->rotationspeed;
@@ -1854,7 +1856,7 @@ int run(int argc, char** argv) {
             theClient().players.players[spec[0]] = player;
             if (spec[0] == 2047) theClient().players.self = player;
             else theClient().players.ids[theClient().players.size++] = spec[0];
-            player->lastSeenLoop = Client::cycle;
+            player->lastSeenLoop = theClient().cycle;
             player->teleport(spec[1], spec[2], true);
             Buffer look = appearance(spec, PLAYER_ITEMS[n]);
             player->decodeAppearance(look);
@@ -1890,7 +1892,7 @@ int run(int argc, char** argv) {
                   + std::to_string(player->yFine));
         }
 
-        Client::cycle = 0;
+        theClient().cycle = 0;
         theClient().effects.clear();
         for (const auto& spec : PROJECTILES) {
             int srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
@@ -1899,7 +1901,7 @@ int run(int argc, char** argv) {
                   + " frames=" + std::to_string(seqFrames(theClient().spotAnimTypes.get(spec[0])->seqId)));
         }
         for (const auto& spec : TILE_SPOTANIMS) {
-            theClient().effects.show(spec[0], Player::plane, spec[1] * 128 + 64, spec[2] * 128 + 64, spec[3], spec[4]);
+            theClient().effects.show(spec[0], theClient().user.plane, spec[1] * 128 + 64, spec[2] * 128 + 64, spec[3], spec[4]);
             check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(theClient().spotAnimTypes.get(spec[0])->seqId)
                   + " frames=" + std::to_string(seqFrames(theClient().spotAnimTypes.get(spec[0])->seqId)));
         }
@@ -1907,7 +1909,7 @@ int run(int argc, char** argv) {
             Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(theClient().npcs.npcs[spec[0]]) : Ref<PathingEntity>(theClient().players.players[-spec[0] - 1]);
             int frames = seqFrames(theClient().spotAnimTypes.get(spec[1])->seqId);
             e->spot.id = spec[1];
-            e->spot.start = Client::cycle;
+            e->spot.start = theClient().cycle;
             e->spot.frame = frames == 0 ? 0 : spec[2] % frames;
             e->spot.nextFrame = frames == 0 ? -1 : (spec[2] + 1) % frames;
             e->spot.time = 1;
@@ -1933,7 +1935,7 @@ int run(int argc, char** argv) {
                 Crowd::addNpcs(true);
                 Crowd::addPlayers();
                 Crowd::addNpcs(false);
-                Client::cycle += 3;
+                theClient().cycle += 3;
                 theClient().gameLoop.undrawnCycles = 3;
                 theClient().effects.addProjectilesToScene(theClient().gameLoop.undrawnCycles);
                 theClient().effects.addSpotsToScene(theClient().gameLoop.undrawnCycles);
@@ -1948,10 +1950,10 @@ int run(int argc, char** argv) {
                     theClient().gl.setDepthTestEnabled(true);
                     theClient().gl.setFogEnabled(true);
                     int fog = theClient().atmosphere.update(theClient().gameLoop.undrawnCycles, theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3, theClient().preferences.brightness);
-                    theClient().lights.animate(Client::cycle, !theClient().preferences.flickeringEffectsOn);
+                    theClient().lights.animate(theClient().cycle, !theClient().preferences.flickeringEffectsOn);
                     theClient().gl.clearColorAndDepthBuffers(fog);
                     Materials::setCamera(view[3], view[4], camX, camY, camZ);
-                    theClient().gl.animationClock = Client::cycle;
+                    theClient().gl.animationClock = theClient().cycle;
                     theClient().sceneRenderer.draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
                     theClient().lights.turnOff();
                     Materials::setCamera(0, 0, 0, 0, 0);

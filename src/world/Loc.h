@@ -40,7 +40,6 @@ private:
     bool waitsForShadow_ = true;
     int shadowTypeId_ = -1, shadowFrame_ = -1;  // what it is the shadow of
 
-    static Ref<SoftwareIndexedSprite> s_spareShadow;
 
     Ref<Entity> build(bool onlyIfShadowChanges);
     void startSeqOf(const LocType& type, int originalSeqId);

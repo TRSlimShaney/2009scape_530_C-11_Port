@@ -16,6 +16,7 @@
 #include "platform/Scaling.h"
 #include "platform/Text.h"
 #include "ui/PortMenuPages.h"
+#include "config/SeqTypeList.h"
 
 namespace rt4 {
 
@@ -190,7 +191,7 @@ void draw() {
 } // namespace
 
 void PortMenu::frame() {
-    if (GameShell::mainWindow == nullptr) return;
+    if (theClient().mainWindow == nullptr) return;
     const bool isOpen = Overlay::isOpen();
     if (isOpen && !s_wasOpen) {
         theClient().portMenuPages.open(Pages::SETTINGS);
@@ -212,12 +213,12 @@ void PortMenu::frame() {
 void PortMenu::applySaved() {
     TextureDetail::apply();
     platform::Scaling::enable(theClient().preferences.sdScaling);
-    if (theClient().preferences.tweening != 0) SeqType::setTweening(theClient().preferences.tweening);
-    if (theClient().preferences.frameLimit != 0) GameShell::instance->configureTargetFPS();
-    if (theClient().preferences.windowWidth == 0 || GameShell::mainWindow == nullptr) return;
+    if (theClient().preferences.tweening != 0) theClient().seqTypes.setTweening(theClient().preferences.tweening);
+    if (theClient().preferences.frameLimit != 0) theClient().configureTargetFPS();
+    if (theClient().preferences.windowWidth == 0 || theClient().mainWindow == nullptr) return;
     int width = 0, height = 0;
     platform::displayArea(width, height);
-    if (theClient().preferences.windowWidth <= width && theClient().preferences.windowHeight <= height) GameShell::mainWindow->setSize(theClient().preferences.windowWidth, theClient().preferences.windowHeight);
+    if (theClient().preferences.windowWidth <= width && theClient().preferences.windowHeight <= height) theClient().mainWindow->setSize(theClient().preferences.windowWidth, theClient().preferences.windowHeight);
 }
 
 } // namespace rt4

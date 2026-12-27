@@ -18,6 +18,7 @@
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
 #include "world/SmoothMotion.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -78,7 +79,7 @@ struct Before {
 Before s_before = {false, Camera::NONE, 0, 0, 0, 0, {0, 0, 0, 0, 0}};
 
 int middleOf(int tile) { return tile * 128 + 64; }
-int heightOf(const Camera::Goal& goal) { return theClient().scene.getTileHeight(Player::plane, middleOf(goal.x), middleOf(goal.y)) - goal.height; }
+int heightOf(const Camera::Goal& goal) { return theClient().scene.getTileHeight(theClient().user.plane, middleOf(goal.x), middleOf(goal.y)) - goal.height; }
 
 void approach(int& value, int to, const Camera::Goal& goal) {
     if (value < to) value = std::min(value + goal.step + (to - value) * goal.speed / 1000, to);
@@ -143,7 +144,7 @@ void updatePath() {
 
 int groundAtPlayer() {
     if (theClient().players.self == nullptr || theClient().scene.tileHeights().empty()) return 0;
-    return theClient().scene.getTileHeight(Player::plane, PadSky::x(), PadSky::y());
+    return theClient().scene.getTileHeight(theClient().user.plane, PadSky::x(), PadSky::y());
 }
 
 Camera::Exact exactView() {
@@ -224,13 +225,13 @@ void Camera::limitAngles() {
     pitch = std::min(std::max(pitch, (double)MIN_PITCH), (double)MAX_PITCH);
     yaw = std::fmod(std::fmod(yaw, 2047.0) + 2047.0, 2047.0);  // not 2048, as in the original
     const int tileX = followedX >> 7, tileY = followedY >> 7;
-    const int ground = theClient().scene.getTileHeight(Player::plane, followedX, followedY);
+    const int ground = theClient().scene.getTileHeight(theClient().user.plane, followedX, followedY);
     int highest = 0;
     if (tileX > 3 && tileY > 3 && tileX < 100 && tileY < 100) {
         for (int x = tileX - 4; x <= tileX + 4; x++) {
             for (int y = tileY - 4; y <= tileY + 4; y++) {
-                const bool isBridge = Player::plane < 3 && (theClient().scene.renderFlags.at(1, x, y) & 2) != 0;
-                highest = std::max(highest, ground - theClient().scene.tileHeights().at(Player::plane + (isBridge ? 1 : 0), x, y));
+                const bool isBridge = theClient().user.plane < 3 && (theClient().scene.renderFlags.at(1, x, y) & 2) != 0;
+                highest = std::max(highest, ground - theClient().scene.tileHeights().at(theClient().user.plane + (isBridge ? 1 : 0), x, y));
             }
         }
     }
@@ -384,7 +385,7 @@ void Camera::placeBehindPlayer(int viewportHeight) {
     const int away = MathUtils::cos.at(up) * distance >> 16;
     view.x = followedX - (MathUtils::sin.at(turn) * away >> 16);
     view.y = followedY - (MathUtils::cos.at(turn) * away >> 16);
-    view.height = theClient().scene.getTileHeight(Player::plane, PadSky::x(), PadSky::y()) - 50 - (MathUtils::sin.at(up) * -distance >> 16);
+    view.height = theClient().scene.getTileHeight(theClient().user.plane, PadSky::x(), PadSky::y()) - 50 - (MathUtils::sin.at(up) * -distance >> 16);
 }
 
 } // namespace rt4

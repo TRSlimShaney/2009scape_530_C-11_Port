@@ -14,6 +14,7 @@
 #include "ui/InterfaceList.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -89,7 +90,7 @@ void FriendsList::update(const Friend& update) {
     }
     transmitAt = theClient().interfaces.transmitTimer;
     // Those in the same world first, and those who aren't online last
-    const auto placeOf = [](const Friend& one) { return one.world == Player::worldId ? 0 : one.world != 0 ? 1 : 2; };
+    const auto placeOf = [](const Friend& one) { return one.world == theClient().user.worldId ? 0 : one.world != 0 ? 1 : 2; };
     std::stable_sort(all.begin(), all.end(), [&](const Friend& a, const Friend& b) { return placeOf(a) < placeOf(b); });
 }
 

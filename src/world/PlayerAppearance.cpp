@@ -23,7 +23,6 @@ namespace rt4 {
 const int PlayerAppearance::MALE_FEATURES[FEATURES] = {0, 1, 2, 3, 4, 5, 6, 14};
 const int PlayerAppearance::FEMALE_FEATURES[FEATURES] = {7, 8, 9, 10, 11, 12, 13, 15};
 const int PlayerAppearance::FEATURE_PARTS[FEATURES] = {8, 11, 4, 6, 9, 7, 10, 0};
-Owned<PlayerAppearance> PlayerAppearance::DEFAULT = makeOwned<PlayerAppearance>();
 
 namespace {
 

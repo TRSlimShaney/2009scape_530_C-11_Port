@@ -14,10 +14,10 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
 #include "graphics/Textures.h"
+#include "graphics/ModelPicks.h"
 
 namespace rt4 {
 
-bool SoftwareModel::sortsByQuicksort = false;
 
 namespace {
 
@@ -335,7 +335,7 @@ void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin
     bool mayPick;
     if (!isVisible(view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, 3500, key > 0)) return;
     if (mayPick && pickable) {
-        picked.push_back(key);
+        theClient().picks.keys.push_back(key);
         mayPick = false;
     }
     makeRoom(vertexCount, triangleCount);
@@ -417,8 +417,8 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
     if (maxDepth >= MAX_DEPTHS) return;
     s_triangles.clear();
     s_clips = mayBeBehind;
-    if (!sortsByQuicksort) std::fill(s_depths.first, s_depths.first + MAX_DEPTHS, -1);
-    const int pointX = pickX + theClient().rasteriser.centerX, pointY = pickY + theClient().rasteriser.centerY;
+    if (!theClient().rasteriser.sortsByQuicksort) std::fill(s_depths.first, s_depths.first + MAX_DEPTHS, -1);
+    const int pointX = theClient().picks.x + theClient().rasteriser.centerX, pointY = theClient().picks.y + theClient().rasteriser.centerY;
     for (int i = 0; i < triangleCount; i++) {
         if (colorC_[i] == HIDDEN) continue;
         const DrawnVertex& a = s_vertices[triangleA_[i]];
@@ -433,13 +433,13 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
             if (b.x * normalX + b.y * normalY + b.z * normalZ <= 0) continue;
         } else {
             if (picks && isNearTriangle(pointX, pointY, a.screenX, a.screenY, b.screenX, b.screenY, c.screenX, c.screenY)) {
-                picked.push_back(key);
+                theClient().picks.keys.push_back(key);
                 picks = false;
             }
             if (Wrapping(a.screenX - b.screenX) * (c.screenY - b.screenY) - Wrapping(a.screenY - b.screenY) * (c.screenX - b.screenX) <= 0) continue;
         }
         const int depth = (a.depth + b.depth + c.depth) / 3;
-        if (sortsByQuicksort) {
+        if (theClient().rasteriser.sortsByQuicksort) {
             s_triangles.push_back({i, depth});
             continue;
         }
@@ -450,7 +450,7 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
         s_depths.last[index] = i;
         s_depths.next[i] = -1;
     }
-    if (sortsByQuicksort) {
+    if (theClient().rasteriser.sortsByQuicksort) {
         const int count = (int)s_triangles.size();
         if (s_keys.length() < count) {
             s_keys = UniqueArray<int>(count + 1000);

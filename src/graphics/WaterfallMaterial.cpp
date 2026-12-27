@@ -32,7 +32,7 @@ public:
         texGenPlane(GL_S, GL_EYE_PLANE, alongX ? scale : 0.0f, 0.0f, alongX ? 0.0f : scale, 0.0f);
         texGenPlane(GL_T, GL_EYE_PLANE, 0.0f, scale, 0.0f, fall * time);
         glPopMatrix();
-        if (NoiseTexture::hasDepth) texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, time * change);
+        if (theClient().materials.hasNoiseDepth) texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, time * change);
         else glBindTexture(GL_TEXTURE_2D, theClient().materials.streaks.pictures[truncToInt(time * change * 64.0f) % 64]);
         glActiveTexture(GL_TEXTURE0);
     }
@@ -40,7 +40,7 @@ public:
 private:
     static void beginList() {
         glActiveTexture(GL_TEXTURE1);
-        if (NoiseTexture::hasDepth) {
+        if (theClient().materials.hasNoiseDepth) {
             glBindTexture(GL_TEXTURE_3D, theClient().materials.streaks.volume);
             texGenMode(GL_R, GL_OBJECT_LINEAR);
             glEnable(GL_TEXTURE_GEN_R);
@@ -57,7 +57,7 @@ private:
 
     static void endList() {
         glActiveTexture(GL_TEXTURE1);
-        if (NoiseTexture::hasDepth) {
+        if (theClient().materials.hasNoiseDepth) {
             glDisable(GL_TEXTURE_3D);
             glDisable(GL_TEXTURE_GEN_R);
         } else {

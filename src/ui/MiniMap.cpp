@@ -39,6 +39,7 @@
 #include "world/NpcList.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -161,7 +162,7 @@ Dot dotOf(const Player& player) {
 
 void drawDots(const Dial& dial) {
     for (int x = 0; x < 104; x++) {
-        for (int y = 0; y < 104; y++) if (!GroundItems::at(Player::plane, x, y).empty()) dial.drawIcon(theClient().sprites.mapdots.at(ITEM_DOT), offsetToTile(x, y));
+        for (int y = 0; y < 104; y++) if (!GroundItems::at(theClient().user.plane, x, y).empty()) dial.drawIcon(theClient().sprites.mapdots.at(ITEM_DOT), offsetToTile(x, y));
     }
     for (int i = 0; i < theClient().npcs.size; i++) {
         const Ref<Npc>& npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
@@ -179,7 +180,7 @@ void drawDots(const Dial& dial) {
 }
 
 void drawArrows(const Dial& dial) {
-    if (Client::cycle % 20 >= 10) return;
+    if (theClient().cycle % 20 >= 10) return;
     for (const HintArrow& arrow : theClient().miniMap.arrows) {
         const PathingEntity* target = nullptr;
         if (arrow.kind == HintArrow::NPC && arrow.target >= 0 && arrow.target < theClient().npcs.npcs.length()) target = theClient().npcs.npcs.at(arrow.target).get();
@@ -259,7 +260,7 @@ void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY)
         else theClient().miniMenu.add(MiniMenu::Entry(theClient().selection.verb, " ->", MenuActions::COMPONENT_ON_TILE, 1, x, y, theClient().selection.cursor));
         return;
     }
-    if (Client::game == 1) theClient().miniMenu.add(MiniMenu::Entry(LocalizedText::of(Phrase::FACEHERE), "", MenuActions::FACE_TILE, 1, x, y));
+    if (theClient().game == 1) theClient().miniMenu.add(MiniMenu::Entry(LocalizedText::of(Phrase::FACEHERE), "", MenuActions::FACE_TILE, 1, x, y));
     theClient().miniMenu.add(MiniMenu::Entry(theClient().miniMenu.walkText, "", MenuActions::WALK, 1, x, y));
 }
 

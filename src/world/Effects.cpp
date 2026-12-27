@@ -16,6 +16,7 @@
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
 #include "world/SmoothMotion.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -104,40 +105,40 @@ void Effects::clear() {
 }
 
 void Effects::show(int id, int level, int x, int y, int height, int delay) {
-    spots.push_back(makeRef<SpotEffect>(id, level, x, y, theClient().scene.getTileHeight(level, x, y) - height, Client::cycle + delay));
+    spots.push_back(makeRef<SpotEffect>(id, level, x, y, theClient().scene.getTileHeight(level, x, y) - height, theClient().cycle + delay));
 }
 
 void Effects::shoot(int id, int delay, int duration, Projectile::Path path, int toX, int toY) {
-    const int level = Player::plane, start = Client::cycle + delay;
+    const int level = theClient().user.plane, start = theClient().cycle + delay;
     path.height = theClient().scene.getTileHeight(level, path.fromX, path.fromY) - path.height;
-    const Ref<Projectile> projectile = makeRef<Projectile>(id, level, start, Client::cycle + duration, path);
+    const Ref<Projectile> projectile = makeRef<Projectile>(id, level, start, theClient().cycle + duration, path);
     projectile->aimAt(toX, toY, theClient().scene.getTileHeight(level, toX, toY) - path.targetHeight, start);
     projectiles.push_back(projectile);
 }
 
 void Effects::addProjectilesToScene(int cycles) {
-    projectiles.remove_if([](const Ref<Projectile>& projectile) { return projectile->level != Player::plane || projectile->end < Client::cycle; });
+    projectiles.remove_if([](const Ref<Projectile>& projectile) { return projectile->level != theClient().user.plane || projectile->end < theClient().cycle; });
     for (const Ref<Projectile>& projectile : projectiles) {
-        if (Client::cycle < projectile->start) continue;
+        if (theClient().cycle < projectile->start) continue;
         const int target = projectile->path.target;
         Ref<PathingEntity> entity;
         if (target > 0) entity = theClient().npcs.npcs.at(target - 1);
         else if (target < 0) entity = theClient().players.withServerId(-target - 1);
         if (entity != nullptr && entity->xFine >= 0 && entity->xFine < SceneGraph::SIZE * 128 && entity->yFine >= 0 && entity->yFine < SceneGraph::SIZE * 128) {
             const int height = theClient().scene.getTileHeight(projectile->level, entity->xFine, entity->yFine) - projectile->path.targetHeight;
-            projectile->aimAt(entity->xFine, entity->yFine, height, Client::cycle);
+            projectile->aimAt(entity->xFine, entity->yFine, height, theClient().cycle);
         }
         projectile->advance(cycles);
         // Not from before it was shot
-        const Projectile::Place place = projectile->before(Client::cycle > projectile->start ? 1.0 - SmoothMotion::part() : 0.0);
-        theClient().scene.addMoving(Player::plane, place.x, place.y, place.height, 60, projectile, projectile->yaw, -1, false);
+        const Projectile::Place place = projectile->before(theClient().cycle > projectile->start ? 1.0 - SmoothMotion::part() : 0.0);
+        theClient().scene.addMoving(theClient().user.plane, place.x, place.y, place.height, 60, projectile, projectile->yaw, -1, false);
     }
 }
 
 void Effects::addSpotsToScene(int cycles) {
     for (const Ref<SpotEffect>& spot : spots) {
-        if (spot->level != Player::plane) spot->isOver = true;
-        if (spot->isOver || Client::cycle < spot->start) continue;
+        if (spot->level != theClient().user.plane) spot->isOver = true;
+        if (spot->isOver || theClient().cycle < spot->start) continue;
         spot->advance(cycles);
         if (!spot->isOver) theClient().scene.addMoving(spot->level, spot->x, spot->y, spot->height, 60, spot, 0, -1, false);
     }

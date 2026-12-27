@@ -53,6 +53,7 @@
 #include "net/ServerList.h"
 #include "platform/Net.h"
 #include "ui/FullScreen.h"
+#include "config/SeqTypeList.h"
 
 using rt4::Array;
 using rt4::Ref;
@@ -137,21 +138,21 @@ void hudScale() {
     using rt4::GameShell;
     using rt4::Preferences;
     auto fit = [](int width, int height, int percent, int mode) {
-        GameShell::frameWidth = GameShell::canvasWidth = width;
-        GameShell::frameHeight = GameShell::canvasHeight = height;
+        rt4::theClient().frameWidth = rt4::theClient().canvasWidth = width;
+        rt4::theClient().frameHeight = rt4::theClient().canvasHeight = height;
         rt4::theClient().preferences.hudScale = percent;
-        GameShell::fitCanvas(mode);
+        rt4::theClient().fitCanvas(mode);
     };
     fit(1600, 900, 100, 2);
-    expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && GameShell::windowWidth(3, 40) == 40 && GameShell::windowX(-5) == -4, "100% is Java's");
+    expect(!rt4::theClient().hudScaled() && rt4::theClient().canvasWidth == 1600 && rt4::theClient().windowWidth(3, 40) == 40 && rt4::theClient().windowX(-5) == -4, "100% is Java's");
     fit(1600, 900, 150, 2);
-    bool meet = GameShell::hudScaled() && GameShell::canvasWidth == 1067 && GameShell::canvasHeight == 600;
-    for (int x = 0; x < GameShell::canvasWidth; x++) meet = meet && GameShell::windowX(x) + GameShell::windowWidth(x, 1) == GameShell::windowX(x + 1);
-    expect(meet && GameShell::windowX(1067) == 1600 && GameShell::windowY(600) == 900, "150% fills the window");
+    bool meet = rt4::theClient().hudScaled() && rt4::theClient().canvasWidth == 1067 && rt4::theClient().canvasHeight == 600;
+    for (int x = 0; x < rt4::theClient().canvasWidth; x++) meet = meet && rt4::theClient().windowX(x) + rt4::theClient().windowWidth(x, 1) == rt4::theClient().windowX(x + 1);
+    expect(meet && rt4::theClient().windowX(1067) == 1600 && rt4::theClient().windowY(600) == 900, "150% fills the window");
     fit(1024, 768, 300, 3);
-    expect(GameShell::canvasWidth == 765 && GameShell::canvasHeight == 574, "no smaller than the game needs");
+    expect(rt4::theClient().canvasWidth == 765 && rt4::theClient().canvasHeight == 574, "no smaller than the game needs");
     fit(1600, 900, 150, 1);
-    expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && !platform::Scaling::fillsWindow(), "only a resizable canvas");
+    expect(!rt4::theClient().hudScaled() && rt4::theClient().canvasWidth == 1600 && !platform::Scaling::fillsWindow(), "only a resizable canvas");
     rt4::Buffer file = rt4::theClient().preferences.encode();
     rt4::theClient().preferences.hudScale = 100;
     decodeAgain(file.data);
@@ -164,12 +165,12 @@ void tweening() {
     using rt4::SeqType;
     Ref<SeqType> plain = makeRef<SeqType>(), marked = makeRef<SeqType>();
     marked->tween = true;
-    SeqType::setTweening(SeqType::OFF);
-    expect(!plain->tweens() && !marked->tweens() && SeqType::tweening() == SeqType::OFF, "no smoothing");
-    SeqType::setTweening(SeqType::GAME);
-    expect(!plain->tweens() && marked->tweens() && SeqType::tweening() == SeqType::GAME, "the game's own smoothing");
-    SeqType::setTweening(SeqType::ALL);
-    expect(plain->tweens() && marked->tweens() && SeqType::tweening() == SeqType::ALL, "all smoothed");
+    rt4::theClient().seqTypes.setTweening(SeqType::OFF);
+    expect(!plain->tweens() && !marked->tweens() && rt4::theClient().seqTypes.tweening() == SeqType::OFF, "no smoothing");
+    rt4::theClient().seqTypes.setTweening(SeqType::GAME);
+    expect(!plain->tweens() && marked->tweens() && rt4::theClient().seqTypes.tweening() == SeqType::GAME, "the game's own smoothing");
+    rt4::theClient().seqTypes.setTweening(SeqType::ALL);
+    expect(plain->tweens() && marked->tweens() && rt4::theClient().seqTypes.tweening() == SeqType::ALL, "all smoothed");
     rt4::theClient().preferences.tweening = SeqType::OFF;
     rt4::Buffer file = rt4::theClient().preferences.encode();
     rt4::theClient().preferences.tweening = 0;
@@ -228,9 +229,9 @@ void smoothMotion() {
     // Halfway through a step
     const Ref<Player> self = makeRef<Player>();
     const Ref<Player> wasSelf = rt4::theClient().players.self;
-    const auto wasState = Client::state;
+    const auto wasState = rt4::theClient().state;
     rt4::theClient().players.self = self;
-    Client::state = Client::PLAYING;
+    rt4::theClient().state = Client::PLAYING;
     self->xFine = 1000, self->yFine = 2000, self->currentAngle = 2040;
     {
         const SmoothMotion::Scope scope;
@@ -255,7 +256,7 @@ void smoothMotion() {
         const SmoothMotion::Scope scope;
         expect(self->xFine == 1008 - 10 * 128, "but it doesn't slide where it jumped to");
     }
-    Client::state = wasState;
+    rt4::theClient().state = wasState;
     rt4::theClient().players.self = wasSelf;
 
     // Steps that are looked for late come at their times all the same
@@ -539,12 +540,12 @@ void serverList() {
     using rt4::Owned;
     using rt4::makeOwned;
     using rt4::PadSettings;
-    const auto game = Client::gameServer, list = Client::worldListServer;
-    Owned<GlobalJsonConfig> config = std::move(GlobalJsonConfig::instance);
+    const auto game = rt4::theClient().gameServer, list = rt4::theClient().worldListServer;
+    Owned<GlobalJsonConfig> config = std::move(rt4::theClient().jsonConfig);
     const auto isAutomatic = [] { return PadSettings::opensDoors() || PadSettings::queuesActions(); };
-    GlobalJsonConfig::instance = nullptr;
+    rt4::theClient().jsonConfig = nullptr;
     PadSettings::now() = PadSettings::Values();
-    Client::gameServer.host = Client::worldListServer.host = "127.0.0.1";
+    rt4::theClient().gameServer.host = rt4::theClient().worldListServer.host = "127.0.0.1";
     expect(PadSettings::opensDoors() && PadSettings::queuesActions(), "both on another server");
     PadSettings::now().doors = false;
     expect(!PadSettings::opensDoors() && PadSettings::queuesActions(), "each has its setting");
@@ -552,19 +553,19 @@ void serverList() {
     PadSettings::now().queue = false;
     expect(PadSettings::opensDoors() && !PadSettings::queuesActions(), "and the other");
     PadSettings::now().queue = true;
-    Client::gameServer.host = "play.2009scape.org";
+    rt4::theClient().gameServer.host = "play.2009scape.org";
     expect(!isAutomatic() && PadSettings::now().doors && PadSettings::now().queue, "neither on the public one, and the settings stay");
     rt4::theClient().portMenuPages.page = rt4::PortMenuPages::GAMEPAD;
     for (const auto& row : rt4::theClient().portMenuPages.rows())
         if (row.label == "Open doors" || row.label == "Action queue") expect(row.value == "Off on this server" && !row.isUsable, row.label + " in the menu");
-    Client::gameServer.host = "10.0.0.1";
-    Client::worldListServer.host = "play.2009scape.org";
+    rt4::theClient().gameServer.host = "10.0.0.1";
+    rt4::theClient().worldListServer.host = "play.2009scape.org";
     expect(!isAutomatic(), "nor on a world from its list");
-    Client::worldListServer.host = "127.0.0.1";
-    GlobalJsonConfig::instance = makeOwned<GlobalJsonConfig>();
-    GlobalJsonConfig::instance->ip_management = "test.2009scape.org";
+    rt4::theClient().worldListServer.host = "127.0.0.1";
+    rt4::theClient().jsonConfig = makeOwned<GlobalJsonConfig>();
+    rt4::theClient().jsonConfig->ip_management = "test.2009scape.org";
     expect(!isAutomatic(), "nor if config.json names it");
-    GlobalJsonConfig::instance = nullptr;
+    rt4::theClient().jsonConfig = nullptr;
 
     // By number, too: it is looked up
     struct Names : platform::Network {
@@ -584,7 +585,7 @@ void serverList() {
     PublicServer::forget();
     names.of = {{"play.2009scape.org", {"203.0.113.7"}}, {"203.0.113.7", {"203.0.113.7"}}, {"203.0.113.8", {"203.0.113.8"}}, {"alias.example", {"203.0.113.7"}},
                 {"104.167.241.85", {"104.167.241.85"}}};
-    Client::gameServer.host = "203.0.113.7";
+    rt4::theClient().gameServer.host = "203.0.113.7";
     expect(!isAutomatic() && names.jobs.size() == 1, "off while an address is looked up, once");
     names.run();
     expect(!isAutomatic() && names.jobs.empty(), "and by their number");
@@ -596,7 +597,7 @@ void serverList() {
     expect(known("alias.example"), "and by another name for it");
     expect(known("104.167.241.85"), "and by one they had");
     expect(!known("203.0.113.8"), "another number isn't theirs");
-    Client::gameServer.host = "203.0.113.8";
+    rt4::theClient().gameServer.host = "203.0.113.8";
     expect(PadSettings::opensDoors() && PadSettings::queuesActions(), "and has both");
     expect(known("nowhere.example"), "one that isn't found may be");
     names.of.erase("play.2009scape.org");
@@ -607,9 +608,9 @@ void serverList() {
     for (const char* host : {"172.32.0.1", "11.0.0.1", "192.169.1.1", "127.0.0.1.example", "10.0.0"}) expect(!PublicServer::isLocal(host), std::string("not at home: ") + host);
     PublicServer::forget();
     platform::network = internet;
-    GlobalJsonConfig::instance = std::move(config);
-    Client::gameServer = game;
-    Client::worldListServer = list;
+    rt4::theClient().jsonConfig = std::move(config);
+    rt4::theClient().gameServer = game;
+    rt4::theClient().worldListServer = list;
 }
 
 void portPreferences() {

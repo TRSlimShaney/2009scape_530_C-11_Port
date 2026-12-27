@@ -12,7 +12,6 @@ class RawModel;
 // How a person or an animal stands, walks and turns
 class BasType : public ConfigType {
 public:
-    static Ref<BasType> DEFAULT;
 
     // Animations for the ways to go, from the way it looks
     struct Gait {

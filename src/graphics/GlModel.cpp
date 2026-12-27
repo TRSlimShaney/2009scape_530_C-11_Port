@@ -25,22 +25,12 @@
 #include "graphics/TextureCoordinates.h"
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
+#include "graphics/ModelPicks.h"
 
 namespace rt4 {
 
-bool GlModel::streamsFromCard;
+GlModel::CopyTarget::CopyTarget() : model(makeRef<GlModel>()), vertexBuffer(makeRef<GlBuffer>()), colorBuffer(makeRef<GlBuffer>()), normalBuffer(makeRef<GlBuffer>()) {}
 
-struct GlModel::CopyTarget {
-    Ref<GlModel> model = makeRef<GlModel>();
-    Array<int8_t> alpha;
-    Array<int16_t> colors;
-    Normals normals;
-    Ref<GlBuffer> vertexBuffer = makeRef<GlBuffer>();
-    Ref<GlBuffer> colorBuffer = makeRef<GlBuffer>();
-    Ref<GlBuffer> normalBuffer = makeRef<GlBuffer>();
-};
-
-GlModel::CopyTarget GlModel::s_locCopy, GlModel::s_entityCopy, GlModel::s_animationCopy;
 
 namespace {
 
@@ -99,9 +89,9 @@ GlModel::GlModel() : Model(true) {}
 GlModel::~GlModel() = default;
 
 void GlModel::resetCopyTargets() {
-    s_locCopy = CopyTarget();
-    s_entityCopy = CopyTarget();
-    s_animationCopy = CopyTarget();
+    theClient().glModelCopies.loc = CopyTarget();
+    theClient().glModelCopies.entity = CopyTarget();
+    theClient().glModelCopies.animation = CopyTarget();
 }
 
 template <typename Function>
@@ -353,15 +343,15 @@ Ref<Model> GlModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors
 }
 
 Ref<Model> GlModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyTo(s_locCopy, shareAlpha, shareColors, shareNormals);
+    return copyTo(theClient().glModelCopies.loc, shareAlpha, shareColors, shareNormals);
 }
 
 Ref<Model> GlModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyTo(s_entityCopy, shareAlpha, shareColors, shareNormals);
+    return copyTo(theClient().glModelCopies.entity, shareAlpha, shareColors, shareNormals);
 }
 
 Ref<Model> GlModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyTo(s_animationCopy, shareAlpha, shareColors, shareNormals);
+    return copyTo(theClient().glModelCopies.animation, shareAlpha, shareColors, shareNormals);
 }
 
 void GlModel::verticesChanged() {
@@ -601,7 +591,7 @@ void GlModel::pack(int parts, bool stream) {
 
     Ref<GlVertexBufferObject> card;
     Array<int8_t> bytes;
-    if (stream && streamsFromCard) {
+    if (stream && theClient().gl.streamsFromCard) {
         if (!streamed_) streamed_ = makeRef<GlVertexBufferObject>(true);
         streamed_->update(s_bytes.data(), size);
         card = streamed_;
@@ -706,8 +696,8 @@ void GlModel::pickTriangles(const View& view, int64_t key) const {
         const ScreenPoint& a = s_points[triangleA_[i]];
         const ScreenPoint& b = s_points[triangleB_[i]];
         const ScreenPoint& c = s_points[triangleC_[i]];
-        if (!isNearTriangle(pickX, pickY, a.x, a.y, b.x, b.y, c.x, c.y)) continue;
-        picked.push_back(key);
+        if (!isNearTriangle(theClient().picks.x, theClient().picks.y, a.x, a.y, b.x, b.y, c.x, c.y)) continue;
+        theClient().picks.keys.push_back(key);
         return;
     }
 }
@@ -718,7 +708,7 @@ void GlModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int 
     bool mayPick;
     if (!isVisible(view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, GlobalConfig::VIEW_DISTANCE, key > 0)) return;
     if (mayPick) {
-        if (pickable) picked.push_back(key);
+        if (pickable) theClient().picks.keys.push_back(key);
         else pickTriangles(view, key);
     }
     glPushMatrix();

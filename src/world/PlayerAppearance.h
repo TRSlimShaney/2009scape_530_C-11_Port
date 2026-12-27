@@ -25,8 +25,6 @@ public:
     static const int FEATURES = 8;
     static const int MALE_FEATURES[FEATURES], FEMALE_FEATURES[FEATURES], FEATURE_PARTS[FEATURES];
 
-    static Owned<PlayerAppearance> DEFAULT;
-
     int npcId = 0;  // what the player looks like instead, or -1
     int64_t checksum = 0;
     Colors colors{{}};

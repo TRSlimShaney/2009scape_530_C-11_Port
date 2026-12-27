@@ -26,6 +26,7 @@
 #include "graphics/SpriteFile.h"
 #include "ui/InterfaceList.h"
 #include "world/PlayerAppearance.h"
+#include "ui/ComponentAssets.h"
 
 namespace rt4 {
 
@@ -77,10 +78,6 @@ struct Allowed {
 
 } // namespace
 
-ObjectCache<Ref<Sprite>> Component::sprites(200);
-ObjectCache<Ref<Model>> Component::models(50);
-ObjectCache<Ref<Font>> Component::fonts(20);
-bool Component::loadFailed = false;
 
 Component::Component() : text(""), activeText(""), option(LocalizedText::of(Phrase::OK)), optionBase(""), useVerb(""), useName("") {}
 
@@ -389,28 +386,28 @@ bool Component::buildClickMask() {
 // ---- What it shows -----------------------------------------------------------------------------
 
 Ref<Sprite> Component::getInvSprite(int slot) const {
-    loadFailed = false;
+    theClient().componentAssets.loadFailed = false;
     const int sprite = slot >= 0 && slot < invSprite.length() ? invSprite.at(slot) : -1;
     if (sprite == -1) return nullptr;
-    Ref<Sprite> found = sprites.get(sprite);
+    Ref<Sprite> found = theClient().componentAssets.sprites.get(sprite);
     if (found != nullptr) return found;
     found = SpriteFile(theClient().interfaces.spriteProvider, sprite).sprite();
-    loadFailed = found == nullptr;
-    if (!loadFailed) sprites.put(found, sprite);
+    theClient().componentAssets.loadFailed = found == nullptr;
+    if (!theClient().componentAssets.loadFailed) theClient().componentAssets.sprites.put(found, sprite);
     return found;
 }
 
 Ref<Sprite> Component::getSprite(bool active) const {
-    loadFailed = false;
+    theClient().componentAssets.loadFailed = false;
     const int sprite = active ? activeSpriteId : spriteId;
     if (sprite == -1) return nullptr;
     const int64_t key = (int64_t)sprite + ((int64_t)hasAlpha << 35) + ((int64_t)outlineThickness << 36) + ((int64_t)vFlip << 38) + ((int64_t)hFlip << 39) + ((int64_t)shadowColor << 40);
-    const Ref<Sprite> known = sprites.get(key);
+    const Ref<Sprite> known = theClient().componentAssets.sprites.get(key);
     if (known != nullptr) return known;
     const SpriteFile file(theClient().interfaces.spriteProvider, sprite);
     const Ref<SoftwareSprite> made = hasAlpha ? file.softwareAlphaSprite() : file.softwareSprite();
-    loadFailed = made == nullptr;
-    if (loadFailed) return nullptr;
+    theClient().componentAssets.loadFailed = made == nullptr;
+    if (theClient().componentAssets.loadFailed) return nullptr;
     if (vFlip) made->flipVertical();
     if (hFlip) made->flipHorizontal();
     if (outlineThickness > 0) made->pad(outlineThickness);
@@ -418,32 +415,31 @@ Ref<Sprite> Component::getSprite(bool active) const {
     if (outlineThickness >= 2) made->drawOutline(0xFFFFFF);
     if (shadowColor != 0) made->drawShadow(shadowColor);
     const Ref<Sprite> found = Sprite::forRenderer(made);
-    sprites.put(found, key);
+    theClient().componentAssets.sprites.put(found, key);
     return found;
 }
 
 Ref<Font> Component::getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) const {
-    loadFailed = false;
+    theClient().componentAssets.loadFailed = false;
     if (font == -1) return nullptr;
-    Ref<Font> found = fonts.get(font);
+    Ref<Font> found = theClient().componentAssets.fonts.get(font);
     if (found != nullptr) return found;
     found = Font::load(font, theClient().interfaces.spriteProvider, theClient().interfaces.fontProvider);
-    loadFailed = found == nullptr;
-    if (loadFailed) return nullptr;
+    theClient().componentAssets.loadFailed = found == nullptr;
+    if (theClient().componentAssets.loadFailed) return nullptr;
     found->setNameIcons(nameIcons);
-    fonts.put(found, font);
+    theClient().componentAssets.fonts.put(found, font);
     return found;
 }
 
 namespace {
 
 Ref<Model> modelFromCache(int id, const AnimationFrame& at) {
-    Ref<Model> model = Component::models.get(id);
+    Ref<Model> model = theClient().componentAssets.models.get(id);
     if (model == nullptr) {
         const Ref<RawModel> raw = RawModel::create(theClient().interfaces.modelProvider, id);
         if (raw == nullptr) return nullptr;
         model = raw->createModel(64, 768, -50, -10, -50);
-        Component::models.put(model, id);
     }
     return at.seq == nullptr ? model : at.seq->animateEntity(model, at.frame, at.nextFrame, at.time);
 }
@@ -451,7 +447,7 @@ Ref<Model> modelFromCache(int id, const AnimationFrame& at) {
 } // namespace
 
 Ref<Model> Component::getModel(const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const {
-    loadFailed = false;
+    theClient().componentAssets.loadFailed = false;
     const int id = active ? activeModelId : modelId;
     Ref<Model> model;
     switch (active ? activeModelType : modelType) {
@@ -477,26 +473,8 @@ Ref<Model> Component::getModel(const AnimationFrame& at, bool active, Borrowed<P
         break;
     default: return nullptr;
     }
-    loadFailed = model == nullptr;
+    theClient().componentAssets.loadFailed = model == nullptr;
     return model;
-}
-
-void Component::clean() {
-    sprites.clean(50);
-    models.clean(50);
-    fonts.clean(50);
-}
-
-void Component::clear() {
-    sprites.clear();
-    models.clear();
-    fonts.clear();
-}
-
-void Component::removeOld() {
-    sprites.removeOld();
-    models.removeOld();
-    fonts.removeOld();
 }
 
 } // namespace rt4

@@ -22,7 +22,6 @@ class SoftwareIndexedSprite;
 // marked as no longer valid. A model that doesn't change any more can do without the arrays then.
 class GlModel : public Model {
 public:
-    static bool streamsFromCard;  // buffers for models that are animated are on the graphics card
     static void resetCopyTargets();  // for a new OpenGL context
 
     GlModel();
@@ -88,7 +87,6 @@ private:
         Normals clone() const;
         void add(int corner, const Normals& other, int otherCorner);
     };
-    struct CopyTarget;
 
     int cornerCount_ = 0;
     // The corners of vertex i are in vertexCorners_, plus 1, from vertexStarts_[i] on; up to a 0 or the
@@ -110,7 +108,17 @@ private:
     int streamedParts_ = 0;  // of a copy that is changed for each frame
     int releasedParts_ = 0;  // after it is next drawn
 
-    static CopyTarget s_locCopy, s_entityCopy, s_animationCopy;
+    struct CopyTarget {
+        CopyTarget();
+        Ref<GlModel> model;
+        Array<int8_t> alpha;
+        Array<int16_t> colors;
+        Normals normals;
+        Ref<GlBuffer> vertexBuffer;
+        Ref<GlBuffer> colorBuffer;
+        Ref<GlBuffer> normalBuffer;
+    };
+    friend struct GlModelCopies;
     Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool shareNormals) const;
 
     virtual void alphaChanged() override;
@@ -129,6 +137,11 @@ private:
     void packTriangles();
     void pickTriangles(const View& view, int64_t key) const;
     void drawBuffers();
+};
+
+// What the models that change in every frame are copied to
+struct GlModelCopies {
+    GlModel::CopyTarget loc, entity, animation;
 };
 
 } // namespace rt4

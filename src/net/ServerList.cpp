@@ -42,22 +42,22 @@ void load() {
 } // namespace
 
 void ServerList::apply() {
-    const Borrowed<GlobalJsonConfig> config = GlobalJsonConfig::instance;
+    const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
     s_default.name = "Default";
     s_default.address = config != nullptr ? config->ip_management : GlobalConfig::DEFAULT_HOSTNAME;
-    s_default.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + Client::worldListId;
+    s_default.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + theClient().worldListId;
     load();
     s_running = current();
     if (s_chosen == DEFAULT) return;
     const Server& server = s_servers[(size_t)s_chosen];
-    if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = makeOwned<GlobalJsonConfig>();
-    GlobalJsonConfig& c = *GlobalJsonConfig::instance;
+    if (theClient().jsonConfig == nullptr) theClient().jsonConfig = makeOwned<GlobalJsonConfig>();
+    GlobalJsonConfig& c = *theClient().jsonConfig;
     const int world = server.port - FIRST_PORT;
     c.ip_management = c.ip_address = server.address;
     c.world = world >= 1 && world <= 255 ? world : 1;
     c.server_port = server.port - c.world;  // the client adds the world to it
     c.wl_port = server.port;
-    Client::worldListId = c.world;
+    theClient().worldListId = c.world;
 }
 
 const std::vector<ServerList::Server>& ServerList::servers() { return s_servers; }
@@ -87,8 +87,8 @@ void ServerList::remove(int index) {
 bool ServerList::restartNeeded() { return current().toString() != s_running.toString(); }
 
 bool ServerList::isPublic() {
-    if (PublicServer::is(Client::gameServer.host) || PublicServer::is(Client::worldListServer.host)) return true;
-    const Borrowed<GlobalJsonConfig> config = GlobalJsonConfig::instance;
+    if (PublicServer::is(theClient().gameServer.host) || PublicServer::is(theClient().worldListServer.host)) return true;
+    const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
     return config != nullptr && (PublicServer::is(config->ip_management) || PublicServer::is(config->ip_address));
 }
 

@@ -44,6 +44,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -80,16 +81,16 @@ bool retry(int failure) {
     theClient().login.errors++;
     theClient().login.loops = 0;
     theClient().login.step = CONNECT;
-    Client::gameServer.switchPort();
+    theClient().gameServer.switchPort();
     return true;
 }
 
 void greet() {
-    Player::name37 = Player::usernameInput.toBase37();
+    theClient().user.name37 = theClient().user.usernameInput.toBase37();
     Packet& out = theClient().protocol.outboundBuffer;
     out.offset = 0;
     out.p1(14);
-    out.p1((int)(Player::name37 >> 16 & 31));
+    out.p1((int)(theClient().user.name37 >> 16 & 31));
     const int answer = theClient().protocol.ask(out);
     if (answer == 0) theClient().login.step = SEND;
     else finish(answer);
@@ -119,25 +120,25 @@ void sendLogin() {
     secret.offset = 0;
     secret.p1(10);
     for (int part : key) secret.p4(part);
-    secret.p8(Player::usernameInput.toBase37());
-    secret.pjstr(Player::password);
+    secret.p8(theClient().user.usernameInput.toBase37());
+    secret.pjstr(theClient().user.password);
     for (int i = 0; i < 3 && GlobalConfig::LOGIN_EXTRA_INFO; i++) secret.pjstr("");
     secret.rsaenc(GlobalConfig::rsaKey());
 
     Buffer out(5000);
-    out.p1(Client::state == Client::RECONNECTING ? 18 : 16);  // again after a lost connection, or new
-    out.p2(secret.offset + Buffer::gjstrlen(Client::settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
+    out.p1(theClient().state == Client::RECONNECTING ? 18 : 16);  // again after a lost connection, or new
+    out.p2(secret.offset + Buffer::gjstrlen(theClient().settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
     out.p4(REVISION);
     out.p1(theClient().login.loginType);
-    out.p1(Client::advertSuppressed ? 1 : 0);
+    out.p1(theClient().advertSuppressed ? 1 : 0);
     out.p1(1);
     out.p1(theClient().displayMode.getWindowMode());
-    out.p2(GameShell::canvasWidth);
-    out.p2(GameShell::canvasHeight);
+    out.p2(theClient().canvasWidth);
+    out.p2(theClient().canvasHeight);
     out.p1(theClient().preferences.antiAliasingMode);
     theClient().archives.writeComputerId(out);
-    out.pjstr(Client::settings);
-    out.p4(Client::affiliate);
+    out.pjstr(theClient().settings);
+    out.p4(theClient().affiliate);
     out.p4(theClient().preferences.toBits());
     theClient().preferences.sentToServer = true;
     out.p2(theClient().protocol.verifyId);
@@ -210,7 +211,7 @@ void readMap() {
     theClient().protocol.socket->read(theClient().protocol.inboundBuffer.data.data(), theClient().protocol.length);
     theClient().login.reply = OK;
     theClient().login.step = IDLE;
-    Client::startSession();
+    theClient().startSession();
     theClient().scene.centralZoneX = -1;
     MapPackets::readMap(theClient().protocol.inboundBuffer, theClient().protocol.length);
     theClient().protocol.opcode = -1;
@@ -221,11 +222,11 @@ bool advance() {
     const auto hasCome = [](int length) { return theClient().protocol.socket->available() >= length; };
     switch (theClient().login.step) {
         case CONNECT:
-            if (GlobalJsonConfig::instance != nullptr) {
-                Client::gameServer.host = GlobalJsonConfig::instance->ip_management;
-                Client::gameServer.port = GlobalJsonConfig::instance->server_port + Client::worldListId;
+            if (theClient().jsonConfig != nullptr) {
+                theClient().gameServer.host = theClient().jsonConfig->ip_management;
+                theClient().gameServer.port = theClient().jsonConfig->server_port + theClient().worldListId;
             }
-            theClient().protocol.socket = Connection::open(Client::gameServer.host, Client::gameServer.port);
+            theClient().protocol.socket = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
             theClient().login.step = GREET;
             return true;
         case GREET:
@@ -286,13 +287,13 @@ bool retryHop(int failure) {
     theClient().login.hopErrors++;
     theClient().login.hopLoops = 0;
     theClient().login.hopStep = HOP_CONNECT;
-    Client::worldListServer.switchPort();
+    theClient().worldListServer.switchPort();
     return true;
 }
 
 bool advanceHop() {
     if (theClient().login.hopStep == HOP_CONNECT) {
-        theClient().protocol.socket = Connection::open(Client::worldListServer.host, Client::worldListServer.port);
+        theClient().protocol.socket = Connection::open(theClient().worldListServer.host, theClient().worldListServer.port);
         theClient().login.hopStep = HOP_ASK;
         return true;
     }
@@ -307,7 +308,7 @@ bool advanceHop() {
         const int high = theClient().protocol.socket->read();
         theClient().worlds.hopWorld(high << 8 | theClient().protocol.socket->read());
         finishHop(NO_WORLD);
-        if (Player::worldId != -1) theClient().login.clear();
+        if (theClient().user.worldId != -1) theClient().login.clear();
     }
     return false;
 }
@@ -349,14 +350,14 @@ void LoginManager::continueDelayedLogin() {
 }
 
 void LoginManager::startLogin(const Text& username, const Text& password, int type) {
-    Player::usernameInput = username;
-    Player::password = password;
+    theClient().user.usernameInput = username;
+    theClient().user.password = password;
     loginType = type;
     if (username == "" || password == "") {
         reply = NOT_ENTERED;
         return;
     }
-    if (Player::worldId != -1) {
+    if (theClient().user.worldId != -1) {
         clear();
         return;
     }
@@ -409,7 +410,7 @@ void LoginManager::reconnect() {
     theClient().miniMenu.truncate(0);
     theClient().miniMap.flagX = 0;
     theClient().miniMap.state = 0;
-    Player::rebootTimer = 0;
+    theClient().user.rebootTimer = 0;
     for (const Ref<Player>& player : theClient().players.players) {
         if (player != nullptr) player->faceEntity = -1;
     }
@@ -418,7 +419,7 @@ void LoginManager::reconnect() {
     }
     theClient().inventories.clear();
     theClient().camera.mode = Camera::FOLLOW;
-    Client::setState(Client::PLAYING);
+    theClient().setState(Client::PLAYING);
     theClient().screenAreas.redrawAll();
     ClientProt::sendWindowDetails();
 }

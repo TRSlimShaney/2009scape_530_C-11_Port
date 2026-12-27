@@ -49,6 +49,7 @@
 #include "world/PathFinder.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -94,8 +95,8 @@ void sendCamera(Packet& out) {
 }
 
 void sendFocus(Packet& out) {
-    if (GameShell::focus == s_wasFocused) return;
-    s_wasFocused = GameShell::focus;
+    if (theClient().focus == s_wasFocused) return;
+    s_wasFocused = theClient().focus;
     out.p1isaac(ClientProt::EVENT_APPLET_FOCUS);
     out.p1(s_wasFocused ? 1 : 0);
 }
@@ -116,8 +117,8 @@ void GameLoop::reset() {
 
 void GameLoop::update() {
     if (theClient().protocol.logoutTimer > 0) theClient().protocol.logoutTimer--;
-    if (Player::rebootTimer > 1) {
-        Player::rebootTimer--;
+    if (theClient().user.rebootTimer > 1) {
+        theClient().user.rebootTimer--;
         theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
     }
     if (theClient().login.pingFailed) {
@@ -127,7 +128,7 @@ void GameLoop::update() {
     }
     theClient().reflectionCheck.answerAll(theClient().protocol.outboundBuffer);
     for (int i = 0; i < 100 && theClient().protocol.readPacket(); i++) {}
-    if (Client::state != Client::PLAYING) return;
+    if (theClient().state != Client::PLAYING) return;
 
     Packet& out = theClient().protocol.outboundBuffer;
     theClient().mouseRecorder.send(out);
@@ -137,7 +138,7 @@ void GameLoop::update() {
     sendPreferences(out);
 
     theClient().mapLoader.updateLevel();
-    if (Client::state != Client::PLAYING) return;
+    if (theClient().state != Client::PLAYING) return;
     theClient().locChanges.update();
     SoundPlayer::update();
     theClient().musicPlayer.update();
@@ -204,7 +205,7 @@ void GameLoop::draw() {
             if (area.isDrawn || area.isChanged) Raster::fillRectAlpha(area.x, area.y, area.width, area.height, area.isDrawn ? 0xFF00FF : 0xFF0000, 128);
         }
     }
-    AreaSoundManager::update(undrawnCycles, theClient().players.self->xFine, theClient().players.self->yFine, Player::plane);
+    AreaSoundManager::update(undrawnCycles, theClient().players.self->xFine, theClient().players.self->yFine, theClient().user.plane);
     undrawnCycles = 0;
 }
 

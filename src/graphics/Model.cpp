@@ -12,17 +12,10 @@
 #include "graphics/AnimFrameset.h"
 #include "graphics/AnimLoop.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/ModelPicks.h"
 
 namespace rt4 {
 
-bool Model::pickEnabled = false;
-int Model::pickX = 0;
-int Model::pickY = 0;
-std::vector<int64_t> Model::picked;
-int Model::originX_ = 0;
-int Model::originY_ = 0;
-int Model::originZ_ = 0;
-bool Model::originIsNew_ = false;
 
 using namespace transformation;
 
@@ -88,7 +81,7 @@ void Model::applyDualAnimation(const Ref<AnimFrameset>& framesetA1, int frameA1,
     const Frames framesA(framesetA1, frameA1, framesetA2, frameA2, timeA, durationA);
     const Frames framesB(framesetB1, frameB1, framesetB2, frameB2, timeB, durationB, framesA.base);
     applyFrames(framesA, second, false, turnNormals, ALL_PARTS, {});
-    originX_ = originY_ = originZ_ = 0;
+    theClient().pivot.x = theClient().pivot.y = theClient().pivot.z = 0;
     applyFrames(framesB, second, true, turnNormals, ALL_PARTS, {});
     finishAnimation();
 }
@@ -171,7 +164,7 @@ bool Model::startAnimation() {
             vertexZ[i] <<= SUBPIXEL_BITS;
         }
     }
-    originX_ = originY_ = originZ_ = 0;
+    theClient().pivot.x = theClient().pivot.y = theClient().pivot.z = 0;
     return true;
 }
 
@@ -222,14 +215,14 @@ void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z,
             sumZ += zs[i];
             count++;
         });
-        originX_ = x << bits;
-        originY_ = y << bits;
-        originZ_ = z << bits;
+        theClient().pivot.x = x << bits;
+        theClient().pivot.y = y << bits;
+        theClient().pivot.z = z << bits;
         if (count == 0) return;
-        originX_ += sumX / count;
-        originY_ += sumY / count;
-        originZ_ += sumZ / count;
-        if (mask != ALL_PARTS) originIsNew_ = true;
+        theClient().pivot.x += sumX / count;
+        theClient().pivot.y += sumY / count;
+        theClient().pivot.z += sumZ / count;
+        if (mask != ALL_PARTS) theClient().pivot.isNew = true;
     } else if (type == MOVE) {
         Point by = {x, y, z};
         if (matrix) by = multiply(matrix, by);
@@ -240,7 +233,7 @@ void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z,
             zs[i] += by.z;
         });
     } else if (type == ROTATE || type == SCALE) {
-        const int originX = originX_, originY = originY_, originZ = originZ_;
+        const int originX = theClient().pivot.x, originY = theClient().pivot.y, originZ = theClient().pivot.z;
         if (matrix) {
             transformByMatrix(type, bones, x, y, z, mask, matrix);
         } else if (type == ROTATE) {
@@ -282,13 +275,13 @@ void Model::transformByMatrix(int type, ArrayView<const int> bones, int x, int y
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     const Point on = {matrix[9] << bits, matrix[10] << bits, matrix[11] << bits};
     const Point off = {matrix[12] << bits, matrix[13] << bits, matrix[14] << bits};
-    Point origin = {originX_, originY_, originZ_};
-    if (originIsNew_) {
+    Point origin = {theClient().pivot.x, theClient().pivot.y, theClient().pivot.z};
+    if (theClient().pivot.isNew) {
         origin = add(multiplyTransposed(matrix, origin), off);
-        originX_ = origin.x;
-        originY_ = origin.y;
-        originZ_ = origin.z;
-        originIsNew_ = false;
+        theClient().pivot.x = origin.x;
+        theClient().pivot.y = origin.y;
+        theClient().pivot.z = origin.z;
+        theClient().pivot.isNew = false;
     }
     int change[9] = {};
     if (type == ROTATE) {
@@ -339,9 +332,9 @@ void Model::transformByMatrix(int type, ArrayView<const int> bones, int x, int y
 // The same for the whole model.
 void Model::transformAll(int type, int x, int y, int z) {
     if (type == ORIGIN) {
-        originX_ = x;
-        originY_ = y;
-        originZ_ = z;
+        theClient().pivot.x = x;
+        theClient().pivot.y = y;
+        theClient().pivot.z = z;
         if (vertexCount == 0) return;
         int sumX = 0, sumY = 0, sumZ = 0;
         for (int i = 0; i < vertexCount; i++) {
@@ -349,9 +342,9 @@ void Model::transformAll(int type, int x, int y, int z) {
             sumY += vertexY[i];
             sumZ += vertexZ[i];
         }
-        originX_ += sumX / vertexCount;
-        originY_ += sumY / vertexCount;
-        originZ_ += sumZ / vertexCount;
+        theClient().pivot.x += sumX / vertexCount;
+        theClient().pivot.y += sumY / vertexCount;
+        theClient().pivot.z += sumZ / vertexCount;
     } else if (type == MOVE) {
         for (int i = 0; i < vertexCount; i++) {
             vertexX[i] += x;
@@ -361,17 +354,17 @@ void Model::transformAll(int type, int x, int y, int z) {
     } else if (type == ROTATE) {
         const Rotation rotation(x, y, z);
         for (int i = 0; i < vertexCount; i++) {
-            int atX = vertexX[i] - originX_, atY = vertexY[i] - originY_, atZ = vertexZ[i] - originZ_;
+            int atX = vertexX[i] - theClient().pivot.x, atY = vertexY[i] - theClient().pivot.y, atZ = vertexZ[i] - theClient().pivot.z;
             rotation.apply(atX, atY, atZ);
-            vertexX[i] = atX + originX_;
-            vertexY[i] = atY + originY_;
-            vertexZ[i] = atZ + originZ_;
+            vertexX[i] = atX + theClient().pivot.x;
+            vertexY[i] = atY + theClient().pivot.y;
+            vertexZ[i] = atZ + theClient().pivot.z;
         }
     } else if (type == SCALE) {
         for (int i = 0; i < vertexCount; i++) {
-            vertexX[i] = (vertexX[i] - originX_) * x / 128 + originX_;
-            vertexY[i] = (vertexY[i] - originY_) * y / 128 + originY_;
-            vertexZ[i] = (vertexZ[i] - originZ_) * z / 128 + originZ_;
+            vertexX[i] = (vertexX[i] - theClient().pivot.x) * x / 128 + theClient().pivot.x;
+            vertexY[i] = (vertexY[i] - theClient().pivot.y) * y / 128 + theClient().pivot.y;
+            vertexZ[i] = (vertexZ[i] - theClient().pivot.z) * z / 128 + theClient().pivot.z;
         }
     } else if (type == ALPHA) {
         if (triangleAlpha == nullptr) return;
@@ -449,12 +442,12 @@ bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitc
     view.y = y;
     view.z = z;
 
-    if (!wantsPick || !pickEnabled || view.nearest <= 0) return true;
+    if (!wantsPick || !theClient().picks.isEnabled || view.nearest <= 0) return true;
     int minX = left / (middleX > 0 ? view.farthest : view.nearest);
     int maxX = right / (middleX > 0 ? view.nearest : view.farthest);
     int minY = top / (middleY > 0 ? view.farthest : view.nearest);
     int maxY = bottom / (middleY > 0 ? view.nearest : view.farthest);
-    const auto isInside = [&] { return pickX >= minX && pickX <= maxX && pickY >= minY && pickY <= maxY; };
+    const auto isInside = [&] { return theClient().picks.x >= minX && theClient().picks.x <= maxX && theClient().picks.y >= minY && theClient().picks.y <= maxY; };
     if (!isInside()) return true;
     // That was a guess; now the box itself
     minX = minY = 999999;

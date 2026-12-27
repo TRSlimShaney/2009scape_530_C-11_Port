@@ -15,7 +15,6 @@ class SoftwareModel : public Model {
 public:
     // How triangles are sorted: by their exact depth, or (the usual way in SD) in the order they have
     // in the model where the depth is the same.
-    static bool sortsByQuicksort;
 
     SoftwareModel() : Model(false) {}
     SoftwareModel(RawModel& model, int ambient, int contrast, int lightX, int lightY, int lightZ);

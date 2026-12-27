@@ -28,6 +28,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/TilePick.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -155,7 +156,7 @@ void send(const Request& request, const Entry& e) {
         if (!theClient().pathFinder.walkToLoc(e.key, e.a, e.b) && request.target == REACHED_LOC) return;
         break;
     case GROUND_ITEM:
-        if (Client::game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) theClient().pathFinder.walkNextTo(e.a, e.b);
+        if (theClient().game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) theClient().pathFinder.walkNextTo(e.a, e.b);
         else theClient().pathFinder.walkToOrNextTo(e.a, e.b);
         theClient().cross.show(Cross::ACT);
         break;
@@ -200,7 +201,7 @@ void walk(const Entry& e) {
     if (!e.isOnMap()) {
         theClient().tilePick.start(e.a, e.b, TilePick::WALK);
     } else if (theClient().cheats.isTeleportKeyDown()) {
-        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
+        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, theClient().user.plane);
     } else if (theClient().pathFinder.walkToOrNear(e.a, e.b, PathFinder::MINIMAP_CLICK)) {
         Packet& out = theClient().protocol.outboundBuffer;
         out.p1(theClient().miniMap.clickX);
@@ -234,7 +235,7 @@ void face(const Entry& e) {
     if (!e.isOnMap()) {
         theClient().tilePick.start(e.a, e.b, TilePick::FACE);
     } else if (theClient().cheats.isTeleportKeyDown()) {
-        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
+        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, theClient().user.plane);
     } else {
         Packet& out = theClient().protocol.outboundBuffer;
         out.p1isaac(ClientProt::CHOOSE_TILE);
