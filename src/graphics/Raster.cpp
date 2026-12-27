@@ -1,5 +1,6 @@
 #include "graphics/Raster.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdlib>
 
@@ -11,62 +12,62 @@
 namespace rt4 {
 
 void Raster::clear() {
-    if (GlRenderer::enabled) GlRaster::clear();
-    else SoftwareRaster::clear();
+    if (theClient().gl.enabled) theClient().glRaster.clear();
+    else theClient().raster.clear();
 }
 
 void Raster::setClip(int left, int top, int right, int bottom) {
-    if (GlRenderer::enabled) GlRaster::setClip(left, top, right, bottom);
-    else SoftwareRaster::setClip(left, top, right, bottom);
+    if (theClient().gl.enabled) theClient().glRaster.setClip(left, top, right, bottom);
+    else theClient().raster.setClip(left, top, right, bottom);
 }
 
 void Raster::shrinkClip(int left, int top, int right, int bottom) {
-    if (GlRenderer::enabled) GlRaster::shrinkClip(left, top, right, bottom);
-    else SoftwareRaster::shrinkClip(left, top, right, bottom);
+    if (theClient().gl.enabled) theClient().glRaster.shrinkClip(left, top, right, bottom);
+    else theClient().raster.shrinkClip(left, top, right, bottom);
 }
 
 void Raster::resetClip() {
-    if (GlRenderer::enabled) GlRaster::resetClip();
-    else SoftwareRaster::resetClip();
+    if (theClient().gl.enabled) theClient().glRaster.resetClip();
+    else theClient().raster.resetClip();
 }
 
 void Raster::drawHorizontalLine(int x, int y, int length, int color) {
-    if (GlRenderer::enabled) GlRaster::drawHorizontalLine(x, y, length, color);
-    else SoftwareRaster::drawHorizontalLine(x, y, length, color);
+    if (theClient().gl.enabled) theClient().glRaster.drawHorizontalLine(x, y, length, color);
+    else theClient().raster.drawHorizontalLine(x, y, length, color);
 }
 
 void Raster::drawVerticalLine(int x, int y, int length, int color) {
-    if (GlRenderer::enabled) GlRaster::drawVerticalLine(x, y, length, color);
-    else SoftwareRaster::drawVerticalLine(x, y, length, color);
+    if (theClient().gl.enabled) theClient().glRaster.drawVerticalLine(x, y, length, color);
+    else theClient().raster.drawVerticalLine(x, y, length, color);
 }
 
 void Raster::drawLine(int x1, int y1, int x2, int y2, int color) {
-    if (GlRenderer::enabled) GlRaster::drawLine(x1, y1, x2, y2, color);
-    else SoftwareRaster::drawLine(x1, y1, x2, y2, color);
+    if (theClient().gl.enabled) theClient().glRaster.drawLine(x1, y1, x2, y2, color);
+    else theClient().raster.drawLine(x1, y1, x2, y2, color);
 }
 
 void Raster::drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness) {
-    if (GlRenderer::enabled) GlRaster::drawThickLine(x1, y1, x2, y2, color, thickness);
-    else SoftwareRaster::drawThickLine(x1, y1, x2, y2, color, thickness);
+    if (theClient().gl.enabled) theClient().glRaster.drawThickLine(x1, y1, x2, y2, color, thickness);
+    else theClient().raster.drawThickLine(x1, y1, x2, y2, color, thickness);
 }
 
 void Raster::drawRect(int x, int y, int width, int height, int color) {
-    if (GlRenderer::enabled) GlRaster::drawRect(x, y, width, height, color);
-    else SoftwareRaster::drawRect(x, y, width, height, color);
+    if (theClient().gl.enabled) theClient().glRaster.drawRect(x, y, width, height, color);
+    else theClient().raster.drawRect(x, y, width, height, color);
 }
 
 void Raster::drawRectAlpha(int x, int y, int width, int height, int color, int alpha) {
-    if (GlRenderer::enabled) GlRaster::drawRectAlpha(x, y, width, height, color, alpha);
+    if (theClient().gl.enabled) theClient().glRaster.drawRectAlpha(x, y, width, height, color, alpha);
     else SoftwareRaster::drawRectAlpha(x, y, width, height, color, alpha);
 }
 
 void Raster::fillRect(int x, int y, int width, int height, int color) {
-    if (GlRenderer::enabled) GlRaster::fillRect(x, y, width, height, color);
-    else SoftwareRaster::fillRect(x, y, width, height, color);
+    if (theClient().gl.enabled) theClient().glRaster.fillRect(x, y, width, height, color);
+    else theClient().raster.fillRect(x, y, width, height, color);
 }
 
 void Raster::fillRectAlpha(int x, int y, int width, int height, int color, int alpha) {
-    if (GlRenderer::enabled) GlRaster::fillRectAlpha(x, y, width, height, color, alpha);
+    if (theClient().gl.enabled) theClient().glRaster.fillRectAlpha(x, y, width, height, color, alpha);
     else SoftwareRaster::fillRectAlpha(x, y, width, height, color, alpha);
 }
 

@@ -11,13 +11,13 @@ class SoftwareSprite;
 
 class CursorTypeList : public ConfigList<CursorTypeList, CursorType> {
 public:
-    static ObjectCache<Ref<SoftwareSprite>> sprites;
-    static Borrowed<Js5> spritesArchive;
+    ObjectCache<Ref<SoftwareSprite>> sprites{2};
+    Borrowed<Js5> spritesArchive;
 
-    static void init(Js5& cursorArchive, Js5& spriteArchive);
-    static void clear();
-    static void clean();
-    static void removeOld();
+    void init(Js5& cursorArchive, Js5& spriteArchive);
+    void clear();
+    void clean();
+    void removeOld();
 
 private:
     friend class ConfigList;

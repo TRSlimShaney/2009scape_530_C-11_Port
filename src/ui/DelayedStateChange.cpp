@@ -125,13 +125,13 @@ void applyToComponent(const Change& change) {
 
 void apply(const Change& change) {
     if (change.kind == DelayedStateChange::VARC) {
-        if (change.id >= VarcDomain::varcs.length()) return;
-        VarcDomain::varcs.at(change.id) = change.first;
-        VarcDomain::updates.add(change.id);
+        if (change.id >= theClient().varcs.varcs.length()) return;
+        theClient().varcs.varcs.at(change.id) = change.first;
+        theClient().varcs.updates.add(change.id);
     } else if (change.kind == DelayedStateChange::VARC_STRING) {
-        if (change.id >= VarcDomain::varcstrs.length()) return;
-        VarcDomain::varcstrs.at(change.id) = change.text;
-        VarcDomain::stringUpdates.add(change.id);
+        if (change.id >= theClient().varcs.varcstrs.length()) return;
+        theClient().varcs.varcstrs.at(change.id) = change.text;
+        theClient().varcs.stringUpdates.add(change.id);
     } else {
         applyToComponent(change);
     }

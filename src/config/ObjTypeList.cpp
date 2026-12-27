@@ -13,14 +13,6 @@ namespace rt4 {
 
 template class ConfigList<ObjTypeList, ObjType>;
 
-ObjectCache<Ref<Model>> ObjTypeList::models(50);
-ObjectCache<Ref<Sprite>> ObjTypeList::objectSpriteCache(100);
-Borrowed<Js5> ObjTypeList::modelsArchive;
-Ref<SoftwareFont> ObjTypeList::font;
-int ObjTypeList::capacity;
-bool ObjTypeList::allowMembers;
-UniqueArray<Text> ObjTypeList::defaultOps;
-UniqueArray<Text> ObjTypeList::defaultIops;
 
 void ObjTypeList::init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, Js5& modelsJs5) {
     allowMembers = true;

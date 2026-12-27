@@ -114,14 +114,14 @@ bool isColumnInView(int x, int y, int viewDistance) {
         screenY[i] = divide(((heights[i] * s_cosPitch - ahead * s_sinPitch) >> 16) << 9, distance[i]);
     }
     const auto areOutside = [](const int* values, int min, int max) { return std::max(values[0], values[1]) < min || std::min(values[0], values[1]) > max; };
-    const int margin = Rasteriser::screenMargin;
-    return !areOutside(distance, NEAREST, viewDistance) && !areOutside(screenX, Rasteriser::screenLowerX - margin, Rasteriser::screenUpperX + margin) &&
-           !areOutside(screenY, Rasteriser::screenLowerY - margin, Rasteriser::screenUpperY + margin);
+    const int margin = theClient().rasteriser.screenMargin;
+    return !areOutside(distance, NEAREST, viewDistance) && !areOutside(screenX, theClient().rasteriser.screenLowerX - margin, theClient().rasteriser.screenUpperX + margin) &&
+           !areOutside(screenY, theClient().rasteriser.screenLowerY - margin, theClient().rasteriser.screenUpperY + margin);
 }
 
 void findTilesInView() {
     const int visibility = theClient().scene.visibility, size = visibility * 2 + 1;
-    const int viewDistance = GlRenderer::enabled ? (int16_t)GlobalConfig::VIEW_DISTANCE : 3500;
+    const int viewDistance = theClient().gl.enabled ? (int16_t)GlobalConfig::VIEW_DISTANCE : 3500;
     std::vector<uint8_t> corners((size + 1) * (size + 1));
     for (int i = 0; i <= size; i++) {
         for (int j = 0; j <= size; j++) {
@@ -150,7 +150,7 @@ void setWaterColor(int color) {
     Materials::setWaterColor(color);
     float fog[4];
     Materials::getWaterFogColor(fog);
-    Atmosphere::setFogColor(fog);
+    theClient().atmosphere.setFogColor(fog);
 }
 
 void setWaterDepth(int water) {
@@ -188,11 +188,11 @@ float s_depthLayer;
 void setDepthLayer(float layer) { s_depthLayer = layer; }
 
 void applyDepthLayer() {
-    if (GlRenderer::enabled) GlRenderer::setDepthLayer(s_depthLayer);
+    if (theClient().gl.enabled) theClient().gl.setDepthLayer(s_depthLayer);
 }
 
 void lightFrom(int level, int x, int y) {
-    if (GlRenderer::enabled) theClient().lights.shineOn(level, x, y);
+    if (theClient().gl.enabled) theClient().lights.shineOn(level, x, y);
 }
 
 // A wall before the scenery is lit from the next tile.
@@ -219,7 +219,7 @@ struct Seen {
 // Whether the point the user clicked is in a triangle
 bool isClicked(const Seen& a, const Seen& b, const Seen& c) {
     if (!theClient().tilePick.isPending) return false;
-    const int x = theClient().tilePick.x + Rasteriser::centerX, y = theClient().tilePick.y + Rasteriser::centerY;
+    const int x = theClient().tilePick.x + theClient().rasteriser.centerX, y = theClient().tilePick.y + theClient().rasteriser.centerY;
     if (y < std::min({a.y, b.y, c.y}) || y > std::max({a.y, b.y, c.y}) || x < std::min({a.x, b.x, c.x}) || x > std::max({a.x, b.x, c.x})) return false;
     const auto side = [&](const Seen& from, const Seen& to) { return Wrapping(y - from.y) * (to.x - from.x) - Wrapping(x - from.x) * (to.y - from.y); };
     const Wrapping ab = side(a, b), bc = side(b, c), ca = side(c, a);
@@ -228,7 +228,7 @@ bool isClicked(const Seen& a, const Seen& b, const Seen& c) {
 
 // In HD, and where it is hidden, this only looks for the click: GlTile draws the ground.
 void drawGround(const GroundTile& ground, int x, int y, bool isHidden) {
-    const bool isDrawn = !GlRenderer::enabled && !isHidden;
+    const bool isDrawn = !theClient().gl.enabled && !isHidden;
     if (!isDrawn && !theClient().tilePick.isPending) return;
     Seen seen[6];
     for (int i = 0; i < ground.vertexCount; i++) {
@@ -238,9 +238,9 @@ void drawGround(const GroundTile& ground, int x, int y, bool isHidden) {
         const int distance = (down * s_sinPitch + ahead * s_cosPitch) >> 16;
         if (distance < NEAREST) return;
         const int below = (down * s_cosPitch - ahead * s_sinPitch) >> 16;
-        seen[i] = {Rasteriser::centerX + divide(across << 9, distance), Rasteriser::centerY + divide(below << 9, distance), {across, below, distance}};
+        seen[i] = {theClient().rasteriser.centerX + divide(across << 9, distance), theClient().rasteriser.centerY + divide(below << 9, distance), {across, below, distance}};
     }
-    Rasteriser::alpha = 0;
+    theClient().rasteriser.alpha = 0;
     for (int i = 0; i < ground.triangleCount; i++) {
         const GroundTile::Triangle& triangle = ground.triangles[i];
         const Seen &a = seen[triangle.vertex[0]], &b = seen[triangle.vertex[1]], &c = seen[triangle.vertex[2]];
@@ -252,15 +252,15 @@ void drawGround(const GroundTile& ground, int x, int y, bool isHidden) {
         int color[3] = {triangle.color[0], triangle.color[1], triangle.color[2]};
         if (triangle.texture == -1) {
             if (color[0] == colors::NO_COLOR) continue;
-        } else if (Preferences::manyGroundTextures) {
+        } else if (theClient().preferences.manyGroundTextures) {
             const Seen &p = ground.flat ? seen[0] : a, &m = ground.flat ? seen[1] : b, &n = ground.flat ? seen[3] : c;
-            Rasteriser::fillGroundTexture({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]}, p.place, m.place, n.place, triangle.texture);
+            theClient().rasteriser.fillGroundTexture({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]}, p.place, m.place, n.place, triangle.texture);
             continue;
         } else {
-            const int average = Rasteriser::textures->info(triangle.texture).averageColor;
+            const int average = theClient().rasteriser.textures->info(triangle.texture).averageColor;
             for (int& corner : color) corner = colors::shade(average, corner);
         }
-        Rasteriser::fillGouraudTriangle({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]});
+        theClient().rasteriser.fillGouraudTriangle({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]});
     }
 }
 
@@ -368,7 +368,7 @@ void drawFirstPart(Tile& tile, float depthLayer) {
 
 // A wall across a corner is lit from the side the camera sees.
 void lightCornerWall(const Tile& tile, const Wall& wall) {
-    if (!GlRenderer::enabled) return;
+    if (!theClient().gl.enabled) return;
     int x = tile.x, y = tile.y;
     if ((wall.key >> 14 & 63) == 1) {
         const int rotation = (int)(wall.key >> 20 & 3);
@@ -398,7 +398,7 @@ void drawCornerWall(const Tile& tile) {
 }
 
 void lightScenery(const Tile& tile, const Scenery& scenery) {
-    if (!GlRenderer::enabled) return;
+    if (!theClient().gl.enabled) return;
     const int level = tile.drawLevel, x = tile.x, y = tile.y;
     if ((scenery.key >> 14 & 63) != 9) {
         theClient().lights.shineOn(level, scenery.xMin, scenery.yMin, scenery.xMax, scenery.yMax);
@@ -542,7 +542,7 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
         const int index = indexOf(tile.drawLevel, tile.x, tile.y);
         if (!isPending(index)) continue;
         float depthLayer = 0.0f;
-        if (GlRenderer::enabled) {
+        if (theClient().gl.enabled) {
             if (s_underwater) setWater(tile);
             depthLayer = s_underwater ? 201.5f : depthLayerOf(tile.level);
             setDepthLayer(depthLayer);
@@ -663,13 +663,13 @@ void drawBottomMeshes() {
 void drawGroundMeshes() {
     for (int level = theClient().scene.startLevel; level < theClient().scene.levels(); level++) {
         for (const Owned<GlTile>& mesh : theClient().scene.meshes()[level]) {
-            if (mesh->texture != -1 && Preferences::highWaterDetail && Rasteriser::textures->info(mesh->texture).material == Materials::WATER) {
+            if (mesh->texture != -1 && theClient().preferences.highWaterDetail && theClient().rasteriser.textures->info(mesh->texture).material == Materials::WATER) {
                 Materials::setWaterColor(mesh->underwaterColor);
             }
             mesh->renderTiles(201.5f - (float)level * 50.0f - (mesh->blend ? 1.0f : 0.5f), false);
         }
-        if (level == 0 && Preferences::sceneryShadowsType > 0) {
-            GlRenderer::setDepthLayer(101.5f);
+        if (level == 0 && theClient().preferences.sceneryShadowsType > 0) {
+            theClient().gl.setDepthLayer(101.5f);
             ShadowMap::draw();
         }
     }
@@ -683,7 +683,7 @@ void SceneRenderer::drawAll(int playerX, int playerY) {
     s_drawing++;
     Occlusion::startDrawing();
     prepareTiles(playerX, playerY);
-    if (GlRenderer::enabled) {
+    if (theClient().gl.enabled) {
         glPushMatrix();
         glTranslatef((float)-s_camera.x, (float)-s_camera.height, (float)-s_camera.y);
         if (s_underwater) drawBottomMeshes();
@@ -731,9 +731,9 @@ void SceneRenderer::draw(const Camera& camera, int playerX, int playerY) {
         s_underwater = true;
         theClient().scene.setUnderwater(true);
         drawAll(playerX, playerY);
-        if (GlRenderer::enabled) {
+        if (theClient().gl.enabled) {
             Materials::endBottom();
-            Atmosphere::resetFogColor();
+            theClient().atmosphere.resetFogColor();
             if (s_hasSkippedWater) {
                 Materials::setWaterColor(s_skippedWater & 0xFFFFFF);
                 Materials::setWaterDepth(ushr(s_skippedWater, 24) << 3);

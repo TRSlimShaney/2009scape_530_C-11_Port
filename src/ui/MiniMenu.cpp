@@ -89,11 +89,11 @@ void doTop() {
 bool isTopLater() { return theClient().miniMenu.size() > 0 && theClient().miniMenu.entries.back().action % MenuActions::LATER == MenuActions::LATER_OPTION; }
 
 // Some users want that always.
-bool opensOnClick() { return VarpDomain::mouseButtons == 1; }
+bool opensOnClick() { return theClient().varps.mouseButtons == 1; }
 
 int widthOfAll() {
-    int width = Fonts::b12Full->getStringWidth(LocalizedText::of(Phrase::CHOOSE_OPTION));
-    for (const MiniMenu::Entry& entry : theClient().miniMenu.entries) width = std::max(width, Fonts::b12Full->getStringWidth(entry.text()));
+    int width = theClient().fonts.b12Full->getStringWidth(LocalizedText::of(Phrase::CHOOSE_OPTION));
+    for (const MiniMenu::Entry& entry : theClient().miniMenu.entries) width = std::max(width, theClient().fonts.b12Full->getStringWidth(entry.text()));
     return width + 8;
 }
 
@@ -127,9 +127,9 @@ void drawPlain() {
     Raster::fillRect(x, y, width, height, BACKGROUND);
     Raster::fillRect(x + 1, y + 1, width - 2, 16, 0);
     Raster::drawRect(x + 1, y + 18, width - 2, height - 19, 0);
-    Fonts::b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, BACKGROUND, -1);
+    theClient().fonts.b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, BACKGROUND, -1);
     for (int i = 0; i < theClient().miniMenu.size(); i++) {
-        Fonts::b12Full->renderLeft(theClient().miniMenu.entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? 0xFFFF00 : 0xFFFFFF, 0);
+        theClient().fonts.b12Full->renderLeft(theClient().miniMenu.entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? 0xFFFF00 : 0xFFFFFF, 0);
     }
 }
 
@@ -153,7 +153,7 @@ void drawStyled() {
     } else {
         Raster::fillRectAlpha(x, y, width, HEADER, style.color, 256 - style.transparency);
     }
-    Fonts::b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, style.textColor, -1);
+    theClient().fonts.b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, style.textColor, -1);
     Raster::fillRectAlpha(x, y + HEADER, width, theClient().miniMenu.height - HEADER, style.color, 256 - style.transparency);
     for (int i = 0; i < theClient().miniMenu.size(); i++) {
         if (isUnderMouse(i)) Raster::fillRectAlpha(x, lineY(i) - 13, width, 16, style.hoverColor, 256 - style.hoverTransparency);
@@ -165,7 +165,7 @@ void drawStyled() {
         drawAtSides(s_bottomEdge, bottom - s_bottomEdge->height);
     }
     for (int i = 0; i < theClient().miniMenu.size(); i++) {
-        Fonts::b12Full->renderLeft(theClient().miniMenu.entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? style.hoverTextColor : style.textColor, 0);
+        theClient().fonts.b12Full->renderLeft(theClient().miniMenu.entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? style.hoverTextColor : style.textColor, 0);
     }
 }
 
@@ -278,13 +278,13 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     if (size() < 2 && theClient().selection.kind == Selection::NONE) return;
     const Text text = tooltipText();
     if (component == nullptr) {
-        const int more = Fonts::b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, random, tooltipSeed);
-        theClient().screenAreas.redraw(left + 4, top, Fonts::b12Full->getStringWidth(text) + more, LINE_HEIGHT);
+        const int more = theClient().fonts.b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, random, tooltipSeed);
+        theClient().screenAreas.redraw(left + 4, top, theClient().fonts.b12Full->getStringWidth(text) + more, LINE_HEIGHT);
         return;
     }
     const Component& c = *component;
-    Ref<Font> font = const_cast<Component*>(component)->getFont(Sprites::nameIcons);
-    if (font == nullptr) font = Fonts::b12Full;
+    Ref<Font> font = const_cast<Component*>(component)->getFont(theClient().sprites.nameIcons);
+    if (font == nullptr) font = theClient().fonts.b12Full;
     UniqueArray<int> drawn(4);
     font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, random, tooltipSeed, drawn);
     theClient().screenAreas.redraw(drawn[0], drawn[1], drawn[2], drawn[3]);

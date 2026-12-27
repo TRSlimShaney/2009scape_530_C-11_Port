@@ -8,7 +8,6 @@ namespace rt4 {
 
 template class ConfigList<FloTypeList, FloType>;
 
-int FloTypeList::capacity;
 
 void FloTypeList::init(Js5& js5) {
     archive = js5;

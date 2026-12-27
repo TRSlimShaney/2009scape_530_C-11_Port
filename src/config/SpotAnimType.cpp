@@ -1,5 +1,6 @@
 #include "config/SpotAnimType.h"
 
+#include "client/Client.h"
 #include "cache/Js5.h"
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
@@ -25,16 +26,16 @@ void SpotAnimType::decodeField(int field, Buffer& buffer) {
 }
 
 Ref<Model> SpotAnimType::getModel(int nextFrame, int frame, int time) const {
-    Ref<Model> still = SpotAnimTypeList::models.get(id);
+    Ref<Model> still = theClient().spotAnimTypes.models.get(id);
     if (still == nullptr) {
-        const Ref<RawModel> raw = RawModel::create(SpotAnimTypeList::modelsArchive, modelId);
+        const Ref<RawModel> raw = RawModel::create(theClient().spotAnimTypes.modelsArchive, modelId);
         if (raw == nullptr) return nullptr;
         colors.applyWithoutPalette(*raw);
         still = raw->createModel(ambient + 64, contrast + 850, -30, -50, -30);
-        SpotAnimTypeList::models.put(still, id);
+        theClient().spotAnimTypes.models.put(still, id);
     }
     const bool moves = seqId != -1 && frame != -1;
-    const Ref<Model> model = moves ? SeqTypeList::get(seqId)->animateSpotAnim(still, frame, nextFrame, time) : still->copyForAnimation(true, true, true);
+    const Ref<Model> model = moves ? theClient().seqTypes.get(seqId)->animateSpotAnim(still, frame, nextFrame, time) : still->copyForAnimation(true, true, true);
     if (resizeXZ != 128 || resizeY != 128) model->resize(resizeXZ, resizeY, resizeXZ);
     if (angle == 90) model->rotateCounterClockwise();
     else if (angle == 180) model->rotate180();

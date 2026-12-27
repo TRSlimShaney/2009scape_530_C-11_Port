@@ -13,7 +13,7 @@ namespace rt4 {
 
 void LoadingBar::render(bool drawBackground, const Ref<Font>& font) {
     const int WHITE = 0xFFFFFF, RED = 0x8C1111, WIDTH = 300, HEIGHT = 30;
-    if (GlRenderer::enabled || drawBackground) TitleScreen::drawBackground();
+    if (theClient().gl.enabled || drawBackground) TitleScreen::drawBackground();
     const int middle = GameShell::canvasWidth / 2, left = middle - WIDTH / 2, top = GameShell::canvasHeight / 2 - 16, done = theClient().loading.percentage * WIDTH / 100;
     font->renderCenter(LocalizedText::of(Phrase::GAME0_LOADING), middle, top - 10, WHITE, -1);
     Raster::drawRect(left - 2, top - 2, WIDTH + 4, HEIGHT + 4, RED);

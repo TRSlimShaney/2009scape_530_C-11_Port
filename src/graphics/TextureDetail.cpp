@@ -1,6 +1,7 @@
 // See TextureDetail.h.
 #include "graphics/TextureDetail.h"
 
+#include "client/Client.h"
 #include <deque>
 #include <memory>
 #include <string>
@@ -30,12 +31,12 @@ std::deque<int> s_left, s_absent;  // absent: not downloaded yet
 int s_count = 0;
 
 TextureCache::Key key(const Textures& from, int id, int size) {
-    return TextureCache::Key{id, size, Preferences::textureDetail, from.definitions().getChecksum(), from.sprites().getChecksum()};
+    return TextureCache::Key{id, size, theClient().preferences.textureDetail, from.definitions().getChecksum(), from.sprites().getChecksum()};
 }
 
 void restart(const Textures& from) {
     s_textures = &from;
-    s_scale = Preferences::textureDetail;
+    s_scale = theClient().preferences.textureDetail;
     s_lowDetail = from.isLowDetail();
     s_left.clear();
     s_absent.clear();
@@ -62,12 +63,12 @@ bool prepareOne(Textures& from, int id) {
 } // namespace
 
 void TextureDetail::apply() {
-    if (Preferences::textureDetail != 1) TextureCache::setFolder(UserFolder::path.empty() ? std::string() : UserFolder::path + "textures/");
-    if (Rasteriser::textures != nullptr) Rasteriser::textures->clear();  // they are made again as they are next drawn
+    if (theClient().preferences.textureDetail != 1) TextureCache::setFolder(UserFolder::path.empty() ? std::string() : UserFolder::path + "textures/");
+    if (theClient().rasteriser.textures != nullptr) theClient().rasteriser.textures->clear();  // they are made again as they are next drawn
 }
 
 int TextureDetail::create(GlTexture& texture, int size, Textures& textures, Array<int8_t>& rgba) {
-    const int scale = Preferences::textureDetail;
+    const int scale = theClient().preferences.textureDetail;
     if (scale == 1) return 1;
     const int levels = 4;
     std::shared_ptr<TextureCache::Job> job = texture.enlarging;
@@ -89,10 +90,10 @@ int TextureDetail::create(GlTexture& texture, int size, Textures& textures, Arra
 bool TextureDetail::finished(const GlTexture& texture) { return texture.enlarging && texture.enlarging->done; }
 
 bool TextureDetail::prepare(int milliseconds) {
-    if (Preferences::textureDetail == 1 || Rasteriser::textures == nullptr) return false;
-    Textures& from = *Rasteriser::textures;
+    if (theClient().preferences.textureDetail == 1 || theClient().rasteriser.textures == nullptr) return false;
+    Textures& from = *theClient().rasteriser.textures;
     if (!from.definitions().isIndexReady() || !from.sprites().isIndexReady()) return false;
-    if (s_textures != &from || s_scale != Preferences::textureDetail || s_lowDetail != from.isLowDetail()) restart(from);
+    if (s_textures != &from || s_scale != theClient().preferences.textureDetail || s_lowDetail != from.isLowDetail()) restart(from);
     const int64_t end = MonotonicClock::currentTimeMillis() + milliseconds;
     // enough to keep the threads busy, and no more in memory than that
     while (!s_left.empty() && TextureCache::unfinished() < TextureCache::threads() * 3) {
@@ -111,7 +112,7 @@ int TextureDetail::percentage() {
 }
 
 void TextureDetail::frame() {
-    if (!GlRenderer::enabled || Preferences::textureDetail == 1) return;
+    if (!theClient().gl.enabled || theClient().preferences.textureDetail == 1) return;
     prepare(3);
     // asking for one that isn't there downloads it
     if (s_left.empty() && !s_absent.empty()) {

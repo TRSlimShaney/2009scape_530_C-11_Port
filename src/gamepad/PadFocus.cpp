@@ -137,7 +137,7 @@ void press(int button, const Spot& at) {
 // Whether it is in the panel the tabs open.
 bool inPanel(const Spot& s) {
     if (s.window || s.id >> 16 == theClient().interfaces.topLevelInterface) return false;
-    if (!GlRenderer::enabled) return s.x() > 516 && s.y() > 200;
+    if (!theClient().gl.enabled) return s.x() > 516 && s.y() > 200;
     return s.x() > GameShell::canvasWidth - 240 && s.y() > GameShell::canvasHeight - 320;
 }
 
@@ -406,9 +406,9 @@ void PadFocus::openTab(const Text& name, bool panel) {
         s_tab = t.spot;
         enter(s_tab, false);
         press(1, s_tab);
-        s_openedTab = GlRenderer::enabled && panel;  // there a tab can be closed again
+        s_openedTab = theClient().gl.enabled && panel;  // there a tab can be closed again
         s_opening = OPEN_TIME;
-        s_again = !GlRenderer::enabled || !panel;
+        s_again = !theClient().gl.enabled || !panel;
         return;
     }
 }

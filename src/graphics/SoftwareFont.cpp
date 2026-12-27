@@ -1,5 +1,6 @@
 #include "graphics/SoftwareFont.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "cache/Js5.h"
@@ -33,8 +34,8 @@ void SoftwareFont::drawGlyph(int character, int x, int y, int color, int alpha) 
     const auto put = [color](int& target, int8_t pixel) {
         if (pixel != 0) target = color;
     };
-    if (SoftwareRaster::lineMaskStarts.empty()) blit::copy(pixels, glyph.width, glyph.height, x, y, put);
-    else blit::copyMasked(pixels, glyph.width, glyph.height, x, y, SoftwareRaster::lineMaskStarts, SoftwareRaster::lineMaskWidths, put);
+    if (theClient().raster.lineMaskStarts.empty()) blit::copy(pixels, glyph.width, glyph.height, x, y, put);
+    else blit::copyMasked(pixels, glyph.width, glyph.height, x, y, theClient().raster.lineMaskStarts, theClient().raster.lineMaskWidths, put);
 }
 
 } // namespace rt4

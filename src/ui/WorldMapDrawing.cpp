@@ -65,7 +65,7 @@ void WorldMapDrawing::drawTile(const WorldMapTiles::Chunk* chunk, int x, int y, 
     const int tile = (y & 63) << 6 | (x & 63);
     int ground = chunk == nullptr || chunk->ground.empty() ? map_.backgroundAt(x, y) : chunk->ground[tile];
     if (ground == 0) ground = 1;  // (0 is see-through)
-    const auto fill = [&box](int color) { SoftwareRaster::fillRect(box.x, box.y, box.width, box.height, color); };
+    const auto fill = [&box](int color) { theClient().raster.fillRect(box.x, box.y, box.width, box.height, color); };
     if (chunk == nullptr) {
         fill(ground);
         return;
@@ -134,10 +134,10 @@ void WorldMapDrawing::drawShape(const Box& box, int shape, int turns, int color,
             from = mirrored;
         }
         const int y = box.y + i;
-        SoftwareRaster::drawHorizontalLine(box.x + from, y, to - from, color);
+        theClient().raster.drawHorizontalLine(box.x + from, y, to - from, color);
         if (!fillsRest) continue;
-        SoftwareRaster::drawHorizontalLine(box.x, y, from, rest);
-        SoftwareRaster::drawHorizontalLine(box.x + to, y, box.width - to, rest);
+        theClient().raster.drawHorizontalLine(box.x, y, from, rest);
+        theClient().raster.drawHorizontalLine(box.x + to, y, box.width - to, rest);
     }
 }
 
@@ -146,9 +146,9 @@ void WorldMapDrawing::drawWall(const Box& box, int wall) {
     // Doors are the same as the walls four before them.
     const bool isDoor = (wall >= 5 && wall <= 8) || (wall >= 13 && wall <= 16) || (wall >= 21 && wall <= 24) || wall == 27 || wall == 28;
     const int color = isDoor ? 0xCC0000 : 0xCCCCCC;
-    const auto across = [&](int y) { SoftwareRaster::drawHorizontalLine(left, y, box.width, color); };
-    const auto down = [&](int x, int lineColor) { SoftwareRaster::drawVerticalLine(x, top, box.height, lineColor); };
-    const auto dot = [&](int x, int y) { SoftwareRaster::drawHorizontalLine(x, y, 1, color); };
+    const auto across = [&](int y) { theClient().raster.drawHorizontalLine(left, y, box.width, color); };
+    const auto down = [&](int x, int lineColor) { theClient().raster.drawVerticalLine(x, top, box.height, lineColor); };
+    const auto dot = [&](int x, int y) { theClient().raster.drawHorizontalLine(x, y, 1, color); };
     switch (isDoor ? wall - 4 : wall) {
     case 1: down(left, color); break;
     case 2: across(top); break;
@@ -171,7 +171,7 @@ void WorldMapDrawing::drawWall(const Box& box, int wall) {
 void WorldMapDrawing::drawScenery(const Box& box, int scenery) {
     if ((scenery & 0x3FFF) == 0) return;
     const int turns = (scenery >> 14) & 3;
-    const Ref<MsiType> type = MsiTypeList::get((scenery & 0x3FFF) - 1);
+    const Ref<MsiType> type = theClient().msiTypes.get((scenery & 0x3FFF) - 1);
     const Ref<SoftwareIndexedSprite> sprite = type->getSprite(turns);
     if (sprite == nullptr) return;
     int width = box.width * sprite->width / 4, height = box.height * sprite->height / 4;
@@ -211,7 +211,7 @@ void WorldMapDrawing::drawLabels(const std::vector<MapLabel>& labels, const Worl
         int y = screen_.top + divide((screen_.bottom - screen_.top) * (mapY - tiles_.top), tiles_.bottom - tiles_.top);
         const int color = label.color != -1 ? label.color : label.size() == 2 ? 0xFFAA00 : 0xFFFFFF;
 
-        const std::vector<Text> lines = Fonts::p11Full->splitParagraph(label.name, Font::NO_LIMIT);
+        const std::vector<Text> lines = theClient().fonts.p11Full->splitParagraph(label.name, Font::NO_LIMIT);
         const int count = (int)lines.size();
         y -= font->lineHeight() * (count - 1) / 2;
         y += font->ascent() / 2;

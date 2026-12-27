@@ -1,5 +1,6 @@
 #include "ui/Find.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -53,17 +54,17 @@ template <typename NameOf> int find(const Text& part, int from, int to, size_t m
 } // namespace
 
 int Find::items(const Text& part, bool isForSale) {
-    return find(part, 0, ObjTypeList::capacity, 250, [isForSale](int id) {
-        const Ref<ObjType> type = ObjTypeList::get(id);
+    return find(part, 0, theClient().objTypes.capacity, 250, [isForSale](int id) {
+        const Ref<ObjType> type = theClient().objTypes.get(id);
         const bool isNormal = type->certtemplate == -1 && type->lentTemplate == -1 && type->dummyItem == 0;
         return isNormal && (!isForSale || type->stockMarket) ? type->name : Text();
     });
 }
 
 int Find::phrases(const Text& part, bool isOfSecondList) {
-    const int from = isOfSecondList ? 32768 : 0, count = isOfSecondList ? QuickChatPhraseTypeList::archive2PhraseCount : QuickChatPhraseTypeList::archive1PhraseCount;
+    const int from = isOfSecondList ? 32768 : 0, count = isOfSecondList ? theClient().quickChatPhrases.archive2PhraseCount : theClient().quickChatPhrases.archive1PhraseCount;
     return find(part, from, from + count, 50, [](int id) {
-        const Ref<QuickChatPhraseType> phrase = QuickChatPhraseTypeList::get(id);
+        const Ref<QuickChatPhraseType> phrase = theClient().quickChatPhrases.get(id);
         return phrase->searchable ? phrase->getText() : Text();
     });
 }

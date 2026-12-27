@@ -101,12 +101,12 @@ Ref<SoundPcmStream> play(int id, int volume, int loops) {
 void AreaSound::hear(int cycles, int xFine, int yFine, int atLevel) {
     if (sound == -1 && extraSounds.empty()) return;
     int distance = std::max(0, std::max(xFine - maxX, minX - xFine)) + std::max(0, std::max(yFine - maxY, minY - yFine)) - 64;
-    if (radius == 0 || distance > radius || Preferences::ambientSoundsVolume == 0 || atLevel != level) {
+    if (radius == 0 || distance > radius || theClient().preferences.ambientSoundsVolume == 0 || atLevel != level) {
         stopAll();
         return;
     }
     distance = std::max(distance, 0);
-    const int volume = (radius - distance) * Preferences::ambientSoundsVolume / radius;
+    const int volume = (radius - distance) * theClient().preferences.ambientSoundsVolume / radius;
     if (stream != nullptr) stream->setVolume(volume);
     else if (sound >= 0) stream = play(sound, volume, -1);
 

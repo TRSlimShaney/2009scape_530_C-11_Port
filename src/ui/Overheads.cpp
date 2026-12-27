@@ -55,10 +55,10 @@ int heightOf(PathingEntity& one, const NpcType* type) { return type != nullptr &
 void drawNpcIcons(PathingEntity& npc, const NpcType& type, int id) {
     const GameView::Spot at = spotOver(npc, heightOf(npc, &type) + 15);
     if (!at.isVisible()) return;
-    if (type.headicon >= 0 && type.headicon < Sprites::headiconPrayers.length()) drawIcon(Sprites::headiconPrayers, type.headicon, at, 30);
+    if (type.headicon >= 0 && type.headicon < theClient().sprites.headiconPrayers.length()) drawIcon(theClient().sprites.headiconPrayers, type.headicon, at, 30);
     if (Client::cycle % 20 >= 10) return;
     for (const HintArrow& arrow : theClient().miniMap.arrows) {
-        if (arrow.kind == HintArrow::NPC && arrow.target == id) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
+        if (arrow.kind == HintArrow::NPC && arrow.target == id) drawIcon(theClient().sprites.headhints, arrow.sprite, at, 28);
     }
 }
 
@@ -67,16 +67,16 @@ void drawPlayerIcons(Player& player, int id) {  // id: -1 for the user
     if (!at.isVisible()) return;
     int up = 30;
     if (player.skullHeadIcon != -1) {
-        drawIcon(Sprites::headiconPks, player.skullHeadIcon, at, up);
+        drawIcon(theClient().sprites.headiconPks, player.skullHeadIcon, at, up);
         up += 25;
     }
     if (player.prayerHeadIcon != -1) {
-        drawIcon(Sprites::headiconPrayers, player.prayerHeadIcon, at, up);
+        drawIcon(theClient().sprites.headiconPrayers, player.prayerHeadIcon, at, up);
         up += 25;
     }
     if (id == -1) return;
     for (const HintArrow& arrow : theClient().miniMap.arrows) {
-        if (arrow.kind == HintArrow::PLAYER && arrow.target == id) drawIcon(Sprites::headhints, arrow.sprite, at, up);
+        if (arrow.kind == HintArrow::PLAYER && arrow.target == id) drawIcon(theClient().sprites.headhints, arrow.sprite, at, up);
     }
 }
 
@@ -86,17 +86,17 @@ void drawPlaceArrows() {
         if (arrow.kind != HintArrow::TILE) continue;
         const int xFine = ((arrow.x - theClient().camera.originX) << 7) + arrow.fineX, yFine = ((arrow.y - theClient().camera.originY) << 7) + arrow.fineY;
         const GameView::Spot at = theClient().gameView.project(xFine, yFine, arrow.height * 2);
-        if (at.isVisible()) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
+        if (at.isVisible()) drawIcon(theClient().sprites.headhints, arrow.sprite, at, 28);
     }
 }
 
 // ---- Health and hits ---------------------------------------------------------------------------
 
 void drawHealth(PathingEntity& one, const Npc* npc) {
-    Ref<Sprite> empty = Sprites::hitbars[0], full = Sprites::hitbars[1];
+    Ref<Sprite> empty = theClient().sprites.hitbars[0], full = theClient().sprites.hitbars[1];
     if (npc != nullptr) {
         const int id = npc->type->hitBarId;
-        Ref<HitBar> own = HitBarList::hitBars.get(id);
+        Ref<HitBar> own = theClient().healthBars.hitBars.get(id);
         if (own == nullptr) {
             const UniqueArray<Ref<Sprite>> sprites = SpriteFile(theClient().archives.all[Archives::SPRITES], id).alphaSprites();
             if (!sprites.empty()) {
@@ -105,7 +105,7 @@ void drawHealth(PathingEntity& one, const Npc* npc) {
                     own->empty = sprites[0];
                     own->full = sprites[1];
                 }
-                HitBarList::hitBars.put(own, id);
+                theClient().healthBars.hitBars.put(own, id);
             }
         }
         if (own != nullptr && own->empty != nullptr) {
@@ -131,8 +131,8 @@ void drawHits(PathingEntity& one, const NpcType* type) {
         const GameView::Spot at = spotOver(one, heightOf(one, type) / 2);
         if (!at.isVisible()) continue;
         const int x = theClient().gameView.x + at.x + MOVED[i].x, y = theClient().gameView.y + at.y + MOVED[i].y;
-        Sprites::hitmarks.at(hit.type)->render(x - 12, y - 12);
-        Fonts::p11Full->renderCenter(Text::number(hit.damage), x - 1, y + 3, 0xFFFFFF, 0);
+        theClient().sprites.hitmarks.at(hit.type)->render(x - 12, y - 12);
+        theClient().fonts.p11Full->renderCenter(Text::number(hit.damage), x - 1, y + 3, 0xFFFFFF, 0);
     }
 }
 
@@ -190,10 +190,10 @@ int messageColor(int color, int age) {
 void drawMessage(const Message& one) {
     const PathingEntity& speaker = *one.speaker;
     const Text& text = speaker.chatMessage;
-    Font& font = *Fonts::b12Full;
+    Font& font = *theClient().fonts.b12Full;
     const int left = theClient().gameView.x, top = theClient().gameView.y, right = left + theClient().gameView.width, bottom = top + theClient().gameView.height;
     const int x = left + one.x, y = top + one.y, age = MESSAGE_CYCLES - speaker.chatLoops;
-    if (VarpDomain::chatEffectsDisabled != 0) return font.renderCenter(text, x, y, 0xFFFF00, 0);
+    if (theClient().varps.chatEffectsDisabled != 0) return font.renderCenter(text, x, y, 0xFFFF00, 0);
     const int color = messageColor(speaker.chatColor, age);
     switch (speaker.chatEffect) {
         case 0: font.renderCenter(text, x, y, color, 0); break;
@@ -225,7 +225,7 @@ void drawPerson(PathingEntity& one, Player* player, const Npc* npc, int id, std:
     }
     if (isHeard(one, npc == nullptr) && (int)messages.size() < MOST_MESSAGES) {
         const GameView::Spot at = spotOver(one, one.getModelHeight());
-        if (at.isVisible()) messages.push_back({&one, at.x, at.y, Fonts::b12Full->getStringWidth(one.chatMessage) / 2, Fonts::b12Full->lineHeight});
+        if (at.isVisible()) messages.push_back({&one, at.x, at.y, theClient().fonts.b12Full->getStringWidth(one.chatMessage) / 2, theClient().fonts.b12Full->lineHeight});
     }
     if (one.hitpointsBarVisibleUntil > Client::cycle) drawHealth(one, npc);
     drawHits(one, npc == nullptr ? nullptr : npc->type.get());

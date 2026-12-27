@@ -1,5 +1,6 @@
 #include "config/Animation.h"
 
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/GlobalConfig.h"
 #include "config/SeqTypeList.h"
@@ -19,7 +20,7 @@ void Animation::start(int seq, int newDelay) {
     replays = 0;
 }
 
-AnimationFrame Animation::now() const { return id == -1 ? AnimationFrame() : AnimationFrame(SeqTypeList::get(id), frame, nextFrame, time); }
+AnimationFrame Animation::now() const { return id == -1 ? AnimationFrame() : AnimationFrame(theClient().seqTypes.get(id), frame, nextFrame, time); }
 
 namespace {
 
@@ -45,7 +46,7 @@ struct Step {
         if (at.seq == nullptr) return;
         const SeqType& seq = *at.seq;
         const int id = seq.frames[at.frame];
-        from = SeqTypeList::getAnimFrameset(ushr(id, 16));
+        from = theClient().seqTypes.getAnimFrameset(ushr(id, 16));
         fromFrame = id & 0xFFFF;
         time = at.time - 1;
         turnsNormals = seq.hasModelTransforms;
@@ -57,7 +58,7 @@ struct Step {
         toFrame = nextId & 0xFFFF;
         // For a whole body the original looks in frameset 0 when the next frame is from another one.
         if (ushr(nextId, 16) == ushr(id, 16)) to = from;
-        else to = SeqTypeList::getAnimFrameset(isPart ? ushr(nextId, 16) : 0);
+        else to = theClient().seqTypes.getAnimFrameset(isPart ? ushr(nextId, 16) : 0);
         changes.add(to, toFrame);
     }
 };
@@ -81,7 +82,7 @@ Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasT
     const Ref<Model> animated = model->copyForEntity(!changes.alpha, !changes.colors, !changes.normals);
     // After the copy, which shows in what is drawn later (they share memory)
     if (pose.parts != nullptr) {
-        if (GlobalConfig::keepsMistakes && hasFailed && (bas == nullptr || !bas->placesParts())) throw CannotDraw();
+        if (theClient().config.keepsMistakes && hasFailed && (bas == nullptr || !bas->placesParts())) throw CannotDraw();
         hasFailed = false;
     }
     for (int i = 0; i < BodyPose::PARTS; i++) {

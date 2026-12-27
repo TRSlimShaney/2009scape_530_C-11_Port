@@ -11,17 +11,17 @@ class SoftwareIndexedSprite;
 
 class MsiTypeList : public ConfigList<MsiTypeList, MsiType> {
 public:
-    static ObjectCache<Ref<SoftwareIndexedSprite>> sprites;
-    static Borrowed<Js5> spritesArchive;
+    ObjectCache<Ref<SoftwareIndexedSprite>> sprites{64};
+    Borrowed<Js5> spritesArchive;
     // How far the map scenery's colours are off this time, a little different at every start.
-    static int blueDelta;
-    static int greenDelta;
-    static int redDelta;
+    int blueDelta = 0;
+    int greenDelta = 0;
+    int redDelta = 0;
 
-    static void init(Js5& js5, Js5& spriteJs5);
-    static void clear();
-    static void clean();
-    static void removeOld();
+    void init(Js5& js5, Js5& spriteJs5);
+    void clear();
+    void clean();
+    void removeOld();
 
 private:
     friend class ConfigList;

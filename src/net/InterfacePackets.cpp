@@ -215,13 +215,13 @@ void setObject(Packet& in, int) {
     Component& component = theClient().interfaces.needComponent(id);
     if (component.isNewer) {
         Change::fromServer(Change::OBJECT, id, obj, count);
-        const Ref<ObjType> type = ObjTypeList::get(obj);
+        const Ref<ObjType> type = theClient().objTypes.get(obj);
         Change::fromServer(Change::VIEW, id, type->xAngle2D, type->yAngle2D, type->zoom2d);
         Change::fromServer(Change::MODEL_OFFSET, id, type->xOffset2D, type->zAngle2D, type->yOffset2D);
     } else if (obj == -1) {
         component.modelType = Component::NO_MODEL;
     } else {
-        const Ref<ObjType> type = ObjTypeList::get(obj);
+        const Ref<ObjType> type = theClient().objTypes.get(obj);
         component.modelType = Component::OBJECT;
         component.modelId = obj;
         component.modelXAngle = type->xAngle2D;
@@ -270,13 +270,13 @@ void setSlot(int inventory, const Ref<Component>& component, int slot, int obj, 
         component->objTypes.at(slot) = obj;
         component->objCounts.at(slot) = count;
     }
-    Inv::set(inventory, slot, obj - 1, count);
+    theClient().inventories.set(inventory, slot, obj - 1, count);
 }
 
 void finishInventory(int inventory, const Ref<Component>& component) {
     if (component != nullptr) theClient().interfaces.redraw(*component);
     theClient().interfaces.redrawOlder();
-    Inv::updates.add(inventory & 0x7FFF);
+    theClient().inventories.updates.add(inventory & 0x7FFF);
 }
 
 void setInventory(Packet& in, int) {
@@ -286,7 +286,7 @@ void setInventory(Packet& in, int) {
         std::fill(component->objTypes.begin(), component->objTypes.end(), 0);
         std::fill(component->objCounts.begin(), component->objCounts.end(), 0);
     }
-    Inv::empty(inventory);
+    theClient().inventories.empty(inventory);
     const int size = in.g2();
     for (int slot = 0; slot < size; slot++) {
         int count = in.g1sub();

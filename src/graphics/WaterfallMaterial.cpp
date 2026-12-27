@@ -1,6 +1,7 @@
 #include <memory>
 
 #include "core/Arithmetic.h"
+#include "client/Client.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Material.h"
 
@@ -18,7 +19,7 @@ public:
     void end() override { lists_.end(); }
 
     void setArgument(int argument) override {
-        const float time = (float)GlRenderer::animationClock;
+        const float time = (float)theClient().gl.animationClock;
         const float change = (float)(((argument >> 3) & 0x3) + 1) * 0.01f;
         const float fall = -0.01f * (float)((argument & 0x3) + 1);
         const float scale = (argument & 0x40) == 0 ? 4.8828125E-4f : 9.765625E-4f;
@@ -27,12 +28,12 @@ public:
         glMatrixMode(GL_MODELVIEW);
         glPushMatrix();
         glLoadIdentity();
-        MaterialState::applyCamera();
+        theClient().materials.applyCamera();
         texGenPlane(GL_S, GL_EYE_PLANE, alongX ? scale : 0.0f, 0.0f, alongX ? 0.0f : scale, 0.0f);
         texGenPlane(GL_T, GL_EYE_PLANE, 0.0f, scale, 0.0f, fall * time);
         glPopMatrix();
         if (NoiseTexture::hasDepth) texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, time * change);
-        else glBindTexture(GL_TEXTURE_2D, MaterialState::streaks.pictures[truncToInt(time * change * 64.0f) % 64]);
+        else glBindTexture(GL_TEXTURE_2D, theClient().materials.streaks.pictures[truncToInt(time * change * 64.0f) % 64]);
         glActiveTexture(GL_TEXTURE0);
     }
 
@@ -40,7 +41,7 @@ private:
     static void beginList() {
         glActiveTexture(GL_TEXTURE1);
         if (NoiseTexture::hasDepth) {
-            glBindTexture(GL_TEXTURE_3D, MaterialState::streaks.volume);
+            glBindTexture(GL_TEXTURE_3D, theClient().materials.streaks.volume);
             texGenMode(GL_R, GL_OBJECT_LINEAR);
             glEnable(GL_TEXTURE_GEN_R);
             glEnable(GL_TEXTURE_3D);

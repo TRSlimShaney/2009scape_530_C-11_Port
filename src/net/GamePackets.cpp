@@ -39,41 +39,41 @@ namespace {
 
 void setVarp(Packet& in, int) {
     const int id = in.g2add(), value = in.g1bneg();
-    VarpDomain::set(value, id);
+    theClient().varps.set(value, id);
 }
 
 void setVarpLarge(Packet& in, int) {
     const int value = in.g4(), id = in.g2add();
-    VarpDomain::set(value, id);
+    theClient().varps.set(value, id);
 }
 
 void setVarbit(Packet& in, int) {
     const int value = in.g1add(), id = in.ig2();
-    VarpDomain::setVarbit(value, id);
+    theClient().varps.setVarbit(value, id);
 }
 
 void setVarbitLarge(Packet& in, int) {
     const int value = in.ig4(), id = in.ig2add();
-    VarpDomain::setVarbit(value, id);
+    theClient().varps.setVarbit(value, id);
 }
 
 void resetVarps(Packet&, int) {
-    VarpDomain::reset();
+    theClient().varps.reset();
     theClient().interfaces.redrawOlder();
-    VarpDomain::updates.addAll();
+    theClient().varps.updates.addAll();
 }
 
-void restoreVarps(Packet&, int) { VarpDomain::restoreAll(); }
+void restoreVarps(Packet&, int) { theClient().varps.restoreAll(); }
 
 // About the user
 
 void setSkill(Packet& in, int) {
     theClient().interfaces.redrawOlder();
     const int level = in.g1add(), experience = in.img4(), skill = in.g1();
-    PlayerSkillXpTable::experience.at(skill) = experience;
-    PlayerSkillXpTable::boostedLevels.at(skill) = level;
-    PlayerSkillXpTable::baseLevels.at(skill) = PlayerSkillXpTable::levelAt(experience);
-    PlayerSkillXpTable::updates.add(skill);
+    theClient().skills.experience.at(skill) = experience;
+    theClient().skills.boostedLevels.at(skill) = level;
+    theClient().skills.baseLevels.at(skill) = PlayerSkillXpTable::levelAt(experience);
+    theClient().skills.updates.add(skill);
 }
 
 void setRunEnergy(Packet& in, int) {
@@ -99,8 +99,8 @@ void setExchangeOffer(Packet& in, int) {
 
 void deleteInventory(Packet& in, int) {
     const int id = in.ig2();
-    Inv::remove(id);
-    Inv::updates.add(id & 0x7FFF);
+    theClient().inventories.remove(id);
+    theClient().inventories.updates.add(id & 0x7FFF);
 }
 
 // The camera
@@ -158,7 +158,7 @@ void setHintArrow(Packet& in, int) {
     HintArrow arrow;
     arrow.kind = packed & 63;
     arrow.sprite = in.g1();
-    if (arrow.sprite >= Sprites::headhints.length()) return;
+    if (arrow.sprite >= theClient().sprites.headhints.length()) return;
     if (arrow.kind == HintArrow::NPC || arrow.kind == HintArrow::PLAYER) {
         arrow.target = in.g2();
         in.offset += 3;
@@ -211,7 +211,7 @@ void setUserId(Packet& in, int) {
 void setSettings(Packet& in, int) { Client::settings = in.gjstr(); }
 
 void openUrl(Packet& in, int length) {
-    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, Preferences::windowMode, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
     const Array<int8_t> bytes(length);
     in.gBytesIsaac(bytes, length);
     WebPage::open(Text::fromBytes(bytes, 0, length));

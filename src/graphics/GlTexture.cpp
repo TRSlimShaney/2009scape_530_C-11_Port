@@ -1,5 +1,6 @@
 #include "graphics/GlTexture.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 
@@ -16,16 +17,16 @@ namespace rt4 {
 void GlTextureHandle::create() {
     reset();
     id_ = platform::OpenGl::newTexture();
-    context_ = GlCleaner::contextId;
+    context_ = theClient().glCleaner.contextId;
 }
 
 void GlTextureHandle::setBytes(int bytes) {
-    GlCleaner::onCardTexture += bytes - bytes_;
+    theClient().glCleaner.onCardTexture += bytes - bytes_;
     bytes_ = bytes;
 }
 
 void GlTextureHandle::reset() {
-    if (id_ != -1) GlCleaner::deleteTexture(id_, bytes_, context_);
+    if (id_ != -1) theClient().glCleaner.deleteTexture(id_, bytes_, context_);
     id_ = -1;
     bytes_ = 0;
 }
@@ -114,7 +115,7 @@ void GlTexture::scroll(int time) {
 
 void GlTexture::upload(Textures& textures, int size) {
     handle_.create();
-    GlRenderer::setTextureId(handle_.id());
+    theClient().gl.setTextureId(handle_.id());
     // Not in the original: the texture detail setting, which makes the image larger
     Array<int8_t> rgba;
     const int scale = mipmaps_ == GENERATED ? TextureDetail::create(*this, size, textures, rgba) : 1;
@@ -151,22 +152,22 @@ bool GlTexture::bind(Textures& textures, int size) {
     const int replaced = Materials::replaced();
     if ((replaced & Materials::TEXTURE) == 0) {
         if (!handle_.exists() || TextureDetail::finished(*this)) upload(textures, size);
-        else GlRenderer::setTextureId(handle_.id());
+        else theClient().gl.setTextureId(handle_.id());
     }
-    if ((replaced & Materials::COLORS) == 0) GlRenderer::setColorCombine(colorCombine_);
-    if ((replaced & Materials::ALPHA) == 0) GlRenderer::setAlphaCombine(GL_MODULATE);
+    if ((replaced & Materials::COLORS) == 0) theClient().gl.setColorCombine(colorCombine_);
+    if ((replaced & Materials::ALPHA) == 0) theClient().gl.setAlphaCombine(GL_MODULATE);
     if ((replaced & Materials::MATRIX) == 0) {
-        const auto moved = [size](int speed) { return (float)(speed * GlRenderer::animationClock) / (float)size; };
-        if (scrollX_ == 0 && scrollY_ == 0) GlRenderer::resetTextureMatrix();
-        else GlRenderer::translateTextureMatrix(moved(scrollX_), moved(scrollY_), 0.0f);
+        const auto moved = [size](int speed) { return (float)(speed * theClient().gl.animationClock) / (float)size; };
+        if (scrollX_ == 0 && scrollY_ == 0) theClient().gl.resetTextureMatrix();
+        else theClient().gl.translateTextureMatrix(moved(scrollX_), moved(scrollY_), 0.0f);
     }
     return true;
 }
 
 SolidColorTexture::SolidColorTexture(int hsl) {
     handle_.create();
-    GlRenderer::setTextureId(handle_.id());
-    const int rgb = Rasteriser::palette[hsl];
+    theClient().gl.setTextureId(handle_.id());
+    const int rgb = theClient().rasteriser.palette[hsl];
     const uint8_t rgba[4] = {(uint8_t)(rgb >> 16), (uint8_t)(rgb >> 8), (uint8_t)rgb, 255};
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     setFilters(GL_LINEAR);
@@ -175,9 +176,9 @@ SolidColorTexture::SolidColorTexture(int hsl) {
 
 void SolidColorTexture::bind() const {
     const int replaced = Materials::replaced();
-    if ((replaced & Materials::TEXTURE) == 0) GlRenderer::setTextureId(handle_.id());
-    if ((replaced & Materials::COLORS) == 0) GlRenderer::setColorCombine(GL_MODULATE);
-    if ((replaced & Materials::ALPHA) == 0) GlRenderer::setAlphaCombine(GL_MODULATE);
+    if ((replaced & Materials::TEXTURE) == 0) theClient().gl.setTextureId(handle_.id());
+    if ((replaced & Materials::COLORS) == 0) theClient().gl.setColorCombine(GL_MODULATE);
+    if ((replaced & Materials::ALPHA) == 0) theClient().gl.setAlphaCombine(GL_MODULATE);
 }
 
 } // namespace rt4

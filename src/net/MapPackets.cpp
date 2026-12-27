@@ -124,14 +124,14 @@ void attachLoc(Packet& in, int) {
     attachment.toX = in.g1b();
     attachment.start = in.g2();
     attachment.entity = in.ig2badd();
-    if (!GlRenderer::enabled) theClient().locChanges.attach(attachment);
+    if (!theClient().gl.enabled) theClient().locChanges.attach(attachment);
 }
 
 void playSound(Packet& in, int) {
     const Place at = tileOf(in.g1());
     const int sound = in.g2(), packed = in.g1(), delay = in.g1();
     const int radius = packed >> 4 & 15, loops = packed & 7;
-    if (!at.isOnMap() || Preferences::ambientSoundsVolume == 0 || loops == 0) return;
+    if (!at.isOnMap() || theClient().preferences.ambientSoundsVolume == 0 || loops == 0) return;
     const PathingEntity::Step& self = theClient().players.self->steps[0];
     if (std::abs(self.x - at.x) > radius + 1 || std::abs(self.y - at.y) > radius + 1) return;
     SoundPlayer::playAt(at.x, at.y, radius, loops, idOrNone(sound), delay);

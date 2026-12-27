@@ -6,16 +6,10 @@
 namespace rt4 {
 
 template <typename List, typename Type>
-Borrowed<Js5> ConfigList<List, Type>::archive;
-
-template <typename List, typename Type>
-ObjectCache<Ref<Type>> ConfigList<List, Type>::types(List::CACHE_SIZE);
-
-template <typename List, typename Type>
 Ref<Type> ConfigList<List, Type>::get(int id) {
     Ref<Type> type = types.get(id);
     if (type == nullptr) {
-        type = List::create(id);
+        type = self().create(id);
         types.put(type, id);
     }
     return type;
@@ -44,7 +38,7 @@ Array<int8_t> ConfigList<List, Type>::fetch(int id) {
 
 template <typename List, typename Type>
 Ref<Type> ConfigList<List, Type>::create(int id) {
-    const Array<int8_t> data = List::fetch(id);
+    const Array<int8_t> data = self().fetch(id);
     Ref<Type> type = makeRef<Type>();
     type->id = id;
     if (data != nullptr) {

@@ -26,7 +26,7 @@ void move(const Ref<Component>& inventory, int from, int to) {
     enum { BANK = 206 };
     UniqueArray<int>& types = inventory->objTypes;
     UniqueArray<int>& counts = inventory->objCounts;
-    const bool inserts = VarpDomain::inserting == 1 && inventory->clientCode == BANK && types.at(to) > 0;
+    const bool inserts = theClient().varps.inserting == 1 && inventory->clientCode == BANK && types.at(to) > 0;
     if (theClient().interfaces.getServerActiveProperties(*inventory).isObjReplaceEnabled()) {
         types.at(to) = types.at(from);
         counts[to] = counts[from];

@@ -10,9 +10,9 @@ class FontMetrics;
 
 class FontMetricsList {
 public:
-    static ObjectCache<Ref<FontMetrics>> fontMetrics;
+    ObjectCache<Ref<FontMetrics>> fontMetrics{4};
 
-    static Ref<FontMetrics> get(int id);
+    Ref<FontMetrics> get(int id);
 };
 
 } // namespace rt4

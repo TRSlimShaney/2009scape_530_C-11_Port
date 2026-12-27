@@ -13,10 +13,6 @@
 
 namespace rt4 {
 
-Ref<Font> Fonts::p11Full;
-Ref<Font> Fonts::p12Full;
-Ref<Font> Fonts::b12Full;
-Ref<SoftwareFont> Fonts::p11FullSoftware;
 
 namespace {
 
@@ -41,7 +37,7 @@ int Fonts::getReady(Js5& sprites, Js5& metrics) {
 
 void Fonts::load(Js5& sprites, Js5& metrics) {
     p11Full = Font::load(s_ids[PLAIN_11], sprites, metrics);
-    p11FullSoftware = GlRenderer::enabled ? SoftwareFont::load(s_ids[PLAIN_11], sprites, metrics) : castRef<SoftwareFont>(p11Full);
+    p11FullSoftware = theClient().gl.enabled ? SoftwareFont::load(s_ids[PLAIN_11], sprites, metrics) : castRef<SoftwareFont>(p11Full);
     p12Full = Font::load(s_ids[PLAIN_12], sprites, metrics);
     b12Full = Font::load(s_ids[BOLD_12], sprites, metrics);
 }
@@ -55,8 +51,8 @@ void Fonts::drawTextOnScreen(bool isShown, const Text& text) {
     p12Full->renderParagraph(text, LEFT, TOP, width, height, WHITE, -1, 1, 1, 0);
     theClient().screenAreas.redraw(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight);
     if (!isShown) theClient().screenAreas.change(LEFT, TOP, width, height);
-    else if (GlRenderer::enabled) GlRenderer::swapBuffers();
-    else SoftwareRaster::frameBuffer->show();
+    else if (theClient().gl.enabled) theClient().gl.swapBuffers();
+    else theClient().raster.frameBuffer->show();
 }
 
 } // namespace rt4

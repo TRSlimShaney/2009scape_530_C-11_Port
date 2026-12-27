@@ -62,7 +62,7 @@ void Player::setTutorialIsland() {
     inTutorialIsland = (isIn(3053, 3156, 3056, 3136) && !isIn(3139, 3199, 3008, 3062)) || isIn(3072, 3118, 9492, 9535) ? 1 : 0;
 }
 
-int Player::getSize() const { return appearance == nullptr || appearance->npcId == -1 ? size : NpcTypeList::get(appearance->npcId)->size; }
+int Player::getSize() const { return appearance == nullptr || appearance->npcId == -1 ? size : theClient().npcTypes.get(appearance->npcId)->size; }
 
 Text Player::getName() const {
     Text name = username;
@@ -101,7 +101,7 @@ void Player::decodeAppearance(Buffer& buffer) {
         }
         const int obj = theClient().equipment.objIds.at(part - 32768);
         parts[i] = obj | PlayerAppearance::OBJ;
-        const int objTeam = ObjTypeList::get(obj)->team;
+        const int objTeam = theClient().objTypes.get(obj)->team;
         if (objTeam != 0) team = objTeam;
     }
     PlayerAppearance::Colors colors;
@@ -160,7 +160,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
     if (body == nullptr) return;
     minY = body->getMinY();
     const auto drawBelow = [&](Model& model) { drawFlat(model, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level); };
-    if (Preferences::characterShadowsOn && (appearance->npcId == -1 || NpcTypeList::get(appearance->npcId)->hasshadow)) {
+    if (theClient().preferences.characterShadowsOn && (appearance->npcId == -1 || theClient().npcTypes.get(appearance->npcId)->hasshadow)) {
         drawBelow(*CharacterShadow::make({0, 0, 160, 240, 1}, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight}));
     }
     if (static_cast<const Object*>(theClient().players.self.get()) == static_cast<const Object*>(this)) {
@@ -188,7 +188,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
     slope.apply(*body);
     Ref<Model> spotModel = lowDetail ? Ref<Model>() : getSpotModel(slope);
     const Ref<Model> attached = getAttachedModel();
-    if (!GlRenderer::enabled) {
+    if (!theClient().gl.enabled) {
         if (spotModel != nullptr) body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
         spotModel = nullptr;
         if (attached != nullptr) {  // which HD never draws

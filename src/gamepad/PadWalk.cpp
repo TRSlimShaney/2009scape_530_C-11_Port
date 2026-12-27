@@ -74,7 +74,7 @@ int64_t s_opened = 0;  // the door last opened with this push of the stick: a lo
 // one from a chest.
 int openOption(int64_t key) {
     if (key == 0) return -1;
-    Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 2147483647);
+    Ref<LocType> type = theClient().locTypes.get((int)ushr64(key, 32) & 2147483647);
     if (type != nullptr && type->variants) type = type->getVariant();
     if (type == nullptr || type->name == nullptr || type->ops.empty()) return -1;
     std::string name = type->name.toUtf8();

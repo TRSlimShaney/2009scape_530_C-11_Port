@@ -1,5 +1,6 @@
 #include "graphics/SoftwareRaster.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -13,16 +14,6 @@
 
 namespace rt4 {
 
-int SoftwareRaster::width;
-int SoftwareRaster::height;
-ArrayView<const int> SoftwareRaster::lineMaskStarts;
-ArrayView<const int> SoftwareRaster::lineMaskWidths;
-Array<int> SoftwareRaster::pixels;
-int SoftwareRaster::clipLeft = 0;
-int SoftwareRaster::clipTop = 0;
-int SoftwareRaster::clipRight = 0;
-int SoftwareRaster::clipBottom = 0;
-Owned<FrameBuffer> SoftwareRaster::frameBuffer;
 
 namespace {
 
@@ -47,9 +38,9 @@ void blendRect(int x, int y, int width, int height, int color, int alpha) {
 } // namespace
 
 void SoftwareRaster::setSize(const Array<int>& pixels, int width, int height) {
-    SoftwareRaster::pixels = pixels;
-    SoftwareRaster::width = width;
-    SoftwareRaster::height = height;
+    theClient().raster.pixels = pixels;
+    theClient().raster.width = width;
+    theClient().raster.height = height;
     resetClip();
 }
 
@@ -74,11 +65,11 @@ void SoftwareRaster::shrinkClip(int left, int top, int right, int bottom) {
 void SoftwareRaster::resetClip() { setClip(0, 0, width, height); }
 
 SoftwareRaster::SavedTarget::~SavedTarget() {
-    setSize(pixels_, width_, height_);
-    clipLeft = left_;
-    clipTop = top_;
-    clipRight = right_;
-    clipBottom = bottom_;
+    raster_.setSize(pixels_, width_, height_);
+    raster_.clipLeft = left_;
+    raster_.clipTop = top_;
+    raster_.clipRight = right_;
+    raster_.clipBottom = bottom_;
 }
 
 void SoftwareRaster::setLineMasks(ArrayView<const int> starts, ArrayView<const int> widths) {
@@ -127,10 +118,10 @@ void SoftwareRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
 
 void SoftwareRaster::drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness) {
     if (x1 == x2 && y1 == y2) return;
-    const int offsetX = Rasteriser::left(), offsetY = Rasteriser::top();
+    const int offsetX = theClient().rasteriser.left(), offsetY = theClient().rasteriser.top();
     const ThickLine line(x1 - offsetX, y1 - offsetY, x2 - offsetX, y2 - offsetY, thickness);
     for (int i = 1; i <= 2; i++) {
-        Rasteriser::fillTriangle({line.x[0], line.y[0], 0}, {line.x[i], line.y[i], 0}, {line.x[i + 1], line.y[i + 1], 0}, color);
+        theClient().rasteriser.fillTriangle({line.x[0], line.y[0], 0}, {line.x[i], line.y[i], 0}, {line.x[i + 1], line.y[i + 1], 0}, color);
     }
 }
 

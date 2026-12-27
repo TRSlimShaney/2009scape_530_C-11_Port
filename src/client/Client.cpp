@@ -114,6 +114,54 @@
 #include "ui/PortMenuPages.h"
 #include "net/WorldList.h"
 #include "script/ClientScriptList.h"
+#include "config/BasTypeList.h"
+#include "config/CursorTypeList.h"
+#include "config/EnumTypeList.h"
+#include "config/FloTypeList.h"
+#include "config/FluTypeList.h"
+#include "config/IdkTypeList.h"
+#include "config/InvTypeList.h"
+#include "config/LightTypeList.h"
+#include "config/LocTypeList.h"
+#include "config/MsiTypeList.h"
+#include "config/NpcTypeList.h"
+#include "config/ObjTypeList.h"
+#include "config/ParamTypeList.h"
+#include "config/QuickChatCatTypeList.h"
+#include "config/QuickChatPhraseTypeList.h"
+#include "config/SeqTypeList.h"
+#include "config/SpotAnimTypeList.h"
+#include "config/StructTypeList.h"
+#include "config/VarbitTypeList.h"
+#include "config/VarpTypeList.h"
+#include "config/HitBarList.h"
+#include "graphics/GlRaster.h"
+#include "graphics/Material.h"
+#include "graphics/FontMetricsList.h"
+#include "config/BasType.h"
+#include "config/CursorType.h"
+#include "config/EnumType.h"
+#include "config/FloType.h"
+#include "config/FluType.h"
+#include "config/IdkType.h"
+#include "config/InvType.h"
+#include "config/LightType.h"
+#include "config/LocType.h"
+#include "config/MsiType.h"
+#include "config/NpcType.h"
+#include "config/ObjType.h"
+#include "config/ParamType.h"
+#include "config/QuickChatCatType.h"
+#include "config/QuickChatPhraseType.h"
+#include "config/SeqType.h"
+#include "config/SpotAnimType.h"
+#include "config/StructType.h"
+#include "config/VarbitType.h"
+#include "config/VarpType.h"
+#include "graphics/SoftwareFont.h"
+#include "graphics/SoftwareIndexedSprite.h"
+#include "graphics/Sprite.h"
+#include "graphics/IndexedSprite.h"
 
 namespace rt4 {
 
@@ -170,6 +218,43 @@ struct Client::Parts {
     Loading loading;
     MidiPlayer midiPlayer;
     MusicPlayer musicPlayer;
+    BasTypeList basTypes;
+    CursorTypeList cursorTypes;
+    EnumTypeList enumTypes;
+    FloTypeList floTypes;
+    FluTypeList fluTypes;
+    IdkTypeList idkTypes;
+    InvTypeList invTypes;
+    LightTypeList lightTypes;
+    LocTypeList locTypes;
+    MsiTypeList msiTypes;
+    NpcTypeList npcTypes;
+    ObjTypeList objTypes;
+    ParamTypeList paramTypes;
+    QuickChatCatTypeList quickChatCategories;
+    QuickChatPhraseTypeList quickChatPhrases;
+    SeqTypeList seqTypes;
+    SpotAnimTypeList spotAnimTypes;
+    StructTypeList structTypes;
+    VarbitTypeList varbitTypes;
+    VarpTypeList varpTypes;
+    Preferences preferences;
+    VarpDomain varps;
+    VarcDomain varcs;
+    Inv inventories;
+    PlayerSkillXpTable skills;
+    HitBarList healthBars;
+    GlobalConfig config;
+    GlRenderer gl;
+    Rasteriser rasteriser;
+    SoftwareRaster raster;
+    GlRaster glRaster;
+    Fonts fonts;
+    Sprites sprites;
+    Atmosphere atmosphere;
+    GlCleaner glCleaner;
+    MaterialState materials;
+    FontMetricsList fontMetrics;
     // @parts@
 };
 
@@ -226,6 +311,43 @@ Client::Client()
     , loading(parts_->loading)
     , midiPlayer(parts_->midiPlayer)
     , musicPlayer(parts_->musicPlayer)
+    , basTypes(parts_->basTypes)
+    , cursorTypes(parts_->cursorTypes)
+    , enumTypes(parts_->enumTypes)
+    , floTypes(parts_->floTypes)
+    , fluTypes(parts_->fluTypes)
+    , idkTypes(parts_->idkTypes)
+    , invTypes(parts_->invTypes)
+    , lightTypes(parts_->lightTypes)
+    , locTypes(parts_->locTypes)
+    , msiTypes(parts_->msiTypes)
+    , npcTypes(parts_->npcTypes)
+    , objTypes(parts_->objTypes)
+    , paramTypes(parts_->paramTypes)
+    , quickChatCategories(parts_->quickChatCategories)
+    , quickChatPhrases(parts_->quickChatPhrases)
+    , seqTypes(parts_->seqTypes)
+    , spotAnimTypes(parts_->spotAnimTypes)
+    , structTypes(parts_->structTypes)
+    , varbitTypes(parts_->varbitTypes)
+    , varpTypes(parts_->varpTypes)
+    , preferences(parts_->preferences)
+    , varps(parts_->varps)
+    , varcs(parts_->varcs)
+    , inventories(parts_->inventories)
+    , skills(parts_->skills)
+    , healthBars(parts_->healthBars)
+    , config(parts_->config)
+    , gl(parts_->gl)
+    , rasteriser(parts_->rasteriser)
+    , raster(parts_->raster)
+    , glRaster(parts_->glRaster)
+    , fonts(parts_->fonts)
+    , sprites(parts_->sprites)
+    , atmosphere(parts_->atmosphere)
+    , glCleaner(parts_->glCleaner)
+    , materials(parts_->materials)
+    , fontMetrics(parts_->fontMetrics)
       // @refs@
 {}
 
@@ -295,7 +417,7 @@ int choice(const std::string& value, const char* name, const std::vector<std::st
 }
 
 void openAudio() {
-    AudioChannel::stereo = Preferences::stereo;
+    AudioChannel::stereo = theClient().preferences.stereo;
     s_musicChannel = AudioChannel::open(GlobalConfig::AUDIO_SAMPLE_RATE, Client::musicStream);  // (a second ahead)
     s_soundChannel = AudioChannel::open(2048, Client::soundStream);
 }
@@ -311,7 +433,7 @@ void updateTitle() {
     theClient().interfaceInput.begin();
     theClient().gameLoop.undrawnCycles++;
     theClient().interfaceInput.update();
-    if (!GlRenderer::enabled) {
+    if (!theClient().gl.enabled) {
         Flames::update();
     } else {
         theClient().npcs.updateLoginScreen();
@@ -347,47 +469,47 @@ void followWindow() {
     const bool isShown = Client::state == Client::PLAYING || Client::state == Client::TITLE;
     const bool isDue = theClient().displayMode.canvasReplaceTime != 0 && theClient().displayMode.canvasReplaceTime < MonotonicClock::currentTimeMillis();
     if (isShown && (GameShell::replaceCanvas || isDue))
-        theClient().displayMode.setWindowMode(GameShell::replaceCanvas, theClient().displayMode.getWindowMode(), Preferences::fullScreenWidth, Preferences::fullScreenHeight);
+        theClient().displayMode.setWindowMode(GameShell::replaceCanvas, theClient().displayMode.getWindowMode(), theClient().preferences.fullScreenWidth, theClient().preferences.fullScreenHeight);
     if (GameShell::fullScreenWindow == nullptr) {
         const platform::Window::Size size = GameShell::mainWindow->size();
         if (size.width == GameShell::frameWidth && size.height == GameShell::frameHeight) return;
         GameShell::updateCanvasSize();
         theClient().displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;
     } else if (!GameShell::focus && isShown) {
-        theClient().displayMode.setWindowMode(false, Preferences::windowMode, -1, -1);
+        theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
     }
 }
 
 void draw(bool isEverything) {
     switch (Client::state) {
         case Client::STARTING: StartupBar::draw(isEverything, LocalizedText::of(Phrase::GAME0_LOADING), theClient().loading.text, theClient().loading.percentage); break;
-        case Client::LOADING: LoadingBar::render(false, Fonts::b12Full); break;
+        case Client::LOADING: LoadingBar::render(false, theClient().fonts.b12Full); break;
         case Client::TITLE: TitleScreen::draw(); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
             const int percent = theClient().mapLoader.getPercent();
-            Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
+            theClient().fonts.drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
             break;
         }
         case Client::PLAYING: theClient().gameLoop.draw(); break;
-        case Client::RECONNECTING: Fonts::drawTextOnScreen(false, LocalizedText::of(Phrase::CONLOST) + "<br>" + LocalizedText::of(Phrase::ATTEMPT_TO_REESTABLISH)); break;
+        case Client::RECONNECTING: theClient().fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::CONLOST) + "<br>" + LocalizedText::of(Phrase::ATTEMPT_TO_REESTABLISH)); break;
         case Client::FAILED: break;
     }
 }
 
 // Puts what was drawn into the window
 void show(bool isEverything) {
-    if (GlRenderer::enabled) {
-        GlRenderer::swapBuffers();
+    if (theClient().gl.enabled) {
+        theClient().gl.swapBuffers();
         theClient().screenAreas.showAll();
     } else if ((Client::state == Client::PLAYING || Client::state == Client::TITLE) && theClient().cheats.rectDebug == 0 && !isEverything) {
         for (int i = 0; i < theClient().screenAreas.count; i++) {
             ScreenAreas::Area& area = theClient().screenAreas.all[i];
-            if (area.isChanged) SoftwareRaster::frameBuffer->show(area.x, area.y, area.width, area.height);
+            if (area.isChanged) theClient().raster.frameBuffer->show(area.x, area.y, area.width, area.height);
             area.isChanged = false;
         }
     } else {
-        SoftwareRaster::frameBuffer->show();
+        theClient().raster.frameBuffer->show();
         theClient().screenAreas.showAll();
     }
 }
@@ -428,7 +550,7 @@ void Client::start(std::vector<std::string> arguments) {
 
 void Client::mainInit() {
     updateCanvasSize();
-    Preferences::read();
+    theClient().preferences.read();
     PortMenu::applySaved();  // not in the original
     PadSettings::load();
     ServerList::apply();
@@ -468,14 +590,14 @@ void Client::setState(State next) {
     if (isTitle(state) != isTitle(next)) {
         if (isTitle(next)) {
             theClient().musicPlayer.groupId = theClient().musicPlayer.titleSong;
-            if (Preferences::musicVolume == 0) theClient().midiPlayer.fadeOut();
-            else theClient().midiPlayer.fadeTo(theClient().archives.all[Archives::MUSIC], theClient().musicPlayer.titleSong, Preferences::musicVolume);
+            if (theClient().preferences.musicVolume == 0) theClient().midiPlayer.fadeOut();
+            else theClient().midiPlayer.fadeTo(theClient().archives.all[Archives::MUSIC], theClient().musicPlayer.titleSong, theClient().preferences.musicVolume);
         } else {
             theClient().midiPlayer.fadeOut();
         }
         theClient().archives.netQueue->writeLoggedIn(!isTitle(next));
     }
-    if (GlRenderer::enabled && (next == LOADING_MAP || next == LOADING_TITLE_MAP || next == RECONNECTING)) GlRenderer::copyFrontToBack();
+    if (theClient().gl.enabled && (next == LOADING_MAP || next == LOADING_TITLE_MAP || next == RECONNECTING)) theClient().gl.copyFrontToBack();
     state = next;
 }
 
@@ -513,7 +635,7 @@ void Client::startSession() {
     theClient().camera.reset();  // and the map
     theClient().miniMap.arrows.fill(HintArrow());
     theClient().roofs.neverRemove = false;
-    if (GlRenderer::enabled) Atmosphere::finishFade();
+    if (theClient().gl.enabled) theClient().atmosphere.finishFade();
 
     std::fill(theClient().chat.messages.begin(), theClient().chat.messages.end(), nullptr);
     theClient().chat.size = 0;
@@ -521,11 +643,11 @@ void Client::startSession() {
     theClient().friendsList.all.clear();
     theClient().clanChat.clear();
     for (Owned<StockMarketOffer>& offer : theClient().stockMarket.offers) offer = makeOwned<StockMarketOffer>();
-    Inv::clear();
-    VarpDomain::reset();
+    theClient().inventories.clear();
+    theClient().varps.reset();
     DelayedStateChange::clear();
-    std::fill(VarcDomain::varcs.begin(), VarcDomain::varcs.end(), -1);
-    for (int i = 0; i < 25; i++) PlayerSkillXpTable::boostedLevels.at(i) = PlayerSkillXpTable::baseLevels.at(i) = PlayerSkillXpTable::experience.at(i) = 0;
+    std::fill(theClient().varcs.varcs.begin(), theClient().varcs.varcs.end(), -1);
+    for (int i = 0; i < 25; i++) theClient().skills.boostedLevels.at(i) = theClient().skills.baseLevels.at(i) = theClient().skills.experience.at(i) = 0;
     PlayerAppearance::DEFAULT->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
     for (int i = 0; i < 8; i++) {
         Player::options.at(i) = nullptr;
@@ -556,18 +678,18 @@ void Client::reloadForRenderer() {
     theClient().scene.clear();
     theClient().miniMapPicture.clear();
     Caches::clear();
-    Rasteriser::textures->clear();
+    theClient().rasteriser.textures->clear();
     theClient().lights.clear();
     GlModel::resetCopyTargets();
     ShadowMap::destroy();
-    Sprites::clear();
+    theClient().sprites.clear();
     theClient().worldMap.clear(false);
     TitleScreen::clear();
     for (const Ref<Player>& player : theClient().players.players) if (player != nullptr) player->attachment.entity = nullptr;
-    if (GlRenderer::enabled) ShadowMap::setup();
+    if (theClient().gl.enabled) ShadowMap::setup();
     const Borrowed<Js5>& sprites = theClient().archives.all[Archives::SPRITES];
-    Fonts::load(sprites, theClient().archives.all[Archives::FONTS]);
-    Sprites::load(sprites);
+    theClient().fonts.load(sprites, theClient().archives.all[Archives::FONTS]);
+    theClient().sprites.load(sprites);
     theClient().miniMenu.clearSprites();
     if (state == LOADING) TitleScreen::load(sprites);
     if (state == TITLE) TitleScreen::start();
@@ -584,7 +706,7 @@ void Client::mainLoop() {
     theClient().keyboard.loop();
     theClient().mouse.loop();
     theClient().mouse.wheelRotation += PadFocus::takeWheel();  // not in the original: the controller's
-    if (GlRenderer::enabled) GlCleaner::process();
+    if (theClient().gl.enabled) theClient().glCleaner.process();
 
     if (state == STARTING || state == LOADING) {
         theClient().loading.update();
@@ -603,18 +725,18 @@ void Client::mainRedraw() {
     followWindow();
     const bool isEverything = fullRedraw.exchange(false);
     if (isEverything) paintFrameLetterbox();
-    if (GlRenderer::enabled) theClient().screenAreas.redrawAll();
+    if (theClient().gl.enabled) theClient().screenAreas.redrawAll();
     draw(isEverything);
     if (state != STARTING) show(isEverything);
     if (theClient().loading.isDone) Caches::age();
-    if (Preferences::safeMode && state == TITLE && theClient().interfaces.topLevelInterface != -1) {
-        Preferences::safeMode = false;
-        Preferences::write();
+    if (theClient().preferences.safeMode && state == TITLE && theClient().interfaces.topLevelInterface != -1) {
+        theClient().preferences.safeMode = false;
+        theClient().preferences.write();
     }
 }
 
 void Client::mainQuit() {
-    if (GlRenderer::enabled) GlRenderer::quit();
+    if (theClient().gl.enabled) theClient().gl.quit();
     if (fullScreenWindow != nullptr) FullScreen::leave(fullScreenWindow);
     theClient().mouseRecorder.stop();
     if (theClient().protocol.socket != nullptr) theClient().protocol.socket->close();

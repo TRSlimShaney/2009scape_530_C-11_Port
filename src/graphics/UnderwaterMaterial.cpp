@@ -2,6 +2,7 @@
 #include <memory>
 
 #include "graphics/GlRenderer.h"
+#include "client/Client.h"
 #include "graphics/Material.h"
 #include "graphics/Materials.h"
 
@@ -25,18 +26,18 @@ public:
         if (light_ || surface >= 0) {
             glPushMatrix();
             glLoadIdentity();
-            MaterialState::applyCamera();
+            theClient().materials.applyCamera();
             if (light_) {
                 texGenPlane(GL_S, GL_EYE_PLANE, 0.001f, 9.0E-4f, 0.0f, 0.0f);
                 texGenPlane(GL_T, GL_EYE_PLANE, 0.0f, 9.0E-4f, 0.001f, 0.0f);
-                texGenPlane(GL_R, GL_EYE_PLANE, 0.0f, 0.0f, 0.0f, (float)GlRenderer::animationClock * 0.005f);
+                texGenPlane(GL_R, GL_EYE_PLANE, 0.0f, 0.0f, 0.0f, (float)theClient().gl.animationClock * 0.005f);
                 glActiveTexture(GL_TEXTURE2);
             }
             float water[4];
             Materials::getWaterFogColor(water);
             glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, water);
             if (surface >= 0) {
-                const float depth = (float)MaterialState::waterDepth;
+                const float depth = (float)theClient().materials.waterDepth;
                 texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 1.0f / depth, 0.0f, (float)surface * 1.0f / depth);
                 glEnable(GL_TEXTURE_GEN_S);
             } else {
@@ -65,7 +66,7 @@ private:
     void beginList() const {
         glActiveTexture(GL_TEXTURE1);
         if (light_) {
-            glBindTexture(GL_TEXTURE_3D, MaterialState::ridges.volume);
+            glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
             texEnv(GL_COMBINE_RGB, GL_ADD);
             texEnv(GL_OPERAND0_RGB, GL_SRC_COLOR);
             texEnv(GL_COMBINE_ALPHA, GL_REPLACE);

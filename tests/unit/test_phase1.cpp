@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "../support/OriginalNames.h"
+#include "client/Client.h"
 #include "cache/Cache.h"
 #include "cache/Js5Compression.h"
 #include "config/GlobalConfig.h"
@@ -172,7 +173,7 @@ static void buffers() {
 
 static void isaac() {
     p("# isaac");
-    GlobalConfig::USE_ISAAC = true;
+    theClient().config.USE_ISAAC = true;
     const int seeds[3][4] = {{0, 0, 0, 0}, {1, 2, 3, 4}, {-1, 0x7fffffff, INT32_MIN, 123456789}};
     for (int k = 0; k < 3; k++) {
         IsaacRandom r(Array<int>{seeds[k][0], seeds[k][1], seeds[k][2], seeds[k][3]});
@@ -180,7 +181,7 @@ static void isaac() {
         for (int i = 0; i < 600; i++) s += " " + S(r.getNextKey());
         p(s);
     }
-    GlobalConfig::USE_ISAAC = false;
+    theClient().config.USE_ISAAC = false;
     p("isaac off " + S(IsaacRandom(Array<int>{1, 2, 3, 4}).getNextKey()));
 }
 
@@ -384,6 +385,7 @@ static void compression(const std::string& gzipHex) {
 }
 
 int main(int argc, char** argv) {
+    rt4::Client::setUp();
     if (argc < 2) {
         std::fprintf(stderr, "usage: %s <golden/phase1.txt>\n", argv[0]);
         return 2;

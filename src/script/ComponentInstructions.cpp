@@ -173,7 +173,7 @@ void setItem(ScriptRun& s, C c) {
         return;
     }
     c->objCount = n[1];
-    const Ref<ObjType> type = ObjTypeList::get(n[0]);
+    const Ref<ObjType> type = theClient().objTypes.get(n[0]);
     c->modelXOffset = type->xOffset2D;
     c->modelZOffset = type->yOffset2D;
     c->modelXAngle = type->xAngle2D;

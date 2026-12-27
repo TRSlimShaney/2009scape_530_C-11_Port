@@ -70,7 +70,7 @@ private:
         const int parent = next();
         const Ref<Component> inventory = theClient().interfaces.getComponent(Wrapping(parent << 16) + next());
         const int item = next();
-        if (hasFailed_ || item == -1 || (ObjTypeList::get(item)->members && !theClient().login.mapMembers)) return 0;
+        if (hasFailed_ || item == -1 || (theClient().objTypes.get(item)->members && !theClient().login.mapMembers)) return 0;
         if (inventory == nullptr || inventory->objTypes.empty()) return fail();
         Wrapping count;
         for (int i = 0; i < inventory->objTypes.length(); i++) {
@@ -83,27 +83,27 @@ private:
 
     int value(int opcode) {
         switch (opcode) {
-        case 1: return entry(PlayerSkillXpTable::boostedLevels);
-        case 2: return entry(PlayerSkillXpTable::baseLevels);
-        case 3: return entry(PlayerSkillXpTable::experience);
+        case 1: return entry(theClient().skills.boostedLevels);
+        case 2: return entry(theClient().skills.baseLevels);
+        case 3: return entry(theClient().skills.experience);
         case 4: return items(false);
-        case 5: return entry(VarpDomain::activeVarps);
-        case 6: return PlayerSkillXpTable::experienceFor(entry(PlayerSkillXpTable::baseLevels) + 1);
-        case 7: return (int)(Wrapping(entry(VarpDomain::activeVarps)) * 100) / 46875;
+        case 5: return entry(theClient().varps.activeVarps);
+        case 6: return PlayerSkillXpTable::experienceFor(entry(theClient().skills.baseLevels) + 1);
+        case 7: return (int)(Wrapping(entry(theClient().varps.activeVarps)) * 100) / 46875;
         case 8: return theClient().players.self == nullptr ? fail() : theClient().players.self->combatLevel;
         case 9: {
             int total = 0;
-            for (int level : PlayerSkillXpTable::baseLevels) total += level;
+            for (int level : theClient().skills.baseLevels) total += level;
             return total;
         }
         case 10: return items(true);
         case 11: return Player::runEnergy;
         case 12: return Player::weight;
         case 13: {
-            const int bits = entry(VarpDomain::activeVarps);
+            const int bits = entry(theClient().varps.activeVarps);
             return bits >> (next() & 31) & 1;
         }
-        case 14: return VarpDomain::getVarbit(next());
+        case 14: return theClient().varps.getVarbit(next());
         case 18: return theClient().players.self == nullptr ? fail() : (theClient().players.self->xFine >> 7) + theClient().camera.originX;
         case 19: return theClient().players.self == nullptr ? fail() : (theClient().players.self->yFine >> 7) + theClient().camera.originY;
         case 20: return next();

@@ -459,16 +459,16 @@ Ref<Model> Component::getModel(const AnimationFrame& at, bool active, Borrowed<P
         if (id == -1) return nullptr;
         model = modelFromCache(id, at);
         break;
-    case NPC_HEAD: model = NpcTypeList::get(id)->getHeadModel(at); break;
+    case NPC_HEAD: model = theClient().npcTypes.get(id)->getHeadModel(at); break;
     case PLAYER_HEAD:
         if (appearance == nullptr) return nullptr;
         model = appearance->getHeadModel(at);
         break;
-    case OBJECT: model = ObjTypeList::get(id)->getModel(at.nextFrame, at.time, at.seq, 10, at.frame); break;
+    case OBJECT: model = theClient().objTypes.get(id)->getModel(at.nextFrame, at.time, at.seq, 10, at.frame); break;
     case NPC_BODY: {
         BodyPose pose;
         pose.action = at;
-        model = NpcTypeList::get(id)->getBodyModel(pose);
+        model = theClient().npcTypes.get(id)->getBodyModel(pose);
         break;
     }
     case OTHER_HEAD:  // described by the number

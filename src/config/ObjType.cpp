@@ -1,5 +1,6 @@
 #include "config/ObjType.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "cache/Js5.h"
@@ -17,8 +18,8 @@ namespace rt4 {
 
 namespace {
 
-bool isReady(int model) { return ObjTypeList::modelsArchive->isFileReady(model, 0); }
-Ref<RawModel> load(int model) { return RawModel::create(ObjTypeList::modelsArchive, model); }
+bool isReady(int model) { return theClient().objTypes.modelsArchive->isFileReady(model, 0); }
+Ref<RawModel> load(int model) { return RawModel::create(theClient().objTypes.modelsArchive, model); }
 
 } // namespace
 
@@ -103,7 +104,7 @@ Ref<ObjType> ObjType::getCountVariant(int count) {
     for (int i = 0; count > 1 && !countobj.empty() && i < countobj.length(); i++) {
         if (countco.at(i) != 0 && count >= countco.at(i)) variant = countobj.at(i);
     }
-    return variant == -1 ? Ref<ObjType>(this) : ObjTypeList::get(variant);
+    return variant == -1 ? Ref<ObjType>(this) : theClient().objTypes.get(variant);
 }
 
 void ObjType::copyPicture(const ObjType& looks) {
@@ -144,7 +145,7 @@ void ObjType::makeLent(const ObjType& link, const ObjType& looks) {
 Ref<Model> ObjType::getModel(int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame) {
     const Ref<ObjType> shown = getCountVariant(count);
     if (shown.get() != this) return shown->getModel(nextFrame, time, seq, 1, frame);
-    Ref<Model> made = ObjTypeList::models.get(id);
+    Ref<Model> made = theClient().objTypes.models.get(id);
     if (made == nullptr) {
         const Ref<RawModel> raw = load(model);
         if (raw == nullptr) return nullptr;
@@ -152,8 +153,8 @@ Ref<Model> ObjType::getModel(int nextFrame, int time, const Ref<SeqType>& seq, i
         made = raw->createModel(ambient + 64, contrast + 768, -50, -10, -50);
         if (isResized()) made->resize(resizeX, resizeY, resizeZ);
         made->pickable = true;
-        if (GlRenderer::enabled) castRef<GlModel>(made)->release(0, true);
-        ObjTypeList::models.put(made, id);
+        if (theClient().gl.enabled) castRef<GlModel>(made)->release(0, true);
+        theClient().objTypes.models.put(made, id);
     }
     return seq == nullptr ? made : seq->animateEntity(made, frame, nextFrame, time);
 }

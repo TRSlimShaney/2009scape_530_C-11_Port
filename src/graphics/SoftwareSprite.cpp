@@ -1,5 +1,6 @@
 #include "graphics/SoftwareSprite.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -80,10 +81,10 @@ void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom,
                             pivotX2 * sine + below * cosine, -(right - pivotX2) * sine + below * cosine};
     const auto low = [](const int* corners, int center) { return ((*std::min_element(corners, corners + 4) >> 12) + center) >> 4; };
     const auto high = [](const int* corners, int center) { return (((*std::max_element(corners, corners + 4) + 4095) >> 12) + center + 15) >> 4; };
-    const int minX = std::max(low(cornersX, centerX), SoftwareRaster::clipLeft);
-    const int maxX = std::min(high(cornersX, centerX), SoftwareRaster::clipRight);
-    const int minY = std::max(low(cornersY, centerY), SoftwareRaster::clipTop);
-    const int maxY = std::min(high(cornersY, centerY), SoftwareRaster::clipBottom);
+    const int minX = std::max(low(cornersX, centerX), theClient().raster.clipLeft);
+    const int maxX = std::min(high(cornersX, centerX), theClient().raster.clipRight);
+    const int minY = std::max(low(cornersY, centerY), theClient().raster.clipTop);
+    const int maxY = std::min(high(cornersY, centerY), theClient().raster.clipBottom);
     if (minX >= maxX || minY >= maxY) return;
 
     // From here on the place in the sprite, in 4096ths of a pixel
@@ -113,14 +114,14 @@ public:
     // around, middle: the point of the sprite that comes to that of the area
     TurnedArea(const SoftwareSprite& sprite, int x, int y, Wrapping sine, Wrapping cosine, int aroundX, int aroundY, int middleX, int middleY)
         : source_(sprite.pixels.data()), sourceLength_(sprite.pixels.length()), width_(sprite.width),
-          targetLength_(SoftwareRaster::pixels.length()), sine_(sine), cosine_(cosine),
+          targetLength_(theClient().raster.pixels.length()), sine_(sine), cosine_(cosine),
           u_(aroundX - middleY * sine - middleX * cosine), v_(aroundY - (middleY * cosine - middleX * sine)),
-          target_(x + y * SoftwareRaster::width) {}
+          target_(x + y * theClient().raster.width) {}
 
     void nextRow() {
         u_ += sine_;
         v_ += cosine_;
-        target_ += SoftwareRaster::width;
+        target_ += theClient().raster.width;
     }
 
     // Both return false when they stopped.
@@ -159,7 +160,7 @@ private:
     bool walk(int start, int count, const Pixel& pixel) {
         Wrapping u = u_ + cosine_ * start, v = v_ - sine_ * start;
         for (int at = target_ + start; count > 0; count--, at++, u += cosine_, v -= sine_)
-            if ((uint32_t)at >= (uint32_t)targetLength_ || !pixel(u, v, SoftwareRaster::pixels.data()[at])) return false;
+            if ((uint32_t)at >= (uint32_t)targetLength_ || !pixel(u, v, theClient().raster.pixels.data()[at])) return false;
         return true;
     }
 
@@ -228,7 +229,7 @@ void SoftwareAlphaSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight,
 void SoftwareAlphaSprite::renderAngled(int x, int y, int angle, int zoom) { drawAngled(*this, x, y, angle, zoom, PutOpacityBlended{256}); }
 
 void SoftwareSprite::drawClipped(int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
-    if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != maskStarts.length()) throw StateError();
+    if (theClient().raster.clipBottom - theClient().raster.clipTop != maskStarts.length()) throw StateError();
     blit::copyMasked(pixels.data(), width, height, x + xOffset, y + yOffset, maskStarts, maskWidths, Put());
 }
 
@@ -256,7 +257,7 @@ void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anch
         if (!area.smooth(maskStarts[row], maskWidths[row], false)) return;
 }
 
-void SoftwareSprite::makeTarget() { SoftwareRaster::setSize(pixels, width, height); }
+void SoftwareSprite::makeTarget() { theClient().raster.setSize(pixels, width, height); }
 
 void SoftwareSprite::flipHorizontal() {
     const Array<int> flipped = pixels.clone();  // others may use the old ones

@@ -1,5 +1,6 @@
 #include "config/Variants.h"
 
+#include "client/Client.h"
 #include "config/VarpDomain.h"
 #include "core/Buffer.h"
 
@@ -16,7 +17,7 @@ void Variants::decode(Buffer& buffer, bool hasOther) {
 }
 
 int Variants::current() const {
-    const int value = varbit != -1 ? VarpDomain::getVarbit(varbit) : varp != -1 ? VarpDomain::activeVarps.at(varp) : -1;
+    const int value = varbit != -1 ? theClient().varps.getVarbit(varbit) : varp != -1 ? theClient().varps.activeVarps.at(varp) : -1;
     const int other = ids.length() - 1;
     return ids[value < 0 || value >= other || ids[value] == -1 ? other : value];
 }

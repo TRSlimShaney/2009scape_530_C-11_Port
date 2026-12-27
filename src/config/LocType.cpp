@@ -12,7 +12,7 @@ namespace rt4 {
 
 namespace {
 
-bool isModelReady(int model) { return LocTypeList::modelsArchive->isFileReady(model & 0xFFFF, 0); }
+bool isModelReady(int model) { return theClient().locTypes.modelsArchive->isFileReady(model & 0xFFFF, 0); }
 
 } // namespace
 
@@ -30,13 +30,13 @@ bool LocType::isReady(int shape) const {
 
 Ref<LocType> LocType::getVariant() const {
     const int variant = variants.current();
-    return variant == -1 ? Ref<LocType>() : LocTypeList::get(variant);
+    return variant == -1 ? Ref<LocType>() : theClient().locTypes.get(variant);
 }
 
 bool LocType::hasAreaSound() const {
     const auto hasSound = [](const LocType& type) { return type.bgsound != -1 || !type.bgsounds.empty(); };
     if (!variants) return hasSound(*this);
-    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*LocTypeList::get(id)); });
+    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*theClient().locTypes.get(id)); });
 }
 
 void LocType::postDecode() {

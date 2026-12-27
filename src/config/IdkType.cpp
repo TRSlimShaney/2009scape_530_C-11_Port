@@ -1,5 +1,6 @@
 #include "config/IdkType.h"
 
+#include "client/Client.h"
 #include "cache/Js5.h"
 #include "config/IdkTypeList.h"
 #include "core/Buffer.h"
@@ -11,7 +12,7 @@ namespace {
 
 bool areReady(ArrayView<const int> models) {
     bool isReady = true;
-    for (const int model : models) isReady &= model == -1 || IdkTypeList::modelsArchive->isFileReady(model, 0);
+    for (const int model : models) isReady &= model == -1 || theClient().idkTypes.modelsArchive->isFileReady(model, 0);
     return isReady;
 }
 
@@ -32,7 +33,7 @@ Ref<RawModel> IdkType::getBodyModel() const {
     if (models.empty()) return nullptr;
     const int count = models.length();
     UniqueArray<Ref<RawModel>> parts(count);
-    for (int i = 0; i < count; i++) parts[i] = RawModel::create(IdkTypeList::modelsArchive, models.at(i));
+    for (int i = 0; i < count; i++) parts[i] = RawModel::create(theClient().idkTypes.modelsArchive, models.at(i));
     const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
     colors.applyWithoutPalette(*whole);
     return whole;
@@ -42,7 +43,7 @@ Ref<RawModel> IdkType::getHeadModel() const {
     int count = 0;
     UniqueArray<Ref<RawModel>> parts(headModels.length());
     for (const int model : headModels) {
-        if (model != -1) parts[count++] = RawModel::create(IdkTypeList::modelsArchive, model);
+        if (model != -1) parts[count++] = RawModel::create(theClient().idkTypes.modelsArchive, model);
     }
     const Ref<RawModel> whole = makeRef<RawModel>(parts, count);
     colors.applyWithoutPalette(*whole);

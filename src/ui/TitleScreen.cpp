@@ -52,7 +52,7 @@ void TitleScreen::start() {
     theClient().mouseCursor.show(theClient().mouseCursor.ofScripts);
     theClient().players.self = makeRef<Player>();
     theClient().players.self->xFine = theClient().players.self->yFine = 3000;
-    if (!GlRenderer::enabled) {
+    if (!theClient().gl.enabled) {
         Flames::load(theClient().archives.all[Archives::SPRITES]);
         Client::setState(Client::TITLE);
         return;
@@ -63,7 +63,7 @@ void TitleScreen::start() {
     } else {
         theClient().camera.updateForLogin();
     }
-    Atmosphere::finishFade();
+    theClient().atmosphere.finishFade();
     theClient().mapLoader.loadLoginScreen();
     Client::setState(Client::LOADING_TITLE_MAP);
 }

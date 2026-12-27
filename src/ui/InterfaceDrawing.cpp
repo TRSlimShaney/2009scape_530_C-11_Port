@@ -115,7 +115,7 @@ void setClip(const Clip& clip) { Raster::setClip(clip.left, clip.top, clip.right
 
 void startClip(const Clip& clip) {
     setClip(clip);
-    if (!GlRenderer::enabled) Rasteriser::prepare();
+    if (!theClient().gl.enabled) theClient().rasteriser.prepare();
 }
 
 void keepRedrawing(int area) { theClient().screenAreas.all[area].isStale = theClient().screenAreas.all[area].isChanged = true; }
@@ -166,13 +166,13 @@ void updateContents(Component& c) {
 void drawStatistics(int right, int y) {
     const auto line = [&](const Text& text, int color) {
         y += 15;
-        Fonts::p12Full->renderRight(text, right, y, color, 0);
+        theClient().fonts.p12Full->renderRight(text, right, y, color, 0);
     };
     line("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), YELLOW);
     const int memory = GameShell::USED_MEMORY / 1024 / 1024;
     line("RAM: " + Text::number(memory) + " MB", memory > 128 ? RED : YELLOW);
-    if (GlRenderer::enabled) {
-        const int onCard = (GlCleaner::onCardTexture + GlCleaner::onCardGeometry + GlCleaner::onCard2d) / 1024 / 1024;
+    if (theClient().gl.enabled) {
+        const int onCard = (theClient().glCleaner.onCardTexture + theClient().glCleaner.onCardGeometry + theClient().glCleaner.onCard2d) / 1024 / 1024;
         line("GPU: " + Text::number(onCard) + " MB", onCard > 64 ? RED : YELLOW);
     }
 
@@ -183,7 +183,7 @@ void drawStatistics(int right, int y) {
         complete += provider->getTotalVerifiedGroups();
     }
     const Text percent = formatNumber(0, true, 2, divide(verified * 10000, size));
-    Fonts::p11Full->renderRight("Cache: " + percent + "% (" + Text::number(divide(complete * 100, size)) + "%)", right, y + 15, YELLOW, 0);
+    theClient().fonts.p11Full->renderRight("Cache: " + percent + "% (" + Text::number(divide(complete * 100, size)) + "%)", right, y + 15, YELLOW, 0);
 }
 
 // Is it a component that is all the client's?
@@ -191,7 +191,7 @@ bool drawContents(const Placed& p) {
     const Ref<Component>& component = p.component;
     switch (component->clientCode) {
     case Component::LOGIN_SCENE:
-        if (!GlRenderer::enabled) return false;
+        if (!theClient().gl.enabled) return false;
     case Component::GAME:
         theClient().interfaces.gameViewportComponent = component;
         s_hasSceneTooltip = true;
@@ -223,7 +223,7 @@ bool drawContents(const Placed& p) {
         setClip(p.clip);
         return true;
     case Component::FLAMES:
-        if (GlRenderer::enabled) return true;
+        if (theClient().gl.enabled) return true;
         Flames::render(p.x, p.y);
         keepRedrawing(p.area);
         return true;
@@ -280,7 +280,7 @@ Text itemCount(int count) {
 
 void drawText(const Placed& p) {
     const Component& c = *p.component;
-    const Ref<Font> font = p.component->getFont(Sprites::nameIcons);
+    const Ref<Font> font = p.component->getFont(theClient().sprites.nameIcons);
     if (font == nullptr) {
         redrawIfFailed(p.component);
         return;
@@ -289,7 +289,7 @@ void drawText(const Placed& p) {
     Text text = isActive && c.activeText.length() > 0 ? c.activeText : c.text;
     int color = colorOf(p, isActive);
     if (c.isNewer && c.objId != -1) {
-        const Ref<ObjType> item = ObjTypeList::get(c.objId);
+        const Ref<ObjType> item = theClient().objTypes.get(c.objId);
         text = item->name == nullptr ? Text("null") : item->name;
         if ((item->stackable == 1 || c.objCount != 1) && c.objCount != -1) text = MiniMenu::ITEM_COLOR + text + "</col> x" + itemCount(c.objCount);
     }
@@ -310,7 +310,7 @@ void drawTiles(const Placed& p, const Ref<Sprite>& sprite) {
     // The card repeats a texture by itself if its size is a power of 2.
     int acrossAtOnce = 1, downAtOnce = 1;
     Ref<GlSprite> repeated;
-    if (GlRenderer::enabled) {
+    if (theClient().gl.enabled) {
         const bool repeatsAcross = ints::isPowerOf2(sprite->width), repeatsDown = ints::isPowerOf2(sprite->height);
         if (repeatsAcross) acrossAtOnce = across;
         if (repeatsDown) downAtOnce = down;
@@ -322,7 +322,7 @@ void drawTiles(const Placed& p, const Ref<Sprite>& sprite) {
             if (repeated != nullptr) {
                 if (p.transparency == 0) repeated->renderTiled(x, y, acrossAtOnce, downAtOnce);
                 else repeated->renderTiledAlpha(x, y, p.opacity(), acrossAtOnce, downAtOnce);
-            } else if (c.angle2d != 0 && !GlRenderer::enabled) {
+            } else if (c.angle2d != 0 && !theClient().gl.enabled) {
                 sprite->renderAngled(x + width / 2, y + height / 2, c.angle2d, 4096);
             } else if (p.transparency == 0) {
                 sprite->render(x, y);
@@ -366,9 +366,9 @@ Ref<Model> modelOf(const Placed& p, int& yOffset) {
     Component& c = *p.component;
     const bool isActive = OldScripts::isActive(c);
     const int seqId = isActive ? c.activeModelSeqId : c.modelSeqId;
-    const Ref<SeqType> seq = seqId == -1 ? Ref<SeqType>() : SeqTypeList::get(seqId);
+    const Ref<SeqType> seq = seqId == -1 ? Ref<SeqType>() : theClient().seqTypes.get(seqId);
     if (c.objId != -1) {
-        const Ref<ObjType> item = ObjTypeList::get(c.objId)->getCountVariant(c.objCount);
+        const Ref<ObjType> item = theClient().objTypes.get(c.objId)->getCountVariant(c.objCount);
         const Ref<Model> model = item->getModel(c.seqNextFrame, c.seqCycle, seq, 1, c.seqFrame);
         if (model == nullptr) theClient().interfaces.redraw(*p.component);
         else yOffset = -model->getMinY() / 2;
@@ -401,40 +401,40 @@ void drawModel(const Placed& p) {
         z += c.modelZOffset;
     }
 
-    if (!GlRenderer::enabled) {
-        Rasteriser::setCenter(centerX, centerY);
+    if (!theClient().gl.enabled) {
+        theClient().rasteriser.setCenter(centerX, centerY);
         if (c.isNewer && c.modelOrtho) castRef<SoftwareModel>(model)->drawWithoutPerspective(c.modelYAngle, roll, c.modelXAngle, x, y, z, c.modelZoom);
         else model->draw(c.modelYAngle, roll, c.modelXAngle, x, y, z, -1);
-        Rasteriser::resetCenter();
+        theClient().rasteriser.resetCenter();
         return;
     }
     if (c.modelOrtho) {
-        GlRenderer::setupModelPreview(centerX, centerY, c.modelZoom, c.modelViewAngle, scaleX, scaleY);
+        theClient().gl.setupModelPreview(centerX, centerY, c.modelZoom, c.modelViewAngle, scaleX, scaleY);
     } else {
-        GlRenderer::setFullscreenCamera(centerX, centerY, scaleX, scaleY);
-        GlRenderer::setDepthBias(c.modelNearClip, (float)c.modelViewAngle * 1.5f);
+        theClient().gl.setFullscreenCamera(centerX, centerY, scaleX, scaleY);
+        theClient().gl.setDepthBias(c.modelNearClip, (float)c.modelViewAngle * 1.5f);
     }
-    GlRenderer::restoreLighting();
-    GlRenderer::setDepthTestEnabled(true);
-    GlRenderer::setFogEnabled(false);
-    Atmosphere::useDefault(Preferences::brightness);
+    theClient().gl.restoreLighting();
+    theClient().gl.setDepthTestEnabled(true);
+    theClient().gl.setFogEnabled(false);
+    theClient().atmosphere.useDefault(theClient().preferences.brightness);
     if (theClient().gameView.isDepthUsed) {
-        GlRaster::resetClip();
-        GlRenderer::clearDepthBuffer();
+        theClient().glRaster.resetClip();
+        theClient().gl.clearDepthBuffer();
         setClip(p.clip);
         theClient().gameView.isDepthUsed = false;
     }
-    if (c.modelTransparent) GlRenderer::disableDepthMask();
+    if (c.modelTransparent) theClient().gl.disableDepthMask();
     model->draw(c.modelYAngle, roll, c.modelXAngle, x, y, z, -1);
-    if (c.modelTransparent) GlRenderer::enableDepthMask();
+    if (c.modelTransparent) theClient().gl.enableDepthMask();
 }
 
 // ---- Older interfaces only: inventories, tooltips and scrollbars ----
 
 // Items held at the edge of a list scroll it.
 void scrollWithItem(Component& list, int itemY) {
-    const int top = GlRenderer::enabled ? GlRaster::clipTop : SoftwareRaster::clipTop;
-    const int bottom = GlRenderer::enabled ? GlRaster::clipBottom : SoftwareRaster::clipBottom;
+    const int top = theClient().gl.enabled ? theClient().glRaster.clipTop : theClient().raster.clipTop;
+    const int bottom = theClient().gl.enabled ? theClient().glRaster.clipBottom : theClient().raster.clipBottom;
     const int cycles = theClient().gameLoop.undrawnCycles;
     const auto scroll = [&](int amount) {
         list.scrollY += amount;
@@ -462,7 +462,7 @@ void drawItem(const Placed& p, int slot, int x, int y) {
     if (!p.clip.touches(x, y, 32) && !isHeld) return;
     const bool isSelected = theClient().selection.kind == Selection::ITEM && theClient().selection.itemSlot == slot && theClient().selection.inventoryId == c.id;
     const Ref<Sprite> sprite = ObjPicture::get(isSelected ? ObjPicture::WHITE : ObjPicture::BLACK, c.objTypes.at(slot) - 1, c.objDrawText, c.objCounts.at(slot), isSelected ? 0 : 0x302020);
-    if (Rasteriser::replacedTexture) theClient().screenAreas.all[p.area].isStale = true;
+    if (theClient().rasteriser.replacedTexture) theClient().screenAreas.all[p.area].isStale = true;
     if (sprite == nullptr) theClient().interfaces.redraw(*p.component);
     else if (isHeld) drawHeldItem(p, *sprite, x, y);
     else if (theClient().heldItem.isPressed(c, slot)) sprite->renderAlpha(x, y, 128);
@@ -487,7 +487,7 @@ void drawInventory(const Placed& p) {
 
 void drawInventoryAsText(const Placed& p) {
     Component& c = *p.component;
-    const Ref<Font> font = c.getFont(Sprites::nameIcons);
+    const Ref<Font> font = c.getFont(theClient().sprites.nameIcons);
     if (font == nullptr) {
         redrawIfFailed(p.component);
         return;
@@ -495,7 +495,7 @@ void drawInventoryAsText(const Placed& p) {
     const int shadow = c.shadowed ? 0 : -1;
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
         if (c.objTypes.at(slot) <= 0) continue;
-        const Ref<ObjType> item = ObjTypeList::get(c.objTypes.at(slot) - 1);
+        const Ref<ObjType> item = theClient().objTypes.get(c.objTypes.at(slot) - 1);
         Text text = MiniMenu::ITEM_COLOR + item->name + "</col>";
         if (item->stackable == 1 || c.objCounts.at(slot) != 1) text = text + " x" + itemCount(c.objCounts.at(slot));
         const int x = p.x + slot % c.baseWidth * (c.invMarginX + 115), y = p.y + slot / c.baseWidth * (c.invMarginY + 12);
@@ -518,7 +518,7 @@ std::vector<Text> linesOf(Text text) {
 // Under the component, at its right end
 void drawTooltipOf(const Placed& p) {
     const Component& c = *p.component;
-    Font& font = *Fonts::p12Full;
+    Font& font = *theClient().fonts.p12Full;
     const std::vector<Text> lines = linesOf(OldScripts::fillIn(c, c.text));
     int width = 0;
     for (const Text& line : lines) width = std::max(width, font.getStringWidth(line));
@@ -538,8 +538,8 @@ void drawTooltipOf(const Placed& p) {
 
 void drawScrollbar(const Component& c, int x, int y) {
     const int TRACK = 0x23201B, THUMB = 0x4D4233, LIGHT = 0x766654, DARK = 0x332D25;
-    Sprites::scrollbars[0]->renderTransparent(x, y);
-    Sprites::scrollbars[1]->renderTransparent(x, y + c.height - 16);
+    theClient().sprites.scrollbars[0]->renderTransparent(x, y);
+    theClient().sprites.scrollbars[1]->renderTransparent(x, y + c.height - 16);
     const int size = std::max(divide(c.height * (c.height - 32), c.contentHeight), 8);
     const int top = y + 16 + divide(c.scrollY * (c.height - size - 32), c.contentHeight - c.height);
     Raster::fillRect(x, y + 16, 16, c.height - 32, TRACK);
@@ -675,7 +675,7 @@ void InterfaceDrawing::draw() {
     s_tooltip = nullptr;
     s_hasSceneTooltip = false;
     theClient().heldItem.hovered = nullptr;
-    if (GlRenderer::enabled) theClient().gameView.isDepthUsed = true;
+    if (theClient().gl.enabled) theClient().gameView.isDepthUsed = true;
     if (theClient().interfaces.topLevelInterface == -1) return;
 
     theClient().screenAreas.clear();

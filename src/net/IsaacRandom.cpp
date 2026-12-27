@@ -1,5 +1,6 @@
 #include "net/IsaacRandom.h"
 
+#include "client/Client.h"
 #include "config/GlobalConfig.h"
 #include "core/UniqueArray.h"
 
@@ -36,7 +37,7 @@ IsaacRandom::IsaacRandom(ArrayView<const int> seed) {
 }
 
 int IsaacRandom::getNextKey() {
-    if (!GlobalConfig::USE_ISAAC) return 0;
+    if (!theClient().config.USE_ISAAC) return 0;
     if (left_ == 0) refill();
     return (int)results_[--left_];
 }

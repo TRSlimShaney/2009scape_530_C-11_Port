@@ -1,5 +1,6 @@
 #include "graphics/Atmosphere.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <iterator>
 
@@ -11,13 +12,6 @@
 
 namespace rt4 {
 
-Environment Atmosphere::environments[13][13];
-float Atmosphere::lightPosition[4];
-int Atmosphere::lightX;
-int Atmosphere::lightZ;
-int Atmosphere::lightColor = -1;
-float Atmosphere::ambient;
-float Atmosphere::sunlight = -1.0f;
 
 namespace {
 
@@ -79,7 +73,7 @@ void Atmosphere::finishFade() { s_finishFade = true; }
 int Atmosphere::update(int delta, int chunkX, int chunkY, int brightness) {
     Environment to = environments[chunkX][chunkY];
     to.ambient = withBrightness(to.ambient, brightness);
-    if (!Preferences::fogEnabled) to.fogDepth = 0;
+    if (!theClient().preferences.fogEnabled) to.fogDepth = 0;
     if (to.lightColor != s_to.lightColor || to.ambient != s_to.ambient || to.sunlight != s_to.sunlight || to.backlight != s_to.backlight
         || to.fogColor != s_to.fogColor || to.fogDepth != s_to.fogDepth) {
         s_from = s_now;

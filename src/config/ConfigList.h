@@ -21,11 +21,11 @@ template <typename List, typename Type>
 class ConfigList {
 public:
     // The entry with that number: one with the default values if the archive doesn't have it.
-    static Ref<Type> get(int id);
+    Ref<Type> get(int id);
 
-    static void clear();
-    static void clean();
-    static void removeOld();
+    void clear();
+    void clean();
+    void removeOld();
 
 protected:
     static constexpr int GROUP = 0;
@@ -33,13 +33,14 @@ protected:
     static constexpr int CACHE_SIZE = 64;
     static constexpr int MAX_AGE = 5;
 
-    static Array<int8_t> fetch(int id);
-    static Ref<Type> create(int id);
+    Array<int8_t> fetch(int id);
+    Ref<Type> create(int id);
 
-    static Borrowed<Js5> archive;
+    Borrowed<Js5> archive;
 
 private:
-    static ObjectCache<Ref<Type>> types;
+    ObjectCache<Ref<Type>> types{List::CACHE_SIZE};
+    List& self() { return static_cast<List&>(*this); }
 };
 
 } // namespace rt4

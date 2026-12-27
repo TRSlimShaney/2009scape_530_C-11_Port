@@ -17,7 +17,6 @@ namespace rt4 {
 
 namespace {
 
-const int COUNT = 3500;
 const int DELAY = 500;  // milliseconds
 
 struct Pending {
@@ -39,16 +38,10 @@ int withVarbit(int varp, const VarbitType& type, int value) {
 
 } // namespace
 
-UniqueArray<int> VarpDomain::varp = UniqueArray<int>(COUNT);
-UniqueArray<int> VarpDomain::activeVarps = UniqueArray<int>(COUNT);
-UpdateLog VarpDomain::updates;
-int VarpDomain::chatEffectsDisabled = 0;
-int VarpDomain::mouseButtons = 0;
-int VarpDomain::inserting = 0;
 
 void VarpDomain::reset() {
-    for (int i = 0; i < VarpTypeList::count; i++) {
-        if (VarpTypeList::get(i)->clientCode == 0) {
+    for (int i = 0; i < theClient().varpTypes.count; i++) {
+        if (theClient().varpTypes.get(i)->clientCode == 0) {
             varp.at(i) = 0;
             activeVarps.at(i) = 0;
         }
@@ -73,17 +66,17 @@ void VarpDomain::setVarp(int id, int value) {
 }
 
 int VarpDomain::getVarbit(int id) {
-    const Ref<VarbitType> type = VarbitTypeList::get(id);
+    const Ref<VarbitType> type = theClient().varbitTypes.get(id);
     return (activeVarps.at(type->baseVar) >> type->startBit) & maskOf(*type);
 }
 
 void VarpDomain::setVarbitClient(int id, int value) {
-    const Ref<VarbitType> type = VarbitTypeList::get(id);
+    const Ref<VarbitType> type = theClient().varbitTypes.get(id);
     setVarp(type->baseVar, withVarbit(activeVarps.at(type->baseVar), *type, value));
 }
 
 void VarpDomain::setVarbit(int value, int id) {
-    const Ref<VarbitType> type = VarbitTypeList::get(id);
+    const Ref<VarbitType> type = theClient().varbitTypes.get(id);
     set(withVarbit(varp.at(type->baseVar), *type, value), type->baseVar);
 }
 
@@ -118,7 +111,7 @@ void VarpDomain::refreshMagicVarp(int id) {
     theClient().interfaces.redrawOlder();
     AreaSoundManager::updateMulti();
     const int value = activeVarps.at(id);
-    switch (VarpTypeList::get(id)->clientCode) {
+    switch (theClient().varpTypes.get(id)->clientCode) {
         case 5: mouseButtons = value; break;
         case 6: chatEffectsDisabled = value; break;
         case 9: inserting = value; break;

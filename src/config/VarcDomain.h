@@ -9,10 +9,10 @@ namespace rt4 {
 
 class VarcDomain {
 public:
-    static UniqueArray<int> varcs;
-    static UniqueArray<Text> varcstrs;
-    static UpdateLog updates;        // of varcs
-    static UpdateLog stringUpdates;  // of varcstrs
+    UniqueArray<int> varcs = UniqueArray<int>(2000);
+    UniqueArray<Text> varcstrs = UniqueArray<Text>(1000);
+    UpdateLog updates;        // of varcs
+    UpdateLog stringUpdates;  // of varcstrs
 };
 
 } // namespace rt4

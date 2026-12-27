@@ -69,7 +69,7 @@ Ref<RawModel> makeRawModel(const LocType& type, int shape, int rotation) {
         const int64_t key = id + (isMirror ? 65536 : 0);
         Ref<RawModel> part = castRef<RawModel>(s_sources.get(key));
         if (part == nullptr) {
-            part = RawModel::create(LocTypeList::modelsArchive, id & 0xFFFF);
+            part = RawModel::create(theClient().locTypes.modelsArchive, id & 0xFFFF);
             if (part == nullptr) return part;
             if (isMirror) part->mirrorZ();
             s_sources.put(part, key);
@@ -104,7 +104,7 @@ Ref<GlModel> makeGlModel(const LocType& type, int shape, int rotation, bool move
     if (moves) key = type.shapes.empty() ? ~key : key + 65536;
     Ref<GlModel> source = castRef<GlModel>(s_sources.get(key));
     if (source == nullptr) {
-        const Ref<RawModel> raw = putTogether(ids, [](int id) { return RawModel::create(LocTypeList::modelsArchive, id & 0xFFFF); });
+        const Ref<RawModel> raw = putTogether(ids, [](int id) { return RawModel::create(theClient().locTypes.modelsArchive, id & 0xFFFF); });
         if (raw == nullptr) return nullptr;
         source = makeRef<GlModel>(*raw, ambient, contrast, moves);
         s_sources.put(source, key);
@@ -192,12 +192,12 @@ Ref<Entity> getStillSoftware(const LocType& type, int shape, int rotation, const
 
 LocModel LocModels::getStill(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     merges &= type.computeVertexColors;
-    if (GlRenderer::enabled) return getStillGl(type, shape, rotation, site, heightsAbove, merges, castsShadow, spareShadow);
+    if (theClient().gl.enabled) return getStillGl(type, shape, rotation, site, heightsAbove, merges, castsShadow, spareShadow);
     return {getStillSoftware(type, shape, rotation, site, heightsAbove, merges), nullptr};
 }
 
 LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
-    const bool isGl = GlRenderer::enabled;
+    const bool isGl = theClient().gl.enabled;
     const int64_t key = keyOf(type, shape, rotation);
     Ref<Model> still = castRef<Model>(s_moving.get(key));
     if (still == nullptr) {

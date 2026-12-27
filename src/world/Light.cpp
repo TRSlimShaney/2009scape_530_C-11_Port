@@ -1,5 +1,6 @@
 #include "world/Light.h"
 
+#include "client/Client.h"
 #include "core/Buffer.h"
 #include "core/MathUtils.h"
 #include "graphics/Rasteriser.h"
@@ -61,7 +62,7 @@ Light::Light(Buffer& buffer) : diffuse{0.0f, 0.0f, 0.0f, 0.0f} {
         const int first = (int8_t)buffer.g1(), count = buffer.g1();
         rows.push_back({first, count});
     }
-    color = Rasteriser::palette.at(buffer.g2());
+    color = theClient().rasteriser.palette.at(buffer.g2());
     const int packed = buffer.g1();
     phase = (packed >> 5) * 256;
     flickerPreset = packed & 31;

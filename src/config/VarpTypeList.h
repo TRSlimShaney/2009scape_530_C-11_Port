@@ -10,9 +10,9 @@ class VarpType;
 
 class VarpTypeList : public ConfigList<VarpTypeList, VarpType> {
 public:
-    static int count;
+    int count = 0;
 
-    static void init(Js5& js5);
+    void init(Js5& js5);
 
 private:
     friend class ConfigList;

@@ -10,21 +10,21 @@ class LocType;
 
 class LocTypeList : public ConfigList<LocTypeList, LocType> {
 public:
-    static Borrowed<Js5> modelsArchive;
+    Borrowed<Js5> modelsArchive;
 
-    static void init(Js5& locsJs5, Js5& modelsJs5);
+    void init(Js5& locsJs5, Js5& modelsJs5);
     // Off on a free world, where members' things show and do less.
-    static void setAllowMembers(bool allow);
-    static void clear();
-    static void clean();
-    static void removeOld();
+    void setAllowMembers(bool allow);
+    void clear();
+    void clean();
+    void removeOld();
 
 private:
     friend class ConfigList;
     static constexpr int FILE_BITS = 8;
-    static Ref<LocType> create(int id);
+    Ref<LocType> create(int id);
 
-    static bool allowMembers;
+    bool allowMembers = false;
 };
 
 extern template class ConfigList<LocTypeList, LocType>;

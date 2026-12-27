@@ -15,7 +15,7 @@
 namespace rt4 {
 
 void GroundItem::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
-    const Ref<Model> model = ObjTypeList::get(obj)->getModel(-1, 0, nullptr, amount, 0);
+    const Ref<Model> model = theClient().objTypes.get(obj)->getModel(-1, 0, nullptr, amount, 0);
     if (model == nullptr) return;
     model->render(yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
     minY_ = model->getMinY();
@@ -92,7 +92,7 @@ void GroundItems::show(int x, int y) {
     auto best = items.end();
     int bestValue = -99999999;
     for (auto item = items.begin(); item != items.end(); ++item) {
-        const Ref<ObjType> type = ObjTypeList::get((*item)->obj);
+        const Ref<ObjType> type = theClient().objTypes.get((*item)->obj);
         const int value = type->cost * (type->stackable == 1 ? (*item)->amount + 1 : 1);
         if (value <= bestValue) continue;
         bestValue = value;

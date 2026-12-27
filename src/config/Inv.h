@@ -9,18 +9,18 @@ namespace rt4 {
 // bank... A place of one has an item's number, or -1, and how many of them there are.
 class Inv {
 public:
-    static UpdateLog updates;
+    UpdateLog updates;
 
-    static void set(int inv, int slot, int obj, int count);
-    static void empty(int inv);
-    static void remove(int inv);
-    static void clear();  // forgets them all
+    void set(int inv, int slot, int obj, int count);
+    void empty(int inv);
+    void remove(int inv);
+    void clear();  // forgets them all
 
-    static int getItemType(int inv, int slot);  // -1 without one
-    static int getItemCount(int inv, int slot);
-    static int getSlotTotal(int inv, int obj);  // how many of that item in all places
-    static int getFreeSpace(int inv);
-    static int getTotalParam(bool multiplyByStack, int inv, int param);  // the sum of a parameter of the items
+    int getItemType(int inv, int slot);  // -1 without one
+    int getItemCount(int inv, int slot);
+    int getSlotTotal(int inv, int obj);  // how many of that item in all places
+    int getFreeSpace(int inv);
+    int getTotalParam(bool multiplyByStack, int inv, int param);  // the sum of a parameter of the items
 };
 
 } // namespace rt4

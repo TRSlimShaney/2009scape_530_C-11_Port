@@ -63,14 +63,14 @@ template <typename Write> void sendSized(int opcode, Write write) {
 // ---- The player --------------------------------------------------------------------------------
 
 // Of a container and a place in it. Other players' containers have numbers of their own.
-template <int (*ASK)(int, int), bool IS_OTHERS> void askContainer(ScriptRun& s) {
+template <int (Inv::*ASK)(int, int), bool IS_OTHERS> void askContainer(ScriptRun& s) {
     const int* const n = s.numbers(2);
-    s.push(ASK(IS_OTHERS ? n[0] + 32768 : n[0], n[1]));
+    s.push((theClient().inventories.*ASK)(IS_OTHERS ? n[0] + 32768 : n[0], n[1]));
 }
 
 template <bool COUNTS_STACKS> void askTotal(ScriptRun& s) {
     const int* const n = s.numbers(2);
-    s.push(Inv::getTotalParam(COUNTS_STACKS, n[0], n[1]));
+    s.push(theClient().inventories.getTotalParam(COUNTS_STACKS, n[0], n[1]));
 }
 
 int blackMarks() { return theClient().login.blackmarks >= 5 && theClient().login.blackmarks <= 9 ? theClient().login.blackmarks : 0; }
@@ -100,13 +100,13 @@ const ScriptInstruction PLAYER[] = {
     {3201, [](ScriptRun& s) { theClient().musicPlayer.playSong(s.number()); }},
     {3202, [](ScriptRun& s) { theClient().musicPlayer.playJingle(s.numbers(2)[0]); }},
     {3300, [](ScriptRun& s) { s.push(Client::cycle); }},
-    {3301, askContainer<Inv::getItemType, false>},
-    {3302, askContainer<Inv::getItemCount, false>},
-    {3303, askContainer<Inv::getSlotTotal, false>},
-    {3304, [](ScriptRun& s) { s.push(InvTypeList::get(s.number())->size); }},
-    {3305, [](ScriptRun& s) { s.push(PlayerSkillXpTable::boostedLevels.at(s.number())); }},
-    {3306, [](ScriptRun& s) { s.push(PlayerSkillXpTable::baseLevels.at(s.number())); }},
-    {3307, [](ScriptRun& s) { s.push(PlayerSkillXpTable::experience.at(s.number())); }},
+    {3301, askContainer<&Inv::getItemType, false>},
+    {3302, askContainer<&Inv::getItemCount, false>},
+    {3303, askContainer<&Inv::getSlotTotal, false>},
+    {3304, [](ScriptRun& s) { s.push(theClient().invTypes.get(s.number())->size); }},
+    {3305, [](ScriptRun& s) { s.push(theClient().skills.boostedLevels.at(s.number())); }},
+    {3306, [](ScriptRun& s) { s.push(theClient().skills.baseLevels.at(s.number())); }},
+    {3307, [](ScriptRun& s) { s.push(theClient().skills.experience.at(s.number())); }},
     {3308, [](ScriptRun& s) {
         const Player& self = *theClient().players.self;
         s.push(tileNumber(Player::plane, theClient().camera.originX + (self.xFine >> 7), theClient().camera.originY + (self.yFine >> 7)));
@@ -115,9 +115,9 @@ const ScriptInstruction PLAYER[] = {
     {3310, [](ScriptRun& s) { s.push(s.number() >> 28); }},             // plane
     {3311, [](ScriptRun& s) { s.push(s.number() & 0x3FFF); }},          // y
     {3312, [](ScriptRun& s) { s.pushFlag(theClient().login.mapMembers); }},
-    {3313, askContainer<Inv::getItemType, true>},
-    {3314, askContainer<Inv::getItemCount, true>},
-    {3315, askContainer<Inv::getSlotTotal, true>},
+    {3313, askContainer<&Inv::getItemType, true>},
+    {3314, askContainer<&Inv::getItemCount, true>},
+    {3315, askContainer<&Inv::getSlotTotal, true>},
     {3316, [](ScriptRun& s) { s.push(theClient().login.staffModLevel < 2 ? 0 : theClient().login.staffModLevel); }},
     {3317, [](ScriptRun& s) { s.push(Player::rebootTimer); }},
     {3318, [](ScriptRun& s) { s.push(Player::worldId); }},
@@ -130,7 +130,7 @@ const ScriptInstruction PLAYER[] = {
     {3327, [](ScriptRun& s) { s.pushFlag(theClient().players.self->appearance->gender); }},
     {3328, [](ScriptRun& s) { s.pushFlag(theClient().login.playerUnderage && !theClient().login.parentalChatConsent); }},
     {3329, [](ScriptRun& s) { s.pushFlag(theClient().login.mapQuickChat); }},
-    {3330, [](ScriptRun& s) { s.push(Inv::getFreeSpace(s.number())); }},
+    {3330, [](ScriptRun& s) { s.push(theClient().inventories.getFreeSpace(s.number())); }},
     {3331, askTotal<false>},
     {3332, askTotal<true>},
     {3333, [](ScriptRun& s) { s.push(theClient().login.loginType); }},
@@ -413,30 +413,30 @@ void setPhraseValue(ScriptRun& s) {
 }
 
 // Lists of a menu's or a phrase's: how many, and which
-template <typename Types, typename Type, UniqueArray<int> Type::* NUMBERS> void countOf(ScriptRun& s) {
-    s.push(((*Types::get(s.number())).*NUMBERS).length());
+template <typename Type, Ref<Type> (*GET)(int), UniqueArray<int> Type::* NUMBERS> void countOf(ScriptRun& s) {
+    s.push(((*GET(s.number())).*NUMBERS).length());
 }
-template <typename Types, typename Type, UniqueArray<int> Type::* NUMBERS> void oneOf(ScriptRun& s) {
+template <typename Type, Ref<Type> (*GET)(int), UniqueArray<int> Type::* NUMBERS> void oneOf(ScriptRun& s) {
     const int* const n = s.numbers(2);
-    s.push(((*Types::get(n[0])).*NUMBERS).at(n[1]));
+    s.push(((*GET(n[0])).*NUMBERS).at(n[1]));
 }
-typedef QuickChatCatTypeList Menus;
 typedef QuickChatCatType Menu;
-typedef QuickChatPhraseTypeList Phrases;
 typedef QuickChatPhraseType QuickPhrase;
+Ref<Menu> menu(int id) { return theClient().quickChatCategories.get(id); }
+Ref<QuickPhrase> quickPhrase(int id) { return theClient().quickChatPhrases.get(id); }
 
 const ScriptInstruction QUICK_CHAT[] = {
-    {5050, [](ScriptRun& s) { s.push(Menus::get(s.number())->description); }},
-    {5051, countOf<Menus, Menu, &Menu::subcategories>},
-    {5052, oneOf<Menus, Menu, &Menu::subcategories>},
-    {5053, countOf<Menus, Menu, &Menu::phrases>},
-    {5054, oneOf<Menus, Menu, &Menu::phrases>},
-    {5055, [](ScriptRun& s) { s.push(Phrases::get(s.number())->getText()); }},
-    {5056, countOf<Phrases, QuickPhrase, &QuickPhrase::automaticResponses>},
-    {5057, oneOf<Phrases, QuickPhrase, &QuickPhrase::automaticResponses>},
+    {5050, [](ScriptRun& s) { s.push(theClient().quickChatCategories.get(s.number())->description); }},
+    {5051, countOf<Menu, menu, &Menu::subcategories>},
+    {5052, oneOf<Menu, menu, &Menu::subcategories>},
+    {5053, countOf<Menu, menu, &Menu::phrases>},
+    {5054, oneOf<Menu, menu, &Menu::phrases>},
+    {5055, [](ScriptRun& s) { s.push(theClient().quickChatPhrases.get(s.number())->getText()); }},
+    {5056, countOf<QuickPhrase, quickPhrase, &QuickPhrase::automaticResponses>},
+    {5057, oneOf<QuickPhrase, quickPhrase, &QuickPhrase::automaticResponses>},
     {5058, [](ScriptRun& s) {
         phrase.id = s.number();
-        phrase.type = Phrases::get(phrase.id);
+        phrase.type = theClient().quickChatPhrases.get(phrase.id);
         phrase.values = UniqueArray<int>(phrase.type->getDynamicCommandCount());
     }},
     {5059, sayPhrase<0>},
@@ -448,26 +448,26 @@ const ScriptInstruction QUICK_CHAT[] = {
         });
     }},
     {5061, sayPhrase<1>},
-    {5062, oneOf<Menus, Menu, &Menu::subcategoryShortcuts>},
-    {5063, oneOf<Menus, Menu, &Menu::phraseShortcuts>},
+    {5062, oneOf<Menu, menu, &Menu::subcategoryShortcuts>},
+    {5063, oneOf<Menu, menu, &Menu::phraseShortcuts>},
     {5064, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        s.push(n[1] == -1 ? -1 : Menus::get(n[0])->getSubcategoryByShortcut(n[1]));
+        s.push(n[1] == -1 ? -1 : theClient().quickChatCategories.get(n[0])->getSubcategoryByShortcut(n[1]));
     }},
     {5065, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        s.push(n[1] == -1 ? -1 : Menus::get(n[0])->getPhraseByShortcut(n[1]));
+        s.push(n[1] == -1 ? -1 : theClient().quickChatCategories.get(n[0])->getPhraseByShortcut(n[1]));
     }},
-    {5066, [](ScriptRun& s) { s.push(Phrases::get(s.number())->getDynamicCommandCount()); }},
+    {5066, [](ScriptRun& s) { s.push(theClient().quickChatPhrases.get(s.number())->getDynamicCommandCount()); }},
     {5067, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        s.push(Phrases::get(n[0])->getDynamicCommand(n[1]));
+        s.push(theClient().quickChatPhrases.get(n[0])->getDynamicCommand(n[1]));
     }},
     {5068, setPhraseValue},
     {5069, setPhraseValue},
     {5070, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
-        const Ref<QuickPhrase> type = Phrases::get(n[0]);
+        const Ref<QuickPhrase> type = theClient().quickChatPhrases.get(n[0]);
         if (type->getDynamicCommand(n[1]) != 0) throw Error("bad command");
         s.push(type->getDynamicCommandParam(n[2], n[1]));
     }},

@@ -56,100 +56,100 @@ int choice(int value) { return value < 0 || value > 2 ? 0 : value; }
 // ---- Settings ----------------------------------------------------------------------------------
 
 void save() {
-    Preferences::write();
-    Preferences::sentToServer = false;
+    theClient().preferences.write();
+    theClient().preferences.sentToServer = false;
 }
 
-template <bool* FLAG> void set(ScriptRun& s) {
-    *FLAG = s.flag();
+void set(ScriptRun& s, bool& flag) {
+    flag = s.flag();
     save();
 }
 
 // The map is made anew, for what it's made with has changed.
 void remakeScene() {
-    if (Client::state == Client::TITLE && GlRenderer::enabled) Client::setState(Client::LOADING_TITLE_MAP);
+    if (Client::state == Client::TITLE && theClient().gl.enabled) Client::setState(Client::LOADING_TITLE_MAP);
     if (Client::state == Client::PLAYING) Client::setState(Client::LOADING_MAP);
 }
 
 const ScriptInstruction SETTING[] = {
     {6001, [](ScriptRun& s) {
-        Preferences::brightness = clamp(s.number(), 1, 4);
-        if (!GlRenderer::enabled || !Preferences::highDetailLighting) theClient().displayMode.useBrightness();
-        if (GlRenderer::enabled) {
-            Atmosphere::finishFade();
-            if (!Preferences::highDetailLighting) remakeScene();
+        theClient().preferences.brightness = clamp(s.number(), 1, 4);
+        if (!theClient().gl.enabled || !theClient().preferences.highDetailLighting) theClient().displayMode.useBrightness();
+        if (theClient().gl.enabled) {
+            theClient().atmosphere.finishFade();
+            if (!theClient().preferences.highDetailLighting) remakeScene();
         }
-        ObjTypeList::objectSpriteCache.clear();
+        theClient().objTypes.objectSpriteCache.clear();
         save();
     }},
     {6002, [](ScriptRun& s) {
-        Preferences::setAllVisibleLevels(s.flag());
-        LocTypeList::clear();
+        theClient().preferences.setAllVisibleLevels(s.flag());
+        theClient().locTypes.clear();
         remakeScene();
         theClient().roofs.reset();
         save();
     }},
     {6003, [](ScriptRun& s) {
-        Preferences::removeRoofsSelectively = s.flag();
+        theClient().preferences.removeRoofsSelectively = s.flag();
         theClient().roofs.reset();
         save();
     }},
     {6005, [](ScriptRun& s) {
-        Preferences::showGroundDecorations = s.flag();
+        theClient().preferences.showGroundDecorations = s.flag();
         remakeScene();
         save();
     }},
     {6006, [](ScriptRun& s) {
-        Preferences::highDetailTextures = s.flag();
-        Rasteriser::textures->setLowDetail(!Preferences::highDetailTextures);
+        theClient().preferences.highDetailTextures = s.flag();
+        theClient().rasteriser.textures->setLowDetail(!theClient().preferences.highDetailTextures);
         save();
     }},
-    {6007, set<&Preferences::manyIdleAnimations>},
-    {6008, set<&Preferences::flickeringEffectsOn>},
-    {6009, set<&Preferences::manyGroundTextures>},
-    {6010, set<&Preferences::characterShadowsOn>},
+    {6007, [](ScriptRun& s) { set(s, theClient().preferences.manyIdleAnimations); }},
+    {6008, [](ScriptRun& s) { set(s, theClient().preferences.flickeringEffectsOn); }},
+    {6009, [](ScriptRun& s) { set(s, theClient().preferences.manyGroundTextures); }},
+    {6010, [](ScriptRun& s) { set(s, theClient().preferences.characterShadowsOn); }},
     {6011, [](ScriptRun& s) {
-        Preferences::sceneryShadowsType = choice(s.number());
+        theClient().preferences.sceneryShadowsType = choice(s.number());
         save();
     }},
     {6012, [](ScriptRun& s) {
-        if (GlRenderer::enabled) Materials::clear();
-        Preferences::highDetailLighting = s.flag();
+        if (theClient().gl.enabled) Materials::clear();
+        theClient().preferences.highDetailLighting = s.flag();
         theClient().displayMode.useBrightness();
         remakeScene();
         save();
     }},
     {6014, [](ScriptRun& s) {
-        Preferences::highWaterDetail = s.flag();
-        if (GlRenderer::enabled) remakeScene();
+        theClient().preferences.highWaterDetail = s.flag();
+        if (theClient().gl.enabled) remakeScene();
         save();
     }},
     {6015, [](ScriptRun& s) {
-        Preferences::fogEnabled = s.flag();
-        if (GlRenderer::enabled) Atmosphere::finishFade();
+        theClient().preferences.fogEnabled = s.flag();
+        if (theClient().gl.enabled) theClient().atmosphere.finishFade();
         save();
     }},
     {6016, [](ScriptRun& s) {
         const int mode = s.number();
-        if (GlRenderer::enabled) GameShell::replaceCanvas = true;
-        Preferences::antiAliasingMode = choice(mode);
+        if (theClient().gl.enabled) GameShell::replaceCanvas = true;
+        theClient().preferences.antiAliasingMode = choice(mode);
     }},
     {6017, [](ScriptRun& s) {
-        Preferences::stereo = s.flag();
+        theClient().preferences.stereo = s.flag();
         Client::reopenAudio();
         save();
     }},
     {6018, [](ScriptRun& s) {
-        Preferences::soundEffectVolume = clamp(s.number(), 0, 127);
+        theClient().preferences.soundEffectVolume = clamp(s.number(), 0, 127);
         save();
     }},
     {6019, [](ScriptRun& s) {
         const int volume = clamp(s.number(), 0, 255);
-        if (volume != Preferences::musicVolume) theClient().musicPlayer.setVolume(volume);
+        if (volume != theClient().preferences.musicVolume) theClient().musicPlayer.setVolume(volume);
         save();
     }},
     {6020, [](ScriptRun& s) {
-        Preferences::ambientSoundsVolume = clamp(s.number(), 0, 127);
+        theClient().preferences.ambientSoundsVolume = clamp(s.number(), 0, 127);
         save();
     }},
     {6021, [](ScriptRun& s) {
@@ -157,45 +157,45 @@ const ScriptInstruction SETTING[] = {
         theClient().roofs.reset();
     }},
     {6023, [](ScriptRun& s) {  // pushes whether there is the memory for it
-        Preferences::particles = clamp(s.number(), 0, 2);
+        theClient().preferences.particles = clamp(s.number(), 0, 2);
         save();
         s.pushFlag(true);
     }},
     {6024, [](ScriptRun& s) {
-        Preferences::nextAntiAliasingMode = choice(s.number());
-        Preferences::write();
+        theClient().preferences.nextAntiAliasingMode = choice(s.number());
+        theClient().preferences.write();
     }},
     {6028, [](ScriptRun& s) {
-        Preferences::cursorsEnabled = s.number() != 0;
-        Preferences::write();
+        theClient().preferences.cursorsEnabled = s.number() != 0;
+        theClient().preferences.write();
     }},
-    {6101, [](ScriptRun& s) { s.push(Preferences::brightness); }},
+    {6101, [](ScriptRun& s) { s.push(theClient().preferences.brightness); }},
     {6102, [](ScriptRun& s) { s.pushFlag(theClient().scene.allLevelsAreVisible()); }},
-    {6103, [](ScriptRun& s) { s.pushFlag(Preferences::removeRoofsSelectively); }},
-    {6105, [](ScriptRun& s) { s.pushFlag(Preferences::showGroundDecorations); }},
-    {6106, [](ScriptRun& s) { s.pushFlag(Preferences::highDetailTextures); }},
-    {6107, [](ScriptRun& s) { s.pushFlag(Preferences::manyIdleAnimations); }},
-    {6108, [](ScriptRun& s) { s.pushFlag(Preferences::flickeringEffectsOn); }},
-    {6109, [](ScriptRun& s) { s.pushFlag(Preferences::manyGroundTextures); }},
-    {6110, [](ScriptRun& s) { s.pushFlag(Preferences::characterShadowsOn); }},
-    {6111, [](ScriptRun& s) { s.push(Preferences::sceneryShadowsType); }},
-    {6112, [](ScriptRun& s) { s.pushFlag(Preferences::highDetailLighting); }},
-    {6114, [](ScriptRun& s) { s.pushFlag(Preferences::highWaterDetail); }},
-    {6115, [](ScriptRun& s) { s.pushFlag(Preferences::fogEnabled); }},
-    {6116, [](ScriptRun& s) { s.push(Preferences::antiAliasingMode); }},
-    {6117, [](ScriptRun& s) { s.pushFlag(Preferences::stereo); }},
-    {6118, [](ScriptRun& s) { s.push(Preferences::soundEffectVolume); }},
-    {6119, [](ScriptRun& s) { s.push(Preferences::musicVolume); }},
-    {6120, [](ScriptRun& s) { s.push(Preferences::ambientSoundsVolume); }},
-    {6121, [](ScriptRun& s) { s.pushFlag(GlRenderer::enabled && GlRenderer::arbMultisampleSupported); }},
-    {6123, [](ScriptRun& s) { s.push(Preferences::particles); }},
-    {6124, [](ScriptRun& s) { s.push(Preferences::nextAntiAliasingMode); }},
-    {6128, [](ScriptRun& s) { s.pushFlag(Preferences::cursorsEnabled); }},
+    {6103, [](ScriptRun& s) { s.pushFlag(theClient().preferences.removeRoofsSelectively); }},
+    {6105, [](ScriptRun& s) { s.pushFlag(theClient().preferences.showGroundDecorations); }},
+    {6106, [](ScriptRun& s) { s.pushFlag(theClient().preferences.highDetailTextures); }},
+    {6107, [](ScriptRun& s) { s.pushFlag(theClient().preferences.manyIdleAnimations); }},
+    {6108, [](ScriptRun& s) { s.pushFlag(theClient().preferences.flickeringEffectsOn); }},
+    {6109, [](ScriptRun& s) { s.pushFlag(theClient().preferences.manyGroundTextures); }},
+    {6110, [](ScriptRun& s) { s.pushFlag(theClient().preferences.characterShadowsOn); }},
+    {6111, [](ScriptRun& s) { s.push(theClient().preferences.sceneryShadowsType); }},
+    {6112, [](ScriptRun& s) { s.pushFlag(theClient().preferences.highDetailLighting); }},
+    {6114, [](ScriptRun& s) { s.pushFlag(theClient().preferences.highWaterDetail); }},
+    {6115, [](ScriptRun& s) { s.pushFlag(theClient().preferences.fogEnabled); }},
+    {6116, [](ScriptRun& s) { s.push(theClient().preferences.antiAliasingMode); }},
+    {6117, [](ScriptRun& s) { s.pushFlag(theClient().preferences.stereo); }},
+    {6118, [](ScriptRun& s) { s.push(theClient().preferences.soundEffectVolume); }},
+    {6119, [](ScriptRun& s) { s.push(theClient().preferences.musicVolume); }},
+    {6120, [](ScriptRun& s) { s.push(theClient().preferences.ambientSoundsVolume); }},
+    {6121, [](ScriptRun& s) { s.pushFlag(theClient().gl.enabled && theClient().gl.arbMultisampleSupported); }},
+    {6123, [](ScriptRun& s) { s.push(theClient().preferences.particles); }},
+    {6124, [](ScriptRun& s) { s.push(theClient().preferences.nextAntiAliasingMode); }},
+    {6128, [](ScriptRun& s) { s.pushFlag(theClient().preferences.cursorsEnabled); }},
     {6600, [](ScriptRun& s) {
-        Preferences::keyboardCameraEnabled = s.flag();
-        Preferences::write();
+        theClient().preferences.keyboardCameraEnabled = s.flag();
+        theClient().preferences.write();
     }},
-    {6601, [](ScriptRun& s) { s.pushFlag(Preferences::keyboardCameraEnabled); }},
+    {6601, [](ScriptRun& s) { s.pushFlag(theClient().preferences.keyboardCameraEnabled); }},
     // Not in the original
     {SmaaMenu::OP_SET, [](ScriptRun& s) {
         const int preset = s.number();
@@ -210,7 +210,7 @@ const ScriptInstruction SETTING[] = {
 typedef std::vector<platform::DisplayModeInfo> Modes;
 
 void leaveFullScreen() {
-    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, Preferences::windowMode, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
 }
 
 Text settingsPage() {
@@ -245,24 +245,24 @@ const ScriptInstruction WINDOW[] = {
     {5305, [](ScriptRun& s) {  // which of them is in the settings
         const Modes& modes = theClient().displayMode.fullScreenModes();
         const auto found = std::find_if(modes.begin(), modes.end(), [](const platform::DisplayModeInfo& mode) {
-            return mode.width == Preferences::fullScreenWidth && mode.height == Preferences::fullScreenHeight;
+            return mode.width == theClient().preferences.fullScreenWidth && mode.height == theClient().preferences.fullScreenHeight;
         });
         s.push(found == modes.end() ? -1 : (int)(found - modes.begin()));
     }},
     {5306, [](ScriptRun& s) { s.push(theClient().displayMode.getWindowMode()); }},
     {5307, [](ScriptRun& s) { theClient().displayMode.setWindowMode(false, choice(s.number()), -1, -1); }},
-    {5308, [](ScriptRun& s) { s.push(Preferences::windowMode); }},
+    {5308, [](ScriptRun& s) { s.push(theClient().preferences.windowMode); }},
     {5309, [](ScriptRun& s) {
-        Preferences::windowMode = choice(s.number());
-        Preferences::write();
+        theClient().preferences.windowMode = choice(s.number());
+        theClient().preferences.write();
     }},
     {5401, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
         Client::recolorPalette.at(n[0]) = (int16_t)colors::rgbToHsl(n[1]);
-        ObjTypeList::models.clear();
-        ObjTypeList::objectSpriteCache.clear();
-        NpcTypeList::models.clear();
-        NpcTypeList::headModels.clear();
+        theClient().objTypes.models.clear();
+        theClient().objTypes.objectSpriteCache.clear();
+        theClient().npcTypes.models.clear();
+        theClient().npcTypes.headModels.clear();
         theClient().screenAreas.redrawAll();
     }},
     {5411, [](ScriptRun&) {
@@ -393,10 +393,10 @@ const ScriptInstruction LOGIN[] = {
         s.pushFlag(isIdle() && theClient().worlds.hopWorld(world));
     }},
     {6504, [](ScriptRun& s) {
-        Preferences::lastWorldId = s.number();
-        Preferences::write();
+        theClient().preferences.lastWorldId = s.number();
+        theClient().preferences.write();
     }},
-    {6505, [](ScriptRun& s) { s.push(Preferences::lastWorldId); }},
+    {6505, [](ScriptRun& s) { s.push(theClient().preferences.lastWorldId); }},
     {6506, [](ScriptRun& s) { pushWorld(s, theClient().worlds.find(s.number()), -1); }},
     {6507, [](ScriptRun& s) {
         const int* const n = s.numbers(4);

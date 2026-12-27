@@ -1,5 +1,6 @@
 #include "config/MsiType.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "cache/Js5.h"
@@ -13,20 +14,20 @@
 namespace rt4 {
 
 Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
-    Ref<SoftwareIndexedSprite> sprite = MsiTypeList::sprites.get((int64_t)((rotation << 16) | spriteId));
+    Ref<SoftwareIndexedSprite> sprite = theClient().msiTypes.sprites.get((int64_t)((rotation << 16) | spriteId));
     if (sprite != nullptr) {
         return sprite;
     }
-    MsiTypeList::spritesArchive->isFileReady(spriteId);
-    sprite = SpriteFile(MsiTypeList::spritesArchive, spriteId).softwareIndexedSprite();
+    theClient().msiTypes.spritesArchive->isFileReady(spriteId);
+    sprite = SpriteFile(theClient().msiTypes.spritesArchive, spriteId).softwareIndexedSprite();
     if (sprite != nullptr) {
-        sprite->adjustPalette(MsiTypeList::redDelta, MsiTypeList::greenDelta, MsiTypeList::blueDelta);
+        sprite->adjustPalette(theClient().msiTypes.redDelta, theClient().msiTypes.greenDelta, theClient().msiTypes.blueDelta);
         sprite->innerWidth = sprite->width;
         sprite->innerHeight = sprite->height;
         for (int i = 0; i < rotation; i++) {
             sprite->rotate();
         }
-        MsiTypeList::sprites.put(sprite, (int64_t)((rotation << 16) | spriteId));
+        theClient().msiTypes.sprites.put(sprite, (int64_t)((rotation << 16) | spriteId));
     }
     return sprite;
 }

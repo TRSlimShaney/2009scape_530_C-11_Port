@@ -12,78 +12,78 @@ namespace rt4 {
 // here is only sent to OpenGL when it changes.
 class GlRenderer {
 public:
-    static bool enabled;
+    bool enabled = false;
 
     // The canvas's size
-    static int canvasWidth, canvasHeight;
-    static void setCanvasSize(int width, int height);
+    int canvasWidth = 0, canvasHeight = 0;
+    void setCanvasSize(int width, int height);
     // A part of the canvas as glViewport takes it: in the window's pixels, y up.
     struct WindowArea { int x, y, width, height; };
-    static WindowArea windowArea(int x, int y, int width, int height);
+    WindowArea windowArea(int x, int y, int width, int height);
 
     // What the graphics card can do; after init
-    static int maxTextureUnits;
-    static bool arbVboSupported, arbMultisampleSupported, arbTextureCubeMapSupported, arbVertexProgramSupported, extTexture3dSupported;
+    int maxTextureUnits = 0;
+    bool arbVboSupported = false, arbMultisampleSupported = false, arbTextureCubeMapSupported = false, arbVertexProgramSupported = false, extTexture3dSupported = false;
 
     // enabled says whether it worked.
-    static void init(platform::Window& window, int samples);
-    static void tryContext(platform::Window& window);  // makes a context and drops it
-    static void quit();
+    void init(platform::Window& window, int samples);
+    void tryContext(platform::Window& window);  // makes a context and drops it
+    void quit();
     // The parts of init, for a context made elsewhere
-    static bool checkContext();  // false if it can't do what is needed
-    static void createTextures();
-    static void initState();
+    bool checkContext();  // false if it can't do what is needed
+    void createTextures();
+    void initState();
 
-    static void swapBuffers();
-    static void copyFrontToBack();
-    static void clearColorAndDepthBuffers(int rgb);
-    static void clearDepthBuffer();
-    static void antiAliasViewport();  // not in the original: SMAA over the viewport (platform/Smaa.h)
+    void swapBuffers();
+    void copyFrontToBack();
+    void clearColorAndDepthBuffers(int rgb);
+    void clearDepthBuffer();
+    void antiAliasViewport();  // not in the original: SMAA over the viewport (platform/Smaa.h)
 
     // Views. For pictures 0, 0 is the canvas's lower left corner.
-    static void begin2DReplace();   // pictures as they are
-    static void begin2DModulate();  // times the color
-    static void begin2DNoTexture();
+    void begin2DReplace();   // pictures as they are
+    void begin2DModulate();  // times the color
+    void begin2DNoTexture();
     // The scene at x, y on the canvas, seen from 0, 0, 0; the middle is at centerX, centerY. Angles in degrees.
-    static void setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitch, float yaw, int scaleX, int scaleY);
-    static void setFullscreenCamera(int centerX, int centerY, int scaleX, int scaleY);
-    static void setupModelPreview(int centerX, int centerY, int zoom, int depthOffset, int scaleX, int scaleY);
+    void setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitch, float yaw, int scaleX, int scaleY);
+    void setFullscreenCamera(int centerX, int centerY, int scaleX, int scaleY);
+    void setupModelPreview(int centerX, int centerY, int zoom, int depthOffset, int scaleX, int scaleY);
 
     // Things in the scene are drawn as if they were closer by bias, at that distance.
-    static void setDepthBias(float distance, float bias);
-    static void setDepthLayer(float layer);
-    static float getDepthBias() { return depthBias_; }
-    static float getDepthBiasDistance() { return biasDistance_; }
+    void setDepthBias(float distance, float bias);
+    void setDepthLayer(float layer);
+    float getDepthBias() { return depthBias_; }
+    float getDepthBiasDistance() { return biasDistance_; }
 
-    static void setLightingEnabled(bool enabled);
-    static void setNormalArrayEnabled(bool enabled);
-    static void normalArrayChanged(bool enabled) { normalArray_ = enabled; }  // by something else
-    static void restoreLighting();  // as the settings say
-    static void setFogEnabled(bool enabled);
-    static void setDepthTestEnabled(bool enabled);
-    static void enableDepthMask() { glDepthMask(true); }
-    static void disableDepthMask() { glDepthMask(false); }
+    void setLightingEnabled(bool enabled);
+    void setNormalArrayEnabled(bool enabled);
+    void normalArrayChanged(bool enabled) { normalArray_ = enabled; }  // by something else
+    void restoreLighting();  // as the settings say
+    void setFogEnabled(bool enabled);
+    void setDepthTestEnabled(bool enabled);
+    void enableDepthMask() { glDepthMask(true); }
+    void disableDepthMask() { glDepthMask(false); }
 
-    static int defaultTextureId;  // one white pixel
-    static void setTextureId(int id);  // -1 for none
+    int defaultTextureId = 0;  // one white pixel
+    void setTextureId(int id);  // -1 for none
     // GL_MODULATE, GL_REPLACE...: how the texture and the color are combined
-    static void setColorCombine(GLenum mode);
-    static void setAlphaCombine(GLenum mode);
-    static void translateTextureMatrix(float x, float y, float z);
-    static void resetTextureMatrix();
+    void setColorCombine(GLenum mode);
+    void setAlphaCombine(GLenum mode);
+    void translateTextureMatrix(float x, float y, float z);
+    void resetTextureMatrix();
 
-    static int animationClock;  // for what moves
+    int animationClock = 0;  // for what moves
 
 private:
-    static void begin2D();
-    static void setViewport(int x, int y, int width, int height);  // y up
-    static void setCapability(GLenum capability, bool& now, bool enabled);
+    void begin2D();
+    void setViewport(int x, int y, int width, int height);  // y up
+    void setCapability(GLenum capability, bool& now, bool enabled);
 
-    static bool lighting_, fog_, depthTest_, normalArray_, textureMoved_, flat_;
-    static int textureId_;
-    static GLenum colorCombine_, alphaCombine_;
-    static WindowArea viewport_;  // in the canvas's pixels
-    static float biasDistance_, depthBias_;
+    bool lighting_ = true, fog_ = true, depthTest_ = true, normalArray_ = true, textureMoved_ = false, flat_ = false;
+    int textureId_ = -1;
+    GLenum colorCombine_ = GL_MODULATE, alphaCombine_ = GL_MODULATE;
+    WindowArea viewport_;  // in the canvas's pixels
+    float biasDistance_ = 0.0f, depthBias_ = 0.0f;
 };
 
 } // namespace rt4

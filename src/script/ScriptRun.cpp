@@ -222,8 +222,8 @@ template <typename Test> void jumpIf(ScriptRun& s, Test test) {
 
 const ScriptInstruction FLOW[] = {
     {0, [](ScriptRun& s) { s.push(s.operand()); }},
-    {1, [](ScriptRun& s) { s.push(VarpDomain::activeVarps.at(s.operand())); }},
-    {2, [](ScriptRun& s) { VarpDomain::setVarp(s.operand(), s.number()); }},
+    {1, [](ScriptRun& s) { s.push(theClient().varps.activeVarps.at(s.operand())); }},
+    {2, [](ScriptRun& s) { theClient().varps.setVarp(s.operand(), s.number()); }},
     {3, [](ScriptRun& s) { s.push(s.textOperand()); }},
     {6, [](ScriptRun& s) { s.jump(s.operand()); }},
     {7, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a != b; }); }},
@@ -231,8 +231,8 @@ const ScriptInstruction FLOW[] = {
     {9, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a < b; }); }},
     {10, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a > b; }); }},
     {21, [](ScriptRun&) {}},  // return: ScriptRun::run sees to it
-    {25, [](ScriptRun& s) { s.push(VarpDomain::getVarbit(s.operand())); }},
-    {27, [](ScriptRun& s) { VarpDomain::setVarbitClient(s.operand(), s.number()); }},
+    {25, [](ScriptRun& s) { s.push(theClient().varps.getVarbit(s.operand())); }},
+    {27, [](ScriptRun& s) { theClient().varps.setVarbitClient(s.operand(), s.number()); }},
     {31, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a <= b; }); }},
     {32, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a >= b; }); }},
     {33, [](ScriptRun& s) { s.push(s.numberVariable(s.operand())); }},
@@ -249,10 +249,10 @@ const ScriptInstruction FLOW[] = {
     {38, [](ScriptRun& s) { s.number(); }},
     {39, [](ScriptRun& s) { s.text(); }},
     {40, [](ScriptRun& s) { s.call(s.operand()); }},
-    {42, [](ScriptRun& s) { s.push(VarcDomain::varcs.at(s.operand())); }},
+    {42, [](ScriptRun& s) { s.push(theClient().varcs.varcs.at(s.operand())); }},
     {43, [](ScriptRun& s) {
         const int id = s.operand();
-        VarcDomain::varcs.at(id) = s.number();
+        theClient().varcs.varcs.at(id) = s.number();
         DelayedStateChange::fromClient(DelayedStateChange::VARC, id);
     }},
     {44, [](ScriptRun& s) {  // starts a shared array anew
@@ -269,12 +269,12 @@ const ScriptInstruction FLOW[] = {
         sharedArray(s.operand()).at(n[0]) = n[1];
     }},
     {47, [](ScriptRun& s) {
-        const Text& value = VarcDomain::varcstrs.at(s.operand());
+        const Text& value = theClient().varcs.varcstrs.at(s.operand());
         s.push(value == nullptr ? Text("null") : value);
     }},
     {48, [](ScriptRun& s) {
         const int id = s.operand();
-        VarcDomain::varcstrs.at(id) = s.text();
+        theClient().varcs.varcstrs.at(id) = s.text();
         DelayedStateChange::fromClient(DelayedStateChange::VARC_STRING, id);
     }},
     {51, [](ScriptRun& s) {  // jumps by a table

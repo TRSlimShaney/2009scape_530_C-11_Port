@@ -1,5 +1,6 @@
 #include "graphics/Model.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 
@@ -140,7 +141,7 @@ void Model::applyFrames(const Frames& frames, ArrayView<const bool> filter, bool
             // stays until the next frame
         } else if (type == ROTATE) {
             int to[3] = {b.x, b.y, b.z};
-            if (!GlobalConfig::keepsMistakes) takeNearerAngles({x, y, z}, to);
+            if (!theClient().config.keepsMistakes) takeNearerAngles({x, y, z}, to);
             x = (x + partWay(shortWay(x, to[0], 2048))) & 2047;
             y = (y + partWay(shortWay(y, to[1], 2048))) & 2047;
             z = (z + partWay(shortWay(z, to[2], 2048))) & 2047;
@@ -429,13 +430,13 @@ bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitc
     if (view.nearest >= maxDepth) return false;
     const Wrapping middleX = (wideZ * cameraYawSin + wideX * cameraYawCos) >> 16;
     const int left = (middleX - radius) << 9, right = (middleX + radius) << 9;
-    const int margin = Rasteriser::screenMargin;
-    if (right / view.farthest <= Rasteriser::screenLowerX - margin || left / view.farthest >= Rasteriser::screenUpperX + margin) return false;
+    const int margin = theClient().rasteriser.screenMargin;
+    if (right / view.farthest <= theClient().rasteriser.screenLowerX - margin || left / view.farthest >= theClient().rasteriser.screenUpperX + margin) return false;
     const Wrapping middleY = (wideY * pitchCos - ahead * pitchSin) >> 16;
     const int bottom = (middleY + ((Wrapping(radius) * pitchSin + Wrapping(box.maxY) * pitchCos) >> 16)) << 9;
-    if (bottom / view.farthest <= Rasteriser::screenLowerY - margin) return false;
+    if (bottom / view.farthest <= theClient().rasteriser.screenLowerY - margin) return false;
     const int top = (middleY + ((Wrapping(-radius) * pitchSin + Wrapping(box.minY) * pitchCos) >> 16)) << 9;
-    if (top / view.farthest >= Rasteriser::screenUpperY + margin) return false;
+    if (top / view.farthest >= theClient().rasteriser.screenUpperY + margin) return false;
 
     view.isTurned = yaw != 0;
     view.yawSin = MathUtils::sin.at(yaw);

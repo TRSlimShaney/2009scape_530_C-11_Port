@@ -158,15 +158,15 @@ uint32_t colorAt(const CornerColors& colors, Point at) {
 
 // The colour of a floor, 0xRRGGBB, where some textures have their own light and dark
 int rgbOf(int texture, int hsl, int light) {
-    uint32_t rgb = (uint32_t)Rasteriser::palette[colors::shade(hsl, light)];
+    uint32_t rgb = (uint32_t)theClient().rasteriser.palette[colors::shade(hsl, light)];
     if (texture <= 0) return (int)rgb;
-    const uint32_t grayness = (uint32_t)Rasteriser::textures->info(texture & 0xFFFF).grayness;
+    const uint32_t grayness = (uint32_t)theClient().rasteriser.textures->info(texture & 0xFFFF).grayness;
     if (grayness != 0) {
         const uint32_t gray = (uint32_t)ints::clamp(light, 0, 127) * 0x20202 + (light > 127 ? 0x10101 : 0), rest = 256 - grayness;
         rgb = grayness == 256 ? gray
                               : ((((gray & 0xFF00) * grayness + (rgb & 0xFF00) * rest) & 0xFF0000) + (((gray & 0xFF00FF) * grayness + (rgb & 0xFF00FF) * rest) & 0xFF00FF00)) >> 8;
     }
-    if (const int extra = Rasteriser::textures->info(texture & 0xFFFF).light) {
+    if (const int extra = theClient().rasteriser.textures->info(texture & 0xFFFF).light) {
         const auto lit = [&](int shift) { return (uint32_t)std::min((int)(rgb >> shift & 0xFF) * (extra + 256), 0xFFFF) >> 8; };
         rgb = lit(16) << 16 | lit(8) << 8 | lit(0);
     }
@@ -246,7 +246,7 @@ void Builder::addUnderlays() {
         for (int y = 1; y < SIZE; y++) {
             for (const uint8_t id : {ground.underlay[x][y], ground.underlay[x - 1][y], ground.underlay[x][y - 1], ground.underlay[x - 1][y - 1]}) {
                 if (id == 0) continue;
-                const Ref<FluType> type = FluTypeList::get(id - 1);
+                const Ref<FluType> type = theClient().fluTypes.get(id - 1);
                 materials[x][y] = ((type->texture + 1) << 16) + type->textureScale;
                 break;
             }
@@ -301,7 +301,7 @@ void Builder::addOverlays() {
         for (int y = 1; y < SIZE - 1; y++) {
             const int overlay = ground.overlay[x][y];
             if (overlay != 0) {
-                if (FloTypeList::get(overlay - 1)->baseColor == -1) continue;
+                if (theClient().floTypes.get(overlay - 1)->baseColor == -1) continue;
                 addOverlay(x, y);
             }
             if (ground.underlay[x][y] != 0 || (overlay != 0 && ground.shape[x][y] == 0)) addFadingNeighbors(x, y);
@@ -310,7 +310,7 @@ void Builder::addOverlays() {
 }
 
 void Builder::addOverlay(int x, int y) {
-    const Ref<FloType> type = FloTypeList::get(ground.overlay[x][y] - 1);
+    const Ref<FloType> type = theClient().floTypes.get(ground.overlay[x][y] - 1);
     const int shape = ground.shape[x][y], rotation = ground.rotation[x][y];
     GlTile& mesh = meshOf(*type);
     const CornerColors corners = colorsOf(*type, x, y);
@@ -338,7 +338,7 @@ void Builder::addFadingNeighbors(int x, int y) {
     const auto fadingAt = [&](int atX, int atY) {
         const int id = ground.overlay[atX][atY];
         if (id == 0 || id == own) return 0;
-        const Ref<FloType> type = FloTypeList::get(id - 1);
+        const Ref<FloType> type = theClient().floTypes.get(id - 1);
         return type->blendTexture && type->baseColor != -1 ? id : 0;
     };
     const auto add = [&](int id) {
@@ -367,7 +367,7 @@ void Builder::addFadingNeighbors(int x, int y) {
     const Next north = next(x, y + 1, ITS_SOUTH), west = next(x - 1, y, ITS_EAST), south = next(x, y - 1, ITS_NORTH), east = next(x + 1, y, ITS_WEST);
 
     for (const int id : found) {
-        const Ref<FloType> type = FloTypeList::get(id - 1);
+        const Ref<FloType> type = theClient().floTypes.get(id - 1);
         GlTile& mesh = meshOf(*type);
         const CornerColors corners = colorsOf(*type, x, y);
         const auto point = [&](int atX, int atY, bool clear) { return addPoint(mesh, x, y, {atX, atY}, corners, clear); };
@@ -412,7 +412,7 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
     const int underlay = ground.underlay[x][y], overlay = ground.overlay[x][y], shape = ground.shape[x][y];
     rotation = ground.rotation[x][y];
     if (underlay == 0 && overlay == 0) return 0;
-    const bool isOverlayDrawn = overlay != 0 && FloTypeList::get(overlay - 1)->baseColor != -1;
+    const bool isOverlayDrawn = overlay != 0 && theClient().floTypes.get(overlay - 1)->baseColor != -1;
     if (underlay == 0) {
         if (!isOverlayDrawn) return 0;
         if (shape != 0) {

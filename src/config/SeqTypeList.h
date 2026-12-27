@@ -11,19 +11,19 @@ class SeqType;
 
 class SeqTypeList : public ConfigList<SeqTypeList, SeqType> {
 public:
-    static void init(Js5& basesJs5, Js5& seqJs5, Js5& animsJs5);
-    static Ref<AnimFrameset> getAnimFrameset(int id);
-    static void clear();
-    static void clean();
-    static void removeOld();
+    void init(Js5& basesJs5, Js5& seqJs5, Js5& animsJs5);
+    Ref<AnimFrameset> getAnimFrameset(int id);
+    void clear();
+    void clean();
+    void removeOld();
 
 private:
     friend class ConfigList;
     static constexpr int FILE_BITS = 7;
 
-    static ObjectCache<Ref<AnimFrameset>> animFramesets;
-    static Borrowed<Js5> basesArchive;
-    static Borrowed<Js5> animsArchive;
+    ObjectCache<Ref<AnimFrameset>> animFramesets{100};
+    Borrowed<Js5> basesArchive;
+    Borrowed<Js5> animsArchive;
 };
 
 extern template class ConfigList<SeqTypeList, SeqType>;

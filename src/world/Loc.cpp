@@ -27,15 +27,15 @@ Ref<SoftwareIndexedSprite> Loc::s_spareShadow;
 Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bool startsAnywhere, const Ref<Entity>& previous)
     : id_(id), shape_(shape), rotation_(rotation), level_(level), x_(x), y_(y) {
     Loc* const previousLoc = dynamic_cast<Loc*>(previous.get());
-    if (GlRenderer::enabled && previousLoc != nullptr) {
+    if (theClient().gl.enabled && previousLoc != nullptr) {
         previousLoc->removeShadow();
-    } else if (GlRenderer::enabled && previous != nullptr) {
-        Ref<LocType> type = LocTypeList::get(id);
+    } else if (theClient().gl.enabled && previous != nullptr) {
+        Ref<LocType> type = theClient().locTypes.get(id);
         if (type->variants) type = type->getVariant();
         if (type != nullptr) removeStaticShadow(*type, shape, rotation, level, x, y);
     }
     if (seqId != -1) {
-        seq_ = SeqTypeList::get(seqId);
+        seq_ = theClient().seqTypes.get(seqId);
         const int count = seq_->frames.length();
         nextFrame_ = count <= 1 ? 0 : 1;
         frameTime_ = 1;
@@ -55,8 +55,8 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
         }
     }
     if (previous == nullptr) {
-        changesType_ = !LocTypeList::get(id)->variants.ids.empty();
-    } else if (GlRenderer::enabled) {
+        changesType_ = !theClient().locTypes.get(id)->variants.ids.empty();
+    } else if (theClient().gl.enabled) {
         build(true);
     }
 }
@@ -74,7 +74,7 @@ void Loc::removeShadow() {
 }
 
 void Loc::updateModel(int, int, int, int fineX, int fineY) {
-    if (GlRenderer::enabled) build(true);
+    if (theClient().gl.enabled) build(true);
     else advance(fineX, fineY);
 }
 
@@ -120,7 +120,7 @@ void Loc::advance(int soundX, int soundY) {
 
 void Loc::startSeqOf(const LocType& type, int originalSeqId) {
     const int seqId = type.anim == -1 ? originalSeqId : type.anim;
-    seq_ = seqId == -1 ? Ref<SeqType>() : SeqTypeList::get(seqId);
+    seq_ = seqId == -1 ? Ref<SeqType>() : theClient().seqTypes.get(seqId);
     if (seq_ == nullptr) return;
     if (type.allowrandomizedanimation && seq_->replayoff != -1) {
         frame_ = truncToInt(randomDouble() * seq_->frames.length());
@@ -133,11 +133,11 @@ void Loc::startSeqOf(const LocType& type, int originalSeqId) {
 
 Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
     const bool isUnderwater = theClient().scene.isUnderwater();
-    Ref<LocType> type = LocTypeList::get(id_);
+    Ref<LocType> type = theClient().locTypes.get(id_);
     const int originalSeqId = type->anim;
     if (type->variants) type = type->getVariant();
     if (type == nullptr) {
-        if (GlRenderer::enabled && !isUnderwater) removeShadow();
+        if (theClient().gl.enabled && !isUnderwater) removeShadow();
         return nullptr;
     }
     if (Client::game != 0 && changesType_ && (seq_ == nullptr || seq_->id != type->anim)) startSeqOf(*type, originalSeqId);
@@ -148,11 +148,11 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
     bool shadowChanges = !isUnderwater && type->castshadow;
     if (shadowChanges && type->id == shadowTypeId_) {
         const bool isBetweenFrames = seq_ != nullptr && (seq_->updateShadows || SeqType::applyTweening) && frame_ != nextFrame_;
-        shadowChanges = (frame_ != shadowFrame_ || isBetweenFrames) && Preferences::sceneryShadowsType >= 2;
+        shadowChanges = (frame_ != shadowFrame_ || isBetweenFrames) && theClient().preferences.sceneryShadowsType >= 2;
     }
     if (onlyIfShadowChanges && !shadowChanges) return nullptr;
 
-    if (GlRenderer::enabled && shadowChanges) ShadowMap::removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
+    if (theClient().gl.enabled && shadowChanges) ShadowMap::removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
     const bool isFirstShadow = shadow_ == nullptr;
     const Ref<SoftwareIndexedSprite> reusable = isFirstShadow ? s_spareShadow : shadow_;
     const Grid<int>* const heightsAbove = isUnderwater ? &theClient().scene.surface.heights[0] : site.heightsAbove;
@@ -161,7 +161,7 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
         : LocModels::getMoving(*type, shape_, rotation_, site, heightsAbove, AnimationFrame(seq_, frame_, nextFrame_, frameTime_), shadowChanges, reusable);
     if (seq_ != nullptr && built.entity == nullptr) return nullptr;
 
-    if (GlRenderer::enabled && shadowChanges) {
+    if (theClient().gl.enabled && shadowChanges) {
         const Ref<SoftwareIndexedSprite> shadow = built.shadow;
         if (isFirstShadow) s_spareShadow = shadow;
         // Its first shadow only comes when it can't be seen appearing.

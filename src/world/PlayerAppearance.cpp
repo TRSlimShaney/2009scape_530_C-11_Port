@@ -1,5 +1,6 @@
 #include "world/PlayerAppearance.h"
 
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
 #include "config/IdkType.h"
@@ -47,8 +48,8 @@ bool isBodyReady(const PlayerAppearance::Parts& parts, bool female) {
     bool isReady = true;
     for (const int part : parts) {
         const int id = part & PlayerAppearance::ID;
-        if ((part & PlayerAppearance::OBJ) != 0) isReady &= ObjTypeList::get(id)->isWearModelReady(female);
-        else if ((part & PlayerAppearance::KIT) != 0) isReady &= IdkTypeList::get(id)->isBodyModelReady();
+        if ((part & PlayerAppearance::OBJ) != 0) isReady &= theClient().objTypes.get(id)->isWearModelReady(female);
+        else if ((part & PlayerAppearance::KIT) != 0) isReady &= theClient().idkTypes.get(id)->isBodyModelReady();
     }
     return isReady;
 }
@@ -57,8 +58,8 @@ bool isHeadReady(const PlayerAppearance::Parts& parts, bool female) {
     bool isReady = true;
     for (const int part : parts) {
         const int id = part & PlayerAppearance::ID;
-        if ((part & PlayerAppearance::OBJ) != 0) isReady &= ObjTypeList::get(id)->isHeadModelReady(female);
-        else if ((part & PlayerAppearance::KIT) != 0) isReady &= IdkTypeList::get(id)->isHeadModelReady();
+        if ((part & PlayerAppearance::OBJ) != 0) isReady &= theClient().objTypes.get(id)->isHeadModelReady(female);
+        else if ((part & PlayerAppearance::KIT) != 0) isReady &= theClient().idkTypes.get(id)->isHeadModelReady();
     }
     return isReady;
 }
@@ -108,8 +109,8 @@ void PlayerAppearance::updateChecksum() {
 PlayerAppearance::Parts PlayerAppearance::usualParts(bool female) {
     Parts parts{{}};
     for (int i = 0; i < FEATURES; i++) {
-        for (int id = 0; id < IdkTypeList::count; id++) {
-            const Ref<IdkType> type = IdkTypeList::get(id);
+        for (int id = 0; id < theClient().idkTypes.count; id++) {
+            const Ref<IdkType> type = theClient().idkTypes.get(id);
             if (type == nullptr || type->disable || type->feature != (female ? FEMALE_FEATURES : MALE_FEATURES)[i]) continue;
             parts[FEATURE_PARTS[i]] = KIT | id;
             break;
@@ -141,7 +142,7 @@ void PlayerAppearance::setKit(int feature, int kit) {
     for (int i = 0; i < FEATURES; i++) {
         if (feature != MALE_FEATURES[i] && feature != FEMALE_FEATURES[i]) continue;
         int& part = parts_[FEATURE_PARTS[i]];
-        if (part == 0 || IdkTypeList::get(kit) == nullptr) return;
+        if (part == 0 || theClient().idkTypes.get(kit) == nullptr) return;
         part = KIT | kit;
         updateChecksum();
         return;
@@ -149,7 +150,7 @@ void PlayerAppearance::setKit(int feature, int kit) {
 }
 
 int PlayerAppearance::getAppearanceHash() const {
-    if (npcId != -1) return NpcTypeList::get(npcId)->id + 305419896;
+    if (npcId != -1) return theClient().npcTypes.get(npcId)->id + 305419896;
     return Wrapping(colors[0] << 25) + (colors[4] << 20) + (parts_[0] << 15) + (parts_[8] << 10) + (parts_[11] << 5) + parts_[1];
 }
 
@@ -163,23 +164,23 @@ void PlayerAppearance::recolor(RawModel& model) const {
 }
 
 Ref<Model> PlayerAppearance::makeBody(const Parts& parts) const {
-    const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : BasTypeList::get(basId_);
+    const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : theClient().basTypes.get(basId_);
     UniqueArray<Ref<RawModel>> models((int)parts.size());
     for (int i = 0; i < models.length(); i++) {
         const int id = parts[i] & ID;
-        if ((parts[i] & OBJ) != 0) models.at(i) = ObjTypeList::get(id)->getBodyModel(gender);
-        else if ((parts[i] & KIT) != 0) models.at(i) = IdkTypeList::get(id)->getBodyModel();
+        if ((parts[i] & OBJ) != 0) models.at(i) = theClient().objTypes.get(id)->getBodyModel(gender);
+        else if ((parts[i] & KIT) != 0) models.at(i) = theClient().idkTypes.get(id)->getBodyModel();
         if (bas != nullptr && models.at(i) != nullptr) bas->parts[i].place(*models.at(i));
     }
     const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
     recolor(*whole);
     const Ref<Model> model = whole->createModel(64, 850, -30, -50, -30);
-    if (GlRenderer::enabled) castRef<GlModel>(model)->release(GlModel::NORMALS, true);
+    if (theClient().gl.enabled) castRef<GlModel>(model)->release(GlModel::NORMALS, true);
     return model;
 }
 
 Ref<Model> PlayerAppearance::getBodyModel(const BodyPose& pose) {
-    if (npcId != -1) return NpcTypeList::get(npcId)->getBodyModel(pose);
+    if (npcId != -1) return theClient().npcTypes.get(npcId)->getBodyModel(pose);
     Parts parts = parts_;
     int64_t key = checksum;
     // Some animations put something in the hands, or nothing.
@@ -202,22 +203,22 @@ Ref<Model> PlayerAppearance::getBodyModel(const BodyPose& pose) {
         s_bodies.put(model, key);
         lastKey_ = key;
     }
-    const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : BasTypeList::get(basId_);
+    const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : theClient().basTypes.get(basId_);
     static bool s_hasFailed = false;
     const Ref<Model> animated = animateBody(model, pose, bas.get(), s_hasFailed);
     return animated == nullptr ? model : animated;
 }
 
 Ref<Model> PlayerAppearance::getHeadModel(const AnimationFrame& at) {
-    if (npcId != -1) return NpcTypeList::get(npcId)->getHeadModel(at);
+    if (npcId != -1) return theClient().npcTypes.get(npcId)->getHeadModel(at);
     Ref<Model> model = s_heads.get(checksum);
     if (model == nullptr) {
         if (!isHeadReady(parts_, gender)) return nullptr;
         UniqueArray<Ref<RawModel>> models((int)parts_.size());
         for (int i = 0; i < models.length(); i++) {
             const int id = parts_[i] & ID;
-            if ((parts_[i] & OBJ) != 0) models.at(i) = ObjTypeList::get(id)->getHeadModel(gender);
-            else if ((parts_[i] & KIT) != 0) models.at(i) = IdkTypeList::get(id)->getHeadModel();
+            if ((parts_[i] & OBJ) != 0) models.at(i) = theClient().objTypes.get(id)->getHeadModel(gender);
+            else if ((parts_[i] & KIT) != 0) models.at(i) = theClient().idkTypes.get(id)->getHeadModel();
         }
         const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
         recolor(*whole);
@@ -237,7 +238,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int jaw, int beard, int hair, const An
         parts[2] = KIT | hair;
         if (!isHeadReady(parts, gender)) return nullptr;
         UniqueArray<Ref<RawModel>> models(3);
-        for (int i = 0; i < models.length(); i++) models.at(i) = IdkTypeList::get(parts[i] & ID)->getHeadModel();
+        for (int i = 0; i < models.length(); i++) models.at(i) = theClient().idkTypes.get(parts[i] & ID)->getHeadModel();
         const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
         recolor(*whole);
         model = whole->createModel(64, 768, -50, -10, -50);

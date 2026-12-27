@@ -1,5 +1,6 @@
 #include "graphics/GlBuffer.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "graphics/GlRenderer.h"
@@ -19,7 +20,7 @@ void GlBuffer::set(const Ref<GlVertexBufferObject>& newVbo, const Array<int8_t>&
 }
 
 void GlBuffer::upload(const Array<int8_t>& data, int size) {
-    if (!GlRenderer::arbVboSupported) {
+    if (!theClient().gl.arbVboSupported) {
         set(nullptr, data, stride);
         return;
     }
@@ -30,12 +31,12 @@ void GlBuffer::upload(const Array<int8_t>& data, int size) {
 
 void GlBuffer::bindArray() const {
     if (vbo != nullptr) vbo->bindArray();
-    else if (GlRenderer::arbVboSupported) glBindBuffer(GL_ARRAY_BUFFER, 0);
+    else if (theClient().gl.arbVboSupported) glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 void GlBuffer::bindElementArray() const {
     if (vbo != nullptr) vbo->bindElementArray();
-    else if (GlRenderer::arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    else if (theClient().gl.arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
 const void* GlBuffer::at(int offset) const {

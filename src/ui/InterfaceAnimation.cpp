@@ -29,7 +29,7 @@ int frameAfter(const SeqType& seq, int frame, int other) {
 
 void animate(Component& c) {
     const int id = c.modelSeqId == -1 && c.activeModelSeqId == -1 ? -1 : OldScripts::isActive(c) ? c.activeModelSeqId : c.modelSeqId;
-    const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : SeqTypeList::get(id);
+    const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : theClient().seqTypes.get(id);
     if (seq == nullptr) return;
     c.seqCycle += theClient().gameLoop.undrawnCycles;
     while (c.seqCycle > seq->frameDelay.at(c.seqFrame)) {

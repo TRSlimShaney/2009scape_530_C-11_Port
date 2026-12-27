@@ -14,7 +14,7 @@ public:
     // Two mistakes of the original that its recorded results contain: a login or a change of world that fails 1
     // time in 14, and people who vanish when only a part of a body is animated. Only the tests that compare
     // with those results turn this on.
-    static bool keepsMistakes;
+    bool keepsMistakes = false;
     static const int MOST_ENCRYPTED = 130;  // bytes, with it: a length, a sign and 1024 bits
 
     enum : int {
@@ -31,7 +31,7 @@ public:
     static constexpr bool LOGIN_FAKE_IDX28 = true;
     static constexpr bool USE_SHIFT_CLICK = true;
     static constexpr bool USE_TWEENING = true;
-    static bool USE_ISAAC;  // the 2009scape servers don't; the tests do
+    bool USE_ISAAC = false;  // the 2009scape servers don't; the tests do
 };
 
 } // namespace rt4

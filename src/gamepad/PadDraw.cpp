@@ -30,10 +30,10 @@ void PadDraw::line(int x1, int y1, int x2, int y2, int colour) {
 }
 
 void PadDraw::text(const Text& s, int x, int y, int colour, bool shadow) {
-    Fonts::b12Full->renderLeft(s, x, y + 13, colour, shadow ? 0 : -1);
+    theClient().fonts.b12Full->renderLeft(s, x, y + 13, colour, shadow ? 0 : -1);
 }
 
-int PadDraw::textWidth(const Text& s) { return Fonts::b12Full->getStringWidth(s); }
+int PadDraw::textWidth(const Text& s) { return theClient().fonts.b12Full->getStringWidth(s); }
 
 namespace {
 
@@ -58,7 +58,7 @@ int PadDraw::button(Gamepad::Button button, int x, int y) {
     fill(x + width - 2, y + 1, 1, HEIGHT - 2, colour, 256);
     fill(x, y + 2, 1, HEIGHT - 4, colour, 256);
     fill(x + width - 1, y + 2, 1, HEIGHT - 4, colour, 256);
-    Fonts::b12Full->renderLeft(name, x + (width - textWidth(name) + 1) / 2, y + 13, 0x101010, -1);
+    theClient().fonts.b12Full->renderLeft(name, x + (width - textWidth(name) + 1) / 2, y + 13, 0x101010, -1);
     return width;
 }
 
@@ -67,7 +67,7 @@ Text PadDraw::string(const std::string& s) {
 }
 
 void PadDraw::changed(int x, int y, int width, int height) {
-    if (GlRenderer::enabled) return;
+    if (theClient().gl.enabled) return;
     theClient().screenAreas.redraw(x, y, width, height);
     theClient().screenAreas.change(x, y, width, height);
 }

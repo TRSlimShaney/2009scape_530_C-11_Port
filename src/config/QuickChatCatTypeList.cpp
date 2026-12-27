@@ -10,7 +10,6 @@ namespace rt4 {
 
 template class ConfigList<QuickChatCatTypeList, QuickChatCatType>;
 
-Borrowed<Js5> QuickChatCatTypeList::archive2;
 
 void QuickChatCatTypeList::init(Js5& quickChatArchive2, Js5& quickChatArchive1) {
     archive = quickChatArchive1;

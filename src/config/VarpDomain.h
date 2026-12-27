@@ -9,29 +9,31 @@ namespace rt4 {
 // The player's variables, as the server keeps them, and the varbits that are some bits of one.
 class VarpDomain {
 public:
-    static UniqueArray<int> varp;         // what the server said last
-    static UniqueArray<int> activeVarps;  // what the client goes by
-    static UpdateLog updates;
-    // Three that the client itself has a use for:
-    static int chatEffectsDisabled;
-    static int mouseButtons;
-    static int inserting;
+    static const int COUNT = 3500;
 
-    static void reset();
-    static int getVarbit(int id);
+    UniqueArray<int> varp = UniqueArray<int>(COUNT);         // what the server said last
+    UniqueArray<int> activeVarps = UniqueArray<int>(COUNT);  // what the client goes by
+    UpdateLog updates;
+    // Three that the client itself has a use for:
+    int chatEffectsDisabled = 0;
+    int mouseButtons = 0;
+    int inserting = 0;
+
+    void reset();
+    int getVarbit(int id);
 
     // The client changes one before the server does: for a moment, only an answer that comes after
     // it counts, and without one the server's old value comes back.
-    static void setVarp(int id, int value);
-    static void setVarbitClient(int id, int value);
+    void setVarp(int id, int value);
+    void setVarbitClient(int id, int value);
 
     // The server's changes; update() takes them over.
-    static void set(int value, int id);
-    static void setVarbit(int value, int id);
-    static void restoreAll();  // goes back to what the server said last
+    void set(int value, int id);
+    void setVarbit(int value, int id);
+    void restoreAll();  // goes back to what the server said last
 
-    static void update();
-    static void refreshMagicVarp(int id);
+    void update();
+    void refreshMagicVarp(int id);
 };
 
 } // namespace rt4

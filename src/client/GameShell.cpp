@@ -71,7 +71,7 @@ platform::Window* GameShell::window() { return fullScreenWindow != nullptr ? ful
 double GameShell::hudScaleLimit(int width, int height) { return std::min(width / 765.0, height / 503.0); }
 
 void GameShell::fitCanvas(int mode) {
-    const double scale = mode >= 2 ? std::min(Preferences::hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
+    const double scale = mode >= 2 ? std::min(theClient().preferences.hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
     canvasScale = s_scaleX = s_scaleY = 1.0;
     if (scale > 1.0) {
         canvasWidth = std::max((int)(frameWidth / scale + 0.5), 765);
@@ -102,7 +102,7 @@ void GameShell::placeCanvas(int mode) {
     leftMargin = isFixed ? (frameWidth - 765) / 2 : 0;
     topMargin = 0;
     fitCanvas(mode);
-    if (GlRenderer::enabled) GlRenderer::setCanvasSize(canvasWidth, canvasHeight);
+    if (theClient().gl.enabled) theClient().gl.setCanvasSize(canvasWidth, canvasHeight);
     window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
 }
 
@@ -169,7 +169,7 @@ void GameShell::focusChanged(bool hasFocus) {
 
 void GameShell::uncovered() {
     fullRedraw = true;
-    if (!GlRenderer::enabled && MonotonicClock::currentTimeMillis() - s_canvasTime > 1000) replaceCanvas = true;
+    if (!theClient().gl.enabled && MonotonicClock::currentTimeMillis() - s_canvasTime > 1000) replaceCanvas = true;
 }
 
 void GameShell::keyPressed(int key) { theClient().keyboard.press(key); }
@@ -204,7 +204,7 @@ void GameShell::configureTargetFPS() {
     int fps = 0;
     std::string option;
     if (options::get("clientFps", option)) fps = Text(option).toNumber();
-    if (fps == 0) fps = Preferences::frameLimit;  // not in the original: the port menu's
+    if (fps == 0) fps = theClient().preferences.frameLimit;  // not in the original: the port menu's
     setFpsTarget(fps == 0 ? displayFps() : fps);
 }
 
@@ -242,7 +242,7 @@ void GameShell::startApplication() {
 void GameShell::run() {
     try {
         renewCanvas();
-        SoftwareRaster::frameBuffer = FrameBuffer::create(canvasWidth, canvasHeight);
+        theClient().raster.frameBuffer = FrameBuffer::create(canvasWidth, canvasHeight);
         mainInit();
         timer.reset();
         loop();

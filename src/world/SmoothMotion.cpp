@@ -69,7 +69,7 @@ void SmoothMotion::setPart(double newPart) {
     s_part = std::fmax(0.0, std::fmin(newPart, 1.0));
 }
 
-bool SmoothMotion::isOn() { return s_isRunning && Preferences::smoothMotion; }
+bool SmoothMotion::isOn() { return s_isRunning && theClient().preferences.smoothMotion; }
 double SmoothMotion::part() { return isOn() ? s_part : 1.0; }
 
 double SmoothMotion::turnBetween(double from, double to) {

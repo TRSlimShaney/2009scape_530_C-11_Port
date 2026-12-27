@@ -124,11 +124,11 @@ inline void fmt(std::string& s, const ParamTable& t) {
 
 // The type itself doesn't keep the order of the file: that is read again here.
 struct EnumFiles : EnumTypeList {
-    using EnumTypeList::fetch;
+    static Array<int8_t> of(int id) { return (rt4::theClient().enumTypes.*&EnumFiles::fetch)(id); }
 };
 void dumpTable(std::string& s, const rt4::EnumType& type) {
     std::vector<ParamTable::Entry> entries;
-    Buffer buffer(EnumFiles::fetch(type.id));
+    Buffer buffer(EnumFiles::of(type.id));
     for (int field = buffer.g1(); field != 0; field = buffer.g1()) {
         if (field == 1 || field == 2) buffer.g1();
         else if (field == 3) buffer.gjstr();
@@ -265,52 +265,52 @@ int run(int argc, char** argv) {
     for (int i : {0, 1, 2, 7, 8, 16, 17, 18, 19, 20, 21, 22, 24, 25}) a[i] = js5(i);
 
     step = "init";
-    step = "init ParamTypeList"; ParamTypeList::init(a[2]);
-    step = "init FloTypeList"; FloTypeList::init(a[2]);
-    step = "init FluTypeList"; FluTypeList::init(a[2]);
-    step = "init IdkTypeList"; IdkTypeList::init(a[7], a[2]);
-    step = "init LocTypeList"; LocTypeList::init(a[16], a[7]);
-    step = "init NpcTypeList"; NpcTypeList::init(a[7], a[18]);
-    step = "init ObjTypeList"; ObjTypeList::init(a[19], nullptr, a[7]);
-    step = "init StructTypeList"; StructTypeList::init(a[2]);
-    step = "init SeqTypeList"; SeqTypeList::init(a[1], a[20], a[0]);
-    step = "init BasTypeList"; BasTypeList::init(a[2]);
-    step = "init SpotAnimTypeList"; SpotAnimTypeList::init(a[7], a[21]);
-    step = "init VarbitTypeList"; VarbitTypeList::init(a[22]);
-    step = "init VarpTypeList"; VarpTypeList::init(a[2]);
-    step = "init InvTypeList"; InvTypeList::init(a[2]);
-    step = "init EnumTypeList"; EnumTypeList::init(a[17]);
-    step = "init QuickChatPhraseTypeList"; QuickChatPhraseTypeList::init(a[25], a[24]);
-    step = "init QuickChatCatTypeList"; QuickChatCatTypeList::init(a[25], a[24]);
-    step = "init LightTypeList"; LightTypeList::init(a[2]);
-    step = "init CursorTypeList"; CursorTypeList::init(a[2], a[8]);
-    step = "init MsiTypeList"; MsiTypeList::init(a[2], a[8]);
+    step = "init ParamTypeList"; theClient().paramTypes.init(a[2]);
+    step = "init FloTypeList"; theClient().floTypes.init(a[2]);
+    step = "init FluTypeList"; theClient().fluTypes.init(a[2]);
+    step = "init IdkTypeList"; theClient().idkTypes.init(a[7], a[2]);
+    step = "init LocTypeList"; theClient().locTypes.init(a[16], a[7]);
+    step = "init NpcTypeList"; theClient().npcTypes.init(a[7], a[18]);
+    step = "init ObjTypeList"; theClient().objTypes.init(a[19], nullptr, a[7]);
+    step = "init StructTypeList"; theClient().structTypes.init(a[2]);
+    step = "init SeqTypeList"; theClient().seqTypes.init(a[1], a[20], a[0]);
+    step = "init BasTypeList"; theClient().basTypes.init(a[2]);
+    step = "init SpotAnimTypeList"; theClient().spotAnimTypes.init(a[7], a[21]);
+    step = "init VarbitTypeList"; theClient().varbitTypes.init(a[22]);
+    step = "init VarpTypeList"; theClient().varpTypes.init(a[2]);
+    step = "init InvTypeList"; theClient().invTypes.init(a[2]);
+    step = "init EnumTypeList"; theClient().enumTypes.init(a[17]);
+    step = "init QuickChatPhraseTypeList"; theClient().quickChatPhrases.init(a[25], a[24]);
+    step = "init QuickChatCatTypeList"; theClient().quickChatCategories.init(a[25], a[24]);
+    step = "init LightTypeList"; theClient().lightTypes.init(a[2]);
+    step = "init CursorTypeList"; theClient().cursorTypes.init(a[2], a[8]);
+    step = "init MsiTypeList"; theClient().msiTypes.init(a[2], a[8]);
 
     step = "lists";
-    list<ParamType>("ParamType", ParamTypeList::get, group(a[2], 11), dump_ParamType);
-    list<FloType>("FloType", FloTypeList::get, group(a[2], 4), dump_FloType);
-    list<FluType>("FluType", FluTypeList::get, group(a[2], 1), dump_FluType);
-    list<IdkType>("IdkType", IdkTypeList::get, group(a[2], 3), dump_IdkType);
-    list<LocType>("LocType", LocTypeList::get, split(a[16], 8), dump_LocType);
-    list<NpcType>("NpcType", NpcTypeList::get, split(a[18], 7), dump_NpcType);
-    list<ObjType>("ObjType", ObjTypeList::get, split(a[19], 8), dump_ObjType);
-    list<StructType>("StructType", StructTypeList::get, group(a[2], 26), dump_StructType);
-    list<SeqType>("SeqType", SeqTypeList::get, split(a[20], 7), dump_SeqType);
-    list<BasType>("BasType", BasTypeList::get, group(a[2], 32), dump_BasType);
-    list<SpotAnimType>("SpotAnimType", SpotAnimTypeList::get, split(a[21], 8), dump_SpotAnimType);
-    list<VarbitType>("VarbitType", VarbitTypeList::get, split(a[22], 10), dump_VarbitType);
-    list<VarpType>("VarpType", VarpTypeList::get, group(a[2], 16), dump_VarpType);
-    list<InvType>("InvType", InvTypeList::get, group(a[2], 5), dump_InvType);
-    list<EnumType>("EnumType", EnumTypeList::get, split(a[17], 8), dump_EnumType);
+    list<ParamType>("ParamType", [](int id) { return theClient().paramTypes.get(id); }, group(a[2], 11), dump_ParamType);
+    list<FloType>("FloType", [](int id) { return theClient().floTypes.get(id); }, group(a[2], 4), dump_FloType);
+    list<FluType>("FluType", [](int id) { return theClient().fluTypes.get(id); }, group(a[2], 1), dump_FluType);
+    list<IdkType>("IdkType", [](int id) { return theClient().idkTypes.get(id); }, group(a[2], 3), dump_IdkType);
+    list<LocType>("LocType", [](int id) { return theClient().locTypes.get(id); }, split(a[16], 8), dump_LocType);
+    list<NpcType>("NpcType", [](int id) { return theClient().npcTypes.get(id); }, split(a[18], 7), dump_NpcType);
+    list<ObjType>("ObjType", [](int id) { return theClient().objTypes.get(id); }, split(a[19], 8), dump_ObjType);
+    list<StructType>("StructType", [](int id) { return theClient().structTypes.get(id); }, group(a[2], 26), dump_StructType);
+    list<SeqType>("SeqType", [](int id) { return theClient().seqTypes.get(id); }, split(a[20], 7), dump_SeqType);
+    list<BasType>("BasType", [](int id) { return theClient().basTypes.get(id); }, group(a[2], 32), dump_BasType);
+    list<SpotAnimType>("SpotAnimType", [](int id) { return theClient().spotAnimTypes.get(id); }, split(a[21], 8), dump_SpotAnimType);
+    list<VarbitType>("VarbitType", [](int id) { return theClient().varbitTypes.get(id); }, split(a[22], 10), dump_VarbitType);
+    list<VarpType>("VarpType", [](int id) { return theClient().varpTypes.get(id); }, group(a[2], 16), dump_VarpType);
+    list<InvType>("InvType", [](int id) { return theClient().invTypes.get(id); }, group(a[2], 5), dump_InvType);
+    list<EnumType>("EnumType", [](int id) { return theClient().enumTypes.get(id); }, split(a[17], 8), dump_EnumType);
     std::vector<int> qp = group(a[24], 1);
     for (int i = 0; i < a[25]->getGroupCapacity(1); i++) qp.push_back(0x8000 | i);
-    list<QuickChatPhraseType>("QuickChatPhraseType", QuickChatPhraseTypeList::get, qp, dump_QuickChatPhraseType);
+    list<QuickChatPhraseType>("QuickChatPhraseType", [](int id) { return theClient().quickChatPhrases.get(id); }, qp, dump_QuickChatPhraseType);
     std::vector<int> qc = group(a[24], 0);
     for (int i = 0; i < a[25]->getGroupCapacity(0); i++) qc.push_back(0x8000 | i);
-    list<QuickChatCatType>("QuickChatCatType", QuickChatCatTypeList::get, qc, dump_QuickChatCatType);
-    list<LightType>("LightType", LightTypeList::get, group(a[2], 31), dump_LightType);
-    list<CursorType>("CursorType", CursorTypeList::get, group(a[2], 33), dump_CursorType);
-    list<MsiType>("MsiType", MsiTypeList::get, group(a[2], 34), dump_MsiType);
+    list<QuickChatCatType>("QuickChatCatType", [](int id) { return theClient().quickChatCategories.get(id); }, qc, dump_QuickChatCatType);
+    list<LightType>("LightType", [](int id) { return theClient().lightTypes.get(id); }, group(a[2], 31), dump_LightType);
+    list<CursorType>("CursorType", [](int id) { return theClient().cursorTypes.get(id); }, group(a[2], 33), dump_CursorType);
+    list<MsiType>("MsiType", [](int id) { return theClient().msiTypes.get(id); }, group(a[2], 34), dump_MsiType);
 
     std::string extra;
     if (std::getline(golden, extra)) { mismatches++; std::printf("golden has more lines\n"); }

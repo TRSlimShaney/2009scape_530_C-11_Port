@@ -14,19 +14,19 @@ class QuickChatPhraseType;
 // There are two archives with phrases and menus: the numbers of the second begin at 32768.
 class QuickChatPhraseTypeList : public ConfigList<QuickChatPhraseTypeList, QuickChatPhraseType> {
 public:
-    static int archive1PhraseCount;
-    static int archive2PhraseCount;
+    int archive1PhraseCount = 0;
+    int archive2PhraseCount = 0;
 
-    static void init(Js5& js5Archive2, Js5& js5Archive1);
+    void init(Js5& js5Archive2, Js5& js5Archive1);
     // Entries name others of their own archive by number: here from the start of it, afterwards as everywhere.
     static void toArchiveOf(int id, ArrayView<int> numbers);
 
 private:
     friend class ConfigList;
     static constexpr int GROUP = 1;
-    static Array<int8_t> fetch(int id);
+    Array<int8_t> fetch(int id);
 
-    static Borrowed<Js5> archive2;
+    Borrowed<Js5> archive2;
 };
 
 extern template class ConfigList<QuickChatPhraseTypeList, QuickChatPhraseType>;

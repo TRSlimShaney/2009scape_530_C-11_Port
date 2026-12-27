@@ -211,13 +211,13 @@ void PortMenu::frame() {
 
 void PortMenu::applySaved() {
     TextureDetail::apply();
-    platform::Scaling::enable(Preferences::sdScaling);
-    if (Preferences::tweening != 0) SeqType::setTweening(Preferences::tweening);
-    if (Preferences::frameLimit != 0) GameShell::instance->configureTargetFPS();
-    if (Preferences::windowWidth == 0 || GameShell::mainWindow == nullptr) return;
+    platform::Scaling::enable(theClient().preferences.sdScaling);
+    if (theClient().preferences.tweening != 0) SeqType::setTweening(theClient().preferences.tweening);
+    if (theClient().preferences.frameLimit != 0) GameShell::instance->configureTargetFPS();
+    if (theClient().preferences.windowWidth == 0 || GameShell::mainWindow == nullptr) return;
     int width = 0, height = 0;
     platform::displayArea(width, height);
-    if (Preferences::windowWidth <= width && Preferences::windowHeight <= height) GameShell::mainWindow->setSize(Preferences::windowWidth, Preferences::windowHeight);
+    if (theClient().preferences.windowWidth <= width && theClient().preferences.windowHeight <= height) GameShell::mainWindow->setSize(theClient().preferences.windowWidth, theClient().preferences.windowHeight);
 }
 
 } // namespace rt4

@@ -1,5 +1,6 @@
 #include "config/Inv.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <unordered_map>
 #include <vector>
@@ -12,7 +13,6 @@
 
 namespace rt4 {
 
-UpdateLog Inv::updates;
 
 namespace {
 
@@ -66,14 +66,14 @@ int Inv::getFreeSpace(int inv) {
     if (inv < 0) return 0;
     int used = 0;
     for (const Slot& slot : slotsOf(inv)) used += slot.obj != -1;
-    return InvTypeList::get(inv)->size - used;
+    return theClient().invTypes.get(inv)->size - used;
 }
 
 int Inv::getTotalParam(bool multiplyByStack, int inv, int param) {
     Wrapping total;
     for (const Slot& slot : slotsOf(inv)) {
-        if (slot.obj < 0 || slot.obj >= ObjTypeList::capacity) continue;
-        total += ObjTypeList::get(slot.obj)->params.getInt(param, 0) * Wrapping(multiplyByStack ? slot.count : 1);
+        if (slot.obj < 0 || slot.obj >= theClient().objTypes.capacity) continue;
+        total += theClient().objTypes.get(slot.obj)->params.getInt(param, 0) * Wrapping(multiplyByStack ? slot.count : 1);
     }
     return total;
 }

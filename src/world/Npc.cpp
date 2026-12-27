@@ -48,7 +48,7 @@ void Npc::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int came
     if (body == nullptr) return;
     minY = body->getMinY();
     const Ref<NpcType> now = type->variants ? type->getVariant() : type;
-    if (Preferences::characterShadowsOn && now->hasshadow) {
+    if (theClient().preferences.characterShadowsOn && now->hasshadow) {
         const CharacterShadow::Look look = {type->shadowcolor1, type->shadowcolor2, type->shadowcolormodifier1, type->shadowcolormodifier2, type->size};
         const Ref<Model> shadow = CharacterShadow::make(look, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight});
         drawFlat(*shadow, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level);
@@ -57,7 +57,7 @@ void Npc::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int came
     const Slope slope = slopeAt(yaw);
     slope.apply(*body);
     Ref<Model> spotModel = getSpotModel(slope);
-    if (!GlRenderer::enabled && spotModel != nullptr) {
+    if (!theClient().gl.enabled && spotModel != nullptr) {
         body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
         spotModel = nullptr;
     }

@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "config/GlobalConfig.h"
+#include "client/Client.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Material.h"
 #include "graphics/Materials.h"
@@ -20,12 +21,12 @@ public:
     int replaced() const override { return Materials::TEXTURE | Materials::COLORS | Materials::ALPHA | Materials::MATRIX; }
 
     void begin() override {
-        GlRenderer::setColorCombine(GL_ADD);
-        GlRenderer::setAlphaCombine(GL_ADD);
-        GlRenderer::resetTextureMatrix();
+        theClient().gl.setColorCombine(GL_ADD);
+        theClient().gl.setAlphaCombine(GL_ADD);
+        theClient().gl.resetTextureMatrix();
         lists_.begin();
         const float farthest = (float)GlobalConfig::VIEW_DISTANCE - GlobalConfig::VIEW_FADE_DISTANCE;
-        float nearest = 2662.4001f + (MaterialState::cameraPitch - 128.0f) * 0.5f;
+        float nearest = 2662.4001f + (theClient().materials.cameraPitch - 128.0f) * 0.5f;
         if (nearest >= farthest) nearest = farthest - 1.0f;
         texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 0.0f, 1.0f / (nearest - farthest), nearest / (nearest - farthest));
         glPopMatrix();
@@ -38,12 +39,12 @@ public:
 
     void setArgument(int argument) override {
         glActiveTexture(GL_TEXTURE1);
-        glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, MaterialState::waterColor);
+        glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, theClient().materials.waterColor);
         glActiveTexture(GL_TEXTURE0);
         const bool moving = (argument & 0x1) == 1;
-        const int time = GlRenderer::animationClock;
+        const int time = theClient().gl.animationClock;
         if (!NoiseTexture::hasDepth) {
-            GlRenderer::setTextureId(MaterialState::ridges.pictures[moving ? time * 64 / 100 % 64 : 0]);
+            theClient().gl.setTextureId(theClient().materials.ridges.pictures[moving ? time * 64 / 100 % 64 : 0]);
         } else if (!moving) {
             texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, 0.0f);
         } else if (time_ != time) {
@@ -76,7 +77,7 @@ private:
         glEnable(GL_TEXTURE_GEN_S);
         glEnable(GL_TEXTURE_GEN_T);
         if (NoiseTexture::hasDepth) {
-            glBindTexture(GL_TEXTURE_3D, MaterialState::ridges.volume);
+            glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
             texGenMode(GL_R, GL_OBJECT_LINEAR);
             texGenMode(GL_Q, GL_OBJECT_LINEAR);
             texGenPlane(GL_Q, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, 1.0f);

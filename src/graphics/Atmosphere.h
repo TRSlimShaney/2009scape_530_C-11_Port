@@ -9,31 +9,31 @@ namespace rt4 {
 // map's environment to the next one's.
 class Atmosphere {
 public:
-    static Environment environments[13][13];  // by x and y, for each 8 by 8 tiles
+    Environment environments[13][13];  // by x and y, for each 8 by 8 tiles
 
     // As they are now. The light's direction is lightX, lightZ to 256 up.
-    static float lightPosition[4];
-    static int lightX, lightZ;
-    static int lightColor;
-    static float ambient, sunlight;
+    float lightPosition[4]{};
+    int lightX = 0, lightZ = 0;
+    int lightColor = -1;
+    float ambient = 0.0f, sunlight = -1.0f;
 
-    static void setup();  // for a new OpenGL context
-    static void useDefault(int brightness);
-    static void clearEnvironments();
+    void setup();  // for a new OpenGL context
+    void useDefault(int brightness);
+    void clearEnvironments();
 
     // Moves on to the environment at chunkX, chunkY; returns the color of the fog.
-    static int update(int delta, int chunkX, int chunkY, int brightness);
-    static void finishFade();  // the next update doesn't fade
-    static void setLightPosition(int chunkX, int chunkY);  // before the first update
+    int update(int delta, int chunkX, int chunkY, int brightness);
+    void finishFade();  // the next update doesn't fade
+    void setLightPosition(int chunkX, int chunkY);  // before the first update
 
-    static void setFogColor(const float* rgba);  // for a while
-    static void resetFogColor();
+    void setFogColor(const float* rgba);  // for a while
+    void resetFogColor();
 
 private:
-    static void setLight(int color, float ambient, float sunlight, float backlight);
-    static void setFog(int color, int depth);
-    static void aimLight(int x, int y, int z);
-    static void applyLightPosition();
+    void setLight(int color, float ambient, float sunlight, float backlight);
+    void setFog(int color, int depth);
+    void aimLight(int x, int y, int z);
+    void applyLightPosition();
 };
 
 } // namespace rt4

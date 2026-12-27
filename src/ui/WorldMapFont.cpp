@@ -1,5 +1,6 @@
 #include "ui/WorldMapFont.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "graphics/SoftwareRaster.h"
@@ -75,7 +76,7 @@ int WorldMapFont::widthOf(const Text& text) const {
 
 void WorldMapFont::drawCentered(const Text& text, int x, int y, int color) const {
     const int half = widthOf(text) / 2;
-    if (x - half > SoftwareRaster::clipRight || x + half < SoftwareRaster::clipLeft || y - ascent() > SoftwareRaster::clipBottom || y < 0) return;
+    if (x - half > theClient().raster.clipRight || x + half < theClient().raster.clipLeft || y - ascent() > theClient().raster.clipBottom || y < 0) return;
     x -= half;
     for (int i = 0; i < text.length(); i++) {
         const Glyph& glyph = glyphs[glyphOf(text.charAt(i))];
@@ -92,11 +93,11 @@ void WorldMapFont::drawGlyph(const Glyph& glyph, int x, int y, int color) {
     x += glyph.left;
     y -= glyph.top;
     // (it leaves out the last row and column of the area too)
-    const int left = std::max(x, SoftwareRaster::clipLeft), right = std::min(x + glyph.width, SoftwareRaster::clipRight - 1);
-    const int top = std::max(y, SoftwareRaster::clipTop), bottom = std::min(y + glyph.height, SoftwareRaster::clipBottom - 1);
+    const int left = std::max(x, theClient().raster.clipLeft), right = std::min(x + glyph.width, theClient().raster.clipRight - 1);
+    const int top = std::max(y, theClient().raster.clipTop), bottom = std::min(y + glyph.height, theClient().raster.clipBottom - 1);
     for (int row = top; row < bottom; row++) {
         for (int column = left; column < right; column++) {
-            if (glyph.pixels[(row - y) * glyph.width + column - x]) SoftwareRaster::pixels[row * SoftwareRaster::width + column] = color;
+            if (glyph.pixels[(row - y) * glyph.width + column - x]) theClient().raster.pixels[row * theClient().raster.width + column] = color;
         }
     }
 }

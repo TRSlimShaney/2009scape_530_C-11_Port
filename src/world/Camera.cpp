@@ -158,7 +158,7 @@ Camera::Exact exactView() {
 
 double distanceBehind(double pitch, int viewportHeight) {
     const double distance = 600 + pitch * 3;
-    if (!GlRenderer::enabled) return distance;
+    if (!theClient().gl.enabled) return distance;
     // Farther away in a large window
     const int part = std::min(std::max(viewportHeight - 334, 0), 100), least = theClient().gameView.limits.minDistance, most = theClient().gameView.limits.maxDistance;
     return (part * (most - least) / 100 + least) * distance / 256;
@@ -173,7 +173,7 @@ void updateFollowing() {
     }
     theClient().camera.followedX += (x - theClient().camera.followedX) / 16;
     theClient().camera.followedY += (y - theClient().camera.followedY) / 16;
-    if (!Preferences::keyboardCameraEnabled) return;
+    if (!theClient().preferences.keyboardCameraEnabled) return;
     for (const InterfaceInput::Key& key : theClient().interfaceInput.typed) {
         switch (key.code) {
             case Keyboard::KEY_UP: theClient().camera.pitch += 47; break;
@@ -325,7 +325,7 @@ void Camera::placeSmoothly(int viewportHeight) {
     }
     const auto split = [](double value, int& whole, double& rest) {
         whole = (int)std::floor(value + 0.5);
-        rest = GlRenderer::enabled ? value - whole : 0.0;
+        rest = theClient().gl.enabled ? value - whole : 0.0;
     };
     split(exact.x, view.x, more.x);
     split(exact.y, view.y, more.y);

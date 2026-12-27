@@ -267,11 +267,11 @@ void fillInventory() {
         component->objTypes[i] = 0;
         component->objCounts[i] = 0;
     }
-    Inv::empty(93);
+    theClient().inventories.empty(93);
     for (int slot = 0; slot < (int)(sizeof INVENTORY / sizeof INVENTORY[0]) / 2; slot++) {
         component->objTypes[slot] = INVENTORY[slot * 2] + 1;
         component->objCounts[slot] = INVENTORY[slot * 2 + 1];
-        Inv::set(93, slot, INVENTORY[slot * 2], INVENTORY[slot * 2 + 1]);
+        theClient().inventories.set(93, slot, INVENTORY[slot * 2], INVENTORY[slot * 2 + 1]);
     }
     theClient().interfaces.redraw(*component);
     theClient().interfaces.redrawOlder();
@@ -361,8 +361,8 @@ const std::vector<int> PLAYER_ITEMS[] = {
 const int PLAYER_BAS = 1426;
 
 int identikit(int feature, int variant) {
-    for (int id = 0; id < IdkTypeList::count; id++) {
-        Ref<IdkType> t = IdkTypeList::get(id);
+    for (int id = 0; id < theClient().idkTypes.count; id++) {
+        Ref<IdkType> t = theClient().idkTypes.get(id);
         if (t != nullptr && t->feature == feature && !t->disable && variant-- == 0) return id;
     }
     return -1;
@@ -462,19 +462,19 @@ void initGl(Js5& a8, Js5& a13) {
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw Error("framebuffer incomplete");
 
     glLineWidth(1.0f);
-    GlRenderer::enabled = true;
-    GlRenderer::canvasWidth = W;
-    GlRenderer::canvasHeight = H;
-    if (!GlRenderer::checkContext()) throw Error("checkContext");
-    GlRenderer::createTextures();
-    GlRenderer::initState();
+    theClient().gl.enabled = true;
+    theClient().gl.canvasWidth = W;
+    theClient().gl.canvasHeight = H;
+    if (!theClient().gl.checkContext()) throw Error("checkContext");
+    theClient().gl.createTextures();
+    theClient().gl.initState();
     glClear(GL_COLOR_BUFFER_BIT);
     SoftwareModel::sortsByQuicksort = true;
     ShadowMap::setup();
-    Sprites::init(a8);
-    Fonts::init(a8);
-    Fonts::load(a8, a13);
-    Sprites::load(a8);
+    theClient().sprites.init(a8);
+    theClient().fonts.init(a8);
+    theClient().fonts.load(a8, a13);
+    theClient().sprites.load(a8);
     Materials::prepareNoise();
 }
 
@@ -488,25 +488,25 @@ void readPixels(Array<int>& pixels) {
 
 // SceneOracle.clearCaches
 void clearCaches() {
-    FloTypeList::clear();
-    FluTypeList::clear();
-    IdkTypeList::clear();
-    LocTypeList::clear();
-    NpcTypeList::clear();
-    ObjTypeList::clear();
-    SeqTypeList::clear();
-    SpotAnimTypeList::clear();
-    VarbitTypeList::clear();
-    VarpTypeList::clear();
-    BasTypeList::clear();
-    LightTypeList::clear();
+    theClient().floTypes.clear();
+    theClient().fluTypes.clear();
+    theClient().idkTypes.clear();
+    theClient().locTypes.clear();
+    theClient().npcTypes.clear();
+    theClient().objTypes.clear();
+    theClient().seqTypes.clear();
+    theClient().spotAnimTypes.clear();
+    theClient().varbitTypes.clear();
+    theClient().varpTypes.clear();
+    theClient().basTypes.clear();
+    theClient().lightTypes.clear();
     PlayerAppearance::clear();
     CharacterShadow::clear();
 }
 
 int seqFrames(int seqId) {
     if (seqId == -1) return 0;
-    Ref<SeqType> seq = SeqTypeList::get(seqId);
+    Ref<SeqType> seq = theClient().seqTypes.get(seqId);
     return seq->frames.empty() ? 0 : seq->frames.length();
 }
 
@@ -580,11 +580,11 @@ void renderFrame(bool hd) {
     InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
     theClient().screenAreas.redrawAll();
     theClient().screenAreas.changeAll();
-    if (hd) GlRaster::clear();
-    else SoftwareRaster::clear();
+    if (hd) theClient().glRaster.clear();
+    else theClient().raster.clear();
     InterfaceDrawing::draw();
-    if (hd) GlRaster::resetClip();
-    else SoftwareRaster::resetClip();
+    if (hd) theClient().glRaster.resetClip();
+    else theClient().raster.resetClip();
 }
 
 // Java's "" + s for a Text
@@ -700,8 +700,8 @@ int64_t strHash(const Text& s) {
 std::string inv(int id) {
     std::string b;
     for (int slot = 0; slot < 28; slot++) {
-        int type = Inv::getItemType(id, slot);
-        if (type != -1) b += " " + std::to_string(slot) + ":" + std::to_string(type) + "x" + std::to_string(Inv::getItemCount(id, slot));
+        int type = theClient().inventories.getItemType(id, slot);
+        if (type != -1) b += " " + std::to_string(slot) + ":" + std::to_string(type) + "x" + std::to_string(theClient().inventories.getItemCount(id, slot));
     }
     return b;
 }
@@ -725,13 +725,13 @@ std::string entity(const Ref<PathingEntity>& e) {
 
 void printProtocolState() {
     uint64_t varp = FNV0, varc = FNV0, varcstr = FNV0, stats = FNV0;
-    for (int i = 0; i < VarpDomain::varp.length(); i++) varp = fnv(varp, VarpDomain::varp[i]);
-    for (int i = 0; i < VarcDomain::varcs.length(); i++) varc = fnv(varc, VarcDomain::varcs[i]);
-    for (int i = 0; i < VarcDomain::varcstrs.length(); i++) varcstr = fnv(varcstr, strHash(VarcDomain::varcstrs[i]));
+    for (int i = 0; i < theClient().varps.varp.length(); i++) varp = fnv(varp, theClient().varps.varp[i]);
+    for (int i = 0; i < theClient().varcs.varcs.length(); i++) varc = fnv(varc, theClient().varcs.varcs[i]);
+    for (int i = 0; i < theClient().varcs.varcstrs.length(); i++) varcstr = fnv(varcstr, strHash(theClient().varcs.varcstrs[i]));
     for (int i = 0; i < 25; i++) {
-        stats = fnv(stats, PlayerSkillXpTable::experience[i]);
-        stats = fnv(stats, PlayerSkillXpTable::boostedLevels[i]);
-        stats = fnv(stats, PlayerSkillXpTable::baseLevels[i]);
+        stats = fnv(stats, theClient().skills.experience[i]);
+        stats = fnv(stats, theClient().skills.boostedLevels[i]);
+        stats = fnv(stats, theClient().skills.baseLevels[i]);
     }
     check("  vars varp=" + sll(varp) + " varc=" + sll(varc) + " varcstr=" + sll(varcstr) + " stats=" + sll(stats) + " run=" + std::to_string(Player::runEnergy)
           + " weight=" + std::to_string(Player::weight) + " reboot=" + std::to_string(Player::rebootTimer) + " verify=" + std::to_string(theClient().protocol.verifyId));
@@ -837,8 +837,8 @@ void startPlaying(Server& server) {
     theClient().midiPlayer.init(Client::musicStream, theClient().archives.all[Archives::INSTRUMENTS], theClient().archives.all[Archives::SAMPLES], theClient().archives.all[Archives::SOUNDS]);
     // client.mainLoad's chat codec (public chat is Huffman coded)
     HuffmanCodec::chat = makeOwned<HuffmanCodec>(theClient().archives.all[Archives::BINARY]->fetchFile("huffman", ""));
-    QuickChatPhraseTypeList::init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
-    QuickChatCatTypeList::init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
+    theClient().quickChatPhrases.init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
+    theClient().quickChatCategories.init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer.reset();
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
@@ -846,7 +846,7 @@ void startPlaying(Server& server) {
     theClient().archives.netQueue = makeOwned<Js5NetQueue>();
     // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
     // chatbox's key script takes typing only while varc 130 is -1
-    for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
+    for (int i = 0; i < theClient().varcs.varcs.length(); i++) theClient().varcs.varcs[i] = -1;
     theClient().musicPlayer.titleSong = theClient().archives.all[Archives::MUSIC]->getGroupId("scape main");
     Client::state = Client::PLAYING;
 }
@@ -1225,7 +1225,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     theClient().screenAreas.redrawAll();
     theClient().interfaces.runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
-    theClient().maps.init(Sprites::mapfunctions, theClient().archives.all[Archives::WORLD_MAPS]);
+    theClient().maps.init(theClient().sprites.mapfunctions, theClient().archives.all[Archives::WORLD_MAPS]);
     theClient().worldMap.open("main");
     const rt4::MapInfo* map = theClient().worldMap.current;
     check("worldmap maps=" + std::to_string(theClient().maps.maps.size()) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
@@ -1242,7 +1242,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     theClient().worldMap.loadPercentage = 100;
     check("worldmap loaded origin=" + std::to_string(theClient().worldMap.originX) + "," + std::to_string(theClient().worldMap.originY) + " size=" + std::to_string(theClient().worldMap.width) + "x"
           + std::to_string(theClient().worldMap.length) + " labels=" + std::to_string(theClient().worldMap.labels.size()) + " elements=" + std::to_string(theClient().worldMap.tiles->icons.size())
-          + " colors=" + std::to_string(FloTypeList::capacity));
+          + " colors=" + std::to_string(theClient().floTypes.capacity));
     worldMapFrame("map", 0, 0, 0, 0, hd, images, pixels);
     // a drag: clicked at the centre, moved 60 left and 40 up, moved on, let go
     worldMapFrame("press", cx, cy, 1, 1, hd, images, pixels);
@@ -1298,25 +1298,25 @@ void receive(int opcode, const std::vector<int8_t>& bytes) {
 }
 
 void initLists(const Borrowed<Js5>* a) {
-    ParamTypeList::init(a[2]);
-    FloTypeList::init(a[2]);
-    FluTypeList::init(a[2]);
-    IdkTypeList::init(a[7], a[2]);
-    LocTypeList::init(a[16], a[7]);
-    NpcTypeList::init(a[7], a[18]);
-    ObjTypeList::init(a[19], Fonts::p11FullSoftware, a[7]);
-    StructTypeList::init(a[2]);
-    SeqTypeList::init(a[1], a[20], a[0]);
-    BasTypeList::init(a[2]);
-    SpotAnimTypeList::init(a[7], a[21]);
-    VarbitTypeList::init(a[22]);
-    VarpTypeList::init(a[2]);
+    theClient().paramTypes.init(a[2]);
+    theClient().floTypes.init(a[2]);
+    theClient().fluTypes.init(a[2]);
+    theClient().idkTypes.init(a[7], a[2]);
+    theClient().locTypes.init(a[16], a[7]);
+    theClient().npcTypes.init(a[7], a[18]);
+    theClient().objTypes.init(a[19], theClient().fonts.p11FullSoftware, a[7]);
+    theClient().structTypes.init(a[2]);
+    theClient().seqTypes.init(a[1], a[20], a[0]);
+    theClient().basTypes.init(a[2]);
+    theClient().spotAnimTypes.init(a[7], a[21]);
+    theClient().varbitTypes.init(a[22]);
+    theClient().varpTypes.init(a[2]);
     theClient().interfaces.init(a[13], a[8], a[3], a[7]);
-    InvTypeList::init(a[2]);
-    EnumTypeList::init(a[17]);
-    LightTypeList::init(a[2]);
-    CursorTypeList::init(a[2], a[8]);
-    MsiTypeList::init(a[2], a[8]);
+    theClient().invTypes.init(a[2]);
+    theClient().enumTypes.init(a[17]);
+    theClient().lightTypes.init(a[2]);
+    theClient().cursorTypes.init(a[2], a[8]);
+    theClient().msiTypes.init(a[2], a[8]);
 }
 
 // Archives in which some groups are damaged, instead of those there were
@@ -1326,15 +1326,15 @@ void damageCache(int64_t seed) {
     for (int i = 0; i < Archives::COUNT; i++) theClient().archives.all[i] = a[i];
     clearCaches();
     theClient().scripts.scripts.clear();
-    ParamTypeList::clear();
-    StructTypeList::clear();
-    InvTypeList::clear();
-    EnumTypeList::clear();
-    CursorTypeList::clear();
-    MsiTypeList::clear();
-    QuickChatPhraseTypeList::clear();
-    QuickChatCatTypeList::clear();
-    Rasteriser::textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+    theClient().paramTypes.clear();
+    theClient().structTypes.clear();
+    theClient().invTypes.clear();
+    theClient().enumTypes.clear();
+    theClient().cursorTypes.clear();
+    theClient().msiTypes.clear();
+    theClient().quickChatPhrases.clear();
+    theClient().quickChatCategories.clear();
+    theClient().rasteriser.textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
     initLists(a);
 }
 
@@ -1388,14 +1388,14 @@ int runDamage(int64_t seed, int sessions, bool hd) {
             }
             for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
                 theClient().npcs.npcs[n] = makeRef<Npc>();
-                theClient().npcs.npcs[n]->setType(NpcTypeList::get(NPCS[n][0]));
+                theClient().npcs.npcs[n]->setType(theClient().npcTypes.get(NPCS[n][0]));
                 theClient().npcs.ids[theClient().npcs.size++] = n;
             }
             receive(162, map);
         });
         const auto cycle = [&] {
             Client::cycle++;
-            if (hd) GlCleaner::process();
+            if (hd) theClient().glCleaner.process();
             theClient().gameLoop.undrawnCycles = 1;
             guarded([] {
                 for (int i = 0; i < 50 && Client::state == Client::LOADING_MAP; i++) theClient().mapLoader.update();
@@ -1614,7 +1614,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
 
 // Not in the original, where these people vanish: animations of parts of a body that has no places for them.
 void testPartAnimation() {
-    GlobalConfig::keepsMistakes = false;
+    theClient().config.keepsMistakes = false;
     int moved = 0;
     for (const auto& spec : PLAYERS) {
         const Ref<Player> player = theClient().players.players[spec[0]];
@@ -1636,7 +1636,6 @@ void testPartAnimation() {
 }
 
 int run(int argc, char** argv) {
-    GlobalConfig::keepsMistakes = true;  // the recorded results have them
     if (argc < 3) {
         std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [--time <frames>] [<image dir>]\n", argv[0]);
         return 2;
@@ -1663,6 +1662,7 @@ int run(int argc, char** argv) {
     }
 
     rt4::Client::setUp();
+    theClient().config.keepsMistakes = true;  // the recorded results have them
 
     diskCache.open(argv[1]);
     Borrowed<Js5> a[29];
@@ -1678,62 +1678,62 @@ int run(int argc, char** argv) {
     }
 
     if (!game) {
-    FloTypeList::init(a[2]);
-    FluTypeList::init(a[2]);
-    LocTypeList::init(a[16], a[7]);
-    NpcTypeList::init(a[7], a[18]);
-    ObjTypeList::init(a[19], nullptr, a[7]);
-    SeqTypeList::init(a[1], a[20], a[0]);
-    BasTypeList::init(a[2]);
-    SpotAnimTypeList::init(a[7], a[21]);
-    VarbitTypeList::init(a[22]);
-    VarpTypeList::init(a[2]);
-    LightTypeList::init(a[2]);
-    IdkTypeList::init(a[7], a[2]);
+    theClient().floTypes.init(a[2]);
+    theClient().fluTypes.init(a[2]);
+    theClient().locTypes.init(a[16], a[7]);
+    theClient().npcTypes.init(a[7], a[18]);
+    theClient().objTypes.init(a[19], nullptr, a[7]);
+    theClient().seqTypes.init(a[1], a[20], a[0]);
+    theClient().basTypes.init(a[2]);
+    theClient().spotAnimTypes.init(a[7], a[21]);
+    theClient().varbitTypes.init(a[22]);
+    theClient().varpTypes.init(a[2]);
+    theClient().lightTypes.init(a[2]);
+    theClient().idkTypes.init(a[7], a[2]);
     theClient().equipment.init();
     }
     PlayerAppearance::useColorsOf(0);
     for (int i = 0; i < 4; i++) theClient().pathFinder.collisionMaps[i] = makeOwned<CollisionMap>(104, 104);
     Array<int> pixels(W * H);
-    SoftwareRaster::setSize(pixels, W, H);
+    theClient().raster.setSize(pixels, W, H);
     if (game) rt4::seedRandomDouble(529LL);
     if (hd) initGl(a[8], a[13]);
     if (game) {
-        SoftwareRaster::frameBuffer = makeOwned<FrameBuffer>(pixels, W, H);
+        theClient().raster.frameBuffer = makeOwned<FrameBuffer>(pixels, W, H);
         if (!hd) {
-            Sprites::init(a[8]);
-            Fonts::init(a[8]);
-            Fonts::load(a[8], a[13]);
-            Sprites::load(a[8]);
+            theClient().sprites.init(a[8]);
+            theClient().fonts.init(a[8]);
+            theClient().fonts.load(a[8], a[13]);
+            theClient().sprites.load(a[8]);
         }
         initLists(a);
         theClient().equipment.init();
     }
 
-    bool textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
-    bool decor = Preferences::showGroundDecorations;
-    int shadows = Preferences::sceneryShadowsType;
-    bool lighting = Preferences::highDetailLighting, water = Preferences::highWaterDetail;
-    bool characterShadows = Preferences::characterShadowsOn;
+    bool textures = theClient().preferences.highDetailTextures, groundTextures = theClient().preferences.manyGroundTextures;
+    bool decor = theClient().preferences.showGroundDecorations;
+    int shadows = theClient().preferences.sceneryShadowsType;
+    bool lighting = theClient().preferences.highDetailLighting, water = theClient().preferences.highWaterDetail;
+    bool characterShadows = theClient().preferences.characterShadowsOn;
     for (const Pass& pass : PASSES) {
         std::string name = pass.name;
         int zoneX = pass.zoneX, zoneY = pass.zoneY;
         bool low = pass.low;
-        Preferences::highDetailTextures = low ? false : textures;
-        Preferences::manyGroundTextures = low ? false : groundTextures;
-        Preferences::showGroundDecorations = low ? false : decor;
-        Preferences::sceneryShadowsType = low ? 0 : shadows;
-        Preferences::characterShadowsOn = !low && characterShadows;
-        Preferences::highDetailLighting = !low && lighting;
-        Preferences::highWaterDetail = !low && water;
+        theClient().preferences.highDetailTextures = low ? false : textures;
+        theClient().preferences.manyGroundTextures = low ? false : groundTextures;
+        theClient().preferences.showGroundDecorations = low ? false : decor;
+        theClient().preferences.sceneryShadowsType = low ? 0 : shadows;
+        theClient().preferences.characterShadowsOn = !low && characterShadows;
+        theClient().preferences.highDetailLighting = !low && lighting;
+        theClient().preferences.highWaterDetail = !low && water;
         check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false") + (hd ? " hd" : ""));
 
         if (timed > 0) Client::cycle = 0;  // or what was built before the clock is set back would start in the future
         clearCaches();
-        Rasteriser::textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
-        if (hd) Rasteriser::textures->setCapacity(200);
+        theClient().rasteriser.textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
+        if (hd) theClient().rasteriser.textures->setCapacity(200);
         rt4::seedRandomDouble(530LL);
-        Rasteriser::setBrightness(hd && Preferences::highDetailLighting ? 0.7f : 0.8f);
+        theClient().rasteriser.setBrightness(hd && theClient().preferences.highDetailLighting ? 0.7f : 0.8f);
 
         theClient().scene.centralZoneX = zoneX;
         theClient().scene.centralZoneY = zoneY;
@@ -1771,7 +1771,7 @@ int run(int argc, char** argv) {
         theClient().scene.lightnessJitter = 0;
         theClient().scene.hueJitter = 0;
         bool underwater = false;
-        if (hd && Preferences::highWaterDetail) {
+        if (hd && theClient().preferences.highWaterDetail) {
             for (int i = 0; i < 4; i++) {
                 if (theClient().mapLoader.regions[i].underwaterLocs.data != nullptr || theClient().mapLoader.regions[i].underwaterGround.data != nullptr) underwater = true;
             }
@@ -1785,11 +1785,11 @@ int run(int argc, char** argv) {
         if (hd) {
             ShadowMap::clear();
             theClient().lights.clear();
-            Atmosphere::clearEnvironments();
+            theClient().atmosphere.clearEnvironments();
         }
         const std::unique_ptr<Terrain> terrain(new Terrain(false));
         theClient().mapLoader.readGround(*terrain);
-        if (hd) Atmosphere::setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
+        if (hd) theClient().atmosphere.setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
         theClient().mapLoader.readLocs(*terrain);
         check("loaded heights=" + hash3(theClient().scene.surface.heights) + " flags=" + hash3(theClient().scene.renderFlags)
               + " overlays=" + hashGround(*terrain, &GroundLevel::overlay) + " underlays=" + hashGround(*terrain, &GroundLevel::underlay));
@@ -1825,14 +1825,14 @@ int run(int argc, char** argv) {
             theClient().npcs.npcs[n] = npc;
             theClient().npcs.ids[theClient().npcs.size++] = n;
             npc->lastSeenLoop = Client::cycle;
-            npc->setType(NpcTypeList::get(spec[0]));
+            npc->setType(theClient().npcTypes.get(spec[0]));
             npc->targetAngle = npc->currentAngle = PathingEntity::ANGLES[spec[3]];
             npc->turnSpeed = npc->type->rotationspeed;
             npc->teleport(spec[1], spec[2], true);
             int idle = npc->getBasType()->idle;
             int frames = 0;
             if (idle != -1) {
-                Ref<SeqType> seq = SeqTypeList::get(idle);
+                Ref<SeqType> seq = theClient().seqTypes.get(idle);
                 frames = seq->frames.empty() ? 0 : seq->frames.length();
                 if (frames > 0) {
                     npc->movement.id = idle;
@@ -1862,7 +1862,7 @@ int run(int argc, char** argv) {
             int idle = player->getBasType()->idle;
             int frames = 0;
             if (idle != -1) {
-                Ref<SeqType> seq = SeqTypeList::get(idle);
+                Ref<SeqType> seq = theClient().seqTypes.get(idle);
                 frames = seq->frames.empty() ? 0 : seq->frames.length();
                 if (frames > 0) {
                     player->movement.id = idle;
@@ -1873,7 +1873,7 @@ int run(int argc, char** argv) {
             }
             int actionFrames = 0;
             if (spec[7] != -1) {
-                Ref<SeqType> seq = SeqTypeList::get(spec[7]);
+                Ref<SeqType> seq = theClient().seqTypes.get(spec[7]);
                 actionFrames = seq->frames.empty() ? 0 : seq->frames.length();
                 if (actionFrames > 0) {
                     player->action.id = spec[7];
@@ -1895,17 +1895,17 @@ int run(int argc, char** argv) {
         for (const auto& spec : PROJECTILES) {
             int srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
             theClient().effects.shoot(spec[0], spec[8], spec[9], {srcX, srcY, spec[6], spec[11], spec[10], spec[5], spec[7]}, dstX, dstY);
-            check("projectile " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
-                  + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
+            check("projectile " + std::to_string(spec[0]) + " seq=" + std::to_string(theClient().spotAnimTypes.get(spec[0])->seqId)
+                  + " frames=" + std::to_string(seqFrames(theClient().spotAnimTypes.get(spec[0])->seqId)));
         }
         for (const auto& spec : TILE_SPOTANIMS) {
             theClient().effects.show(spec[0], Player::plane, spec[1] * 128 + 64, spec[2] * 128 + 64, spec[3], spec[4]);
-            check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
-                  + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
+            check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(theClient().spotAnimTypes.get(spec[0])->seqId)
+                  + " frames=" + std::to_string(seqFrames(theClient().spotAnimTypes.get(spec[0])->seqId)));
         }
         for (const auto& spec : ENTITY_SPOTANIMS) {
             Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(theClient().npcs.npcs[spec[0]]) : Ref<PathingEntity>(theClient().players.players[-spec[0] - 1]);
-            int frames = seqFrames(SpotAnimTypeList::get(spec[1])->seqId);
+            int frames = seqFrames(theClient().spotAnimTypes.get(spec[1])->seqId);
             e->spot.id = spec[1];
             e->spot.start = Client::cycle;
             e->spot.frame = frames == 0 ? 0 : spec[2] % frames;
@@ -1941,25 +1941,25 @@ int run(int argc, char** argv) {
                     theClient().gameView.fit(0, 0, W, H, true);
                     int left = theClient().gameView.x, top = theClient().gameView.y;
                     int width = theClient().gameView.width, height = theClient().gameView.height;
-                    GlRaster::setClip(left, top, left + width, top + height);
-                    GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
+                    theClient().glRaster.setClip(left, top, left + width, top + height);
+                    theClient().gl.setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
                                                      (float)view[4] * 0.17578125f, theClient().gameView.zoom, theClient().gameView.zoom);
-                    GlRenderer::restoreLighting();
-                    GlRenderer::setDepthTestEnabled(true);
-                    GlRenderer::setFogEnabled(true);
-                    int fog = Atmosphere::update(theClient().gameLoop.undrawnCycles, theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3, Preferences::brightness);
-                    theClient().lights.animate(Client::cycle, !Preferences::flickeringEffectsOn);
-                    GlRenderer::clearColorAndDepthBuffers(fog);
+                    theClient().gl.restoreLighting();
+                    theClient().gl.setDepthTestEnabled(true);
+                    theClient().gl.setFogEnabled(true);
+                    int fog = theClient().atmosphere.update(theClient().gameLoop.undrawnCycles, theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3, theClient().preferences.brightness);
+                    theClient().lights.animate(Client::cycle, !theClient().preferences.flickeringEffectsOn);
+                    theClient().gl.clearColorAndDepthBuffers(fog);
                     Materials::setCamera(view[3], view[4], camX, camY, camZ);
-                    GlRenderer::animationClock = Client::cycle;
+                    theClient().gl.animationClock = Client::cycle;
                     theClient().sceneRenderer.draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
                     theClient().lights.turnOff();
                     Materials::setCamera(0, 0, 0, 0, 0);
                     theClient().scene.removeMoving();
                 } else {
-                    SoftwareRaster::setClip(0, 0, W, H);
-                    Rasteriser::prepare();
-                    SoftwareRaster::fillRect(0, 0, W, H, 0);
+                    theClient().raster.setClip(0, 0, W, H);
+                    theClient().rasteriser.prepare();
+                    theClient().raster.fillRect(0, 0, W, H, 0);
                     theClient().sceneRenderer.draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
                     theClient().scene.removeMoving();
                 }
@@ -1977,7 +1977,7 @@ int run(int argc, char** argv) {
             }
             drawView();
             if (hd) readPixels(pixels);
-            Rasteriser::textures->scroll(theClient().gameLoop.undrawnCycles);
+            theClient().rasteriser.textures->scroll(theClient().gameLoop.undrawnCycles);
             uint64_t h = FNV0;
             for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
             check("view " + std::to_string(v) + " cam=" + std::to_string(camX) + "," + std::to_string(camY) + "," + std::to_string(camZ)

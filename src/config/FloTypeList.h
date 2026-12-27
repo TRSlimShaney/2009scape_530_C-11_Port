@@ -10,9 +10,9 @@ class FloType;
 
 class FloTypeList : public ConfigList<FloTypeList, FloType> {
 public:
-    static int capacity;
+    int capacity = 0;
 
-    static void init(Js5& js5);
+    void init(Js5& js5);
 
 private:
     friend class ConfigList;

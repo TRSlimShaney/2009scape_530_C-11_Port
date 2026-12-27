@@ -1,5 +1,6 @@
 #include "graphics/GlSprite.h"
 
+#include "client/Client.h"
 #include <cmath>
 #include <vector>
 
@@ -27,7 +28,7 @@ std::vector<int> argb(const SoftwareSprite& sprite) {
 
 // A rectangle on the screen, with the texture from 0, 0 to right, bottom
 void rectangle(int x, int y, int width, int height, float right, float bottom) {
-    const float left = (float)x, top = (float)(GlRenderer::canvasHeight - y);
+    const float left = (float)x, top = (float)(theClient().gl.canvasHeight - y);
     glBegin(GL_TRIANGLE_FAN);
     glTexCoord2f(right, 0.0f);
     glVertex2f(left + (float)width, top);
@@ -47,14 +48,14 @@ void setOpacity(int alpha) { glColor4f(1.0f, 1.0f, 1.0f, (float)alpha / 256.0f);
 GlSprite::GlSprite(const SoftwareSprite& sprite) : Sprite(sprite), texture_(argb(sprite).data(), sprite.width, sprite.height) {}
 
 void GlSprite::render(int x, int y) {
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, 0);
     texture_.draw(x + xOffset, y + yOffset);
 }
 
 void GlSprite::renderAlpha(int x, int y, int alpha) {
-    GlRenderer::begin2DModulate();
+    theClient().gl.begin2DModulate();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
     setOpacity(alpha);
@@ -62,10 +63,10 @@ void GlSprite::renderAlpha(int x, int y, int alpha) {
 }
 
 void GlSprite::renderHorizontalFlip(int x, int y) {
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, 0);
-    const float left = (float)(x + xOffset), top = (float)(GlRenderer::canvasHeight - y - yOffset);
+    const float left = (float)(x + xOffset), top = (float)(theClient().gl.canvasHeight - y - yOffset);
     glBegin(GL_TRIANGLE_FAN);
     glTexCoord2f(0.0f, 0.0f);
     glVertex2f(left + (float)width, top);
@@ -80,7 +81,7 @@ void GlSprite::renderHorizontalFlip(int x, int y) {
 
 void GlSprite::renderResized(int x, int y, int boxWidth, int boxHeight) {
     if (boxWidth <= 0 || boxHeight <= 0) return;
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose(true);
     const Stretched to = stretch(x, y, boxWidth, boxHeight);
     rectangle(to.x, to.y, to.width, to.height, texture_.right, texture_.bottom);
@@ -88,7 +89,7 @@ void GlSprite::renderResized(int x, int y, int boxWidth, int boxHeight) {
 
 void GlSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) {
     if (boxWidth <= 0 || boxHeight <= 0) return;
-    GlRenderer::begin2DModulate();
+    theClient().gl.begin2DModulate();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
     setOpacity(alpha);
@@ -97,13 +98,13 @@ void GlSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha)
 }
 
 void GlSprite::renderAngled(int x, int y, int angle, int zoom) {
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, 0);
     // In 16ths of a pixel, as in the software renderer
     const int centerX = (x << 4) + ((innerWidth << 3) & 0xF), centerY = (y << 4) + ((innerHeight << 3) & 0xF);
     const int pivotX = (innerWidth << 3) - (xOffset << 4), pivotY = (innerHeight << 3) - (yOffset << 4);
-    glTranslatef((float)centerX / 16.0f, (float)GlRenderer::canvasHeight - (float)centerY / 16.0f, 0.0f);
+    glTranslatef((float)centerX / 16.0f, (float)theClient().gl.canvasHeight - (float)centerY / 16.0f, 0.0f);
     glRotatef((float)angle * 0.005493164f, 0.0f, 0.0f, 1.0f);
     if (zoom != 4096) glScalef((float)zoom / 4096.0f, (float)zoom / 4096.0f, 0.0f);
     glTranslatef((float)-pivotX / 16.0f, (float)pivotY / 16.0f, 0.0f);
@@ -112,10 +113,10 @@ void GlSprite::renderAngled(int x, int y, int angle, int zoom) {
 }
 
 void GlSprite::renderRotatedFixed(int centerX, int centerY, int angle) {
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose(true);
     const HudFilter filter(0, 0, width, height, 0);
-    glTranslatef((float)centerX / 16.0f, (float)GlRenderer::canvasHeight - (float)centerY / 16.0f, 0.0f);
+    glTranslatef((float)centerX / 16.0f, (float)theClient().gl.canvasHeight - (float)centerY / 16.0f, 0.0f);
     glRotatef((float)-angle * 0.005493164f, 0.0f, 0.0f, 1.0f);
     glTranslatef((float)(xOffset - 15), (float)(15 - yOffset), 0.0f);
     texture_.drawList();
@@ -127,14 +128,14 @@ void GlSprite::tile(int x, int y, int tilesX, int tilesY) {
 }
 
 void GlSprite::renderTiled(int x, int y, int tilesX, int tilesY) {
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TILE);
     tile(x, y, tilesX, tilesY);
 }
 
 void GlSprite::renderTiledAlpha(int x, int y, int alpha, int tilesX, int tilesY) {
-    GlRenderer::begin2DModulate();
+    theClient().gl.begin2DModulate();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT | HudFilter::Sharp::TILE);
     setOpacity(alpha);
@@ -143,7 +144,7 @@ void GlSprite::renderTiledAlpha(int x, int y, int alpha, int tilesX, int tilesY)
 
 void GlSprite::renderClipped(int x, int y, const Ref<GlSprite>& clipMask) {
     if (clipMask == nullptr) return;
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::MASK);
     const SpriteMask mask(clipMask);
@@ -151,7 +152,7 @@ void GlSprite::renderClipped(int x, int y, const Ref<GlSprite>& clipMask) {
     const auto corner = [&](int dx, int dy) {
         mask.at(x + dx, y + dy);
         glTexCoord2f(dx == 0 ? 0.0f : texture_.right, dy == 0 ? 0.0f : texture_.bottom);
-        glVertex2f((float)(x + xOffset + dx), (float)(GlRenderer::canvasHeight - y - yOffset - dy));
+        glVertex2f((float)(x + xOffset + dx), (float)(theClient().gl.canvasHeight - y - yOffset - dy));
     };
     glBegin(GL_TRIANGLE_FAN);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
@@ -164,7 +165,7 @@ void GlSprite::renderClipped(int x, int y, const Ref<GlSprite>& clipMask) {
 
 void GlSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, const Ref<GlSprite>& clipMask) {
     if (clipMask == nullptr) return;
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose(true);
     const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::MASK);
     const SpriteMask mask(clipMask);
@@ -178,7 +179,7 @@ void GlSprite::renderRotated(int x, int y, int width, int height, int anchorX, i
         glMultiTexCoord2f(GL_TEXTURE1, right ? clipMask->texture_.right : 0.0f, below ? clipMask->texture_.bottom : 0.0f);
         glTexCoord2f((float)((anchorX << 16) + fromY * sine + fromX * cosine) / ((float)texture_.width * 65536.0f),
                      (float)((anchorY << 16) + (fromY * cosine - fromX * sine)) / ((float)texture_.height * 65536.0f));
-        glVertex2f((float)(x + right * width), (float)(GlRenderer::canvasHeight - y - below * height));
+        glVertex2f((float)(x + right * width), (float)(theClient().gl.canvasHeight - y - below * height));
     };
     glBegin(GL_TRIANGLE_FAN);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
@@ -205,8 +206,8 @@ SpriteMask::~SpriteMask() {
 }
 
 void SpriteMask::at(int x, int y) const {
-    glMultiTexCoord2f(GL_TEXTURE1, (float)(x - GlRaster::clipLeft) / (float)mask_->texture_.width,
-                      (float)(y - GlRaster::clipTop) / (float)mask_->texture_.height);
+    glMultiTexCoord2f(GL_TEXTURE1, (float)(x - theClient().glRaster.clipLeft) / (float)mask_->texture_.width,
+                      (float)(y - theClient().glRaster.clipTop) / (float)mask_->texture_.height);
 }
 
 } // namespace rt4

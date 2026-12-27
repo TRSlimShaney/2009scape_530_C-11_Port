@@ -32,7 +32,7 @@ void Selection::pickItem(int inventory, int slot, int item) {
     inventoryId = inventory;
     itemSlot = slot;
     itemId = item;
-    itemName = Text(MiniMenu::ITEM_COLOR) + ObjTypeList::get(item)->name + "<col=ffffff>";
+    itemName = Text(MiniMenu::ITEM_COLOR) + theClient().objTypes.get(item)->name + "<col=ffffff>";
     theClient().interfaces.redraw(*theClient().interfaces.getComponent(inventory));
 }
 
@@ -76,7 +76,7 @@ void Selection::clear() { kind = NONE; }
 bool Selection::isUsableOn(Target target, const ParamTable& params) {
     if (!isUsableOn(target)) return false;
     if (s_param == -1) return true;
-    const int usual = ParamTypeList::get(s_param)->defaultInt;
+    const int usual = theClient().paramTypes.get(s_param)->defaultInt;
     return params.getInt(s_param, usual) != usual;
 }
 

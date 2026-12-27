@@ -140,7 +140,7 @@ void readChat(Packet& in, Player& player) {
         Text message;
         if (isQuickChat) {
             phrase = text.g2();
-            message = QuickChatPhraseTypeList::get(phrase)->decodeMessage(text);
+            message = theClient().quickChatPhrases.get(phrase)->decodeMessage(text);
         } else {
             message = Font::escape(HuffmanCodec::chat->read(text).toSentenceCase());
         }
@@ -236,7 +236,7 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
         if (isNew) npc->targetAngle = npc->currentAngle = angle;
         if (in.gBits(1) == 1) lists.withDetails.push_back(id);
         const int dy = readDistance(in);
-        npc->setType(NpcTypeList::get(in.gBits(14)));
+        npc->setType(theClient().npcTypes.get(in.gBits(14)));
         const int dx = readDistance(in);
         npc->turnSpeed = npc->type->rotationspeed;
         if (npc->turnSpeed == 0) npc->currentAngle = 0;
@@ -270,7 +270,7 @@ void readNpcDetails(Packet& in, const Ref<Npc>& npc) {
     }
     if ((flags & 0x1) != 0) {
         if (npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
-        npc->setType(NpcTypeList::get(in.ig2()));
+        npc->setType(theClient().npcTypes.get(in.ig2()));
         if (npc->type->hasAreaSound()) AreaSoundManager::add(npc, Player::plane);
     }
     if ((flags & 0x20) != 0) {

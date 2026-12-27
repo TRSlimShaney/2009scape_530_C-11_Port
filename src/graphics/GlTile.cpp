@@ -77,32 +77,32 @@ void GlTile::renderTiles(float depthLayer, bool depthOnly) {
     }
     if (s_solid.empty() && s_seeThrough.empty()) return;
     if (texture == -1 || depthOnly) {
-        GlRenderer::setTextureId(-1);
+        theClient().gl.setTextureId(-1);
         Materials::clear();
     } else {
-        Rasteriser::textures->bind(texture);
+        theClient().rasteriser.textures->bind(texture);
     }
     const int stride = underwater ? sizeof(Vertex) : offsetof(Vertex, depth);
     buffer_->bindArray();
     glVertexPointer(3, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, x)));
     glColorPointer(4, GL_UNSIGNED_BYTE, stride, buffer_->at(offsetof(Vertex, color)));
-    if (Preferences::highDetailLighting) glNormalPointer(GL_FLOAT, stride, buffer_->at(offsetof(Vertex, normalX)));
+    if (theClient().preferences.highDetailLighting) glNormalPointer(GL_FLOAT, stride, buffer_->at(offsetof(Vertex, normalX)));
     glTexCoordPointer(2, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, u)));
     if (underwater) {
         glClientActiveTexture(Materials::depthTextureUnit());
         glTexCoordPointer(1, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, depth)));
         glClientActiveTexture(GL_TEXTURE0);
     }
-    if (GlRenderer::arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    if (theClient().gl.arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     if (!s_solid.empty()) {
-        GlRenderer::setDepthLayer(depthLayer);
+        theClient().gl.setDepthLayer(depthLayer);
         glDrawElements(GL_TRIANGLES, (GLsizei)s_solid.size(), GL_UNSIGNED_INT, s_solid.data());
     }
     if (!s_seeThrough.empty()) {
-        GlRenderer::setDepthLayer(depthLayer - 100.0f);
-        GlRenderer::disableDepthMask();
+        theClient().gl.setDepthLayer(depthLayer - 100.0f);
+        theClient().gl.disableDepthMask();
         glDrawElements(GL_TRIANGLES, (GLsizei)s_seeThrough.size(), GL_UNSIGNED_INT, s_seeThrough.data());
-        GlRenderer::enableDepthMask();
+        theClient().gl.enableDepthMask();
     }
 }
 

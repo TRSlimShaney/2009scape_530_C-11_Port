@@ -25,30 +25,7 @@
 
 namespace rt4 {
 
-bool GlRenderer::enabled = false;
-int GlRenderer::canvasWidth;
-int GlRenderer::canvasHeight;
-int GlRenderer::maxTextureUnits;
-bool GlRenderer::arbVboSupported;
-bool GlRenderer::arbMultisampleSupported;
-bool GlRenderer::arbTextureCubeMapSupported;
-bool GlRenderer::arbVertexProgramSupported;
-bool GlRenderer::extTexture3dSupported;
-int GlRenderer::defaultTextureId;
-int GlRenderer::animationClock = 0;
 
-bool GlRenderer::lighting_ = true;
-bool GlRenderer::fog_ = true;
-bool GlRenderer::depthTest_ = true;
-bool GlRenderer::normalArray_ = true;
-bool GlRenderer::textureMoved_ = false;
-bool GlRenderer::flat_ = false;  // a 2D view
-int GlRenderer::textureId_ = -1;
-GLenum GlRenderer::colorCombine_ = GL_MODULATE;
-GLenum GlRenderer::alphaCombine_ = GL_MODULATE;
-GlRenderer::WindowArea GlRenderer::viewport_;
-float GlRenderer::biasDistance_ = 0.0f;
-float GlRenderer::depthBias_ = 0.0f;
 
 namespace {
 
@@ -212,14 +189,14 @@ void GlRenderer::initState() {
         glPointParameterf(GL_POINT_SIZE_MIN, 1.0f);
         glPointParameterf(GL_POINT_SIZE_MAX, std::min(largest, 1024.0f));
     }
-    Atmosphere::setup();
+    theClient().atmosphere.setup();
     theClient().lights.setup();
 }
 
 void GlRenderer::quit() {
     Materials::unload();
     if (s_window) {
-        GlCleaner::clear();
+        theClient().glCleaner.clear();
         s_window.reset();
     }
     theClient().lights.clear();
@@ -330,10 +307,10 @@ void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int c
     if (pitch != 0.0f) glRotatef(pitch, 1.0f, 0.0f, 0.0f);
     if (yaw != 0.0f) glRotatef(yaw, 0.0f, 1.0f, 0.0f);
     flat_ = false;
-    Rasteriser::screenLowerX = left;
-    Rasteriser::screenUpperX = right;
-    Rasteriser::screenLowerY = top;
-    Rasteriser::screenUpperY = bottom;
+    theClient().rasteriser.screenLowerX = left;
+    theClient().rasteriser.screenUpperX = right;
+    theClient().rasteriser.screenLowerY = top;
+    theClient().rasteriser.screenUpperY = bottom;
 }
 
 void GlRenderer::setFullscreenCamera(int centerX, int centerY, int scaleX, int scaleY) {
@@ -392,8 +369,8 @@ void GlRenderer::setNormalArrayEnabled(bool enabled) {
 }
 
 void GlRenderer::restoreLighting() {
-    setLightingEnabled(Preferences::highDetailLighting);
-    setNormalArrayEnabled(Preferences::highDetailLighting);
+    setLightingEnabled(theClient().preferences.highDetailLighting);
+    setNormalArrayEnabled(theClient().preferences.highDetailLighting);
 }
 
 void GlRenderer::setTextureId(int id) {

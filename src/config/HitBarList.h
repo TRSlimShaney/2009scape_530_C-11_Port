@@ -13,7 +13,7 @@ struct HitBar : Object {
 
 class HitBarList {
 public:
-    static ObjectCache<Ref<HitBar>> hitBars;
+    ObjectCache<Ref<HitBar>> hitBars{4};
 };
 
 } // namespace rt4

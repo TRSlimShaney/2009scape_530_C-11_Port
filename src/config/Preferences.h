@@ -13,59 +13,59 @@ class Buffer;
 class Preferences {
 public:
     // The picture
-    static int brightness;  // 1 to 4
-    static bool allLevelsVisible;
-    static bool removeRoofsSelectively;
-    static bool showGroundDecorations;
-    static bool highDetailTextures;
-    static bool manyIdleAnimations;
-    static bool flickeringEffectsOn;
-    static bool manyGroundTextures;
-    static bool characterShadowsOn;
-    static int sceneryShadowsType;  // 0 to 2
-    static bool highDetailLighting;
-    static bool highWaterDetail;
-    static bool fogEnabled;
-    static int particles;  // 0 to 2
-    static int antiAliasingMode;      // 0 to 2
-    static int nextAntiAliasingMode;  // from the next start on
+    int brightness = 3;  // 1 to 4
+    bool allLevelsVisible = true;
+    bool removeRoofsSelectively = true;
+    bool showGroundDecorations = true;
+    bool highDetailTextures = true;
+    bool manyIdleAnimations = true;
+    bool flickeringEffectsOn = true;
+    bool manyGroundTextures = true;
+    bool characterShadowsOn = true;
+    int sceneryShadowsType = 2;  // 0 to 2
+    bool highDetailLighting = true;
+    bool highWaterDetail = true;
+    bool fogEnabled = true;
+    int particles = 2;  // 0 to 2
+    int antiAliasingMode = 0;      // 0 to 2
+    int nextAntiAliasingMode = 0;  // from the next start on
 
     // The window
-    static int windowMode;  // DisplayMode::Mode
-    static int fullScreenWidth, fullScreenHeight;
-    static bool cursorsEnabled;
-    static bool keyboardCameraEnabled;
+    int windowMode = 0;  // DisplayMode::Mode
+    int fullScreenWidth = 0, fullScreenHeight = 0;
+    bool cursorsEnabled = true;
+    bool keyboardCameraEnabled = false;
 
-    static bool stereo;
-    static int soundEffectVolume;    // 0 to 127
-    static int musicVolume;          // 0 to 255
-    static int ambientSoundsVolume;  // 0 to 127
+    bool stereo = true;
+    int soundEffectVolume = 127;    // 0 to 127
+    int musicVolume = 255;          // 0 to 255
+    int ambientSoundsVolume = 127;  // 0 to 127
 
-    static int lastWorldId;
-    static bool safeMode;
-    static bool hdr;
-    static int buildArea;
+    int lastWorldId = 0;
+    bool safeMode = false;
+    bool hdr = false;
+    int buildArea = 0;
 
     // Not in the original
-    static int smaa;  // platform::Smaa's preset, -1 until one is chosen
-    static int frameLimit;  // frames a second, 0 the display's rate, PortMenu::UNLIMITED
-    static int windowWidth, windowHeight;  // the window's size, 0 until one is chosen
-    static int textureDetail;  // how many times larger, 1 for the textures as they are
-    static bool sdScaling;  // the SD picture enlarged to the window (platform/Scaling.h)
-    static int hudScale;  // HD's interfaces, in percent (GameShell::placeCanvas)
-    static int tweening;  // SeqType::Tweening
-    static bool smoothMotion;  // SmoothMotion
+    int smaa = -1;  // platform::Smaa's preset, -1 until one is chosen
+    int frameLimit = 0;  // frames a second, 0 the display's rate, PortMenu::UNLIMITED
+    int windowWidth = 0, windowHeight = 0;  // the window's size, 0 until one is chosen
+    int textureDetail = 1;  // how many times larger, 1 for the textures as they are
+    bool sdScaling = true;  // the SD picture enlarged to the window (platform/Scaling.h)
+    int hudScale = 100;  // HD's interfaces, in percent (GameShell::placeCanvas)
+    int tweening = 0;  // SeqType::Tweening
+    bool smoothMotion = true;  // SmoothMotion
 
-    static bool sentToServer;  // whether the server knows them as they are
+    bool sentToServer = true;  // whether the server knows them as they are
 
-    static void setAllVisibleLevels(bool visible);
-    static int toBits();  // as the server is told
+    void setAllVisibleLevels(bool visible);
+    int toBits();  // as the server is told
 
-    static void read();
-    static void write();
+    void read();
+    void write();
     // The file's contents. At least atLeast bytes (not in the original), as far as there are settings to write.
-    static void decode(Buffer& buffer);
-    static Buffer encode(int64_t atLeast = 0);
+    void decode(Buffer& buffer);
+    Buffer encode(int64_t atLeast = 0);
 };
 
 } // namespace rt4

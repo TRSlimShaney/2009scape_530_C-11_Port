@@ -1,5 +1,6 @@
 #include "config/NpcType.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "cache/Js5.h"
@@ -21,7 +22,7 @@ namespace {
 // Also starts to load what is missing.
 bool areReady(ArrayView<const int> models) {
     bool isReady = true;
-    for (const int model : models) isReady &= model == -1 || NpcTypeList::modelsArchive->isFileReady(model, 0);
+    for (const int model : models) isReady &= model == -1 || theClient().npcTypes.modelsArchive->isFileReady(model, 0);
     return isReady;
 }
 
@@ -29,13 +30,13 @@ bool areReady(ArrayView<const int> models) {
 
 Ref<NpcType> NpcType::getVariant() const {
     const int variant = variants.current();
-    return variant == -1 ? Ref<NpcType>() : NpcTypeList::get(variant);
+    return variant == -1 ? Ref<NpcType>() : theClient().npcTypes.get(variant);
 }
 
 bool NpcType::hasAreaSound() const {
     const auto hasSound = [](const NpcType& type) { return type.idleSound != -1 || type.walkSound != -1 || type.runSound != -1; };
     if (!variants) return hasSound(*this);
-    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*NpcTypeList::get(id)); });
+    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*theClient().npcTypes.get(id)); });
 }
 
 Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
@@ -43,15 +44,15 @@ Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
         const Ref<NpcType> now = getVariant();
         return now == nullptr ? Ref<Model>() : now->getBodyModel(pose);
     }
-    const Ref<BasType> bas = bastypeid == -1 ? Ref<BasType>() : BasTypeList::get(bastypeid);
-    Ref<Model> model = NpcTypeList::models.get(id);
+    const Ref<BasType> bas = bastypeid == -1 ? Ref<BasType>() : theClient().basTypes.get(bastypeid);
+    Ref<Model> model = theClient().npcTypes.models.get(id);
     if (model == nullptr) {
         if (!areReady(models)) return nullptr;
         const int count = models.length();
         UniqueArray<Ref<RawModel>> parts(count);
         for (int i = 0; i < count; i++) {
             if (models.at(i) == -1) continue;
-            parts[i] = RawModel::create(NpcTypeList::modelsArchive, models.at(i));
+            parts[i] = RawModel::create(theClient().npcTypes.modelsArchive, models.at(i));
             if (parts[i] == nullptr) continue;
             if (!modelOffsets.empty() && !modelOffsets.at(i).empty()) parts[i]->translate(modelOffsets.at(i)[0], modelOffsets.at(i)[1], modelOffsets.at(i)[2]);
             if (bas != nullptr && i < BodyPose::PARTS) bas->parts[i].place(*parts[i]);
@@ -59,8 +60,8 @@ Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
         colors.apply(*whole);
         model = whole->createModel(ambient + 64, contrast + 850, -30, -50, -30);
-        if (GlRenderer::enabled) castRef<GlModel>(model)->release(0, true);
-        NpcTypeList::models.put(model, id);
+        if (theClient().gl.enabled) castRef<GlModel>(model)->release(0, true);
+        theClient().npcTypes.models.put(model, id);
     }
     static bool s_hasFailed = false;
     Ref<Model> body = animateBody(model, pose, bas.get(), s_hasFailed);
@@ -75,16 +76,16 @@ Ref<Model> NpcType::getHeadModel(const AnimationFrame& at) {
         return now == nullptr ? Ref<Model>() : now->getHeadModel(at);
     }
     if (headModels.empty()) return nullptr;
-    Ref<Model> model = NpcTypeList::headModels.get(id);
+    Ref<Model> model = theClient().npcTypes.headModels.get(id);
     if (model == nullptr) {
         if (!areReady(headModels)) return nullptr;
         const int count = headModels.length();
         UniqueArray<Ref<RawModel>> parts(count);
-        for (int i = 0; i < count; i++) parts[i] = RawModel::create(NpcTypeList::modelsArchive, headModels.at(i));
+        for (int i = 0; i < count; i++) parts[i] = RawModel::create(theClient().npcTypes.modelsArchive, headModels.at(i));
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
         colors.apply(*whole);
         model = whole->createModel(64, 768, -50, -10, -50);
-        NpcTypeList::headModels.put(model, id);
+        theClient().npcTypes.headModels.put(model, id);
     }
     return at.seq == nullptr ? model : at.seq->animateEntity(model, at.frame, at.nextFrame, at.time);
 }

@@ -156,7 +156,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     theClient().scene.centralPlane = plane;
     if (theClient().scene.allLevelsAreVisible()) theClient().scene.centralPlane = 0;
     Client::setState(isLoginScreen ? Client::LOADING_TITLE_MAP : Client::LOADING_MAP);
-    Fonts::drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING));
+    theClient().fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING));
 
     // Everything is moved along with the map's origin.
     const int newOriginX = (zoneX - 6) * 8, newOriginY = (zoneY - 6) * 8;
@@ -197,7 +197,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
         theClient().miniMap.flagX += dx;
         theClient().miniMap.flagY += dy;
     }
-    if (GlRenderer::enabled && isLoginScreen && (std::abs(dx) > SIZE || std::abs(dy) > SIZE)) Atmosphere::finishFade();
+    if (theClient().gl.enabled && isLoginScreen && (std::abs(dx) > SIZE || std::abs(dy) > SIZE)) theClient().atmosphere.finishFade();
     theClient().miniMapPicture.forget();
     theClient().effects.clear();
 }
@@ -231,7 +231,7 @@ int countMissingFiles() {
     for (Region& region : theClient().mapLoader.regions) {
         fetch(region.ground, {});
         fetch(region.locs, region.key);
-        if (GlRenderer::enabled) {
+        if (theClient().gl.enabled) {
             fetch(region.underwaterGround, {});
             fetch(region.underwaterLocs, {});
         }
@@ -263,8 +263,8 @@ int countMissingModels(const Region& region, const Array<int8_t>& locs) {
             place += step - 1;
             const int x = fromX + (place >> 6 & 63), y = fromY + (place & 63);
             if (x <= 0 || y <= 0 || x >= SIZE - 1 || y >= SIZE - 1) continue;
-            const Ref<LocType> type = LocTypeList::get(id);
-            if (shape == LocType::GROUNDDECOR && !Preferences::showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) continue;
+            const Ref<LocType> type = theClient().locTypes.get(id);
+            if (shape == LocType::GROUNDDECOR && !theClient().preferences.showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) continue;
             isUsed = true;
             if (!type->isReady()) missing++;
         }
@@ -298,7 +298,7 @@ void addNpcs(const Region& region) {
     for (int i = 0; buffer.offset < region.npcs.data.length() && i < 511; i++) {
         const int index = i << 6 | slot, place = buffer.g2();
         const int x = region.tileX() + (place >> 7 & 63), y = region.tileY() + (place & 63);
-        const Ref<NpcType> type = NpcTypeList::get(buffer.g2());
+        const Ref<NpcType> type = theClient().npcTypes.get(buffer.g2());
         if (theClient().npcs.npcs.at(index) != nullptr || (type->loginscreenproperties & 1) == 0 || place >> 14 != theClient().scene.centralPlane) continue;
         if (x < 0 || y < 0 || x + type->size >= SIZE || y + type->size >= SIZE) continue;
         const Ref<Npc> npc = makeRef<Npc>();
@@ -316,10 +316,10 @@ void addNpcs(const Region& region) {
 void makeMap() {
     Caches::clear();
     bool hasUnderwater = false;
-    if (GlRenderer::enabled && Preferences::highWaterDetail) {
+    if (theClient().gl.enabled && theClient().preferences.highWaterDetail) {
         for (const Region& region : theClient().mapLoader.regions) hasUnderwater |= region.underwaterLocs.data != nullptr || region.underwaterGround.data != nullptr;
     }
-    theClient().scene.init(GlRenderer::enabled ? GlobalConfig::TILE_DISTANCE : 25, hasUnderwater);
+    theClient().scene.init(theClient().gl.enabled ? GlobalConfig::TILE_DISTANCE : 25, hasUnderwater);
     for (int level = 0; level < 4; level++) {
         theClient().pathFinder.collisionMaps.at(level)->clear();
         for (int x = 0; x < SIZE; x++) {
@@ -327,17 +327,17 @@ void makeMap() {
         }
     }
     AreaSoundManager::clear(false);
-    if (GlRenderer::enabled) {
+    if (theClient().gl.enabled) {
         ShadowMap::clear();
         theClient().lights.clear();
-        Atmosphere::clearEnvironments();
+        theClient().atmosphere.clearEnvironments();
     }
     ClientProt::ping(true);
     {
         Terrain terrain(false);
         theClient().mapLoader.readGround(terrain);
         ClientProt::ping(true);
-        if (GlRenderer::enabled) Atmosphere::setLightPosition(theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3);
+        if (theClient().gl.enabled) theClient().atmosphere.setLightPosition(theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3);
         theClient().mapLoader.readLocs(terrain);
         if (!theClient().scene.dynamicMapRegion) {
             for (const Region& region : theClient().mapLoader.regions) addNpcs(region);
@@ -346,7 +346,7 @@ void makeMap() {
         ClientProt::ping(true);
         terrain.build();
     }
-    if (GlRenderer::enabled) theClient().lights.build();
+    if (theClient().gl.enabled) theClient().lights.build();
     ClientProt::ping(true);
     theClient().scene.setBaseLevel(theClient().scene.allLevelsAreVisible() ? 0 : theClient().scene.firstVisibleLevel);
     if (hasUnderwater) {
@@ -361,7 +361,7 @@ void makeMap() {
         ClientProt::ping(true);
         theClient().scene.setUnderwater(false);
     }
-    if (GlRenderer::enabled) ShadowMap::setGround(theClient().scene.tileHeights()[0]);
+    if (theClient().gl.enabled) ShadowMap::setGround(theClient().scene.tileHeights()[0]);
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) GroundItems::show(x, y);
     }
@@ -379,11 +379,11 @@ void MapLoader::update() {
     int models = 0;
     for (const Region& region : regions) {
         models += countMissingModels(region, region.locs.data);
-        if (GlRenderer::enabled) models += countMissingModels(region, region.underwaterLocs.data);
+        if (theClient().gl.enabled) models += countMissingModels(region, region.underwaterLocs.data);
     }
     s_models.set(models);
     if (models > 0) return;
-    if (s_files.waited || s_models.waited) Fonts::drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
+    if (s_files.waited || s_models.waited) theClient().fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
     makeMap();
     if (GameShell::mainWindow != nullptr && theClient().protocol.socket != nullptr && Client::state == Client::LOADING_MAP) {
         theClient().protocol.outboundBuffer.p1isaac(20);

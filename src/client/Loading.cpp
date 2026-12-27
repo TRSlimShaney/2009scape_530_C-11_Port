@@ -85,8 +85,8 @@ bool loadIndexes(Text& text) {
         if (done != 0) text = phrase(Phrase::CHECKING_FOR_UPDATES) + Text::number(done) + "%";
         return false;
     }
-    Sprites::init(archive(Archives::SPRITES));
-    Fonts::init(archive(Archives::SPRITES));
+    theClient().sprites.init(archive(Archives::SPRITES));
+    theClient().fonts.init(archive(Archives::SPRITES));
     TitleScreen::init(archive(Archives::SPRITES));
     Flames::init(archive(Archives::SPRITES));
     return true;
@@ -100,7 +100,7 @@ bool startAudio(Text&) {
 }
 
 bool fetchFonts(Text& text) {
-    const int ready = Fonts::getReady(archive(Archives::SPRITES), archive(Archives::FONTS)), all = Fonts::TOTAL;
+    const int ready = theClient().fonts.getReady(archive(Archives::SPRITES), archive(Archives::FONTS)), all = Fonts::TOTAL;
     if (ready >= all) return true;
     text = phrase(Phrase::MAINLOAD50) + percent(ready, all);
     return false;
@@ -114,7 +114,7 @@ bool fetchTitleScreen(Text& text) {
 }
 
 bool showTitleScreen(Text&) {
-    Fonts::load(archive(Archives::SPRITES), archive(Archives::FONTS));
+    theClient().fonts.load(archive(Archives::SPRITES), archive(Archives::FONTS));
     Client::setState(Client::LOADING);
     return true;
 }
@@ -131,38 +131,38 @@ bool loadTypes(Text& text) {
         return false;
     }
     const Borrowed<Js5>&config = archive(A::CONFIG), &models = archive(A::MODELS), &sprites = archive(A::SPRITES);
-    ParamTypeList::init(config);
-    FloTypeList::init(config);
-    FluTypeList::init(config);
-    IdkTypeList::init(models, config);
-    LocTypeList::init(archive(A::LOCS), models);
-    NpcTypeList::init(models, archive(A::NPCS));
-    ObjTypeList::init(archive(A::ITEMS), Fonts::p11FullSoftware, models);
-    StructTypeList::init(config);
-    SeqTypeList::init(archive(A::BASES), archive(A::SEQUENCES), archive(A::SKELETONS));
-    BasTypeList::init(config);
-    SpotAnimTypeList::init(models, archive(A::SPOT_ANIMS));
-    VarbitTypeList::init(archive(A::VARBITS));
-    VarpTypeList::init(config);
+    theClient().paramTypes.init(config);
+    theClient().floTypes.init(config);
+    theClient().fluTypes.init(config);
+    theClient().idkTypes.init(models, config);
+    theClient().locTypes.init(archive(A::LOCS), models);
+    theClient().npcTypes.init(models, archive(A::NPCS));
+    theClient().objTypes.init(archive(A::ITEMS), theClient().fonts.p11FullSoftware, models);
+    theClient().structTypes.init(config);
+    theClient().seqTypes.init(archive(A::BASES), archive(A::SEQUENCES), archive(A::SKELETONS));
+    theClient().basTypes.init(config);
+    theClient().spotAnimTypes.init(models, archive(A::SPOT_ANIMS));
+    theClient().varbitTypes.init(archive(A::VARBITS));
+    theClient().varpTypes.init(config);
     theClient().interfaces.init(archive(A::FONTS), sprites, archive(A::INTERFACES), models);
-    InvTypeList::init(config);
-    EnumTypeList::init(archive(A::ENUMS));
-    QuickChatPhraseTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
-    QuickChatCatTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
-    LightTypeList::init(config);
-    CursorTypeList::init(config, sprites);
-    MsiTypeList::init(config, sprites);
+    theClient().invTypes.init(config);
+    theClient().enumTypes.init(archive(A::ENUMS));
+    theClient().quickChatPhrases.init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
+    theClient().quickChatCategories.init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
+    theClient().lightTypes.init(config);
+    theClient().cursorTypes.init(config, sprites);
+    theClient().msiTypes.init(config, sprites);
     theClient().equipment.init();
     return true;
 }
 
 bool loadSprites(Text& text) {
-    const int ready = Sprites::getReady(archive(Archives::SPRITES)), all = Sprites::TOTAL;
+    const int ready = theClient().sprites.getReady(archive(Archives::SPRITES)), all = Sprites::TOTAL;
     if (ready < all) {
         text = phrase(Phrase::MAINLOAD80) + percent(ready, all);
         return false;
     }
-    Sprites::load(archive(Archives::SPRITES));
+    theClient().sprites.load(archive(Archives::SPRITES));
     return true;
 }
 
@@ -172,7 +172,7 @@ bool loadMaterials(Text& text) {
         text = phrase(Phrase::MAINLOAD90) + Text::number(materials->getPercentageComplete()) + "%";
         return false;
     }
-    Rasteriser::textures = makeOwned<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !Preferences::highDetailTextures);
+    theClient().rasteriser.textures = makeOwned<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !theClient().preferences.highDetailTextures);
     theClient().displayMode.useBrightness();
     return true;
 }
@@ -210,7 +210,7 @@ bool fetchInterfaces(Text& text) {
     if (!scripts->fetchAll()) return wait(scripts->getPercentageComplete() / 10 + 75);
     if (!fonts->fetchAll()) return wait(fonts->getPercentageComplete() / 20 + 85);
     if (!maps->isGroupReady("details")) return wait(maps->getPercentageComplete("details") / 10 + 90);
-    theClient().maps.init(Sprites::mapfunctions, maps);
+    theClient().maps.init(theClient().sprites.mapfunctions, maps);
     return true;
 }
 
@@ -234,15 +234,15 @@ bool discardNames(Text&) {
 // Until the title screen is there, the settings are the safe ones: they may be why it never is.
 bool useDisplayMode(Text&) {
     Materials::prepareNoise();
-    if (Preferences::safeMode) {
-        Preferences::nextAntiAliasingMode = 0;
-        Preferences::antiAliasingMode = 0;
-        Preferences::windowMode = 0;
-        Preferences::buildArea = 0;
+    if (theClient().preferences.safeMode) {
+        theClient().preferences.nextAntiAliasingMode = 0;
+        theClient().preferences.antiAliasingMode = 0;
+        theClient().preferences.windowMode = 0;
+        theClient().preferences.buildArea = 0;
     }
-    Preferences::safeMode = true;
-    Preferences::write();
-    theClient().displayMode.setWindowMode(false, Preferences::windowMode, -1, -1);
+    theClient().preferences.safeMode = true;
+    theClient().preferences.write();
+    theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
     return true;
 }
 
@@ -283,7 +283,7 @@ int s_step = 0;
 } // namespace
 
 void Loading::update() {
-    while (!Preferences::safeMode && theClient().keyboard.nextKey()) Preferences::safeMode = theClient().keyboard.keyChar == 's' || theClient().keyboard.keyChar == 'S';
+    while (!theClient().preferences.safeMode && theClient().keyboard.nextKey()) theClient().preferences.safeMode = theClient().keyboard.keyChar == 's' || theClient().keyboard.keyChar == 'S';
     const auto& step = STEPS[s_step];
     const bool isStepDone = step.isDone(text);
     percentage = isStepDone ? step.done : step.waiting;

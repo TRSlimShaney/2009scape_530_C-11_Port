@@ -1,5 +1,6 @@
 #include "graphics/GlFont.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 #include <vector>
@@ -21,7 +22,7 @@ namespace {
 Ref<GlSprite> s_lineMask;
 } // namespace
 
-GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data, sprites), texture_(platform::OpenGl::newTexture()), context_(GlCleaner::contextId) {
+GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data, sprites), texture_(platform::OpenGl::newTexture()), context_(theClient().glCleaner.contextId) {
     int cell = 0;
     for (const Glyph& glyph : glyphs_) cell = std::max(cell, std::max(glyph.width, glyph.height));
     textureSize_ = ints::roundUpToPowerOf2(cell * 16);
@@ -35,11 +36,11 @@ GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data
             for (int x = 0; x < glyphs_[i].width; x++, to += 2) to[0] = to[1] = *from++ == 0 ? 0 : 255;
         }
     }
-    GlRenderer::setTextureId(texture_);
+    theClient().gl.setTextureId(texture_);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, textureSize_, textureSize_, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, texture.data());
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    GlCleaner::onCard2d += (int)texture.size();
+    theClient().glCleaner.onCard2d += (int)texture.size();
 
     for (int i = 0; i < 256; i++) {
         const float width = (float)glyphs_[i].width, height = (float)glyphs_[i].height;
@@ -62,12 +63,12 @@ GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data
 }
 
 GlFont::~GlFont() {
-    GlCleaner::deleteTexture2d(texture_, textureSize_ * textureSize_ * 2, context_);
-    for (int list : lists_) GlCleaner::deleteList(list, context_);
+    theClient().glCleaner.deleteTexture2d(texture_, textureSize_ * textureSize_ * 2, context_);
+    for (int list : lists_) theClient().glCleaner.deleteList(list, context_);
 }
 
 void GlFont::setLineMask(const Ref<GlSprite>& mask) {
-    if (mask->height != GlRaster::clipBottom - GlRaster::clipTop) throw ArgumentError();
+    if (mask->height != theClient().glRaster.clipBottom - theClient().glRaster.clipTop) throw ArgumentError();
     s_lineMask = mask;
 }
 
@@ -77,12 +78,12 @@ void GlFont::drawGlyph(int character, int x, int y, int color, int alpha) {
     const Glyph& glyph = glyphs_[character];
     const int cell = textureSize_ / 16, column = character % 16, row = character / 16;
     const bool masked = s_lineMask != nullptr && alpha == 256;
-    GlRenderer::begin2DModulate();
-    GlRenderer::setTextureId(texture_);
+    theClient().gl.begin2DModulate();
+    theClient().gl.setTextureId(texture_);
     const HudFilter filter(column * cell, row * cell, glyph.width, glyph.height, HudFilter::Sharp::TINT | (masked ? HudFilter::Sharp::MASK : 0));
     glColor4ub((uint8_t)(color >> 16), (uint8_t)(color >> 8), (uint8_t)color, (uint8_t)std::min(alpha, 255));
     if (!masked) {
-        glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
+        glTranslatef((float)x, (float)(theClient().gl.canvasHeight - y), 0.0f);
         glCallList(lists_[character]);
         glLoadIdentity();
         return;
@@ -91,7 +92,7 @@ void GlFont::drawGlyph(int character, int x, int y, int color, int alpha) {
     const auto corner = [&](int dx, int dy) {
         mask.at(x + dx, y + dy);
         glTexCoord2f((float)column / 16.0f + (float)dx / (float)textureSize_, (float)row / 16.0f + (float)dy / (float)textureSize_);
-        glVertex2f((float)(x + dx), (float)(GlRenderer::canvasHeight - y - dy));
+        glVertex2f((float)(x + dx), (float)(theClient().gl.canvasHeight - y - dy));
     };
     glBegin(GL_TRIANGLE_FAN);
     corner(glyph.width, 0);

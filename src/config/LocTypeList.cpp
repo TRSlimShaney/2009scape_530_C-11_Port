@@ -10,8 +10,6 @@ namespace rt4 {
 
 template class ConfigList<LocTypeList, LocType>;
 
-Borrowed<Js5> LocTypeList::modelsArchive;
-bool LocTypeList::allowMembers;
 
 void LocTypeList::init(Js5& locsJs5, Js5& modelsJs5) {
     allowMembers = true;

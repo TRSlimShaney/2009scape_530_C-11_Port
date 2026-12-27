@@ -114,7 +114,7 @@ void ClientProt::sendWindowDetails() {
     theClient().protocol.outboundBuffer.p1(theClient().displayMode.getWindowMode());
     theClient().protocol.outboundBuffer.p2(GameShell::canvasWidth);
     theClient().protocol.outboundBuffer.p2(GameShell::canvasHeight);
-    theClient().protocol.outboundBuffer.p1(Preferences::antiAliasingMode);
+    theClient().protocol.outboundBuffer.p1(theClient().preferences.antiAliasingMode);
 }
 
 void ClientProt::ping(bool force) {

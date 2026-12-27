@@ -202,7 +202,7 @@ bool isAtMiddle(const PathingEntity& person, int size) {
 }
 
 void addLoc(int64_t key, int id, int x, int y) {
-    const Ref<LocType> original = LocTypeList::get(id);
+    const Ref<LocType> original = theClient().locTypes.get(id);
     const Ref<LocType> shown = original->variants ? original->getVariant() : original;
     if (shown == nullptr) return;
     const LocType& type = *shown;
@@ -223,7 +223,7 @@ void addGroundItems(int x, int y) {
     const GroundItems::Items& items = GroundItems::at(Player::plane, x, y);
     for (auto each = items.rbegin(); each != items.rend(); ++each) {
         const int id = (*each)->obj;
-        const ObjType& type = *ObjTypeList::get(id);
+        const ObjType& type = *theClient().objTypes.get(id);
         const Thing item{ITEM_COLOR + type.name, id, x, y};
         if (theClient().selection.kind == Selection::ITEM) {
             item.addUse(A::ITEM_ON_GROUND_ITEM);
@@ -274,7 +274,7 @@ void addButton(const Component& c) {
 }
 
 void addItem(const Component& c, const ServerActiveProperties& properties, int slot) {
-    const ObjType& type = *ObjTypeList::get(c.objTypes.at(slot) - 1);
+    const ObjType& type = *theClient().objTypes.get(c.objTypes.at(slot) - 1);
     const Thing item{ITEM_COLOR + type.name, type.id, slot, c.id};
     const bool hasOptions = properties.isObjOpsEnabled();
     if (theClient().selection.kind == Selection::ITEM && hasOptions) {
@@ -330,7 +330,7 @@ void MenuEntries::addComponent(const Component& c, int mouseX, int mouseY) {
 }
 
 void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int mouseY) {
-    const int left = Rasteriser::screenLowerX, right = Rasteriser::screenUpperX, top = Rasteriser::screenLowerY, bottom = Rasteriser::screenUpperY;
+    const int left = theClient().rasteriser.screenLowerX, right = theClient().rasteriser.screenUpperX, top = theClient().rasteriser.screenLowerY, bottom = theClient().rasteriser.screenUpperY;
     addGround(left + divide((mouseX - x) * (right - left), width), top + divide((mouseY - y) * (bottom - top), height));
 
     enum Kind { PLAYER, NPC, LOC, GROUND_ITEMS };

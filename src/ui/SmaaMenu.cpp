@@ -168,11 +168,11 @@ bool known(const Menu& m) {
 
 void SmaaMenu::set(platform::Smaa::Preset preset) {
     platform::Smaa::setPreset(preset);
-    Preferences::smaa = (int)preset;
-    Preferences::write();
+    theClient().preferences.smaa = (int)preset;
+    theClient().preferences.write();
 }
 
-bool SmaaMenu::supported() { return GlRenderer::enabled && platform::Smaa::supported(); }
+bool SmaaMenu::supported() { return theClient().gl.enabled && platform::Smaa::supported(); }
 
 void SmaaMenu::addComponents(int interfaceId) {
     if (!enabled) return;

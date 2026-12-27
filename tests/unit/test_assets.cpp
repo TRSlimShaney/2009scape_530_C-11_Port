@@ -14,6 +14,7 @@
 #pragma GCC diagnostic ignored "-Wunused-function"  // fmt overloads for types no dumped field uses
 
 #include "../support/OriginalNames.h"
+#include "client/Client.h"
 #include "DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Compression.h"
@@ -248,7 +249,7 @@ std::vector<int> range(int n) {
 
 std::string pixels() {
     std::string s;
-    hashArray(s, SoftwareRaster::pixels);
+    hashArray(s, theClient().raster.pixels);
     return s;
 }
 
@@ -264,6 +265,7 @@ const int NTEXTS = 4;
 const char* step = "start";
 
 int run(int argc, char** argv) {
+    rt4::Client::setUp();
     if (argc < 3) {
         std::fprintf(stderr, "usage: %s <cache dir> <golden.txt>\n", argv[0]);
         return 2;
@@ -283,8 +285,8 @@ int run(int argc, char** argv) {
     Borrowed<Js5> models = a[7], sprites = a[8];
     list("RawModel", groups(models), [&](std::string& s, int id) { fmt(s, RawModel::create(models, id)); });
 
-    SeqTypeList::init(a[1], a[20], a[0]);
-    list("AnimFrameset", groups(a[0]), [&](std::string& s, int id) { fmt(s, SeqTypeList::getAnimFrameset(id)); });
+    theClient().seqTypes.init(a[1], a[20], a[0]);
+    list("AnimFrameset", groups(a[0]), [&](std::string& s, int id) { fmt(s, theClient().seqTypes.getAnimFrameset(id)); });
 
     list("SoftwareSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile(sprites, id).softwareSprites()); });
     list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile::byId(sprites, id).softwareIndexedSprites()); });
@@ -296,17 +298,17 @@ int run(int argc, char** argv) {
     list("TextureLow", range(textures), [&](std::string& s, int id) { fmt(s, low->getPixels(id)); });
 
     step = "fonts";
-    Sprites::init(sprites);
-    Fonts::init(sprites);
-    Fonts::load(sprites, a[13]);
-    Ref<Font> fonts[] = {Fonts::p11Full, Fonts::p12Full, Fonts::b12Full};
+    theClient().sprites.init(sprites);
+    theClient().fonts.init(sprites);
+    theClient().fonts.load(sprites, a[13]);
+    Ref<Font> fonts[] = {theClient().fonts.p11Full, theClient().fonts.p12Full, theClient().fonts.b12Full};
     Array<int> raster(512 * 96);
-    SoftwareRaster::setSize(raster, 512, 96);
+    theClient().raster.setSize(raster, 512, 96);
     step = "text";
     list("Text", range(3 * NTEXTS * 4), [&](std::string& s, int id) {
         Ref<Font> f = fonts[id / (NTEXTS * 4)];
         Text t = javaText(TEXTS[id / 4 % NTEXTS]);
-        SoftwareRaster::clear();
+        theClient().raster.clear();
         switch (id % 4) {
             case 0: f->renderLeft(t, 3, 20, 0xffff00, 0); break;
             case 1: f->renderCenter(t, 256, 40, 0x00ffff, -1); break;

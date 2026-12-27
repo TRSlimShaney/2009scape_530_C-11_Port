@@ -39,7 +39,7 @@ struct Loc {
     bool hasOptions;
 
     explicit Loc(int64_t key)
-        : type(LocTypeList::get((int)ushr64(key, 32) & 0x7FFFFFFF)), shape((int)key >> 14 & 31), rotation((int)key >> 20 & 3), hasOptions(key > 0) {}
+        : type(theClient().locTypes.get((int)ushr64(key, 32) & 0x7FFFFFFF)), shape((int)key >> 14 & 31), rotation((int)key >> 20 & 3), hasOptions(key > 0) {}
 };
 
 // The top left pixel of a tile. The picture's rows go south.
@@ -86,7 +86,7 @@ void drawGroundOf(ArrayView<int> pixels, int level, int x, int y) {
 
 // Four pixels
 void drawLine(int x, int y, int stepX, int stepY, int color) {
-    for (int i = 0; i < 4; i++) SoftwareRaster::pixels[(y + i * stepY) * SIZE + x + i * stepX] = color;
+    for (int i = 0; i < 4; i++) theClient().raster.pixels[(y + i * stepY) * SIZE + x + i * stepX] = color;
 }
 
 void drawSide(int x, int y, int side, int color) {
@@ -104,7 +104,7 @@ void drawWall(const Loc& wall, int x, int y, int color) {
     if (wall.shape == CORNER) drawSide(x, y, wall.rotation + 1, color);
     if (wall.shape == PILLAR) {
         const int right = wall.rotation == 1 || wall.rotation == 2 ? 3 : 0, down = wall.rotation >= 2 ? 3 : 0;
-        SoftwareRaster::pixels[(topOf(y) + down) * SIZE + leftOf(x) + right] = color;
+        theClient().raster.pixels[(topOf(y) + down) * SIZE + leftOf(x) + right] = color;
     }
 }
 
@@ -117,7 +117,7 @@ void drawDiagonalWall(const Loc& wall, int x, int y) {
 // Its picture; false if that is not there yet
 bool drawScenery(const Loc& loc, int x, int y) {
     const LocType& type = *loc.type;
-    const Ref<MsiType> picture = MsiTypeList::get(type.mapscene);
+    const Ref<MsiType> picture = theClient().msiTypes.get(type.mapscene);
     if (picture->spriteId == -1) return true;
     const int rotation = type.mapSceneRotated ? (loc.rotation + type.mapSceneAngleOffset) & 3 : 0;
     const Ref<SoftwareIndexedSprite> sprite = picture->getSprite(rotation);
@@ -160,7 +160,7 @@ int iconOf(const LocType& type) {
     if (type.variants) {
         for (int id : type.variants.ids) {
             if (id == -1) continue;
-            const int icon = LocTypeList::get(id)->mapfunction;
+            const int icon = theClient().locTypes.get(id)->mapfunction;
             if (icon >= 0) return icon;
         }
     }
@@ -179,17 +179,17 @@ void MiniMapPicture::clear() {
 bool MiniMapPicture::update(int level) {
     if (level == s_level) return false;
     if (s_unfinished == nullptr) {
-        s_unfinished = GlRenderer::enabled || sprite == nullptr ? makeRef<SoftwareSprite>(SIZE, SIZE) : castRef<SoftwareSprite>(sprite);
+        s_unfinished = theClient().gl.enabled || sprite == nullptr ? makeRef<SoftwareSprite>(SIZE, SIZE) : castRef<SoftwareSprite>(sprite);
         drawGround(level);
         findIcons(level);
     }
     s_unfinished->makeTarget();
     const bool isFinished = drawLocs(level);
-    if (GlRenderer::enabled) SoftwareRaster::pixels = nullptr;
-    else SoftwareRaster::frameBuffer->makeTarget();
+    if (theClient().gl.enabled) theClient().raster.pixels = nullptr;
+    else theClient().raster.frameBuffer->makeTarget();
     if (!isFinished) return false;
 
-    if (GlRenderer::enabled) {
+    if (theClient().gl.enabled) {
         std::replace(s_unfinished->pixels.begin(), s_unfinished->pixels.end(), 0, 1);  // 0 is see-through
         sprite = makeRef<GlSprite>(*s_unfinished);
     } else {

@@ -49,10 +49,10 @@ void cleanUpMemory(const Text&) {
 }
 
 void showCardMemory(const Text&) {
-    if (!GlRenderer::enabled) return;
-    printLine("oncard_geometry:" + std::to_string(GlCleaner::onCardGeometry));
-    printLine("oncard_2d:" + std::to_string(GlCleaner::onCard2d));
-    printLine("oncard_texture:" + std::to_string(GlCleaner::onCardTexture));
+    if (!theClient().gl.enabled) return;
+    printLine("oncard_geometry:" + std::to_string(theClient().glCleaner.onCardGeometry));
+    printLine("oncard_2d:" + std::to_string(theClient().glCleaner.onCard2d));
+    printLine("oncard_texture:" + std::to_string(theClient().glCleaner.onCardTexture));
 }
 
 void breakConnections(const Text&) {
@@ -68,9 +68,9 @@ void walkThroughWalls(const Text&) {
 }
 
 void setParticles(const Text& level) {
-    Preferences::particles = level.trim().toNumber();
-    Preferences::write();
-    Preferences::sentToServer = false;
+    theClient().preferences.particles = level.trim().toNumber();
+    theClient().preferences.write();
+    theClient().preferences.sentToServer = false;
 }
 
 void debugRectangles(const Text& mode) {
@@ -124,7 +124,7 @@ void setSmaa(const std::string& level) {
     platform::Smaa::Preset preset = platform::Smaa::preset();
     if (!level.empty() && !platform::Smaa::parse(level, preset)) return say("Use ::smaa with off, low, medium, high or ultra");
     if (!level.empty()) theClient().smaaMenu.set(preset);
-    say(Text("SMAA: ") + platform::Smaa::name(preset) + (GlRenderer::enabled ? "" : " but only high detail uses it"));
+    say(Text("SMAA: ") + platform::Smaa::name(preset) + (theClient().gl.enabled ? "" : " but only high detail uses it"));
 }
 
 void sendToServer(const Text& command) {

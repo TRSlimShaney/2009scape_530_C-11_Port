@@ -1,5 +1,6 @@
 #include "graphics/RawModel.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -581,7 +582,7 @@ void RawModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int of
 }
 
 Ref<Model> RawModel::createModel(int ambient, int contrast, int lightX, int lightY, int lightZ) {
-    if (!GlRenderer::enabled) return makeRef<SoftwareModel>(*this, ambient, contrast, lightX, lightY, lightZ);
+    if (!theClient().gl.enabled) return makeRef<SoftwareModel>(*this, ambient, contrast, lightX, lightY, lightZ);
     const Ref<GlModel> model = makeRef<GlModel>(*this, ambient, contrast, true);
     model->createBones();
     return model;

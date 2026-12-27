@@ -1,5 +1,6 @@
 #include "graphics/GlIndexedSprite.h"
 
+#include "client/Client.h"
 #include <cstdint>
 #include <vector>
 
@@ -24,14 +25,14 @@ GlIndexedSprite::GlIndexedSprite(const SpriteSize& size, const Array<int8_t>& pi
     : IndexedSprite(size), texture_(argb(pixels, palette).data(), size.width, size.height) {}
 
 void GlIndexedSprite::renderTransparent(int x, int y) {
-    GlRenderer::begin2DReplace();
+    theClient().gl.begin2DReplace();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, 0);
     texture_.draw(x + xOffset, y + yOffset);
 }
 
 void GlIndexedSprite::renderAlpha(int x, int y, int alpha) {
-    GlRenderer::begin2DModulate();
+    theClient().gl.begin2DModulate();
     texture_.choose();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
     glColor4f(1.0f, 1.0f, 1.0f, (float)alpha / 256.0f);

@@ -1,5 +1,6 @@
 #include "graphics/FrameBuffer.h"
 
+#include "client/Client.h"
 #include "client/GameShell.h"
 #include "graphics/SoftwareRaster.h"
 #include "platform/Window.h"
@@ -14,7 +15,7 @@ Owned<FrameBuffer> FrameBuffer::create(int width, int height) {
 }
 
 void FrameBuffer::makeTarget() {
-    SoftwareRaster::setSize(pixels, width, height);
+    theClient().raster.setSize(pixels, width, height);
 }
 
 void FrameBuffer::show() const { show(0, 0, width, height); }

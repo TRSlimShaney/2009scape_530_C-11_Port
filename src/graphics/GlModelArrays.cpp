@@ -1,5 +1,6 @@
 #include "graphics/GlModelArrays.h"
 
+#include "client/Client.h"
 #include <cstdint>
 #include <iterator>
 #include <map>
@@ -85,7 +86,7 @@ void addPool() {
         const int size = SIZES[part] * (part == INDICES ? POOL_INDICES : POOL_VERTICES);
         glBindBuffer(GL_COPY_WRITE_BUFFER, pool.buffers[part]);
         glBufferData(GL_COPY_WRITE_BUFFER, size, nullptr, GL_STATIC_DRAW);
-        GlCleaner::onCardGeometry += size;
+        theClient().glCleaner.onCardGeometry += size;
     }
     s_pools.push_back(pool);
 }
@@ -171,9 +172,9 @@ void GlModelArrays::leavePlace() {
 
 void GlModelArrays::takePlace(const Buffers& buffers) {
     if (buffers.vertexCount > LARGEST || buffers.triangleCount * 3 > LARGEST) return;
-    if (s_context != GlCleaner::contextId) {
+    if (s_context != theClient().glCleaner.contextId) {
         s_pools.clear();
-        s_context = GlCleaner::contextId;
+        s_context = theClient().glCleaner.contextId;
     }
     freeLeftPlaces();
     vertexCount_ = buffers.vertexCount;
@@ -205,7 +206,7 @@ void GlModelArrays::use(const Buffers& buffers) {
     if (canMove) {
         const Key key = {{buffers.vertices.vbo->number, buffers.colors.vbo->number, buffers.normals ? buffers.normals->vbo->number : 0,
                           buffers.textureCoordinates.vbo->number, buffers.indices.vbo->number}};
-        if (key != key_ || (pool_ != -1 && context_ != GlCleaner::contextId)) {
+        if (key != key_ || (pool_ != -1 && context_ != theClient().glCleaner.contextId)) {
             leavePlace();
             key_ = key;
         } else if (pool_ == -1) {

@@ -62,7 +62,7 @@ namespace {
 
 void decodeAgain(const Array<int8_t>& file) {
     rt4::Buffer buffer(file);
-    rt4::Preferences::decode(buffer);
+    rt4::theClient().preferences.decode(buffer);
 }
 
 int failures = 0;
@@ -139,7 +139,7 @@ void hudScale() {
     auto fit = [](int width, int height, int percent, int mode) {
         GameShell::frameWidth = GameShell::canvasWidth = width;
         GameShell::frameHeight = GameShell::canvasHeight = height;
-        Preferences::hudScale = percent;
+        rt4::theClient().preferences.hudScale = percent;
         GameShell::fitCanvas(mode);
     };
     fit(1600, 900, 100, 2);
@@ -152,11 +152,11 @@ void hudScale() {
     expect(GameShell::canvasWidth == 765 && GameShell::canvasHeight == 574, "no smaller than the game needs");
     fit(1600, 900, 150, 1);
     expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && !platform::Scaling::fillsWindow(), "only a resizable canvas");
-    rt4::Buffer file = Preferences::encode();
-    Preferences::hudScale = 100;
+    rt4::Buffer file = rt4::theClient().preferences.encode();
+    rt4::theClient().preferences.hudScale = 100;
     decodeAgain(file.data);
-    expect(file.data.length() == 44 && Preferences::hudScale == 150, "the HUD's scale read back");
-    Preferences::hudScale = 100;
+    expect(file.data.length() == 44 && rt4::theClient().preferences.hudScale == 150, "the HUD's scale read back");
+    rt4::theClient().preferences.hudScale = 100;
 }
 
 void tweening() {
@@ -170,12 +170,12 @@ void tweening() {
     expect(!plain->tweens() && marked->tweens() && SeqType::tweening() == SeqType::GAME, "the game's own smoothing");
     SeqType::setTweening(SeqType::ALL);
     expect(plain->tweens() && marked->tweens() && SeqType::tweening() == SeqType::ALL, "all smoothed");
-    Preferences::tweening = SeqType::OFF;
-    rt4::Buffer file = Preferences::encode();
-    Preferences::tweening = 0;
+    rt4::theClient().preferences.tweening = SeqType::OFF;
+    rt4::Buffer file = rt4::theClient().preferences.encode();
+    rt4::theClient().preferences.tweening = 0;
     decodeAgain(file.data);
-    expect(file.data.length() == 45 && file.offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
-    Preferences::tweening = 0;
+    expect(file.data.length() == 45 && file.offset == 45 && rt4::theClient().preferences.tweening == SeqType::OFF, "smoothing read back");
+    rt4::theClient().preferences.tweening = 0;
 }
 
 // Sails that turn a quarter and start over
@@ -218,18 +218,18 @@ void loops() {
 
 void smoothMotion() {
     using namespace rt4;
-    Preferences::smoothMotion = false;
-    const rt4::Buffer file = Preferences::encode();
-    Preferences::smoothMotion = true;
+    rt4::theClient().preferences.smoothMotion = false;
+    const rt4::Buffer file = rt4::theClient().preferences.encode();
+    rt4::theClient().preferences.smoothMotion = true;
     decodeAgain(file.data);
-    expect(file.data.length() == 46 && file.offset == 46 && !Preferences::smoothMotion, "smooth movement read back");
-    Preferences::smoothMotion = true;
+    expect(file.data.length() == 46 && file.offset == 46 && !rt4::theClient().preferences.smoothMotion, "smooth movement read back");
+    rt4::theClient().preferences.smoothMotion = true;
 
     // Halfway through a step
     const Ref<Player> self = makeRef<Player>();
-    const Ref<Player> wasSelf = theClient().players.self;
+    const Ref<Player> wasSelf = rt4::theClient().players.self;
     const auto wasState = Client::state;
-    theClient().players.self = self;
+    rt4::theClient().players.self = self;
     Client::state = Client::PLAYING;
     self->xFine = 1000, self->yFine = 2000, self->currentAngle = 2040;
     {
@@ -245,18 +245,18 @@ void smoothMotion() {
     }
     expect(self->xFine == 1008 && self->yFine == 1996 && self->currentAngle == 8, "and back where it is");
     self->xFine = 1008 - 10 * 128;
-    theClient().camera.originX += 10;
+    rt4::theClient().camera.originX += 10;
     {
         const SmoothMotion::Scope scope;
         expect(self->xFine == 1004 - 10 * 128, "also when the map begins somewhere else");
     }
-    theClient().camera.originX -= 10;
+    rt4::theClient().camera.originX -= 10;
     {
         const SmoothMotion::Scope scope;
         expect(self->xFine == 1008 - 10 * 128, "but it doesn't slide where it jumped to");
     }
     Client::state = wasState;
-    theClient().players.self = wasSelf;
+    rt4::theClient().players.self = wasSelf;
 
     // Steps that are looked for late come at their times all the same
     Timer timer;
@@ -614,43 +614,43 @@ void serverList() {
 
 void portPreferences() {
     using rt4::Preferences;
-    expect(Preferences::encode().data.length() == 34, "Java's preferences file");
-    Preferences::smaa = 2;
-    expect(Preferences::encode().data.length() == 35, "with SMAA");
-    Preferences::smaa = -1;
-    Preferences::frameLimit = 144;
-    Preferences::windowWidth = 1600;
-    Preferences::windowHeight = 900;
-    rt4::Buffer file = Preferences::encode();
-    Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
+    expect(rt4::theClient().preferences.encode().data.length() == 34, "Java's preferences file");
+    rt4::theClient().preferences.smaa = 2;
+    expect(rt4::theClient().preferences.encode().data.length() == 35, "with SMAA");
+    rt4::theClient().preferences.smaa = -1;
+    rt4::theClient().preferences.frameLimit = 144;
+    rt4::theClient().preferences.windowWidth = 1600;
+    rt4::theClient().preferences.windowHeight = 900;
+    rt4::Buffer file = rt4::theClient().preferences.encode();
+    rt4::theClient().preferences.frameLimit = rt4::theClient().preferences.windowWidth = rt4::theClient().preferences.windowHeight = 0;
     expect(file.data.length() == 41 && file.offset == 41, "with the port menu's");
     decodeAgain(file.data);
-    expect(Preferences::smaa == -1 && Preferences::frameLimit == 144 && Preferences::windowWidth == 1600 && Preferences::windowHeight == 900,
+    expect(rt4::theClient().preferences.smaa == -1 && rt4::theClient().preferences.frameLimit == 144 && rt4::theClient().preferences.windowWidth == 1600 && rt4::theClient().preferences.windowHeight == 900,
            "the port menu's settings read back");
-    expect(Preferences::textureDetail == 1, "no texture detail in that file");
-    Preferences::textureDetail = 4;
-    file = Preferences::encode();
-    Preferences::textureDetail = 1;
+    expect(rt4::theClient().preferences.textureDetail == 1, "no texture detail in that file");
+    rt4::theClient().preferences.textureDetail = 4;
+    file = rt4::theClient().preferences.encode();
+    rt4::theClient().preferences.textureDetail = 1;
     expect(file.data.length() == 42 && file.offset == 42, "with texture detail");
     decodeAgain(file.data);
-    expect(Preferences::textureDetail == 4 && Preferences::frameLimit == 144, "texture detail read back");
+    expect(rt4::theClient().preferences.textureDetail == 4 && rt4::theClient().preferences.frameLimit == 144, "texture detail read back");
     file.data[41] = 9;
     decodeAgain(file.data);
-    expect(Preferences::textureDetail == 1, "an unknown texture detail is the original");
-    Preferences::sdScaling = false;
-    file = Preferences::encode();
-    Preferences::sdScaling = true;
+    expect(rt4::theClient().preferences.textureDetail == 1, "an unknown texture detail is the original");
+    rt4::theClient().preferences.sdScaling = false;
+    file = rt4::theClient().preferences.encode();
+    rt4::theClient().preferences.sdScaling = true;
     decodeAgain(file.data);
-    expect(file.data.length() == 43 && file.offset == 43 && !Preferences::sdScaling, "the SD picture's size read back");
-    Preferences::sdScaling = true;
-    Preferences::textureDetail = 1;
-    file = Preferences::encode(43);
-    Preferences::sdScaling = false;
-    Preferences::textureDetail = 4;
+    expect(file.data.length() == 43 && file.offset == 43 && !rt4::theClient().preferences.sdScaling, "the SD picture's size read back");
+    rt4::theClient().preferences.sdScaling = true;
+    rt4::theClient().preferences.textureDetail = 1;
+    file = rt4::theClient().preferences.encode(43);
+    rt4::theClient().preferences.sdScaling = false;
+    rt4::theClient().preferences.textureDetail = 4;
     decodeAgain(file.data);
-    expect(file.data.length() == 43 && Preferences::sdScaling && Preferences::textureDetail == 1, "back to the defaults over a longer file");
-    expect(Preferences::encode(34).data.length() == 41 && Preferences::encode(42).data.length() == 42, "no shorter than the file");
-    Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
+    expect(file.data.length() == 43 && rt4::theClient().preferences.sdScaling && rt4::theClient().preferences.textureDetail == 1, "back to the defaults over a longer file");
+    expect(rt4::theClient().preferences.encode(34).data.length() == 41 && rt4::theClient().preferences.encode(42).data.length() == 42, "no shorter than the file");
+    rt4::theClient().preferences.frameLimit = rt4::theClient().preferences.windowWidth = rt4::theClient().preferences.windowHeight = 0;
 }
 
 // Every key gives the number that the original client had for it.

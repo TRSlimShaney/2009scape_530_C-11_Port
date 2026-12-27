@@ -11,10 +11,10 @@ class PlayerSkillXpTable {
 public:
     enum { SKILLS = 24, MAX_LEVEL = 99 };
 
-    static UpdateLog updates;
-    static UniqueArray<int> baseLevels;
-    static UniqueArray<int> boostedLevels;
-    static UniqueArray<int> experience;
+    UpdateLog updates;
+    UniqueArray<int> baseLevels = UniqueArray<int>(25);
+    UniqueArray<int> boostedLevels = UniqueArray<int>(25);
+    UniqueArray<int> experience = UniqueArray<int>(25);
 
     static int experienceFor(int level);  // from 2 to MAX_LEVEL + 1
     static int levelAt(int experience);   // from 1 to MAX_LEVEL

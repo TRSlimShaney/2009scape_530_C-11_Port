@@ -4,11 +4,9 @@
 
 namespace rt4 {
 
-bool GlobalConfig::keepsMistakes = false;
 const char* const GlobalConfig::EXTENDED_CONFIG_PATH = "config.json";
 const char* const GlobalConfig::DEFAULT_HOSTNAME = "test.2009scape.org";
 constexpr float GlobalConfig::VIEW_FADE_DISTANCE;
-bool GlobalConfig::USE_ISAAC = false;
 
 const RsaKey& GlobalConfig::rsaKey() {
     static const RsaKey key(

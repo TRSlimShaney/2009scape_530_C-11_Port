@@ -82,7 +82,7 @@ void hideBehind(GroundLevel& ground, int x, int y, int side) {
 // How thick the wall there is, in 16ths of the usual
 int wallThickness(int level, int x, int y) {
     const int64_t wall = theClient().scene.getKey(level, MapLocs::WALL, x, y);
-    return wall == 0 ? 16 : LocTypeList::get(idOf(wall))->walloff;
+    return wall == 0 ? 16 : theClient().locTypes.get(idOf(wall))->walloff;
 }
 
 // groundLevel: whose ground it is on. A bridge is a level lower than its ground.
@@ -91,8 +91,8 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     const bool underwater = terrain != nullptr && terrain->underwater, loading = terrain != nullptr && !underwater;
     if (loading && !theClient().scene.isShown(level, x, y)) return;
     theClient().scene.firstVisibleLevel = std::min(theClient().scene.firstVisibleLevel, level);
-    const Ref<LocType> type = LocTypeList::get(id);
-    if (GlRenderer::enabled && type->render) return;
+    const Ref<LocType> type = theClient().locTypes.get(id);
+    if (theClient().gl.enabled && type->render) return;
 
     const LocSite site(*type, groundLevel, x, y, rotation);
     const Grid<int>* const heightsAbove = underwater ? &theClient().scene.surface.heights[0] : site.heightsAbove;
@@ -111,7 +111,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     const auto build = [&](const Part& part) -> Ref<Entity> {
         if (changes) return makeRef<Loc>(id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
         const LocModel built = LocModels::getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
-        if (GlRenderer::enabled && castsShadow) ShadowMap::addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
+        if (theClient().gl.enabled && castsShadow) ShadowMap::addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
         return built.entity;
     };
     const Parts parts = partsOf(shape, rotation);
@@ -119,7 +119,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
 
     switch (shape) {
         case LocType::GROUNDDECOR:
-            if (terrain != nullptr && !Preferences::showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
+            if (terrain != nullptr && !theClient().preferences.showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
             theClient().scene.setGroundDecor(level, x, y, site.height, build(first), key, type->clipped);
             if (type->blockwalk == 1 && collision != nullptr) collision->flags.at(x, y) |= CollisionMap::GROUND_DECOR;
             break;
@@ -194,7 +194,7 @@ void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& c
     const int64_t key = theClient().scene.getKey(level, layer, x, y);
     if (key == 0) return;
     const int shape = (int)key >> 14 & 0x1F, rotation = (int)key >> 20 & 3;
-    const Ref<LocType> type = LocTypeList::get(idOf(key));
+    const Ref<LocType> type = theClient().locTypes.get(idOf(key));
     if (type->hasAreaSound()) AreaSoundManager::remove(type, level, x, y);
 
     const bool blocks = type->blockwalk != 0;
@@ -219,7 +219,7 @@ void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& c
         if (type->blockwalk == 1) collision.flags.at(x, y) &= ~CollisionMap::GROUND_DECOR;
     }
 
-    if (!GlRenderer::enabled || !type->castshadow) return;
+    if (!theClient().gl.enabled || !type->castshadow) return;
     const Parts parts = partsOf(shape, rotation);
     for (int i = 0; i < parts.count; i++) {
         const Part& part = parts.part[i];
@@ -269,7 +269,7 @@ LocSite::LocSite(const LocType& type, int level, int x, int y, int rotation) {
     const auto middle = [=](const Grid<int>& of) { return (of.at(west, south) + of.at(east, south) + of.at(west, north) + of.at(east, north)) >> 2; };
     heights = &theClient().scene.tileHeights()[level];
     height = middle(*heights);
-    aboveGround = GlRenderer::enabled && level != 0 ? height - middle(theClient().scene.tileHeights()[0]) : 0;
+    aboveGround = theClient().gl.enabled && level != 0 ? height - middle(theClient().scene.tileHeights()[0]) : 0;
     heightsAbove = level < 3 && level + 1 < theClient().scene.levels() ? &theClient().scene.tileHeights()[level + 1] : nullptr;
 }
 
@@ -289,7 +289,7 @@ void MapLocs::loadChunk(Terrain& terrain, const Array<int8_t>& data, const MapPa
         x &= 7;
         y &= 7;
         // Its south-west tile stays that after it is turned.
-        const Ref<LocType> type = LocTypeList::get(id);
+        const Ref<LocType> type = theClient().locTypes.get(id);
         const bool turned = rotation % 2 != 0;
         const int lastX = 8 - (turned ? type->length : type->width) - x, lastY = 8 - (turned ? type->width : type->length) - y;
         const int turnedX[] = {x, y, lastX, lastY}, turnedY[] = {y, lastX, lastY, x};

@@ -251,13 +251,13 @@ void drawLoadingBar(int x, int y, int width, int height, int percentage) {
     Raster::drawRect(middle - 151, top + 1, 302, 32, 0);
     Raster::fillRect(middle - 150, top + 2, done, 30, COLOR);
     Raster::fillRect(middle - 150 + done, top + 2, 300 - done, 30, 0);
-    Fonts::b12Full->renderCenter(LocalizedText::of(Phrase::LOADINGDOTDOTDOT), middle, top + 20, 0xFFFFFF, -1);
+    theClient().fonts.b12Full->renderCenter(LocalizedText::of(Phrase::LOADINGDOTDOTDOT), middle, top + 20, 0xFFFFFF, -1);
 }
 
 void drawStatistics(int right, int bottom) {
     const int memory = GameShell::USED_MEMORY / 1024 / 1024;
-    Fonts::p12Full->renderRight("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
-    Fonts::p12Full->renderRight("RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
+    theClient().fonts.p12Full->renderRight("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
+    theClient().fonts.p12Full->renderRight("RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
 }
 
 } // namespace
@@ -276,18 +276,18 @@ void WorldMap::draw(int x, int y, int width, int height) {
     shownHeight = truncToInt((float)(height * 2) / zoom);
 
     WorldMapDrawing::Area screen = {x, y, x + width, y + height};
-    if (GlRenderer::enabled) {
+    if (theClient().gl.enabled) {
         if (s_picture == nullptr || s_picture->width != width || s_picture->height != height) s_picture = makeRef<SoftwareSprite>(width, height);
-        SoftwareRaster::setSize(s_picture->pixels, width, height);
+        theClient().raster.setSize(s_picture->pixels, width, height);
         screen = WorldMapDrawing::Area{0, 0, width, height};
     }
     const WorldMapDrawing drawing(*tiles, WorldMapDrawing::Area{shownX, shownY, viewX + halfWidth, viewY + halfHeight}, screen);
     drawing.drawTiles();
     drawing.drawIcons(highlightCount > 0 ? highlightedIcon : -1, highlightStrength() * 5);
     drawing.drawLabels(labels, fonts, zoom);
-    if (GlRenderer::enabled) {
-        GlRaster::drawPixels(s_picture->pixels, x, y, width, height);
-        SoftwareRaster::pixels = nullptr;
+    if (theClient().gl.enabled) {
+        theClient().glRaster.drawPixels(s_picture->pixels, x, y, width, height);
+        theClient().raster.pixels = nullptr;
     }
 
     if (highlightCount > 0 && --highlightTime == 0) {
@@ -303,11 +303,11 @@ void WorldMap::drawOverview(int x, int y, int width, int height) {
     if (loadPercentage < 100) return;
     if (s_overview == nullptr || s_overview->width != width || s_overview->height != height) {
         const Ref<SoftwareSprite> drawn = makeRef<SoftwareSprite>(width, height);
-        SoftwareRaster::setSize(drawn->pixels, width, height);
+        theClient().raster.setSize(drawn->pixels, width, height);
         WorldMapDrawing(*tiles, WorldMapDrawing::Area{0, 0, theClient().worldMap.width, length}, WorldMapDrawing::Area{0, 0, width, height}).drawTiles();
         s_overview = Sprite::forRenderer(drawn);
-        if (GlRenderer::enabled) SoftwareRaster::pixels = nullptr;
-        else SoftwareRaster::frameBuffer->makeTarget();
+        if (theClient().gl.enabled) theClient().raster.pixels = nullptr;
+        else theClient().raster.frameBuffer->makeTarget();
     }
     s_overview->drawPixels(x, y);
 

@@ -1,5 +1,6 @@
 #include "graphics/SoftwareModel.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -82,7 +83,7 @@ SoftwareModel::SoftwareModel(RawModel& raw, int ambient, int contrast, int light
         triangleTextures = Array<int16_t>(triangleCount);
         for (int i = 0; i < triangleCount; i++) {
             const int16_t texture = raw.triangleTextures[i];
-            triangleTextures[i] = texture != -1 && Rasteriser::textures->info(texture).repeating ? texture : (int16_t)-1;
+            triangleTextures[i] = texture != -1 && theClient().rasteriser.textures->info(texture).repeating ? texture : (int16_t)-1;
         }
     }
     if (raw.mappings && raw.triangleMappings) {
@@ -338,7 +339,7 @@ void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin
         mayPick = false;
     }
     makeRoom(vertexCount, triangleCount);
-    const int centerX = Rasteriser::centerX, centerY = Rasteriser::centerY;
+    const int centerX = theClient().rasteriser.centerX, centerY = theClient().rasteriser.centerY;
     bool anyBehind = false;
     for (int i = 0; i < vertexCount; i++) {
         DrawnVertex& vertex = s_vertices[i];
@@ -392,8 +393,8 @@ void SoftwareModel::draw(int yaw, int roll, int pitch, int x, int y, int z, int6
     for (int i = 0; i < vertexCount; i++) {
         DrawnVertex& vertex = s_vertices[i];
         if (vertex.z == 0) return;  // the original game stopped here with a division by zero
-        vertex.screenX = Rasteriser::centerX + (vertex.x << 9) / vertex.z;
-        vertex.screenY = Rasteriser::centerY + (vertex.y << 9) / vertex.z;
+        vertex.screenX = theClient().rasteriser.centerX + (vertex.x << 9) / vertex.z;
+        vertex.screenY = theClient().rasteriser.centerY + (vertex.y << 9) / vertex.z;
     }
     const int reach = bounds().reach;
     drawTriangles(key, key >= 0, reach, reach * 2, false);
@@ -404,8 +405,8 @@ void SoftwareModel::drawWithoutPerspective(int yaw, int roll, int pitch, int x, 
     turnForDrawing(yaw, roll, pitch, x, y, z);
     for (int i = 0; i < vertexCount; i++) {
         DrawnVertex& vertex = s_vertices[i];
-        vertex.screenX = Rasteriser::centerX + divide(vertex.x << 9, zoom);
-        vertex.screenY = Rasteriser::centerY + divide(vertex.y << 9, zoom);
+        vertex.screenX = theClient().rasteriser.centerX + divide(vertex.x << 9, zoom);
+        vertex.screenY = theClient().rasteriser.centerY + divide(vertex.y << 9, zoom);
     }
     const int reach = bounds().reach;
     drawTriangles(0, false, reach, reach * 2, false);
@@ -417,7 +418,7 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
     s_triangles.clear();
     s_clips = mayBeBehind;
     if (!sortsByQuicksort) std::fill(s_depths.first, s_depths.first + MAX_DEPTHS, -1);
-    const int pointX = pickX + Rasteriser::centerX, pointY = pickY + Rasteriser::centerY;
+    const int pointX = pickX + theClient().rasteriser.centerX, pointY = pickY + theClient().rasteriser.centerY;
     for (int i = 0; i < triangleCount; i++) {
         if (colorC_[i] == HIDDEN) continue;
         const DrawnVertex& a = s_vertices[triangleA_[i]];
@@ -511,7 +512,7 @@ void SoftwareModel::drawSorted() const {
 }
 
 void SoftwareModel::drawTriangle(int i) const {
-    Rasteriser::alpha = triangleAlpha ? triangleAlpha[i] & 0xFF : 0;
+    theClient().rasteriser.alpha = triangleAlpha ? triangleAlpha[i] & 0xFF : 0;
     const DrawnVertex* const vertices[] = {&s_vertices[triangleA_[i]], &s_vertices[triangleB_[i]], &s_vertices[triangleC_[i]]};
     const bool flat = colorC_[i] == FLAT;
     const int colors[] = {colorA_[i], flat ? colorA_[i] : colorB_[i], flat ? colorA_[i] : colorC_[i]};
@@ -533,7 +534,7 @@ void SoftwareModel::drawTriangle(int i) const {
             const Wrapping part = (NEAR_DEPTH - vertex.z) * MathUtils::reciprocal16[end.z - vertex.z];
             const int x = vertex.x + (((end.x - vertex.x) * part) >> 16);
             const int y = vertex.y + (((end.y - vertex.y) * part) >> 16);
-            corners[count++] = {Rasteriser::centerX + (x << 9) / NEAR_DEPTH, Rasteriser::centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16)};
+            corners[count++] = {theClient().rasteriser.centerX + (x << 9) / NEAR_DEPTH, theClient().rasteriser.centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16)};
         };
         cut((at + 2) % 3);
         cut((at + 1) % 3);
@@ -555,9 +556,9 @@ void SoftwareModel::drawTriangle(int i) const {
         const Rasteriser::Point& a = corners[0];
         const Rasteriser::Point& b = corners[last - 1];
         const Rasteriser::Point& c = corners[last];
-        if (texture != -1) Rasteriser::fillModelTexture(a, b, c, place(*p), place(*m), place(*n), texture);
-        else if (flat) Rasteriser::fillTriangle(a, b, c, Rasteriser::palette[colorA_[i] & 0xFFFF]);
-        else Rasteriser::fillGouraudTriangle(a, b, c);
+        if (texture != -1) theClient().rasteriser.fillModelTexture(a, b, c, place(*p), place(*m), place(*n), texture);
+        else if (flat) theClient().rasteriser.fillTriangle(a, b, c, theClient().rasteriser.palette[colorA_[i] & 0xFFFF]);
+        else theClient().rasteriser.fillGouraudTriangle(a, b, c);
     }
 }
 

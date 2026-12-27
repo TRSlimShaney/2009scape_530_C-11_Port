@@ -57,13 +57,13 @@ struct NoiseTexture {
 };
 
 struct MaterialState {
-    static NoiseTexture ridges, streaks;
+    NoiseTexture ridges, streaks;
 
-    static float cameraX, cameraY, cameraHeight, cameraPitch, cameraYaw;
-    static void applyCamera();  // the view from the camera, times OpenGL's matrix
+    float cameraX = 0.0f, cameraY = 0.0f, cameraHeight = 0.0f, cameraPitch = 0.0f, cameraYaw = 0.0f;
+    void applyCamera();  // the view from the camera, times OpenGL's matrix
 
-    static float waterColor[4];
-    static int waterDepth;
+    float waterColor[4] = {0.073f, 0.169f, 0.24f, 1.0f};
+    int waterDepth = 128;
 };
 
 inline void texEnv(GLenum name, GLint value) { glTexEnvi(GL_TEXTURE_ENV, name, value); }

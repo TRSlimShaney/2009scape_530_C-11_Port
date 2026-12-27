@@ -22,7 +22,7 @@ void Cross::update() {
 }
 
 void Cross::draw() {
-    if (type == 1 || type == 2) Sprites::crosses.at(milliseconds / 100 + (type - 1) * 4)->render(x - 8, y - 8);
+    if (type == 1 || type == 2) theClient().sprites.crosses.at(milliseconds / 100 + (type - 1) * 4)->render(x - 8, y - 8);
 }
 
 } // namespace rt4

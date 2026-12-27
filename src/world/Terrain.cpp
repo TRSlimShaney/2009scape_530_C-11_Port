@@ -73,7 +73,7 @@ Environment readLights(Buffer& buffer, const Place& place) {
             for (int left = buffer.g1(); left > 0; left--) {
                 Light light(buffer);
                 if (light.flickerPreset == Light::OWN_FLICKER) {
-                    const Ref<LightType> type = LightTypeList::get(buffer.g2());
+                    const Ref<LightType> type = theClient().lightTypes.get(buffer.g2());
                     light.flicker = {type->flickerType, type->flickerSpeed, type->alphaMin, type->alphaMax};
                 }
                 place(light);
@@ -119,7 +119,7 @@ void blendUnderlays(const GroundLevel& ground, GroundColors& colors) {
         if (x < 0 || x >= SIZE) return;
         for (int y = 0; y < SIZE; y++) {
             if (ground.underlay[x][y] == 0) continue;
-            const Ref<FluType> type = FluTypeList::get(ground.underlay[x][y] - 1);
+            const Ref<FluType> type = theClient().fluTypes.get(ground.underlay[x][y] - 1);
             columns[y].add({type->weightedHue, type->saturation, type->lightness, type->chroma, 1}, sign);
         }
     };
@@ -141,15 +141,15 @@ void blendUnderlays(const GroundLevel& ground, GroundColors& colors) {
 // How light each corner is, by which way it faces and the shadows of objects
 void light(const GroundLevel& ground, const Grid<int>& heights, GroundColors& colors) {
     int lightX = -50, lightY = -10, lightZ = -50, ambient = 74;
-    const bool isLitByGl = GlRenderer::enabled && Preferences::highDetailLighting;
-    if (GlRenderer::enabled) {
-        lightX = truncToInt(Atmosphere::lightPosition[0]);
-        lightY = truncToInt(Atmosphere::lightPosition[1]);
-        lightZ = truncToInt(Atmosphere::lightPosition[2]);
+    const bool isLitByGl = theClient().gl.enabled && theClient().preferences.highDetailLighting;
+    if (theClient().gl.enabled) {
+        lightX = truncToInt(theClient().atmosphere.lightPosition[0]);
+        lightY = truncToInt(theClient().atmosphere.lightPosition[1]);
+        lightZ = truncToInt(theClient().atmosphere.lightPosition[2]);
         ambient = 96;
     }
     const int length = truncToInt(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
-    const int strength = (length * (GlRenderer::enabled ? 1024 : 768)) >> 8;
+    const int strength = (length * (theClient().gl.enabled ? 1024 : 768)) >> 8;
     for (int x = 1; x < SIZE - 1; x++) {
         for (int y = 1; y < SIZE - 1; y++) {
             const auto& at = ground.shadow;
@@ -161,20 +161,20 @@ void light(const GroundLevel& ground, const Grid<int>& heights, GroundColors& co
             const int slopeX = heights.at(x + 1, y) - heights.at(x - 1, y), slopeZ = heights.at(x, y + 1) - heights.at(x, y - 1);
             const int size = truncToInt(std::sqrt((double)(slopeX * slopeX + slopeZ * slopeZ + 65536)));
             const int facing = divide(slopeX << 8, size) * lightX + divide(-65536, size) * lightY + divide(slopeZ << 8, size) * lightZ;
-            colors.light[x][y] = divide(facing, strength) + ambient - (GlRenderer::enabled ? truncToInt((float)shadow * 1.7f) : shadow);
+            colors.light[x][y] = divide(facing, strength) + ambient - (theClient().gl.enabled ? truncToInt((float)shadow * 1.7f) : shadow);
         }
     }
 }
 
 bool isWater(const FloType& type) {
-    return type.texture != -1 && Rasteriser::textures->info(type.texture).material == Materials::WATER;
+    return type.texture != -1 && theClient().rasteriser.textures->info(type.texture).material == Materials::WATER;
 }
 
 // The colour and density of the water on a tile or next to it, or 0
 int waterAt(const GroundLevel& ground, int x, int y) {
     const auto look = [&](int atX, int atY) {
         if (!isOnMap(atX, atY) || ground.overlay[atX][atY] == 0) return 0;
-        const Ref<FloType> type = FloTypeList::get(ground.overlay[atX][atY] - 1);
+        const Ref<FloType> type = theClient().floTypes.get(ground.overlay[atX][atY] - 1);
         return isWater(*type) ? type->waterColor + (type->waterOpacity << 24) : 0;
     };
     if (const int water = look(x, y)) return water;
@@ -236,7 +236,7 @@ void Terrain::read(const Array<int8_t>& data, int toX, int toY) {
             }
         }
     }
-    if (!GlRenderer::enabled || underwater) return;
+    if (!theClient().gl.enabled || underwater) return;
     const int regionId = (((toX + theClient().camera.originX) >> 6) << 8) + ((toY + theClient().camera.originY) >> 6);
     const Environment environment = readLights(buffer, [&](Light& light) {
         light.isSteady = regionId == 8005 && light.x == 3063 && light.y == 3046 && light.level == 2;
@@ -245,7 +245,7 @@ void Terrain::read(const Array<int8_t>& data, int toX, int toY) {
         addLight(light);
     });
     for (int x = std::max(toX >> 3, 0); x < std::min((toX >> 3) + 8, 13); x++) {
-        for (int y = std::max(toY >> 3, 0); y < std::min((toY >> 3) + 8, 13); y++) Atmosphere::environments[x][y] = environment;
+        for (int y = std::max(toY >> 3, 0); y < std::min((toY >> 3) + 8, 13); y++) theClient().atmosphere.environments[x][y] = environment;
     }
 }
 
@@ -265,8 +265,8 @@ void Terrain::readChunk(const Array<int8_t>& data, const MapPart& chunk) {
             }
         }
     }
-    if (!GlRenderer::enabled || underwater) return;
-    Atmosphere::environments[chunk.toX >> 3][chunk.toY >> 3] = readLights(buffer, [&](Light& light) {
+    if (!theClient().gl.enabled || underwater) return;
+    theClient().atmosphere.environments[chunk.toX >> 3][chunk.toY >> 3] = readLights(buffer, [&](Light& light) {
         if (!chunk.contains(light.level, light.x >> 7, light.y >> 7)) return;
         light.x &= 1023;
         light.y &= 1023;
@@ -353,7 +353,7 @@ void Terrain::buildLevel(int level) {
             }
             middle >>= 2;
             const bool isFlat = height.at[0] == height.at[1] && height.at[0] == height.at[2] && height.at[0] == height.at[3];
-            const Ref<FloType> overlay = overlayId == 0 ? Ref<FloType>() : FloTypeList::get(overlayId - 1);
+            const Ref<FloType> overlay = overlayId == 0 ? Ref<FloType>() : theClient().floTypes.get(overlayId - 1);
             if (level > 0 && isFlat && (underlayId != 0 || ground.shape[x][y] == 0) && (overlay == nullptr || overlay->occludeUnderlay)) {
                 ground.hides[x][y] |= GroundLevel::FLOOR;
             }
@@ -363,47 +363,47 @@ void Terrain::buildLevel(int level) {
             for (int i = 0; i < 4; i++) below.at[i] = colors::NO_COLOR;
             if (underlayId != 0) {
                 const int hsl = colors->underlay[x][y];
-                underlayRgb = Rasteriser::palette[colors::shadeUnderlay(varied(hsl), 96)];
-                underlayCastsShadow = hsl != -1 && FluTypeList::get(underlayId - 1)->blockShadow;
+                underlayRgb = theClient().rasteriser.palette[colors::shadeUnderlay(varied(hsl), 96)];
+                underlayCastsShadow = hsl != -1 && theClient().fluTypes.get(underlayId - 1)->blockShadow;
                 for (int i = 0; i < 4; i++) below.at[i] = colors::shadeUnderlay(hsl, light[i]);
             }
-            if (GlRenderer::enabled && !underwater && level == 0 && !theClient().scene.tileWaterData.empty()) {
+            if (theClient().gl.enabled && !underwater && level == 0 && !theClient().scene.tileWaterData.empty()) {
                 if (const int water = waterAt(ground, x, y)) theClient().scene.tileWaterData.at(x, y) = water;
             }
 
             Tile& tile = theClient().scene.makeTile(level, x, y);
             if (overlay == nullptr) {
                 tile.ground = makeOwned<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
-                if (GlRenderer::enabled && level > 0 && underlayCastsShadow) {
+                if (theClient().gl.enabled && level > 0 && underlayCastsShadow) {
                     ShadowMap::addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
                 }
                 continue;
             }
 
             int texture = overlay->texture;
-            if (texture >= 0 && !Rasteriser::textures->info(texture).repeating) texture = -1;
+            if (texture >= 0 && !theClient().rasteriser.textures->info(texture).repeating) texture = -1;
             int hsl, overlayRgb;
             if (texture >= 0) {
                 hsl = -1;
-                overlayRgb = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textures->info(texture).averageColor, 96)];
+                overlayRgb = theClient().rasteriser.palette[colors::shadeOverlay(theClient().rasteriser.textures->info(texture).averageColor, 96)];
             } else if (overlay->baseColor == -1) {
                 hsl = -2;
                 overlayRgb = 0;
             } else {
                 hsl = overlay->baseColor;
-                overlayRgb = Rasteriser::palette[colors::shadeOverlay(varied(hsl), 96)];
+                overlayRgb = theClient().rasteriser.palette[colors::shadeOverlay(varied(hsl), 96)];
             }
-            if (overlay->secondaryColor >= 0) overlayRgb = Rasteriser::palette[colors::shadeOverlay(varied(overlay->secondaryColor), 96)];
+            if (overlay->secondaryColor >= 0) overlayRgb = theClient().rasteriser.palette[colors::shadeOverlay(varied(overlay->secondaryColor), 96)];
             for (int i = 0; i < 4; i++) over.at[i] = colors::shadeOverlay(hsl, light[i]);
 
             const int shape = ground.shape[x][y] + GroundTile::PLAIN, rotation = ground.rotation[x][y];
             tile.ground = makeOwned<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
-            if (GlRenderer::enabled && level > 0) {
+            if (theClient().gl.enabled && level > 0) {
                 ShadowMap::addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
             }
         }
     }
-    if (GlRenderer::enabled) buildGroundMeshes(ground, *colors, level, underwater);
+    if (theClient().gl.enabled) buildGroundMeshes(ground, *colors, level, underwater);
 }
 
 // Finds large walls and floors, which hide what is behind them

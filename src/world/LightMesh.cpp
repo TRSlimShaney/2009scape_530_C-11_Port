@@ -1,5 +1,6 @@
 #include "world/LightMesh.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -63,7 +64,7 @@ void LightMesh::upload() {
 void LightMesh::draw() {
     vertexBuffer_->bindArray();
     glInterleavedArrays(GL_C4UB_V3F, sizeof(Vertex), vertexBuffer_->at(0));
-    GlRenderer::normalArrayChanged(false);
+    theClient().gl.normalArrayChanged(false);
     indexBuffer_->bindElementArray();
     glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, indexBuffer_->at(0));
 }

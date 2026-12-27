@@ -9,9 +9,6 @@ namespace rt4 {
 
 template class ConfigList<NpcTypeList, NpcType>;
 
-ObjectCache<Ref<Model>> NpcTypeList::models(50);
-ObjectCache<Ref<Model>> NpcTypeList::headModels(5);
-Borrowed<Js5> NpcTypeList::modelsArchive;
 
 void NpcTypeList::init(Js5& modelsJs5, Js5& npcJs5) {
     modelsArchive = modelsJs5;

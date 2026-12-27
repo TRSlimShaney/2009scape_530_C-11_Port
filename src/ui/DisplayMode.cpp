@@ -33,40 +33,40 @@ bool s_isResizable = false;
 bool s_wasHd = false;  // since the client started
 
 void useFullScreen(int newMode, int width, int height) {
-    if (GameShell::fullScreenWindow != nullptr && (newMode != DisplayMode::FULL_SCREEN || width != Preferences::fullScreenWidth || height != Preferences::fullScreenHeight))
+    if (GameShell::fullScreenWindow != nullptr && (newMode != DisplayMode::FULL_SCREEN || width != theClient().preferences.fullScreenWidth || height != theClient().preferences.fullScreenHeight))
         FullScreen::leave(GameShell::fullScreenWindow);
     if (newMode != DisplayMode::FULL_SCREEN || GameShell::fullScreenWindow != nullptr) return;
     GameShell::fullScreenWindow = FullScreen::enter(width, height);
     if (GameShell::fullScreenWindow == nullptr) return;
-    Preferences::fullScreenWidth = width;
-    Preferences::fullScreenHeight = height;
-    Preferences::write();
+    theClient().preferences.fullScreenWidth = width;
+    theClient().preferences.fullScreenHeight = height;
+    theClient().preferences.write();
 }
 
 // The first time it takes a while: says so, with the software renderer
 void tellLoading() {
     theClient().scene.clear();
-    SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasWidth, GameShell::canvasHeight);
-    SoftwareRaster::clear();
-    if (Client::state == Client::LOADING) LoadingBar::render(true, Fonts::b12Full);
-    else Fonts::drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
-    SoftwareRaster::frameBuffer->show();
+    theClient().raster.frameBuffer = FrameBuffer::create(GameShell::canvasWidth, GameShell::canvasHeight);
+    theClient().raster.clear();
+    if (Client::state == Client::LOADING) LoadingBar::render(true, theClient().fonts.b12Full);
+    else theClient().fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
+    theClient().raster.frameBuffer->show();
     GameShell::paintFrameLetterbox();
 }
 
 void useHdResources() {
-    SoftwareRaster::frameBuffer = nullptr;
+    theClient().raster.frameBuffer = nullptr;
     SoftwareModel::sortsByQuicksort = true;
-    Rasteriser::textures->setCapacity(200);
-    if (Preferences::highDetailLighting) theClient().displayMode.useBrightness();
+    theClient().rasteriser.textures->setCapacity(200);
+    if (theClient().preferences.highDetailLighting) theClient().displayMode.useBrightness();
     theClient().miniMenu.clearSprites();
 }
 
 void useSdResources() {
-    SoftwareRaster::frameBuffer = FrameBuffer::create(765, 503);
+    theClient().raster.frameBuffer = FrameBuffer::create(765, 503);
     SoftwareModel::sortsByQuicksort = false;
-    Rasteriser::textures->setCapacity(20);
-    if (Preferences::highDetailLighting) theClient().displayMode.useBrightness();
+    theClient().rasteriser.textures->setCapacity(20);
+    if (theClient().preferences.highDetailLighting) theClient().displayMode.useBrightness();
     theClient().miniMenu.clearSprites();
 }
 
@@ -74,14 +74,14 @@ void useSdResources() {
 
 void DisplayMode::useBrightness() {
     static const float EXPONENTS[] = {0.9f, 0.8f, 0.7f, 0.6f};
-    const int brightness = Preferences::brightness;
-    if (GlRenderer::enabled && Preferences::highDetailLighting) Rasteriser::setBrightness(0.7f);
-    else if (brightness >= 1 && brightness <= 4) Rasteriser::setBrightness(EXPONENTS[brightness - 1]);
+    const int brightness = theClient().preferences.brightness;
+    if (theClient().gl.enabled && theClient().preferences.highDetailLighting) theClient().rasteriser.setBrightness(0.7f);
+    else if (brightness >= 1 && brightness <= 4) theClient().rasteriser.setBrightness(EXPONENTS[brightness - 1]);
 }
 
 int DisplayMode::getWindowMode() {
     if (GameShell::fullScreenWindow != nullptr) return FULL_SCREEN;
-    if (!GlRenderer::enabled) return SD;
+    if (!theClient().gl.enabled) return SD;
     return s_isResizable ? HD_RESIZABLE : HD_FIXED;
 }
 
@@ -94,22 +94,22 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int 
 }
 
 void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, int oldMode, int width, int height) {
-    if (isRendererNew) GlRenderer::quit();
+    if (isRendererNew) theClient().gl.quit();
     useFullScreen(newMode, width, height);
-    if (newMode == FULL_SCREEN && GameShell::fullScreenWindow == nullptr) return change(true, Preferences::windowMode, true, oldMode, -1, -1);
+    if (newMode == FULL_SCREEN && GameShell::fullScreenWindow == nullptr) return change(true, theClient().preferences.windowMode, true, oldMode, -1, -1);
     GameShell::placeCanvas(newMode);
     if (replaceCanvas) Client::instance->renewCanvas();
 
-    if (newMode == SD && oldMode != SD) GlRenderer::tryContext(*GameShell::window());
+    if (newMode == SD && oldMode != SD) theClient().gl.tryContext(*GameShell::window());
     if (isRendererNew && newMode != SD) {
         if (!s_wasHd) {
             tellLoading();
-            SoftwareRaster::frameBuffer = oldMode == SD ? FrameBuffer::create(765, 503) : nullptr;
+            theClient().raster.frameBuffer = oldMode == SD ? FrameBuffer::create(765, 503) : nullptr;
             s_wasHd = true;
         }
-        GlRenderer::init(*GameShell::window(), Preferences::antiAliasingMode * 2);
+        theClient().gl.init(*GameShell::window(), theClient().preferences.antiAliasingMode * 2);
     }
-    if (!GlRenderer::enabled && newMode != SD) return change(true, SD, true, oldMode, -1, -1);
+    if (!theClient().gl.enabled && newMode != SD) return change(true, SD, true, oldMode, -1, -1);
 
     if (newMode != SD && oldMode == SD) useHdResources();
     else if (newMode == SD && oldMode != SD) useSdResources();

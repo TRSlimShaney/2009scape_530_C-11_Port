@@ -135,11 +135,11 @@ const ScriptInstruction TEXTS[] = {
     }},
     {4108, [](ScriptRun& s) {  // how many lines it takes, in a width and a font
         const int* const n = s.numbers(2);
-        s.push(FontMetricsList::get(n[1])->getParagraphLineCount(s.text(), n[0]));
+        s.push(theClient().fontMetrics.get(n[1])->getParagraphLineCount(s.text(), n[0]));
     }},
     {4109, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        s.push(FontMetricsList::get(n[1])->getMaxLineWidth(s.text(), n[0]));
+        s.push(theClient().fontMetrics.get(n[1])->getMaxLineWidth(s.text(), n[0]));
     }},
     {4110, [](ScriptRun& s) {
         const Text* const t = s.texts(2);
@@ -185,19 +185,19 @@ const ScriptInstruction TEXTS[] = {
 const int TEXT_TYPE = 's';
 
 // Pushes the value that a thing has under a number.
-template <typename List> void pushParam(ScriptRun& s) {
+template <typename List> void pushParam(ScriptRun& s, List& list) {
     const int* const n = s.numbers(2);
     const int id = n[0], key = n[1];
-    const Ref<ParamType> type = ParamTypeList::get(key);
-    if (type->isString()) s.push(List::get(id)->params.getText(key, type->defaultString));
-    else s.push(List::get(id)->params.getInt(key, type->defaultInt));
+    const Ref<ParamType> type = theClient().paramTypes.get(key);
+    if (type->isString()) s.push(list.get(id)->params.getText(key, type->defaultString));
+    else s.push(list.get(id)->params.getInt(key, type->defaultInt));
 }
 
 // The option of an item with a number from 1 to 5.
 template <UniqueArray<Text> ObjType::* OPTIONS> void pushItemOption(ScriptRun& s) {
     const int* const n = s.numbers(2);
     const int option = n[1];
-    const Ref<ObjType> type = ObjTypeList::get(n[0]);
+    const Ref<ObjType> type = theClient().objTypes.get(n[0]);
     const UniqueArray<Text>& options = (*type).*OPTIONS;
     s.push(option >= 1 && option <= 5 && options.at(option - 1) != nullptr ? options.at(option - 1) : Text(""));
 }
@@ -205,7 +205,7 @@ template <UniqueArray<Text> ObjType::* OPTIONS> void pushItemOption(ScriptRun& s
 // The same item as a banknote, or as itself.
 template <bool AS_NOTE> void pushOtherForm(ScriptRun& s) {
     const int item = s.number();
-    const Ref<ObjType> type = ObjTypeList::get(item);
+    const Ref<ObjType> type = theClient().objTypes.get(item);
     const bool isOther = AS_NOTE ? type->certtemplate == -1 : type->certtemplate >= 0;
     s.push(isOther && type->certlink >= 0 ? type->certlink : item);
 }
@@ -216,7 +216,7 @@ void findFromStart(ScriptRun&) { Find::restart(); }
 void lookUp(ScriptRun& s) {  // in a table, whose types have to be those
     const int* const n = s.numbers(4);
     const int keyType = n[0], valueType = n[1], key = n[3];
-    const Ref<EnumType> table = EnumTypeList::get(n[2]);
+    const Ref<EnumType> table = theClient().enumTypes.get(n[2]);
     if (table->keyType != keyType || table->valueType != valueType) throw Error("C3408-1");
     if (valueType == TEXT_TYPE) s.push(table->getString(key));
     else s.push(table->getInt(key));
@@ -225,14 +225,14 @@ void lookUp(ScriptRun& s) {  // in a table, whose types have to be those
 const ScriptInstruction CACHE[] = {
     {3400, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        s.push(EnumTypeList::get(n[0])->getString(n[1]));
+        s.push(theClient().enumTypes.get(n[0])->getString(n[1]));
     }},
     {3408, lookUp},
     {3409, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
         const int valueType = n[0], id = n[1], value = n[2];
         if (id == -1) throw Error("C3409-2");
-        const Ref<EnumType> table = EnumTypeList::get(id);
+        const Ref<EnumType> table = theClient().enumTypes.get(id);
         if (table->valueType != valueType) throw Error("C3409-1");
         s.pushFlag(table->containsValue(value));
     }},
@@ -240,29 +240,29 @@ const ScriptInstruction CACHE[] = {
         const int id = s.number();
         const Text value = s.text();
         if (id == -1) throw Error("C3410-2");
-        const Ref<EnumType> table = EnumTypeList::get(id);
+        const Ref<EnumType> table = theClient().enumTypes.get(id);
         if (table->valueType != TEXT_TYPE) throw Error("C3410-1");
         s.pushFlag(table->containsValue(value));
     }},
-    {3411, [](ScriptRun& s) { s.push(EnumTypeList::get(s.number())->size()); }},
-    {4200, [](ScriptRun& s) { s.push(ObjTypeList::get(s.number())->name); }},
+    {3411, [](ScriptRun& s) { s.push(theClient().enumTypes.get(s.number())->size()); }},
+    {4200, [](ScriptRun& s) { s.push(theClient().objTypes.get(s.number())->name); }},
     {4201, pushItemOption<&ObjType::ops>},   // on the ground
     {4202, pushItemOption<&ObjType::iops>},  // carried
-    {4203, [](ScriptRun& s) { s.push(ObjTypeList::get(s.number())->cost); }},
-    {4204, [](ScriptRun& s) { s.pushFlag(ObjTypeList::get(s.number())->stackable == 1); }},
+    {4203, [](ScriptRun& s) { s.push(theClient().objTypes.get(s.number())->cost); }},
+    {4204, [](ScriptRun& s) { s.pushFlag(theClient().objTypes.get(s.number())->stackable == 1); }},
     {4205, pushOtherForm<true>},
     {4206, pushOtherForm<false>},
-    {4207, [](ScriptRun& s) { s.pushFlag(ObjTypeList::get(s.number())->members); }},
-    {4208, pushParam<ObjTypeList>},
+    {4207, [](ScriptRun& s) { s.pushFlag(theClient().objTypes.get(s.number())->members); }},
+    {4208, [](ScriptRun& s) { pushParam(s, theClient().objTypes); }},
     {4210, [](ScriptRun& s) {  // items by name, maybe only those for sale
         const bool isForSale = s.flag();
         s.push(Find::items(s.text(), isForSale));
     }},
     {4211, pushNextFound},
     {4212, findFromStart},
-    {4300, pushParam<NpcTypeList>},
-    {4400, pushParam<LocTypeList>},
-    {4500, pushParam<StructTypeList>},
+    {4300, [](ScriptRun& s) { pushParam(s, theClient().npcTypes); }},
+    {4400, [](ScriptRun& s) { pushParam(s, theClient().locTypes); }},
+    {4500, [](ScriptRun& s) { pushParam(s, theClient().structTypes); }},
     {5071, [](ScriptRun& s) {  // phrases of quick chat
         const bool isOfSecondList = s.flag();
         s.push(Find::phrases(s.text(), isOfSecondList));

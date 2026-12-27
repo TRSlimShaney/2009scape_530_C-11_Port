@@ -115,7 +115,7 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
     if (key == 0 || (((int)key >> 29) & 3) != LOC) return;
     // scenery is on each of its tiles
     if (((int)key & 0x7F) != x || ((int)key >> 7 & 0x7F) != y) return;
-    Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 2147483647);
+    Ref<LocType> type = theClient().locTypes.get((int)ushr64(key, 32) & 2147483647);
     if (type != nullptr && type->variants) type = type->getVariant();
     if (type == nullptr) return;
     static const Text CLOSE = "Close";

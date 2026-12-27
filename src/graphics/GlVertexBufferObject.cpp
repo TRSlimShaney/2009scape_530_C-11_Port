@@ -1,5 +1,6 @@
 #include "graphics/GlVertexBufferObject.h"
 
+#include "client/Client.h"
 #include "graphics/GlCleaner.h"
 #include "platform/OpenGL.h"
 
@@ -10,14 +11,14 @@ int64_t s_made = 0;  // all by the thread that draws
 }
 
 GlVertexBufferObject::GlVertexBufferObject(bool stream)
-    : number(++s_made), id_(platform::OpenGl::newBuffer()), contextId_(GlCleaner::contextId), stream_(stream) {}
+    : number(++s_made), id_(platform::OpenGl::newBuffer()), contextId_(theClient().glCleaner.contextId), stream_(stream) {}
 
-GlVertexBufferObject::~GlVertexBufferObject() { GlCleaner::deleteBuffer(id_, size_, contextId_); }
+GlVertexBufferObject::~GlVertexBufferObject() { theClient().glCleaner.deleteBuffer(id_, size_, contextId_); }
 
 void GlVertexBufferObject::set(const void* data, int size) {
     glBindBuffer(GL_ARRAY_BUFFER, id_);
     glBufferData(GL_ARRAY_BUFFER, size, data, stream_ ? GL_STREAM_DRAW : GL_STATIC_DRAW);
-    GlCleaner::onCardGeometry += size - size_;
+    theClient().glCleaner.onCardGeometry += size - size_;
     size_ = size;
 }
 

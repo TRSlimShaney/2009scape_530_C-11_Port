@@ -7,9 +7,6 @@ namespace rt4 {
 
 template class ConfigList<QuickChatPhraseTypeList, QuickChatPhraseType>;
 
-int QuickChatPhraseTypeList::archive1PhraseCount = 0;
-int QuickChatPhraseTypeList::archive2PhraseCount = 0;
-Borrowed<Js5> QuickChatPhraseTypeList::archive2;
 
 void QuickChatPhraseTypeList::init(Js5& js5Archive2, Js5& js5Archive1) {
     archive = js5Archive1;

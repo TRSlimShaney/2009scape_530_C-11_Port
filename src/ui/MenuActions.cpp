@@ -183,7 +183,7 @@ void examineItem(const Entry& e) {
     const Ref<Component> inventory = theClient().interfaces.getComponent(e.b);
     const int id = (int)e.key, count = inventory == nullptr ? 0 : inventory->objCounts.at(e.a);
     if (count < MANY) examine(EXAMINE_ITEM_TYPE, id);
-    else theClient().chat.add("", 0, Text::number(count) + " x " + ObjTypeList::get(id)->name);
+    else theClient().chat.add("", 0, Text::number(count) + " x " + theClient().objTypes.get(id)->name);
     theClient().heldItem.press(e.b, e.a);
 }
 
@@ -254,11 +254,11 @@ void changeSetting(int componentId, bool isToggle) {
     clickButton(componentId);
     const Component& button = *theClient().interfaces.getComponent(componentId);
     if (button.valueScripts.empty() || button.valueScripts[0][0] != SETTING) return;
-    const int setting = button.valueScripts[0][1], before = VarpDomain::activeVarps.at(setting);
+    const int setting = button.valueScripts[0][1], before = theClient().varps.activeVarps.at(setting);
     const int value = isToggle ? 1 - before : button.comparedWith[0];
     if (value == before) return;
-    VarpDomain::activeVarps.at(setting) = value;
-    VarpDomain::refreshMagicVarp(setting);
+    theClient().varps.activeVarps.at(setting) = value;
+    theClient().varps.refreshMagicVarp(setting);
 }
 
 void continueDialogue(const Entry& e) {

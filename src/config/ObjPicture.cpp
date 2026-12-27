@@ -1,5 +1,6 @@
 #include "config/ObjPicture.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "config/ObjType.h"
@@ -34,7 +35,7 @@ void drawModel(SoftwareModel& model, const ObjType& obj, int zoom) {
 
 // onNote: smaller, as it is drawn on a bank note
 Ref<SoftwareSprite> draw(int outline, int id, bool showsCount, int count, int shadow, bool onNote) {
-    const Ref<ObjType> obj = ObjTypeList::get(id)->getCountVariant(count);
+    const Ref<ObjType> obj = theClient().objTypes.get(id)->getCountVariant(count);
     const Ref<SoftwareModel> model = obj->getInvModel();
     if (model == nullptr) return nullptr;
     const bool isNote = obj->certtemplate != -1, isLent = !isNote && obj->lentTemplate != -1;
@@ -44,12 +45,12 @@ Ref<SoftwareSprite> draw(int outline, int id, bool showsCount, int count, int sh
     if ((isNote || isLent) && other == nullptr) return nullptr;
 
     const Ref<SoftwareSprite> own = makeRef<SoftwareSprite>(ObjPicture::WIDTH, ObjPicture::HEIGHT);
-    const auto drawOnto = [](const SoftwareSprite& sprite) { SoftwareRaster::setSize(sprite.pixels, ObjPicture::WIDTH, ObjPicture::HEIGHT); };
-    const SoftwareRaster::SavedTarget saved;
+    const auto drawOnto = [](const SoftwareSprite& sprite) { theClient().raster.setSize(sprite.pixels, ObjPicture::WIDTH, ObjPicture::HEIGHT); };
+    const SoftwareRaster::SavedTarget saved(theClient().raster);
     drawOnto(*own);
-    Rasteriser::prepare();
-    Rasteriser::setCenter(16, 16);
-    Rasteriser::smoothShading = true;
+    theClient().rasteriser.prepare();
+    theClient().rasteriser.setCenter(16, 16);
+    theClient().rasteriser.smoothShading = true;
     drawModel(*model, *obj, onNote ? truncToInt(obj->zoom2d * 1.5) : outline == ObjPicture::WHITE ? truncToInt(obj->zoom2d * 1.04) : obj->zoom2d);
     if (outline >= ObjPicture::BLACK) own->drawOutline(1);
     if (outline >= ObjPicture::WHITE) own->drawOutline(0xFFFFFF);
@@ -61,7 +62,7 @@ Ref<SoftwareSprite> draw(int outline, int id, bool showsCount, int count, int sh
         drawOnto(*other);
         own->render(0, 0);
     }
-    if (showsCount && (obj->stackable == 1 || count != 1) && count != -1) ObjTypeList::font->renderLeft(countText(count), 0, 9, YELLOW, 1);
+    if (showsCount && (obj->stackable == 1 || count != 1) && count != -1) theClient().objTypes.font->renderLeft(countText(count), 0, 9, YELLOW, 1);
     return isLent ? other : own;
 }
 
@@ -70,15 +71,15 @@ Ref<SoftwareSprite> draw(int outline, int id, bool showsCount, int count, int sh
 Ref<Sprite> ObjPicture::get(int outline, int obj, bool showsCount, int count, int shadow) {
     const int look = (showsCount ? 65536 : 0) + obj + (outline << 17) + (shadow << 19);
     const int64_t key = look * INT64_C(3849834839) + count * INT64_C(3147483667);
-    Ref<Sprite> picture = ObjTypeList::objectSpriteCache.get(key);
+    Ref<Sprite> picture = theClient().objTypes.objectSpriteCache.get(key);
     if (picture != nullptr) return picture;
-    Rasteriser::replacedTexture = false;
+    theClient().rasteriser.replacedTexture = false;
     const Ref<SoftwareSprite> drawn = draw(outline, obj, showsCount, count, shadow, false);
     if (drawn == nullptr) return nullptr;
-    Rasteriser::prepare();
-    Rasteriser::smoothShading = false;
+    theClient().rasteriser.prepare();
+    theClient().rasteriser.smoothShading = false;
     picture = Sprite::forRenderer(drawn);
-    if (!Rasteriser::replacedTexture) ObjTypeList::objectSpriteCache.put(picture, key);
+    if (!theClient().rasteriser.replacedTexture) theClient().objTypes.objectSpriteCache.put(picture, key);
     return picture;
 }
 

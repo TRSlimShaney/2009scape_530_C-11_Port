@@ -1,5 +1,6 @@
 #include "graphics/Sprites.h"
 
+#include "client/Client.h"
 #include "cache/Js5.h"
 #include "core/Arithmetic.h"
 #include "graphics/Font.h"
@@ -13,22 +14,6 @@
 
 namespace rt4 {
 
-Ref<Sprite> Sprites::compass;
-Ref<Sprite> Sprites::mapflags;
-UniqueArray<Ref<Sprite>> Sprites::mapdots;
-UniqueArray<Ref<Sprite>> Sprites::mapmarkhints;
-UniqueArray<Ref<Sprite>> Sprites::hintMapEdge;
-UniqueArray<Ref<Sprite>> Sprites::mapfuncs;
-UniqueArray<Ref<SoftwareSprite>> Sprites::mapfunctions;
-UniqueArray<Ref<Sprite>> Sprites::hitmarks;
-UniqueArray<Ref<Sprite>> Sprites::hitbars;
-UniqueArray<Ref<Sprite>> Sprites::headiconPks;
-UniqueArray<Ref<Sprite>> Sprites::headiconPrayers;
-UniqueArray<Ref<Sprite>> Sprites::headhints;
-UniqueArray<Ref<Sprite>> Sprites::crosses;
-UniqueArray<Ref<IndexedSprite>> Sprites::scrollbars;
-UniqueArray<Ref<IndexedSprite>> Sprites::nameIcons;
-UniqueArray<Ref<SoftwareIndexedSprite>> Sprites::floorShadows;
 
 namespace {
 
@@ -84,8 +69,8 @@ void Sprites::load(Js5& archive) {
     mapdots = file(MAP_DOTS).sprites();
     scrollbars = file(SCROLLBARS).indexedSprites();
     nameIcons = file(NAME_ICONS).indexedSprites();
-    for (const Ref<Font>& font : {Fonts::p11Full, Fonts::p12Full, Fonts::b12Full}) need(font).setNameIcons(nameIcons);
-    if (GlRenderer::enabled) {
+    for (const Ref<Font>& font : {theClient().fonts.p11Full, theClient().fonts.p12Full, theClient().fonts.b12Full}) need(font).setNameIcons(nameIcons);
+    if (theClient().gl.enabled) {
         floorShadows = file(FLOOR_SHADOWS).softwareIndexedSprites();
         for (const Ref<SoftwareIndexedSprite>& shadow : floorShadows) shadow->fillBox();
     }

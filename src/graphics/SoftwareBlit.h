@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "core/Arithmetic.h"
+#include "client/Client.h"
 #include "core/Array.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SpriteSize.h"
@@ -29,7 +30,7 @@ inline int scale(int color, int alpha) {
     return (((Wrapping(color & 0xFF00FF) * alpha) & (int)0xFF00FF00) + ((Wrapping(color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
 }
 
-inline int* targetRow(int x, int y) { return SoftwareRaster::pixels.data() + x + y * SoftwareRaster::width; }
+inline int* targetRow(int x, int y) { return theClient().raster.pixels.data() + x + y * theClient().raster.width; }
 
 // The part of a picture at x, y that is inside the clip
 struct Clipped {
@@ -37,10 +38,10 @@ struct Clipped {
     int left, top;            // what is cut off there
 
     Clipped(int x, int y, int width, int height) {
-        this->x = std::max(x, SoftwareRaster::clipLeft);
-        this->y = std::max(y, SoftwareRaster::clipTop);
-        this->width = std::min(x + width, SoftwareRaster::clipRight) - this->x;
-        this->height = std::min(y + height, SoftwareRaster::clipBottom) - this->y;
+        this->x = std::max(x, theClient().raster.clipLeft);
+        this->y = std::max(y, theClient().raster.clipTop);
+        this->width = std::min(x + width, theClient().raster.clipRight) - this->x;
+        this->height = std::min(y + height, theClient().raster.clipBottom) - this->y;
         left = this->x - x;
         top = this->y - y;
     }
@@ -76,9 +77,9 @@ template <typename Pixel, typename Put>
 void copyMasked(const Pixel* source, int width, int height, int x, int y, ArrayView<const int> starts, ArrayView<const int> widths, const Put& put) {
     const Clipped area(x, y, width, height);
     if (area.empty()) return;
-    const int column = area.x - SoftwareRaster::clipLeft;
+    const int column = area.x - theClient().raster.clipLeft;
     for (int row = 0; row < area.height; row++) {
-        const int line = area.y + row - SoftwareRaster::clipTop;
+        const int line = area.y + row - theClient().raster.clipTop;
         const int first = std::max(starts[line] - column, 0);
         const int last = std::min(starts[line] + widths[line] - column, area.width);
         const Pixel* from = source + (area.top + row) * width + area.left;

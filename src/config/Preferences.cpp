@@ -15,45 +15,6 @@
 
 namespace rt4 {
 
-int Preferences::brightness = 3;
-bool Preferences::allLevelsVisible = true;
-bool Preferences::removeRoofsSelectively = true;
-bool Preferences::showGroundDecorations = true;
-bool Preferences::highDetailTextures = true;
-bool Preferences::manyIdleAnimations = true;
-bool Preferences::flickeringEffectsOn = true;
-bool Preferences::manyGroundTextures = true;
-bool Preferences::characterShadowsOn = true;
-int Preferences::sceneryShadowsType = 2;
-bool Preferences::highDetailLighting = true;
-bool Preferences::highWaterDetail = true;
-bool Preferences::fogEnabled = true;
-int Preferences::particles = 2;
-int Preferences::antiAliasingMode = 0;
-int Preferences::nextAntiAliasingMode = 0;
-int Preferences::windowMode = 0;
-int Preferences::fullScreenWidth = 0;
-int Preferences::fullScreenHeight = 0;
-bool Preferences::cursorsEnabled = true;
-bool Preferences::keyboardCameraEnabled = false;
-bool Preferences::stereo = true;
-int Preferences::soundEffectVolume = 127;
-int Preferences::musicVolume = 255;
-int Preferences::ambientSoundsVolume = 127;
-int Preferences::lastWorldId = 0;
-bool Preferences::safeMode = false;
-bool Preferences::hdr = false;
-int Preferences::buildArea = 0;
-int Preferences::smaa = -1;
-int Preferences::frameLimit = 0;
-int Preferences::windowWidth = 0;
-int Preferences::windowHeight = 0;
-int Preferences::textureDetail = 1;
-bool Preferences::sdScaling = true;
-int Preferences::hudScale = 100;
-int Preferences::tweening = 0;
-bool Preferences::smoothMotion = true;
-bool Preferences::sentToServer = true;
 
 namespace {
 
@@ -87,67 +48,67 @@ struct Writer {
 
 // Every setting in the order of the file, to read or to write it. Older versions have fewer.
 template <typename File> void exchange(File file, int version) {
-    file.byte(P::brightness, 1, 4);
-    file.flag(P::allLevelsVisible);
-    file.flag(P::removeRoofsSelectively);
-    file.flag(P::showGroundDecorations);
-    file.flag(P::highDetailTextures);
-    file.flag(P::manyIdleAnimations);
-    file.flag(P::flickeringEffectsOn);
-    file.flag(P::manyGroundTextures);
-    file.flag(P::characterShadowsOn);
-    file.byte(P::sceneryShadowsType, 0, 2);
-    file.flag(P::highDetailLighting);
+    file.byte(theClient().preferences.brightness, 1, 4);
+    file.flag(theClient().preferences.allLevelsVisible);
+    file.flag(theClient().preferences.removeRoofsSelectively);
+    file.flag(theClient().preferences.showGroundDecorations);
+    file.flag(theClient().preferences.highDetailTextures);
+    file.flag(theClient().preferences.manyIdleAnimations);
+    file.flag(theClient().preferences.flickeringEffectsOn);
+    file.flag(theClient().preferences.manyGroundTextures);
+    file.flag(theClient().preferences.characterShadowsOn);
+    file.byte(theClient().preferences.sceneryShadowsType, 0, 2);
+    file.flag(theClient().preferences.highDetailLighting);
     if (version < 2) file.unused();
-    file.flag(P::highWaterDetail);
-    file.flag(P::fogEnabled);
-    file.byte(P::nextAntiAliasingMode, 0, 2);
-    file.flag(P::stereo);
-    file.byte(P::soundEffectVolume, 0, 127);
-    file.byte(P::musicVolume);
-    file.byte(P::ambientSoundsVolume, 0, 127);
+    file.flag(theClient().preferences.highWaterDetail);
+    file.flag(theClient().preferences.fogEnabled);
+    file.byte(theClient().preferences.nextAntiAliasingMode, 0, 2);
+    file.flag(theClient().preferences.stereo);
+    file.byte(theClient().preferences.soundEffectVolume, 0, 127);
+    file.byte(theClient().preferences.musicVolume);
+    file.byte(theClient().preferences.ambientSoundsVolume, 0, 127);
     if (version >= 1) {
-        file.two(P::fullScreenWidth);
-        file.two(P::fullScreenHeight);
+        file.two(theClient().preferences.fullScreenWidth);
+        file.two(theClient().preferences.fullScreenHeight);
     }
     if (version >= 3 && version < 6) file.unused();
-    if (version >= 4) file.byte(P::particles);
-    if (version >= 5) file.four(P::lastWorldId);
-    if (version >= 6) file.byte(P::windowMode);
-    if (version >= 7) file.flag(P::safeMode);
-    if (version >= 8) file.flag(P::keyboardCameraEnabled);
-    if (version >= 9) file.byte(P::buildArea);
-    if (version >= 10) file.flag(P::hdr);
-    if (version >= 11) file.flag(P::cursorsEnabled);
+    if (version >= 4) file.byte(theClient().preferences.particles);
+    if (version >= 5) file.four(theClient().preferences.lastWorldId);
+    if (version >= 6) file.byte(theClient().preferences.windowMode);
+    if (version >= 7) file.flag(theClient().preferences.safeMode);
+    if (version >= 8) file.flag(theClient().preferences.keyboardCameraEnabled);
+    if (version >= 9) file.byte(theClient().preferences.buildArea);
+    if (version >= 10) file.flag(theClient().preferences.hdr);
+    if (version >= 11) file.flag(theClient().preferences.cursorsEnabled);
 }
 
 // The port's own, as many as fit: the original client ignores what is after its settings.
 template <typename File> void exchangeOwn(File file, int length) {
     if (length >= SMAA) {
-        int preset = P::smaa & 0xFF;  // 255 for none
+        int preset = theClient().preferences.smaa & 0xFF;  // 255 for none
         file.byte(preset);
-        P::smaa = preset <= platform::Smaa::ULTRA ? preset : -1;
+        theClient().preferences.smaa = preset <= platform::Smaa::ULTRA ? preset : -1;
     }
     if (length >= WINDOW) {
-        file.two(P::frameLimit);
-        file.two(P::windowWidth);
-        file.two(P::windowHeight);
+        file.two(theClient().preferences.frameLimit);
+        file.two(theClient().preferences.windowWidth);
+        file.two(theClient().preferences.windowHeight);
     }
     if (length >= TEXTURES) {
-        file.byte(P::textureDetail);
-        if (P::textureDetail != 2 && P::textureDetail != 4) P::textureDetail = 1;
+        file.byte(theClient().preferences.textureDetail);
+        if (theClient().preferences.textureDetail != 2 && theClient().preferences.textureDetail != 4) theClient().preferences.textureDetail = 1;
     }
-    if (length >= SCALING) file.flag(P::sdScaling);
+    if (length >= SCALING) file.flag(theClient().preferences.sdScaling);
     if (length >= HUD) {
-        int fifth = P::hudScale / 5;
+        int fifth = theClient().preferences.hudScale / 5;
         file.byte(fifth);
-        P::hudScale = fifth >= 20 && fifth <= 80 ? fifth * 5 : 100;
+        theClient().preferences.hudScale = fifth >= 20 && fifth <= 80 ? fifth * 5 : 100;
     }
     if (length >= TWEENING) {
-        file.byte(P::tweening);
-        if (P::tweening > 2) P::tweening = 0;
+        file.byte(theClient().preferences.tweening);
+        if (theClient().preferences.tweening > 2) theClient().preferences.tweening = 0;
     }
-    if (length >= MOTION) file.flag(P::smoothMotion);
+    if (length >= MOTION) file.flag(theClient().preferences.smoothMotion);
 }
 
 } // namespace

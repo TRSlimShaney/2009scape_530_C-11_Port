@@ -43,29 +43,57 @@ struct Kind {
 template <typename Keeper>
 constexpr Kind of() { return {Keeper::clean, Keeper::removeOld, Keeper::clear}; }
 
-const Kind KINDS[] = {of<FloTypeList>(),      of<FluTypeList>(),    of<IdkTypeList>(),    of<LocTypeList>(), of<NpcTypeList>(),   of<ObjTypeList>(),
-                      of<SeqTypeList>(),      of<SpotAnimTypeList>(), of<VarbitTypeList>(), of<VarpTypeList>(), of<BasTypeList>(),   of<MsiTypeList>(),
-                      of<LightTypeList>(),    of<CursorTypeList>(), of<PlayerAppearance>(), of<Component>(), of<HintArrows>(), of<CharacterShadow>()};
+const Kind KINDS[] = {of<PlayerAppearance>(), of<Component>(), of<HintArrows>(), of<CharacterShadow>()};
+
+struct Clean {
+    template <typename List> void operator()(List& list) const { list.clean(); }
+};
+struct RemoveOld {
+    template <typename List> void operator()(List& list) const { list.removeOld(); }
+};
+struct Clear {
+    template <typename List> void operator()(List& list) const { list.clear(); }
+};
+
+template <typename Do> void forEachList(Client& client, Do act) {
+    act(client.floTypes);
+    act(client.fluTypes);
+    act(client.idkTypes);
+    act(client.locTypes);
+    act(client.npcTypes);
+    act(client.objTypes);
+    act(client.seqTypes);
+    act(client.spotAnimTypes);
+    act(client.varbitTypes);
+    act(client.varpTypes);
+    act(client.basTypes);
+    act(client.msiTypes);
+    act(client.lightTypes);
+    act(client.cursorTypes);
+}
 
 } // namespace
 
 void Caches::age() {
+    forEachList(theClient(), Clean());
     for (const Kind& kind : KINDS) kind.age();
-    HitBarList::hitBars.clean(5);
-    FontMetricsList::fontMetrics.clean(5);
+    theClient().healthBars.hitBars.clean(5);
+    theClient().fontMetrics.fontMetrics.clean(5);
 }
 
 void Caches::removeOld() {
+    forEachList(theClient(), RemoveOld());
     for (const Kind& kind : KINDS) kind.removeOld();
-    HitBarList::hitBars.removeOld();
-    FontMetricsList::fontMetrics.removeOld();
+    theClient().healthBars.hitBars.removeOld();
+    theClient().fontMetrics.fontMetrics.removeOld();
 }
 
 void Caches::clear() {
+    forEachList(theClient(), Clear());
     for (const Kind& kind : KINDS) kind.clear();
-    HitBarList::hitBars.clear();
-    FontMetricsList::fontMetrics.clear();
-    if (!GlRenderer::enabled) Rasteriser::textures->clear();
+    theClient().healthBars.hitBars.clear();
+    theClient().fontMetrics.fontMetrics.clear();
+    if (!theClient().gl.enabled) theClient().rasteriser.textures->clear();
     theClient().scripts.scripts.clear();
     using A = Archives;
     for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) theClient().archives.all[id]->discardUnpacked();

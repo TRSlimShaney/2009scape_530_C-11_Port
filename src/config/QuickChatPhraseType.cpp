@@ -1,5 +1,6 @@
 #include "config/QuickChatPhraseType.h"
 
+#include "client/Client.h"
 #include <cstdint>
 #include <string>
 
@@ -33,8 +34,8 @@ const Command& commandOf(int type) {
 
 Text textOf(int command, ArrayView<const int> params, int64_t value) {
     switch (command) {
-        case 0: case 6: case 7: case 11: return EnumTypeList::get(params[0])->getString((int)value);
-        case 1: case 10: return ObjTypeList::get((int)value)->name;
+        case 0: case 6: case 7: case 11: return theClient().enumTypes.get(params[0])->getString((int)value);
+        case 1: case 10: return theClient().objTypes.get((int)value)->name;
         default: return Text();
     }
 }

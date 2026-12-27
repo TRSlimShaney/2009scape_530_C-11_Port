@@ -64,36 +64,36 @@ void addBack(Rows& rows, const std::string& label, const std::string& hint = "")
 Row smaaRow() {
     std::string preset = platform::Smaa::name(platform::Smaa::preset());
     preset[0] = (char)std::toupper((unsigned char)preset[0]);
-    Row row("SMAA anti-aliasing", !GlRenderer::enabled ? "High Detail only" : theClient().smaaMenu.supported() ? preset : "Not supported", "Smooths the edges of the 3D view");
+    Row row("SMAA anti-aliasing", !theClient().gl.enabled ? "High Detail only" : theClient().smaaMenu.supported() ? preset : "Not supported", "Smooths the edges of the 3D view");
     row.isUsable = theClient().smaaMenu.supported();
     row.change = [](int by) { theClient().smaaMenu.set((platform::Smaa::Preset)step(platform::Smaa::preset(), by, platform::Smaa::ULTRA + 1)); };
     return row;
 }
 
 Row textureRow() {
-    const int detail = Preferences::textureDetail;  // 1, 2 or 4
+    const int detail = theClient().preferences.textureDetail;  // 1, 2 or 4
     std::string value = "High Detail only";
-    if (GlRenderer::enabled) {
+    if (theClient().gl.enabled) {
         value = detail == 1 ? "Original" : std::to_string(detail) + "x (FSR)";
         if (detail != 1 && TextureDetail::percentage() < 100) value += " - " + percent(TextureDetail::percentage());
     }
     Row row("Texture detail", value, "Sharper textures up close, kept on disk once made");
-    row.isUsable = GlRenderer::enabled;
+    row.isUsable = theClient().gl.enabled;
     row.change = [detail](int by) {
-        Preferences::textureDetail = 1 << step(detail / 2, by, 3);
+        theClient().preferences.textureDetail = 1 << step(detail / 2, by, 3);
         TextureDetail::apply();
-        Preferences::write();
+        theClient().preferences.write();
     };
     return row;
 }
 
 Row scalingRow() {
-    Row row("SD picture", GlRenderer::enabled ? "Standard Detail only" : Preferences::sdScaling ? "Fits the window" : "Original size", "Fits the window: enlarged with sharp-bilinear");
-    row.isUsable = !GlRenderer::enabled;
+    Row row("SD picture", theClient().gl.enabled ? "Standard Detail only" : theClient().preferences.sdScaling ? "Fits the window" : "Original size", "Fits the window: enlarged with sharp-bilinear");
+    row.isUsable = !theClient().gl.enabled;
     row.change = [](int) {
-        Preferences::sdScaling = !Preferences::sdScaling;
-        platform::Scaling::enable(Preferences::sdScaling);
-        Preferences::write();
+        theClient().preferences.sdScaling = !theClient().preferences.sdScaling;
+        platform::Scaling::enable(theClient().preferences.sdScaling);
+        theClient().preferences.write();
     };
     return row;
 }
@@ -104,18 +104,18 @@ Row hudRow() {
     std::vector<int> scales;  // that the window has room for
     for (int scale : SCALES) if (scale == 100 || scale <= most) scales.push_back(scale);
 
-    const bool isResizable = GlRenderer::enabled && theClient().displayMode.getWindowMode() >= 2, hasRoom = scales.size() > 1;
-    Row row("HUD scale", !GlRenderer::enabled ? "High Detail only" : !isResizable ? "Resizable only" : !hasRoom ? "Needs a larger window" : percent(std::min(Preferences::hudScale, (int)most)),
+    const bool isResizable = theClient().gl.enabled && theClient().displayMode.getWindowMode() >= 2, hasRoom = scales.size() > 1;
+    Row row("HUD scale", !theClient().gl.enabled ? "High Detail only" : !isResizable ? "Resizable only" : !hasRoom ? "Needs a larger window" : percent(std::min(theClient().preferences.hudScale, (int)most)),
             "Larger interfaces and text; the scene keeps its detail");
     row.isUsable = isResizable && hasRoom;
     row.change = [scales](int by) {
-        int at = placeOf(scales, Preferences::hudScale);
+        int at = placeOf(scales, theClient().preferences.hudScale);
         // from a saved scale the window has no room for, left leads to the largest it has
-        if (Preferences::hudScale > scales.back() && by < 0) at++;
-        Preferences::hudScale = scales[step(at, by, (int)scales.size())];
+        if (theClient().preferences.hudScale > scales.back() && by < 0) at++;
+        theClient().preferences.hudScale = scales[step(at, by, (int)scales.size())];
         GameShell::updateCanvasSize();
         theClient().displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
-        Preferences::write();
+        theClient().preferences.write();
     };
     return row;
 }
@@ -126,32 +126,32 @@ Row animationRow() {
             tweening == SeqType::ALL ? "Every animation is blended between its frames"
             : tweening == SeqType::GAME ? "Only the animations the game marks for it" : "Animations step from frame to frame");
     row.change = [tweening](int by) {
-        Preferences::tweening = step(tweening, by, 3);
-        SeqType::setTweening(Preferences::tweening);
-        Preferences::write();
+        theClient().preferences.tweening = step(tweening, by, 3);
+        SeqType::setTweening(theClient().preferences.tweening);
+        theClient().preferences.write();
     };
     return row;
 }
 
 Row motionRow() {
-    Row row("Smooth movement", Preferences::smoothMotion ? "On" : "Off",
-            Preferences::smoothMotion ? "People and the camera move in every frame" : "They move 50 times a second, as in the original");
+    Row row("Smooth movement", theClient().preferences.smoothMotion ? "On" : "Off",
+            theClient().preferences.smoothMotion ? "People and the camera move in every frame" : "They move 50 times a second, as in the original");
     row.change = [](int) {
-        Preferences::smoothMotion = !Preferences::smoothMotion;
-        Preferences::write();
+        theClient().preferences.smoothMotion = !theClient().preferences.smoothMotion;
+        theClient().preferences.write();
     };
     return row;
 }
 
 Row frameLimitRow() {
     static const int LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
-    const int limit = Preferences::frameLimit;
+    const int limit = theClient().preferences.frameLimit;
     Row row("Frame rate limit", limit == 0 ? "Display (" + std::to_string(GameShell::displayFps()) + ")" : limit == PortMenu::UNLIMITED ? "Unlimited" : std::to_string(limit),
             "The most frames drawn each second");
     row.change = [limit](int by) {
-        Preferences::frameLimit = LIMITS[step(placeOf(LIMITS, limit), by, (int)(sizeof LIMITS / sizeof *LIMITS))];
+        theClient().preferences.frameLimit = LIMITS[step(placeOf(LIMITS, limit), by, (int)(sizeof LIMITS / sizeof *LIMITS))];
         GameShell::instance->configureTargetFPS();
-        Preferences::write();
+        theClient().preferences.write();
     };
     return row;
 }
@@ -187,10 +187,10 @@ Rows sizeRows() {
         if (size.width > width || size.height > height) continue;
         rows.push_back(Row(nameOf(size), size.width == now.width && size.height == now.height ? "Current" : "", "Enter: use this size"));
         rows.back().choose = [size] {
-            Preferences::windowWidth = size.width;
-            Preferences::windowHeight = size.height;
+            theClient().preferences.windowWidth = size.width;
+            theClient().preferences.windowHeight = size.height;
             GameShell::mainWindow->setSize(size.width, size.height);
-            Preferences::write();
+            theClient().preferences.write();
         };
     }
     addBack(rows, "Back");

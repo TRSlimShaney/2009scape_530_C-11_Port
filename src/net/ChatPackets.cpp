@@ -72,7 +72,7 @@ bool isWanted(int64_t number, int64_t sender, int rank, bool isQuickChat) {
 }
 
 Text readText(Packet& in) { return Font::escape(HuffmanCodec::chat->read(in).toSentenceCase()); }
-Text readPhrase(int phrase) { return QuickChatPhraseTypeList::get(phrase)->decodeMessage(theClient().protocol.inboundBuffer); }
+Text readPhrase(int phrase) { return theClient().quickChatPhrases.get(phrase)->decodeMessage(theClient().protocol.inboundBuffer); }
 
 void readPrivate(Packet& in, int) {
     const int64_t sender = in.g8(), number = readNumber(in);

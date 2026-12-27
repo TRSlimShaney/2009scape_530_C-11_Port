@@ -9,13 +9,12 @@
 
 namespace rt4 {
 
-ObjectCache<Ref<FontMetrics>> FontMetricsList::fontMetrics(4);
 
 Ref<FontMetrics> FontMetricsList::get(int id) {
     Ref<FontMetrics> font = fontMetrics.get(id);
     if (font != nullptr) return font;
     font = makeRef<FontMetrics>(theClient().archives.all[Archives::FONTS]->fetchFile(id, 0));
-    font->setNameIcons(Sprites::nameIcons);
+    font->setNameIcons(theClient().sprites.nameIcons);
     fontMetrics.put(font, id);
     return font;
 }

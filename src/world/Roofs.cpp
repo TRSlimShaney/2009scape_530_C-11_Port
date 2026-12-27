@@ -25,7 +25,7 @@ enum Mode { SHOW_ALL, REMOVE_ALL, REMOVE_NEAR };
 
 Mode modeNow() {
     if (theClient().roofs.neverRemove) return SHOW_ALL;
-    return theClient().scene.allLevelsAreVisible() && Preferences::removeRoofsSelectively ? REMOVE_NEAR : REMOVE_ALL;
+    return theClient().scene.allLevelsAreVisible() && theClient().preferences.removeRoofsSelectively ? REMOVE_NEAR : REMOVE_ALL;
 }
 
 // What roofs that are left out now are marked with. With REMOVE_NEAR it is another number every frame,

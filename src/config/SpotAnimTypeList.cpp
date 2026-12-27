@@ -9,8 +9,6 @@ namespace rt4 {
 
 template class ConfigList<SpotAnimTypeList, SpotAnimType>;
 
-ObjectCache<Ref<Model>> SpotAnimTypeList::models(30);
-Borrowed<Js5> SpotAnimTypeList::modelsArchive;
 
 void SpotAnimTypeList::init(Js5& modelsJs5, Js5& spotAnimJs5) {
     modelsArchive = modelsJs5;

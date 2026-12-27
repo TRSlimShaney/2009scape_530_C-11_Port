@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "config/Preferences.h"
+#include "client/Client.h"
 #include "core/Arithmetic.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
@@ -18,24 +19,24 @@ namespace {
 class SpecularMaterial : public Material {
 public:
     SpecularMaterial()
-        : cubes_(GlRenderer::arbTextureCubeMapSupported), thirdUnit_(GlRenderer::maxTextureUnits >= 3),
+        : cubes_(theClient().gl.arbTextureCubeMapSupported), thirdUnit_(theClient().gl.maxTextureUnits >= 3),
           made_(cubes_ && makeCubes()), lists_([this] { beginList(); }, [this] { endList(); }) {}
 
     int replaced() const override { return Materials::ALPHA; }
 
     void begin() override {
-        GlRenderer::setAlphaCombine(GL_REPLACE);
-        if (Preferences::highDetailLighting) lists_.begin();
+        theClient().gl.setAlphaCombine(GL_REPLACE);
+        if (theClient().preferences.highDetailLighting) lists_.begin();
         else texEnv(GL_SOURCE0_ALPHA, GL_PRIMARY_COLOR);
     }
 
     void end() override {
-        if (Preferences::highDetailLighting) lists_.end();
+        if (theClient().preferences.highDetailLighting) lists_.end();
         else texEnv(GL_SOURCE0_ALPHA, GL_TEXTURE);
     }
 
     void setArgument(int shine) override {
-        if (!Preferences::highDetailLighting || !cubes_) return;
+        if (!theClient().preferences.highDetailLighting || !cubes_) return;
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_CUBE_MAP, textures_[shine - 1]);
         glActiveTexture(GL_TEXTURE0);
@@ -72,7 +73,7 @@ private:
                 glBindTexture(GL_TEXTURE_CUBE_MAP, textures_[i]);
                 glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_ALPHA, SIZE, SIZE, 0, GL_ALPHA, GL_UNSIGNED_BYTE, alpha[i]);
             }
-            GlCleaner::onCardTexture += (int)sizeof alpha;
+            theClient().glCleaner.onCardTexture += (int)sizeof alpha;
         }
         return true;
     }
@@ -100,7 +101,7 @@ private:
             texEnv(GL_SOURCE0_RGB, GL_PREVIOUS);
             texEnv(GL_SOURCE1_RGB, GL_PREVIOUS);
             texEnv(GL_OPERAND1_RGB, GL_SRC_ALPHA);
-            glBindTexture(GL_TEXTURE_2D, GlRenderer::defaultTextureId);
+            glBindTexture(GL_TEXTURE_2D, theClient().gl.defaultTextureId);
             glEnable(GL_TEXTURE_2D);
         } else {
             texEnv(GL_COMBINE_RGB, GL_ADD);

@@ -1,5 +1,6 @@
 #include "config/SeqType.h"
 
+#include "client/Client.h"
 #include <vector>
 
 #include "config/GlobalConfig.h"
@@ -34,7 +35,7 @@ struct FrameId {
     int frame = 0;
 
     FrameId() {}
-    explicit FrameId(int id) : frameset(SeqTypeList::getAnimFrameset(id >> 16)), frame(id & 0xFFFF) {}
+    explicit FrameId(int id) : frameset(theClient().seqTypes.getAnimFrameset(id >> 16)), frame(id & 0xFFFF) {}
     bool changesAlpha() const { return frameset != nullptr && frameset->frames[frame]->changesAlpha; }
     bool changesColors() const { return frameset != nullptr && frameset->frames[frame]->changesColors; }
 };
@@ -76,11 +77,11 @@ Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int f
 
 Ref<Model> SeqType::animateLoc(const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const {
     Ref<AnimFrameset> next;
-    if (tweens() && !GlobalConfig::keepsMistakes && frame == frames.length() - 1 && nextFrame == frames.length() - replayoff) {
+    if (tweens() && !theClient().config.keepsMistakes && frame == frames.length() - 1 && nextFrame == frames.length() - replayoff) {
         const FrameId now(frames[frame]);
         if (now.frameset != nullptr) next = afterLoop(now.frameset->frames[now.frame]->base.get());
     }
-    return animate(*this, model, GlRenderer::enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false, next);
+    return animate(*this, model, theClient().gl.enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false, next);
 }
 
 Ref<AnimFrameset> SeqType::afterLoop(const AnimBase* base) const {

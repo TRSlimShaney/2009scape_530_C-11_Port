@@ -9,8 +9,6 @@ namespace rt4 {
 
 template class ConfigList<CursorTypeList, CursorType>;
 
-ObjectCache<Ref<SoftwareSprite>> CursorTypeList::sprites(2);
-Borrowed<Js5> CursorTypeList::spritesArchive;
 
 void CursorTypeList::init(Js5& cursorArchive, Js5& spriteArchive) {
     archive = cursorArchive;

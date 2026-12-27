@@ -1,5 +1,6 @@
 #include "graphics/Sprite.h"
 
+#include "client/Client.h"
 #include "core/Arithmetic.h"
 #include "core/Object.h"
 #include "graphics/GlRenderer.h"
@@ -26,7 +27,7 @@ SpriteSize::Stretched SpriteSize::stretch(int x, int y, int boxWidth, int boxHei
 }
 
 Ref<Sprite> Sprite::forRenderer(const Ref<SoftwareSprite>& sprite) {
-    if (sprite == nullptr || !GlRenderer::enabled) return sprite;
+    if (sprite == nullptr || !theClient().gl.enabled) return sprite;
     return makeRef<GlSprite>(*sprite);
 }
 

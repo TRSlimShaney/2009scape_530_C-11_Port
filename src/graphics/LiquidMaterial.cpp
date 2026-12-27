@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "core/Arithmetic.h"
+#include "client/Client.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Material.h"
 #include "graphics/ops/PerlinNoiseOp.h"
@@ -79,13 +80,13 @@ public:
         glActiveTexture(GL_TEXTURE1);
         glMatrixMode(GL_TEXTURE);
         // The camera's view the other way round
-        glTranslatef(MaterialState::cameraX, MaterialState::cameraHeight, MaterialState::cameraY);
-        glRotatef(-(MaterialState::cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
-        glRotatef(-(MaterialState::cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
+        glTranslatef(theClient().materials.cameraX, theClient().materials.cameraHeight, theClient().materials.cameraY);
+        glRotatef(-(theClient().materials.cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(-(theClient().materials.cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
         glRotatef(-180.0f, 1.0f, 0.0f, 0.0f);
         glMatrixMode(GL_MODELVIEW);
-        const int time = GlRenderer::animationClock;
-        if (!NoiseTexture::hasDepth) glBindTexture(GL_TEXTURE_2D, MaterialState::ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
+        const int time = theClient().gl.animationClock;
+        if (!NoiseTexture::hasDepth) glBindTexture(GL_TEXTURE_2D, theClient().materials.ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
         glActiveTexture(GL_TEXTURE0);
         if (time_ == time) return;
         time_ = time;
@@ -119,7 +120,7 @@ private:
 
     void beginList() const {
         glActiveTexture(GL_TEXTURE1);
-        if (NoiseTexture::hasDepth) glBindTexture(GL_TEXTURE_3D, MaterialState::ridges.volume);
+        if (NoiseTexture::hasDepth) glBindTexture(GL_TEXTURE_3D, theClient().materials.ridges.volume);
         texEnv(GL_COMBINE_RGB, GL_ADD);
         texEnv(GL_COMBINE_ALPHA, GL_REPLACE);
         texEnv(GL_SOURCE0_ALPHA, GL_PREVIOUS);
@@ -178,7 +179,7 @@ public:
 } // namespace
 
 std::unique_ptr<Material> makeLiquidMaterial() {
-    if (!GlRenderer::arbVertexProgramSupported) return std::unique_ptr<Material>(new PlainLiquidMaterial());
+    if (!theClient().gl.arbVertexProgramSupported) return std::unique_ptr<Material>(new PlainLiquidMaterial());
     return std::unique_ptr<Material>(new LiquidMaterial());
 }
 

@@ -35,7 +35,7 @@ bool PathingEntity::isSelf() const { return static_cast<const Object*>(this) == 
 
 Ref<BasType> PathingEntity::getBasType() const {
     const int id = getBasId();
-    return id == -1 ? BasType::DEFAULT : BasTypeList::get(id);
+    return id == -1 ? BasType::DEFAULT : theClient().basTypes.get(id);
 }
 
 int PathingEntity::getModelHeight() const { return minY == -32768 ? 200 : -minY; }
@@ -46,7 +46,7 @@ void PathingEntity::playSound(const Ref<SeqType>& seq, int frame) const { SoundP
 
 void PathingEntity::step(int speed, int direction) {
     static const int X[] = {-1, 0, 1, -1, 1, -1, 0, 1}, Y[] = {1, 1, 1, 0, 0, -1, -1, -1};
-    if (action.id != -1 && SeqTypeList::get(action.id)->movetype == 1) action.id = -1;
+    if (action.id != -1 && theClient().seqTypes.get(action.id)->movetype == 1) action.id = -1;
     if (stepCount < MAX_STEPS - 1) stepCount++;
     for (int i = stepCount; i > 0; i--) steps[i] = steps[i - 1];
     steps[0].x += X[direction];
@@ -55,7 +55,7 @@ void PathingEntity::step(int speed, int direction) {
 }
 
 void PathingEntity::teleport(int x, int y, bool isJump) {
-    if (action.id != -1 && SeqTypeList::get(action.id)->movetype == 1) action.id = -1;
+    if (action.id != -1 && theClient().seqTypes.get(action.id)->movetype == 1) action.id = -1;
     if (!isJump && std::abs(x - steps[0].x) <= 8 && std::abs(y - steps[0].y) <= 8) {
         if (stepCount < MAX_STEPS - 1) stepCount++;
         for (int i = stepCount; i > 0; i--) steps[i] = steps[i - 1];
@@ -68,7 +68,7 @@ void PathingEntity::teleport(int x, int y, bool isJump) {
     steps[0].x = x;
     steps[0].y = y;
     stop();
-    if (GlRenderer::enabled && isSelf()) Atmosphere::finishFade();
+    if (theClient().gl.enabled && isSelf()) theClient().atmosphere.finishFade();
 }
 
 // Puts it where it really is.
@@ -90,7 +90,7 @@ void PathingEntity::shift(int x, int y) {
 
 void PathingEntity::act(int seq, int delay) {
     if (seq != -1 && seq == action.id) {
-        const Ref<SeqType> type = SeqTypeList::get(seq);
+        const Ref<SeqType> type = theClient().seqTypes.get(seq);
         if (type->exactmove == 1) {
             action.start(seq, delay);
             playSound(type, 0);
@@ -99,10 +99,10 @@ void PathingEntity::act(int seq, int delay) {
         }
         return;
     }
-    if (seq != -1 && action.id != -1 && SeqTypeList::get(seq)->priority < SeqTypeList::get(action.id)->priority) return;
+    if (seq != -1 && action.id != -1 && theClient().seqTypes.get(seq)->priority < theClient().seqTypes.get(action.id)->priority) return;
     action.start(seq, delay);
     stepsBeforeAction = stepCount;
-    if (seq != -1) playSound(SeqTypeList::get(seq), 0);
+    if (seq != -1) playSound(theClient().seqTypes.get(seq), 0);
 }
 
 void PathingEntity::act(int partMask, int seq, int delay) {
@@ -113,19 +113,19 @@ void PathingEntity::act(int partMask, int seq, int delay) {
             part.id = -1;
             continue;
         }
-        const Ref<SeqType> type = SeqTypeList::get(seq);
+        const Ref<SeqType> type = theClient().seqTypes.get(seq);
         if (part.id == seq && type->exactmove != 0 && type->exactmove != 1) {
             if (type->exactmove == 2) part.replays = 0;
             continue;
         }
-        if (part.id != -1 && part.id != seq && type->priority < SeqTypeList::get(part.id)->priority) continue;
+        if (part.id != -1 && part.id != seq && type->priority < theClient().seqTypes.get(part.id)->priority) continue;
         part.start(seq, delay);
         playSound(type, 0);
     }
 }
 
 void PathingEntity::showSpot(int id, int height, int delay) {
-    const auto priorityOf = [](int spotId) { return SeqTypeList::get(SpotAnimTypeList::get(spotId)->seqId)->priority; };
+    const auto priorityOf = [](int spotId) { return theClient().seqTypes.get(theClient().spotAnimTypes.get(spotId)->seqId)->priority; };
     if (id != -1 && spot.id != -1 && priorityOf(id) < priorityOf(spot.id)) return;
     spot.id = id;
     spot.start = Client::cycle + delay;
@@ -134,9 +134,9 @@ void PathingEntity::showSpot(int id, int height, int delay) {
     spot.nextFrame = 1;
     spot.time = 0;
     if (id == -1 || delay != 0) return;
-    const int seq = SpotAnimTypeList::get(id)->seqId;
+    const int seq = theClient().spotAnimTypes.get(id)->seqId;
     if (seq == -1) return;
-    const Ref<SeqType> type = SeqTypeList::get(seq);
+    const Ref<SeqType> type = theClient().seqTypes.get(seq);
     if (!type->frames.empty()) playSound(type, 0);
 }
 
@@ -176,7 +176,7 @@ void PathingEntity::moveForced() {
         const int left = forced.start - Client::cycle;
         xFine += divide(fromX - xFine, left);
         yFine += divide(fromY - yFine, left);
-    } else if (Client::cycle == forced.end || action.id == -1 || action.delay != 0 || action.time + 1 > SeqTypeList::get(action.id)->frameDelay.at(action.frame)) {
+    } else if (Client::cycle == forced.end || action.id == -1 || action.delay != 0 || action.time + 1 > theClient().seqTypes.get(action.id)->frameDelay.at(action.frame)) {
         const int duration = forced.end - forced.start, passed = Client::cycle - forced.start;
         xFine = divide((forced.toX * 128 + half) * passed + fromX * (duration - passed), duration);
         yFine = divide((forced.toY * 128 + half) * passed + fromY * (duration - passed), duration);
@@ -194,7 +194,7 @@ void PathingEntity::walk() {
         return;
     }
     if (action.id != -1 && action.delay == 0) {
-        const Ref<SeqType> seq = SeqTypeList::get(action.id);
+        const Ref<SeqType> seq = theClient().seqTypes.get(action.id);
         if (stepsBeforeAction > 0 ? seq->looptype == 0 : seq->movetype == 0) {
             waiting_++;
             return;
@@ -377,12 +377,12 @@ void PathingEntity::animate() {
     stretches = false;
     animateMovement();
     animateSpot();
-    if (action.id != -1 && action.delay <= 1 && stepsBeforeAction > 0 && Client::cycle >= forced.start && Client::cycle > forced.end && SeqTypeList::get(action.id)->looptype == 1) {
+    if (action.id != -1 && action.delay <= 1 && stepsBeforeAction > 0 && Client::cycle >= forced.start && Client::cycle > forced.end && theClient().seqTypes.get(action.id)->looptype == 1) {
         action.delay = 1;  // it waits until the steps before it are done
         return;
     }
     if (action.id != -1 && action.delay == 0) {
-        const Ref<SeqType> seq = SeqTypeList::get(action.id);
+        const Ref<SeqType> seq = theClient().seqTypes.get(action.id);
         if (seq == nullptr || seq->frames.empty()) {
             action.id = -1;
         } else {
@@ -397,7 +397,7 @@ void PathingEntity::animate() {
             part.delay--;
             continue;
         }
-        const Ref<SeqType> seq = SeqTypeList::get(part.id);
+        const Ref<SeqType> seq = theClient().seqTypes.get(part.id);
         if (seq == nullptr || seq->frames.empty()) part.id = -1;
         else part.advance(*seq, [&](int frame) { playSound(seq, frame); });
     }
@@ -405,7 +405,7 @@ void PathingEntity::animate() {
 
 void PathingEntity::animateMovement() {
     if (movement.id == -1) return;
-    const Ref<SeqType> seq = SeqTypeList::get(movement.id);
+    const Ref<SeqType> seq = theClient().seqTypes.get(movement.id);
     if (seq == nullptr || seq->frames.empty()) {
         movement.id = -1;
         return;
@@ -427,8 +427,8 @@ void PathingEntity::animateMovement() {
 
 void PathingEntity::animateSpot() {
     if (spot.id == -1 || Client::cycle < spot.start) return;
-    const int id = SpotAnimTypeList::get(spot.id)->seqId;
-    const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : SeqTypeList::get(id);
+    const int id = theClient().spotAnimTypes.get(spot.id)->seqId;
+    const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : theClient().seqTypes.get(id);
     if (seq == nullptr || seq->frames.empty()) {
         spot.id = -1;
         return;
@@ -502,7 +502,7 @@ void PathingEntity::Slope::apply(Model& model) const {
 
 Ref<Model> PathingEntity::getSpotModel(const Slope& slope) const {
     if (spot.id == -1 || spot.frame == -1) return nullptr;
-    const Ref<SpotAnimType> type = SpotAnimTypeList::get(spot.id);
+    const Ref<SpotAnimType> type = theClient().spotAnimTypes.get(spot.id);
     const Ref<Model> model = type->getModel(spot.nextFrame, spot.frame, spot.time);
     if (model == nullptr) return nullptr;
     model->translate(0, -spot.height, 0);
@@ -512,16 +512,16 @@ Ref<Model> PathingEntity::getSpotModel(const Slope& slope) const {
 
 // On the ground, under everything else
 void PathingEntity::drawFlat(Model& model, int pitchSin, int pitchCos, int yawSin, int yawCos, int x, int height, int y, int level) {
-    if (!GlRenderer::enabled) {
+    if (!theClient().gl.enabled) {
         model.render(0, pitchSin, pitchCos, yawSin, yawCos, x, height, y, -1, level);
         return;
     }
-    const float distance = GlRenderer::getDepthBiasDistance(), bias = GlRenderer::getDepthBias();
-    GlRenderer::disableDepthMask();
-    GlRenderer::setDepthBias(distance, bias - 150.0f);
+    const float distance = theClient().gl.getDepthBiasDistance(), bias = theClient().gl.getDepthBias();
+    theClient().gl.disableDepthMask();
+    theClient().gl.setDepthBias(distance, bias - 150.0f);
     model.render(0, pitchSin, pitchCos, yawSin, yawCos, x, height, y, -1, level);
-    GlRenderer::enableDepthMask();
-    GlRenderer::setDepthBias(distance, bias);
+    theClient().gl.enableDepthMask();
+    theClient().gl.setDepthBias(distance, bias);
 }
 
 } // namespace rt4

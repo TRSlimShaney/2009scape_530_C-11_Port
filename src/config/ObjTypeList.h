@@ -14,27 +14,27 @@ class Sprite;
 
 class ObjTypeList : public ConfigList<ObjTypeList, ObjType> {
 public:
-    static ObjectCache<Ref<Model>> models;
-    static ObjectCache<Ref<Sprite>> objectSpriteCache;
-    static Borrowed<Js5> modelsArchive;
-    static Ref<SoftwareFont> font;
-    static int capacity;
+    ObjectCache<Ref<Model>> models{50};
+    ObjectCache<Ref<Sprite>> objectSpriteCache{100};
+    Borrowed<Js5> modelsArchive;
+    Ref<SoftwareFont> font;
+    int capacity = 0;
 
-    static void init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, Js5& modelsJs5);
+    void init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, Js5& modelsJs5);
     // Off on a free world, where members' things show and do less.
-    static void setAllowMembers(bool allow);
-    static void clear();
-    static void clean();
-    static void removeOld();
+    void setAllowMembers(bool allow);
+    void clear();
+    void clean();
+    void removeOld();
 
 private:
     friend class ConfigList;
     static constexpr int FILE_BITS = 8;
-    static Ref<ObjType> create(int id);
+    Ref<ObjType> create(int id);
 
-    static bool allowMembers;
-    static UniqueArray<Text> defaultOps;
-    static UniqueArray<Text> defaultIops;
+    bool allowMembers = false;
+    UniqueArray<Text> defaultOps;
+    UniqueArray<Text> defaultIops;
 };
 
 extern template class ConfigList<ObjTypeList, ObjType>;

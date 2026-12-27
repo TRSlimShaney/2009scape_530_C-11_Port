@@ -1,5 +1,6 @@
 #include "graphics/SpriteFile.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "cache/Js5.h"
@@ -41,7 +42,7 @@ Ref<SoftwareIndexedSprite> makeSoftwareIndexed(const Frame& frame, const Array<i
 }
 
 Ref<IndexedSprite> makeIndexed(const Frame& frame, const Array<int>& palette) {
-    if (GlRenderer::enabled) return makeRef<GlIndexedSprite>(frame, frame.pixels, palette);
+    if (theClient().gl.enabled) return makeRef<GlIndexedSprite>(frame, frame.pixels, palette);
     return makeSoftwareIndexed(frame, palette);
 }
 

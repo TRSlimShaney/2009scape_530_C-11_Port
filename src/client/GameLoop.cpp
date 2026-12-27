@@ -77,7 +77,7 @@ void sendClick(Packet& out) {
 bool isCameraKeyDown() {
     static const int KEYS[] = {Keyboard::KEY_LEFT, Keyboard::KEY_RIGHT, Keyboard::KEY_UP, Keyboard::KEY_DOWN};
     return std::any_of(std::begin(KEYS), std::end(KEYS), [](int key) -> bool {
-        if (!Preferences::keyboardCameraEnabled) return (bool)theClient().keyboard.pressedKeys.at(key);
+        if (!theClient().preferences.keyboardCameraEnabled) return (bool)theClient().keyboard.pressedKeys.at(key);
         return std::any_of(theClient().interfaceInput.typed.begin(), theClient().interfaceInput.typed.end(), [&](const InterfaceInput::Key& typed) { return typed.code == key; });
     });
 }
@@ -101,10 +101,10 @@ void sendFocus(Packet& out) {
 }
 
 void sendPreferences(Packet& out) {
-    if (Preferences::sentToServer) return;
+    if (theClient().preferences.sentToServer) return;
     out.p1isaac(ClientProt::PREFERENCES);
-    out.p4(Preferences::toBits());
-    Preferences::sentToServer = true;
+    out.p4(theClient().preferences.toBits());
+    theClient().preferences.sentToServer = true;
 }
 
 } // namespace
@@ -149,7 +149,7 @@ void GameLoop::update() {
     theClient().npcs.update();
     Overheads::update();
     if (theClient().worldMap.component != nullptr) theClient().worldMap.update();
-    VarpDomain::update();
+    theClient().varps.update();
     DelayedStateChange::applyAll();
     theClient().cross.update();
     undrawnCycles++;

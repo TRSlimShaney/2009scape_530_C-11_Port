@@ -170,7 +170,7 @@ void PathFinder::walkToOrNextTo(int x, int y) {
 bool PathFinder::walkToLoc(int64_t key, int x, int y) {
     const int shape = (int)key >> 14 & 0x1F, angle = (int)key >> 20 & 0x3;
     if (shape == 10 || shape == 11 || shape == 22) {
-        const Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 0x7FFFFFFF);
+        const Ref<LocType> type = theClient().locTypes.get((int)ushr64(key, 32) & 0x7FFFFFFF);
         const bool turned = (angle & 1) != 0;
         const int closed = type->blocksides;
         const int turnedClosed = angle == 0 ? closed : (closed << angle & 0xF) + (closed >> (4 - angle));

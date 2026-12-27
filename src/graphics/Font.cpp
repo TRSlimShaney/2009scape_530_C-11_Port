@@ -1,5 +1,6 @@
 #include "graphics/Font.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <climits>
 #include <cmath>
@@ -216,7 +217,7 @@ Font::Font(const Array<int8_t>& data, const SpriteFile& sprites) : FontMetrics(d
 }
 
 Ref<Font> Font::load(int id, Js5& sprites, Js5& metrics) {
-    if (!GlRenderer::enabled) return SoftwareFont::load(id, sprites, metrics);
+    if (!theClient().gl.enabled) return SoftwareFont::load(id, sprites, metrics);
     const SpriteFile glyphs(sprites, id);
     if (!glyphs.isLoaded()) return nullptr;
     const Array<int8_t> data = metrics.fetchFile(id, 0);

@@ -1,5 +1,6 @@
 #include "graphics/GlCleaner.h"
 
+#include "client/Client.h"
 #include <mutex>
 #include <vector>
 
@@ -7,10 +8,6 @@
 
 namespace rt4 {
 
-int GlCleaner::contextId = 0;
-int GlCleaner::onCardTexture = 0;
-int GlCleaner::onCard2d = 0;
-int GlCleaner::onCardGeometry = 0;
 
 namespace {
 
@@ -22,7 +19,7 @@ struct Waiting {
 
     void add(int name, int bytes, int context) {
         std::lock_guard<std::mutex> lock(s_lock);
-        if (context != GlCleaner::contextId) return;
+        if (context != theClient().glCleaner.contextId) return;
         names.push_back((GLuint)name);
         size += bytes;
     }

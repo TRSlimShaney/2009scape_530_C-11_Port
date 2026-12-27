@@ -14,19 +14,19 @@ namespace rt4 {
 void MusicPlayer::playSong(int songId) {
     if (!theClient().midiPlayer.jingle) {
         if (songId == -1) theClient().midiPlayer.stop();
-        else if ((groupId != songId || !theClient().midiPlayer.isPlaying()) && Preferences::musicVolume != 0) theClient().midiPlayer.fadeTo(theClient().archives.all[Archives::MUSIC], songId, Preferences::musicVolume);
+        else if ((groupId != songId || !theClient().midiPlayer.isPlaying()) && theClient().preferences.musicVolume != 0) theClient().midiPlayer.fadeTo(theClient().archives.all[Archives::MUSIC], songId, theClient().preferences.musicVolume);
     }
     groupId = songId;
 }
 
 void MusicPlayer::playJingle(int jingleId) {
-    if (Preferences::musicVolume == 0 || jingleId == -1) return;
-    theClient().midiPlayer.cutTo(theClient().archives.all[Archives::JINGLES], jingleId, Preferences::musicVolume);
+    if (theClient().preferences.musicVolume == 0 || jingleId == -1) return;
+    theClient().midiPlayer.cutTo(theClient().archives.all[Archives::JINGLES], jingleId, theClient().preferences.musicVolume);
     theClient().midiPlayer.jingle = true;
 }
 
 void MusicPlayer::setVolume(int volume) {
-    if (Preferences::musicVolume == 0 && groupId != -1) {
+    if (theClient().preferences.musicVolume == 0 && groupId != -1) {
         theClient().midiPlayer.cutTo(theClient().archives.all[Archives::MUSIC], groupId, volume);
         theClient().midiPlayer.jingle = false;
     } else if (volume == 0) {
@@ -35,14 +35,14 @@ void MusicPlayer::setVolume(int volume) {
     } else {
         theClient().midiPlayer.setVolume(volume);
     }
-    Preferences::musicVolume = volume;
+    theClient().preferences.musicVolume = volume;
 }
 
 void MusicPlayer::update() {
     if (theClient().midiPlayer.isPlaying()) return;
-    const bool wantsMusic = Preferences::musicVolume != 0 && groupId != -1;
+    const bool wantsMusic = theClient().preferences.musicVolume != 0 && groupId != -1;
     if (theClient().midiPlayer.jingle) {
-        if (wantsMusic) theClient().midiPlayer.cutTo(theClient().archives.all[Archives::MUSIC], groupId, Preferences::musicVolume);
+        if (wantsMusic) theClient().midiPlayer.cutTo(theClient().archives.all[Archives::MUSIC], groupId, theClient().preferences.musicVolume);
         theClient().midiPlayer.jingle = false;
     } else if (wantsMusic) {
         // The server chooses the next song.

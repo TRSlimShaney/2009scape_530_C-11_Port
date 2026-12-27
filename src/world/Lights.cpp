@@ -119,7 +119,7 @@ void Lights::setCamera(int x, int y, int height) {
 
 void Lights::shineOn(int level, int fromX, int fromY, int toX, int toY) {
     const Area area = {level, fromX, fromY, toX, toY};
-    if (!Preferences::highDetailLighting || area == s_area) return;
+    if (!theClient().preferences.highDetailLighting || area == s_area) return;
     s_area = area;
     // Lights that are on already stay in their place.
     bool isKept[SLOTS] = {};
@@ -150,7 +150,7 @@ void Lights::shineOn(int level, int fromX, int fromY, int toX, int toY) {
 }
 
 void Lights::keepThoseAt(int level, int x, int y, int otherX, int otherY) {
-    if (!Preferences::highDetailLighting) return;
+    if (!theClient().preferences.highDetailLighting) return;
     const Few none = {{}};
     const Few &here = isOnMap(x, y) ? s_reaching[level][x][y] : none, &there = isOnMap(otherX, otherY) ? s_reaching[level][otherX][otherY] : none;
     for (int slot = 0; slot < SLOTS; slot++) {
@@ -163,13 +163,13 @@ void Lights::turnOff() {
 }
 
 void Lights::drawOnGround() {
-    if (!Preferences::highDetailLighting) return;
+    if (!theClient().preferences.highDetailLighting) return;
     Materials::clear();
-    GlRenderer::setColorCombine(GL_MODULATE);
-    GlRenderer::resetTextureMatrix();
-    GlRenderer::setTextureId(GlRenderer::defaultTextureId);
+    theClient().gl.setColorCombine(GL_MODULATE);
+    theClient().gl.resetTextureMatrix();
+    theClient().gl.setTextureId(theClient().gl.defaultTextureId);
     glDepthMask(false);
-    GlRenderer::setLightingEnabled(false);
+    theClient().gl.setLightingEnabled(false);
     glBlendFunc(GL_DST_COLOR, GL_ONE);
     const float noFog[4] = {};
     glFogfv(GL_FOG_COLOR, noFog);
@@ -183,7 +183,7 @@ void Lights::drawOnGround() {
             return theClient().sceneRenderer.isUntouched(SceneRenderer::indexOf(level, x, y));
         });
         if (!isSeen) continue;
-        GlRenderer::setDepthLayer(201.5f - (float)light.level * 50.0f - 1.5f);
+        theClient().gl.setDepthLayer(201.5f - (float)light.level * 50.0f - 1.5f);
         const float brightness[] = {0.0f, 0.0f, 0.0f, light.brightness};
         glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, brightness);
         light.mesh->draw();
@@ -192,9 +192,9 @@ void Lights::drawOnGround() {
     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(true);
-    Atmosphere::resetFogColor();
+    theClient().atmosphere.resetFogColor();
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    GlRenderer::restoreLighting();
+    theClient().gl.restoreLighting();
 }
 
 } // namespace rt4

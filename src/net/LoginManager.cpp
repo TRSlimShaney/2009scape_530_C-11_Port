@@ -134,12 +134,12 @@ void sendLogin() {
     out.p1(theClient().displayMode.getWindowMode());
     out.p2(GameShell::canvasWidth);
     out.p2(GameShell::canvasHeight);
-    out.p1(Preferences::antiAliasingMode);
+    out.p1(theClient().preferences.antiAliasingMode);
     theClient().archives.writeComputerId(out);
     out.pjstr(Client::settings);
     out.p4(Client::affiliate);
-    out.p4(Preferences::toBits());
-    Preferences::sentToServer = true;
+    out.p4(theClient().preferences.toBits());
+    theClient().preferences.sentToServer = true;
     out.p2(theClient().protocol.verifyId);
     writeArchiveChecksums(out);
     out.pdata(secret.data, secret.offset);
@@ -199,8 +199,8 @@ void readPlayer() {
     theClient().players.selfId = in.g2();
     theClient().login.playerMember = in.g1() == 1;
     theClient().login.mapMembers = in.g1() == 1;
-    LocTypeList::setAllowMembers(theClient().login.mapMembers);
-    ObjTypeList::setAllowMembers(theClient().login.mapMembers);
+    theClient().locTypes.setAllowMembers(theClient().login.mapMembers);
+    theClient().objTypes.setAllowMembers(theClient().login.mapMembers);
     theClient().protocol.opcode = in.g1isaac();
     theClient().protocol.length = in.g2();
     theClient().login.step = READ_MAP;
@@ -364,7 +364,7 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
     hopErrors = 0;
     reply = NONE_YET;
     hopStep = HOP_CONNECT;
-    Buffer secret(GlobalConfig::keepsMistakes ? 128 : GlobalConfig::MOST_ENCRYPTED);  // the original's is too small 1 time in 14
+    Buffer secret(theClient().config.keepsMistakes ? 128 : GlobalConfig::MOST_ENCRYPTED);  // the original's is too small 1 time in 14
     secret.p1(10);
     secret.p2(randomNumber(99999.0));
     secret.p2(REVISION);
@@ -399,7 +399,7 @@ void LoginManager::processLogout() {
     GroundItems::clear();
     theClient().camera.release();
     theClient().protocol.verifyId = 0;
-    VarpDomain::reset();
+    theClient().varps.reset();
     TitleScreen::open();
 }
 
@@ -416,7 +416,7 @@ void LoginManager::reconnect() {
     for (const Ref<Npc>& npc : theClient().npcs.npcs) {
         if (npc != nullptr) npc->faceEntity = -1;
     }
-    Inv::clear();
+    theClient().inventories.clear();
     theClient().camera.mode = Camera::FOLLOW;
     Client::setState(Client::PLAYING);
     theClient().screenAreas.redrawAll();

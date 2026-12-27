@@ -27,7 +27,7 @@ std::vector<LocChanges::Attachment> s_attachments;  // new ones
 bool isReady(const LocChanges::Look& look) {
     if (look.id < 0) return true;
     const int shape = look.shape == 11 ? 10 : look.shape >= 5 && look.shape <= 8 ? 4 : look.shape;
-    return LocTypeList::get(look.id)->isReady(shape);
+    return theClient().locTypes.get(look.id)->isReady(shape);
 }
 
 void show(const LocChanges::Change& change, const LocChanges::Look& look) {
@@ -52,7 +52,7 @@ bool updateOne(LocChanges::Change& change) {
 void attachNow(const LocChanges::Attachment& from) {
     const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(theClient().players.withServerId(-from.entity - 1)) : Ref<PathingEntity>(theClient().npcs.npcs.at(from.entity - 1));
     if (entity == nullptr) return;
-    const LocSite site(*LocTypeList::get(from.id), Player::plane, from.x, from.y, from.angle);
+    const LocSite site(*theClient().locTypes.get(from.id), Player::plane, from.x, from.y, from.angle);
     const int layer = MapLocs::layerOf(from.shape);
     const Ref<Entity>* const found = theClient().scene.getEntity(Player::plane, layer, from.x, from.y);
     if (found == nullptr || *found == nullptr) return;

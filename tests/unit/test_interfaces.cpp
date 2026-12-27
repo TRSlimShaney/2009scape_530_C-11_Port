@@ -133,12 +133,12 @@ void initGl() {
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw Error("framebuffer incomplete");
 
     glLineWidth(1.0f);
-    GlRenderer::enabled = true;
-    GlRenderer::canvasWidth = W;
-    GlRenderer::canvasHeight = H;
-    if (!GlRenderer::checkContext()) throw Error("checkContext");
-    GlRenderer::createTextures();
-    GlRenderer::initState();
+    theClient().gl.enabled = true;
+    theClient().gl.canvasWidth = W;
+    theClient().gl.canvasHeight = H;
+    if (!theClient().gl.checkContext()) throw Error("checkContext");
+    theClient().gl.createTextures();
+    theClient().gl.initState();
     glClear(GL_COLOR_BUFFER_BIT);
 }
 
@@ -153,14 +153,14 @@ void readPixels() {
 void renderFrame() {
     theClient().screenAreas.redrawAll();
     theClient().screenAreas.changeAll();
-    if (hd) GlRaster::clear();
-    else SoftwareRaster::clear();
+    if (hd) theClient().glRaster.clear();
+    else theClient().raster.clear();
     InterfaceDrawing::draw();
     if (hd) {
-        GlRaster::resetClip();
+        theClient().glRaster.resetClip();
         readPixels();
     } else {
-        SoftwareRaster::resetClip();
+        theClient().raster.resetClip();
     }
 }
 
@@ -247,36 +247,36 @@ int run(int argc, char** argv) {
 
     GameShell::canvasWidth = W;
     GameShell::canvasHeight = H;
-    SoftwareRaster::setSize(pixels, W, H);
+    theClient().raster.setSize(pixels, W, H);
     if (hd) initGl();
-    Sprites::init(a[8]);
-    Fonts::init(a[8]);
-    Fonts::load(a[8], a[13]);
-    ParamTypeList::init(a[2]);
-    FloTypeList::init(a[2]);
-    FluTypeList::init(a[2]);
-    IdkTypeList::init(a[7], a[2]);
-    LocTypeList::init(a[16], a[7]);
-    NpcTypeList::init(a[7], a[18]);
-    ObjTypeList::init(a[19], Fonts::p11FullSoftware, a[7]);
-    StructTypeList::init(a[2]);
-    SeqTypeList::init(a[1], a[20], a[0]);
-    BasTypeList::init(a[2]);
-    SpotAnimTypeList::init(a[7], a[21]);
-    VarbitTypeList::init(a[22]);
-    VarpTypeList::init(a[2]);
+    theClient().sprites.init(a[8]);
+    theClient().fonts.init(a[8]);
+    theClient().fonts.load(a[8], a[13]);
+    theClient().paramTypes.init(a[2]);
+    theClient().floTypes.init(a[2]);
+    theClient().fluTypes.init(a[2]);
+    theClient().idkTypes.init(a[7], a[2]);
+    theClient().locTypes.init(a[16], a[7]);
+    theClient().npcTypes.init(a[7], a[18]);
+    theClient().objTypes.init(a[19], theClient().fonts.p11FullSoftware, a[7]);
+    theClient().structTypes.init(a[2]);
+    theClient().seqTypes.init(a[1], a[20], a[0]);
+    theClient().basTypes.init(a[2]);
+    theClient().spotAnimTypes.init(a[7], a[21]);
+    theClient().varbitTypes.init(a[22]);
+    theClient().varpTypes.init(a[2]);
     theClient().interfaces.init(a[13], a[8], a[3], a[7]);
-    InvTypeList::init(a[2]);
-    EnumTypeList::init(a[17]);
-    LightTypeList::init(a[2]);
-    CursorTypeList::init(a[2], a[8]);
-    MsiTypeList::init(a[2], a[8]);
+    theClient().invTypes.init(a[2]);
+    theClient().enumTypes.init(a[17]);
+    theClient().lightTypes.init(a[2]);
+    theClient().cursorTypes.init(a[2], a[8]);
+    theClient().msiTypes.init(a[2], a[8]);
     theClient().equipment.init();
-    Sprites::load(a[8]);
-    Rasteriser::textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
-    if (hd) Rasteriser::textures->setCapacity(200);
+    theClient().sprites.load(a[8]);
+    theClient().rasteriser.textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
+    if (hd) theClient().rasteriser.textures->setCapacity(200);
     rt4::seedRandomDouble(530LL);
-    Rasteriser::setBrightness(0.7f);
+    theClient().rasteriser.setBrightness(0.7f);
     if (hd) Materials::prepareNoise();
     theClient().login.loginScreenId = a[3]->getGroupId("loginscreen");
     theClient().players.self = makeRef<Player>();

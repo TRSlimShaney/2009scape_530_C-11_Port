@@ -15,28 +15,28 @@ class Sprite;
 // The pictures that the client itself draws, not the interfaces of the cache.
 class Sprites {
 public:
-    static Ref<Sprite> compass;
-    static Ref<Sprite> mapflags;
-    static UniqueArray<Ref<Sprite>> mapdots;
-    static UniqueArray<Ref<Sprite>> mapmarkhints;
-    static UniqueArray<Ref<Sprite>> hintMapEdge;
-    static UniqueArray<Ref<Sprite>> mapfuncs;             // the maps' icons
-    static UniqueArray<Ref<SoftwareSprite>> mapfunctions;  // the same for the world map
-    static UniqueArray<Ref<Sprite>> hitmarks;
-    static UniqueArray<Ref<Sprite>> hitbars;
-    static UniqueArray<Ref<Sprite>> headiconPks;
-    static UniqueArray<Ref<Sprite>> headiconPrayers;
-    static UniqueArray<Ref<Sprite>> headhints;
-    static UniqueArray<Ref<Sprite>> crosses;  // where the player has clicked
-    static UniqueArray<Ref<IndexedSprite>> scrollbars;
-    static UniqueArray<Ref<IndexedSprite>> nameIcons;
-    static UniqueArray<Ref<SoftwareIndexedSprite>> floorShadows;  // only in HD
+    Ref<Sprite> compass;
+    Ref<Sprite> mapflags;
+    UniqueArray<Ref<Sprite>> mapdots;
+    UniqueArray<Ref<Sprite>> mapmarkhints;
+    UniqueArray<Ref<Sprite>> hintMapEdge;
+    UniqueArray<Ref<Sprite>> mapfuncs;             // the maps' icons
+    UniqueArray<Ref<SoftwareSprite>> mapfunctions;  // the same for the world map
+    UniqueArray<Ref<Sprite>> hitmarks;
+    UniqueArray<Ref<Sprite>> hitbars;
+    UniqueArray<Ref<Sprite>> headiconPks;
+    UniqueArray<Ref<Sprite>> headiconPrayers;
+    UniqueArray<Ref<Sprite>> headhints;
+    UniqueArray<Ref<Sprite>> crosses;  // where the player has clicked
+    UniqueArray<Ref<IndexedSprite>> scrollbars;
+    UniqueArray<Ref<IndexedSprite>> nameIcons;
+    UniqueArray<Ref<SoftwareIndexedSprite>> floorShadows;  // only in HD
 
     static const int TOTAL;
-    static void init(Js5& archive);     // finds them
-    static int getReady(Js5& archive);  // how many of the total have come; asks for the others
-    static void load(Js5& archive);
-    static void clear();
+    void init(Js5& archive);     // finds them
+    int getReady(Js5& archive);  // how many of the total have come; asks for the others
+    void load(Js5& archive);
+    void clear();
 };
 
 } // namespace rt4

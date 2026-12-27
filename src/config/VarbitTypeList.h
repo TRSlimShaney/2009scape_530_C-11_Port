@@ -10,7 +10,7 @@ class VarbitType;
 
 class VarbitTypeList : public ConfigList<VarbitTypeList, VarbitType> {
 public:
-    static void init(Js5& js5);
+    void init(Js5& js5);
 
 private:
     friend class ConfigList;

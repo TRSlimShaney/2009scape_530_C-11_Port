@@ -11,14 +11,14 @@ class NpcType;
 
 class NpcTypeList : public ConfigList<NpcTypeList, NpcType> {
 public:
-    static ObjectCache<Ref<Model>> models;
-    static ObjectCache<Ref<Model>> headModels;
-    static Borrowed<Js5> modelsArchive;
+    ObjectCache<Ref<Model>> models{50};
+    ObjectCache<Ref<Model>> headModels{5};
+    Borrowed<Js5> modelsArchive;
 
-    static void init(Js5& modelsJs5, Js5& npcJs5);
-    static void clear();
-    static void clean();
-    static void removeOld();
+    void init(Js5& modelsJs5, Js5& npcJs5);
+    void clear();
+    void clean();
+    void removeOld();
 
 private:
     friend class ConfigList;

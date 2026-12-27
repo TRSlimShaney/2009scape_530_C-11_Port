@@ -34,12 +34,12 @@ struct Effect {
     Owned<SynthSound> sound;
 
     int volume() const {
-        if (range < 0) return Preferences::soundEffectVolume;
+        if (range < 0) return theClient().preferences.soundEffectVolume;
         const int distance = std::abs(tileX * 128 + 64 - theClient().players.self->xFine) + std::abs(tileY * 128 + 64 - theClient().players.self->yFine) - 128;
         const int rangeFine = range * 128;
         if (distance > rangeFine) return 0;
-        if (distance <= 0) return Preferences::ambientSoundsVolume;
-        return Preferences::ambientSoundsVolume * (rangeFine - distance) / rangeFine;
+        if (distance <= 0) return theClient().preferences.ambientSoundsVolume;
+        return theClient().preferences.ambientSoundsVolume * (rangeFine - distance) / rangeFine;
     }
 
     // One cycle further. Returns whether it is done with.
@@ -66,12 +66,12 @@ std::vector<Effect> waiting;
 } // namespace
 
 void SoundPlayer::play(int loops, int id, int delay) {
-    if (Preferences::soundEffectVolume == 0 || loops == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
+    if (theClient().preferences.soundEffectVolume == 0 || loops == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
     waiting.push_back(Effect{id, loops, delay, -1, 0, 0, nullptr});
 }
 
 void SoundPlayer::playAt(int tileX, int tileY, int range, int loops, int id, int delay) {
-    if (Preferences::ambientSoundsVolume == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
+    if (theClient().preferences.ambientSoundsVolume == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
     waiting.push_back(Effect{id, loops, delay, range, tileX, tileY, nullptr});
 }
 

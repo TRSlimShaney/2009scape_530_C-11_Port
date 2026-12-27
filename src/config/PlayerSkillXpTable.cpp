@@ -23,10 +23,6 @@ std::array<int, PlayerSkillXpTable::MAX_LEVEL> levelTable() {
 
 } // namespace
 
-UpdateLog PlayerSkillXpTable::updates;
-UniqueArray<int> PlayerSkillXpTable::baseLevels = UniqueArray<int>(25);
-UniqueArray<int> PlayerSkillXpTable::boostedLevels = UniqueArray<int>(25);
-UniqueArray<int> PlayerSkillXpTable::experience = UniqueArray<int>(25);
 
 int PlayerSkillXpTable::experienceFor(int level) {
     static const std::array<int, MAX_LEVEL> table = levelTable();

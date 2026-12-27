@@ -1,5 +1,6 @@
 #include "config/CursorType.h"
 
+#include "client/Client.h"
 #include <cstdint>
 
 #include "cache/Js5.h"
@@ -12,13 +13,13 @@
 namespace rt4 {
 
 Ref<SoftwareSprite> CursorType::getSprite() {
-    Ref<SoftwareSprite> sprite = CursorTypeList::sprites.get((int64_t)spriteId);
+    Ref<SoftwareSprite> sprite = theClient().cursorTypes.sprites.get((int64_t)spriteId);
     if (sprite != nullptr) {
         return sprite;
     }
-    sprite = SpriteFile(CursorTypeList::spritesArchive, spriteId).softwareAlphaSprite();
+    sprite = SpriteFile(theClient().cursorTypes.spritesArchive, spriteId).softwareAlphaSprite();
     if (sprite != nullptr) {
-        CursorTypeList::sprites.put(sprite, (int64_t)spriteId);
+        theClient().cursorTypes.sprites.put(sprite, (int64_t)spriteId);
     }
     return sprite;
 }

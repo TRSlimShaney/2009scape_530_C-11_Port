@@ -77,20 +77,20 @@ public:
         if (Wrapping(at.east) * at.east + Wrapping(at.north) * at.north > radius * radius) return;
         const Offset turned = turn(at);
         const int x = middleX_ + turned.east - icon->innerWidth / 2, y = middleY_ - turned.north - icon->innerHeight / 2;
-        if (GlRenderer::enabled) castRef<GlSprite>(icon)->renderClipped(x, y, castRef<GlSprite>(component_.getSprite(false)));
+        if (theClient().gl.enabled) castRef<GlSprite>(icon)->renderClipped(x, y, castRef<GlSprite>(component_.getSprite(false)));
         else castRef<SoftwareSprite>(icon)->drawClipped(x, y, component_.clickMaskStart, component_.clickMaskWidth);
     }
 
     void drawLabel(const MapLabel& label) const {
         const Offset at = turn(offsetToTile(label.x - theClient().camera.originX, label.y - theClient().camera.originY));
-        Font& font = label.size() == 1 ? *Fonts::p12Full : label.size() == 2 ? *Fonts::b12Full : *Fonts::p11Full;
+        Font& font = label.size() == 1 ? *theClient().fonts.p12Full : label.size() == 2 ? *theClient().fonts.b12Full : *theClient().fonts.p11Full;
         const int width = font.getMaxLineWidth(label.name, 100), left = at.east - width / 2;
         if (std::abs(left) > component_.width || std::abs(at.north) > component_.height) return;
-        if (GlRenderer::enabled) GlFont::setLineMask(castRef<GlSprite>(component_.getSprite(false)));
-        else SoftwareRaster::setLineMasks(component_.clickMaskStart, component_.clickMaskWidth);
+        if (theClient().gl.enabled) GlFont::setLineMask(castRef<GlSprite>(component_.getSprite(false)));
+        else theClient().raster.setLineMasks(component_.clickMaskStart, component_.clickMaskWidth);
         font.renderParagraph(label.name, middleX_ + left, middleY_ - at.north, width, 50, label.color == -1 ? 0xFFFFFF : label.color, 0, 1, 0, 0);
-        if (GlRenderer::enabled) GlFont::clearLineMask();
-        else SoftwareRaster::clearLineMasks();
+        if (theClient().gl.enabled) GlFont::clearLineMask();
+        else theClient().raster.clearLineMasks();
     }
 
     // At the edge if the place is further away
@@ -99,14 +99,14 @@ public:
         if (distance > 600 * 600) return;
         const int radius = std::min(component_.width / 2, component_.height / 2);
         if (distance <= radius * radius) {
-            drawIcon(Sprites::mapmarkhints.at(sprite), at);
+            drawIcon(theClient().sprites.mapmarkhints.at(sprite), at);
             return;
         }
         const Offset turned = turn(at);
         const double angle = std::atan2((double)turned.east, (double)turned.north);
         const int x = middleX_ + truncToInt(std::sin(angle) * (double)(radius - 10)), y = middleY_ - truncToInt(std::cos(angle) * (double)(radius - 10));
-        const Ref<Sprite>& edge = Sprites::hintMapEdge.at(sprite);
-        if (GlRenderer::enabled) castRef<GlSprite>(edge)->renderRotatedFixed(x * 16, y * 16, truncToInt(angle * 10430.378));
+        const Ref<Sprite>& edge = theClient().sprites.hintMapEdge.at(sprite);
+        if (theClient().gl.enabled) castRef<GlSprite>(edge)->renderRotatedFixed(x * 16, y * 16, truncToInt(angle * 10430.378));
         else castRef<SoftwareSprite>(edge)->drawRotatedFixed(x - 10, y - 10, angle);
     }
 
@@ -121,7 +121,7 @@ private:
 void drawPicture(const Component& component, int x, int y) {
     const int middleX = MiniMapPicture::BORDER + theClient().players.self->xFine / 32, middleY = MiniMapPicture::SIZE - MiniMapPicture::BORDER - theClient().players.self->yFine / 32;
     const Ref<Sprite>& picture = theClient().miniMapPicture.sprite;
-    if (GlRenderer::enabled) {
+    if (theClient().gl.enabled) {
         castRef<GlSprite>(picture)->renderRotated(x, y, component.width, component.height, middleX, middleY, mapAngle(), theClient().miniMap.extraZoom + 256, castRef<GlSprite>(component.getSprite(false)));
     } else {
         castRef<SoftwareSprite>(picture)->renderRotated(x, y, component.width, component.height, middleX, middleY, mapAngle(), theClient().miniMap.extraZoom + 256, component.clickMaskStart,
@@ -130,8 +130,8 @@ void drawPicture(const Component& component, int x, int y) {
 }
 
 void drawEmpty(const Component& component, int x, int y) {
-    if (!GlRenderer::enabled) {
-        SoftwareRaster::clearMasked(x, y, component.clickMaskStart, component.clickMaskWidth);
+    if (!theClient().gl.enabled) {
+        theClient().raster.clearMasked(x, y, component.clickMaskStart, component.clickMaskWidth);
         return;
     }
     const Ref<Sprite> background = component.getSprite(false);
@@ -140,12 +140,12 @@ void drawEmpty(const Component& component, int x, int y) {
 
 void drawPlaces(const Dial& dial) {
     for (const MiniMapPicture::Icon& icon : theClient().miniMapPicture.icons) {
-        Ref<LocType> type = LocTypeList::get(icon.loc);
+        Ref<LocType> type = theClient().locTypes.get(icon.loc);
         if (type->variants) {
             type = type->getVariant();
             if (type == nullptr || type->mapfunction == -1) continue;
         }
-        dial.drawIcon(Sprites::mapfuncs.at(type->mapfunction), offsetToTile(icon.x, icon.y));
+        dial.drawIcon(theClient().sprites.mapfuncs.at(type->mapfunction), offsetToTile(icon.x, icon.y));
     }
 }
 
@@ -161,7 +161,7 @@ Dot dotOf(const Player& player) {
 
 void drawDots(const Dial& dial) {
     for (int x = 0; x < 104; x++) {
-        for (int y = 0; y < 104; y++) if (!GroundItems::at(Player::plane, x, y).empty()) dial.drawIcon(Sprites::mapdots.at(ITEM_DOT), offsetToTile(x, y));
+        for (int y = 0; y < 104; y++) if (!GroundItems::at(Player::plane, x, y).empty()) dial.drawIcon(theClient().sprites.mapdots.at(ITEM_DOT), offsetToTile(x, y));
     }
     for (int i = 0; i < theClient().npcs.size; i++) {
         const Ref<Npc>& npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
@@ -170,11 +170,11 @@ void drawDots(const Dial& dial) {
         if (type != nullptr && type->variants) type = type->getVariant();
         if (type == nullptr || !type->minimapdisplay || !type->interactive) continue;
         const int icon = type->minimapmarkerobjectentry;
-        dial.drawIcon(icon == -1 ? Sprites::mapdots.at(NPC_DOT) : Sprites::mapfuncs.at(icon), offsetTo(*npc));
+        dial.drawIcon(icon == -1 ? theClient().sprites.mapdots.at(NPC_DOT) : theClient().sprites.mapfuncs.at(icon), offsetTo(*npc));
     }
     for (int i = 0; i < theClient().players.size; i++) {
         const Ref<Player>& player = theClient().players.players.at(theClient().players.ids[i]);
-        if (player != nullptr && player->isVisible()) dial.drawIcon(Sprites::mapdots.at(dotOf(*player)), offsetTo(*player));
+        if (player != nullptr && player->isVisible()) dial.drawIcon(theClient().sprites.mapdots.at(dotOf(*player)), offsetTo(*player));
     }
 }
 
@@ -225,22 +225,22 @@ void MiniMap::draw(const Component& component, int x, int y) {
     drawPlaces(dial);
     drawDots(dial);
     drawArrows(dial);
-    if (flagX != 0) dial.drawIcon(Sprites::mapflags, offsetToTile(flagX, flagY));
+    if (flagX != 0) dial.drawIcon(theClient().sprites.mapflags, offsetToTile(flagX, flagY));
     Raster::fillRect(x + component.width / 2 - 1, y + component.height / 2 - 1, 3, 3, 0xFFFFFF);  // the user
 }
 
 void MiniMap::drawCompass(const Component& component, int x, int y) {
     const int width = component.width, height = component.height;
-    if (GlRenderer::enabled) GlRaster::setClip(x, y, x + width, y + height);
+    if (theClient().gl.enabled) theClient().glRaster.setClip(x, y, x + width, y + height);
     if (hidesCompass()) {
         drawEmpty(component, x, y);
         return;
     }
-    const int middleX = Sprites::compass->width / 2, middleY = Sprites::compass->height / 2, angle = truncToInt(theClient().camera.yaw);
-    if (GlRenderer::enabled) {
-        castRef<GlSprite>(Sprites::compass)->renderRotated(x, y, width, height, middleX, middleY, angle, 256, castRef<GlSprite>(component.getSprite(false)));
+    const int middleX = theClient().sprites.compass->width / 2, middleY = theClient().sprites.compass->height / 2, angle = truncToInt(theClient().camera.yaw);
+    if (theClient().gl.enabled) {
+        castRef<GlSprite>(theClient().sprites.compass)->renderRotated(x, y, width, height, middleX, middleY, angle, 256, castRef<GlSprite>(component.getSprite(false)));
     } else {
-        castRef<SoftwareSprite>(Sprites::compass)->renderRotated(x, y, width, height, middleX, middleY, angle, component.clickMaskStart, component.clickMaskWidth);
+        castRef<SoftwareSprite>(theClient().sprites.compass)->renderRotated(x, y, width, height, middleX, middleY, angle, component.clickMaskStart, component.clickMaskWidth);
     }
 }
 

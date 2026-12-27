@@ -166,7 +166,7 @@ bool updateContents(const Ref<Component>& component, int x, int y, const MouseSt
         if (mouse.isDown) theClient().worldMap.moveToPlaceOnOverview(theClient().mouse.lastMouseX - x, theClient().mouse.lastMouseY - y, c.width, c.height);
         return true;
     case Component::FLAMES:
-        if (!GlRenderer::enabled) theClient().interfaces.redraw(c);
+        if (!theClient().gl.enabled) theClient().interfaces.redraw(c);
         return true;
     default: return false;
     }
@@ -205,11 +205,11 @@ void addIfNew(const Ref<Component>& component, const ScriptCall& script, const L
 void addOtherScripts(const Ref<Component>& component) {
     Component& c = *component;
     add(s_timers, component, c.onTimer);
-    addIfNew(component, c.onVarcTransmit, VarcDomain::updates, c.varcsSeen, c.varcTriggers);
-    addIfNew(component, c.onVarcstrTransmit, VarcDomain::stringUpdates, c.varcstrsSeen, c.varcstrTriggers);
-    addIfNew(component, c.onVarpTransmit, VarpDomain::updates, c.varpsSeen, c.varpTriggers);
-    addIfNew(component, c.onInvTransmit, Inv::updates, c.inventoriesSeen, c.inventoryTriggers);
-    addIfNew(component, c.onStatTransmit, PlayerSkillXpTable::updates, c.statsSeen, c.statTriggers);
+    addIfNew(component, c.onVarcTransmit, theClient().varcs.updates, c.varcsSeen, c.varcTriggers);
+    addIfNew(component, c.onVarcstrTransmit, theClient().varcs.stringUpdates, c.varcstrsSeen, c.varcstrTriggers);
+    addIfNew(component, c.onVarpTransmit, theClient().varps.updates, c.varpsSeen, c.varpTriggers);
+    addIfNew(component, c.onInvTransmit, theClient().inventories.updates, c.inventoriesSeen, c.inventoryTriggers);
+    addIfNew(component, c.onStatTransmit, theClient().skills.updates, c.statsSeen, c.statTriggers);
     const int last = c.lastTransmitTimer;
     if (theClient().chat.transmitAt > last) add(s_others, component, c.onMsg);
     if (theClient().friendsList.transmitAt > last) add(s_others, component, c.onFriendTransmit);

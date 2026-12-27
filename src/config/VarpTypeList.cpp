@@ -8,7 +8,6 @@ namespace rt4 {
 
 template class ConfigList<VarpTypeList, VarpType>;
 
-int VarpTypeList::count;
 
 void VarpTypeList::init(Js5& js5) {
     archive = js5;

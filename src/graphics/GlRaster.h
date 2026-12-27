@@ -8,22 +8,22 @@ namespace rt4 {
 // Raster's shapes with OpenGL
 class GlRaster {
 public:
-    static int clipLeft, clipTop, clipRight, clipBottom;
+    int clipLeft = 0, clipTop = 0, clipRight = 0, clipBottom = 0;
 
-    static void clear();
-    static void setClip(int left, int top, int right, int bottom);
-    static void shrinkClip(int left, int top, int right, int bottom);
-    static void resetClip();
+    void clear();
+    void setClip(int left, int top, int right, int bottom);
+    void shrinkClip(int left, int top, int right, int bottom);
+    void resetClip();
 
-    static void drawHorizontalLine(int x, int y, int length, int color);
-    static void drawVerticalLine(int x, int y, int length, int color);
-    static void drawLine(int x1, int y1, int x2, int y2, int color);
-    static void drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness);
-    static void drawRect(int x, int y, int width, int height, int color);
-    static void drawRectAlpha(int x, int y, int width, int height, int color, int alpha);
-    static void fillRect(int x, int y, int width, int height, int color);
-    static void fillRectAlpha(int x, int y, int width, int height, int color, int alpha);
-    static void drawPixels(const Array<int>& pixels, int x, int y, int width, int height);  // 0xRRGGBB
+    void drawHorizontalLine(int x, int y, int length, int color);
+    void drawVerticalLine(int x, int y, int length, int color);
+    void drawLine(int x1, int y1, int x2, int y2, int color);
+    void drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness);
+    void drawRect(int x, int y, int width, int height, int color);
+    void drawRectAlpha(int x, int y, int width, int height, int color, int alpha);
+    void fillRect(int x, int y, int width, int height, int color);
+    void fillRectAlpha(int x, int y, int width, int height, int color, int alpha);
+    void drawPixels(const Array<int>& pixels, int x, int y, int width, int height);  // 0xRRGGBB
 };
 
 } // namespace rt4

@@ -10,13 +10,13 @@ class EnumType;
 
 class EnumTypeList : public ConfigList<EnumTypeList, EnumType> {
 public:
-    static void init(Js5& js5);
+    void init(Js5& js5);
 
 private:
     friend class ConfigList;
     static constexpr int FILE_BITS = 8;
     static constexpr int CACHE_SIZE = 128;
-    static Ref<EnumType> create(int id);
+    Ref<EnumType> create(int id);
 };
 
 extern template class ConfigList<EnumTypeList, EnumType>;

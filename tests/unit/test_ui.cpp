@@ -103,12 +103,12 @@ void initGl() {
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw Error("framebuffer incomplete");
 
     glLineWidth(1.0f);
-    GlRenderer::enabled = true;
-    GlRenderer::canvasWidth = W;
-    GlRenderer::canvasHeight = H;
-    if (!GlRenderer::checkContext()) throw Error("checkContext");
-    GlRenderer::createTextures();
-    GlRenderer::initState();
+    theClient().gl.enabled = true;
+    theClient().gl.canvasWidth = W;
+    theClient().gl.canvasHeight = H;
+    if (!theClient().gl.checkContext()) throw Error("checkContext");
+    theClient().gl.createTextures();
+    theClient().gl.initState();
     glClear(GL_COLOR_BUFFER_BIT);
 }
 
@@ -121,53 +121,53 @@ void readPixels() {
 }
 
 void fillRect(int x, int y, int w, int h, int color) {
-    if (hd) GlRaster::fillRect(x, y, w, h, color);
-    else SoftwareRaster::fillRect(x, y, w, h, color);
+    if (hd) theClient().glRaster.fillRect(x, y, w, h, color);
+    else theClient().raster.fillRect(x, y, w, h, color);
 }
 
 void fillRectAlpha(int x, int y, int w, int h, int color, int alpha) {
-    if (hd) GlRaster::fillRectAlpha(x, y, w, h, color, alpha);
+    if (hd) theClient().glRaster.fillRectAlpha(x, y, w, h, color, alpha);
     else SoftwareRaster::fillRectAlpha(x, y, w, h, color, alpha);
 }
 
 void drawRect(int x, int y, int w, int h, int color) {
-    if (hd) GlRaster::drawRect(x, y, w, h, color);
-    else SoftwareRaster::drawRect(x, y, w, h, color);
+    if (hd) theClient().glRaster.drawRect(x, y, w, h, color);
+    else theClient().raster.drawRect(x, y, w, h, color);
 }
 
 void drawRectAlpha(int x, int y, int w, int h, int color, int alpha) {
-    if (hd) GlRaster::drawRectAlpha(x, y, w, h, color, alpha);
+    if (hd) theClient().glRaster.drawRectAlpha(x, y, w, h, color, alpha);
     else SoftwareRaster::drawRectAlpha(x, y, w, h, color, alpha);
 }
 
 void drawHorizontalLine(int x, int y, int length, int color) {
-    if (hd) GlRaster::drawHorizontalLine(x, y, length, color);
-    else SoftwareRaster::drawHorizontalLine(x, y, length, color);
+    if (hd) theClient().glRaster.drawHorizontalLine(x, y, length, color);
+    else theClient().raster.drawHorizontalLine(x, y, length, color);
 }
 
 void drawVerticalLine(int x, int y, int length, int color) {
-    if (hd) GlRaster::drawVerticalLine(x, y, length, color);
-    else SoftwareRaster::drawVerticalLine(x, y, length, color);
+    if (hd) theClient().glRaster.drawVerticalLine(x, y, length, color);
+    else theClient().raster.drawVerticalLine(x, y, length, color);
 }
 
 void drawLine(int x1, int y1, int x2, int y2, int color) {
-    if (hd) GlRaster::drawLine(x1, y1, x2, y2, color);
-    else SoftwareRaster::drawLine(x1, y1, x2, y2, color);
+    if (hd) theClient().glRaster.drawLine(x1, y1, x2, y2, color);
+    else theClient().raster.drawLine(x1, y1, x2, y2, color);
 }
 
 void drawThickLine(int x1, int y1, int x2, int y2, int color, int width) {
-    if (hd) GlRaster::drawThickLine(x1, y1, x2, y2, color, width);
-    else SoftwareRaster::drawThickLine(x1, y1, x2, y2, color, width);
+    if (hd) theClient().glRaster.drawThickLine(x1, y1, x2, y2, color, width);
+    else theClient().raster.drawThickLine(x1, y1, x2, y2, color, width);
 }
 
 void setClip(int left, int top, int right, int bottom) {
-    if (hd) GlRaster::setClip(left, top, right, bottom);
-    else SoftwareRaster::setClip(left, top, right, bottom);
+    if (hd) theClient().glRaster.setClip(left, top, right, bottom);
+    else theClient().raster.setClip(left, top, right, bottom);
 }
 
 void resetClip() {
-    if (hd) GlRaster::resetClip();
-    else SoftwareRaster::resetClip();
+    if (hd) theClient().glRaster.resetClip();
+    else theClient().raster.resetClip();
 }
 
 std::vector<std::string> names;
@@ -252,12 +252,12 @@ int run(int argc, char** argv) {
     diskCache.open(argv[1]);
     Borrowed<Js5> sprites = js5(8), fonts = js5(13);
 
-    SoftwareRaster::setSize(pixels, W, H);
+    theClient().raster.setSize(pixels, W, H);
     if (hd) initGl();
-    Sprites::init(sprites);
-    Fonts::init(sprites);
-    Fonts::load(sprites, fonts);
-    Sprites::load(sprites);
+    theClient().sprites.init(sprites);
+    theClient().fonts.init(sprites);
+    theClient().fonts.load(sprites, fonts);
+    theClient().sprites.load(sprites);
 
     add("fillrect", [] { fillRect(10, 10, 100, 50, 0xff0000); });
     add("fillrect-alpha", [] { fillRectAlpha(50, 30, 200, 100, 0x00ff00, 128); });
@@ -281,28 +281,28 @@ int run(int argc, char** argv) {
         resetClip();
     });
 
-    for (int i = 0; i < 3 && i < Sprites::hitmarks.length(); i++) addSprite("hitmark" + std::to_string(i), Sprites::hitmarks[i]);
-    addSprite("hitbar0", Sprites::hitbars[0]);
-    addSprite("headiconpk0", Sprites::headiconPks[0]);
-    addSprite("headiconprayer1", Sprites::headiconPrayers[1]);
-    addSprite("headhint0", Sprites::headhints[0]);
-    addSprite("mapmarkhint0", Sprites::mapmarkhints[0]);
-    addSprite("cross0", Sprites::crosses[0]);
-    addSprite("mapdot1", Sprites::mapdots[1]);
-    addSprite("mapflag", Sprites::mapflags);
-    addSprite("compass", Sprites::compass);
-    addSprite("hintmapedge0", Sprites::hintMapEdge[0]);
-    for (int i = 0; i < 2 && i < Sprites::scrollbars.length(); i++) addIndexed("scrollbar" + std::to_string(i), Sprites::scrollbars[i]);
-    for (int i = 0; i < 2 && i < Sprites::nameIcons.length(); i++) addIndexed("nameicon" + std::to_string(i), Sprites::nameIcons[i]);
+    for (int i = 0; i < 3 && i < theClient().sprites.hitmarks.length(); i++) addSprite("hitmark" + std::to_string(i), theClient().sprites.hitmarks[i]);
+    addSprite("hitbar0", theClient().sprites.hitbars[0]);
+    addSprite("headiconpk0", theClient().sprites.headiconPks[0]);
+    addSprite("headiconprayer1", theClient().sprites.headiconPrayers[1]);
+    addSprite("headhint0", theClient().sprites.headhints[0]);
+    addSprite("mapmarkhint0", theClient().sprites.mapmarkhints[0]);
+    addSprite("cross0", theClient().sprites.crosses[0]);
+    addSprite("mapdot1", theClient().sprites.mapdots[1]);
+    addSprite("mapflag", theClient().sprites.mapflags);
+    addSprite("compass", theClient().sprites.compass);
+    addSprite("hintmapedge0", theClient().sprites.hintMapEdge[0]);
+    for (int i = 0; i < 2 && i < theClient().sprites.scrollbars.length(); i++) addIndexed("scrollbar" + std::to_string(i), theClient().sprites.scrollbars[i]);
+    for (int i = 0; i < 2 && i < theClient().sprites.nameIcons.length(); i++) addIndexed("nameicon" + std::to_string(i), theClient().sprites.nameIcons[i]);
 
-    addFont("p11", Fonts::p11Full);
-    addFont("p12", Fonts::p12Full);
-    addFont("b12", Fonts::b12Full);
+    addFont("p11", theClient().fonts.p11Full);
+    addFont("p12", theClient().fonts.p12Full);
+    addFont("b12", theClient().fonts.b12Full);
 
     int lineNo = 0, failures = 0;
     for (size_t c = 0; c < draws.size(); c++) {
-        if (hd) GlRaster::clear();
-        else SoftwareRaster::clear();
+        if (hd) theClient().glRaster.clear();
+        else theClient().raster.clear();
         fillRect(0, 0, W, H, BACKGROUND);
         draws[c]();
         if (hd) readPixels();

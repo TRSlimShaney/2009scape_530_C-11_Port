@@ -10,7 +10,7 @@ class StructType;
 
 class StructTypeList : public ConfigList<StructTypeList, StructType> {
 public:
-    static void init(Js5& js5);
+    void init(Js5& js5);
 
 private:
     friend class ConfigList;
