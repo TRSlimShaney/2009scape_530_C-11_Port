@@ -143,7 +143,7 @@ void SoundPcmStream::setSamplePosition(int position) {
 
 // Before playing on. Returns false if the stream is past the end it moves to.
 bool SoundPcmStream::enterSound() {
-    if (sound->end <= sound->start) loopCount = 0;
+    if (sound->end <= sound->start || sound->start < 0 || sound->end > sound->samples.length()) loopCount = 0;
     const int length = sound->samples.length() * WHOLE;
     if (samplePosition < 0) {
         if (sampleRate <= 0) return false;

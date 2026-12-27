@@ -28,7 +28,7 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
     values.offset = header.offset + count;
     int origin = -1, usedOrigin = -1;
     for (int i = 0; i < count; i++) {
-        const int type = base->groups[i].type;
+        const int type = base->groups.at(i).type;
         if (type == transformation::ORIGIN) origin = i;
         const int has = header.g1();
         if (has == 0) continue;
@@ -55,7 +55,7 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
 }
 
 Ref<AnimFrameset> AnimFrameset::create(Js5& animsArchive, Js5& basesArchive, int id) {
-    const auto baseOf = [](const Array<int8_t>& frame) { return (frame[0] & 0xFF) << 8 | (frame[1] & 0xFF); };
+    const auto baseOf = [](const Array<int8_t>& frame) { return frame.length() < 2 ? -1 : (frame[0] & 0xFF) << 8 | (frame[1] & 0xFF); };
     const UniqueArray<int> files = animsArchive.getFileIds(id);
     bool isReady = true;  // asks for everything
     for (const int file : files) {

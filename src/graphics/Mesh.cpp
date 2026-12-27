@@ -166,6 +166,7 @@ void Mesh::tiltToTerrain(const HeightMap& heights, int x, int y, int z, int size
 }
 
 bool Mesh::isOnSlope(int skew, const Bounds& bounds, const HeightMap& heights, const HeightMap* above, int x, int y, int z) {
+    if (bounds.minX > bounds.maxX) return false;  // it has no vertices
     const int minX = x + bounds.minX, maxX = x + bounds.maxX;
     const int minZ = z + bounds.minZ, maxZ = z + bounds.maxZ;
     const auto isOn = [&](const HeightMap& map) {

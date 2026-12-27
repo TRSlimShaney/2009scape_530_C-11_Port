@@ -204,14 +204,23 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
     }
     // The files are cut into stripes: the first part of each file, then the second... At the end are the
     // lengths of the parts, each as the step from the one of the file before, and the number of stripes.
-    const int stripes = data[data.length() - 1] & 0xFF;
-    const int lengthsAt = data.length() - 1 - stripes * count * 4;
+    const int stripes = data.at(data.length() - 1) & 0xFF;
+    const int64_t lengthsSize = (int64_t)stripes * count * 4;
+    if (lengthsSize > data.length() - 1) throw Error("Bad number of stripes");
+    const int lengthsAt = data.length() - 1 - (int)lengthsSize;
     Buffer buffer(data);
     buffer.offset = lengthsAt;
     UniqueArray<int> lengths(count);
+    int sum = 0;
     for (int stripe = 0; stripe < stripes; stripe++) {
         int length = 0;
-        for (int& total : lengths) total += length += buffer.g4();
+        for (int& total : lengths) {
+            const int64_t next = (int64_t)length + buffer.g4();
+            if (next < 0 || next > lengthsAt - sum) throw Error("Bad length of a file");
+            length = (int)next;
+            total += length;
+            sum += length;
+        }
     }
     UniqueArray<Array<int8_t>> whole(count);
     for (int i = 0; i < count; i++) whole.at(i) = Array<int8_t>(lengths[i]);

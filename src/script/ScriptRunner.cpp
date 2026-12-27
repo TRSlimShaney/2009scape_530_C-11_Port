@@ -16,7 +16,7 @@ namespace rt4 {
 
 void ScriptRunner::run(const HookRequest& request, int mostInstructions) {
     const ScriptCall arguments = request.arguments;
-    if (!arguments[0].isNumber()) throw ArgumentError("a script call without a script");
+    if (arguments == nullptr || arguments.length() == 0 || !arguments[0].isNumber()) throw ArgumentError("a script call without a script");
     const Ref<ClientScript> script = ClientScriptList::get(arguments[0].number);
     if (script == nullptr) return;
     ScriptRun run(script);

@@ -37,8 +37,8 @@ public:
     ~Textures();
 
     int count() const { return infos_.length(); }
-    const TextureInfo& info(int id) const { return infos_[id]; }
-    int getSize(int id) const { return lowDetail_ || infos_[id].small ? 64 : 128; }
+    const TextureInfo& info(int id) const;  // one that doesn't exist, where a model has a number too high
+    int getSize(int id) const { return lowDetail_ || info(id).small ? 64 : 128; }
     bool isLowDetail() const { return lowDetail_; }
     void setLowDetail(bool lowDetail);
     void setCapacity(int capacity);

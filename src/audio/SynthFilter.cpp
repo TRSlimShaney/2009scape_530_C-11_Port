@@ -5,6 +5,7 @@
 #include "audio/SynthEnvelope.h"
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 
 namespace rt4 {
 
@@ -18,6 +19,7 @@ void SynthFilter::decode(Buffer& data, SynthEnvelope& envelope) {
     const int pairs = data.g1();
     pairs_[0] = pairs >> 4;
     pairs_[1] = pairs & 0xF;
+    if (pairs_[0] > MAX_PAIRS || pairs_[1] > MAX_PAIRS) throw Error("Bad filter");
     if (pairs == 0) return;
     gains_[0] = data.g2();
     gains_[1] = data.g2();

@@ -2,6 +2,7 @@
 
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 
 namespace rt4 {
 
@@ -28,7 +29,8 @@ void SynthEnvelope::reset() {
 
 int SynthEnvelope::next(int sampleCount) {
     if (sample_ >= pointSample_) {
-        level_ = points_.at(point_).level << 15;
+        if (points_.empty()) throw Error("An envelope without points");
+        level_ = points_[point_].level << 15;
         if (point_ + 1 < points_.size()) point_++;
         pointSample_ = truncToInt((double)points_[point_].time / 65536.0 * (double)sampleCount);
         if (pointSample_ > sample_) slope_ = (int)((points_[point_].level << 15) - level_) / (pointSample_ - sample_);

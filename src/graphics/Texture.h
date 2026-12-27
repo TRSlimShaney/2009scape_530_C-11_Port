@@ -27,6 +27,9 @@ public:
     Array<int8_t> drawRgba(int size, bool transposed, double brightness, Textures* textures) const;  // mirrored
 
 private:
+    TextureOp* operationAt(int index) const;  // throws if there is none
+    void checkInputs() const;
+
     template <typename SetPixel>
     void draw(int size, bool transposed, bool mirrored, double brightness, Textures* textures, SetPixel setPixel) const;
 

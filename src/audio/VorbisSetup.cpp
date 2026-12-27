@@ -73,9 +73,10 @@ std::vector<Part> readParts(VorbisBits& bits, int count) {
 int VorbisBits::read(int count) {
     uint32_t value = 0;
     for (int done = 0; done < count;) {
-        const int byte = position_ >> 3, bit = position_ & 7;
+        const int64_t byte = position_ >> 3;
+        const int bit = (int)(position_ & 7);
         const int part = std::min(8 - bit, count - done);
-        if (byte < bytes_.length()) value |= (uint32_t)((bytes_.at(byte) & 0xFF) >> bit & ((1 << part) - 1)) << done;
+        if (byte < bytes_.length()) value |= (uint32_t)((bytes_.at((int)byte) & 0xFF) >> bit & ((1 << part) - 1)) << done;
         position_ += part;
         done += part;
     }
@@ -88,11 +89,13 @@ VorbisCodebook::VorbisCodebook(VorbisBits& bits) {
     bits.read(24);  // "BCV"
     dimensions_ = bits.read(16);
     entries_ = bits.read(24);
+    if (dimensions_ == 0 || entries_ == 0) throw Error("Empty codebook");
     std::vector<int> lengths(entries_);  // of the entries' codes
     if (bits.readBit()) {
         int length = bits.read(5) + 1;
         for (int entry = 0; entry < entries_; length++) {
             const int count = bits.read(ints::bitLength(entries_ - entry));
+            if (length > 32 || count > entries_ - entry) throw Error("Bad codebook");
             std::fill_n(lengths.begin() + entry, count, length);
             entry += count;
         }
@@ -108,24 +111,30 @@ VorbisCodebook::VorbisCodebook(VorbisBits& bits) {
     const float step = readFloat(bits);
     const int valueBits = bits.read(4) + 1;
     const bool sums = bits.readBit();  // each number is added to the one before it
+    if (valueCount() > 1 << 24) throw Error("Too large a codebook");
     int count = entries_ * dimensions_;
     if (lookup == 1) {
         // The most values of which there are not more combinations than entries
         count = truncToInt(std::pow((double)entries_, 1.0 / (double)dimensions_)) + 1;
-        while (ints::power(count, dimensions_) > entries_) count--;
+        const auto isTooMany = [this](int64_t values) {
+            int64_t combinations = 1;
+            for (int i = 0; i < dimensions_ && values > 1 && combinations <= entries_; i++) combinations *= values;
+            return combinations > entries_;
+        };
+        while (isTooMany(count)) count--;
     }
     std::vector<int> factors(count);
     for (int& factor : factors) factor = bits.read(valueBits);
     values_.reserve(entries_ * dimensions_);
     for (int entry = 0; entry < entries_; entry++) {
         float last = 0.0f;
-        int divisor = 1;
+        int64_t divisor = 1;
         for (int i = 0; i < dimensions_; i++) {
-            const int factor = factors[lookup == 1 ? modulo(divide(entry, divisor), count) : entry * dimensions_ + i];
+            const int factor = factors[lookup == 1 ? (int)(entry / divisor % count) : entry * dimensions_ + i];
             const float value = (float)factor * step + least + last;
             values_.push_back(value);
             if (sums) last = value;
-            divisor *= count;
+            if (divisor <= entries_) divisor *= count;
         }
     }
 }
@@ -170,6 +179,7 @@ void VorbisCodebook::buildTree(const std::vector<int>& lengths) {
                 node++;
             } else {
                 if (tree_[node] == 0) tree_[node] = (int)used;
+                if (tree_[node] < 0) throw Error("Bad codebook");  // the code of another entry ends here
                 node = tree_[node];
             }
             reach(node);
@@ -182,7 +192,8 @@ void VorbisCodebook::buildTree(const std::vector<int>& lengths) {
 
 int VorbisCodebook::decode(VorbisBits& bits) const {
     int node = 0;
-    while (tree_[node] >= 0) node = bits.readBit() ? tree_[node] : node + 1;
+    while (node < (int)tree_.size() && tree_[node] >= 0) node = bits.readBit() ? tree_[node] : node + 1;
+    if (node >= (int)tree_.size()) throw Error("No such code");
     return ~tree_[node];
 }
 
@@ -224,6 +235,19 @@ VorbisFloor::VorbisFloor(VorbisBits& bits) {
     order_.resize(points_.size());
     std::iota(order_.begin(), order_.end(), 0);
     std::sort(order_.begin(), order_.end(), [this](int a, int b) { return points_[a].x < points_[b].x; });
+    for (size_t i = 1; i < order_.size(); i++) {
+        if (points_[order_[i]].x == points_[order_[i - 1]].x) throw Error("Bad floor");
+    }
+}
+
+void VorbisFloor::check(const std::vector<VorbisCodebook>& codebooks) const {
+    const int count = (int)codebooks.size();
+    for (const Class& c : classes_) {
+        if (c.masterBook >= count) throw Error("Bad codebook of a floor");
+        for (const int book : c.books) {
+            if (book >= count) throw Error("Bad codebook of a floor");
+        }
+    }
 }
 
 int VorbisFloor::range() const {
@@ -270,6 +294,10 @@ void VorbisFloor::apply(const Curve& curve, std::vector<float>& spectrum, int si
         else heights[i] = (packed & 1) == 0 ? expected + packed / 2 : expected - (packed + 1) / 2;
     }
 
+    for (const int each : heights) {
+        if (each < 0 || each >= range()) throw Error("Bad height of a floor");
+    }
+
     int x = 0, height = heights[0] * multiplier_;
     for (size_t i = 1; i < order_.size() && x < size; i++) {
         if (!used[order_[i]]) continue;
@@ -311,7 +339,16 @@ VorbisResidue::VorbisResidue(VorbisBits& bits) {
     }
 }
 
+void VorbisResidue::check(const std::vector<VorbisCodebook>& codebooks) const {
+    const int count = (int)codebooks.size();
+    if (end_ < begin_ || classBook_ >= count) throw Error("Bad residue");
+    for (const int book : books_) {
+        if (book >= count || (book >= 0 && !codebooks[book].hasValues())) throw Error("Bad codebook of a residue");
+    }
+}
+
 void VorbisResidue::decode(VorbisBits& bits, const std::vector<VorbisCodebook>& codebooks, std::vector<float>& spectrum, int size) const {
+    if (end_ > (int)spectrum.size()) throw Error("Bad residue");
     std::fill_n(spectrum.begin(), size, 0.0f);
     const VorbisCodebook& classBook = codebooks[classBook_];
     const int partitionsAtOnce = classBook.getDimensions();
@@ -351,6 +388,7 @@ VorbisMapping::VorbisMapping(VorbisBits& bits) {
         floors.push_back(bits.read(8));
         residues.push_back(bits.read(8));
     }
+    if (channel >= submaps) throw Error("Bad mapping");
 }
 
 // ---- transform -----------------------------------------------------------------------------
@@ -452,7 +490,10 @@ void VorbisTransform::run(std::vector<float>& samples) const {
 
 VorbisSetup::VorbisSetup(const Array<int8_t>& header) {
     VorbisBits bits(header);
-    for (int i = 0; i < 2; i++) transforms.emplace_back(1 << bits.read(4));
+    int sizes[2];
+    for (int& size : sizes) size = bits.read(4);
+    if (sizes[0] < 6 || sizes[1] < sizes[0]) throw Error("Bad size of a block");
+    for (const int size : sizes) transforms.emplace_back(1 << size);
     codebooks = readParts<VorbisCodebook>(bits, bits.read(8) + 1);
     for (int i = bits.read(6) + 1; i > 0; i--) bits.read(16);  // (time domain transforms, never used)
     floors = readParts<VorbisFloor>(bits, bits.read(6) + 1);
@@ -463,6 +504,14 @@ VorbisSetup::VorbisSetup(const Array<int8_t>& header) {
         mode.isLong = bits.readBit();
         bits.read(32);
         mode.mapping = bits.read(8);
+        if (mode.mapping >= (int)mappings.size()) throw Error("Bad mapping of a mode");
+    }
+    for (const VorbisFloor& floor : floors) floor.check(codebooks);
+    for (const VorbisResidue& residue : residues) residue.check(codebooks);
+    for (const VorbisMapping& mapping : mappings) {
+        for (size_t i = 0; i < mapping.floors.size(); i++) {
+            if (mapping.floors[i] >= (int)floors.size() || mapping.residues[i] >= (int)residues.size()) throw Error("Bad mapping");
+        }
     }
 }
 

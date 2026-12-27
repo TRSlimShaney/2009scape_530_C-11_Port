@@ -11,10 +11,12 @@ namespace rt4 {
 
 Owned<HuffmanCodec> HuffmanCodec::chat;
 
-HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : codes_(codeLengths.length()), tree_(1) {
+HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : codes_(codeLengths == nullptr ? 0 : codeLengths.length()), tree_(1) {
+    if (codeLengths == nullptr) throw NullError("no code lengths");
     std::array<uint32_t, 33> next = {};  // the next free code of each length
     for (int letter = 0; letter < codeLengths.length(); letter++) {
         const int length = codeLengths.at(letter);
+        if (length < 0 || length > 32) throw Error("Bad code length");
         codes_[letter] = Code{0, length};
         if (length == 0) continue;
         const uint32_t code = next[length];
@@ -57,6 +59,7 @@ void HuffmanCodec::addToTree(int letter) {
                 tree_.push_back(std::array<int, 2>());
             }
             node = tree_[node][bit];
+            if (node < 0) throw Error("Bad code lengths");  // it starts with the code of another letter
         }
     }
 }
@@ -66,7 +69,7 @@ void HuffmanCodec::write(Buffer& buffer, const Text& message) const {
     uint64_t bits = 0;  // the lowest count bits are still to be written
     int count = 0;
     for (const char letter : message.bytes()) {
-        const Code& code = codes_[(uint8_t)letter];
+        const Code code = (uint8_t)letter < codes_.size() ? codes_[(uint8_t)letter] : Code{0, 0};
         if (code.length == 0) throw Error("No code for letter " + std::to_string((uint8_t)letter));
         bits = bits << code.length | code.bits >> (32 - code.length);
         for (count += code.length; count >= 8; count -= 8) buffer.p1((int)(bits >> (count - 8)));

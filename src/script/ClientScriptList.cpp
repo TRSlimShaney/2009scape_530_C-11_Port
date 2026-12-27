@@ -5,6 +5,7 @@
 #include "cache/Js5.h"
 #include "client/Archives.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 #include "script/ClientScript.h"
 #include "ui/SmaaMenu.h"
 
@@ -43,6 +44,7 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
     const int instructionsEnd = data.length() - 2 - in.g2() - 12;
     in.offset = instructionsEnd;
     const int count = in.g4();
+    if (count < 0 || count > instructionsEnd) throw Error("Bad number of instructions");
     script->intLocals = in.g2();
     script->stringLocals = in.g2();
     script->intArgs = in.g2();

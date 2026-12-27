@@ -4,6 +4,7 @@
 
 #include "cache/Js5.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 #include "graphics/GlIndexedSprite.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareIndexedSprite.h"
@@ -114,6 +115,7 @@ void SpriteFile::decode(const Array<int8_t>& data) {
                     for (int y = 0; y < frame.height; y++) values[x + y * frame.width] = buffer.g1b();
             }
         };
+        if ((int64_t)frame.width * frame.height > data.length() - buffer.offset) throw Error("Bad size of a sprite");
         frame.pixels = Array<int8_t>(frame.width * frame.height);
         read(frame.pixels);
         if ((flags & HAS_OPACITIES) == 0) continue;

@@ -53,31 +53,31 @@ int clamp(int value, int least, int most) { return value < least ? least : value
 void create(ScriptRun& s) {
     const int* const n = s.numbers(3);
     const int parentId = n[0], type = n[1], index = n[2];
-    if (type == 0) throw Error();
-    const Ref<Component> parent = InterfaceList::getComponent(parentId);
-    if (parent->children == nullptr) parent->children = Array<Ref<Component>>(index + 1);
-    if (index >= parent->children.length()) {
+    if (type == 0 || index < 0 || index > 0xFFFF) throw Error();
+    Component& parent = InterfaceList::needComponent(parentId);
+    if (parent.children == nullptr) parent.children = Array<Ref<Component>>(index + 1);
+    if (index >= parent.children.length()) {
         const Array<Ref<Component>> more(index + 1);
-        std::copy(parent->children.begin(), parent->children.end(), more.begin());
-        parent->children = more;
+        std::copy(parent.children.begin(), parent.children.end(), more.begin());
+        parent.children = more;
     }
-    if (index > 0 && parent->children.at(index - 1) == nullptr) throw Error("Gap at:" + std::to_string(index - 1));
+    if (index > 0 && parent.children.at(index - 1) == nullptr) throw Error("Gap at:" + std::to_string(index - 1));
     const Ref<Component> created = makeRef<Component>();
     created->isNewer = true;
     created->childId = index;
-    created->layer = created->id = parent->id;
+    created->layer = created->id = parent.id;
     created->type = type;
-    parent->children.at(index) = created;
+    parent.children.at(index) = created;
     s.active() = created;
-    InterfaceList::redraw(*parent);
+    InterfaceList::redraw(parent);
 }
 
 void remove(ScriptRun& s) {
-    const Ref<Component> c = s.active();
-    if (c->childId == -1) throw Error("Tried to cc_delete static active-component!");
-    const Ref<Component> parent = InterfaceList::getComponent(c->id);
-    parent->children.at(c->childId) = nullptr;
-    InterfaceList::redraw(*parent);
+    const Component& c = need(s.active());
+    if (c.childId == -1) throw Error("Tried to cc_delete static active-component!");
+    Component& parent = InterfaceList::needComponent(c.id);
+    parent.children.at(c.childId) = nullptr;
+    InterfaceList::redraw(parent);
 }
 
 void choose(ScriptRun& s, C found) {
@@ -95,9 +95,9 @@ const ScriptInstruction FINDING[] = {
     {100, create},
     {101, remove},
     {102, [](ScriptRun& s) {  // remove all of them
-        const Ref<Component> parent = InterfaceList::getComponent(s.number());
-        parent->children = nullptr;
-        InterfaceList::redraw(*parent);
+        Component& parent = InterfaceList::needComponent(s.number());
+        parent.children = nullptr;
+        InterfaceList::redraw(parent);
     }},
     {200, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
@@ -105,12 +105,12 @@ const ScriptInstruction FINDING[] = {
         choose(s, n[1] == -1 ? Ref<Component>() : found);
     }},
     {201, [](ScriptRun& s) { choose(s, InterfaceList::getComponent(s.number())); }},
-    {1702, [](ScriptRun& s) { s.push(s.active()->childId); }},
+    {1702, [](ScriptRun& s) { s.push(need(s.active()).childId); }},
     {2702, [](ScriptRun& s) { s.pushFlag(InterfaceList::openInterfaces.get(s.number()) != nullptr); }},
     {2703, [](ScriptRun& s) {  // the first number free for a component that is made in it
-        const Ref<Component> parent = InterfaceList::getComponent(s.number());
-        if (parent->children == nullptr) return s.push(0);
-        const Array<Ref<Component>>& all = parent->children;
+        Component& parent = InterfaceList::needComponent(s.number());
+        if (parent.children == nullptr) return s.push(0);
+        const Array<Ref<Component>>& all = parent.children;
         s.push((int)(std::find(all.begin(), all.end(), nullptr) - all.begin()));
     }},
     {2704, isOpenIn},

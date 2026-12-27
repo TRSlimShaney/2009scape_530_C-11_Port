@@ -2,6 +2,7 @@
 
 #include "config/ConfigList.inl"
 #include "config/ObjType.h"
+#include "core/Errors.h"
 #include "core/UniqueArray.h"
 #include "core/LocalizedText.h"
 #include "graphics/Model.h"
@@ -33,6 +34,13 @@ void ObjTypeList::init(Js5& objArchive, const Ref<SoftwareFont>& softwareFont, J
 }
 
 Ref<ObjType> ObjTypeList::create(int id) {
+    // Items made of other ones are made of plain ones.
+    static int depth = 0;
+    struct Nested {
+        Nested() { depth++; }
+        ~Nested() { depth--; }
+    } nested;
+    if (depth > 8) throw Error("Items made of each other");
     Ref<ObjType> obj = ConfigList::create(id);
     if (obj->certtemplate != -1) obj->makeCertificate(*get(obj->certlink), *get(obj->certtemplate));
     if (obj->lentTemplate != -1) obj->makeLent(*get(obj->lentLink), *get(obj->lentTemplate));

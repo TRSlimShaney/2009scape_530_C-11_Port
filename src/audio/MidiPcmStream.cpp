@@ -10,6 +10,7 @@
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
+#include "core/IntUtils.h"
 #include "core/UniqueArray.h"
 
 namespace rt4 {
@@ -256,7 +257,7 @@ void MidiPcmStream::noteOn(int channel, int key, int velocity) {
     const auto instrument = instruments_.find(channels_[channel].program);
     if (instrument == instruments_.end() || instrument->second == nullptr) return;
     const MidiInstrument::Key& sample = instrument->second->keys[key];
-    if (sample.sound == nullptr) return;
+    if (sample.sound == nullptr || sample.sound->samples.length() == 0) return;
 
     const Ref<Note> note = makeRef<Note>();
     note->instrument = instrument->second;
@@ -340,7 +341,8 @@ int MidiPcmStream::pitchOf(const Note& note) const {
         pitch += truncToInt((double)depth * std::sin((double)(note.vibratoPhase & 0x1FF) * 0.01227184630308513));
     }
     // As a rate for the stream; 3072 is an octave
-    return std::max(1, truncToInt((double)(note.sample->sound->rate * 256) * std::pow(2.0, (double)pitch * 3.255208333333333E-4) / (double)SAMPLE_RATE + 0.5));
+    const int FASTEST = 1 << 29;  // so that the position in the sound can't overflow
+    return ints::clamp(truncToInt((double)(note.sample->sound->rate * 256) * std::pow(2.0, (double)pitch * 3.255208333333333E-4) / (double)SAMPLE_RATE + 0.5), 1, FASTEST);
 }
 
 int MidiPcmStream::volumeOf(const Note& note) const {

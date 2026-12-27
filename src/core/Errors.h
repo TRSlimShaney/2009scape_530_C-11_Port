@@ -45,7 +45,7 @@ RT4_ERROR(EndOfFile, IoError)
 #undef RT4_ERROR
 
 // What only a build with RT4_CHECKED notices: an index or a null that the code before it should have turned
-// down. How often that happened; damaged files and packets must never get this far (tests/unit/test_damage.cpp).
+// down. How often that happened; damaged files and packets must never get this far (tests/unit/test_damage.cpp, and test_scene --damage).
 int missedChecks();
 void noteMissedCheck();
 

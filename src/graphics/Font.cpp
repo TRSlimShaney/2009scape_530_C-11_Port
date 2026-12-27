@@ -34,8 +34,8 @@ bool readNumber(const Text& digits, int radix, int& number) {
 } // namespace
 
 FontMetrics::FontMetrics(const Array<int8_t>& data) {
-    for (int i = 0; i < 256; i++) widths_[i] = data[i] & 0xFF;
-    if (data.length() == 257) lineHeight = data[256] & 0xFF;
+    for (int i = 0; i < 256; i++) widths_[i] = data.at(i) & 0xFF;
+    if (data.length() == 257) lineHeight = data.at(256) & 0xFF;
     else readKerning(data);
 }
 
@@ -44,14 +44,14 @@ FontMetrics::FontMetrics(const Array<int8_t>& data) {
 void FontMetrics::readKerning(const Array<int8_t>& data) {
     int at = 256;
     int heights[256], tops[256];
-    for (int& height : heights) height = data[at++] & 0xFF;
-    for (int& top : tops) top = data[at++] & 0xFF;
+    for (int& height : heights) height = data.at(at++) & 0xFF;
+    for (int& top : tops) top = data.at(at++) & 0xFF;
     std::vector<int8_t> leftSpace[256], rightSpace[256];
     for (std::vector<int8_t>* side : {leftSpace, rightSpace}) {
         for (int i = 0; i < 256; i++) {
             side[i].resize(heights[i]);
             int8_t space = 0;
-            for (int8_t& row : side[i]) row = space = (int8_t)(space + data[at++]);
+            for (int8_t& row : side[i]) row = space = (int8_t)(space + data.at(at++));
         }
     }
     kerning_.resize(256 * 256);
@@ -200,6 +200,7 @@ int FontMetrics::getMaxLineWidth(const Text& text, int maxWidth) const {
 }
 
 Font::Font(const Array<int8_t>& data, const SpriteFile& sprites) : FontMetrics(data) {
+    if (sprites.frames.size() < 256) throw Error("Too few characters");
     int top = INT_MAX, bottom = INT_MIN;
     for (int i = 0; i < 256; i++) {
         const SpriteSize& sprite = sprites.frames[i];

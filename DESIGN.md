@@ -70,7 +70,7 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
 - **`Ref` and `Array` count their references** (`core/Object.h`, `core/Array.h`), for what is really shared. Take
   them as const references.
 - **`RT4_CHECKED`** (on by default) makes a null reference or an index outside an array throw an `Error`. Bad
-  data from the server or the cache relies on it, so leave it on in what you give to others.
+  data must not get that far: what reads it turns it down, with `at()`, `need()` or an `Error` of its own.
 - **Text is `Text`**, in the game's character set. It is converted only where it enters or leaves: files,
   the network, the clipboard.
 - **Archives are asked by group, then file**, and answer with nothing while a download is under way. Code that
@@ -132,6 +132,7 @@ results in `testdata/golden`, written by the scripts in `tools/java-oracle`. Nei
 | `game530`*, `game530-hd`* | The same in the game's window: maps, menus and what each choice sends, and a recorded stream of server packets with logins, walking, chat, music and a change of map |
 | `mapfont`* | The world map's letters |
 | `core`, `streams`, `textureops`, `download`, `network`, `platform` | What the comparisons don't reach |
+| `damage`*, `damage-packets`*, `damage-play`* | Damaged cache files, damaged packets, and playing with both: nothing may get as far as the checks of `RT4_CHECKED` |
 | `smaa`, `hud`, `fsr` | The additions of this client |
 
 The HD results and the world map's letters hold only for the graphics driver and the computer that made them.
@@ -143,6 +144,9 @@ Beside those:
   cache, so that all is downloaded.
 - `-DRT4_FIND_OVERFLOWS=ON` reports every `int` that overflows, once for each place, and fails the test it happens
   in. `RT4_OVERFLOW_LOG=<file>` collects them, as when playing with it.
+- `test_damage <cache> <seed> <rounds>` and `test_scene <cache> - --game [--hd] [--damage-cache <rarity>] --damage <seed> <sessions>`
+  look further than the suite does, with other seeds. They have no network, and open no web pages.
+- `-DRT4_HARDENED=ON` has the library's containers check their indexes, and stops where one is bad.
 - `-DRT4_CHECKED_HEAP=ON` finds memory used after it was freed, freed twice or overrun.
 - `tools/measure.py <build>` measures time and memory, and compares two builds.
 - `test_scene <cache> <results> [--hd] --time <frames>` measures how long each view of the scenes takes to draw.

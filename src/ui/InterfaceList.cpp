@@ -35,9 +35,21 @@ Ref<Component> decode(int id, const Array<int8_t>& data) {
     const Ref<Component> component = makeRef<Component>();
     component->id = id;
     Buffer in(data);
-    if (data[0] == NEWER) component->decodeNewer(in);
+    if (data.at(0) == NEWER) component->decodeNewer(in);
     else component->decodeOlder(in);
     return component;
+}
+
+// Throws if a layer is in itself, by way of others too: laying it out would never end.
+void checkLayers(const Components& components) {
+    for (const Ref<Component>& component : components) {
+        int depth = 0;
+        for (const Component* at = component.get(); at != nullptr && at->layer != -1;) {
+            if (++depth > components.length()) throw Error("Layers in each other");
+            const int layer = at->layer & 0xFFFF;
+            at = layer < components.length() ? components.at(layer).get() : nullptr;
+        }
+    }
 }
 
 bool isOlder(const Components& components) {
@@ -117,6 +129,7 @@ bool InterfaceList::load(int id) {
             const Array<int8_t> data = interfaceProvider->fetchFile(id, i);
             if (data != nullptr) components.at(id)[i] = decode(id << 16 | i, data);
         }
+        checkLayers(components.at(id));
         SmaaMenu::addComponents(id);  // not in the original
     }
     s_isLoaded.at(id) = true;

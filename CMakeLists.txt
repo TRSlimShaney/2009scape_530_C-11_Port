@@ -8,6 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(RT4_CHECKED "Bounds/null checks on Array and Ref (an Error instead of undefined behaviour)" ON)
 option(RT4_FIND_OVERFLOWS "Report whole numbers that overflow, and fail the tests it happens in" OFF)
+option(RT4_HARDENED "Have the library's containers check their indexes, too" OFF)
 option(RT4_WERROR "Treat warnings as errors" OFF)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -37,6 +38,9 @@ if(RT4_FIND_OVERFLOWS)
   target_compile_definitions(rt4_core PUBLIC RT4_FIND_OVERFLOWS=1)
   target_compile_options(rt4_core PUBLIC -fno-rtlib-defaultlib -fsanitize=signed-integer-overflow,shift-exponent,float-cast-overflow
                          -fsanitize-recover=signed-integer-overflow,shift-exponent,float-cast-overflow)
+endif()
+if(RT4_HARDENED)
+  target_compile_options(rt4_core PUBLIC -include ${CMAKE_SOURCE_DIR}/tests/support/Hardened.h)
 endif()
 if(RT4_CHECKED)
   target_compile_definitions(rt4_core PUBLIC RT4_CHECKED=1)
@@ -219,6 +223,14 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/sound530.txt)
   endforeach()
 endif()
 
+# Damaged caches (local only). Another seed, or more rounds, looks further.
+add_executable(test_damage tests/unit/test_damage.cpp)
+target_include_directories(test_damage PRIVATE tests/unit)
+target_link_libraries(test_damage PRIVATE rt4_game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/cache530)
+  add_test(NAME damage COMMAND test_damage ${CMAKE_SOURCE_DIR}/testdata/cache530 1 10)
+endif()
+
 # An SD scene (Lumbridge, regions 50-51 x 50-51) built and drawn by the software renderer
 # against the Java client (local only; golden from tools/java-oracle/scene-golden.sh).
 add_executable(test_scene tests/unit/test_scene.cpp)
@@ -237,6 +249,12 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/game530.txt)
 endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/game530-hd.txt)
   add_test(NAME game530-hd COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/game530-hd.txt --hd --game)
+endif()
+
+# The game going on with damaged packets, and on damaged caches too.
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/cache530)
+  add_test(NAME damage-packets COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 - --game --damage 1 40)
+  add_test(NAME damage-play COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 - --game --damage-cache 120 --damage 1 40)
 endif()
 
 # 2D drawing (raster primitives, sprites, fonts) by the software raster and by GlRaster/

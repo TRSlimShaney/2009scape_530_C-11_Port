@@ -99,11 +99,7 @@
 #define SDL_MAIN_HANDLED
 #define NOMINMAX
 #include <SDL.h>
-#if defined(_WIN32)
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
+#include "../support/Damage.h"
 #include "audio/AudioChannel.h"
 #include "audio/MidiPcmStream.h"
 #include "audio/MidiPlayer.h"
@@ -142,6 +138,8 @@
 #include "graphics/SoftwareRaster.h"
 #include "net/ReflectionCheck.h"
 #include "ui/InterfaceDrawing.h"
+#include "script/ClientScript.h"
+#include "script/ClientScriptList.h"
 #include "script/HookRequest.h"
 #include "ui/Chat.h"
 #include "ui/ClanChat.h"
@@ -177,6 +175,7 @@ namespace {
 DiskCache diskCache;
 
 Borrowed<Js5> js5(int archive) { return diskCache.archive(archive); }
+int cacheDamageRarity = 0;  // at the most one of so many groups; 0: none
 
 const uint64_t FNV0 = 0xcbf29ce484222325ULL;
 
@@ -1288,19 +1287,6 @@ std::vector<RecordedPacket> recordedPackets() {
     return packets;
 }
 
-void damage(std::vector<int8_t>& bytes, Random& random) {
-    if (bytes.empty()) return;
-    static const int8_t EDGES[] = {0, 1, -1, 127, -128};
-    for (int count = 1 + random.nextInt(4); count > 0; count--) {
-        int8_t& byte = bytes[(size_t)random.nextInt((int)bytes.size())];
-        switch (random.nextInt(3)) {
-        case 0: byte = (int8_t)random.nextInt(256); break;
-        case 1: byte = EDGES[random.nextInt(5)]; break;
-        default: byte ^= (int8_t)(1 << random.nextInt(8)); break;
-        }
-    }
-}
-
 void receive(int opcode, const std::vector<int8_t>& bytes) {
     Packet& in = Protocol::inboundBuffer;
     std::copy(bytes.begin(), bytes.end(), in.data.begin());
@@ -1309,6 +1295,47 @@ void receive(int opcode, const std::vector<int8_t>& bytes) {
     Protocol::length = (int)bytes.size();
     ServerPackets::find(opcode)->read(in, Protocol::length);
     Protocol::opcode = -1;
+}
+
+void initLists(const Borrowed<Js5>* a) {
+    ParamTypeList::init(a[2]);
+    FloTypeList::init(a[2]);
+    FluTypeList::init(a[2]);
+    IdkTypeList::init(a[7], a[2]);
+    LocTypeList::init(a[16], a[7]);
+    NpcTypeList::init(a[7], a[18]);
+    ObjTypeList::init(a[19], Fonts::p11FullSoftware, a[7]);
+    StructTypeList::init(a[2]);
+    SeqTypeList::init(a[1], a[20], a[0]);
+    BasTypeList::init(a[2]);
+    SpotAnimTypeList::init(a[7], a[21]);
+    VarbitTypeList::init(a[22]);
+    VarpTypeList::init(a[2]);
+    InterfaceList::init(a[13], a[8], a[3], a[7]);
+    InvTypeList::init(a[2]);
+    EnumTypeList::init(a[17]);
+    LightTypeList::init(a[2]);
+    CursorTypeList::init(a[2], a[8]);
+    MsiTypeList::init(a[2], a[8]);
+}
+
+// Archives in which some groups are damaged, instead of those there were
+void damageCache(int64_t seed) {
+    Borrowed<Js5> a[29];
+    for (int i = 0; i <= 28; i++) a[i] = diskCache.archive<DamagedProvider>(i, seed, cacheDamageRarity << seed % 6);  // (the rarer, the further)
+    for (int i = 0; i < Archives::COUNT; i++) Archives::all[i] = a[i];
+    clearCaches();
+    ClientScriptList::scripts.clear();
+    ParamTypeList::clear();
+    StructTypeList::clear();
+    InvTypeList::clear();
+    EnumTypeList::clear();
+    CursorTypeList::clear();
+    MsiTypeList::clear();
+    QuickChatPhraseTypeList::clear();
+    QuickChatCatTypeList::clear();
+    Rasteriser::textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+    initLists(a);
 }
 
 int runDamage(int64_t seed, int sessions, bool hd) {
@@ -1323,25 +1350,6 @@ int runDamage(int64_t seed, int sessions, bool hd) {
         Random random(seed + session);
         const int rarity = 8 << random.nextInt(4);  // the rarer the damage, the further a session comes
         Server server;
-        if (session > 0) LoginManager::processLogout();
-        startPlaying(server);
-        Protocol::reset();  // the time since the server last said something, too
-        PlayerList::selfId = 1;
-        PlayerList::size = NpcList::size = 0;  // those the recording starts with
-        for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
-            const int* const spec = PLAYERS[n];
-            const Ref<Player> player = PlayerList::players[spec[0]] = makeRef<Player>();
-            if (spec[0] == 2047) PlayerList::self = player;
-            else PlayerList::ids[PlayerList::size++] = spec[0];
-            Buffer look = appearance(spec, PLAYER_ITEMS[n]);
-            player->decodeAppearance(look);
-        }
-        for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
-            NpcList::npcs[n] = makeRef<Npc>();
-            NpcList::npcs[n]->setType(NpcTypeList::get(NPCS[n][0]));
-            NpcList::ids[NpcList::size++] = n;
-        }
-        receive(162, map);
         const std::string name = "session " + std::to_string(seed + session);
         std::string at = "map";
         const auto isPlaying = [] { return Client::state == Client::PLAYING || Client::state == Client::LOADING_MAP; };
@@ -1350,8 +1358,12 @@ int runDamage(int64_t seed, int sessions, bool hd) {
             const int missed = missedChecks();
             try {
                 job();
-            } catch (const std::exception& error) {
+            } catch (const Error& error) {
                 errors[at + ": " + error.what()]++;
+                Client::state = Client::TITLE;
+            } catch (const std::exception& error) {  // gets past where the client catches errors
+                noteMissedCheck();
+                std::printf("NOT AN ERROR: %s\n", error.what());
                 Client::state = Client::TITLE;
             }
             if (missedChecks() != missed) {
@@ -1359,6 +1371,28 @@ int runDamage(int64_t seed, int sessions, bool hd) {
                 std::printf("MISSED %s, %s\n", name.c_str(), at.c_str());
             }
         };
+        if (session > 0) guarded([] { LoginManager::processLogout(); });
+        guarded([&] {
+            if (cacheDamageRarity > 0) damageCache(seed + session);
+            startPlaying(server);
+            Protocol::reset();  // the time since the server last said something, too
+            PlayerList::selfId = 1;
+            PlayerList::size = NpcList::size = 0;  // those the recording starts with
+            for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
+                const int* const spec = PLAYERS[n];
+                const Ref<Player> player = PlayerList::players[spec[0]] = makeRef<Player>();
+                if (spec[0] == 2047) PlayerList::self = player;
+                else PlayerList::ids[PlayerList::size++] = spec[0];
+                Buffer look = appearance(spec, PLAYER_ITEMS[n]);
+                player->decodeAppearance(look);
+            }
+            for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
+                NpcList::npcs[n] = makeRef<Npc>();
+                NpcList::npcs[n]->setType(NpcTypeList::get(NPCS[n][0]));
+                NpcList::ids[NpcList::size++] = n;
+            }
+            receive(162, map);
+        });
         const auto cycle = [&] {
             Client::cycle++;
             if (hd) GlCleaner::process();
@@ -1384,7 +1418,7 @@ int runDamage(int64_t seed, int sessions, bool hd) {
             if (packet.opcode == 86) continue;  // logs out
             std::vector<int8_t> bytes = packet.bytes;
             const int kind = random.nextInt(rarity);
-            if (kind == 0) damage(bytes, random);
+            if (kind == 0) damage(bytes.data(), (int)bytes.size(), random);
             send(packet.opcode, bytes, kind == 0 ? "damaged" : "good");
             if (kind == 1) {
                 const int opcode = opcodes[(size_t)random.nextInt((int)opcodes.size())], length = ServerPackets::find(opcode)->length;
@@ -1416,7 +1450,7 @@ int runDamage(int64_t seed, int sessions, bool hd) {
         std::fflush(stdout);
     }
     for (const auto& error : errors) std::printf("%5d %s\n", error.second, error.first.c_str());
-    std::printf("%d sessions, %d packets, %d ended early, %d missed\n", sessions, received, logouts, failures);
+    std::printf("%d sessions, %d packets, %d ended early, %d missed, %d web pages kept shut\n", sessions, received, logouts, failures, s_noNetwork.pages);
     return failures == 0 ? 0 : 1;
 }
 
@@ -1622,6 +1656,8 @@ int run(int argc, char** argv) {
         else if (std::string(argv[i]) == "--damage" && i + 2 < argc) {
             damageSeed = std::atoi(argv[++i]);
             damageSessions = std::atoi(argv[++i]);
+        } else if (std::string(argv[i]) == "--damage-cache" && i + 1 < argc) {
+            cacheDamageRarity = std::atoi(argv[++i]);
         } else if (std::string(argv[i]) == "--smaa") platform::Smaa::setPreset(platform::Smaa::HIGH);
         else images = argv[i];
     }
@@ -1670,25 +1706,7 @@ int run(int argc, char** argv) {
             Fonts::load(a[8], a[13]);
             Sprites::load(a[8]);
         }
-        ParamTypeList::init(a[2]);
-        FloTypeList::init(a[2]);
-        FluTypeList::init(a[2]);
-        IdkTypeList::init(a[7], a[2]);
-        LocTypeList::init(a[16], a[7]);
-        NpcTypeList::init(a[7], a[18]);
-        ObjTypeList::init(a[19], Fonts::p11FullSoftware, a[7]);
-        StructTypeList::init(a[2]);
-        SeqTypeList::init(a[1], a[20], a[0]);
-        BasTypeList::init(a[2]);
-        SpotAnimTypeList::init(a[7], a[21]);
-        VarbitTypeList::init(a[22]);
-        VarpTypeList::init(a[2]);
-        InterfaceList::init(a[13], a[8], a[3], a[7]);
-        InvTypeList::init(a[2]);
-        EnumTypeList::init(a[17]);
-        LightTypeList::init(a[2]);
-        CursorTypeList::init(a[2], a[8]);
-        MsiTypeList::init(a[2], a[8]);
+        initLists(a);
         Equipment::init();
     }
 
@@ -1984,35 +2002,8 @@ int run(int argc, char** argv) {
 
 } // namespace
 
-// Nothing in the client needs so much at once: a size that comes from bad data has not been checked.
-void* operator new(std::size_t size) {
-    if (size > 150u << 20) {
-        noteMissedCheck();
-        traceError("missed: too large, " + std::to_string(size));
-        throw std::bad_alloc();
-    }
-    if (void* const memory = std::malloc(size == 0 ? 1 : size)) return memory;
-    throw std::bad_alloc();
-}
-void operator delete(void* memory) noexcept { std::free(memory); }
-
-#if defined(_WIN32)
-// Says where it crashed (with RT4_TRACE=*), and leaves without a window that waits for the user.
-static LONG WINAPI reportCrash(EXCEPTION_POINTERS* crash) {
-    std::printf("CRASH %lx\n", (unsigned long)crash->ExceptionRecord->ExceptionCode);
-    traceError("missed: crash");
-    std::fflush(stdout);
-    TerminateProcess(GetCurrentProcess(), 3);
-    return EXCEPTION_EXECUTE_HANDLER;
-}
-#endif
-
 int main(int argc, char** argv) {
-#if defined(_WIN32)
-    ULONG spare = 256 << 10;  // for reportCrash, when the stack is full
-    SetThreadStackGuarantee(&spare);
-    SetUnhandledExceptionFilter(reportCrash);
-#endif
+    beginDamageTest();
     int code;
     try {
         code = run(argc, argv);

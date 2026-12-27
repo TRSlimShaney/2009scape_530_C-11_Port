@@ -3,6 +3,7 @@
 #define RT4_TESTS_DISKCACHE_H
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -57,18 +58,26 @@ public:
     }
 
     Borrowed<FileOnDisk> file(const std::string& extension) {
-        files_.push_back(makeOwned<FileOnDisk>(folder_ + "/main_file_cache." + extension, FileOnDisk::READ));
-        return files_.back();
+        Owned<FileOnDisk>& file = files_[extension];
+        if (file == nullptr) file = makeOwned<FileOnDisk>(folder_ + "/main_file_cache." + extension, FileOnDisk::READ);
+        return file;
     }
 
-    Borrowed<DiskProvider> provider(int archive) {
-        providers_.push_back(rt4::makeOwned<DiskProvider>(master_, rt4::makeOwned<Cache>(archive, data, file("idx" + std::to_string(archive)), 1000000), archive));
+    template <typename Provider = DiskProvider, typename... Args>
+    Borrowed<DiskProvider> provider(int archive, Args... args) {
+        providers_.push_back(Owned<DiskProvider>(new Provider(master_, rt4::makeOwned<Cache>(archive, data, file("idx" + std::to_string(archive)), 1000000), archive, args...)));
         return providers_.back();
     }
 
-    Borrowed<Js5> archive(int number) {
-        archives_.push_back(rt4::makeOwned<Js5>(provider(number), false, false));
+    template <typename Provider = DiskProvider, typename... Args>
+    Borrowed<Js5> archive(int number, Args... args) {
+        archives_.push_back(rt4::makeOwned<Js5>(provider<Provider>(number, args...), false, false));
         return archives_.back();
+    }
+
+    void closeArchives() {
+        archives_.clear();
+        providers_.clear();
     }
 
     const std::string& folder() const { return folder_; }
@@ -77,7 +86,7 @@ public:
 
 private:
     std::string folder_;
-    std::vector<Owned<FileOnDisk>> files_;
+    std::map<std::string, Owned<FileOnDisk>> files_;
     Owned<Cache> master_;
     std::vector<Owned<DiskProvider>> providers_;
     std::vector<Owned<Js5>> archives_;

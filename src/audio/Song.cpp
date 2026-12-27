@@ -78,6 +78,7 @@ Song::Song(Buffer& in) {
     in.offset = in.data.length() - 3;
     const int tracks = in.g1();
     const int division = in.g2();
+    if (tracks == 0 || division == 0 || division > 2147) throw Error("Bad song");  // (times a million fits)
 
     // The packed file starts with all the events, then come all the times, then the controllers' numbers.
     in.offset = 0;
@@ -96,7 +97,12 @@ Song::Song(Buffer& in) {
     }
     int eventPosition = 0;
     const int timePosition = in.offset;
-    for (int i = 0; i < total; i++) in.gVarInt();
+    int64_t ticks = 0;
+    for (int i = 0; i < total; i++) {
+        const int wait = in.gVarInt();
+        ticks += wait;
+        if (wait < 0 || ticks > INT32_MAX) throw Error("Bad time in a song");
+    }
     int controllerPosition = in.offset;
 
     int sizes[KINDS] = {};
@@ -119,7 +125,7 @@ Song::Song(Buffer& in) {
         positions[kind] = position;
         position += sizes[kind];
     }
-    const auto next = [&](Kind kind) { return (int)in.data[positions[kind]++]; };
+    const auto next = [&](Kind kind) { return (int)in.data.at(positions[kind]++); };
 
     MidiWriter out;
     out.p4(0x4D546864);  // "MThd"

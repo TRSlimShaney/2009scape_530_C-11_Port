@@ -32,6 +32,11 @@ Textures::Textures(Js5& definitions, Js5& infos, Js5& sprites, int capacity, boo
 
 Textures::~Textures() = default;
 
+const TextureInfo& Textures::info(int id) const {
+    static const TextureInfo NONE;
+    return id >= 0 && id < infos_.length() ? infos_[id] : NONE;
+}
+
 void Textures::setCapacity(int capacity) {
     textures_.reset(new ObjectCache<Ref<GlTexture>>(capacity));
     solidColors_.reset(new ObjectCache<Ref<SolidColorTexture>>(capacity));
@@ -77,12 +82,12 @@ void Textures::scroll(int time) {
 }
 
 void Textures::bind(int id) {
-    Materials::set(infos_[id].material, infos_[id].materialArgument);
+    Materials::set(info(id).material, info(id).materialArgument);
     const Ref<GlTexture> texture = find(id);
     if (texture != nullptr && texture->bind(*this, getSize(id))) return;
     Ref<SolidColorTexture> color = solidColors_->get(id);
     if (color == nullptr) {
-        color = makeRef<SolidColorTexture>(infos_[id].averageColor);
+        color = makeRef<SolidColorTexture>(info(id).averageColor);
         solidColors_->put(color, id);
     }
     color->bind();

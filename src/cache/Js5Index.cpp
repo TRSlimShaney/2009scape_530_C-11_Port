@@ -11,10 +11,15 @@ namespace rt4 {
 
 namespace {
 
+const int HIGHEST = 1 << 20;  // no archive comes near this
+
 // Numbers in rising order, each written as the step from the one before. Returns the last, or -1.
 int readRising(Buffer& buffer, ArrayView<int> numbers) {
     int number = 0, last = -1;
-    for (int& each : numbers) each = last = number += buffer.g2();
+    for (int& each : numbers) {
+        each = last = number += buffer.g2();
+        if (number > HIGHEST) throw Error("Bad number");
+    }
     return last;
 }
 

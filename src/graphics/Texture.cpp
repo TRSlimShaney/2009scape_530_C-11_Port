@@ -3,10 +3,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
+#include <map>
+#include <string>
 
 #include "cache/Js5.h"
 #include "core/Arithmetic.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 #include "core/IntUtils.h"
 #include "graphics/Textures.h"
 #include "graphics/ops/TextureOp.h"
@@ -29,13 +33,34 @@ Texture::Texture(Buffer& data) {
         for (int& input : inputs.back()) input = data.g1();
     }
     for (size_t i = 0; i < operations_.size(); i++) {
-        for (size_t j = 0; j < inputs[i].size(); j++) operations_[i]->inputs[j] = operations_.at(inputs[i][j]).get();
+        for (size_t j = 0; j < inputs[i].size(); j++) operations_[i]->inputs[j] = operationAt(inputs[i][j]);
     }
-    color_ = operations_.at(data.g1()).get();
-    alpha_ = operations_.at(data.g1()).get();
+    color_ = operationAt(data.g1());
+    alpha_ = operationAt(data.g1());
+    checkInputs();
 }
 
 Texture::~Texture() = default;
+
+TextureOp* Texture::operationAt(int index) const {
+    if (index < 0 || index >= (int)operations_.size()) throw BoundsError("no operation " + std::to_string(index));
+    return operations_[(size_t)index].get();
+}
+
+// One that needs itself, by way of others too, would never be done.
+void Texture::checkInputs() const {
+    enum State { NEW, OPEN, DONE };
+    std::map<const TextureOp*, State> states;
+    const std::function<void(const TextureOp*)> visit = [&](const TextureOp* operation) {
+        State& state = states[operation];
+        if (state == OPEN) throw Error("A texture made of itself");
+        if (state == DONE) return;
+        state = OPEN;
+        for (const TextureOp* const input : operation->inputs) visit(input);
+        state = DONE;
+    };
+    for (const std::unique_ptr<TextureOp>& operation : operations_) visit(operation.get());
+}
 
 bool Texture::isReady(Textures& textures) const {
     for (const std::unique_ptr<TextureOp>& operation : operations_) {

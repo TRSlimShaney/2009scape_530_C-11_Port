@@ -84,13 +84,13 @@ void Sprites::load(Js5& archive) {
     mapdots = file(MAP_DOTS).sprites();
     scrollbars = file(SCROLLBARS).indexedSprites();
     nameIcons = file(NAME_ICONS).indexedSprites();
-    for (const Ref<Font>& font : {Fonts::p11Full, Fonts::p12Full, Fonts::b12Full}) font->setNameIcons(nameIcons);
+    for (const Ref<Font>& font : {Fonts::p11Full, Fonts::p12Full, Fonts::b12Full}) need(font).setNameIcons(nameIcons);
     if (GlRenderer::enabled) {
         floorShadows = file(FLOOR_SHADOWS).softwareIndexedSprites();
         for (const Ref<SoftwareIndexedSprite>& shadow : floorShadows) shadow->fillBox();
     }
     const Ref<SoftwareSprite> newCompass = file(COMPASS).softwareSprite();
-    newCompass->fillBox();
+    need(newCompass).fillBox();
     compass = Sprite::forRenderer(newCompass);
     const UniqueArray<Ref<SoftwareSprite>> edge = file(MAP_EDGE).softwareSprites();
     for (const Ref<SoftwareSprite>& sprite : edge) sprite->fillBox();

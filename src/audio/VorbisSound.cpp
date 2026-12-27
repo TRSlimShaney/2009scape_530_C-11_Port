@@ -9,11 +9,14 @@
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 #include "core/IntUtils.h"
 
 namespace rt4 {
 
 namespace {
+
+const int LONGEST = 1 << 22;  // samples: 256 steps for each, and twice that, are an int
 
 // Shared by all sounds. The packets give the modes, and these how they were packed.
 const VorbisSetup* setup;
@@ -29,18 +32,23 @@ float windowAt(int sample, int length, double from) {
 VorbisSound::VorbisSound(const Array<int8_t>& data) {
     Buffer buffer(data);
     rate_ = buffer.g4();
-    samples_ = Array<int8_t>(buffer.g4());
+    const int length = buffer.g4();
+    if (rate_ <= 0 || rate_ > 1 << 20 || length < 0 || length >= LONGEST) throw Error("Bad sound");
+    samples_ = Array<int8_t>(length);
     start_ = buffer.g4();
     end_ = buffer.g4();
     pingPongLoop_ = end_ < 0;
     if (pingPongLoop_) end_ = ~end_;
-    packets_.resize(buffer.g4());
+    const int packets = buffer.g4();
+    if (packets < 0 || packets > data.length() - buffer.offset) throw Error("Bad number of packets");
+    packets_.resize(packets);
     for (Array<int8_t>& packet : packets_) {
         int length = 0, part;
         do {
             part = buffer.g1();
             length += part;
         } while (part == 255);
+        if (length > data.length() - buffer.offset) throw Error("Bad length of a packet");
         packet = Array<int8_t>(length);
         buffer.gdata(length, packet);
     }
@@ -77,7 +85,9 @@ Ref<PcmSound> VorbisSound::toPcmSound(int* budget) {
 std::vector<float> VorbisSound::decodePacket(const Array<int8_t>& packet) {
     VorbisBits bits(packet);
     bits.readBit();
-    const VorbisSetup::Mode& mode = setup->modes[bits.read(ints::bitLength((int)setup->modes.size() - 1))];
+    const size_t number = (size_t)bits.read(ints::bitLength((int)setup->modes.size() - 1));
+    if (number >= setup->modes.size()) throw Error("Bad mode of a packet");
+    const VorbisSetup::Mode& mode = setup->modes[number];
     const int size = setup->transforms[mode.isLong].size();
     const int shortSize = setup->transforms[0].size();
     const bool isPreviousLong = mode.isLong && bits.readBit();
@@ -90,7 +100,7 @@ std::vector<float> VorbisSound::decodePacket(const Array<int8_t>& packet) {
     const int rightStart = size - size / 4 - rightLength / 2, rightEnd = rightStart + rightLength;
 
     const VorbisMapping& mapping = setup->mappings[mode.mapping];
-    const VorbisFloor& floor = setup->floors[mapping.floors.at(mapping.channel)];
+    const VorbisFloor& floor = setup->floors[mapping.floors[mapping.channel]];
     VorbisFloor::Curve curve;
     Block block;
     block.size = size;
@@ -107,6 +117,8 @@ std::vector<float> VorbisSound::decodePacket(const Array<int8_t>& packet) {
     std::vector<float> output;
     if (last_.size > 0) {
         output.resize((last_.size + size) / 4);
+        // What a packet says about the ones beside it has to be so.
+        if (last_.windowEnd - last_.size / 2 > (int)output.size() || (int)output.size() - size / 2 + leftStart < 0) throw Error("Bad packet");
         if (!last_.samples.empty()) {
             for (int i = last_.size / 2; i < last_.windowEnd; i++) output[i - last_.size / 2] += last_.samples[i];
         }

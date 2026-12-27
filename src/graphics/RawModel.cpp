@@ -69,6 +69,23 @@ void decodeCorners(TextureMapping& mapping, Buffer& in) {
     mapping.n = (int16_t)in.g2();
 }
 
+// What draws a model trusts it from here on.
+void checkCorners(const RawModel& model) {
+    const auto isVertex = [&](int vertex) { return vertex >= 0 && vertex < model.vertexCount; };
+    for (int i = 0; i < model.triangleCount; i++) {
+        if (!isVertex(model.triangleA.at(i)) || !isVertex(model.triangleB.at(i)) || !isVertex(model.triangleC.at(i))) throw Error("Bad corner of a triangle");
+    }
+    const int mappings = model.mappings ? model.mappings.length() : 0;
+    for (int i = 0; i < mappings; i++) {
+        const TextureMapping& mapping = model.mappings.at(i);
+        if (mapping.type == TextureMapping::FLAT && (!isVertex(mapping.p) || !isVertex(mapping.m) || !isVertex(mapping.n))) throw Error("Bad corner of a texture");
+    }
+    if (!model.triangleMappings) return;
+    for (const int8_t mapping : model.triangleMappings) {
+        if (mapping != -1 && (mapping & 0xFF) >= mappings) throw Error("Bad texture mapping");
+    }
+}
+
 void makeArrays(RawModel& model) {
     model.vertexX = Array<int>(model.vertexCount);
     model.vertexY = Array<int>(model.vertexCount);
@@ -83,8 +100,9 @@ void makeArrays(RawModel& model) {
 
 RawModel::RawModel(const Array<int8_t>& bytes) {
     const int size = bytes.length();
-    if (bytes[size - 1] == -1 && bytes[size - 2] == -1) decode(bytes);
+    if (bytes.at(size - 1) == -1 && bytes.at(size - 2) == -1) decode(bytes);
     else decodeOld(bytes);
+    checkCorners(*this);
 }
 
 RawModel::RawModel(int maxVertices, int maxTriangles) {
@@ -388,7 +406,7 @@ void RawModel::decodeOld(const Array<int8_t>& bytes) {
         bool anyMapping = false;
         for (int i = 0; i < triangleCount; i++) {
             if (triangleMappings.at(i) == -1) continue;
-            const TextureMapping& mapping = mappings[triangleMappings.at(i) & 0xFF];
+            const TextureMapping& mapping = mappings.at(triangleMappings.at(i) & 0xFF);
             if ((mapping.p & 0xFFFF) == triangleA.at(i) && (mapping.m & 0xFFFF) == triangleB.at(i) && (mapping.n & 0xFFFF) == triangleC.at(i)) {
                 triangleMappings.at(i) = -1;
             } else {

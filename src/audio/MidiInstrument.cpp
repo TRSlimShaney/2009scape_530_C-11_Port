@@ -7,6 +7,7 @@
 #include "cache/Js5.h"
 #include "core/Array.h"
 #include "core/Buffer.h"
+#include "core/Errors.h"
 
 namespace rt4 {
 
@@ -66,6 +67,9 @@ void readPlaces(Buffer& buffer, std::vector<int8_t>& curve, bool withFirst) {
 template <typename Apply>
 void applyCurve(const std::vector<int8_t>& curve, int scale, const Apply& apply) {
     if (curve.empty()) return;
+    for (size_t i = 0; i < curve.size(); i += 2) {
+        if (curve[i] < 0) throw Error("Bad key");
+    }
     int fromKey = curve[0], fromValue = curve[1] * scale;
     for (int key = 0; key < fromKey; key++) apply(key, fromValue);
     for (size_t i = 2; i < curve.size(); i += 2) {
@@ -105,6 +109,9 @@ MidiInstrument::MidiInstrument(const Array<int8_t>& data) {
         else if (envelope <= previous) envelope--;
         envelopeOfRun[i] = envelope;
     }
+    for (const int envelope : envelopeOfRun) {
+        if (envelope >= envelopeCount) throw Error("Bad envelope");
+    }
 
     envelopes_.resize(envelopeCount);
     for (MidiEnvelope& envelope : envelopes_) {
@@ -133,9 +140,9 @@ MidiInstrument::MidiInstrument(const Array<int8_t>& data) {
     int group = 0, pan = 0, run = -1;
     for (Key& key : keys) {
         if (key.soundId == 0) continue;
-        if (groupRuns.startsAnother()) group = data[groupPosition++] - 1;
+        if (groupRuns.startsAnother()) group = data.at(groupPosition++) - 1;
         key.exclusiveGroup = (int8_t)group;
-        if (panRuns.startsAnother()) pan = (data[panPosition++] + 16) << 2;
+        if (panRuns.startsAnother()) pan = (data.at(panPosition++) + 16) << 2;
         key.pan = (uint8_t)pan;
         if (envelopeRuns.startsAnother()) run++;
         key.envelope = &envelopes_[envelopeOfRun[run]];

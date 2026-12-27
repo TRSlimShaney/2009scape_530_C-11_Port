@@ -157,10 +157,12 @@ void ScriptRun::step() {
         throw StateError();
     } else if (opcode_ < 2000) {
         const Ref<Component> component = active();
+        if (component == nullptr) throw NullError("no active component");
         entry.onComponent(*this, component);
     } else {
         opcode_ -= 1000;
         const Ref<Component> component = InterfaceList::getComponent(number());
+        if (component == nullptr) throw NullError("no such component");
         entry.onComponent(*this, component);
     }
 }
@@ -180,6 +182,7 @@ void ScriptRun::run(const HookRequest& request, int mostInstructions) {
 void ScriptRun::call(int id) {
     Place callee;
     callee.script = ClientScriptList::get(id);
+    if (callee.script == nullptr) throw NullError("no script " + std::to_string(id));
     callee.instruction = -1;
     callee.numbers = UniqueArray<int>(callee.script->intLocals);
     callee.texts = UniqueArray<Text>(callee.script->stringLocals);

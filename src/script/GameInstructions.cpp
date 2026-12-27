@@ -64,7 +64,7 @@ template <typename Write> void sendSized(int opcode, Write write) {
 
 // ---- The player --------------------------------------------------------------------------------
 
-template <UniqueArray<int>* OF_SKILLS> void getOfSkill(ScriptRun& s) { s.push((*OF_SKILLS)[s.number()]); }
+template <UniqueArray<int>* OF_SKILLS> void getOfSkill(ScriptRun& s) { s.push(OF_SKILLS->at(s.number())); }
 
 // Of a container and a place in it. Other players' containers have numbers of their own.
 template <int (*ASK)(int, int), bool IS_OTHERS> void askContainer(ScriptRun& s) {
@@ -349,7 +349,7 @@ const int MESSAGES = 100;
 // Of one of the last messages
 template <UniqueArray<Text>* LINES> void getLine(ScriptRun& s) {
     const int index = s.number();
-    s.push(index < MESSAGES ? orNothing((*LINES)[index]) : Text(""));
+    s.push(index < MESSAGES ? orNothing(LINES->at(index)) : Text(""));
 }
 
 const ScriptInstruction CHAT[] = {
@@ -373,7 +373,7 @@ const ScriptInstruction CHAT[] = {
     {5003, getLine<&Chat::messages>},
     {5004, [](ScriptRun& s) {
         const int index = s.number();
-        s.push(index < MESSAGES && Chat::messages[index] != nullptr ? Chat::types.at(index) : -1);
+        s.push(index < MESSAGES && Chat::messages.at(index) != nullptr ? Chat::types.at(index) : -1);
     }},
     {5005, get<&Chat::privateFilter>},
     {5008, say},

@@ -19,7 +19,7 @@ public:
 
 private:
     const Array<int8_t> bytes_;
-    int position_ = 0;  // in bits
+    int64_t position_ = 0;  // in bits
 };
 
 class VorbisCodebook {
@@ -27,10 +27,12 @@ public:
     explicit VorbisCodebook(VorbisBits& bits);
 
     int getDimensions() const { return dimensions_; }
+    bool hasValues() const { return !values_.empty(); }
     int decode(VorbisBits& bits) const;                  // the number of an entry
     const float* decodeVector(VorbisBits& bits) const;  // the numbers it stands for, one for each dimension
 
 private:
+    int64_t valueCount() const { return (int64_t)entries_ * dimensions_; }
     void buildTree(const std::vector<int>& lengths);
 
     int dimensions_, entries_;
@@ -49,6 +51,7 @@ public:
 
     bool decode(VorbisBits& bits, const std::vector<VorbisCodebook>& codebooks, Curve& curve) const;  // false: silence
     void apply(const Curve& curve, std::vector<float>& spectrum, int size) const;
+    void check(const std::vector<VorbisCodebook>& codebooks) const;  // throws if it needs one that isn't there
 
 private:
     struct Class {
@@ -76,6 +79,7 @@ class VorbisResidue {
 public:
     explicit VorbisResidue(VorbisBits& bits);
     void decode(VorbisBits& bits, const std::vector<VorbisCodebook>& codebooks, std::vector<float>& spectrum, int size) const;
+    void check(const std::vector<VorbisCodebook>& codebooks) const;
 
 private:
     static const int PASSES = 8;
