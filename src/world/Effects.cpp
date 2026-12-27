@@ -37,8 +37,8 @@ void Effect::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
 
 void SpotEffect::advance(int cycles) {
     time_ += cycles;
-    while (time_ > seq_->frameDelay[frame_]) {
-        time_ -= seq_->frameDelay[frame_];
+    while (time_ > seq_->frameDelay.at(frame_)) {
+        time_ -= seq_->frameDelay.at(frame_);
         if (++frame_ < seq_->frames.length()) continue;
         isOver = true;
         frame_ = -1;  // as the model is without an animation, if it is still drawn
@@ -81,8 +81,8 @@ void Projectile::advance(int cycles) {
     if (seq_ == nullptr) return;
     const int count = seq_->frames.length();
     time_ += cycles;
-    while (time_ > seq_->frameDelay[frame_]) {
-        time_ -= seq_->frameDelay[frame_];
+    while (time_ > seq_->frameDelay.at(frame_)) {
+        time_ -= seq_->frameDelay.at(frame_);
         if (++frame_ >= count) {
             frame_ -= seq_->replayoff;
             if (frame_ < 0 || frame_ >= count) frame_ = 0;
@@ -123,7 +123,7 @@ void Effects::addProjectilesToScene(int cycles) {
         if (Client::cycle < projectile->start) continue;
         const int target = projectile->path.target;
         Ref<PathingEntity> entity;
-        if (target > 0) entity = NpcList::npcs[target - 1];
+        if (target > 0) entity = NpcList::npcs.at(target - 1);
         else if (target < 0) entity = PlayerList::withServerId(-target - 1);
         if (entity != nullptr && entity->xFine >= 0 && entity->xFine < SceneGraph::SIZE * 128 && entity->yFine >= 0 && entity->yFine < SceneGraph::SIZE * 128) {
             const int height = SceneGraph::getTileHeight(projectile->level, entity->xFine, entity->yFine) - projectile->path.targetHeight;

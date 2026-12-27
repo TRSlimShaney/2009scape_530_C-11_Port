@@ -49,6 +49,7 @@ Change& changeFromServer(DelayedStateChange::Kind kind, int id) {
 
 void applyToComponent(const Change& change) {
     const Ref<Component> component = InterfaceList::getComponent(change.id);
+    if (component == nullptr) return;
     // sets a member; whether that changed it
     const auto set = [](int& member, int value) {
         const bool changes = member != value;
@@ -81,7 +82,6 @@ void applyToComponent(const Change& change) {
             break;
         }
         case DelayedStateChange::HIDDEN:
-            if (component == nullptr) return;
             changed = component->hidden != (change.first == 1);
             component->hidden = change.first == 1;
             break;
@@ -110,7 +110,7 @@ void applyToComponent(const Change& change) {
             changed = true;
             break;
         case DelayedStateChange::SCROLL:
-            if (component == nullptr || component->type != 0) return;
+            if (component->type != 0) return;
             changed = set(component->scrollY, std::max(0, std::min(change.first, component->contentHeight - component->height)));
             break;
         case DelayedStateChange::ROTATION:
@@ -124,10 +124,12 @@ void applyToComponent(const Change& change) {
 
 void apply(const Change& change) {
     if (change.kind == DelayedStateChange::VARC) {
-        VarcDomain::varcs[change.id] = change.first;
+        if (change.id >= VarcDomain::varcs.length()) return;
+        VarcDomain::varcs.at(change.id) = change.first;
         VarcDomain::updates.add(change.id);
     } else if (change.kind == DelayedStateChange::VARC_STRING) {
-        VarcDomain::varcstrs[change.id] = change.text;
+        if (change.id >= VarcDomain::varcstrs.length()) return;
+        VarcDomain::varcstrs.at(change.id) = change.text;
         VarcDomain::stringUpdates.add(change.id);
     } else {
         applyToComponent(change);

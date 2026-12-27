@@ -61,9 +61,9 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
     script->intOperands = UniqueArray<int>(count);
     script->stringOperands = UniqueArray<Text>(count);
     for (int i = 0; in.offset < instructionsEnd; i++) {
-        const int opcode = script->opcodes[i] = in.g2();
-        if (opcode == PUSH_STRING) script->stringOperands[i] = in.gjstr();
-        else script->intOperands[i] = hasShortOperand(opcode) ? in.g1() : in.g4();
+        const int opcode = script->opcodes.at(i) = in.g2();
+        if (opcode == PUSH_STRING) script->stringOperands.at(i) = in.gjstr();
+        else script->intOperands.at(i) = hasShortOperand(opcode) ? in.g1() : in.g4();
     }
     return script;
 }

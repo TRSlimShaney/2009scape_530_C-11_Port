@@ -202,9 +202,9 @@ bool Model::forTriangles(ArrayView<const int> bones, int mask, Function function
 
 Model::Rotation::Rotation(int angleX, int angleY, int angleZ)
     : hasX_(angleX != 0), hasY_(angleY != 0), hasZ_(angleZ != 0),
-      sinX_(MathUtils::sin[angleX]), cosX_(MathUtils::cos[angleX]),
-      sinY_(MathUtils::sin[angleY]), cosY_(MathUtils::cos[angleY]),
-      sinZ_(MathUtils::sin[angleZ]), cosZ_(MathUtils::cos[angleZ]) {}
+      sinX_(MathUtils::sin.at(angleX)), cosX_(MathUtils::cos.at(angleX)),
+      sinY_(MathUtils::sin.at(angleY)), cosY_(MathUtils::cos.at(angleY)),
+      sinZ_(MathUtils::sin.at(angleZ)), cosZ_(MathUtils::cos.at(angleZ)) {}
 
 void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
     const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
@@ -291,9 +291,9 @@ void Model::transformByMatrix(int type, ArrayView<const int> bones, int x, int y
     }
     int change[9] = {};
     if (type == ROTATE) {
-        const int sinX = MathUtils::sin[x] >> 1, cosX = MathUtils::cos[x] >> 1;
-        const int sinY = MathUtils::sin[y] >> 1, cosY = MathUtils::cos[y] >> 1;
-        const int sinZ = MathUtils::sin[z] >> 1, cosZ = MathUtils::cos[z] >> 1;
+        const int sinX = MathUtils::sin.at(x) >> 1, cosX = MathUtils::cos.at(x) >> 1;
+        const int sinY = MathUtils::sin.at(y) >> 1, cosY = MathUtils::cos.at(y) >> 1;
+        const int sinZ = MathUtils::sin.at(z) >> 1, cosZ = MathUtils::cos.at(z) >> 1;
         const int sinXcosZ = divide15(sinX * cosZ), sinXsinZ = divide15(sinX * sinZ);
         change[0] = divide15(cosY * cosZ + sinY * sinXsinZ);
         change[1] = divide15(-cosY * sinZ + sinY * sinXcosZ);
@@ -438,8 +438,8 @@ bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitc
     if (top / view.farthest >= Rasteriser::screenUpperY + margin) return false;
 
     view.isTurned = yaw != 0;
-    view.yawSin = MathUtils::sin[yaw];
-    view.yawCos = MathUtils::cos[yaw];
+    view.yawSin = MathUtils::sin.at(yaw);
+    view.yawCos = MathUtils::cos.at(yaw);
     view.pitchSin = pitchSin;
     view.pitchCos = pitchCos;
     view.cameraYawSin = cameraYawSin;

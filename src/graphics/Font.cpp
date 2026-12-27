@@ -98,7 +98,7 @@ int FontMetrics::tagCharacter(const Text& tag) {
 IndexedSprite* FontMetrics::nameIcon(const Text& tag) const {
     int icon;
     if (!tag.startsWith("img=") || nameIcons_.empty() || !readNumber(tag.substring(4), 10, icon)) return nullptr;
-    return icon >= 0 && icon < nameIcons_.length() ? nameIcons_[icon].get() : nullptr;
+    return icon >= 0 && icon < nameIcons_.length() ? nameIcons_.at(icon).get() : nullptr;
 }
 
 int FontMetrics::getStringWidth(const Text& text) const {

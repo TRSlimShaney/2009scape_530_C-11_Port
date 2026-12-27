@@ -116,7 +116,7 @@ void MapLoader::useRegionsAround(int zoneX, int zoneY, ArrayView<const Key> keys
     const bool isAlone = ((middleX == 48 || middleX == 49) && middleY == 48) || (middleX == 48 && middleY == 148);
     forEachRegionAround(zoneX, zoneY, [&](int x, int y) {
         Region region = makeRegion(x, y);
-        region.key = keys[(int)regions.size()];
+        region.key = keys.at((int)regions.size());
         if (!isAlone || !(y == 49 || y == 149 || y == 147 || x == 50 || (x == 49 && y == 47))) findFiles(region);
         regions.push_back(region);
     });
@@ -131,7 +131,7 @@ void MapLoader::useRegionsOfParts(ArrayView<const Key> keys) {
                 Region region = makeRegion((part >> 14 & 1023) / 8, (part >> 3 & 2047) / 8);
                 const auto isSame = [&](const Region& other) { return regionId(other) == regionId(region); };
                 if (std::any_of(regions.begin(), regions.end(), isSame)) continue;
-                region.key = keys[(int)regions.size()];
+                region.key = keys.at((int)regions.size());
                 findFiles(region);
                 regions.push_back(region);
             }
@@ -152,6 +152,7 @@ void MapLoader::loadLoginScreen() {
 }
 
 void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLoginScreen) {
+    if (plane < 0 || plane > 3) throw BoundsError("no level " + std::to_string(plane));
     if (SceneGraph::centralZoneX == zoneX && SceneGraph::centralZoneY == zoneY && (SceneGraph::centralPlane == plane || SceneGraph::allLevelsAreVisible())) return;
     SceneGraph::centralZoneX = zoneX;
     SceneGraph::centralZoneY = zoneY;
@@ -170,7 +171,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     labels.clear();
     if (isLoginScreen) NpcList::size = 0;
     for (int i = 0; i < NpcList::npcs.length(); i++) {
-        const Ref<Npc> npc = NpcList::npcs[i];
+        const Ref<Npc> npc = NpcList::npcs.at(i);
         if (npc == nullptr) continue;
         npc->shift(dx, dy);
         if (!isLoginScreen) continue;
@@ -179,7 +180,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
             NpcList::ids[NpcList::size++] = i;
         } else {
             npc->type = nullptr;
-            NpcList::npcs[i] = nullptr;
+            NpcList::npcs.at(i) = nullptr;
         }
     }
     for (const Ref<Player>& player : PlayerList::players) {
@@ -301,10 +302,10 @@ void addNpcs(const Region& region) {
         const int index = i << 6 | slot, place = buffer.g2();
         const int x = region.tileX() + (place >> 7 & 63), y = region.tileY() + (place & 63);
         const Ref<NpcType> type = NpcTypeList::get(buffer.g2());
-        if (NpcList::npcs[index] != nullptr || (type->loginscreenproperties & 1) == 0 || place >> 14 != SceneGraph::centralPlane) continue;
+        if (NpcList::npcs.at(index) != nullptr || (type->loginscreenproperties & 1) == 0 || place >> 14 != SceneGraph::centralPlane) continue;
         if (x < 0 || y < 0 || x + type->size >= SIZE || y + type->size >= SIZE) continue;
         const Ref<Npc> npc = makeRef<Npc>();
-        NpcList::npcs[index] = npc;
+        NpcList::npcs.at(index) = npc;
         NpcList::ids[NpcList::size++] = index;
         npc->lastSeenLoop = Client::cycle;
         npc->setType(type);
@@ -323,7 +324,7 @@ void makeMap() {
     }
     SceneGraph::init(GlRenderer::enabled ? GlobalConfig::TILE_DISTANCE : 25, hasUnderwater);
     for (int level = 0; level < 4; level++) {
-        PathFinder::collisionMaps[level]->clear();
+        PathFinder::collisionMaps.at(level)->clear();
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) SceneGraph::renderFlags.at(level, x, y) = 0;
         }

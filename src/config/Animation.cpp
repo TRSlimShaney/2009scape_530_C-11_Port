@@ -53,7 +53,7 @@ struct Step {
         if (from != nullptr) changes.normals |= turnsNormals;
         if (!seq.tweens() || at.nextFrame == -1 || at.nextFrame >= seq.frames.length()) return;
         const int nextId = seq.frames[at.nextFrame];
-        duration = seq.frameDelay[at.frame];
+        duration = seq.frameDelay.at(at.frame);
         toFrame = nextId & 0xFFFF;
         // For a whole body the original looks in frameset 0 when the next frame is from another one.
         if (ushr(nextId, 16) == ushr(id, 16)) to = from;

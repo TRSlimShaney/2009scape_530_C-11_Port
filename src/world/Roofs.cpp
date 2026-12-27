@@ -137,7 +137,7 @@ bool leaveOut(int fromX, int fromY, Roofs::Group& group) {
 }
 
 bool leaveOutIfRoofed(int x, int y, Roofs::Group& group) {
-    if (!isRoofed(Player::plane, x, y)) return false;
+    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE || !isRoofed(Player::plane, x, y)) return false;
     leaveOut(x, y, group);
     return true;
 }

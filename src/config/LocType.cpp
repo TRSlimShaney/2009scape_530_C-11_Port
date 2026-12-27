@@ -17,14 +17,14 @@ bool isModelReady(int model) { return LocTypeList::modelsArchive->isFileReady(mo
 
 bool LocType::isReady() const {
     bool isReady = true;
-    for (int i = 0; !models.empty() && i < models.length(); i++) isReady &= isModelReady(models[i]);
+    for (int i = 0; !models.empty() && i < models.length(); i++) isReady &= isModelReady(models.at(i));
     return isReady;
 }
 
 bool LocType::isReady(int shape) const {
     if (shapes.empty()) return shape != CENTREPIECE_STRAIGHT || isReady();
     const int* const own = std::find(shapes.begin(), shapes.end(), shape);
-    return own == shapes.end() || isModelReady(models[(int)(own - shapes.begin())]);
+    return own == shapes.end() || isModelReady(models.at((int)(own - shapes.begin())));
 }
 
 Ref<LocType> LocType::getVariant() const {
@@ -58,14 +58,14 @@ void LocType::decodeModels(Buffer& buffer, bool withShapes) {
     models = UniqueArray<int>(count);
     shapes = withShapes ? UniqueArray<int>(count) : UniqueArray<int>();
     for (int i = 0; i < count; i++) {
-        models[i] = buffer.g2();
+        models.at(i) = buffer.g2();
         if (withShapes) shapes[i] = buffer.g1();
     }
 }
 
 void LocType::decodeField(int field, Buffer& buffer) {
     if (field >= 30 && field < 35) {
-        ops[field - 30] = readOp(buffer);
+        ops.at(field - 30) = readOp(buffer);
         return;
     }
     if (colors.decodeField(field, buffer)) return;

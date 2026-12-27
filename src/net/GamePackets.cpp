@@ -70,9 +70,9 @@ void restoreVarps(Packet&, int) { VarpDomain::restoreAll(); }
 void setSkill(Packet& in, int) {
     InterfaceList::redrawOlder();
     const int level = in.g1add(), experience = in.img4(), skill = in.g1();
-    PlayerSkillXpTable::experience[skill] = experience;
-    PlayerSkillXpTable::boostedLevels[skill] = level;
-    PlayerSkillXpTable::baseLevels[skill] = PlayerSkillXpTable::levelAt(experience);
+    PlayerSkillXpTable::experience.at(skill) = experience;
+    PlayerSkillXpTable::boostedLevels.at(skill) = level;
+    PlayerSkillXpTable::baseLevels.at(skill) = PlayerSkillXpTable::levelAt(experience);
     PlayerSkillXpTable::updates.add(skill);
 }
 
@@ -92,8 +92,8 @@ void setLastLogin(Packet& in, int) { Player::lastLogin = HostName::find(in.img4(
 
 void setExchangeOffer(Packet& in, int) {
     const int offer = in.g1();
-    if (in.at(in.offset) == 0) StockMarketManager::offers[offer] = makeOwned<StockMarketOffer>();
-    else StockMarketManager::offers[offer] = makeOwned<StockMarketOffer>(in);
+    if (in.at(in.offset) == 0) StockMarketManager::offers.at(offer) = makeOwned<StockMarketOffer>();
+    else StockMarketManager::offers.at(offer) = makeOwned<StockMarketOffer>(in);
     StockMarketManager::transmitAt = InterfaceList::transmitTimer;
 }
 
@@ -126,7 +126,7 @@ void setCameraAngles(Packet& in, int) {
 void shakeCamera(Packet& in, int) {
     const int verifyId = in.g2(), what = in.g1(), random = in.g1(), amplitude = in.g1(), frequency = in.g1(), time = in.g2();
     Protocol::setVerifyId(verifyId);
-    Camera::shakes[what] = {true, random, amplitude, frequency, time};
+    Camera::shakes.at(what) = {true, random, amplitude, frequency, time};
 }
 
 void releaseCamera(Packet& in, int) {
@@ -183,9 +183,9 @@ void setPlayerOption(Packet& in, int) {
     const int slot = in.g1() - 1;
     const Text option = in.gjstr();
     if (slot < 0 || slot >= 8) return;
-    Player::options[slot] = option.equalsIgnoreCase("null") ? Text() : option;
-    Player::cursors[slot] = idOrNone(cursor);
-    Player::secondaryOptions[slot] = isSecondary;
+    Player::options.at(slot) = option.equalsIgnoreCase("null") ? Text() : option;
+    Player::cursors.at(slot) = idOrNone(cursor);
+    Player::secondaryOptions.at(slot) = isSecondary;
 }
 
 void setWalkText(Packet& in, int length) { MiniMenu::walkText = length == 0 ? LocalizedText::of(Phrase::WALKHERE) : in.gjstr(); }

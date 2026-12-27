@@ -233,7 +233,7 @@ bool isBridge(int x, int y) { return hasFlag(1, x, y, 2); }
 void loadOne(Terrain& terrain, int level, int x, int y, int id, int shape, int rotation) {
     if (x <= 0 || y <= 0 || x >= MAP_SIZE - 1 || y >= MAP_SIZE - 1) return;
     const int walkLevel = isBridge(x, y) ? level - 1 : level;
-    CollisionMap* const collision = terrain.underwater || walkLevel < 0 ? nullptr : PathFinder::collisionMaps[walkLevel].get();
+    CollisionMap* const collision = terrain.underwater || walkLevel < 0 ? nullptr : PathFinder::collisionMaps.at(walkLevel).get();
     place(&terrain, level, level, x, y, id, shape, rotation, collision);
 }
 
@@ -303,7 +303,7 @@ void MapLocs::replace(int level, int layer, int x, int y, int id, int shape, int
         if (drawnLevel != SceneGraph::centralPlane) return;
     }
     const int groundLevel = level < 3 && isBridge(x, y) ? level + 1 : level;
-    CollisionMap& collision = *PathFinder::collisionMaps[level];
+    CollisionMap& collision = *PathFinder::collisionMaps.at(level);
     remove(level, groundLevel, layer, x, y, collision);
     if (id >= 0) place(nullptr, level, groundLevel, x, y, id, shape, rotation, &collision);
 }

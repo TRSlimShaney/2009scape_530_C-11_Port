@@ -137,8 +137,8 @@ Ref<Js5Request> Js5CachedResourceProvider::request(int group, Purpose purpose) {
     if (request->incomplete) return nullptr;
 
     Array<int8_t> data = request->getData();
-    const int version = index_->groupVersions[group] & 0xFFFF;
-    bool sound = isIntact(data, index_->groupChecksums[group]);
+    const int version = index_->groupVersions.at(group) & 0xFFFF;
+    bool sound = isIntact(data, index_->groupChecksums.at(group));
     if (request->isFromDisk()) {
         if (sound) sound = ((data[data.length() - 2] & 0xFF) << 8 | (data[data.length() - 1] & 0xFF)) == version;
         if (!sound) {
@@ -174,7 +174,7 @@ void Js5CachedResourceProvider::prefetchGroup(int group) {
 void Js5CachedResourceProvider::processPrefetchQueue() {
     if (!walking_ || fetchIndex() == nullptr) return;
     prefetches_.erase(std::remove_if(prefetches_.begin(), prefetches_.end(), [this](int group) {
-        if (group < 0 || group >= index_->capacity || index_->groupSizes[group] == 0) return true;
+        if (group < 0 || group >= index_->capacity || index_->groupSizes.at(group) == 0) return true;
         if (status_[(size_t)group] == UNKNOWN) request(group, VERIFY);
         if (status_[(size_t)group] == NOT_ON_DISK) request(group, AHEAD);
         return status_[(size_t)group] == SOUND;
@@ -217,7 +217,7 @@ bool Js5CachedResourceProvider::walk(Purpose purpose) {
     };
     begun_.erase(std::remove_if(begun_.begin(), begun_.end(), advance), begun_.end());
     for (; nextGroup_ < index_->capacity; nextGroup_++) {
-        if (index_->groupSizes[nextGroup_] == 0) continue;
+        if (index_->groupSizes.at(nextGroup_) == 0) continue;
         if (purpose == VERIFY ? cacheQueue_->size() >= MAX_DISK_REQUESTS : netQueue_->isPrefetchRequestQueueFull()) return false;
         if (!advance(nextGroup_)) begun_.push_back(nextGroup_);
     }

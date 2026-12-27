@@ -115,7 +115,7 @@ void AreaSound::hear(int cycles, int xFine, int yFine, int atLevel) {
         AudioLock lock;
         if (extraStream->finished) extraStream = nullptr;
     } else if (!extraSounds.empty() && (cyclesToExtra -= cycles) <= 0) {
-        extraStream = play(extraSounds[truncToInt((double)extraSounds.length() * randomDouble())], volume, 0);
+        extraStream = play(extraSounds.at(truncToInt((double)extraSounds.length() * randomDouble())), volume, 0);
         if (extraStream != nullptr) cyclesToExtra = nextInterval();
     }
 }

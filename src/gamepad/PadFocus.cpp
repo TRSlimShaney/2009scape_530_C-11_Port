@@ -329,11 +329,11 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
         int slot = 0;
         for (int row = 0; row < c->baseHeight; row++) {
             for (int column = 0; column < c->baseWidth; column++, slot++) {
-                if (c->objTypes[slot] <= 0 && !(carrying && c->id == s_at.id)) continue;
+                if (c->objTypes.at(slot) <= 0 && !(carrying && c->id == s_at.id)) continue;
                 int sx = x + column * (c->invMarginX + 32), sy = y + row * (c->invMarginY + 32);
                 if (slot < 20) {
-                    sx += c->invOffsetX[slot];
-                    sy += c->invOffsetY[slot];
+                    sx += c->invOffsetX.at(slot);
+                    sy += c->invOffsetY.at(slot);
                 }
                 if (sx + 16 < left || sx + 16 >= right || sy + 16 < top || sy + 16 >= bottom) continue;
                 note(c, slot, Rect{sx, sy, sx + 32, sy + 32});
@@ -419,7 +419,7 @@ void PadFocus::assign(int way) {
     c.component = s_at.id;
     c.child = s_at.child;
     const Ref<Component> in = InterfaceList::getComponent(s_at.id);
-    if (s_at.slot != -1 && in != nullptr) c.item = in->objTypes[s_at.slot] - 1;
+    if (s_at.slot != -1 && in != nullptr) c.item = in->objTypes.at(s_at.slot) - 1;
     PadSettings::now().shortcuts[way] = c;
     PadSettings::save();
     static const char* const NAMES[] = {"up", "down", "left", "right"};
@@ -435,17 +435,17 @@ void PadFocus::shortcut(int way) {
     }
     Ref<Component> c;
     if (InterfaceList::load(s.component >> 16)) c = InterfaceList::getComponent(s.component);
-    if (c != nullptr && s.child != -1) c = c->children != nullptr && s.child < c->children.length() ? c->children[s.child] : Ref<Component>();
+    if (c != nullptr && s.child != -1) c = c->children != nullptr && s.child < c->children.length() ? c->children.at(s.child) : Ref<Component>();
     int x = -1000, y = -1000;
     if (c != nullptr && s.item != -1) {
         int slot = 0;
-        while (slot < c->objTypes.length() && c->objTypes[slot] != s.item + 1) slot++;
+        while (slot < c->objTypes.length() && c->objTypes.at(slot) != s.item + 1) slot++;
         if (slot == c->objTypes.length()) {
             tell("You have none of that");
             return;
         }
-        x = slot % c->baseWidth * (c->invMarginX + 32) + 16 + (slot < 20 ? c->invOffsetX[slot] : 0);
-        y = slot / c->baseWidth * (c->invMarginY + 32) + 16 + (slot < 20 ? c->invOffsetY[slot] : 0);
+        x = slot % c->baseWidth * (c->invMarginX + 32) + 16 + (slot < 20 ? c->invOffsetX.at(slot) : 0);
+        y = slot / c->baseWidth * (c->invMarginY + 32) + 16 + (slot < 20 ? c->invOffsetY.at(slot) : 0);
     }
     if (c == nullptr) {
         tell("That isn't there now");

@@ -79,7 +79,7 @@ void sendClick(Packet& out) {
 bool isCameraKeyDown() {
     static const int KEYS[] = {Keyboard::KEY_LEFT, Keyboard::KEY_RIGHT, Keyboard::KEY_UP, Keyboard::KEY_DOWN};
     return std::any_of(std::begin(KEYS), std::end(KEYS), [](int key) -> bool {
-        if (!Preferences::keyboardCameraEnabled) return (bool)Keyboard::pressedKeys[key];
+        if (!Preferences::keyboardCameraEnabled) return (bool)Keyboard::pressedKeys.at(key);
         return std::any_of(InterfaceInput::typed.begin(), InterfaceInput::typed.end(), [&](const InterfaceInput::Key& typed) { return typed.code == key; });
     });
 }

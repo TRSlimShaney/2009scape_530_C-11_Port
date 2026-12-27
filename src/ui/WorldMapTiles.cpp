@@ -37,7 +37,7 @@ int overlayColor(const FloType& type) {
     else if (type.texture >= 0 && Rasteriser::textures->info(type.texture).repeating) hsl = Rasteriser::textures->info(type.texture).averageColor;
     else if (type.baseColor == -1) return -1;
     else hsl = tinted(type.baseColor, lightness, hue);
-    return Rasteriser::palette[colors::shadeOverlay(hsl, 96)];
+    return Rasteriser::palette.at(colors::shadeOverlay(hsl, 96));
 }
 
 // The colors of several tiles
@@ -137,7 +137,7 @@ void WorldMapTiles::readGround(Buffer& data) {
             if (y - BLUR >= 0) sum.add(columns[y - BLUR], -1);
             if (y < 0 || underlays[x * length + y] == 0) continue;
             Chunk& chunk = chunks_[x / CHUNK * (length / CHUNK) + y / CHUNK];
-            at(chunk.ground, y % CHUNK * CHUNK + x % CHUNK) = Rasteriser::palette[colors::shadeUnderlay(tinted(sum.hsl(), s_groundLightness, s_groundHue), 96)];
+            at(chunk.ground, y % CHUNK * CHUNK + x % CHUNK) = Rasteriser::palette.at(colors::shadeUnderlay(tinted(sum.hsl(), s_groundLightness, s_groundHue), 96));
         }
     }
 }

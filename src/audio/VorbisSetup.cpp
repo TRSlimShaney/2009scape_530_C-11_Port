@@ -75,7 +75,7 @@ int VorbisBits::read(int count) {
     for (int done = 0; done < count;) {
         const int byte = position_ >> 3, bit = position_ & 7;
         const int part = std::min(8 - bit, count - done);
-        if (byte < bytes_.length()) value |= (uint32_t)((bytes_[byte] & 0xFF) >> bit & ((1 << part) - 1)) << done;
+        if (byte < bytes_.length()) value |= (uint32_t)((bytes_.at(byte) & 0xFF) >> bit & ((1 << part) - 1)) << done;
         position_ += part;
         done += part;
     }

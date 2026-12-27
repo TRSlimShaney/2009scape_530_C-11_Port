@@ -14,7 +14,7 @@ Owned<HuffmanCodec> HuffmanCodec::chat;
 HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : codes_(codeLengths.length()), tree_(1) {
     std::array<uint32_t, 33> next = {};  // the next free code of each length
     for (int letter = 0; letter < codeLengths.length(); letter++) {
-        const int length = codeLengths[letter];
+        const int length = codeLengths.at(letter);
         codes_[letter] = Code{0, length};
         if (length == 0) continue;
         const uint32_t code = next[length];

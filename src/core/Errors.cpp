@@ -1,5 +1,6 @@
 #include "core/Errors.h"
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -14,6 +15,13 @@
 #endif
 
 namespace rt4 {
+
+namespace {
+std::atomic<int> s_missedChecks(0);
+}
+
+int missedChecks() { return s_missedChecks; }
+void noteMissedCheck() { s_missedChecks++; }
 
 Error::Error(const char* kind, const std::string& message)
     : message_(message), text_(message.empty() ? std::string(kind) : kind + (": " + message)) {

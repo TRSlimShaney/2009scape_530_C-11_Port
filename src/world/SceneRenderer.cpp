@@ -717,10 +717,10 @@ void SceneRenderer::draw(const Camera& camera, int playerX, int playerY) {
     s_camera.y = ints::clamp(camera.y, 0, SIZE * 128 - 1);
     s_cameraX = s_camera.x / 128;
     s_cameraY = s_camera.y / 128;
-    s_sinPitch = MathUtils::sin[camera.pitch];
-    s_cosPitch = MathUtils::cos[camera.pitch];
-    s_sinYaw = MathUtils::sin[camera.yaw];
-    s_cosYaw = MathUtils::cos[camera.yaw];
+    s_sinPitch = MathUtils::sin.at(camera.pitch);
+    s_cosPitch = MathUtils::cos.at(camera.pitch);
+    s_sinYaw = MathUtils::sin.at(camera.yaw);
+    s_cosYaw = MathUtils::cos.at(camera.yaw);
     fromX = std::max(s_cameraX - SceneGraph::visibility, 0);
     fromY = std::max(s_cameraY - SceneGraph::visibility, 0);
     toX = std::min(s_cameraX + SceneGraph::visibility, SIZE);

@@ -51,7 +51,7 @@ bool updateOne(LocChanges::Change& change) {
 }
 
 void attachNow(const LocChanges::Attachment& from) {
-    const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(PlayerList::withServerId(-from.entity - 1)) : Ref<PathingEntity>(NpcList::npcs[from.entity - 1]);
+    const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(PlayerList::withServerId(-from.entity - 1)) : Ref<PathingEntity>(NpcList::npcs.at(from.entity - 1));
     if (entity == nullptr) return;
     const LocSite site(*LocTypeList::get(from.id), Player::plane, from.x, from.y, from.angle);
     const int layer = MapLocs::layerOf(from.shape);

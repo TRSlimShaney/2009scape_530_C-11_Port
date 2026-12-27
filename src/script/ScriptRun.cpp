@@ -115,8 +115,8 @@ void ScriptRun::push(const Text& text) {
     stacks_.texts[textCount_++] = text;
 }
 
-int ScriptRun::operand() const { return at_.script->intOperands[at_.instruction]; }
-const Text& ScriptRun::textOperand() const { return at_.script->stringOperands[at_.instruction]; }
+int ScriptRun::operand() const { return at_.script->intOperands.at(at_.instruction); }
+const Text& ScriptRun::textOperand() const { return at_.script->stringOperands.at(at_.instruction); }
 Ref<Component>& ScriptRun::active() const { return activeComponents[operand() == 1 ? 0 : 1]; }
 
 void ScriptRun::setArguments(const HookRequest& request) {
@@ -218,7 +218,7 @@ template <typename Test> void jumpIf(ScriptRun& s, Test test) {
 
 const ScriptInstruction FLOW[] = {
     {0, [](ScriptRun& s) { s.push(s.operand()); }},
-    {1, [](ScriptRun& s) { s.push(VarpDomain::activeVarps[s.operand()]); }},
+    {1, [](ScriptRun& s) { s.push(VarpDomain::activeVarps.at(s.operand())); }},
     {2, [](ScriptRun& s) { VarpDomain::setVarp(s.operand(), s.number()); }},
     {3, [](ScriptRun& s) { s.push(s.textOperand()); }},
     {6, [](ScriptRun& s) { s.jump(s.operand()); }},
@@ -245,10 +245,10 @@ const ScriptInstruction FLOW[] = {
     {38, [](ScriptRun& s) { s.number(); }},
     {39, [](ScriptRun& s) { s.text(); }},
     {40, [](ScriptRun& s) { s.call(s.operand()); }},
-    {42, [](ScriptRun& s) { s.push(VarcDomain::varcs[s.operand()]); }},
+    {42, [](ScriptRun& s) { s.push(VarcDomain::varcs.at(s.operand())); }},
     {43, [](ScriptRun& s) {
         const int id = s.operand();
-        VarcDomain::varcs[id] = s.number();
+        VarcDomain::varcs.at(id) = s.number();
         DelayedStateChange::fromClient(DelayedStateChange::VARC, id);
     }},
     {44, [](ScriptRun& s) {  // starts a shared array anew
@@ -265,16 +265,16 @@ const ScriptInstruction FLOW[] = {
         sharedArray(s.operand()).at(n[0]) = n[1];
     }},
     {47, [](ScriptRun& s) {
-        const Text& value = VarcDomain::varcstrs[s.operand()];
+        const Text& value = VarcDomain::varcstrs.at(s.operand());
         s.push(value == nullptr ? Text("null") : value);
     }},
     {48, [](ScriptRun& s) {
         const int id = s.operand();
-        VarcDomain::varcstrs[id] = s.text();
+        VarcDomain::varcstrs.at(id) = s.text();
         DelayedStateChange::fromClient(DelayedStateChange::VARC_STRING, id);
     }},
     {51, [](ScriptRun& s) {  // jumps by a table
-        const ClientScript::SwitchTable& table = s.script().switchTables[s.operand()];
+        const ClientScript::SwitchTable& table = s.script().switchTables.at(s.operand());
         const auto way = table.find(s.number());
         if (way != table.end()) s.jump(way->second);
     }},

@@ -55,7 +55,7 @@ bool load(std::initializer_list<std::pair<Ref<Sprite>*, int>> sprites) {
 // The one that a click does: with a cheat on, Shift does the second one.
 int topIndex() {
     const int size = MiniMenu::size();
-    return Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && size > 2 ? size - 2 : size - 1;
+    return Cheat::shiftClick && Keyboard::pressedKeys.at(Keyboard::KEY_SHIFT) && size > 2 ? size - 2 : size - 1;
 }
 
 bool isAt(int x, int y) { return InterfaceInput::mouseX == x && InterfaceInput::mouseY == y; }

@@ -144,9 +144,9 @@ const ScriptInstruction PLAYER[] = {
         s.push(Wrapping(n[0]) + tileNumber(n[2], n[1], n[3]));
     }},
     {3337, get<&Client::affiliate>},
-    {5100, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys[Keyboard::KEY_ALT]); }},
-    {5101, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys[Keyboard::KEY_CTRL]); }},
-    {5102, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys[Keyboard::KEY_SHIFT]); }},
+    {5100, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys.at(Keyboard::KEY_ALT)); }},
+    {5101, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys.at(Keyboard::KEY_CTRL)); }},
+    {5102, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys.at(Keyboard::KEY_SHIFT)); }},
 };
 
 // ---- Answers to the server ---------------------------------------------------------------------
@@ -279,8 +279,8 @@ const ScriptInstruction OTHERS[] = {
 
 // ---- The Grand Exchange ------------------------------------------------------------------------
 
-template <int StockMarketOffer::* FIELD> void getOfOffer(ScriptRun& s) { s.push((*StockMarketManager::offers[s.number()]).*FIELD); }
-template <int STATUS> void isOfferSo(ScriptRun& s) { s.pushFlag(StockMarketManager::offers[s.number()]->status == STATUS); }
+template <int StockMarketOffer::* FIELD> void getOfOffer(ScriptRun& s) { s.push((*StockMarketManager::offers.at(s.number())).*FIELD); }
+template <int STATUS> void isOfferSo(ScriptRun& s) { s.pushFlag(StockMarketManager::offers.at(s.number())->status == STATUS); }
 
 const ScriptInstruction EXCHANGE[] = {
     {3903, getOfOffer<&StockMarketOffer::type>},
@@ -373,7 +373,7 @@ const ScriptInstruction CHAT[] = {
     {5003, getLine<&Chat::messages>},
     {5004, [](ScriptRun& s) {
         const int index = s.number();
-        s.push(index < MESSAGES && Chat::messages[index] != nullptr ? Chat::types[index] : -1);
+        s.push(index < MESSAGES && Chat::messages[index] != nullptr ? Chat::types.at(index) : -1);
     }},
     {5005, get<&Chat::privateFilter>},
     {5008, say},
@@ -382,7 +382,7 @@ const ScriptInstruction CHAT[] = {
     {5011, getLine<&Chat::clans>},
     {5012, [](ScriptRun& s) {
         const int index = s.number();
-        s.push(index < MESSAGES ? Chat::phraseIds[index] : -1);
+        s.push(index < MESSAGES ? Chat::phraseIds.at(index) : -1);
     }},
     {5015, [](ScriptRun& s) {
         const bool isLoggedIn = PlayerList::self != nullptr && PlayerList::self->username != nullptr;
@@ -424,7 +424,7 @@ template <typename Types, typename Type, UniqueArray<int> Type::* NUMBERS> void 
 }
 template <typename Types, typename Type, UniqueArray<int> Type::* NUMBERS> void oneOf(ScriptRun& s) {
     const int* const n = s.numbers(2);
-    s.push(((*Types::get(n[0])).*NUMBERS)[n[1]]);
+    s.push(((*Types::get(n[0])).*NUMBERS).at(n[1]));
 }
 typedef QuickChatCatTypeList Menus;
 typedef QuickChatCatType Menu;

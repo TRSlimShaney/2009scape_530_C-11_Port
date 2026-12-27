@@ -53,7 +53,7 @@ Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int f
         next.frame = 0;
     }
     if (usesSecondSet && !seq.frameset.empty()) {
-        const auto second = [&seq](int i) { return i < seq.frameset.length() && seq.frameset[i] != 65535 ? FrameId(seq.frameset[i]) : FrameId(); };
+        const auto second = [&seq](int i) { return i < seq.frameset.length() && seq.frameset.at(i) != 65535 ? FrameId(seq.frameset.at(i)) : FrameId(); };
         secondNow = second(frame);
         if (seq.tweens() && nextFrame != -1) secondNext = second(nextFrame);
     }
@@ -63,7 +63,7 @@ Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int f
         changesColors |= id.changesColors();
     }
     const bool turnNormals = seq.hasModelTransforms;
-    const int duration = seq.frameDelay[frame];
+    const int duration = seq.frameDelay.at(frame);
     const Ref<Model> moved = (model.get()->*copy)(!changesAlpha, !changesColors, !turnNormals);
     if (quarters != 0) moved->turnQuarters(quarters, turnNormals);
     moved->applyAnimation(now.frameset, now.frame, next.frameset, next.frame, time - 1, duration, turnNormals);
@@ -127,7 +127,7 @@ void SeqType::decodeField(int field, Buffer& buffer) {
         case 2: replayoff = buffer.g2(); break;
         case 3:
             framegroup = UniqueArray<bool>(256);
-            for (int count = buffer.g1(); count > 0; count--) framegroup[buffer.g1()] = true;
+            for (int count = buffer.g1(); count > 0; count--) framegroup.at(buffer.g1()) = true;
             break;
         case 4: stretches = true; break;
         case 5: priority = buffer.g1(); break;
@@ -145,7 +145,7 @@ void SeqType::decodeField(int field, Buffer& buffer) {
                 if (count == 0) continue;
                 sounds = UniqueArray<int>(count);
                 sounds[0] = buffer.g3();  // the others are used at random instead
-                for (int i = 1; i < count; i++) sounds[i] = buffer.g2();
+                for (int i = 1; i < count; i++) sounds.at(i) = buffer.g2();
             }
             break;
         case 14: hasModelTransforms = true; break;

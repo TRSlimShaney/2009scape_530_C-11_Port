@@ -78,7 +78,7 @@ bool stillExists(const Component& component) {
     const int index = component.childId;
     if (index < 0) return true;
     const Ref<Component> parent = InterfaceList::getComponent(component.layer);
-    return parent != nullptr && parent->children != nullptr && index < parent->children.length() && parent->children[index].get() == &component;
+    return parent != nullptr && parent->children != nullptr && index < parent->children.length() && parent->children.at(index).get() == &component;
 }
 
 // ---- The world map, that can be dragged ----
@@ -97,7 +97,7 @@ void teleportTo(int x, int y) {
 void dragMap(const Component& c, int x, int y, bool isClicked, bool isPressed) {
     const int mouseX = Mouse::lastMouseX, mouseY = Mouse::lastMouseY;
     if (isClicked) {
-        if (Keyboard::pressedKeys[Keyboard::KEY_CTRL] && LoginManager::staffModLevel > 0) {
+        if (Keyboard::pressedKeys.at(Keyboard::KEY_CTRL) && LoginManager::staffModLevel > 0) {
             teleportTo(Mouse::clickX - x - c.width / 2, Mouse::clickY - y - c.height / 2);
             return;
         }
@@ -124,23 +124,23 @@ struct MouseState { bool isOver, isDown, isClicked; };  // on the component
 
 bool areModifiersDown(int modifiers) {
     enum { CTRL = 1, ALT = 2, SHIFT = 4 };
-    return ((modifiers & ALT) == 0 || Keyboard::pressedKeys[Keyboard::KEY_ALT]) && ((modifiers & CTRL) == 0 || Keyboard::pressedKeys[Keyboard::KEY_CTRL])
-        && ((modifiers & SHIFT) == 0 || Keyboard::pressedKeys[Keyboard::KEY_SHIFT]);
+    return ((modifiers & ALT) == 0 || Keyboard::pressedKeys.at(Keyboard::KEY_ALT)) && ((modifiers & CTRL) == 0 || Keyboard::pressedKeys.at(Keyboard::KEY_CTRL))
+        && ((modifiers & SHIFT) == 0 || Keyboard::pressedKeys.at(Keyboard::KEY_SHIFT));
 }
 
 // Keys that do one of its options, again and again while they are down
 void pressKeys(Component& c) {
     if (c.keyCodes == nullptr) return;
     for (int i = 0; i < c.keyCodes.length(); i++) {
-        if (!Keyboard::pressedKeys[c.keyCodes[i]]) {
-            if (!c.keyRepeatTimers.empty()) c.keyRepeatTimers[i] = 0;
+        if (!Keyboard::pressedKeys.at(c.keyCodes.at(i))) {
+            if (!c.keyRepeatTimers.empty()) c.keyRepeatTimers.at(i) = 0;
             continue;
         }
-        if ((!c.keyRepeatTimers.empty() && Client::cycle < c.keyRepeatTimers[i]) || !areModifiersDown(c.keyModifiers[i])) continue;
+        if ((!c.keyRepeatTimers.empty() && Client::cycle < c.keyRepeatTimers.at(i)) || !areModifiersDown(c.keyModifiers.at(i))) continue;
         ClientProt::sendButtonClick("", -1, i + 1, c.id);
-        const int delay = c.keyRepeatDelays[i];
+        const int delay = c.keyRepeatDelays.at(i);
         if (c.keyRepeatTimers.empty()) c.keyRepeatTimers = UniqueArray<int>(c.keyCodes.length());
-        c.keyRepeatTimers[i] = delay == 0 ? INT_MAX : Client::cycle + delay;
+        c.keyRepeatTimers.at(i) = delay == 0 ? INT_MAX : Client::cycle + delay;
     }
 }
 
@@ -285,7 +285,7 @@ void updateOlder(const Ref<Component>& component, const Components& components, 
     Component& c = *component;
     if (Dragging::component != nullptr || HeldItem::inventory != nullptr || MiniMenu::isOpen) return;
     if (box.contains(Mouse::lastMouseX, Mouse::lastMouseY)) {
-        if (c.hoverLayer >= 0) InterfaceInput::hovered = components[c.hoverLayer];
+        if (c.hoverLayer >= 0) InterfaceInput::hovered = components.at(c.hoverLayer);
         else if (c.overColor != 0) InterfaceInput::hovered = component;
         if (c.type == Component::TOOLTIP) InterfaceInput::tooltipOf = component;
     }
@@ -313,7 +313,7 @@ bool canDoSomething(const Component& c) {
 // Those that are in a layer. x, y: its corner
 void updateLayer(const Components components, int layer, const Box& clip, int x, int y) {
     for (int i = 0; i < components.length(); i++) {
-        const Ref<Component> component = components[i];  // a key that is pressed may close the interface
+        const Ref<Component> component = components.at(i);  // a key that is pressed may close the interface
         if (component == nullptr || component->layer != layer) continue;
         Component& c = *component;
         if (!canDoSomething(c) || (c.isNewer && InterfaceList::isHidden(c))) continue;
@@ -339,7 +339,7 @@ void updateLayer(const Components components, int layer, const Box& clip, int x,
 }
 
 void updateInterface(int id, const Box& clip, int x, int y) {
-    if (InterfaceList::load(id)) updateLayer(InterfaceList::components[id], NO_LAYER, clip, x, y);
+    if (InterfaceList::load(id)) updateLayer(InterfaceList::components.at(id), NO_LAYER, clip, x, y);
 }
 
 Ref<Component> s_hoveredBefore, s_tooltipOfBefore;

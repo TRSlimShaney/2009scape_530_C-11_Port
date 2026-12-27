@@ -10,6 +10,7 @@
 #include "core/Object.h"
 #include "core/ObjectCache.h"
 #include "core/RsaKey.h"
+#include "ui/OpenInterfaces.h"
 
 using namespace rt4;
 
@@ -107,11 +108,25 @@ void encryption() {
     expect(hex(RsaKey("251", 1).encrypt({200})) == "00c8", "a zero before a set first bit");
 }
 
+// A server could otherwise make the client draw without end.
+void interfacesInsideThemselves() {
+    OpenInterfaces all;
+    const auto isRefused = [&](int parent, int id) {
+        try { all.put(OpenInterface{parent << 16 | 3, id, 0}); } catch (const ArgumentError&) { return true; }
+        return false;
+    };
+    expect(!isRefused(1, 2) && !isRefused(2, 3) && !isRefused(4, 3), "interfaces in each other");
+    expect(isRefused(5, 5) && isRefused(2, 1) && isRefused(3, 1), "an interface inside itself");
+    all.remove(1 << 16 | 3);
+    expect(!isRefused(3, 1), "an interface that no longer has the other one");
+}
+
 int main() {
     wrapping();
     encryption();
     objectCache();
     languages();
+    interfacesInsideThemselves();
     std::printf(failures ? "%d FAILED\n" : "PASS\n", failures);
     return failures ? 1 : 0;
 }

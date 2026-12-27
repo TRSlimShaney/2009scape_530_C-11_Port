@@ -146,7 +146,9 @@ private:
 
 bool PathFinder::walk(const Target& target, bool orNear, Reason reason) {
     Player& self = *PlayerList::self;
-    Search search(*collisionMaps[Player::plane], {self.steps[0].x, self.steps[0].y}, std::max(self.getSize(), 1));
+    const Tile start = {self.steps[0].x, self.steps[0].y};
+    if (start.x < 0 || start.y < 0 || start.x >= MAP_SIZE || start.y >= MAP_SIZE) return false;
+    Search search(*collisionMaps.at(Player::plane), start, std::max(self.getSize(), 1));
     Tile end;
     const bool found = search.findTarget(target, end);
     endsNearby = false;

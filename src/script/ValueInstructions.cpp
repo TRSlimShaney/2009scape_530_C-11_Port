@@ -199,7 +199,7 @@ template <UniqueArray<Text> ObjType::* OPTIONS> void pushItemOption(ScriptRun& s
     const int option = n[1];
     const Ref<ObjType> type = ObjTypeList::get(n[0]);
     const UniqueArray<Text>& options = (*type).*OPTIONS;
-    s.push(option >= 1 && option <= 5 && options[option - 1] != nullptr ? options[option - 1] : Text(""));
+    s.push(option >= 1 && option <= 5 && options.at(option - 1) != nullptr ? options.at(option - 1) : Text(""));
 }
 
 // The same item as a banknote, or as itself.

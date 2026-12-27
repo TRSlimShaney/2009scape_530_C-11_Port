@@ -144,10 +144,10 @@ void send(const Request& request, const Entry& e) {
     int id = (int)e.key;
     switch (request.target) {
     case NPC:
-        if (!walkTo(NpcList::npcs[id].get())) return;
+        if (!walkTo(NpcList::npcs.at(id).get())) return;
         break;
     case PLAYER:
-        if (!walkTo(PlayerList::players[id].get())) return;
+        if (!walkTo(PlayerList::players.at(id).get())) return;
         break;
     case LOC:
     case REACHED_LOC:
@@ -181,7 +181,7 @@ void examine(int opcode, int id) {
 void examineItem(const Entry& e) {
     const int MANY = 100000;  // their number is told instead
     const Ref<Component> inventory = InterfaceList::getComponent(e.b);
-    const int id = (int)e.key, count = inventory == nullptr ? 0 : inventory->objCounts[e.a];
+    const int id = (int)e.key, count = inventory == nullptr ? 0 : inventory->objCounts.at(e.a);
     if (count < MANY) examine(EXAMINE_ITEM_TYPE, id);
     else Chat::add("", 0, Text::number(count) + " x " + ObjTypeList::get(id)->name);
     HeldItem::press(e.b, e.a);
@@ -189,7 +189,7 @@ void examineItem(const Entry& e) {
 
 void examineNpc(int id) {
     Cross::show(Cross::ACT);
-    const Ref<Npc> npc = NpcList::npcs[id];
+    const Ref<Npc> npc = NpcList::npcs.at(id);
     if (npc == nullptr) return;
     const Ref<NpcType> type = npc->type->variants ? npc->type->getVariant() : npc->type;
     if (type != nullptr) examine(EXAMINE_NPC_TYPE, type->id);
@@ -254,10 +254,10 @@ void changeSetting(int componentId, bool isToggle) {
     clickButton(componentId);
     const Component& button = *InterfaceList::getComponent(componentId);
     if (button.valueScripts.empty() || button.valueScripts[0][0] != SETTING) return;
-    const int setting = button.valueScripts[0][1], before = VarpDomain::activeVarps[setting];
+    const int setting = button.valueScripts[0][1], before = VarpDomain::activeVarps.at(setting);
     const int value = isToggle ? 1 - before : button.comparedWith[0];
     if (value == before) return;
-    VarpDomain::activeVarps[setting] = value;
+    VarpDomain::activeVarps.at(setting) = value;
     VarpDomain::refreshMagicVarp(setting);
 }
 

@@ -153,7 +153,7 @@ bool AudioChannel::fill(int64_t now) {
         queued += BLOCK;
         mixBlock();
         for (size_t i = 0; i < output_.size(); i++) {
-            output_[i] = (int16_t)(std::max(-0x800000, std::min(mixed_[(int)i], 0x7FFFFF)) >> 8);
+            output_[i] = (int16_t)(std::max(-0x800000, std::min(mixed_.at((int)i), 0x7FFFFF)) >> 8);
         }
         line_->write(output_.data(), BLOCK);
     }

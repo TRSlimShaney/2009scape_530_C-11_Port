@@ -69,7 +69,7 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
     out.p1(length * 2 + 3 + (reason == PathFinder::MINIMAP_CLICK ? 14 : 0));
 
     const PathFinder::Turn first = path.back();
-    out.p1add(Keyboard::pressedKeys[Keyboard::KEY_CTRL] ? 1 : 0);
+    out.p1add(Keyboard::pressedKeys.at(Keyboard::KEY_CTRL) ? 1 : 0);
     out.p2(Camera::originX + first.x);
     out.p2add(Camera::originY + first.y);
     for (int i = 1; i < length; i++) {
@@ -94,7 +94,7 @@ void ClientProt::clickPlayerOption(int option, const Text& playerName) {
     Packet& out = Protocol::outboundBuffer;
     for (int i = 0; i < PlayerList::size; i++) {
         const int id = PlayerList::ids[i];
-        const Ref<Player> player = PlayerList::players[id];
+        const Ref<Player> player = PlayerList::players.at(id);
         if (player == nullptr || player->username == nullptr || !player->username.equalsIgnoreCase(name)) continue;
         PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
         if (option == 1 || option == 4 || option == 7) {

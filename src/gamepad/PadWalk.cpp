@@ -81,7 +81,7 @@ int openOption(int64_t key) {
     if ((name.find("door") == std::string::npos && name.find("gate") == std::string::npos) || name.find("trapdoor") != std::string::npos) return -1;
     static const Text OPEN = "Open";
     for (int i = 0; i < 5; i++)
-        if (type->ops[i] != nullptr && type->ops[i].equalsIgnoreCase(OPEN)) return i;
+        if (type->ops.at(i) != nullptr && type->ops.at(i).equalsIgnoreCase(OPEN)) return i;
     return -1;
 }
 
@@ -127,7 +127,7 @@ void PadWalk::frame(double seconds) {
         // server takes a step, is for one
         if (s_walking && (s_sentX != s_lastX || s_sentY != s_lastY)) {
             int x = fromX, y = fromY;
-            if (!s_stepped) PadWalk::aim(PathFinder::collisionMaps[Player::plane]->flags, std::cos(s_sentAngle), std::sin(s_sentAngle), 1, x, y);
+            if (!s_stepped) PadWalk::aim(PathFinder::collisionMaps.at(Player::plane)->flags, std::cos(s_sentAngle), std::sin(s_sentAngle), 1, x, y);
             walkTo(x, y);
         }
         s_walking = false;
@@ -144,7 +144,7 @@ void PadWalk::frame(double seconds) {
         if (s_sinceSent < SEND_EVERY || (turned < TURNED && left > SHORT && s_sinceStep < STUCK_AFTER)) return;
     }
     int x = fromX, y = fromY;
-    PadWalk::aim(PathFinder::collisionMaps[Player::plane]->flags, east, north, AHEAD, x, y, [](int tileX, int tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
+    PadWalk::aim(PathFinder::collisionMaps.at(Player::plane)->flags, east, north, AHEAD, x, y, [](int tileX, int tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
     // on its way there already, or nowhere to go
     const bool same = s_walking && Camera::originX + x == s_sentX && Camera::originY + y == s_sentY;
     const bool blocked = x == fromX && y == fromY;

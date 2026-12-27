@@ -33,9 +33,9 @@ void decodeVertices(RawModel& model, Buffer& flags, Buffer& xs, Buffer& ys, Buff
         if (changed & 1) x += xs.gsmart();
         if (changed & 2) y += ys.gsmart();
         if (changed & 4) z += zs.gsmart();
-        model.vertexX[i] = x;
-        model.vertexY[i] = y;
-        model.vertexZ[i] = z;
+        model.vertexX.at(i) = x;
+        model.vertexY.at(i) = y;
+        model.vertexZ.at(i) = z;
     }
 }
 
@@ -57,9 +57,9 @@ void decodeTriangles(RawModel& model, Buffer& types, Buffer& corners) {
             std::swap(a, b);
         }
         c = last += corners.gsmart();
-        model.triangleA[i] = a;
-        model.triangleB[i] = b;
-        model.triangleC[i] = c;
+        model.triangleA.at(i) = a;
+        model.triangleB.at(i) = b;
+        model.triangleC.at(i) = c;
     }
 }
 
@@ -109,7 +109,7 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
     int mappingCount = 0;
     priority = -1;
     for (int i = 0; i < count; i++) {
-        const RawModel* const model = models[i].get();
+        const RawModel* const model = models.at(i).get();
         if (!model) continue;
         vertexCount += model->vertexCount;
         triangleCount += model->triangleCount;
@@ -142,25 +142,25 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
     triangleCount = 0;
     mappingCount = 0;
     for (int i = 0; i < count; i++) {
-        if (!models[i]) continue;
-        const RawModel& model = *models[i];
+        if (!models.at(i)) continue;
+        const RawModel& model = *models.at(i);
         const int16_t source = (int16_t)shl(1, i);
         for (int j = 0; j < model.triangleCount; j++) {
             const int t = triangleCount++;
-            if (model.triangleTypes) triangleTypes[t] = model.triangleTypes[j];
-            if (priorities) trianglePriorities[t] = model.trianglePriorities ? model.trianglePriorities[j] : model.priority;
-            if (model.triangleAlpha) triangleAlpha[t] = model.triangleAlpha[j];
-            if (model.triangleBones) triangleBones[t] = model.triangleBones[j];
-            if (textures) triangleTextures[t] = model.triangleTextures ? model.triangleTextures[j] : (int16_t)-1;
+            if (model.triangleTypes) triangleTypes.at(t) = model.triangleTypes.at(j);
+            if (priorities) trianglePriorities.at(t) = model.trianglePriorities ? model.trianglePriorities.at(j) : model.priority;
+            if (model.triangleAlpha) triangleAlpha.at(t) = model.triangleAlpha.at(j);
+            if (model.triangleBones) triangleBones.at(t) = model.triangleBones.at(j);
+            if (textures) triangleTextures.at(t) = model.triangleTextures ? model.triangleTextures.at(j) : (int16_t)-1;
             if (mapped) {
-                const bool own = !model.triangleMappings || model.triangleMappings[j] == -1;
-                triangleMappings[t] = own ? (int8_t)-1 : (int8_t)(model.triangleMappings[j] + mappingCount);
+                const bool own = !model.triangleMappings || model.triangleMappings.at(j) == -1;
+                triangleMappings.at(t) = own ? (int8_t)-1 : (int8_t)(model.triangleMappings.at(j) + mappingCount);
             }
-            triangleColors[t] = model.triangleColors[j];
-            triangleSources[t] = source;
-            triangleA[t] = addVertex(model, model.triangleA[j], source);
-            triangleB[t] = addVertex(model, model.triangleB[j], source);
-            triangleC[t] = addVertex(model, model.triangleC[j], source);
+            triangleColors.at(t) = model.triangleColors.at(j);
+            triangleSources.at(t) = source;
+            triangleA.at(t) = addVertex(model, model.triangleA.at(j), source);
+            triangleB.at(t) = addVertex(model, model.triangleB.at(j), source);
+            triangleC.at(t) = addVertex(model, model.triangleC.at(j), source);
         }
         for (int j = 0; model.mappings && j < model.mappings.length(); j++) {
             TextureMapping& mapping = mappings[mappingCount++];
@@ -176,20 +176,20 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
 }
 
 int RawModel::addVertex(const RawModel& from, int vertex, int16_t source) {
-    const int x = from.vertexX[vertex], y = from.vertexY[vertex], z = from.vertexZ[vertex];
+    const int x = from.vertexX.at(vertex), y = from.vertexY.at(vertex), z = from.vertexZ.at(vertex);
     const int* const xs = vertexX.data();
     for (int i = 0; i < vertexCount; i++) {
-        if (xs[i] == x && vertexY[i] == y && vertexZ[i] == z) {
-            vertexSources[i] |= source;
+        if (xs[i] == x && vertexY.at(i) == y && vertexZ.at(i) == z) {
+            vertexSources.at(i) |= source;
             return i;
         }
     }
     const int added = vertexCount++;
-    vertexX[added] = x;
-    vertexY[added] = y;
-    vertexZ[added] = z;
-    vertexSources[added] = source;
-    if (from.vertexBones) vertexBones[added] = from.vertexBones[vertex];
+    vertexX.at(added) = x;
+    vertexY.at(added) = y;
+    vertexZ.at(added) = z;
+    vertexSources.at(added) = source;
+    if (from.vertexBones) vertexBones.at(added) = from.vertexBones.at(vertex);
     return added;
 }
 
@@ -281,7 +281,7 @@ void RawModel::decode(const Array<int8_t>& bytes) {
         if (mappingCount > 0) {
             triangleMappings = Array<int8_t>(triangleCount);
             for (int i = 0; i < triangleCount; i++) {
-                triangleMappings[i] = triangleTextures[i] == -1 ? (int8_t)-1 : (int8_t)(textureMappings.g1() - 1);
+                triangleMappings.at(i) = triangleTextures.at(i) == -1 ? (int8_t)-1 : (int8_t)(textureMappings.g1() - 1);
             }
         }
     }
@@ -351,16 +351,16 @@ void RawModel::decodeOld(const Array<int8_t>& bytes) {
         triangleTextures = Array<int16_t>(triangleCount);
         for (int i = 0; i < triangleCount; i++) {
             const int flag = flags.g1();
-            triangleTypes[i] = flag & 1 ? FLAT : SMOOTH;
+            triangleTypes.at(i) = flag & 1 ? FLAT : SMOOTH;
             anyFlat |= (flag & 1) != 0;
             if (flag & 2) {
-                triangleMappings[i] = (int8_t)(flag >> 2);
-                triangleTextures[i] = triangleColors[i];
-                triangleColors[i] = 127;
-                anyTexture |= triangleTextures[i] != -1;
+                triangleMappings.at(i) = (int8_t)(flag >> 2);
+                triangleTextures.at(i) = triangleColors.at(i);
+                triangleColors.at(i) = 127;
+                anyTexture |= triangleTextures.at(i) != -1;
             } else {
-                triangleMappings[i] = -1;
-                triangleTextures[i] = -1;
+                triangleMappings.at(i) = -1;
+                triangleTextures.at(i) = -1;
             }
         }
     }
@@ -387,10 +387,10 @@ void RawModel::decodeOld(const Array<int8_t>& bytes) {
         // A mapping by the triangle's own corners needn't be one.
         bool anyMapping = false;
         for (int i = 0; i < triangleCount; i++) {
-            if (triangleMappings[i] == -1) continue;
-            const TextureMapping& mapping = mappings[triangleMappings[i] & 0xFF];
-            if ((mapping.p & 0xFFFF) == triangleA[i] && (mapping.m & 0xFFFF) == triangleB[i] && (mapping.n & 0xFFFF) == triangleC[i]) {
-                triangleMappings[i] = -1;
+            if (triangleMappings.at(i) == -1) continue;
+            const TextureMapping& mapping = mappings[triangleMappings.at(i) & 0xFF];
+            if ((mapping.p & 0xFFFF) == triangleA.at(i) && (mapping.m & 0xFFFF) == triangleB.at(i) && (mapping.n & 0xFFFF) == triangleC.at(i)) {
+                triangleMappings.at(i) = -1;
             } else {
                 anyMapping = true;
             }
@@ -441,28 +441,28 @@ Ref<RawModel> RawModel::copyOnTerrain(int skew, int amount, const HeightMap& hei
 
 int RawModel::addGroundVertex(int x, int z) {
     for (int i = 0; i < vertexCount; i++) {
-        if (vertexX[i] == x && vertexY[i] == 0 && vertexZ[i] == z) return i;
+        if (vertexX.at(i) == x && vertexY.at(i) == 0 && vertexZ.at(i) == z) return i;
     }
-    vertexX[vertexCount] = x;
-    vertexZ[vertexCount] = z;
+    vertexX.at(vertexCount) = x;
+    vertexZ.at(vertexCount) = z;
     return vertexCount++;
 }
 
 void RawModel::addTriangle(int a, int b, int c, int16_t color, int8_t alpha) {
-    triangleA[triangleCount] = a;
-    triangleB[triangleCount] = b;
-    triangleC[triangleCount] = c;
-    triangleTypes[triangleCount] = FLAT;
-    triangleMappings[triangleCount] = -1;
-    triangleColors[triangleCount] = color;
-    triangleTextures[triangleCount] = -1;
-    triangleAlpha[triangleCount] = alpha;
+    triangleA.at(triangleCount) = a;
+    triangleB.at(triangleCount) = b;
+    triangleC.at(triangleCount) = c;
+    triangleTypes.at(triangleCount) = FLAT;
+    triangleMappings.at(triangleCount) = -1;
+    triangleColors.at(triangleCount) = color;
+    triangleTextures.at(triangleCount) = -1;
+    triangleAlpha.at(triangleCount) = alpha;
     triangleCount++;
 }
 
 void RawModel::mirrorZ() {
-    for (int i = 0; i < vertexCount; i++) vertexZ[i] = -vertexZ[i];
-    for (int i = 0; i < triangleCount; i++) std::swap(triangleA[i], triangleC[i]);
+    for (int i = 0; i < vertexCount; i++) vertexZ.at(i) = -vertexZ.at(i);
+    for (int i = 0; i < triangleCount; i++) std::swap(triangleA.at(i), triangleC.at(i));
     verticesChanged();
 }
 
@@ -490,9 +490,9 @@ void RawModel::calculateNormals() {
     if (vertexNormals) return;
     vertexNormals = Array<Normal>(vertexCount);
     for (int i = 0; i < triangleCount; i++) {
-        const int a = triangleA[i], b = triangleB[i], c = triangleC[i];
-        const Wrapping abX = vertexX[b] - vertexX[a], abY = vertexY[b] - vertexY[a], abZ = vertexZ[b] - vertexZ[a];
-        const Wrapping acX = vertexX[c] - vertexX[a], acY = vertexY[c] - vertexY[a], acZ = vertexZ[c] - vertexZ[a];
+        const int a = triangleA.at(i), b = triangleB.at(i), c = triangleC.at(i);
+        const Wrapping abX = vertexX.at(b) - vertexX.at(a), abY = vertexY.at(b) - vertexY.at(a), abZ = vertexZ.at(b) - vertexZ.at(a);
+        const Wrapping acX = vertexX.at(c) - vertexX.at(a), acY = vertexY.at(c) - vertexY.at(a), acZ = vertexZ.at(c) - vertexZ.at(a);
         int x = abY * acZ - acY * abZ;
         int y = abZ * acX - acZ * abX;
         int z = abX * acY - acX * abY;
@@ -506,15 +506,15 @@ void RawModel::calculateNormals() {
         normal.x = x * 256 / length;
         normal.y = y * 256 / length;
         normal.z = z * 256 / length;
-        const int8_t type = triangleTypes ? triangleTypes[i] : SMOOTH;
+        const int8_t type = triangleTypes ? triangleTypes.at(i) : SMOOTH;
         if (type == SMOOTH) {
             normal.faces = 1;
-            vertexNormals[a].add(normal);
-            vertexNormals[b].add(normal);
-            vertexNormals[c].add(normal);
+            vertexNormals.at(a).add(normal);
+            vertexNormals.at(b).add(normal);
+            vertexNormals.at(c).add(normal);
         } else if (type == FLAT) {
             if (!triangleNormals) triangleNormals = Array<Normal>(triangleCount);
-            triangleNormals[i] = normal;
+            triangleNormals.at(i) = normal;
         }
     }
 }
@@ -532,18 +532,18 @@ void RawModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int of
     const int* const otherY = other.vertexY.data();
     const int* const otherZ = other.vertexZ.data();
     for (int i = 0; i < vertexCount; i++) {
-        const Normal& normal = vertexNormals[i];
+        const Normal& normal = vertexNormals.at(i);
         if (normal.faces == 0) continue;
-        const int x = vertexX[i] - offsetX, y = vertexY[i] - offsetY, z = vertexZ[i] - offsetZ;
+        const int x = vertexX.at(i) - offsetX, y = vertexY.at(i) - offsetY, z = vertexZ.at(i) - offsetZ;
         if (y < box.minY || y > box.maxY || x < box.minX || x > box.maxX || z < box.minZ || z > box.maxZ) continue;
         for (int j = 0; j < other.vertexCount; j++) {
             if (otherX[j] != x || otherZ[j] != z || otherY[j] != y) continue;
-            const Normal& otherNormal = other.vertexNormals[j];
+            const Normal& otherNormal = other.vertexNormals.at(j);
             if (otherNormal.faces == 0) continue;
             if (!mergedNormals) mergedNormals = vertexNormals.clone();
             if (!other.mergedNormals) other.mergedNormals = other.vertexNormals.clone();
-            mergedNormals[i].add(otherNormal);
-            other.mergedNormals[j].add(normal);
+            mergedNormals.at(i).add(otherNormal);
+            other.mergedNormals.at(j).add(normal);
             shared[i] = 1;
             otherShared[j] = 1;
             count++;
@@ -553,9 +553,9 @@ void RawModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int of
     // What lies between two models can't be seen.
     const auto hide = [](RawModel& model, const std::vector<char>& isShared) {
         for (int i = 0; i < model.triangleCount; i++) {
-            if (!isShared[model.triangleA[i]] || !isShared[model.triangleB[i]] || !isShared[model.triangleC[i]]) continue;
+            if (!isShared[model.triangleA.at(i)] || !isShared[model.triangleB.at(i)] || !isShared[model.triangleC.at(i)]) continue;
             if (!model.triangleTypes) model.triangleTypes = Array<int8_t>(model.triangleCount);
-            model.triangleTypes[i] = HIDDEN;
+            model.triangleTypes.at(i) = HIDDEN;
         }
     };
     hide(*this, shared);

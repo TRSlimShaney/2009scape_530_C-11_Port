@@ -30,11 +30,11 @@ template <typename Do>
 void forEveryone(const Do& act) {
     if (PlayerList::self != nullptr) act(PlayerList::self);
     for (int i = 0; i < PlayerList::size; i++) {
-        const Ref<Player>& player = PlayerList::players[PlayerList::ids[i]];
+        const Ref<Player>& player = PlayerList::players.at(PlayerList::ids[i]);
         if (player != nullptr && player != PlayerList::self) act(player);
     }
     for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc>& npc = NpcList::npcs[NpcList::ids[i]];
+        const Ref<Npc>& npc = NpcList::npcs.at(NpcList::ids[i]);
         if (npc != nullptr) act(npc);
     }
 }

@@ -37,7 +37,7 @@ void makeRoom(UniqueArray<T>& array, int index, const T& filler) {
     if (!array.empty() && index < array.length()) return;
     UniqueArray<T> longer(index + 1);
     const int before = array.empty() ? 0 : array.length();
-    for (int i = 0; i <= index; i++) longer[i] = i < before ? array[i] : filler;
+    for (int i = 0; i <= index; i++) longer.at(i) = i < before ? array.at(i) : filler;
     array = std::move(longer);
 }
 
@@ -67,7 +67,7 @@ struct Allowed {
         for (int i = 0; i < 5; i++) {
             const Text option = in.gjstr();
             if (option.length() == 0) continue;
-            options[i] = option;
+            options.at(i) = option;
             add(23 + i, true);
         }
         return options;
@@ -107,8 +107,8 @@ void Component::decodeOlder(Buffer& in) {
         comparisons = UniqueArray<int>(comparisonCount);
         comparedWith = UniqueArray<int>(comparisonCount);
         for (int i = 0; i < comparisonCount; i++) {
-            comparisons[i] = in.g1();
-            comparedWith[i] = in.g2();
+            comparisons.at(i) = in.g1();
+            comparedWith.at(i) = in.g2();
         }
     }
     const int scriptCount = in.g1();
@@ -141,11 +141,11 @@ void Component::decodeOlder(Buffer& in) {
         invOffsetY = UniqueArray<int>(PLACED_SLOTS);
         invSprite = UniqueArray<int>(PLACED_SLOTS);
         for (int i = 0; i < PLACED_SLOTS; i++) {
-            invSprite[i] = -1;
+            invSprite.at(i) = -1;
             if (!readFlag(in)) continue;
-            invOffsetX[i] = in.g2b();
-            invOffsetY[i] = in.g2b();
-            invSprite[i] = in.g4();
+            invOffsetX.at(i) = in.g2b();
+            invOffsetY.at(i) = in.g2b();
+            invSprite.at(i) = in.g4();
         }
         invOptions = allowed.readOptions(in);
     }
@@ -290,9 +290,9 @@ void Component::decodeNewer(Buffer& in) {
             keyModifiers = Array<int8_t>(MOST);
         }
         const int key = (first >> 4) - 1, delay = (first & 0xF) << 8 | in.g1();
-        keyRepeatDelays[key] = delay == NEVER ? -1 : delay;
-        keyCodes[key] = in.g1b();
-        keyModifiers[key] = in.g1b();
+        keyRepeatDelays.at(key) = delay == NEVER ? -1 : delay;
+        keyCodes.at(key) = in.g1b();
+        keyModifiers.at(key) = in.g1b();
     }
     optionBase = in.gjstr();
     const int counts = in.g1(), opCount = counts & 0xF, cursorCount = counts >> 4;
@@ -304,7 +304,7 @@ void Component::decodeNewer(Buffer& in) {
     for (int i = 0; i < std::min(cursorCount, 2); i++) {
         const int index = in.g1();
         if (i == 0) makeRoom(opCursors, index, -1);
-        opCursors[index] = in.g2();
+        opCursors.at(index) = in.g2();
     }
     dragDeadzone = in.g1();
     dragDeadtime = in.g1();
@@ -342,27 +342,27 @@ ScriptCall Component::decodeScript(Buffer& in) {
 
 void Component::setOp(const Text& op, int index) {
     makeRoom(ops, index, Text());
-    ops[index] = op;
+    ops.at(index) = op;
 }
 
 void Component::setOpCursor(int index, int cursor) {
     makeRoom(opCursors, index, opCursors.empty() ? 0 : -1);
-    opCursors[index] = cursor;
+    opCursors.at(index) = cursor;
 }
 
 Component::Point Component::slotPosition(int slot) const {
     const int SIZE = 32;
     Point corner{slot % baseWidth * (invMarginX + SIZE), slot / baseWidth * (invMarginY + SIZE)};
     if (slot < PLACED_SLOTS) {
-        corner.x += invOffsetX[slot];
-        corner.y += invOffsetY[slot];
+        corner.x += invOffsetX.at(slot);
+        corner.y += invOffsetY.at(slot);
     }
     return corner;
 }
 
 void Component::swapObjs(int slot, int other) {
-    std::swap(objTypes[slot], objTypes[other]);
-    std::swap(objCounts[slot], objCounts[other]);
+    std::swap(objTypes.at(slot), objTypes.at(other));
+    std::swap(objCounts.at(slot), objCounts.at(other));
 }
 
 // Of each line, only the first stretch counts.
@@ -379,8 +379,8 @@ bool Component::buildClickMask() {
         const int8_t* const end = line + sprite->width;
         const int8_t* start = std::find_if_not(line, end, isEmpty);
         if (start == end) start = line;  // an empty line
-        clickMaskStart[y] = (int)(start - line);
-        clickMaskWidth[y] = (int)(std::find_if(start, end, isEmpty) - start);
+        clickMaskStart.at(y) = (int)(start - line);
+        clickMaskWidth.at(y) = (int)(std::find_if(start, end, isEmpty) - start);
     }
     return true;
 }
@@ -389,7 +389,7 @@ bool Component::buildClickMask() {
 
 Ref<Sprite> Component::getInvSprite(int slot) const {
     loadFailed = false;
-    const int sprite = slot >= 0 && slot < invSprite.length() ? invSprite[slot] : -1;
+    const int sprite = slot >= 0 && slot < invSprite.length() ? invSprite.at(slot) : -1;
     if (sprite == -1) return nullptr;
     Ref<Sprite> found = sprites.get(sprite);
     if (found != nullptr) return found;

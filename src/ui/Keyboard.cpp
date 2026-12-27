@@ -42,7 +42,7 @@ void Keyboard::loop() {
     std::lock_guard<std::mutex> lock(s_lock);
     idleLoops++;
     if (s_isReleased) std::fill(pressedKeys.begin(), pressedKeys.end(), false);
-    else for (const Change& one : s_changes) pressedKeys[one.key] = one.isPressed;
+    else for (const Change& one : s_changes) pressedKeys.at(one.key) = one.isPressed;
     s_changes.clear();
     s_isReleased = false;
     s_typed.swap(s_coming);

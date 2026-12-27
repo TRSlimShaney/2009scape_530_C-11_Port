@@ -28,7 +28,7 @@ namespace {
 
 typedef Array<Ref<Component>> Components;
 
-std::vector<bool> s_isLoaded;
+UniqueArray<bool> s_isLoaded;
 
 Ref<Component> decode(int id, const Array<int8_t>& data) {
     const int NEWER = -1;
@@ -67,7 +67,7 @@ bool isRemoved(const Component& c) {
 // The scripts may close the interface, so it needs a list of its own.
 void runScriptsOf(const Components components, InterfaceList::Event event) {
     for (int i = 0; i < components.length(); i++) {
-        const Ref<Component> component = components[i];
+        const Ref<Component> component = components.at(i);
         if (component == nullptr) continue;
         if (component->type == Component::LAYER) {
             if (component->children != nullptr) runScriptsOf(component->children, event);
@@ -103,7 +103,7 @@ void InterfaceList::init(Js5& fonts, Js5& sprites, Js5& interfaces, Js5& models)
 
 void InterfaceList::reset() {
     components = UniqueArray<Components>(interfaceProvider->capacity());
-    s_isLoaded.assign(interfaceProvider->capacity(), false);
+    s_isLoaded = UniqueArray<bool>(interfaceProvider->capacity());
 }
 
 bool InterfaceList::load(int id) {
@@ -111,50 +111,56 @@ bool InterfaceList::load(int id) {
     if (!interfaceProvider->isGroupReady(id)) return false;
     const int count = interfaceProvider->getGroupCapacity(id);
     if (count > 0) {
-        if (components[id] == nullptr) components[id] = Components(count);
+        if (components.at(id) == nullptr) components.at(id) = Components(count);
         for (int i = 0; i < count; i++) {
-            if (components[id][i] != nullptr) continue;
+            if (components.at(id)[i] != nullptr) continue;
             const Array<int8_t> data = interfaceProvider->fetchFile(id, i);
-            if (data != nullptr) components[id][i] = decode(id << 16 | i, data);
+            if (data != nullptr) components.at(id)[i] = decode(id << 16 | i, data);
         }
         SmaaMenu::addComponents(id);  // not in the original
     }
-    s_isLoaded[id] = true;
+    s_isLoaded.at(id) = true;
     return true;
 }
 
 // The inventories stay: they have the items.
 void InterfaceList::unload(int id) {
-    if (id == -1 || !s_isLoaded.at(id)) return;
+    if (id < 0 || id >= s_isLoaded.length() || !s_isLoaded[id]) return;
     interfaceProvider->discardUnpacked(id);
-    if (components[id] == nullptr) return;
+    if (components.at(id) == nullptr) return;
     bool isEmpty = true;
-    for (Ref<Component>& component : components[id]) {
+    for (Ref<Component>& component : components.at(id)) {
         if (component != nullptr && component->type == Component::INVENTORY) isEmpty = false;
         else component = nullptr;
     }
-    if (isEmpty) components[id] = nullptr;
-    s_isLoaded[id] = false;
+    if (isEmpty) components.at(id) = nullptr;
+    s_isLoaded.at(id) = false;
 }
 
 Ref<Component> InterfaceList::getComponent(int id) {
     const int interface = id >> 16, index = id & 0xFFFF;
     if (interface < 0 || interface >= components.length()) return nullptr;
-    const auto isThere = [&] { return components[interface] != nullptr && index < components[interface].length(); };
+    const auto isThere = [&] { return components.at(interface) != nullptr && index < components.at(interface).length(); };
     try {
-        if ((!isThere() || components[interface][index] == nullptr) && !load(interface)) return nullptr;
+        if ((!isThere() || components.at(interface)[index] == nullptr) && !load(interface)) return nullptr;
     } catch (const Error& ex) {
         reportError("interface " + std::to_string(interface), ex);
         return nullptr;
     }
-    return isThere() ? components[interface][index] : Ref<Component>();
+    return isThere() ? components.at(interface)[index] : Ref<Component>();
+}
+
+Component& InterfaceList::needComponent(int id) {
+    const Ref<Component> component = getComponent(id);
+    if (component == nullptr) throw NullError("no component " + std::to_string(id));
+    return *component;  // (kept by its interface)
 }
 
 Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
     const Ref<Component> parent = getComponent(parentId);
     if (childId == -1) return parent;
     const bool isThere = parent != nullptr && parent->children != nullptr && childId < parent->children.length();
-    return isThere ? parent->children[childId] : Ref<Component>();
+    return isThere ? parent->children.at(childId) : Ref<Component>();
 }
 
 Ref<Component> InterfaceList::getParent(const Component& component) {
@@ -175,7 +181,7 @@ void InterfaceList::redraw(const Component& component) {
 
 void InterfaceList::redrawOlder() {
     openInterfaces.each([](const OpenInterface& opened) {
-        if (!load(opened.interfaceId) || !isOlder(components[opened.interfaceId])) return;
+        if (!load(opened.interfaceId) || !isOlder(components.at(opened.interfaceId))) return;
         const Ref<Component> parent = getComponent(opened.parentId);
         if (parent != nullptr) redraw(*parent);
     });
@@ -188,12 +194,17 @@ ServerActiveProperties InterfaceList::getServerActiveProperties(const Component&
 
 Text InterfaceList::getOp(const Component& component, int index) {
     if (!getServerActiveProperties(component).isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
-    const bool isGiven = !component.ops.empty() && index < component.ops.length() && component.ops[index] != nullptr && component.ops[index].trim().length() > 0;
-    if (isGiven) return component.ops[index];
+    const bool isGiven = !component.ops.empty() && index < component.ops.length() && component.ops.at(index) != nullptr && component.ops.at(index).trim().length() > 0;
+    if (isGiven) return component.ops.at(index);
     return Cheat::qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
 }
 
+void InterfaceList::checkId(int id) {
+    if (id < 0 || id >= components.length()) throw BoundsError("no interface " + std::to_string(id));
+}
+
 void InterfaceList::open(int interfaceId, int parentId, int type) {
+    checkId(interfaceId);
     openInterfaces.put(OpenInterface{parentId, interfaceId, type});
     InterfaceAnimation::restart(interfaceId);
     const Ref<Component> parent = getComponent(parentId);
@@ -226,7 +237,7 @@ void InterfaceList::closeAll() {
 
 void InterfaceList::runOnLoadScripts(int id) {
     if (id == -1 || !load(id)) return;
-    const Components all = components[id];
+    const Components all = components.at(id);
     for (int i = 0; i < all.length(); i++) {
         const Ref<Component> component = all[i];
         if (component != nullptr && component->onLoad != nullptr) ScriptRunner::run(HookRequest(component, component->onLoad), 2000000);
@@ -234,7 +245,7 @@ void InterfaceList::runOnLoadScripts(int id) {
 }
 
 void InterfaceList::runScripts(Event event, int id) {
-    if (load(id)) runScriptsOf(components[id], event);
+    if (load(id)) runScriptsOf(components.at(id), event);
 }
 
 void InterfaceList::endPleaseWait() {

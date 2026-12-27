@@ -41,9 +41,9 @@ UniqueArray<int> BasType::Part::matrix() const {
         return matrix;
     }
     const auto round = [](int value) { return (value + 16384) >> 15; };
-    const int sinX = MathUtils::sin[angleX] >> 1, cosX = MathUtils::cos[angleX] >> 1;
-    const int sinY = MathUtils::sin[angleY] >> 1, cosY = MathUtils::cos[angleY] >> 1;
-    const int sinZ = MathUtils::sin[angleZ] >> 1, cosZ = MathUtils::cos[angleZ] >> 1;
+    const int sinX = MathUtils::sin.at(angleX) >> 1, cosX = MathUtils::cos.at(angleX) >> 1;
+    const int sinY = MathUtils::sin.at(angleY) >> 1, cosY = MathUtils::cos.at(angleY) >> 1;
+    const int sinZ = MathUtils::sin.at(angleZ) >> 1, cosZ = MathUtils::cos.at(angleZ) >> 1;
     const int sinXsinZ = round(sinX * sinZ), sinXcosZ = round(sinX * cosZ);
     matrix[0] = round(sinY * sinXsinZ + cosY * cosZ);
     matrix[1] = round(sinY * sinXcosZ - cosY * sinZ);

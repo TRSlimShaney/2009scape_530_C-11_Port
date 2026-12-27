@@ -88,6 +88,7 @@
 #include "world/SceneRenderer.h"
 #include "world/ShadowMap.h"
 #include "platform/Smaa.h"
+#include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Materials.h"
 #include "graphics/SoftwareIndexedSprite.h"
@@ -98,6 +99,11 @@
 #define SDL_MAIN_HANDLED
 #define NOMINMAX
 #include <SDL.h>
+#if defined(_WIN32)
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include "audio/AudioChannel.h"
 #include "audio/MidiPcmStream.h"
 #include "audio/MidiPlayer.h"
@@ -117,6 +123,7 @@
 #include "config/ParamTypeList.h"
 #include "config/PlayerSkillXpTable.h"
 #include "config/Preferences.h"
+#include "config/QuickChatCatTypeList.h"
 #include "config/QuickChatPhraseTypeList.h"
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
@@ -508,6 +515,7 @@ std::ifstream golden;
 int lineNo = 0, failures = 0;
 
 void check(const std::string& line) {
+    if (!golden.is_open()) return;
     std::string want;
     lineNo++;
     if (!std::getline(golden, want)) want = "<end of golden file>";
@@ -816,6 +824,34 @@ void login(const std::string& user, const std::string& password, bool hop) {
     LoginManager::startLogin(javaText(user), javaText(password), 0);
 }
 
+void startPlaying(Server& server) {
+    setUpFrame(548);
+    Protocol::socket = makeOwned<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
+    Protocol::inboundBuffer.setKey(Array<int>{61, 72, 83, 94});
+    Protocol::inboundBuffer.offset = 0;
+    Protocol::opcode = -1;
+    Protocol::outboundBuffer.offset = 0;
+    // the sound effects mixer as client.mainLoad sets it up, without an audio device
+    Client::soundStream = makeRef<MixerPcmStream>();
+    // and the music player (MidiPlayer over a MidiPcmStream)
+    Client::musicStream = makeRef<MidiPcmStream>();
+    MidiPlayer::init(Client::musicStream, Archives::all[Archives::INSTRUMENTS], Archives::all[Archives::SAMPLES], Archives::all[Archives::SOUNDS]);
+    // client.mainLoad's chat codec (public chat is Huffman coded)
+    HuffmanCodec::chat = makeOwned<HuffmanCodec>(Archives::all[Archives::BINARY]->fetchFile("huffman", ""));
+    QuickChatPhraseTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES]);
+    QuickChatCatTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES]);
+    // GameShell.run's frame timer, which rebuildMap resets
+    GameShell::timer.reset();
+    // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
+    // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
+    Archives::netQueue = makeOwned<Js5NetQueue>();
+    // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
+    // chatbox's key script takes typing only while varc 130 is -1
+    for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
+    MusicPlayer::titleSong = Archives::all[Archives::MUSIC]->getGroupId("scape main");
+    Client::state = Client::PLAYING;
+}
+
 // SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
 // (tools/java-oracle/protocol-stream.py), one cycle at a time: each cycle's packets arrive,
 // Protocol.loop reads and applies them (and sends the client's own packets), then the screen is drawn
@@ -830,32 +866,9 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             lines.push_back(line);
         }
     }
-    setUpFrame(548);
     Server server;
     Server* const stream = &server;
-    Protocol::socket = makeOwned<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
-    Protocol::inboundBuffer.setKey(Array<int>{61, 72, 83, 94});
-    Protocol::inboundBuffer.offset = 0;
-    Protocol::opcode = -1;
-    Protocol::outboundBuffer.offset = 0;
-    // the sound effects mixer as client.mainLoad sets it up, without an audio device
-    Client::soundStream = makeRef<MixerPcmStream>();
-    // and the music player (MidiPlayer over a MidiPcmStream)
-    Client::musicStream = makeRef<MidiPcmStream>();
-    MidiPlayer::init(Client::musicStream, Archives::all[Archives::INSTRUMENTS], Archives::all[Archives::SAMPLES], Archives::all[Archives::SOUNDS]);
-    // client.mainLoad's chat codec (public chat is Huffman coded)
-    HuffmanCodec::chat = makeOwned<HuffmanCodec>(Archives::all[Archives::BINARY]->fetchFile("huffman", ""));
-    QuickChatPhraseTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES]);
-    // GameShell.run's frame timer, which rebuildMap resets
-    GameShell::timer.reset();
-    // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
-    // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
-    Archives::netQueue = makeOwned<Js5NetQueue>();
-    // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
-    // chatbox's key script takes typing only while varc 130 is -1
-    for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
-    MusicPlayer::titleSong = Archives::all[Archives::MUSIC]->getGroupId("scape main");
-    Client::state = Client::PLAYING;
+    startPlaying(server);
     int c = -1;
     std::string label;
     std::vector<std::string> loginAs;
@@ -1251,6 +1264,162 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
 }
 
 // SceneOracle.runGame
+// ---- Damaged packets (--damage <seed> <sessions>) ----
+// The packets of the recorded stream, some of them changed or made up, with the game going on and being drawn
+// and clicked at meanwhile. Whatever they do, the client may log out, but nothing may get as far as the checks
+// of RT4_CHECKED.
+
+struct RecordedPacket { int opcode; std::vector<int8_t> bytes; };
+
+std::vector<RecordedPacket> recordedPackets() {
+    std::vector<RecordedPacket> packets;
+    std::ifstream in(diskCache.folder() + "/../../tests/data/protocol530.txt");
+    std::string word;
+    while (in >> word) {
+        if (word != "packet") continue;
+        int opcode;
+        in >> opcode;
+        std::string rest;
+        std::getline(in, rest);
+        while (!rest.empty() && std::isspace((unsigned char)rest.back())) rest.pop_back();
+        while (!rest.empty() && rest.front() == ' ') rest.erase(0, 1);
+        packets.push_back({opcode, hexBytes(rest)});
+    }
+    return packets;
+}
+
+void damage(std::vector<int8_t>& bytes, Random& random) {
+    if (bytes.empty()) return;
+    static const int8_t EDGES[] = {0, 1, -1, 127, -128};
+    for (int count = 1 + random.nextInt(4); count > 0; count--) {
+        int8_t& byte = bytes[(size_t)random.nextInt((int)bytes.size())];
+        switch (random.nextInt(3)) {
+        case 0: byte = (int8_t)random.nextInt(256); break;
+        case 1: byte = EDGES[random.nextInt(5)]; break;
+        default: byte ^= (int8_t)(1 << random.nextInt(8)); break;
+        }
+    }
+}
+
+void receive(int opcode, const std::vector<int8_t>& bytes) {
+    Packet& in = Protocol::inboundBuffer;
+    std::copy(bytes.begin(), bytes.end(), in.data.begin());
+    in.offset = 0;
+    Protocol::opcode = opcode;
+    Protocol::length = (int)bytes.size();
+    ServerPackets::find(opcode)->read(in, Protocol::length);
+    Protocol::opcode = -1;
+}
+
+int runDamage(int64_t seed, int sessions, bool hd) {
+    const std::vector<RecordedPacket> recorded = recordedPackets();
+    std::vector<int8_t> map;
+    std::vector<int> opcodes;
+    for (int opcode = 0; opcode < 256; opcode++) if (ServerPackets::find(opcode) != nullptr) opcodes.push_back(opcode);
+    for (const RecordedPacket& packet : recorded) if (packet.opcode == 162) map = packet.bytes;
+    int logouts = 0, received = 0;
+    std::map<std::string, int> errors;
+    for (int session = 0; session < sessions; session++) {
+        Random random(seed + session);
+        const int rarity = 8 << random.nextInt(4);  // the rarer the damage, the further a session comes
+        Server server;
+        if (session > 0) LoginManager::processLogout();
+        startPlaying(server);
+        Protocol::reset();  // the time since the server last said something, too
+        PlayerList::selfId = 1;
+        PlayerList::size = NpcList::size = 0;  // those the recording starts with
+        for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
+            const int* const spec = PLAYERS[n];
+            const Ref<Player> player = PlayerList::players[spec[0]] = makeRef<Player>();
+            if (spec[0] == 2047) PlayerList::self = player;
+            else PlayerList::ids[PlayerList::size++] = spec[0];
+            Buffer look = appearance(spec, PLAYER_ITEMS[n]);
+            player->decodeAppearance(look);
+        }
+        for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
+            NpcList::npcs[n] = makeRef<Npc>();
+            NpcList::npcs[n]->setType(NpcTypeList::get(NPCS[n][0]));
+            NpcList::ids[NpcList::size++] = n;
+        }
+        receive(162, map);
+        const std::string name = "session " + std::to_string(seed + session);
+        std::string at = "map";
+        const auto isPlaying = [] { return Client::state == Client::PLAYING || Client::state == Client::LOADING_MAP; };
+        // A try as the client has it around each cycle and each frame
+        const auto guarded = [&](const std::function<void()>& job) {
+            const int missed = missedChecks();
+            try {
+                job();
+            } catch (const std::exception& error) {
+                errors[at + ": " + error.what()]++;
+                Client::state = Client::TITLE;
+            }
+            if (missedChecks() != missed) {
+                failures++;
+                std::printf("MISSED %s, %s\n", name.c_str(), at.c_str());
+            }
+        };
+        const auto cycle = [&] {
+            Client::cycle++;
+            if (hd) GlCleaner::process();
+            GameLoop::undrawnCycles = 1;
+            guarded([] {
+                for (int i = 0; i < 50 && Client::state == Client::LOADING_MAP; i++) MapLoader::update();
+                if (Client::state == Client::PLAYING) GameLoop::update();
+            });
+            Mouse::clickButton = 0;
+            Protocol::outboundBuffer.offset = 0;
+        };
+        cycle();
+        if (!isPlaying()) std::printf("DEAD %s: state %d\n", name.c_str(), (int)Client::state);
+        const int before = received;
+        for (const RecordedPacket& packet : recorded) {
+            if (!isPlaying()) break;
+            const auto send = [&](int opcode, const std::vector<int8_t>& bytes, const char* how) {
+                if (!isPlaying()) return;
+                at = std::string(how) + " " + std::to_string(opcode);
+                received++;
+                guarded([&] { receive(opcode, bytes); });
+            };
+            if (packet.opcode == 86) continue;  // logs out
+            std::vector<int8_t> bytes = packet.bytes;
+            const int kind = random.nextInt(rarity);
+            if (kind == 0) damage(bytes, random);
+            send(packet.opcode, bytes, kind == 0 ? "damaged" : "good");
+            if (kind == 1) {
+                const int opcode = opcodes[(size_t)random.nextInt((int)opcodes.size())], length = ServerPackets::find(opcode)->length;
+                std::vector<int8_t> madeUp((size_t)(length >= 0 ? length : random.nextInt(60)));
+                const int most = random.nextInt(2) == 0 ? 256 : 4;
+                for (int8_t& byte : madeUp) byte = (int8_t)random.nextInt(most);
+                if (opcode != 86) send(opcode, madeUp, "made up");
+            }
+            if (random.nextInt(3) == 0) {
+                Mouse::lastMouseX = InterfaceInput::mouseX = Mouse::clickX = random.nextInt(W);
+                Mouse::lastMouseY = InterfaceInput::mouseY = Mouse::clickY = random.nextInt(H);
+                Mouse::clickButton = random.nextInt(3);
+            }
+            if (random.nextInt(3) == 0) cycle();
+            if (isPlaying() && random.nextInt(4) == 0) {
+                guarded([&] { if (InterfaceList::topLevelInterface != -1) renderFrame(hd); });
+                if (isPlaying() && MiniMenu::size() > 1 && random.nextInt(2) == 0) {
+                    const MiniMenu::Entry entry = MiniMenu::entries[random.nextInt(MiniMenu::size())];
+                    guarded([&] { MenuActions::run(entry); });
+                }
+            }
+        }
+        for (int i = 0; i < 5 && isPlaying(); i++) {
+            cycle();
+            if (isPlaying()) guarded([&] { if (InterfaceList::topLevelInterface != -1) renderFrame(hd); });
+        }
+        logouts += !isPlaying();
+        std::printf("%s: %d packets, last %s\n", name.c_str(), received - before, at.c_str());
+        std::fflush(stdout);
+    }
+    for (const auto& error : errors) std::printf("%5d %s\n", error.second, error.first.c_str());
+    std::printf("%d sessions, %d packets, %d ended early, %d missed\n", sessions, received, logouts, failures);
+    return failures == 0 ? 0 : 1;
+}
+
 void runGame(const std::string& name, bool hd, const std::string& images, Array<int>& pixels) {
     rt4::seedRandomDouble(531LL);
     MiniMapPicture::forget();
@@ -1438,17 +1607,22 @@ int run(int argc, char** argv) {
         std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [--time <frames>] [<image dir>]\n", argv[0]);
         return 2;
     }
-    golden.open(argv[2], std::ios::binary);
-    if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
+    const bool compares = std::string(argv[2]) != "-";
+    if (compares) golden.open(argv[2], std::ios::binary);
+    if (compares && !golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
     bool hd = false;
     double totalMs = 0;
+    int damageSeed = 0, damageSessions = 0;
     int timed = 0;  // how often to draw each view, only to see how long it takes
     std::string images;
     for (int i = 3; i < argc; i++) {
         if (std::string(argv[i]) == "--hd") hd = true;
         else if (std::string(argv[i]) == "--game") game = true;
         else if (std::string(argv[i]) == "--time" && i + 1 < argc) timed = std::atoi(argv[++i]);
-        else if (std::string(argv[i]) == "--smaa") platform::Smaa::setPreset(platform::Smaa::HIGH);
+        else if (std::string(argv[i]) == "--damage" && i + 2 < argc) {
+            damageSeed = std::atoi(argv[++i]);
+            damageSessions = std::atoi(argv[++i]);
+        } else if (std::string(argv[i]) == "--smaa") platform::Smaa::setPreset(platform::Smaa::HIGH);
         else images = argv[i];
     }
 
@@ -1723,6 +1897,10 @@ int run(int argc, char** argv) {
             check("entity spotanim " + std::to_string(spec[1]) + " frames=" + std::to_string(frames));
         }
 
+        if (damageSessions > 0) {
+            failures = 0;
+            return runDamage(damageSeed, damageSessions, hd);
+        }
         if (game) {
             runGame(name, hd, images, pixels);
             continue;
@@ -1806,7 +1984,35 @@ int run(int argc, char** argv) {
 
 } // namespace
 
+// Nothing in the client needs so much at once: a size that comes from bad data has not been checked.
+void* operator new(std::size_t size) {
+    if (size > 150u << 20) {
+        noteMissedCheck();
+        traceError("missed: too large, " + std::to_string(size));
+        throw std::bad_alloc();
+    }
+    if (void* const memory = std::malloc(size == 0 ? 1 : size)) return memory;
+    throw std::bad_alloc();
+}
+void operator delete(void* memory) noexcept { std::free(memory); }
+
+#if defined(_WIN32)
+// Says where it crashed (with RT4_TRACE=*), and leaves without a window that waits for the user.
+static LONG WINAPI reportCrash(EXCEPTION_POINTERS* crash) {
+    std::printf("CRASH %lx\n", (unsigned long)crash->ExceptionRecord->ExceptionCode);
+    traceError("missed: crash");
+    std::fflush(stdout);
+    TerminateProcess(GetCurrentProcess(), 3);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+#endif
+
 int main(int argc, char** argv) {
+#if defined(_WIN32)
+    ULONG spare = 256 << 10;  // for reportCrash, when the stack is full
+    SetThreadStackGuarantee(&spare);
+    SetUnhandledExceptionFilter(reportCrash);
+#endif
     int code;
     try {
         code = run(argc, argv);

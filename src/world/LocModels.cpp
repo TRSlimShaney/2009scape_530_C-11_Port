@@ -41,7 +41,7 @@ int contrastOf(const LocType& type) { return type.contrast * 5 + 768; }
 ArrayView<const int> modelsOf(const LocType& type, int shape) {
     if (type.shapes.empty()) return shape == LocType::CENTREPIECE_STRAIGHT ? ArrayView<const int>(type.models) : ArrayView<const int>();
     for (int i = 0; i < type.shapes.length(); i++) {
-        if (type.shapes[i] == shape) return ArrayView<const int>(&type.models[i], 1);
+        if (type.shapes[i] == shape) return ArrayView<const int>(&type.models.at(i), 1);
     }
     return ArrayView<const int>();
 }

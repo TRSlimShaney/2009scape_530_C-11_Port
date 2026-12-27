@@ -24,7 +24,7 @@ void NpcList::clear() {
 
 void NpcList::update() {
     for (int i = 0; i < size; i++) {
-        const Ref<Npc> npc = npcs[ids[i]];
+        const Ref<Npc> npc = npcs.at(ids[i]);
         if (npc != nullptr) npc->update();
     }
 }
@@ -32,7 +32,7 @@ void NpcList::update() {
 namespace {
 
 void wander(Npc& npc) {
-    CollisionMap& map = *PathFinder::collisionMaps[Player::plane];
+    CollisionMap& map = *PathFinder::collisionMaps.at(Player::plane);
     const int size = npc.getSize();
     if ((npc.type->loginscreenproperties & 2) != 0 && npc.stepCount == 0 && randomDouble() * 1000.0 < 10.0) {
         const int dx = (int)std::floor(randomDouble() * 2.0 - 1.0 + 0.5), dy = (int)std::floor(randomDouble() * 2.0 - 1.0 + 0.5);

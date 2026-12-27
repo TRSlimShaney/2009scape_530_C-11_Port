@@ -43,6 +43,7 @@ struct Message {
 GameView::Spot spotOver(const PathingEntity& one, int above) { return GameView::project(one.xFine, one.yFine, above); }
 
 void drawIcon(ArrayView<const Ref<Sprite>> icons, int icon, const GameView::Spot& at, int up) {
+    if (icon < 0 || icon >= icons.length()) return;
     icons[icon]->render(GameView::x + at.x - 12, GameView::y + at.y - up);
 }
 
@@ -130,7 +131,7 @@ void drawHits(PathingEntity& one, const NpcType* type) {
         const GameView::Spot at = spotOver(one, heightOf(one, type) / 2);
         if (!at.isVisible()) continue;
         const int x = GameView::x + at.x + MOVED[i].x, y = GameView::y + at.y + MOVED[i].y;
-        Sprites::hitmarks[hit.type]->render(x - 12, y - 12);
+        Sprites::hitmarks.at(hit.type)->render(x - 12, y - 12);
         Fonts::p11Full->renderCenter(Text::number(hit.damage), x - 1, y + 3, 0xFFFFFF, 0);
     }
 }
@@ -243,10 +244,10 @@ void Overheads::draw() {
         if (player != nullptr && player->isVisible()) drawPerson(*player, player.get(), nullptr, id, messages);
     };
     drawPlayer(PlayerList::self, -1);
-    for (int i = 0; i < PlayerList::size; i++) drawPlayer(PlayerList::players[PlayerList::ids[i]], PlayerList::ids[i]);
+    for (int i = 0; i < PlayerList::size; i++) drawPlayer(PlayerList::players.at(PlayerList::ids[i]), PlayerList::ids[i]);
     for (int i = 0; i < NpcList::size; i++) {
         const int id = NpcList::ids[i];
-        const Ref<Npc> npc = NpcList::npcs[id];
+        const Ref<Npc> npc = NpcList::npcs.at(id);
         if (npc != nullptr && npc->isVisible()) drawPerson(*npc, nullptr, npc.get(), id, messages);
     }
     for (int i = 0; i < (int)messages.size(); i++) {
@@ -258,8 +259,8 @@ void Overheads::draw() {
 
 void Overheads::update() {
     forgetMessage(PlayerList::players[2047].get());
-    for (int i = 0; i < PlayerList::size; i++) forgetMessage(PlayerList::players[PlayerList::ids[i]].get());
-    for (int i = 0; i < NpcList::size; i++) forgetMessage(NpcList::npcs[NpcList::ids[i]].get());
+    for (int i = 0; i < PlayerList::size; i++) forgetMessage(PlayerList::players.at(PlayerList::ids[i]).get());
+    for (int i = 0; i < NpcList::size; i++) forgetMessage(NpcList::npcs.at(NpcList::ids[i]).get());
 }
 
 } // namespace rt4

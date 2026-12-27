@@ -167,9 +167,9 @@ Ref<Model> PlayerAppearance::makeBody(const Parts& parts) const {
     UniqueArray<Ref<RawModel>> models((int)parts.size());
     for (int i = 0; i < models.length(); i++) {
         const int id = parts[i] & ID;
-        if ((parts[i] & OBJ) != 0) models[i] = ObjTypeList::get(id)->getBodyModel(gender);
-        else if ((parts[i] & KIT) != 0) models[i] = IdkTypeList::get(id)->getBodyModel();
-        if (bas != nullptr && models[i] != nullptr) bas->parts[i].place(*models[i]);
+        if ((parts[i] & OBJ) != 0) models.at(i) = ObjTypeList::get(id)->getBodyModel(gender);
+        else if ((parts[i] & KIT) != 0) models.at(i) = IdkTypeList::get(id)->getBodyModel();
+        if (bas != nullptr && models.at(i) != nullptr) bas->parts[i].place(*models.at(i));
     }
     const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
     recolor(*whole);
@@ -216,8 +216,8 @@ Ref<Model> PlayerAppearance::getHeadModel(const AnimationFrame& at) {
         UniqueArray<Ref<RawModel>> models((int)parts_.size());
         for (int i = 0; i < models.length(); i++) {
             const int id = parts_[i] & ID;
-            if ((parts_[i] & OBJ) != 0) models[i] = ObjTypeList::get(id)->getHeadModel(gender);
-            else if ((parts_[i] & KIT) != 0) models[i] = IdkTypeList::get(id)->getHeadModel();
+            if ((parts_[i] & OBJ) != 0) models.at(i) = ObjTypeList::get(id)->getHeadModel(gender);
+            else if ((parts_[i] & KIT) != 0) models.at(i) = IdkTypeList::get(id)->getHeadModel();
         }
         const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
         recolor(*whole);
@@ -237,7 +237,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int jaw, int beard, int hair, const An
         parts[2] = KIT | hair;
         if (!isHeadReady(parts, gender)) return nullptr;
         UniqueArray<Ref<RawModel>> models(3);
-        for (int i = 0; i < models.length(); i++) models[i] = IdkTypeList::get(parts[i] & ID)->getHeadModel();
+        for (int i = 0; i < models.length(); i++) models.at(i) = IdkTypeList::get(parts[i] & ID)->getHeadModel();
         const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
         recolor(*whole);
         model = whole->createModel(64, 768, -50, -10, -50);

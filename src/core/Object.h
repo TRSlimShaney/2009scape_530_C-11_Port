@@ -52,7 +52,10 @@ private:
 };
 
 // Out of line, so that operator-> stays small enough to inline.
-[[noreturn]] RT4_COLD inline void throwNullPointer() { throw NullError(); }
+[[noreturn]] RT4_COLD inline void throwNullPointer() {
+    noteMissedCheck();
+    throw NullError("missed");
+}
 
 // A shared reference to an Object, or null. Using a null one throws in a build with RT4_CHECKED.
 template <typename T>
@@ -124,6 +127,13 @@ public:
 private:
     T* object_;
 };
+
+// The object, where bad data can mean that there is none: this one always checks.
+template <typename T>
+T& need(const Ref<T>& ref) {
+    if (!ref) throw NullError("needed");
+    return *ref.get();
+}
 
 template <typename T, typename... Args>
 Ref<T> makeRef(Args&&... args) { return Ref<T>(new T(std::forward<Args>(args)...)); }

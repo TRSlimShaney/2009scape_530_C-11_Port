@@ -29,11 +29,11 @@ ObjType::ObjType() : man{{-1, -1, -1}, {-1, -1}, 0, 0, 0}, woman(man) {
 
 void ObjType::decodeField(int field, Buffer& buffer) {
     if (field >= 30 && field < 35) {
-        ops[field - 30] = readOp(buffer);
+        ops.at(field - 30) = readOp(buffer);
         return;
     }
     if (field >= 35 && field < 40) {
-        iops[field - 35] = buffer.gjstr();
+        iops.at(field - 35) = buffer.gjstr();
         return;
     }
     if (field >= 100 && field < 110) {
@@ -41,8 +41,8 @@ void ObjType::decodeField(int field, Buffer& buffer) {
             countobj = UniqueArray<int>(10);
             countco = UniqueArray<int>(10);
         }
-        countobj[field - 100] = buffer.g2();
-        countco[field - 100] = buffer.g2();
+        countobj.at(field - 100) = buffer.g2();
+        countco.at(field - 100) = buffer.g2();
         return;
     }
     if (colors.decodeField(field, buffer)) return;
@@ -101,7 +101,7 @@ void ObjType::decodeField(int field, Buffer& buffer) {
 Ref<ObjType> ObjType::getCountVariant(int count) {
     int variant = -1;
     for (int i = 0; count > 1 && !countobj.empty() && i < countobj.length(); i++) {
-        if (countco[i] != 0 && count >= countco[i]) variant = countobj[i];
+        if (countco.at(i) != 0 && count >= countco.at(i)) variant = countobj.at(i);
     }
     return variant == -1 ? Ref<ObjType>(this) : ObjTypeList::get(variant);
 }
@@ -137,7 +137,7 @@ void ObjType::makeLent(const ObjType& link, const ObjType& looks) {
     cost = 0;
     ops = link.ops.clone();
     iops = UniqueArray<Text>(5);
-    for (int i = 0; i < 4; i++) iops[i] = link.iops[i];
+    for (int i = 0; i < 4; i++) iops.at(i) = link.iops.at(i);
     iops[4] = LocalizedText::of(Phrase::LENT_ITEM_RETURN);
 }
 

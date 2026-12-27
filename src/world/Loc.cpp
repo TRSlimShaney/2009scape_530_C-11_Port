@@ -50,7 +50,7 @@ Loc::Loc(int id, int shape, int rotation, int level, int x, int y, int seqId, bo
         if (startsAnywhere && seq_->replayoff != -1) {
             frame_ = truncToInt(randomDouble() * count);
             nextFrame_ = frameAfter(frame_);
-            frameTime_ = truncToInt(randomDouble() * seq_->frameDelay[frame_]) + 1;
+            frameTime_ = truncToInt(randomDouble() * seq_->frameDelay.at(frame_)) + 1;
             frameStart_ = Client::cycle - frameTime_;
         }
     }
@@ -96,17 +96,17 @@ void Loc::advance(int soundX, int soundY) {
     if (elapsed > 100 && seq_->replayoff > 0) {
         // It wasn't on the screen for a while: without the sounds, and not every repeat.
         const int count = seq_->frames.length(), repeatFrom = count - seq_->replayoff;
-        while (frame_ < repeatFrom && times[frame_] < elapsed) elapsed -= times[frame_++];
+        while (frame_ < repeatFrom && times.at(frame_) < elapsed) elapsed -= times.at(frame_++);
         if (frame_ >= repeatFrom) {
             int repeatTime = 0;
-            for (int i = repeatFrom; i < count; i++) repeatTime += times[i];
+            for (int i = repeatFrom; i < count; i++) repeatTime += times.at(i);
             elapsed = modulo(elapsed, repeatTime);
         }
         nextFrame_ = frameAfter(frame_);
     }
-    while (elapsed > times[frame_]) {
+    while (elapsed > times.at(frame_)) {
         SoundPlayer::playSeqSound(soundY, seq_, soundX, false, frame_);
-        elapsed -= times[frame_];
+        elapsed -= times.at(frame_);
         frame_ = frameAfter(frame_);
         if (frame_ == -1) {
             seq_ = nullptr;
@@ -124,7 +124,7 @@ void Loc::startSeqOf(const LocType& type, int originalSeqId) {
     if (seq_ == nullptr) return;
     if (type.allowrandomizedanimation && seq_->replayoff != -1) {
         frame_ = truncToInt(randomDouble() * seq_->frames.length());
-        frameStart_ -= truncToInt(randomDouble() * seq_->frameDelay[frame_]);
+        frameStart_ -= truncToInt(randomDouble() * seq_->frameDelay.at(frame_));
     } else {
         frame_ = 0;
         frameStart_ = Client::cycle - 1;

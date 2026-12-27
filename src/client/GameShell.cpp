@@ -314,7 +314,7 @@ void GameShell::redraw() {
 }
 
 void GameShell::turnCamera() {
-    const auto isDown = [](Keyboard::Key key) { return (bool)Keyboard::pressedKeys[key]; };
+    const auto isDown = [](Keyboard::Key key) { return (bool)Keyboard::pressedKeys.at(key); };
     const bool up = isDown(Keyboard::KEY_UP), down = isDown(Keyboard::KEY_DOWN), left = isDown(Keyboard::KEY_LEFT), right = isDown(Keyboard::KEY_RIGHT);
     if (!up && !down && !left && !right) return;
     if (up || down) Camera::pitch += up ? calcRenderDelta(18.0) : -calcRenderDelta(18.0);

@@ -67,7 +67,7 @@ void breakConnections(const Text&) {
 
 void walkThroughWalls(const Text&) {
     for (int plane = 0; plane < 4; plane++) {
-        for (int x = 1; x < 103; x++) for (int y = 1; y < 103; y++) PathFinder::collisionMaps[plane]->flags.at(x, y) = 0;
+        for (int x = 1; x < 103; x++) for (int y = 1; y < 103; y++) PathFinder::collisionMaps.at(plane)->flags.at(x, y) = 0;
     }
 }
 
@@ -158,7 +158,7 @@ void Cheat::teleport(int tileX, int tileY, int plane) {
 }
 
 bool Cheat::isTeleportKeyDown() {
-    return LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT];
+    return LoginManager::staffModLevel > 0 && Keyboard::pressedKeys.at(Keyboard::KEY_CTRL) && Keyboard::pressedKeys.at(Keyboard::KEY_SHIFT);
 }
 
 } // namespace rt4

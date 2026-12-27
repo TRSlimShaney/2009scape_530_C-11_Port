@@ -109,11 +109,11 @@ TextureCoordinates::TextureCoordinates(const RawModel& model, const std::vector<
     };
     std::vector<Box> boxes(count);
     for (const int triangle : triangles) {
-        const int8_t mapping = model.triangleMappings[triangle];
+        const int8_t mapping = model.triangleMappings.at(triangle);
         if (mapping == -1) continue;
         Box& box = boxes[mapping & 0xFF];
-        for (const int vertex : {model.triangleA[triangle], model.triangleB[triangle], model.triangleC[triangle]}) {
-            const int at[3] = {model.vertexX[vertex], model.vertexY[vertex], model.vertexZ[vertex]};
+        for (const int vertex : {model.triangleA.at(triangle), model.triangleB.at(triangle), model.triangleC.at(triangle)}) {
+            const int at[3] = {model.vertexX.at(vertex), model.vertexY.at(vertex), model.vertexZ.at(vertex)};
             for (int axis = 0; axis < 3; axis++) {
                 box.min[axis] = std::min(box.min[axis], at[axis]);
                 box.max[axis] = std::max(box.max[axis], at[axis]);
@@ -136,7 +136,7 @@ TextureCoordinates::Place TextureCoordinates::multiply(const float* m, int x, in
 
 // From p, u goes to m and v to n.
 TextureCoordinates::Corners TextureCoordinates::onPlane(const TextureMapping& mapping, const int (&vertices)[3]) const {
-    const auto vertex = [this](int i) -> Vector { return {(float)model_.vertexX[i], (float)model_.vertexY[i], (float)model_.vertexZ[i]}; };
+    const auto vertex = [this](int i) -> Vector { return {(float)model_.vertexX.at(i), (float)model_.vertexY.at(i), (float)model_.vertexZ.at(i)}; };
     const auto from = [](const Vector& a, const Vector& b) -> Vector { return {b.x - a.x, b.y - a.y, b.z - a.z}; };
     const Vector p = vertex(mapping.p);
     const Vector toM = from(p, vertex(mapping.m));
@@ -157,7 +157,7 @@ TextureCoordinates::Corners TextureCoordinates::onPlane(const TextureMapping& ma
 
 TextureCoordinates::Corners TextureCoordinates::of(int triangle) const {
     Corners corners;
-    const int8_t number = model_.triangleMappings ? model_.triangleMappings[triangle] : (int8_t)-1;
+    const int8_t number = model_.triangleMappings ? model_.triangleMappings.at(triangle) : (int8_t)-1;
     if (number == -1) {
         corners.v[0] = corners.u[1] = corners.v[1] = 1.0f;
         corners.moved[1] = 1;
@@ -165,7 +165,7 @@ TextureCoordinates::Corners TextureCoordinates::of(int triangle) const {
         return corners;
     }
     const TextureMapping& mapping = model_.mappings[number & 0xFF];
-    const int vertices[3] = {model_.triangleA[triangle], model_.triangleB[triangle], model_.triangleC[triangle]};
+    const int vertices[3] = {model_.triangleA.at(triangle), model_.triangleB.at(triangle), model_.triangleC.at(triangle)};
     if (mapping.type == TextureMapping::FLAT) return onPlane(mapping, vertices);
     if (mapping.type < TextureMapping::CYLINDER || mapping.type > TextureMapping::SPHERE) return corners;
 
@@ -182,7 +182,7 @@ TextureCoordinates::Corners TextureCoordinates::of(int triangle) const {
     }
     for (int i = 0; i < 3; i++) {
         const int vertex = vertices[i];
-        const Place at = multiply(shape.matrix, model_.vertexX[vertex] - shape.x, model_.vertexY[vertex] - shape.y, model_.vertexZ[vertex] - shape.z);
+        const Place at = multiply(shape.matrix, model_.vertexX.at(vertex) - shape.x, model_.vertexY.at(vertex) - shape.y, model_.vertexZ.at(vertex) - shape.z);
         float& u = corners.u[i];
         float& v = corners.v[i];
         if (mapping.type == TextureMapping::CYLINDER) {

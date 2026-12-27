@@ -27,6 +27,7 @@ public:
     static void unload(int interfaceId);
     static void reset();
 
+    static Component& needComponent(int id);  // throws if there is none
     static Ref<Component> getComponent(int id);
     static Ref<Component> getComponent(int parentId, int childId);  // made by a script; -1: the parent
     static Ref<Component> getParent(const Component& component);
@@ -41,6 +42,7 @@ public:
 
     static int topLevelInterface;  // or -1
     static OpenInterfaces openInterfaces;
+    static void checkId(int id);  // throws if there can be no such interface
     static void open(int interfaceId, int parentId, int type);
     static void close(OpenInterface opened, bool unloads);
     static void closeAll();

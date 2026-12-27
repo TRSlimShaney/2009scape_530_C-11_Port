@@ -285,7 +285,7 @@ bool Camera::followPath(int path, int from, int targetPath, int targetFrom, int 
 
 void Camera::shake() {
     for (int i = 0; i < shakes.length(); i++) {
-        const Shake& shake = shakes[i];
+        const Shake& shake = shakes.at(i);
         if (!shake.isOn) continue;
         const int by = truncToInt((double)-shake.random + (double)(shake.random * 2 + 1) * randomDouble() + std::sin((double)shake.time * ((double)shake.frequency / 100.0)) * (double)shake.amplitude);
         switch (i) {
@@ -322,7 +322,7 @@ void Camera::placeSmoothly(int viewportHeight) {
         }
         exact.yaw = s_wanderYaw.value + yaw;
         exact.pitch = std::max(pitch, least / 256);
-        if (shakes[PITCH].isOn) exact.pitch = std::max(exact.pitch, shakes[PITCH].amplitude + 128.0);
+        if (shakes.at(PITCH).isOn) exact.pitch = std::max(exact.pitch, shakes.at(PITCH).amplitude + 128.0);
         const double distance = distanceBehind(exact.pitch, viewportHeight), up = exact.pitch / TO_ANGLE, turn = exact.yaw / TO_ANGLE;
         exact.x = x + std::sin(turn) * std::cos(up) * distance;
         exact.y = y - std::cos(turn) * std::cos(up) * distance;
@@ -391,13 +391,13 @@ void Camera::placeBehindPlayer(int viewportHeight) {
     if (mode != FOLLOW) return;
     view.yaw = (s_wanderYaw.value + truncToInt(yaw)) & 2047;
     view.pitch = std::max(truncToInt(pitch), s_minPitch / 256);
-    if (shakes[PITCH].isOn) view.pitch = std::max(view.pitch, shakes[PITCH].amplitude + 128);
+    if (shakes.at(PITCH).isOn) view.pitch = std::max(view.pitch, shakes.at(PITCH).amplitude + 128);
     const int distance = (int)distanceBehind(view.pitch, viewportHeight);
     const int up = (2048 - view.pitch) & 2047, turn = (2048 - view.yaw) & 2047;
-    const int away = MathUtils::cos[up] * distance >> 16;
-    view.x = followedX - (MathUtils::sin[turn] * away >> 16);
-    view.y = followedY - (MathUtils::cos[turn] * away >> 16);
-    view.height = SceneGraph::getTileHeight(Player::plane, PadSky::x(), PadSky::y()) - 50 - (MathUtils::sin[up] * -distance >> 16);
+    const int away = MathUtils::cos.at(up) * distance >> 16;
+    view.x = followedX - (MathUtils::sin.at(turn) * away >> 16);
+    view.y = followedY - (MathUtils::cos.at(turn) * away >> 16);
+    view.height = SceneGraph::getTileHeight(Player::plane, PadSky::x(), PadSky::y()) - 50 - (MathUtils::sin.at(up) * -distance >> 16);
 }
 
 } // namespace rt4

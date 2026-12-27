@@ -354,7 +354,7 @@ Ref<Model> playerModel(const Component& c, const Ref<SeqType>& seq) {
     if (c.modelId == -1) return PlayerAppearance::DEFAULT->getBodyModel(BodyPose());
     // Its lowest bits are who it is, the others are of the name.
     const int id = c.modelId & 0x7FF;
-    const Ref<Player> player = PlayerList::players[id == PlayerList::selfId ? 2047 : id];
+    const Ref<Player> player = PlayerList::players.at(id == PlayerList::selfId ? 2047 : id);
     if (player == nullptr || (int)player->username.toBase37() << 11 != (c.modelId & ~0x7FF)) return nullptr;
     BodyPose pose;
     pose.action = AnimationFrame(seq, c.seqFrame, -1, 0);
@@ -392,8 +392,8 @@ void drawModel(const Placed& p) {
     const int centerX = p.x + c.width / 2 + ((scaleX * c.modelOriginX) >> 8);
     const int centerY = p.y + c.height / 2 + ((scaleY * c.modelOriginY) >> 8);
     int roll = 0, x = 0;
-    int y = (Wrapping(MathUtils::sin[c.modelXAngle]) * c.modelZoom) >> 16;
-    int z = (Wrapping(MathUtils::cos[c.modelXAngle]) * c.modelZoom) >> 16;
+    int y = (Wrapping(MathUtils::sin.at(c.modelXAngle)) * c.modelZoom) >> 16;
+    int z = (Wrapping(MathUtils::cos.at(c.modelXAngle)) * c.modelZoom) >> 16;
     if (c.isNewer) {
         roll = c.modelYOffset;
         x = c.modelXOffset;
@@ -461,7 +461,7 @@ void drawItem(const Placed& p, int slot, int x, int y) {
     const bool isHeld = HeldItem::isHeld(c, slot);
     if (!p.clip.touches(x, y, 32) && !isHeld) return;
     const bool isSelected = Selection::kind == Selection::ITEM && Selection::itemSlot == slot && Selection::inventoryId == c.id;
-    const Ref<Sprite> sprite = ObjPicture::get(isSelected ? ObjPicture::WHITE : ObjPicture::BLACK, c.objTypes[slot] - 1, c.objDrawText, c.objCounts[slot], isSelected ? 0 : 0x302020);
+    const Ref<Sprite> sprite = ObjPicture::get(isSelected ? ObjPicture::WHITE : ObjPicture::BLACK, c.objTypes.at(slot) - 1, c.objDrawText, c.objCounts.at(slot), isSelected ? 0 : 0x302020);
     if (Rasteriser::replacedTexture) ScreenAreas::all[p.area].isStale = true;
     if (sprite == nullptr) InterfaceList::redraw(*p.component);
     else if (isHeld) drawHeldItem(p, *sprite, x, y);
@@ -475,7 +475,7 @@ void drawInventory(const Placed& p) {
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
         const Component::Point corner = c.slotPosition(slot);
         const int x = p.x + corner.x, y = p.y + corner.y;
-        if (c.objTypes[slot] > 0) {
+        if (c.objTypes.at(slot) > 0) {
             drawItem(p, slot, x, y);
         } else if (!c.invSprite.empty() && slot < WITH_BACKGROUND) {
             const Ref<Sprite> background = c.getInvSprite(slot);
@@ -494,10 +494,10 @@ void drawInventoryAsText(const Placed& p) {
     }
     const int shadow = c.shadowed ? 0 : -1;
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
-        if (c.objTypes[slot] <= 0) continue;
-        const Ref<ObjType> item = ObjTypeList::get(c.objTypes[slot] - 1);
+        if (c.objTypes.at(slot) <= 0) continue;
+        const Ref<ObjType> item = ObjTypeList::get(c.objTypes.at(slot) - 1);
         Text text = MiniMenu::ITEM_COLOR + item->name + "</col>";
-        if (item->stackable == 1 || c.objCounts[slot] != 1) text = text + " x" + itemCount(c.objCounts[slot]);
+        if (item->stackable == 1 || c.objCounts.at(slot) != 1) text = text + " x" + itemCount(c.objCounts.at(slot));
         const int x = p.x + slot % c.baseWidth * (c.invMarginX + 115), y = p.y + slot / c.baseWidth * (c.invMarginY + 12);
         if (c.halign == 0) font->renderLeft(text, x, y, c.color, shadow);
         else if (c.halign == 1) font->renderCenter(text, x + 57, y, c.color, shadow);
@@ -633,7 +633,7 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
         if (c.clientCode > 0) updateContents(c);
 
         const int parent = layer & 0xFFFF;
-        Component* const scrolled = layer != -1 && parent < components.length() ? components[parent].get() : nullptr;
+        Component* const scrolled = layer != -1 && parent < components.length() ? components.at(parent).get() : nullptr;
         Placed placed{component, x + c.x, y + c.y, clip, clip, c.area, c.alpha, scrolled};
         if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || InterfaceList::getServerActiveProperties(*component).events != 0)) placed.transparency = 127;
         if (isDragged) {
@@ -660,7 +660,7 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
 
 void drawInterface(int id, const Clip& clip, int x, int y, int area) {
     if (InterfaceList::load(id)) {
-        drawLayer(InterfaceList::components[id], -1, clip, x, y, area);
+        drawLayer(InterfaceList::components.at(id), -1, clip, x, y, area);
     } else if (area == -1) {
         ScreenAreas::redrawAll();
     } else {

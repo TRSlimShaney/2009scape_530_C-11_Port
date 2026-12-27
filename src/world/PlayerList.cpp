@@ -25,16 +25,16 @@ void PlayerList::clear() {
 
 void PlayerList::update() {
     for (int i = -1; i < size; i++) {
-        const Ref<Player> player = players[i == -1 ? 2047 : ids[i]];
+        const Ref<Player> player = players.at(i == -1 ? 2047 : ids[i]);
         if (player != nullptr) player->update();
     }
 }
 
-Ref<Player> PlayerList::withServerId(int id) { return id == selfId ? self : players[id]; }
+Ref<Player> PlayerList::withServerId(int id) { return id == selfId ? self : players.at(id); }
 
 void PlayerList::setTitle(UniqueArray<Text>& titles, int which, const Text& title) {
     if (titles.empty()) titles = UniqueArray<Text>(Client::game == 1 ? 4 : 1);
-    titles[which] = title;
+    titles.at(which) = title;
 }
 
 } // namespace rt4

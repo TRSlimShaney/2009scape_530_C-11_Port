@@ -60,7 +60,7 @@ struct Thing {
     // The first is to end up on top.
     void addOptions(ArrayView<const Text> options, const int* actions, int first, int last) const {
         for (int i = last; i >= first && !options.empty(); i--) {
-            if (options[i] != nullptr) add(options[i], actions[i]);
+            if (options.at(i) != nullptr) add(options.at(i), actions[i]);
         }
     }
 
@@ -108,12 +108,12 @@ void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
         if (Selection::isUsableOn(Selection::NPCS, type.params)) npc.addSelected(A::COMPONENT_ON_NPC);
     } else {
         for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
-            if (type.ops[i] != nullptr && !isAttack(type.ops[i])) npc.add(type.ops[i], NPC_ACTIONS[i], cursorOf(type, i));
+            if (type.ops.at(i) != nullptr && !isAttack(type.ops.at(i))) npc.add(type.ops.at(i), NPC_ACTIONS[i], cursorOf(type, i));
         }
         // To attack is on top of the others, but not if the NPC is stronger.
         const int later = type.combatLevel > PlayerList::self->combatLevel ? A::LATER : 0;
         for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
-            if (type.ops[i] != nullptr && isAttack(type.ops[i])) npc.add(type.ops[i], NPC_ACTIONS[i] + later, type.attackCursor);
+            if (type.ops.at(i) != nullptr && isAttack(type.ops.at(i))) npc.add(type.ops.at(i), NPC_ACTIONS[i] + later, type.attackCursor);
         }
         npc.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_NPC, MiniMenu::examineCursor);
     }
@@ -137,7 +137,7 @@ Text describe(const Player& player) {
 }
 
 bool isPlayerOptionLater(int option, const Player& other) {
-    if (!isAttack(Player::options[option])) return Player::secondaryOptions[option];
+    if (!isAttack(Player::options.at(option))) return Player::secondaryOptions.at(option);
     const Player& self = *PlayerList::self;
     if (self.team != 0 && other.team != 0) return self.team == other.team;
     return other.combatLevel > self.combatLevel;
@@ -153,8 +153,8 @@ void addPlayer(const Ref<Player>& other, int id, int x, int y) {
         if (Selection::isUsableOn(Selection::PLAYERS)) player.addSelected(A::COMPONENT_ON_PLAYER);
     } else {
         for (int i = 7; i >= 0; i--) {
-            if (Player::options[i] == nullptr) continue;
-            player.add(Player::options[i], PLAYER_ACTIONS[i] + (isPlayerOptionLater(i, *other) ? A::LATER : 0), Player::cursors[i]);
+            if (Player::options.at(i) == nullptr) continue;
+            player.add(Player::options.at(i), PLAYER_ACTIONS[i] + (isPlayerOptionLater(i, *other) ? A::LATER : 0), Player::cursors.at(i));
         }
     }
     for (Entry& entry : MiniMenu::entries) {
@@ -186,12 +186,12 @@ void addOthersAt(const Person& person, int x, int y) {
     const PathingEntity* const self = &person;
     for (int i = 0; i < NpcList::size; i++) {
         const int id = NpcList::ids[i];
-        const Ref<Npc> npc = NpcList::npcs[id];
+        const Ref<Npc> npc = NpcList::npcs.at(id);
         if (npc != nullptr && npc.get() != self && place.contains(Place(*npc))) addNpc(npc->type, id, x, y);
     }
     for (int i = 0; i < PlayerList::size; i++) {
         const int id = PlayerList::ids[i];
-        const Ref<Player> player = PlayerList::players[id];
+        const Ref<Player> player = PlayerList::players.at(id);
         if (player != nullptr && player.get() != self && place.contains(Place(*player))) addPlayer(player, id, x, y);
     }
 }
@@ -213,7 +213,7 @@ void addLoc(int64_t key, int id, int x, int y) {
         if (Selection::isUsableOn(Selection::LOCS, type.params)) loc.addSelected(A::COMPONENT_ON_LOC);
     } else {
         for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
-            if (type.ops[i] != nullptr) loc.add(type.ops[i], LOC_ACTIONS[i], cursorOf(type, i));
+            if (type.ops.at(i) != nullptr) loc.add(type.ops.at(i), LOC_ACTIONS[i], cursorOf(type, i));
         }
         Thing{loc.name, type.id, x, y}.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_LOC, MiniMenu::examineCursor);
     }
@@ -231,7 +231,7 @@ void addGroundItems(int x, int y) {
             if (Selection::isUsableOn(Selection::GROUND_ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_GROUND_ITEM);
         } else {
             for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
-                if (type.ops[i] != nullptr) item.add(type.ops[i], GROUND_ITEM_ACTIONS[i], cursorOf(type, i));
+                if (type.ops.at(i) != nullptr) item.add(type.ops.at(i), GROUND_ITEM_ACTIONS[i], cursorOf(type, i));
             }
             item.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_GROUND_ITEM, MiniMenu::examineCursor);
         }
@@ -274,7 +274,7 @@ void addButton(const Component& c) {
 }
 
 void addItem(const Component& c, const ServerActiveProperties& properties, int slot) {
-    const ObjType& type = *ObjTypeList::get(c.objTypes[slot] - 1);
+    const ObjType& type = *ObjTypeList::get(c.objTypes.at(slot) - 1);
     const Thing item{ITEM_COLOR + type.name, type.id, slot, c.id};
     const bool hasOptions = properties.isObjOpsEnabled();
     if (Selection::kind == Selection::ITEM && hasOptions) {
@@ -296,7 +296,7 @@ void addInventory(const Component& c, const ServerActiveProperties& properties, 
         if (mouseX < corner.x || mouseX >= corner.x + 32 || mouseY < corner.y || mouseY >= corner.y + 32) continue;
         HeldItem::hovered = const_cast<Component*>(&c);
         HeldItem::hoveredSlot = slot;
-        if (c.objTypes[slot] > 0) addItem(c, properties, slot);
+        if (c.objTypes.at(slot) > 0) addItem(c, properties, slot);
     }
 }
 
@@ -305,7 +305,7 @@ void addOptions(const Component& c, const ServerActiveProperties& properties, in
         const Text op = InterfaceList::getOp(c, i);
         if (op == nullptr) continue;
         const bool isOn = properties.isButtonEnabled(i) || c.onOptionClick != nullptr;
-        const int cursor = isOn && !c.opCursors.empty() && i < c.opCursors.length() ? c.opCursors[i] : -1;
+        const int cursor = isOn && !c.opCursors.empty() && i < c.opCursors.length() ? c.opCursors.at(i) : -1;
         MiniMenu::add(Entry(op, c.optionBase, action, i + 1, c.childId, c.id, cursor));
     }
 }
@@ -341,13 +341,13 @@ void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int 
         const int tileX = (int)key & 127, tileY = (int)key >> 7 & 127, id = (int)(key >> 32) & 0x7FFFFFFF;
         switch ((int)key >> 29 & 3) {
         case PLAYER: {
-            const Ref<Player> player = PlayerList::players[id];
+            const Ref<Player> player = PlayerList::players.at(id);
             if (isAtMiddle(*player, 1)) addOthersAt(*player, tileX, tileY);
             addPlayer(player, id, tileX, tileY);
             break;
         }
         case NPC: {
-            const Ref<Npc> npc = NpcList::npcs[id];
+            const Ref<Npc> npc = NpcList::npcs.at(id);
             if (isAtMiddle(*npc, npc->type->size)) addOthersAt(*npc, tileX, tileY);
             addNpc(npc->type, id, tileX, tileY);
             break;

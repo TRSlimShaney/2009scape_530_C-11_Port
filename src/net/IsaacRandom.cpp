@@ -21,7 +21,7 @@ void mix(uint32_t (&s)[8]) {
 } // namespace
 
 IsaacRandom::IsaacRandom(ArrayView<const int> seed) {
-    for (int i = 0; i < 256; i++) results_[i] = i < seed.length() ? (uint32_t)seed[i] : 0;
+    for (int i = 0; i < 256; i++) results_[i] = i < seed.length() ? (uint32_t)seed.at(i) : 0;
     uint32_t state[8];
     for (uint32_t& s : state) s = 0x9E3779B9u;  // the golden ratio
     for (int i = 0; i < 4; i++) mix(state);

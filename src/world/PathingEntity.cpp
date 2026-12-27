@@ -176,7 +176,7 @@ void PathingEntity::moveForced() {
         const int left = forced.start - Client::cycle;
         xFine += divide(fromX - xFine, left);
         yFine += divide(fromY - yFine, left);
-    } else if (Client::cycle == forced.end || action.id == -1 || action.delay != 0 || action.time + 1 > SeqTypeList::get(action.id)->frameDelay[action.frame]) {
+    } else if (Client::cycle == forced.end || action.id == -1 || action.delay != 0 || action.time + 1 > SeqTypeList::get(action.id)->frameDelay.at(action.frame)) {
         const int duration = forced.end - forced.start, passed = Client::cycle - forced.start;
         xFine = divide((forced.toX * 128 + half) * passed + fromX * (duration - passed), duration);
         yFine = divide((forced.toY * 128 + half) * passed + fromY * (duration - passed), duration);
@@ -264,10 +264,10 @@ void PathingEntity::turn() {
     if (turnSpeed == 0) return;
     if (faceEntity >= 32768) {
         const int id = faceEntity - 32768;
-        const Ref<Player>& player = PlayerList::players[id == PlayerList::selfId ? 2047 : id];
+        const Ref<Player>& player = PlayerList::players.at(id == PlayerList::selfId ? 2047 : id);
         if (player != nullptr) lookAt(player->xFine, player->yFine);
     } else if (faceEntity != -1) {
-        const Ref<Npc>& npc = NpcList::npcs[faceEntity];
+        const Ref<Npc>& npc = NpcList::npcs.at(faceEntity);
         if (npc != nullptr) lookAt(npc->xFine, npc->yFine);
     }
     if ((faceX != 0 || faceY != 0) && (stepCount == 0 || waiting_ > 0)) {
@@ -412,7 +412,7 @@ void PathingEntity::animateMovement() {
     }
     const int count = seq->frames.length();
     movement.time++;
-    if (movement.frame < count && movement.time > seq->frameDelay[movement.frame]) {
+    if (movement.frame < count && movement.time > seq->frameDelay.at(movement.frame)) {
         movement.time = 1;
         movement.frame++;
         playSound(seq, movement.frame);
@@ -439,7 +439,7 @@ void PathingEntity::animateSpot() {
         playSound(seq, 0);
     }
     spot.time++;
-    if (spot.frame < count && spot.time > seq->frameDelay[spot.frame]) {
+    if (spot.frame < count && spot.time > seq->frameDelay.at(spot.frame)) {
         spot.time = 1;
         spot.frame++;
         playSound(seq, spot.frame);
@@ -481,7 +481,7 @@ PathingEntity::Slope PathingEntity::slopeAt(int yaw) const {
     const Ref<BasType> bas = getBasType();
     const int width = bas->groundWidth, length = bas->groundLength;
     if (width == 0 || length == 0) return slope;
-    const int sin = MathUtils::sin[yaw], cos = MathUtils::cos[yaw];
+    const int sin = MathUtils::sin.at(yaw), cos = MathUtils::cos.at(yaw);
     const auto heightAt = [&](int x, int y) {
         return SceneGraph::getTileHeight(Player::plane, xFine + ((x * cos + y * sin) >> 16), yFine + ((y * cos - x * sin) >> 16));
     };

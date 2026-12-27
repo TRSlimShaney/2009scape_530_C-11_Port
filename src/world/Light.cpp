@@ -37,7 +37,7 @@ std::vector<int> makeNoise() {
 int valueOf(int wave, int time) {
     static const std::vector<int> NOISE = makeNoise();
     switch (wave) {
-        case Light::SINE: return (MathUtils::sin[time] >> 6) + 1024;
+        case Light::SINE: return (MathUtils::sin.at(time) >> 6) + 1024;
         case Light::SAWTOOTH: return time;
         case Light::NOISE: return NOISE[time] >> 1;
         case Light::SQUARE: return time < 1024 ? 0 : 2048;
@@ -61,7 +61,7 @@ Light::Light(Buffer& buffer) : diffuse{0.0f, 0.0f, 0.0f, 0.0f} {
         const int first = (int8_t)buffer.g1(), count = buffer.g1();
         rows.push_back({first, count});
     }
-    color = Rasteriser::palette[buffer.g2()];
+    color = Rasteriser::palette.at(buffer.g2());
     const int packed = buffer.g1();
     phase = (packed >> 5) * 256;
     flickerPreset = packed & 31;

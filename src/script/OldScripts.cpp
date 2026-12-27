@@ -57,7 +57,7 @@ private:
         return 0;
     }
 
-    int next() { return position_ < code_.length() ? code_[position_++] : fail(); }
+    int next() { return position_ < code_.length() ? code_.at(position_++) : fail(); }
 
     int entry(ArrayView<const int> table) {
         const int index = next();
@@ -73,9 +73,9 @@ private:
         if (inventory == nullptr || inventory->objTypes.empty()) return fail();
         Wrapping count;
         for (int i = 0; i < inventory->objTypes.length(); i++) {
-            if (inventory->objTypes[i] != item + 1) continue;
+            if (inventory->objTypes.at(i) != item + 1) continue;
             if (isAny) return UNLIMITED;
-            count += inventory->objCounts[i];
+            count += inventory->objCounts.at(i);
         }
         return count;
     }
@@ -115,15 +115,15 @@ private:
 
 int OldScripts::run(const Component& component, int index) {
     if (component.valueScripts.empty() || index >= component.valueScripts.length()) return -2;
-    return OldScript(component.valueScripts[index]).run();
+    return OldScript(component.valueScripts.at(index)).run();
 }
 
 bool OldScripts::isActive(const Component& component) {
     if (component.comparisons.empty()) return false;
     for (int i = 0; i < component.comparisons.length(); i++) {
-        const int value = run(component, i), other = component.comparedWith[i];
+        const int value = run(component, i), other = component.comparedWith.at(i);
         bool isMet = false;
-        switch (component.comparisons[i]) {
+        switch (component.comparisons.at(i)) {
         case 2: isMet = value < other; break;
         case 3: isMet = value > other; break;
         case 4: isMet = value != other; break;

@@ -396,12 +396,12 @@ void Client::startSession() {
     VarpDomain::reset();
     DelayedStateChange::clear();
     std::fill(VarcDomain::varcs.begin(), VarcDomain::varcs.end(), -1);
-    for (int i = 0; i < 25; i++) PlayerSkillXpTable::boostedLevels[i] = PlayerSkillXpTable::baseLevels[i] = PlayerSkillXpTable::experience[i] = 0;
+    for (int i = 0; i < 25; i++) PlayerSkillXpTable::boostedLevels.at(i) = PlayerSkillXpTable::baseLevels.at(i) = PlayerSkillXpTable::experience.at(i) = 0;
     PlayerAppearance::DEFAULT->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
     for (int i = 0; i < 8; i++) {
-        Player::options[i] = nullptr;
-        Player::secondaryOptions[i] = false;
-        Player::cursors[i] = -1;
+        Player::options.at(i) = nullptr;
+        Player::secondaryOptions.at(i) = false;
+        Player::cursors.at(i) = -1;
     }
 
     Selection::clear();

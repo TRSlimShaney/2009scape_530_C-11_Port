@@ -15,7 +15,7 @@ namespace rt4 {
 
 inline void checkIndex(int index, int length) {
 #ifdef RT4_CHECKED
-    if ((uint32_t)index >= (uint32_t)length) throwIndexOutOfBounds(index);
+    if ((uint32_t)index >= (uint32_t)length) throwMissedIndex(index);
 #else
     (void)index;
     (void)length;
@@ -84,6 +84,13 @@ public:
     int length() const { return N; }
     T& operator[](int index) { checkIndex(index, N); return Base::operator[](index); }
     const T& operator[](int index) const { checkIndex(index, N); return Base::operator[](index); }
+
+    // These always check.
+    T& at(int index) { return const_cast<T&>(static_cast<const FixedArray*>(this)->at(index)); }
+    const T& at(int index) const {
+        if ((uint32_t)index >= (uint32_t)N) throwIndexOutOfBounds(index);
+        return Base::operator[](index);
+    }
 };
 
 // Looks at elements that something else keeps: for parameters. ArrayView<const T> doesn't change them.
@@ -113,6 +120,10 @@ public:
         return copy;
     }
     T& operator[](int index) const { checkIndex(index, length_); return first_[index]; }
+    T& at(int index) const {  // always checks
+        if ((uint32_t)index >= (uint32_t)length_) throwIndexOutOfBounds(index);
+        return first_[index];
+    }
     T* data() const { return first_; }
     T* begin() const { return first_; }
     T* end() const { return first_ + length_; }

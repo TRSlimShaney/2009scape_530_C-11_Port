@@ -43,31 +43,31 @@ void Js5Index::decode(Buffer& buffer) {
 
     if (hasNames) {
         groupNameHashes = unnamed(capacity);
-        for (const int group : groupIds) groupNameHashes[group] = buffer.g4();
+        for (const int group : groupIds) groupNameHashes.at(group) = buffer.g4();
         groupNameHashTable = makeOwned<IntHashTable>(groupNameHashes);
     }
     groupChecksums = UniqueArray<int>(capacity);
-    for (const int group : groupIds) groupChecksums[group] = buffer.g4();
+    for (const int group : groupIds) groupChecksums.at(group) = buffer.g4();
     groupVersions = UniqueArray<int>(capacity);
-    for (const int group : groupIds) groupVersions[group] = buffer.g4();
+    for (const int group : groupIds) groupVersions.at(group) = buffer.g4();
     groupSizes = UniqueArray<int>(capacity);
-    for (const int group : groupIds) groupSizes[group] = buffer.g2();
+    for (const int group : groupIds) groupSizes.at(group) = buffer.g2();
     groupCapacities = UniqueArray<int>(capacity);
     fileIds = UniqueArray<UniqueArray<int>>(capacity);
     for (const int group : groupIds) {
-        UniqueArray<int> files(groupSizes[group]);
-        groupCapacities[group] = readRising(buffer, files) + 1;
-        if (groupCapacities[group] != files.length()) fileIds[group] = std::move(files);
+        UniqueArray<int> files(groupSizes.at(group));
+        groupCapacities.at(group) = readRising(buffer, files) + 1;
+        if (groupCapacities.at(group) != files.length()) fileIds.at(group) = std::move(files);
     }
     if (!hasNames) return;
 
     fileNameHashes = UniqueArray<UniqueArray<int>>(capacity);
     fileNameHashTables = UniqueArray<Owned<IntHashTable>>(capacity);
     for (const int group : groupIds) {
-        UniqueArray<int> hashes = unnamed(groupCapacities[group]);
-        for (int i = 0; i < groupSizes[group]; i++) hashes[fileId(group, i)] = buffer.g4();
-        fileNameHashTables[group] = makeOwned<IntHashTable>(hashes);
-        fileNameHashes[group] = std::move(hashes);
+        UniqueArray<int> hashes = unnamed(groupCapacities.at(group));
+        for (int i = 0; i < groupSizes.at(group); i++) hashes.at(fileId(group, i)) = buffer.g4();
+        fileNameHashTables.at(group) = makeOwned<IntHashTable>(hashes);
+        fileNameHashes.at(group) = std::move(hashes);
     }
 }
 

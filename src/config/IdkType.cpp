@@ -21,7 +21,7 @@ void IdkType::decodeField(int field, Buffer& buffer) {
     if (field == 1) feature = buffer.g1();
     else if (field == 2) models = buffer.g2s(buffer.g1());
     else if (field == 3) disable = true;
-    else if (field >= 60 && field < 70) headModels[field - 60] = buffer.g2();
+    else if (field >= 60 && field < 70) headModels.at(field - 60) = buffer.g2();
     else colors.decodeField(field, buffer);
 }
 
@@ -32,7 +32,7 @@ Ref<RawModel> IdkType::getBodyModel() const {
     if (models.empty()) return nullptr;
     const int count = models.length();
     UniqueArray<Ref<RawModel>> parts(count);
-    for (int i = 0; i < count; i++) parts[i] = RawModel::create(IdkTypeList::modelsArchive, models[i]);
+    for (int i = 0; i < count; i++) parts[i] = RawModel::create(IdkTypeList::modelsArchive, models.at(i));
     const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
     colors.applyWithoutPalette(*whole);
     return whole;

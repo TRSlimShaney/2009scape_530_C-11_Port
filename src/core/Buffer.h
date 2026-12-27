@@ -25,7 +25,7 @@ public:
     Array<int8_t> data;
     int offset = 0;
 
-    int at(int index) const { return data[index] & 0xFF; }  // a byte anywhere, without moving
+    int at(int index) const { return data.at(index) & 0xFF; }  // a byte anywhere, without moving
     int g1();
     int g1add();
     int g1neg();

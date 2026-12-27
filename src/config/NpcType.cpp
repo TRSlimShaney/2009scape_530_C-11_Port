@@ -50,10 +50,10 @@ Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
         const int count = models.length();
         UniqueArray<Ref<RawModel>> parts(count);
         for (int i = 0; i < count; i++) {
-            if (models[i] == -1) continue;
-            parts[i] = RawModel::create(NpcTypeList::modelsArchive, models[i]);
+            if (models.at(i) == -1) continue;
+            parts[i] = RawModel::create(NpcTypeList::modelsArchive, models.at(i));
             if (parts[i] == nullptr) continue;
-            if (!modelOffsets.empty() && !modelOffsets[i].empty()) parts[i]->translate(modelOffsets[i][0], modelOffsets[i][1], modelOffsets[i][2]);
+            if (!modelOffsets.empty() && !modelOffsets.at(i).empty()) parts[i]->translate(modelOffsets.at(i)[0], modelOffsets.at(i)[1], modelOffsets.at(i)[2]);
             if (bas != nullptr && i < BodyPose::PARTS) bas->parts[i].place(*parts[i]);
         }
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
@@ -80,7 +80,7 @@ Ref<Model> NpcType::getHeadModel(const AnimationFrame& at) {
         if (!areReady(headModels)) return nullptr;
         const int count = headModels.length();
         UniqueArray<Ref<RawModel>> parts(count);
-        for (int i = 0; i < count; i++) parts[i] = RawModel::create(NpcTypeList::modelsArchive, headModels[i]);
+        for (int i = 0; i < count; i++) parts[i] = RawModel::create(NpcTypeList::modelsArchive, headModels.at(i));
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
         colors.apply(*whole);
         model = whole->createModel(64, 768, -50, -10, -50);
@@ -91,7 +91,7 @@ Ref<Model> NpcType::getHeadModel(const AnimationFrame& at) {
 
 void NpcType::decodeField(int field, Buffer& buffer) {
     if (field >= 30 && field < 35) {
-        ops[field - 30] = readOp(buffer);
+        ops.at(field - 30) = readOp(buffer);
         return;
     }
     if (colors.decodeField(field, buffer)) return;
@@ -129,7 +129,7 @@ void NpcType::decodeField(int field, Buffer& buffer) {
         case 121:
             modelOffsets = UniqueArray<UniqueArray<int>>(models.length());
             for (int count = buffer.g1(); count > 0; count--) {
-                UniqueArray<int>& offset = modelOffsets[buffer.g1()];
+                UniqueArray<int>& offset = modelOffsets.at(buffer.g1());
                 offset = UniqueArray<int>(3);
                 for (int& each : offset) each = buffer.g1b();
             }

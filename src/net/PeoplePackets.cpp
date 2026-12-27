@@ -63,12 +63,12 @@ bool readSteps(Packet& in, PathingEntity& entity, bool& hasDetails) {
 template <typename T>
 void readKnown(Packet& in, const UniqueArray<Ref<T>>& all, UniqueArray<int>& ids, int& size, Lists& lists, const char* error) {
     const int count = in.gBits(8);
-    for (int i = count; i < size; i++) lists.gone.push_back(ids[i]);
+    for (int i = count; i < size; i++) lists.gone.push_back(ids.at(i));
     if (count > size) throw Error(std::string(error));
     size = 0;
     for (int i = 0; i < count; i++) {
-        const int id = ids[i];
-        T& entity = *all[id];
+        const int id = ids.at(i);
+        T& entity = need(all.at(id));
         bool hasDetails = false;
         if (in.gBits(1) == 1 && !readSteps(in, entity, hasDetails)) {
             lists.gone.push_back(id);
@@ -89,7 +89,7 @@ template <typename T>
 void checkAll(const Packet& in, int length, const UniqueArray<Ref<T>>& all, ArrayView<const int> ids, int size, const char* packet) {
     if (in.offset != length) throw Error(std::string(packet) + std::string("1 pos:") + std::to_string(in.offset) + std::string(" psize:") + std::to_string(length));
     for (int i = 0; i < size; i++) {
-        if (all[ids[i]] == nullptr) throw Error(std::string(packet) + std::string("2 pos:") + std::to_string(i) + std::string(" size:") + std::to_string(size));
+        if (all.at(ids.at(i)) == nullptr) throw Error(std::string(packet) + std::string("2 pos:") + std::to_string(i) + std::string(" size:") + std::to_string(size));
     }
 }
 
@@ -112,13 +112,13 @@ void readNewPlayers(Packet& in, int length, Lists& lists) {
     while (in.availableBits(length) >= 11) {
         const int id = in.gBits(11);
         if (id == SELF) return;
-        const bool isNew = PlayerList::players[id] == nullptr;
+        const bool isNew = PlayerList::players.at(id) == nullptr;
         if (isNew) {
-            PlayerList::players[id] = makeRef<Player>();
-            if (PlayerList::appearanceCache[id] != nullptr) PlayerList::players[id]->decodeAppearance(*PlayerList::appearanceCache[id]);
+            PlayerList::players.at(id) = makeRef<Player>();
+            if (PlayerList::appearanceCache.at(id) != nullptr) PlayerList::players.at(id)->decodeAppearance(*PlayerList::appearanceCache.at(id));
         }
         PlayerList::ids[PlayerList::size++] = id;
-        Player& player = *PlayerList::players[id];
+        Player& player = *PlayerList::players.at(id);
         player.lastSeenLoop = Client::cycle;
         if (in.gBits(1) == 1) lists.withDetails.push_back(id);
         const int dx = readDistance(in), angle = PathingEntity::ANGLES[in.gBits(3)];
@@ -155,7 +155,8 @@ void readChat(Packet& in, Player& player) {
 }
 
 void readPlayerDetails(Packet& in, int id) {
-    const Ref<Player>& player = PlayerList::players[id];
+    const Ref<Player>& player = PlayerList::players.at(id);
+    need(player);
     int flags = in.g1();
     if ((flags & 0x10) != 0) flags += in.g1() << 8;
     if ((flags & 0x80) != 0) readChat(in, *player);
@@ -172,7 +173,7 @@ void readPlayerDetails(Packet& in, int id) {
     }
     if ((flags & 0x4) != 0) {
         const int size = in.g1add();
-        Owned<Buffer>& appearance = PlayerList::appearanceCache[id];
+        Owned<Buffer>& appearance = PlayerList::appearanceCache.at(id);
         appearance = makeOwned<Buffer>(size);
         in.gdata(size, appearance->data);
         player->decodeAppearance(*appearance);
@@ -224,9 +225,9 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
     while (in.availableBits(length) >= 27) {
         const int id = in.gBits(15);
         if (id == 32767) return;
-        const bool isNew = NpcList::npcs[id] == nullptr;
-        if (isNew) NpcList::npcs[id] = makeRef<Npc>();
-        const Ref<Npc> npc = NpcList::npcs[id];
+        const bool isNew = NpcList::npcs.at(id) == nullptr;
+        if (isNew) NpcList::npcs.at(id) = makeRef<Npc>();
+        const Ref<Npc> npc = NpcList::npcs.at(id);
         NpcList::ids[NpcList::size++] = id;
         npc->lastSeenLoop = Client::cycle;
         if (npc->type != nullptr && npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
@@ -245,6 +246,7 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
 }
 
 void readNpcDetails(Packet& in, const Ref<Npc>& npc) {
+    need(npc);
     int flags = in.g1();
     if ((flags & 0x8) != 0) flags += in.g1() << 8;
     if ((flags & 0x40) != 0) {
@@ -296,8 +298,8 @@ void readPlayers(Packet& in, int length) {
     in.accessBytes();
     for (const int id : lists.withDetails) readPlayerDetails(in, id);
     for (const int id : lists.gone) {
-        Ref<Player>& player = PlayerList::players[id];
-        if (player->lastSeenLoop == Client::cycle) continue;  // came again
+        Ref<Player>& player = PlayerList::players.at(id);
+        if (need(player).lastSeenLoop == Client::cycle) continue;  // came again
         if (player->soundRadius > 0) AreaSoundManager::remove(player);
         player = nullptr;
     }
@@ -310,10 +312,10 @@ void readNpcs(Packet& in, int length) {
     readKnown(in, NpcList::npcs, NpcList::ids, NpcList::size, lists, "gnpov1");
     readNewNpcs(in, length, lists);
     in.accessBytes();
-    for (const int id : lists.withDetails) readNpcDetails(in, NpcList::npcs[id]);
+    for (const int id : lists.withDetails) readNpcDetails(in, NpcList::npcs.at(id));
     for (const int id : lists.gone) {
-        Ref<Npc>& npc = NpcList::npcs[id];
-        if (npc->lastSeenLoop == Client::cycle) continue;  // came again
+        Ref<Npc>& npc = NpcList::npcs.at(id);
+        if (need(npc).lastSeenLoop == Client::cycle) continue;  // came again
         if (npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
         npc->type = nullptr;
         npc = nullptr;
@@ -325,12 +327,13 @@ void readNpcs(Packet& in, int length) {
 
 void moveSelf(Packet& in, int) {
     const int x = in.g1sub(), packed = in.g1add(), y = in.g1();
+    if (packed >> 1 > 3) throw BoundsError("no level " + std::to_string(packed >> 1));
     Player::plane = packed >> 1;
     PlayerList::self->teleport(x, y, (packed & 1) == 1);
 }
 
 void animateNpc(Packet& in, int) {
-    const Ref<Npc> npc = NpcList::npcs[in.ig2()];
+    const Ref<Npc> npc = NpcList::npcs.at(in.ig2());
     const int delay = in.g1sub(), seq = in.g2();
     if (npc != nullptr) npc->act(seq, delay);
 }
@@ -353,7 +356,7 @@ void showSpot(Packet& in, int) {
         return;
     }
     Ref<PathingEntity> entity;
-    if (target >> 29 != 0) entity = NpcList::npcs[target & 0xFFFF];
+    if (target >> 29 != 0) entity = NpcList::npcs.at(target & 0xFFFF);
     else if (target >> 28 != 0) entity = PlayerList::withServerId(target & 0xFFFF);
     if (entity != nullptr) entity->showSpot(idOrNone(spot), height, delay);
 }

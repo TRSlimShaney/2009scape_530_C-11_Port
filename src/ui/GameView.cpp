@@ -220,8 +220,8 @@ GameView::Spot GameView::project(int xFine, int yFine, int above) {
         if (depth < 50) return nowhere;
         return {(int)std::floor(zoom * 2 * right / depth + 0.5) + (width >> 1), (int)std::floor(zoom * 2 * down / depth + 0.5) + (height >> 1), true};
     }
-    const int sinPitch = MathUtils::sin[Camera::view.pitch], cosPitch = MathUtils::cos[Camera::view.pitch];
-    const int sinYaw = MathUtils::sin[Camera::view.yaw], cosYaw = MathUtils::cos[Camera::view.yaw];
+    const int sinPitch = MathUtils::sin.at(Camera::view.pitch), cosPitch = MathUtils::cos.at(Camera::view.pitch);
+    const int sinYaw = MathUtils::sin.at(Camera::view.yaw), cosYaw = MathUtils::cos.at(Camera::view.yaw);
     const int right = (dx * cosYaw + dy * sinYaw) >> 16, ahead = (dy * cosYaw - dx * sinYaw) >> 16;
     const int down = (dz * cosPitch - ahead * sinPitch) >> 16, depth = (ahead * cosPitch + dz * sinPitch) >> 16;
     if (depth < 50) return nowhere;

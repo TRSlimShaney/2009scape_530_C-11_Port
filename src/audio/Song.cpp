@@ -230,7 +230,7 @@ const std::map<int, std::array<bool, 128>>& Song::getPrograms() {
         case 0x90:
             if (second > 0) {
                 const auto entry = programs_.emplace(programs[channel], std::array<bool, 128>()).first;
-                entry->second[first] = true;
+                entry->second.at(first) = true;
             }
             break;
         }

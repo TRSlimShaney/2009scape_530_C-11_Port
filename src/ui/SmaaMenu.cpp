@@ -81,8 +81,8 @@ Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
     s->intOperands = UniqueArray<int>(n);
     s->stringOperands = UniqueArray<Text>(n);
     for (int i = 0; i < n; i++) {
-        s->opcodes[i] = code[(size_t)i].first;
-        s->intOperands[i] = code[(size_t)i].second;
+        s->opcodes.at(i) = code.at((size_t)i).first;
+        s->intOperands.at(i) = code.at((size_t)i).second;
     }
     return s;
 }
@@ -91,10 +91,10 @@ Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
 int retarget(const Menu& m, ClientScript& s) {
     int changed = 0;
     for (int i = 0; i < s.opcodes.length(); i++) {
-        if (s.opcodes[i] != OP_PUSH_INT || (s.intOperands[i] >> 16) != m.interfaceId) continue;
-        int to = copyOf(m, s.intOperands[i] & 0xFFFF);
+        if (s.opcodes.at(i) != OP_PUSH_INT || (s.intOperands.at(i) >> 16) != m.interfaceId) continue;
+        int to = copyOf(m, s.intOperands.at(i) & 0xFFFF);
         if (to == -1) continue;
-        s.intOperands[i] = (m.interfaceId << 16) + to;
+        s.intOperands.at(i) = (m.interfaceId << 16) + to;
         changed++;
     }
     return changed;
@@ -105,16 +105,16 @@ Ref<ClientScript> refreshScript(const Menu& m) {
     if (s == nullptr || s->opcodes.length() != m.refreshLength || s->intArgs != 0 || s->stringArgs != 0) return nullptr;
     int changed = 0;
     for (int i = 0; i < s->opcodes.length(); i++) {
-        if (s->opcodes[i] == OP_MSAA_SUPPORTED) {
-            s->opcodes[i] = SmaaMenu::OP_SUPPORTED;
+        if (s->opcodes.at(i) == OP_MSAA_SUPPORTED) {
+            s->opcodes.at(i) = SmaaMenu::OP_SUPPORTED;
             changed++;
-        } else if (s->opcodes[i] == OP_GET_MSAA) {
+        } else if (s->opcodes.at(i) == OP_GET_MSAA) {
             // the names, the setting and the last one's number, pushed one after another
-            if (i < 1 || i + 1 >= s->opcodes.length() || s->opcodes[i - 1] != OP_PUSH_INT || s->intOperands[i - 1] != MSAA_NAMES
-                || s->opcodes[i + 1] != OP_PUSH_INT || s->intOperands[i + 1] != 2) return nullptr;
-            s->opcodes[i] = SmaaMenu::OP_GET;
-            s->intOperands[i - 1] = OWN_NAMES;
-            s->intOperands[i + 1] = PRESETS - 1;
+            if (i < 1 || i + 1 >= s->opcodes.length() || s->opcodes.at(i - 1) != OP_PUSH_INT || s->intOperands.at(i - 1) != MSAA_NAMES
+                || s->opcodes.at(i + 1) != OP_PUSH_INT || s->intOperands.at(i + 1) != 2) return nullptr;
+            s->opcodes.at(i) = SmaaMenu::OP_GET;
+            s->intOperands.at(i - 1) = OWN_NAMES;
+            s->intOperands.at(i + 1) = PRESETS - 1;
             changed++;
         }
     }
@@ -126,7 +126,7 @@ Ref<ClientScript> refreshScript(const Menu& m) {
 int callSite(const ClientScript& s, int callee) {
     int at = -1;
     for (int i = 0; i < s.opcodes.length(); i++) {
-        if (s.opcodes[i] != OP_GOSUB || s.intOperands[i] != callee) continue;
+        if (s.opcodes.at(i) != OP_GOSUB || s.intOperands.at(i) != callee) continue;
         if (at != -1) return -1;
         at = i;
     }
@@ -142,7 +142,7 @@ bool closesOthers(const Menu& m, const ClientScript& s) {
                                 {OP_PUSH_INT, base + m.frame}, {OP_PUSH_INT, base + m.list}, {OP_PUSH_INT, -1}, {OP_PUSH_INT, 2}, {OP_GOSUB, 1349}};
     if (s.opcodes.length() < TURN) return false;
     for (int i = 0; i < TURN; i++)
-        if (s.opcodes[i] != want[i][0] || s.intOperands[i] != want[i][1]) return false;
+        if (s.opcodes.at(i) != want[i][0] || s.intOperands.at(i) != want[i][1]) return false;
     return true;
 }
 
@@ -226,11 +226,11 @@ void SmaaMenu::addComponents(int interfaceId) {
         list.baseHeight = LIST;
         list.baseY = copy(m.frame).baseY + 1;
 
-        Array<Ref<Component>> own = InterfaceList::components[interfaceId];
+        Array<Ref<Component>> own = InterfaceList::components.at(interfaceId);
         Array<Ref<Component>> all(m.fileCount + (int)copies.size());
-        for (int i = 0; i < m.fileCount; i++) all[i] = own[i];
+        for (int i = 0; i < m.fileCount; i++) all[i] = own.at(i);
         for (size_t i = 0; i < copies.size(); i++) all[m.fileCount + (int)i] = copies[i];
-        InterfaceList::components[interfaceId] = all;
+        InterfaceList::components.at(interfaceId) = all;
         return;
     }
 }
@@ -250,20 +250,20 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
         if (cached == nullptr) continue;
         if (id == m.refreshAll && known(m)) {
             int at = callSite(*cached, m.refresh);
-            if (at != -1) cached->intOperands[at] = ownScript(m, REFRESH_BOTH);
+            if (at != -1) cached->intOperands.at(at) = ownScript(m, REFRESH_BOTH);
         } else if (id == CLOSE_OTHERS && m.interfaceId == 742 && known(m) && closesOthers(m, *cached)) {
             // jumps are relative, so our list's turn can go in front
             Code code;
-            for (int i = 0; i < TURN; i++) code.push_back({cached->opcodes[i], cached->intOperands[i]});
+            for (int i = 0; i < TURN; i++) code.push_back({cached->opcodes.at(i), cached->intOperands.at(i)});
             Ref<ClientScript> turn = assemble(0, 0, code);
             retarget(m, *turn);
             const int n = cached->opcodes.length();
             UniqueArray<int> opcodes(TURN + n), ints(TURN + n);
             UniqueArray<Text> strings(TURN + n);
             for (int i = 0; i < TURN + n; i++) {
-                opcodes[i] = i < TURN ? turn->opcodes[i] : cached->opcodes[i - TURN];
-                ints[i] = i < TURN ? turn->intOperands[i] : cached->intOperands[i - TURN];
-                if (i >= TURN) strings[i] = cached->stringOperands[i - TURN];
+                opcodes.at(i) = i < TURN ? turn->opcodes.at(i) : cached->opcodes.at(i - TURN);
+                ints[i] = i < TURN ? turn->intOperands.at(i) : cached->intOperands.at(i - TURN);
+                if (i >= TURN) strings.at(i) = cached->stringOperands.at(i - TURN);
             }
             cached->opcodes = std::move(opcodes);
             cached->intOperands = std::move(ints);

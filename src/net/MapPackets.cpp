@@ -50,12 +50,12 @@ void moveToBody(Projectile::Path& path, int target) {
     if (target == 0) return;
     const int source = std::abs(target) - 1, id = source & 0x7FF;
     Ref<PathingEntity> entity;
-    if (target > 0) entity = NpcList::npcs[id];
+    if (target > 0) entity = NpcList::npcs.at(id);
     else entity = PlayerList::withServerId(id);
     if (entity == nullptr) return;
     const BasType::Part& from = entity->getBasType()->parts[source >> 11 & 15];
     if (!from.isPlaced) return;
-    const int sin = MathUtils::sin[entity->currentAngle], cos = MathUtils::cos[entity->currentAngle];
+    const int sin = MathUtils::sin.at(entity->currentAngle), cos = MathUtils::cos.at(entity->currentAngle);
     path.fromX += (from.x * cos + from.z * sin) >> 16;
     path.fromY += (from.z * cos - from.x * sin) >> 16;
     path.height -= from.y;

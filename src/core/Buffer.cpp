@@ -31,7 +31,7 @@ struct Crc32Table {
 int Buffer::crc32(int from, int to, const Array<int8_t>& bytes) {
     static const Crc32Table table;
     uint32_t crc = 0xFFFFFFFFu;
-    for (int i = from; i < to; i++) crc = (crc >> 8) ^ table.entries[(crc ^ (uint8_t)bytes[i]) & 0xFF];
+    for (int i = from; i < to; i++) crc = (crc >> 8) ^ table.entries[(crc ^ (uint8_t)bytes.at(i)) & 0xFF];
     return (int)~crc;
 }
 
@@ -66,11 +66,11 @@ void Buffer::rsaenc(const RsaKey& key) {
     for (const uint8_t byte : encrypted) p1(byte);
 }
 
-int Buffer::g1() { return data[offset++] & 0xFF; }
-int Buffer::g1add() { return (data[offset++] - 128) & 0xFF; }
-int Buffer::g1neg() { return -data[offset++] & 0xFF; }
-int Buffer::g1sub() { return (128 - data[offset++]) & 0xFF; }
-int8_t Buffer::g1b() { return data[offset++]; }
+int Buffer::g1() { return data.at(offset++) & 0xFF; }
+int Buffer::g1add() { return (data.at(offset++) - 128) & 0xFF; }
+int Buffer::g1neg() { return -data.at(offset++) & 0xFF; }
+int Buffer::g1sub() { return (128 - data.at(offset++)) & 0xFF; }
+int8_t Buffer::g1b() { return data.at(offset++); }
 int8_t Buffer::g1badd() { return (int8_t)g1add(); }
 int8_t Buffer::g1bneg() { return (int8_t)g1neg(); }
 int8_t Buffer::g1bsub() { return (int8_t)g1sub(); }
@@ -82,7 +82,7 @@ int Buffer::g2() {
 
 int Buffer::g2add() {
     offset += 2;
-    return at(offset - 2) << 8 | ((data[offset - 1] - 128) & 0xFF);
+    return at(offset - 2) << 8 | ((data.at(offset - 1) - 128) & 0xFF);
 }
 
 int Buffer::ig2() {
@@ -92,7 +92,7 @@ int Buffer::ig2() {
 
 int Buffer::ig2add() {
     offset += 2;
-    return at(offset - 1) << 8 | ((data[offset - 2] - 128) & 0xFF);
+    return at(offset - 1) << 8 | ((data.at(offset - 2) - 128) & 0xFF);
 }
 
 int Buffer::g2OrNone() {
@@ -172,16 +172,16 @@ int64_t Buffer::gVarLong(int bytes) {
 }
 
 void Buffer::gdata(int length, const Array<int8_t>& dest) {
-    for (int i = 0; i < length; i++) dest[i] = data[offset++];
+    for (int i = 0; i < length; i++) dest.at(i) = data.at(offset++);
 }
 
 void Buffer::igdata(int length, const Array<int8_t>& dest) {
-    for (int i = length - 1; i >= 0; i--) dest[i] = data[offset++];
+    for (int i = length - 1; i >= 0; i--) dest.at(i) = data.at(offset++);
 }
 
 Text Buffer::gjstr() {
     const int start = offset;
-    while (data[offset++] != 0) {
+    while (data.at(offset++) != 0) {
     }
     return Text::fromBytes(data, start, offset - start - 1);
 }
@@ -192,12 +192,12 @@ Text Buffer::gjstr2() {
 }
 
 Text Buffer::fastgjstr() {
-    if (data[offset] != 0) return gjstr();
+    if (data.at(offset) != 0) return gjstr();
     offset++;
     return nullptr;
 }
 
-void Buffer::p1(int value) { data[offset++] = (int8_t)value; }
+void Buffer::p1(int value) { data.at(offset++) = (int8_t)value; }
 void Buffer::p1add(int value) { p1(Wrapping(value) + 128); }
 void Buffer::p1sub(int value) { p1(128 - Wrapping(value)); }
 
@@ -283,7 +283,7 @@ void Buffer::pVarLong(int bytes, int64_t value) {
 }
 
 void Buffer::pdata(const Array<int8_t>& src, int length) {
-    for (int i = 0; i < length; i++) data[offset++] = src[i];
+    for (int i = 0; i < length; i++) data.at(offset++) = src.at(i);
 }
 
 void Buffer::pjstr(const Text& value) {
@@ -291,7 +291,7 @@ void Buffer::pjstr(const Text& value) {
     p1(0);
 }
 
-void Buffer::psize1(int length) { data[offset - length - 1] = (int8_t)length; }
+void Buffer::psize1(int length) { data.at(offset - length - 1) = (int8_t)length; }
 
 void Buffer::psize4(int length) {
     const int end = offset;

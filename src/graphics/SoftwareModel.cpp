@@ -360,9 +360,9 @@ void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin
 // Sets the vertices seen from a camera that looks at x, y, z.
 void SoftwareModel::turnForDrawing(int yaw, int roll, int pitch, int x, int y, int z) const {
     makeRoom(vertexCount, triangleCount);
-    const int yawSin = MathUtils::sin[yaw], yawCos = MathUtils::cos[yaw];
-    const int rollSin = MathUtils::sin[roll], rollCos = MathUtils::cos[roll];
-    const int pitchSin = MathUtils::sin[pitch], pitchCos = MathUtils::cos[pitch];
+    const int yawSin = MathUtils::sin.at(yaw), yawCos = MathUtils::cos.at(yaw);
+    const int rollSin = MathUtils::sin.at(roll), rollCos = MathUtils::cos.at(roll);
+    const int pitchSin = MathUtils::sin.at(pitch), pitchCos = MathUtils::cos.at(pitch);
     const int middle = (Wrapping(y) * pitchSin + Wrapping(z) * pitchCos) >> 16;
     for (int i = 0; i < vertexCount; i++) {
         Wrapping atX = vertexX[i], atY = vertexY[i], atZ = vertexZ[i];

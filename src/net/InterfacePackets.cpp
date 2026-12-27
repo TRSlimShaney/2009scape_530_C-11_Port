@@ -39,6 +39,7 @@ typedef DelayedStateChange Change;
 void openTop(Packet& in, int) {
     const int interface = in.ig2add(), reset = in.g1add();
     Protocol::setVerifyId(in.ig2add());
+    InterfaceList::checkId(interface);
     if (reset == 2) WorldMap::reset();
     InterfaceList::topLevelInterface = interface;
     InterfaceAnimation::restart(interface);
@@ -51,6 +52,7 @@ void openSub(Packet& in, int) {
     const int type = in.g1(), parent = in.mg4(), verifyId = in.g2add(), interface = in.g2();
     Protocol::setVerifyId(verifyId);
     const OpenInterface* const before = InterfaceList::openInterfaces.get(parent);
+    InterfaceList::checkId(interface);
     if (before != nullptr) InterfaceList::close(*before, before->interfaceId != interface);
     InterfaceList::open(interface, parent, type);
 }
@@ -209,22 +211,22 @@ void setOtherHead(Packet& in, int) {
 void setObject(Packet& in, int) {
     const int count = in.g4(), id = in.mg4(), obj = idOrNone(in.ig2add());  // an old component has a zoom instead of the count
     Protocol::setVerifyId(in.ig2());
-    const Ref<Component> component = InterfaceList::getComponent(id);
-    if (component->isNewer) {
+    Component& component = InterfaceList::needComponent(id);
+    if (component.isNewer) {
         Change::fromServer(Change::OBJECT, id, obj, count);
         const Ref<ObjType> type = ObjTypeList::get(obj);
         Change::fromServer(Change::VIEW, id, type->xAngle2D, type->yAngle2D, type->zoom2d);
         Change::fromServer(Change::MODEL_OFFSET, id, type->xOffset2D, type->zAngle2D, type->yOffset2D);
     } else if (obj == -1) {
-        component->modelType = Component::NO_MODEL;
+        component.modelType = Component::NO_MODEL;
     } else {
         const Ref<ObjType> type = ObjTypeList::get(obj);
-        component->modelType = Component::OBJECT;
-        component->modelId = obj;
-        component->modelXAngle = type->xAngle2D;
-        component->modelYAngle = type->yAngle2D;
-        component->modelZoom = divide(type->zoom2d * 100, count);
-        InterfaceList::redraw(*component);
+        component.modelType = Component::OBJECT;
+        component.modelId = obj;
+        component.modelXAngle = type->xAngle2D;
+        component.modelYAngle = type->yAngle2D;
+        component.modelZoom = divide(type->zoom2d * 100, count);
+        InterfaceList::redraw(component);
     }
 }
 
@@ -236,7 +238,7 @@ void changeProperties(int component, int from, int to, Function change) {
         const auto before = InterfaceList::properties.find(key);
         ServerActiveProperties now;
         if (before != InterfaceList::properties.end()) now = before->second;
-        else if (slot == -1) now = InterfaceList::getComponent(component)->properties;
+        else if (slot == -1) now = InterfaceList::needComponent(component).properties;
         change(now.events, now.targetParam);
         InterfaceList::properties[key] = now;
     }
@@ -264,8 +266,8 @@ int readInventory(Packet& in, Ref<Component>& component) {
 
 void setSlot(int inventory, const Ref<Component>& component, int slot, int obj, int count) {
     if (component != nullptr && slot >= 0 && slot < component->objTypes.length()) {
-        component->objTypes[slot] = obj;
-        component->objCounts[slot] = count;
+        component->objTypes.at(slot) = obj;
+        component->objCounts.at(slot) = count;
     }
     Inv::set(inventory, slot, obj - 1, count);
 }
@@ -306,9 +308,9 @@ void setInventorySlots(Packet& in, int length) {
 }
 
 void clearInventory(Packet& in, int) {
-    const Ref<Component> component = InterfaceList::getComponent(in.mg4());
-    std::fill(component->objTypes.begin(), component->objTypes.end(), 0);
-    InterfaceList::redraw(*component);
+    Component& component = InterfaceList::needComponent(in.mg4());
+    std::fill(component.objTypes.begin(), component.objTypes.end(), 0);
+    InterfaceList::redraw(component);
 }
 
 } // namespace

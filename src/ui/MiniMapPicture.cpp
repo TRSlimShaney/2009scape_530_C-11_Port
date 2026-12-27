@@ -214,7 +214,7 @@ void MiniMapPicture::drawGround(int level) {
 
 void MiniMapPicture::findIcons(int level) {
     static const int FIXED[] = {22, 29, 34, 36, 46, 47, 48};  // stay where they are
-    const Grid<int>& flags = PathFinder::collisionMaps[level]->flags;
+    const Grid<int>& flags = PathFinder::collisionMaps.at(level)->flags;
     icons.clear();
     for (int x = 0; x < TILES; x++) {
         for (int y = 0; y < TILES; y++) {

@@ -260,7 +260,7 @@ const ScriptInstruction WINDOW[] = {
     }},
     {5401, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        Client::recolorPalette[n[0]] = (int16_t)colors::rgbToHsl(n[1]);
+        Client::recolorPalette.at(n[0]) = (int16_t)colors::rgbToHsl(n[1]);
         ObjTypeList::models.clear();
         ObjTypeList::objectSpriteCache.clear();
         NpcTypeList::models.clear();

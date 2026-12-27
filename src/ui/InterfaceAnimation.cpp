@@ -31,8 +31,8 @@ void animate(Component& c) {
     const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : SeqTypeList::get(id);
     if (seq == nullptr) return;
     c.seqCycle += GameLoop::undrawnCycles;
-    while (c.seqCycle > seq->frameDelay[c.seqFrame]) {
-        c.seqCycle -= seq->frameDelay[c.seqFrame];
+    while (c.seqCycle > seq->frameDelay.at(c.seqFrame)) {
+        c.seqCycle -= seq->frameDelay.at(c.seqFrame);
         c.seqFrame = frameAfter(*seq, c.seqFrame, 0);
         c.seqNextFrame = frameAfter(*seq, c.seqFrame, -1);
         InterfaceList::redraw(c);
@@ -68,7 +68,7 @@ void updateLayer(const Array<Ref<Component>>& components, int layer) {
 
 void InterfaceAnimation::restart(int id) {
     if (!InterfaceList::load(id)) return;
-    for (const Ref<Component>& component : InterfaceList::components[id]) {
+    for (const Ref<Component>& component : InterfaceList::components.at(id)) {
         if (component == nullptr) continue;
         component->seqFrame = component->seqCycle = 0;
         component->seqNextFrame = 1;
@@ -76,7 +76,7 @@ void InterfaceAnimation::restart(int id) {
 }
 
 void InterfaceAnimation::update(int id) {
-    if (InterfaceList::load(id)) updateLayer(InterfaceList::components[id], NO_LAYER);
+    if (InterfaceList::load(id)) updateLayer(InterfaceList::components.at(id), NO_LAYER);
 }
 
 } // namespace rt4

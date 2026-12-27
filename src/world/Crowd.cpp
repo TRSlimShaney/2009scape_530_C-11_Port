@@ -99,7 +99,7 @@ void Crowd::addPlayers() {
     const auto forEach = [](void (*act)(const Ref<Player>&, int64_t)) {
         for (int i = 0; i < PlayerList::size; i++) {
             const int id = PlayerList::ids[i];
-            const Ref<Player> player = PlayerList::players[id];
+            const Ref<Player> player = PlayerList::players.at(id);
             if (player != nullptr && player->isVisible()) act(player, (int64_t)id << 32);
         }
     };
@@ -112,12 +112,12 @@ void Crowd::addNpcs(bool withPriority) {
         return npc != nullptr && npc->isVisible() && npc->type->toprenderpriority == withPriority && npc->type->isThere();
     };
     for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc>& npc = NpcList::npcs[NpcList::ids[i]];
+        const Ref<Npc>& npc = NpcList::npcs.at(NpcList::ids[i]);
         if (isShown(npc)) count(*npc);
     }
     for (int i = 0; i < NpcList::size; i++) {
         const int id = NpcList::ids[i];
-        const Ref<Npc>& npc = NpcList::npcs[id];
+        const Ref<Npc>& npc = NpcList::npcs.at(id);
         if (!isShown(npc) || isHidden(*npc)) continue;
         int64_t key = (int64_t)id << 32 | 0x20000000;
         if (!npc->type->interactive) key |= INT64_MIN;

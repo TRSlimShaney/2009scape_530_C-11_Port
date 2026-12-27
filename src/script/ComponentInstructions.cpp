@@ -61,13 +61,13 @@ void create(ScriptRun& s) {
         std::copy(parent->children.begin(), parent->children.end(), more.begin());
         parent->children = more;
     }
-    if (index > 0 && parent->children[index - 1] == nullptr) throw Error("Gap at:" + std::to_string(index - 1));
+    if (index > 0 && parent->children.at(index - 1) == nullptr) throw Error("Gap at:" + std::to_string(index - 1));
     const Ref<Component> created = makeRef<Component>();
     created->isNewer = true;
     created->childId = index;
     created->layer = created->id = parent->id;
     created->type = type;
-    parent->children[index] = created;
+    parent->children.at(index) = created;
     s.active() = created;
     InterfaceList::redraw(*parent);
 }
@@ -76,7 +76,7 @@ void remove(ScriptRun& s) {
     const Ref<Component> c = s.active();
     if (c->childId == -1) throw Error("Tried to cc_delete static active-component!");
     const Ref<Component> parent = InterfaceList::getComponent(c->id);
-    parent->children[c->childId] = nullptr;
+    parent->children.at(c->childId) = nullptr;
     InterfaceList::redraw(*parent);
 }
 
@@ -414,7 +414,7 @@ const ComponentInstruction QUESTIONS[] = {
     {1800, [](ScriptRun& s, C c) { s.push(InterfaceList::getServerActiveProperties(*c).getTargetMask()); }},
     {1801, [](ScriptRun& s, C c) {
         const int option = s.number() - 1;
-        s.push(!c->ops.empty() && option < c->ops.length() && c->ops[option] != nullptr ? c->ops[option] : Text(""));
+        s.push(!c->ops.empty() && option < c->ops.length() && c->ops.at(option) != nullptr ? c->ops.at(option) : Text(""));
     }},
     {1802, [](ScriptRun& s, C c) { s.push(c->optionBase == nullptr ? Text("") : c->optionBase); }},
 };

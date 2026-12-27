@@ -77,7 +77,7 @@ bool fits(Kind kind) {
 
 bool hasOption(ArrayView<const Text> ops, const Text& which = nullptr) {
     for (int i = 0; i < ops.length(); i++)
-        if (ops[i] != nullptr && (which == nullptr || ops[i].equalsIgnoreCase(which))) return true;
+        if (ops.at(i) != nullptr && (which == nullptr || ops.at(i).equalsIgnoreCase(which))) return true;
     return false;
 }
 
@@ -153,7 +153,7 @@ void look() {
         add(key | (int64_t)((x + (size >> 1)) & 0x7F) | (int64_t)((y + (size >> 1)) & 0x7F) << 7, kind, x, y, x + size, y + size, e->xFine, e->yFine, e->getModelHeight() + 40, enemy, extra);
     };
     for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc> npc = NpcList::npcs[NpcList::ids[i]];
+        const Ref<Npc> npc = NpcList::npcs.at(NpcList::ids[i]);
         if (npc == nullptr || !npc->isVisible()) continue;
         Ref<NpcType> type = npc->type;
         if (type->variants) type = type->getVariant();
@@ -163,7 +163,7 @@ void look() {
     }
     if (hasOption(Player::options) || usingSomething()) {
         for (int i = 0; i < PlayerList::size; i++) {
-            const Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
+            const Ref<Player> player = PlayerList::players.at(PlayerList::ids[i]);
             if (player == nullptr || player == PlayerList::self || !player->isVisible()) continue;
             const bool enemy = hasOption(Player::options, LocalizedText::of(Phrase::ATTACK));
             // behind everything else: they stand about where one is busy

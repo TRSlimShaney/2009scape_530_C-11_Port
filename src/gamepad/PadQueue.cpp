@@ -46,8 +46,8 @@ bool acting() { return PlayerList::self->stepCount > 0 || PlayerList::self->acti
 bool fighting() {
     const int who = PlayerList::self->faceEntity;
     if (who == -1) return false;
-    if (who < 32768) return who < NpcList::npcs.length() && NpcList::npcs[who] != nullptr;
-    return who - 32768 < PlayerList::players.length() && PlayerList::players[who - 32768] != nullptr;
+    if (who < 32768) return who < NpcList::npcs.length() && NpcList::npcs.at(who) != nullptr;
+    return who - 32768 < PlayerList::players.length() && PlayerList::players.at(who - 32768) != nullptr;
 }
 
 // A dialogue, a bank and so on: what the client closes as one.

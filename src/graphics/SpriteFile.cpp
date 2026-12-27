@@ -17,7 +17,7 @@ typedef SpriteFile::Frame Frame;
 
 Array<int> colors(const Frame& frame, const Array<int>& palette) {
     const Array<int> pixels(frame.pixels.length());
-    for (int i = 0; i < pixels.length(); i++) pixels[i] = palette[frame.pixels[i] & 0xFF];
+    for (int i = 0; i < pixels.length(); i++) pixels[i] = palette.at(frame.pixels[i] & 0xFF);
     return pixels;
 }
 
@@ -28,7 +28,7 @@ Ref<SoftwareSprite> makeOpaque(const Frame& frame, const Array<int>& palette) {
 Ref<SoftwareSprite> makeAlpha(const Frame& frame, const Array<int>& palette) {
     if (frame.opacities == nullptr) return makeOpaque(frame, palette);
     const Array<int> pixels = colors(frame, palette);
-    for (int i = 0; i < pixels.length(); i++) pixels[i] |= (frame.opacities[i] & 0xFF) << 24;
+    for (int i = 0; i < pixels.length(); i++) pixels[i] |= (frame.opacities.at(i) & 0xFF) << 24;
     return makeRef<SoftwareAlphaSprite>(frame, pixels);
 }
 
@@ -98,8 +98,8 @@ void SpriteFile::decode(const Array<int8_t>& data) {
     buffer.offset = sizes - (colorCount - 1) * 3;
     palette = Array<int>(colorCount);
     for (int i = 1; i < colorCount; i++) {
-        palette[i] = buffer.g3();
-        if (palette[i] == 0) palette[i] = 1;  // black, since 0 is nothing
+        palette.at(i) = buffer.g3();
+        if (palette.at(i) == 0) palette.at(i) = 1;  // black, since 0 is nothing
     }
 
     enum { BY_COLUMN = 0x1, HAS_OPACITIES = 0x2 };

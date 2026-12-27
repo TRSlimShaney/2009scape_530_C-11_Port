@@ -16,6 +16,10 @@ namespace rt4 {
 [[noreturn]] RT4_COLD inline void throwIndexOutOfBounds(int index) {
     throw BoundsError(std::to_string(index));
 }
+[[noreturn]] RT4_COLD inline void throwMissedIndex(int index) {
+    noteMissedCheck();
+    throw BoundsError("missed: " + std::to_string(index));
+}
 [[noreturn]] RT4_COLD inline void throwNullArray() { throw NullError("array is null"); }
 
 template <typename T>
@@ -52,17 +56,18 @@ public:
         std::copy(elements.begin(), elements.end(), array_->data_);
     }
 
-    int length() const { return check()->length_; }
+    int length() const { return array_->length_; }
     T& operator[](int index) const {
-        ArrayData<T>* array = check();
+        ArrayData<T>* array = array_.operator->();
 #ifdef RT4_CHECKED
-        if ((uint32_t)index >= (uint32_t)array->length_) throwIndexOutOfBounds(index);
+        if ((uint32_t)index >= (uint32_t)array->length_) throwMissedIndex(index);
 #endif
         return array->data_[index];
     }
     // This one always checks.
     T& at(int index) const {
-        ArrayData<T>* array = check();
+        if (!array_) throwNullArray();
+        ArrayData<T>* array = array_.get();
         if ((uint32_t)index >= (uint32_t)array->length_) throwIndexOutOfBounds(index);
         return array->data_[index];
     }
@@ -84,10 +89,6 @@ public:
     bool operator!=(std::nullptr_t) const { return (bool)array_; }
 
 private:
-    ArrayData<T>* check() const {
-        if (!array_) throwNullArray();
-        return array_.get();
-    }
     Ref<ArrayData<T>> array_;
 };
 

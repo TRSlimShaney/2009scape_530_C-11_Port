@@ -48,8 +48,8 @@ int VarpDomain::inserting = 0;
 void VarpDomain::reset() {
     for (int i = 0; i < VarpTypeList::count; i++) {
         if (VarpTypeList::get(i)->clientCode == 0) {
-            varp[i] = 0;
-            activeVarps[i] = 0;
+            varp.at(i) = 0;
+            activeVarps.at(i) = 0;
         }
     }
     s_pending.clear();
@@ -57,7 +57,7 @@ void VarpDomain::reset() {
 
 void VarpDomain::set(int value, int id) {
     if (id >= varp.length()) return;
-    varp[id] = value;
+    varp.at(id) = value;
     const auto pending = s_pending.find(id);
     if (pending == s_pending.end()) {
         s_pending[id] = Pending{0, true};
@@ -67,23 +67,23 @@ void VarpDomain::set(int value, int id) {
 }
 
 void VarpDomain::setVarp(int id, int value) {
-    activeVarps[id] = value;
+    activeVarps.at(id) = value;
     s_pending[id] = Pending{MonotonicClock::currentTimeMillis() + DELAY, false};
 }
 
 int VarpDomain::getVarbit(int id) {
     const Ref<VarbitType> type = VarbitTypeList::get(id);
-    return (activeVarps[type->baseVar] >> type->startBit) & maskOf(*type);
+    return (activeVarps.at(type->baseVar) >> type->startBit) & maskOf(*type);
 }
 
 void VarpDomain::setVarbitClient(int id, int value) {
     const Ref<VarbitType> type = VarbitTypeList::get(id);
-    setVarp(type->baseVar, withVarbit(activeVarps[type->baseVar], *type, value));
+    setVarp(type->baseVar, withVarbit(activeVarps.at(type->baseVar), *type, value));
 }
 
 void VarpDomain::setVarbit(int value, int id) {
     const Ref<VarbitType> type = VarbitTypeList::get(id);
-    set(withVarbit(varp[type->baseVar], *type, value), type->baseVar);
+    set(withVarbit(varp.at(type->baseVar), *type, value), type->baseVar);
 }
 
 void VarpDomain::update() {
@@ -97,7 +97,7 @@ void VarpDomain::update() {
         const bool isFromServer = pending->second.isFromServer;
         pending = s_pending.erase(pending);
         if (isFromServer) {
-            activeVarps[id] = varp[id];
+            activeVarps.at(id) = varp.at(id);
             refreshMagicVarp(id);
             updates.add(id);
         }
@@ -106,8 +106,8 @@ void VarpDomain::update() {
 
 void VarpDomain::restoreAll() {
     for (int id = 0; id < COUNT; id++) {
-        if (varp[id] == activeVarps[id]) continue;
-        activeVarps[id] = varp[id];
+        if (varp.at(id) == activeVarps.at(id)) continue;
+        activeVarps.at(id) = varp.at(id);
         refreshMagicVarp(id);
         updates.add(id);
     }
@@ -116,7 +116,7 @@ void VarpDomain::restoreAll() {
 void VarpDomain::refreshMagicVarp(int id) {
     InterfaceList::redrawOlder();
     AreaSoundManager::updateMulti();
-    const int value = activeVarps[id];
+    const int value = activeVarps.at(id);
     switch (VarpTypeList::get(id)->clientCode) {
         case 5: mouseButtons = value; break;
         case 6: chatEffectsDisabled = value; break;

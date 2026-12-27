@@ -16,7 +16,7 @@ void Variants::decode(Buffer& buffer, bool hasOther) {
 }
 
 int Variants::current() const {
-    const int value = varbit != -1 ? VarpDomain::getVarbit(varbit) : varp != -1 ? VarpDomain::activeVarps[varp] : -1;
+    const int value = varbit != -1 ? VarpDomain::getVarbit(varbit) : varp != -1 ? VarpDomain::activeVarps.at(varp) : -1;
     const int other = ids.length() - 1;
     return ids[value < 0 || value >= other || ids[value] == -1 ? other : value];
 }

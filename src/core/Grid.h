@@ -34,8 +34,8 @@ public:
 private:
     size_t indexOf(int x, int y) const {
 #ifdef RT4_CHECKED
-        if ((uint32_t)x >= (uint32_t)width_) throwIndexOutOfBounds(x);
-        if ((uint32_t)y >= (uint32_t)length_) throwIndexOutOfBounds(y);
+        if ((uint32_t)x >= (uint32_t)width_) throwMissedIndex(x);
+        if ((uint32_t)y >= (uint32_t)length_) throwMissedIndex(y);
 #endif
         return (size_t)x * length_ + y;
     }
@@ -75,7 +75,7 @@ public:
 private:
     int check(int level) const {
 #ifdef RT4_CHECKED
-        if ((uint32_t)level >= (uint32_t)levels_.size()) throwIndexOutOfBounds(level);
+        if ((uint32_t)level >= (uint32_t)levels_.size()) throwMissedIndex(level);
 #endif
         return level;
     }

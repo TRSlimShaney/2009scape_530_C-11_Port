@@ -13,7 +13,7 @@ namespace {
 
 // Turns the points (a, b) around (0, 0).
 void turn(int* a, int* b, int count, int angle) {
-    const int sin = MathUtils::sin[angle], cos = MathUtils::cos[angle];
+    const int sin = MathUtils::sin.at(angle), cos = MathUtils::cos.at(angle);
     for (int i = 0; i < count; i++) {
         const int turned = (b[i] * sin + a[i] * cos) >> 16;
         b[i] = (b[i] * cos - a[i] * sin) >> 16;

@@ -12,6 +12,9 @@
 
 namespace rt4 {
 
+// Data that is damaged, or opened with the wrong key, gives any size up to 2 GB. No group comes near this.
+static const int LARGEST = 64 << 20;
+
 Array<int8_t> Js5Compression::uncompress(const Array<int8_t>& in) {
     enum Type { NONE, BZIP2, GZIP };
     Buffer buffer(in);
@@ -19,12 +22,13 @@ Array<int8_t> Js5Compression::uncompress(const Array<int8_t>& in) {
     const int length = buffer.g4();
     if (length < 0) throw Error("Bad length");
     if (type == NONE) {
+        if (length > in.length() - buffer.offset) throwIndexOutOfBounds(in.length());
         Array<int8_t> out(length);
         buffer.gdata(length, out);
         return out;
     }
     const int outLength = buffer.g4();
-    if (outLength < 0) throw Error("Bad length");
+    if (outLength < 0 || outLength > LARGEST) throw Error("Bad length");
     Array<int8_t> out(outLength);
     const uint8_t* packed = reinterpret_cast<const uint8_t*>(in.data()) + buffer.offset;
     const size_t packedLength = (size_t)(in.length() - buffer.offset);

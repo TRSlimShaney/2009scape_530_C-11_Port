@@ -66,8 +66,8 @@ int Player::getSize() const { return appearance == nullptr || appearance->npcId 
 
 Text Player::getName() const {
     Text name = username;
-    if (!PlayerList::titlesBefore.empty()) name = PlayerList::titlesBefore[titleIndex] + name;
-    if (!PlayerList::titlesAfter.empty()) name = name + PlayerList::titlesAfter[titleIndex];
+    if (!PlayerList::titlesBefore.empty()) name = PlayerList::titlesBefore.at(titleIndex) + name;
+    if (!PlayerList::titlesAfter.empty()) name = name + PlayerList::titlesAfter.at(titleIndex);
     return name;
 }
 
@@ -99,7 +99,7 @@ void Player::decodeAppearance(Buffer& buffer) {
             parts[i] = (part - 256) | PlayerAppearance::KIT;
             continue;
         }
-        const int obj = Equipment::objIds[part - 32768];
+        const int obj = Equipment::objIds.at(part - 32768);
         parts[i] = obj | PlayerAppearance::OBJ;
         const int objTeam = ObjTypeList::get(obj)->team;
         if (objTeam != 0) team = objTeam;
@@ -177,8 +177,8 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
             if (arrow.model == -1) continue;
             const int target = arrow.target;
             Ref<PathingEntity> entity;
-            if (arrow.kind == HintArrow::NPC && target >= 0 && target < NpcList::npcs.length()) entity = NpcList::npcs[target];
-            if (arrow.kind == HintArrow::PLAYER && target >= 0 && target < PlayerList::players.length()) entity = PlayerList::players[target];
+            if (arrow.kind == HintArrow::NPC && target >= 0 && target < NpcList::npcs.length()) entity = NpcList::npcs.at(target);
+            if (arrow.kind == HintArrow::PLAYER && target >= 0 && target < PlayerList::players.length()) entity = PlayerList::players.at(target);
             if (entity != nullptr) drawArrow(arrow, entity->xFine / 32 - xFine / 32, entity->yFine / 32 - yFine / 32);
             if (arrow.kind == HintArrow::TILE) drawArrow(arrow, (arrow.x - Camera::originX) * 4 + 2 - xFine / 32, (arrow.y - Camera::originY) * 4 + 2 - yFine / 32);
         }

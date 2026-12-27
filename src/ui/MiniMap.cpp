@@ -73,8 +73,8 @@ Offset offsetToTile(int x, int y) {  // of the loaded map
 class Dial {
 public:
     Dial(const Component& component, int x, int y)
-        : component_(component), middleX_(x + component.width / 2), middleY_(y + component.height / 2), sin_(divide(MathUtils::sin[mapAngle()] * 256, MiniMap::extraZoom + 256)),
-          cos_(divide(MathUtils::cos[mapAngle()] * 256, MiniMap::extraZoom + 256)) {}
+        : component_(component), middleX_(x + component.width / 2), middleY_(y + component.height / 2), sin_(divide(MathUtils::sin.at(mapAngle()) * 256, MiniMap::extraZoom + 256)),
+          cos_(divide(MathUtils::cos.at(mapAngle()) * 256, MiniMap::extraZoom + 256)) {}
 
     void drawIcon(const Ref<Sprite>& icon, const Offset& at) const {
         if (icon == nullptr) return;
@@ -104,13 +104,13 @@ public:
         if (distance > 600 * 600) return;
         const int radius = std::min(component_.width / 2, component_.height / 2);
         if (distance <= radius * radius) {
-            drawIcon(Sprites::mapmarkhints[sprite], at);
+            drawIcon(Sprites::mapmarkhints.at(sprite), at);
             return;
         }
         const Offset turned = turn(at);
         const double angle = std::atan2((double)turned.east, (double)turned.north);
         const int x = middleX_ + truncToInt(std::sin(angle) * (double)(radius - 10)), y = middleY_ - truncToInt(std::cos(angle) * (double)(radius - 10));
-        const Ref<Sprite>& edge = Sprites::hintMapEdge[sprite];
+        const Ref<Sprite>& edge = Sprites::hintMapEdge.at(sprite);
         if (GlRenderer::enabled) castRef<GlSprite>(edge)->renderRotatedFixed(x * 16, y * 16, truncToInt(angle * 10430.378));
         else castRef<SoftwareSprite>(edge)->drawRotatedFixed(x - 10, y - 10, angle);
     }
@@ -150,7 +150,7 @@ void drawPlaces(const Dial& dial) {
             type = type->getVariant();
             if (type == nullptr || type->mapfunction == -1) continue;
         }
-        dial.drawIcon(Sprites::mapfuncs[type->mapfunction], offsetToTile(icon.x, icon.y));
+        dial.drawIcon(Sprites::mapfuncs.at(type->mapfunction), offsetToTile(icon.x, icon.y));
     }
 }
 
@@ -166,20 +166,20 @@ Dot dotOf(const Player& player) {
 
 void drawDots(const Dial& dial) {
     for (int x = 0; x < 104; x++) {
-        for (int y = 0; y < 104; y++) if (!GroundItems::at(Player::plane, x, y).empty()) dial.drawIcon(Sprites::mapdots[ITEM_DOT], offsetToTile(x, y));
+        for (int y = 0; y < 104; y++) if (!GroundItems::at(Player::plane, x, y).empty()) dial.drawIcon(Sprites::mapdots.at(ITEM_DOT), offsetToTile(x, y));
     }
     for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc>& npc = NpcList::npcs[NpcList::ids[i]];
+        const Ref<Npc>& npc = NpcList::npcs.at(NpcList::ids[i]);
         if (npc == nullptr || !npc->isVisible()) continue;
         Ref<NpcType> type = npc->type;
         if (type != nullptr && type->variants) type = type->getVariant();
         if (type == nullptr || !type->minimapdisplay || !type->interactive) continue;
         const int icon = type->minimapmarkerobjectentry;
-        dial.drawIcon(icon == -1 ? Sprites::mapdots[NPC_DOT] : Sprites::mapfuncs[icon], offsetTo(*npc));
+        dial.drawIcon(icon == -1 ? Sprites::mapdots.at(NPC_DOT) : Sprites::mapfuncs.at(icon), offsetTo(*npc));
     }
     for (int i = 0; i < PlayerList::size; i++) {
-        const Ref<Player>& player = PlayerList::players[PlayerList::ids[i]];
-        if (player != nullptr && player->isVisible()) dial.drawIcon(Sprites::mapdots[dotOf(*player)], offsetTo(*player));
+        const Ref<Player>& player = PlayerList::players.at(PlayerList::ids[i]);
+        if (player != nullptr && player->isVisible()) dial.drawIcon(Sprites::mapdots.at(dotOf(*player)), offsetTo(*player));
     }
 }
 
@@ -187,8 +187,8 @@ void drawArrows(const Dial& dial) {
     if (Client::cycle % 20 >= 10) return;
     for (const HintArrow& arrow : MiniMap::arrows) {
         const PathingEntity* target = nullptr;
-        if (arrow.kind == HintArrow::NPC && arrow.target >= 0 && arrow.target < NpcList::npcs.length()) target = NpcList::npcs[arrow.target].get();
-        if (arrow.kind == HintArrow::PLAYER && arrow.target >= 0 && arrow.target < PlayerList::players.length()) target = PlayerList::players[arrow.target].get();
+        if (arrow.kind == HintArrow::NPC && arrow.target >= 0 && arrow.target < NpcList::npcs.length()) target = NpcList::npcs.at(arrow.target).get();
+        if (arrow.kind == HintArrow::PLAYER && arrow.target >= 0 && arrow.target < PlayerList::players.length()) target = PlayerList::players.at(arrow.target).get();
         if (target != nullptr) dial.drawArrow(arrow.sprite, offsetTo(*target));
         else if (arrow.kind == HintArrow::TILE) dial.drawArrow(arrow.sprite, offsetToTile(arrow.x - Camera::originX, arrow.y - Camera::originY));
     }
@@ -251,10 +251,10 @@ void MiniMap::drawCompass(const Component& component, int x, int y) {
 
 void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY) {
     if (!canBeClicked()) return;
-    const int start = component.clickMaskStart[mouseY];
-    if (mouseX < start || mouseX > start + component.clickMaskWidth[mouseY]) return;
+    const int start = component.clickMaskStart.at(mouseY);
+    if (mouseX < start || mouseX > start + component.clickMaskWidth.at(mouseY)) return;
 
-    const int sin = ((extraZoom + 256) * MathUtils::sin[mapAngle()]) >> 8, cos = ((extraZoom + 256) * MathUtils::cos[mapAngle()]) >> 8;
+    const int sin = ((extraZoom + 256) * MathUtils::sin.at(mapAngle())) >> 8, cos = ((extraZoom + 256) * MathUtils::cos.at(mapAngle())) >> 8;
     const int dx = mouseX - component.width / 2, dy = mouseY - component.height / 2;
     const int x = (PlayerList::self->xFine + ((dy * sin + dx * cos) >> 11)) >> 7;
     const int y = (PlayerList::self->yFine - ((dy * cos - dx * sin) >> 11)) >> 7;

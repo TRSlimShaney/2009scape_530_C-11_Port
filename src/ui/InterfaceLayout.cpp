@@ -100,7 +100,7 @@ void fitLayer(const Array<Ref<Component>>& components, int layer, int width, int
 }
 
 void fitInterface(int id, int width, int height, bool runsScripts) {
-    if (InterfaceList::load(id)) fitLayer(InterfaceList::components[id], NO_LAYER, width, height, runsScripts);
+    if (InterfaceList::load(id)) fitLayer(InterfaceList::components.at(id), NO_LAYER, width, height, runsScripts);
 }
 
 } // namespace
@@ -110,7 +110,7 @@ void InterfaceLayout::fitAll(bool runsScripts) { fitInterface(InterfaceList::top
 void InterfaceLayout::fitContents(const Component& layer, bool runsScripts) {
     const int width = layer.contentWidth == 0 ? layer.width : layer.contentWidth;
     const int height = layer.contentHeight == 0 ? layer.height : layer.contentHeight;
-    fitLayer(InterfaceList::components[layer.id >> 16], layer.id, width, height, runsScripts);
+    fitLayer(InterfaceList::components.at(layer.id >> 16), layer.id, width, height, runsScripts);
     if (layer.children != nullptr) fitLayer(layer.children, layer.id, width, height, runsScripts);
     const OpenInterface* const opened = InterfaceList::openInterfaces.get(layer.id);
     if (opened != nullptr) fitInterface(opened->interfaceId, width, height, runsScripts);

@@ -28,7 +28,7 @@ Text countText(int count) {
 }
 
 void drawModel(SoftwareModel& model, const ObjType& obj, int zoom) {
-    const int sin = (Wrapping(MathUtils::sin[obj.xAngle2D]) * zoom) >> 16, cos = (MathUtils::cos[obj.xAngle2D] * zoom) >> 16;
+    const int sin = (Wrapping(MathUtils::sin.at(obj.xAngle2D)) * zoom) >> 16, cos = (MathUtils::cos.at(obj.xAngle2D) * zoom) >> 16;
     model.draw(obj.yAngle2D, obj.zAngle2D, obj.xAngle2D, obj.xOffset2D, sin + obj.yOffset2D - model.getMinY() / 2, obj.yOffset2D + cos, -1);
 }
 

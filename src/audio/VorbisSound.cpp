@@ -66,7 +66,7 @@ Ref<PcmSound> VorbisSound::toPcmSound(int* budget) {
         const int count = std::min((int)decoded.size(), samples_.length() - samplesDone_);
         for (int i = 0; i < count; i++) {
             const int sample = truncToInt(decoded[i] * 128.0f + 128.0f);
-            samples_[samplesDone_++] = (int8_t)(std::max(0, std::min(sample, 255)) - 128);
+            samples_.at(samplesDone_++) = (int8_t)(std::max(0, std::min(sample, 255)) - 128);
         }
         if (budget != nullptr) *budget -= count;
     }

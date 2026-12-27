@@ -44,6 +44,11 @@ RT4_ERROR(EndOfFile, IoError)
 
 #undef RT4_ERROR
 
+// What only a build with RT4_CHECKED notices: an index or a null that the code before it should have turned
+// down. How often that happened; damaged files and packets must never get this far (tests/unit/test_damage.cpp).
+int missedChecks();
+void noteMissedCheck();
+
 // With RT4_TRACE=<text> in the environment, prints the stack for whatever has the text in it, or for all of
 // it with RT4_TRACE=*. Every Error calls it, and main for std::terminate and crashes.
 void traceError(const std::string& what);

@@ -29,8 +29,8 @@ bool Js5::isIndexReady() {
     return true;
 }
 
-bool Js5::isGroupValid(int group) { return isIndexReady() && group >= 0 && group < index_->capacity && index_->groupCapacities[group] != 0; }
-bool Js5::isFileValid(int group, int file) { return isGroupValid(group) && file >= 0 && file < index_->groupCapacities[group]; }
+bool Js5::isGroupValid(int group) { return isIndexReady() && group >= 0 && group < index_->capacity && index_->groupCapacities.at(group) != 0; }
+bool Js5::isFileValid(int group, int file) { return isGroupValid(group) && file >= 0 && file < index_->groupCapacities.at(group); }
 
 int Js5::getChecksum() {
     if (!isIndexReady()) throw StateError("");
@@ -38,12 +38,12 @@ int Js5::getChecksum() {
 }
 
 int Js5::capacity() { return isIndexReady() ? index_->capacity : -1; }
-int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->groupCapacities[group] : 0; }
+int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->groupCapacities.at(group) : 0; }
 
 UniqueArray<int> Js5::getFileIds(int group) {
     if (!isGroupValid(group)) return {};
-    if (!index_->fileIds[group].empty()) return index_->fileIds[group].clone();
-    UniqueArray<int> all(index_->groupSizes[group]);
+    if (!index_->fileIds.at(group).empty()) return index_->fileIds.at(group).clone();
+    UniqueArray<int> all(index_->groupSizes.at(group));
     for (int i = 0; i < all.length(); i++) all[i] = i;
     return all;
 }
@@ -54,7 +54,7 @@ int Js5::getGroupId(const Text& group) {
     return isGroupValid(id) ? id : -1;
 }
 
-int Js5::getFileId(int group, const Text& file) const { return index_->fileNameHashTables[group]->get(file.toLowerCase().hash()); }
+int Js5::getFileId(int group, const Text& file) const { return index_->fileNameHashTables.at(group)->get(file.toLowerCase().hash()); }
 
 void Js5::discardNames(bool groups) {
     if (!isIndexReady()) return;
@@ -87,7 +87,7 @@ bool Js5::isFileReady(int id) {
     if (!isIndexReady()) return false;
     if (index_->capacity == 1) return isFileReady(0, id);
     if (!isGroupValid(id)) return false;
-    if (index_->groupCapacities[id] != 1) throw Error();
+    if (index_->groupCapacities.at(id) != 1) throw Error();
     return isFileReady(id, 0);
 }
 
@@ -112,7 +112,7 @@ int Js5::getPercentageComplete() {
     if (!isIndexReady()) return 0;
     int total = 0, complete = 0;
     for (int group = 0; group < index_->capacity; group++) {
-        if (index_->groupSizes[group] == 0) continue;
+        if (index_->groupSizes.at(group) == 0) continue;
         total += 100;
         complete += getPercentageComplete(group);
     }
@@ -152,7 +152,7 @@ Array<int8_t> Js5::fetchFile(int id) {
     if (!isIndexReady()) return nullptr;
     if (index_->capacity == 1) return fetchFile(0, id);
     if (!isGroupValid(id)) return nullptr;
-    if (index_->groupCapacities[id] != 1) throw Error();
+    if (index_->groupCapacities.at(id) != 1) throw Error();
     return fetchFile(id, 0);
 }
 
@@ -181,16 +181,16 @@ Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
         return Js5Compression::uncompress(data);
     } catch (const Error& error) {
         std::fprintf(stderr, "Group %d can't be unpacked (%s; %d bytes, checksum %d, should be %d, %s key)\n", group, error.what(), data.length(),
-                     Buffer::crc32(data, data.length() - 2), index_->groupChecksums[group], key.empty() ? "without a" : "with a");
+                     Buffer::crc32(data, data.length() - 2), index_->groupChecksums.at(group), key.empty() ? "without a" : "with a");
         return Array<int8_t>{0};
     }
 }
 
 bool Js5::unpack(int group, ArrayView<const int> key) {
     if (packed_[(size_t)group] == nullptr) return false;
-    const int count = index_->groupSizes[group];
+    const int count = index_->groupSizes.at(group);
     std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
-    files.resize((size_t)index_->groupCapacities[group]);
+    files.resize((size_t)index_->groupCapacities.at(group));
     const auto file = [&](int i) -> Array<int8_t>& { return files[(size_t)index_->fileId(group, i)]; };
     bool isDone = true;
     for (int i = 0; i < count && isDone; i++) isDone = file(i) != nullptr;
@@ -214,7 +214,7 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
         for (int& total : lengths) total += length += buffer.g4();
     }
     UniqueArray<Array<int8_t>> whole(count);
-    for (int i = 0; i < count; i++) whole[i] = Array<int8_t>(lengths[i]);
+    for (int i = 0; i < count; i++) whole.at(i) = Array<int8_t>(lengths[i]);
     UniqueArray<int> filled(count);
     buffer.offset = lengthsAt;
     int from = 0;
@@ -222,12 +222,12 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
         int length = 0;
         for (int i = 0; i < count; i++) {
             length += buffer.g4();
-            copyElements(data, from, whole[i], filled[i], length);
+            copyElements(data, from, whole.at(i), filled.at(i), length);
             from += length;
-            filled[i] += length;
+            filled.at(i) += length;
         }
     }
-    for (int i = 0; i < count; i++) file(i) = whole[i];
+    for (int i = 0; i < count; i++) file(i) = whole.at(i);
     return true;
 }
 

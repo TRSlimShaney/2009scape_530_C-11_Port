@@ -3,7 +3,12 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
+#include <string>
 #include <utility>
+#include <vector>
+
+#include "core/Errors.h"
 
 namespace rt4 {
 
@@ -22,7 +27,11 @@ public:
         const All::const_iterator found = at(parentId);
         return found == all_.end() ? nullptr : &found->second;
     }
-    void put(const OpenInterface& opened) { all_.emplace(Place(placeOf(opened.parentId), count_++), opened); }
+    // Throws if the interface would be open inside itself: drawing it would never end.
+    void put(const OpenInterface& opened) {
+        if (contains(opened.interfaceId, opened.parentId >> 16)) throw ArgumentError("interface " + std::to_string(opened.interfaceId) + " inside itself");
+        all_.emplace(Place(placeOf(opened.parentId), count_++), opened);
+    }
     void remove(int parentId) {
         const All::const_iterator found = at(parentId);
         if (found != all_.end()) all_.erase(found);
@@ -51,6 +60,21 @@ public:
 private:
     typedef std::pair<int, int64_t> Place;  // then by when it was opened
     typedef std::map<Place, OpenInterface> All;
+
+    // Whether inner is outer, or open in it at any depth
+    bool contains(int outer, int inner) const {
+        std::set<int> seen{outer};
+        std::vector<int> pending{outer};
+        while (!pending.empty()) {
+            const int id = pending.back();
+            pending.pop_back();
+            if (id == inner) return true;
+            for (const All::value_type& each : all_) {
+                if (each.second.parentId >> 16 == id && seen.insert(each.second.interfaceId).second) pending.push_back(each.second.interfaceId);
+            }
+        }
+        return false;
+    }
 
     static int placeOf(int parentId) { return parentId & 7; }
     All::const_iterator at(int parentId) const {
