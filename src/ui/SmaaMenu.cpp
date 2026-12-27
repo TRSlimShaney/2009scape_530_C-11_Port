@@ -1,5 +1,6 @@
 #include "ui/SmaaMenu.h"
 
+#include "client/Client.h"
 #include <cstdint>
 #include <cstdio>
 #include <initializer_list>
@@ -24,7 +25,6 @@ namespace rt4 {
 constexpr int SmaaMenu::OP_SET;
 constexpr int SmaaMenu::OP_GET;
 constexpr int SmaaMenu::OP_SUPPORTED;
-bool SmaaMenu::enabled = false;
 
 namespace {
 
@@ -101,7 +101,7 @@ int retarget(const Menu& m, ClientScript& s) {
 }
 
 Ref<ClientScript> refreshScript(const Menu& m) {
-    Ref<ClientScript> s = ClientScriptList::decode(m.refresh);
+    Ref<ClientScript> s = theClient().scripts.decode(m.refresh);
     if (s == nullptr || s->opcodes.length() != m.refreshLength || s->intArgs != 0 || s->stringArgs != 0) return nullptr;
     int changed = 0;
     for (int i = 0; i < s->opcodes.length(); i++) {
@@ -152,13 +152,13 @@ bool known(const Menu& m) {
     static bool yes[2];
     bool& y = yes[&m - MENUS];
     if (y) return true;
-    if (!InterfaceList::interfaceProvider->isGroupReady(m.interfaceId) || InterfaceList::interfaceProvider->getGroupCapacity(m.interfaceId) != m.fileCount) return false;
-    Ref<ClientScript> all = ClientScriptList::decode(m.refreshAll);
+    if (!theClient().interfaces.interfaceProvider->isGroupReady(m.interfaceId) || theClient().interfaces.interfaceProvider->getGroupCapacity(m.interfaceId) != m.fileCount) return false;
+    Ref<ClientScript> all = theClient().scripts.decode(m.refreshAll);
     if (all == nullptr || callSite(*all, m.refresh) == -1 || refreshScript(m) == nullptr) return false;
-    Ref<ClientScript> row = ClientScriptList::decode(ROW_AT_MOUSE);
+    Ref<ClientScript> row = theClient().scripts.decode(ROW_AT_MOUSE);
     if (row == nullptr || row->intArgs != 2 || row->stringArgs != 0) return false;
     if (m.interfaceId == 742) {
-        Ref<ClientScript> close = ClientScriptList::decode(CLOSE_OTHERS);
+        Ref<ClientScript> close = theClient().scripts.decode(CLOSE_OTHERS);
         if (close == nullptr || !closesOthers(m, *close)) return false;
     }
     return y = true;
@@ -180,7 +180,7 @@ void SmaaMenu::addComponents(int interfaceId) {
         if (m.interfaceId != interfaceId || !known(m)) continue;
         std::vector<Ref<Component>> copies;
         for (int file : m.copied) {
-            Array<int8_t> data = InterfaceList::interfaceProvider->fetchFile(interfaceId, file);
+            Array<int8_t> data = theClient().interfaces.interfaceProvider->fetchFile(interfaceId, file);
             if (data == nullptr || data[0] != -1) return;
             Ref<Component> c = makeRef<Component>();
             c->id = (interfaceId << 16) + copyOf(m, file);
@@ -226,11 +226,11 @@ void SmaaMenu::addComponents(int interfaceId) {
         list.baseHeight = LIST;
         list.baseY = copy(m.frame).baseY + 1;
 
-        Array<Ref<Component>> own = InterfaceList::components.at(interfaceId);
+        Array<Ref<Component>> own = theClient().interfaces.components.at(interfaceId);
         Array<Ref<Component>> all(m.fileCount + (int)copies.size());
         for (int i = 0; i < m.fileCount; i++) all[i] = own.at(i);
         for (size_t i = 0; i < copies.size(); i++) all[m.fileCount + (int)i] = copies[i];
-        InterfaceList::components.at(interfaceId) = all;
+        theClient().interfaces.components.at(interfaceId) = all;
         return;
     }
 }

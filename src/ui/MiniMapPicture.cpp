@@ -26,10 +26,6 @@
 
 namespace rt4 {
 
-Ref<Sprite> MiniMapPicture::sprite;
-std::vector<MiniMapPicture::Icon> MiniMapPicture::icons;
-Ref<SoftwareSprite> MiniMapPicture::s_unfinished;
-int MiniMapPicture::s_level = -1;
 
 namespace {
 

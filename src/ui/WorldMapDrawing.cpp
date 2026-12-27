@@ -1,5 +1,6 @@
 #include "ui/WorldMapDrawing.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 
@@ -191,13 +192,13 @@ void WorldMapDrawing::drawIcons(int highlighted, int strength) const {
     std::vector<Box> lit;
     forTiles(Area{tiles_.left - marginX, tiles_.top - marginY, tiles_.right + marginX, tiles_.bottom + marginY}, [&](const WorldMapTiles::Chunk& chunk, int tile, const Box& box) {
         const int icon = chunk.icons.empty() ? -1 : chunk.icons[tile] - 1;
-        if (icon == -1 || MapList::isIconHidden(icon)) return;
+        if (icon == -1 || theClient().maps.isIconHidden(icon)) return;
         if (icon == highlighted) lit.push_back(box);
-        else MapList::icons[icon]->render(box.x - 7, box.y - 7);
+        else theClient().maps.icons[icon]->render(box.x - 7, box.y - 7);
     });
     for (const Box& box : lit) {
         for (int radius = 15; radius >= 9; radius -= 2) SoftwareRaster::fillCircleAlpha(box.x, box.y, radius, 0xFFFF00, strength);
-        MapList::icons[highlighted]->render(box.x - 7, box.y - 7);
+        theClient().maps.icons[highlighted]->render(box.x - 7, box.y - 7);
     }
 }
 

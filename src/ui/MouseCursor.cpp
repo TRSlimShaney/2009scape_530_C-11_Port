@@ -9,8 +9,6 @@
 
 namespace rt4 {
 
-int MouseCursor::ofScripts = -1;
-int MouseCursor::shown = -1;
 
 void MouseCursor::show(int id) {
     if (!Preferences::cursorsEnabled) id = -1;

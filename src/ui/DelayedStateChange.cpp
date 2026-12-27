@@ -1,5 +1,6 @@
 #include "ui/DelayedStateChange.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 #include <list>
@@ -48,7 +49,7 @@ Change& changeFromServer(DelayedStateChange::Kind kind, int id) {
 }
 
 void applyToComponent(const Change& change) {
-    const Ref<Component> component = InterfaceList::getComponent(change.id);
+    const Ref<Component> component = theClient().interfaces.getComponent(change.id);
     if (component == nullptr) return;
     // sets a member; whether that changed it
     const auto set = [](int& member, int value) {
@@ -119,7 +120,7 @@ void applyToComponent(const Change& change) {
         default:
             break;
     }
-    if (changed) InterfaceList::redraw(*component);
+    if (changed) theClient().interfaces.redraw(*component);
 }
 
 void apply(const Change& change) {

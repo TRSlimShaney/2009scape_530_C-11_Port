@@ -6,9 +6,9 @@ namespace rt4 {
 // How the mouse's arrow looks. -1: as usual
 class MouseCursor {
 public:
-    static int ofScripts;  // that they want, unless what is under the mouse has its own
-    static int shown;
-    static void show(int id);
+    int ofScripts = -1;  // that they want, unless what is under the mouse has its own
+    int shown = -1;
+    void show(int id);
 };
 
 } // namespace rt4

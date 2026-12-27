@@ -8,11 +8,11 @@ namespace rt4 {
 // What happens between the start of the program and the title screen.
 class Loading {
 public:
-    static int percentage;
-    static Text text;  // about it
-    static bool isDone;  // all but the title screen's own map
+    int percentage = 10;
+    Text text = "";  // about it
+    bool isDone = false;  // all but the title screen's own map
 
-    static void update();  // once each cycle
+    void update();  // once each cycle
 };
 
 } // namespace rt4

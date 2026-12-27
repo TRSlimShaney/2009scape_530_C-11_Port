@@ -1,5 +1,6 @@
 #include "graphics/Fonts.h"
 
+#include "client/Client.h"
 #include "cache/Js5.h"
 #include "core/Text.h"
 #include "graphics/Font.h"
@@ -52,8 +53,8 @@ void Fonts::drawTextOnScreen(bool isShown, const Text& text) {
     Raster::fillRect(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight, 0);
     Raster::drawRect(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight, WHITE);
     p12Full->renderParagraph(text, LEFT, TOP, width, height, WHITE, -1, 1, 1, 0);
-    ScreenAreas::redraw(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight);
-    if (!isShown) ScreenAreas::change(LEFT, TOP, width, height);
+    theClient().screenAreas.redraw(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight);
+    if (!isShown) theClient().screenAreas.change(LEFT, TOP, width, height);
     else if (GlRenderer::enabled) GlRenderer::swapBuffers();
     else SoftwareRaster::frameBuffer->show();
 }

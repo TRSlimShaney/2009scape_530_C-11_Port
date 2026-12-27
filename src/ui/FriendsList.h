@@ -18,21 +18,21 @@ public:
         int rank = 0;   // in the user's clan
         bool sameGame = false;
     };
-    static std::vector<Friend> all;
-    static int state;  // 0 as long as the server has no list, 1 while it comes, 2 when it's there
-    static int transmitAt;
+    std::vector<Friend> all;
+    int state = 0;  // 0 as long as the server has no list, 1 while it comes, 2 when it's there
+    int transmitAt = 0;
 
-    static const Friend* at(int index);  // null if there is none, or no list yet
-    static int indexOf(const Text& name);
-    static bool contains(const Text& name);  // or the user
-    static const Friend* find(int64_t key);
+    const Friend* at(int index);  // null if there is none, or no list yet
+    int indexOf(const Text& name);
+    bool contains(const Text& name);  // or the user
+    const Friend* find(int64_t key);
 
     // Asked by the user
-    static void add(int64_t key);
-    static void remove(int64_t key);
-    static void setRank(const Text& name, int rank);
+    void add(int64_t key);
+    void remove(int64_t key);
+    void setRank(const Text& name, int rank);
     // From the server
-    static void update(const Friend& update);
+    void update(const Friend& update);
 };
 
 } // namespace rt4

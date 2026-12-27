@@ -24,7 +24,7 @@ void HintArrows::clear() { s_models.clear(); }
 Ref<Model> HintArrows::make(int modelId, int angle, int x, int y, int height, Model& body) {
     Ref<Model> model = s_models.get(modelId);
     if (model == nullptr) {
-        const Ref<RawModel> raw = RawModel::create(Archives::all[Archives::MODELS], modelId);
+        const Ref<RawModel> raw = RawModel::create(theClient().archives.all[Archives::MODELS], modelId);
         if (raw == nullptr) return nullptr;
         model = raw->createModel(64, 768, -50, -10, -50);
         s_models.put(model, modelId);

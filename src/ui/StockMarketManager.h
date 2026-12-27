@@ -25,8 +25,8 @@ public:
 
 class StockMarketManager {
 public:
-    static FixedArray<Owned<StockMarketOffer>, 6> offers;  // there from the first login on
-    static int transmitAt;
+    FixedArray<Owned<StockMarketOffer>, 6> offers;  // there from the first login on
+    int transmitAt = 0;
 };
 
 } // namespace rt4

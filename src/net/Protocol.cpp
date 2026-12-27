@@ -18,19 +18,6 @@
 
 namespace rt4 {
 
-Packet Protocol::inboundBuffer = Packet(65536);
-Packet Protocol::outboundBuffer = Packet(5000);
-Owned<Connection> Protocol::socket;
-int Protocol::verifyId = 0;
-int Protocol::opcode = 0;
-int Protocol::length = 0;
-bool Protocol::verifyIdChanged = false;
-int Protocol::opcode4 = 0;
-int Protocol::opcode3 = 0;
-int Protocol::opcode2 = 0;
-int Protocol::logoutTimer = 0;
-Owned<Connection> Protocol::previousSocket;
-int Protocol::ticksSinceWrite = 0;
 
 bool Protocol::isOpen() {
     if (socket->state() == Connection::FAILED) throw IoError("no connection");
@@ -54,20 +41,20 @@ void Protocol::reset() {
     inboundBuffer.offset = outboundBuffer.offset = 0;
     opcode = opcode2 = opcode3 = opcode4 = -1;
     length = 0;
-    LoginManager::ticksSinceLastPacket = 0;
+    theClient().login.ticksSinceLastPacket = 0;
 }
 
 namespace {
 
 // The packet being read and the two before it, and how long it is
 std::string describePacket() {
-    return std::to_string(Protocol::opcode) + "," + std::to_string(Protocol::opcode3) + "," + std::to_string(Protocol::opcode4) + " - " + std::to_string(Protocol::length);
+    return std::to_string(theClient().protocol.opcode) + "," + std::to_string(theClient().protocol.opcode3) + "," + std::to_string(theClient().protocol.opcode4) + " - " + std::to_string(theClient().protocol.length);
 }
 
 std::string describeBytes() {
     const int WANTED = 50;
     std::string bytes;
-    for (int i = 0; i < std::min(Protocol::length, WANTED); i++) bytes += std::to_string(Protocol::inboundBuffer.data[i]) + ",";
+    for (int i = 0; i < std::min(theClient().protocol.length, WANTED); i++) bytes += std::to_string(theClient().protocol.inboundBuffer.data[i]) + ",";
     return bytes;
 }
 
@@ -75,8 +62,8 @@ std::string describeBytes() {
 bool fetch(int& available, int count) {
     if (available < count) return false;
     available -= count;
-    Protocol::socket->read(Protocol::inboundBuffer.data.data(), count);
-    Protocol::inboundBuffer.offset = 0;
+    theClient().protocol.socket->read(theClient().protocol.inboundBuffer.data.data(), count);
+    theClient().protocol.inboundBuffer.offset = 0;
     return true;
 }
 
@@ -105,11 +92,11 @@ bool Protocol::readPacketInternal() {
     opcode4 = opcode3;
     opcode3 = opcode2;
     opcode2 = opcode;
-    LoginManager::ticksSinceLastPacket = 0;
+    theClient().login.ticksSinceLastPacket = 0;
     const ServerPacket* const packet = ServerPackets::find(opcode);
     if (packet == nullptr) {
         reportError("T1 - " + describePacket());
-        LoginManager::processLogout();
+        theClient().login.processLogout();
         return true;
     }
     packet->read(in, length);
@@ -127,7 +114,7 @@ bool Protocol::readPacket() {
         const PathingEntity::Step& at = theClient().players.self->steps[0];
         reportError(error);
         reportError("T2 - " + describePacket() + "," + std::to_string(theClient().camera.originX + at.x) + "," + std::to_string(theClient().camera.originY + at.y) + " - " + describeBytes(), error);
-        LoginManager::processLogout();
+        theClient().login.processLogout();
     }
     return true;
 }
@@ -157,7 +144,7 @@ void Protocol::flush() {
 
 void Protocol::handleConnectionLost() {
     if (logoutTimer > 0) {
-        LoginManager::processLogout();
+        theClient().login.processLogout();
     } else {
         previousSocket = std::move(socket);
         Client::setState(Client::RECONNECTING);

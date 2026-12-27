@@ -26,24 +26,24 @@ public:
         int flag = 0;
         Text name;
     };
-    static std::vector<Country> countries;
-    static std::vector<const World*> sorted;
-    static bool loaded;
-    static int step;  // 0: nothing is fetched
-    static int checksum;
-    static int minId, maxId;
+    std::vector<Country> countries;
+    std::vector<const World*> sorted;
+    bool loaded = false;
+    int step = 0;  // 0: nothing is fetched
+    int checksum = 0;
+    int minId = 0, maxId = 0;
 
     // Every cycle until it's done. -1: not yet, 0: done, otherwise what went wrong
-    static int fetch();
+    int fetch();
 
-    static const World* find(int id);  // null if there is none
-    static const Country& countryOf(const World& world);
-    static const World* first();  // in the order of sorted; null at the end
-    static const World* next();
-    static bool hopWorld(int id);  // the next login is to that world
+    const World* find(int id);  // null if there is none
+    const Country& countryOf(const World& world);
+    const World* first();  // in the order of sorted; null at the end
+    const World* next();
+    bool hopWorld(int id);  // the next login is to that world
 
     enum Order { BY_ID, BY_PLAYERS, BY_COUNTRY, BY_ACTIVITY, BY_LOOT_SHARE, BY_QUICK_CHAT, BY_PVP, BY_MEMBERS };
-    static void sort(int order, bool isReversed, int thenBy, bool isThenReversed);  // thenBy: -1 for nothing
+    void sort(int order, bool isReversed, int thenBy, bool isThenReversed);  // thenBy: -1 for nothing
 };
 
 } // namespace rt4

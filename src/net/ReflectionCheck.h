@@ -22,10 +22,10 @@ public:
         int id;
         std::vector<Question> questions;
     };
-    static std::vector<Check> all;  // that came in the last cycle
+    std::vector<Check> all;  // that came in the last cycle
 
-    static void read(Packet& in);
-    static void answerAll(Packet& out);
+    void read(Packet& in);
+    void answerAll(Packet& out);
 };
 
 } // namespace rt4

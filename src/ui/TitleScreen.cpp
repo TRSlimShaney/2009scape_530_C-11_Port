@@ -38,22 +38,22 @@ Ref<IndexedSprite> s_logo;
 } // namespace
 
 void TitleScreen::open() {
-    InterfaceList::closeAll();
-    InterfaceList::topLevelInterface = LoginManager::loginScreenId;
+    theClient().interfaces.closeAll();
+    theClient().interfaces.topLevelInterface = theClient().login.loginScreenId;
     InterfaceLayout::fitAll(false);
-    ScreenAreas::redrawAll();
-    InterfaceList::runOnLoadScripts(InterfaceList::topLevelInterface);
+    theClient().screenAreas.redrawAll();
+    theClient().interfaces.runOnLoadScripts(theClient().interfaces.topLevelInterface);
     start();
 }
 
 // In HD a part of the world, which the camera flies over; in SD a picture with flames
 void TitleScreen::start() {
-    MiniMenu::defaultCursor = -1;
-    MouseCursor::show(MouseCursor::ofScripts);
+    theClient().miniMenu.defaultCursor = -1;
+    theClient().mouseCursor.show(theClient().mouseCursor.ofScripts);
     theClient().players.self = makeRef<Player>();
     theClient().players.self->xFine = theClient().players.self->yFine = 3000;
     if (!GlRenderer::enabled) {
-        Flames::load(Archives::all[Archives::SPRITES]);
+        Flames::load(theClient().archives.all[Archives::SPRITES]);
         Client::setState(Client::TITLE);
         return;
     }
@@ -69,11 +69,11 @@ void TitleScreen::start() {
 }
 
 void TitleScreen::draw() {
-    if (InterfaceList::topLevelInterface != -1) InterfaceAnimation::update(InterfaceList::topLevelInterface);
+    if (theClient().interfaces.topLevelInterface != -1) InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
     InterfaceDrawing::draw();
     Raster::resetClip();
     PadFocus::draw();  // not in the original
-    GameLoop::undrawnCycles = 0;
+    theClient().gameLoop.undrawnCycles = 0;
 }
 
 void TitleScreen::drawBackground() {

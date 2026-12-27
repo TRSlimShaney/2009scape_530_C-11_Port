@@ -11,20 +11,20 @@ class Component;
 
 class HeldItem {
 public:
-    static Ref<Component> inventory;  // null if none is held
-    static int slot;
-    static int grabX, grabY;  // where the mouse took it
-    static int cycles;        // since then
-    static bool isMoved;      // far enough that it isn't a click
+    Ref<Component> inventory;  // null if none is held
+    int slot = 0;
+    int grabX = 0, grabY = 0;  // where the mouse took it
+    int cycles = 0;        // since then
+    bool isMoved = false;      // far enough that it isn't a click
 
-    static Ref<Component> hovered;  // the inventory that the mouse was over in the last frame, or null
-    static int hoveredSlot;
+    Ref<Component> hovered;  // the inventory that the mouse was over in the last frame, or null
+    int hoveredSlot = 0;
 
-    static void take(const Ref<Component>& inventory, int slot);
-    static void press(int inventoryId, int slot);
-    static bool isHeld(const Component& inventory, int slot);
-    static bool isPressed(const Component& inventory, int slot);
-    static void update();  // every cycle: lets go of it once the button is up
+    void take(const Ref<Component>& inventory, int slot);
+    void press(int inventoryId, int slot);
+    bool isHeld(const Component& inventory, int slot);
+    bool isPressed(const Component& inventory, int slot);
+    void update();  // every cycle: lets go of it once the button is up
 };
 
 } // namespace rt4

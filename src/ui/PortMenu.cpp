@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "client/Client.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
@@ -47,24 +48,24 @@ void choose(const Row& row) {
 
 // To the next row that can be used
 void move(int by) {
-    const std::vector<Row> rows = Pages::rows();
+    const std::vector<Row> rows = theClient().portMenuPages.rows();
     const int count = (int)rows.size();
-    int to = Pages::row;
+    int to = theClient().portMenuPages.row;
     do to = (to + by + count) % count;
-    while (!rows[to].isUsable && to != Pages::row);
-    Pages::row = to;
+    while (!rows[to].isUsable && to != theClient().portMenuPages.row);
+    theClient().portMenuPages.row = to;
 }
 
 void press(int key) {
-    const Row row = Pages::rows()[Pages::row];
+    const Row row = theClient().portMenuPages.rows()[theClient().portMenuPages.row];
     switch (key) {
     case Overlay::UP: move(-1); break;
     case Overlay::DOWN: move(1); break;
     case Overlay::ENTER: choose(row); break;
-    case Overlay::BACK: Pages::back(); break;
+    case Overlay::BACK: theClient().portMenuPages.back(); break;
     case Overlay::ERASE:
         if (row.field == nullptr) {
-            if (Pages::page != Pages::EDIT_SERVER) Pages::back();
+            if (theClient().portMenuPages.page != Pages::EDIT_SERVER) theClient().portMenuPages.back();
         } else if (!row.field->text.empty()) {
             row.field->text.pop_back();
         }
@@ -78,17 +79,17 @@ void press(int key) {
 }
 
 void type(char c) {
-    Pages::Field* const field = Pages::rows()[Pages::row].field;
+    Pages::Field* const field = theClient().portMenuPages.rows()[theClient().portMenuPages.row].field;
     if (field != nullptr && field->text.size() < field->most && field->takes(c)) field->text += c;
 }
 
 void useMouse(Overlay::Input::Kind kind, int x, int y) {
     const Layout& l = s_layout;
     if (l.rowHeight == 0 || x < l.left || x >= l.right || y < l.top) return;
-    const std::vector<Row> rows = Pages::rows();
+    const std::vector<Row> rows = theClient().portMenuPages.rows();
     const int at = (y - l.top) / l.rowHeight;
     if (at >= (int)rows.size() || !rows[at].isUsable) return;
-    Pages::row = at;
+    theClient().portMenuPages.row = at;
     if (kind == Overlay::Input::MOVE) return;
     const Row& row = rows[at];
     const bool isRight = kind == Overlay::Input::RIGHT_CLICK;
@@ -160,9 +161,9 @@ void drawRow(Overlay::Picture& p, const Row& row, bool isPicked, int y, int rowH
 }
 
 void draw() {
-    const std::vector<Row> rows = Pages::rows();
-    const Pages::Size window = Pages::windowSize();
-    std::string state = Pages::title() + std::to_string(window.width) + " x " + std::to_string(window.height) + "/" + std::to_string(Pages::row) + (Gamepad::inUse() ? "pad" : "");
+    const std::vector<Row> rows = theClient().portMenuPages.rows();
+    const Pages::Size window = theClient().portMenuPages.windowSize();
+    std::string state = theClient().portMenuPages.title() + std::to_string(window.width) + " x " + std::to_string(window.height) + "/" + std::to_string(theClient().portMenuPages.row) + (Gamepad::inUse() ? "pad" : "");
     for (const Row& row : rows) state += "/" + row.label + "=" + row.value + (row.isUsable ? "" : "!");
     if (state == s_drawn) return;
     s_drawn = state;
@@ -180,9 +181,9 @@ void draw() {
     s_layout = Layout{p.x, p.x + p.width, p.x + valueX, p.y + head, rowHeight};
 
     fill(p, 0, 0, p.width, std::max(2, size / 6), LINE);
-    write(p, Pages::title(), BOLD, size * 4 / 3, size, size * 3 / 4, LINE);
-    for (int i = 0; i < (int)rows.size(); i++) drawRow(p, rows[i], i == Pages::row, head + i * rowHeight, rowHeight, size, valueX);
-    write(p, hintOf(rows[Pages::row]), PLAIN, std::max(11, size * 4 / 5), size, p.height - foot + size * 3 / 4, GREY);
+    write(p, theClient().portMenuPages.title(), BOLD, size * 4 / 3, size, size * 3 / 4, LINE);
+    for (int i = 0; i < (int)rows.size(); i++) drawRow(p, rows[i], i == theClient().portMenuPages.row, head + i * rowHeight, rowHeight, size, valueX);
+    write(p, hintOf(rows[theClient().portMenuPages.row]), PLAIN, std::max(11, size * 4 / 5), size, p.height - foot + size * 3 / 4, GREY);
     Overlay::show(p);
 }
 
@@ -192,8 +193,8 @@ void PortMenu::frame() {
     if (GameShell::mainWindow == nullptr) return;
     const bool isOpen = Overlay::isOpen();
     if (isOpen && !s_wasOpen) {
-        Pages::open(Pages::SETTINGS);
-        while (!Pages::rows()[Pages::row].isUsable) Pages::row++;  // Close always is
+        theClient().portMenuPages.open(Pages::SETTINGS);
+        while (!theClient().portMenuPages.rows()[theClient().portMenuPages.row].isUsable) theClient().portMenuPages.row++;  // Close always is
         s_drawn.clear();
         s_layout.rowHeight = 0;
     }
@@ -203,8 +204,8 @@ void PortMenu::frame() {
     while (Overlay::isOpen() && Overlay::next(in)) take(in);
     if (!Overlay::isOpen()) return;
     // the mode can change under the menu (full screen losing focus)
-    if (Pages::page == Pages::WINDOW_SIZE && Pages::isFullScreen()) Pages::open(Pages::SETTINGS);
-    Pages::row = std::min(Pages::row, (int)Pages::rows().size() - 1);
+    if (theClient().portMenuPages.page == Pages::WINDOW_SIZE && theClient().portMenuPages.isFullScreen()) theClient().portMenuPages.open(Pages::SETTINGS);
+    theClient().portMenuPages.row = std::min(theClient().portMenuPages.row, (int)theClient().portMenuPages.rows().size() - 1);
     draw();
 }
 

@@ -8,7 +8,6 @@
 
 namespace rt4 {
 
-std::vector<ReflectionCheck::Check> ReflectionCheck::all;
 
 namespace {
 

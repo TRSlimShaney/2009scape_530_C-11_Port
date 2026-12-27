@@ -40,11 +40,11 @@ struct Message {
     int halfWidth, height;
 };
 
-GameView::Spot spotOver(const PathingEntity& one, int above) { return GameView::project(one.xFine, one.yFine, above); }
+GameView::Spot spotOver(const PathingEntity& one, int above) { return theClient().gameView.project(one.xFine, one.yFine, above); }
 
 void drawIcon(ArrayView<const Ref<Sprite>> icons, int icon, const GameView::Spot& at, int up) {
     if (icon < 0 || icon >= icons.length()) return;
-    icons[icon]->render(GameView::x + at.x - 12, GameView::y + at.y - up);
+    icons[icon]->render(theClient().gameView.x + at.x - 12, theClient().gameView.y + at.y - up);
 }
 
 // How high what belongs to someone hovers
@@ -57,7 +57,7 @@ void drawNpcIcons(PathingEntity& npc, const NpcType& type, int id) {
     if (!at.isVisible()) return;
     if (type.headicon >= 0 && type.headicon < Sprites::headiconPrayers.length()) drawIcon(Sprites::headiconPrayers, type.headicon, at, 30);
     if (Client::cycle % 20 >= 10) return;
-    for (const HintArrow& arrow : MiniMap::arrows) {
+    for (const HintArrow& arrow : theClient().miniMap.arrows) {
         if (arrow.kind == HintArrow::NPC && arrow.target == id) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
     }
 }
@@ -75,17 +75,17 @@ void drawPlayerIcons(Player& player, int id) {  // id: -1 for the user
         up += 25;
     }
     if (id == -1) return;
-    for (const HintArrow& arrow : MiniMap::arrows) {
+    for (const HintArrow& arrow : theClient().miniMap.arrows) {
         if (arrow.kind == HintArrow::PLAYER && arrow.target == id) drawIcon(Sprites::headhints, arrow.sprite, at, up);
     }
 }
 
 void drawPlaceArrows() {
     if (Client::cycle % 20 >= 10) return;
-    for (const HintArrow& arrow : MiniMap::arrows) {
+    for (const HintArrow& arrow : theClient().miniMap.arrows) {
         if (arrow.kind != HintArrow::TILE) continue;
         const int xFine = ((arrow.x - theClient().camera.originX) << 7) + arrow.fineX, yFine = ((arrow.y - theClient().camera.originY) << 7) + arrow.fineY;
-        const GameView::Spot at = GameView::project(xFine, yFine, arrow.height * 2);
+        const GameView::Spot at = theClient().gameView.project(xFine, yFine, arrow.height * 2);
         if (at.isVisible()) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
     }
 }
@@ -98,7 +98,7 @@ void drawHealth(PathingEntity& one, const Npc* npc) {
         const int id = npc->type->hitBarId;
         Ref<HitBar> own = HitBarList::hitBars.get(id);
         if (own == nullptr) {
-            const UniqueArray<Ref<Sprite>> sprites = SpriteFile(Archives::all[Archives::SPRITES], id).alphaSprites();
+            const UniqueArray<Ref<Sprite>> sprites = SpriteFile(theClient().archives.all[Archives::SPRITES], id).alphaSprites();
             if (!sprites.empty()) {
                 own = makeRef<HitBar>();
                 if (sprites.length() == 2) {
@@ -115,12 +115,12 @@ void drawHealth(PathingEntity& one, const Npc* npc) {
     }
     const GameView::Spot at = spotOver(one, heightOf(one, npc == nullptr ? nullptr : npc->type.get()) + empty->height + 10);
     if (!at.isVisible()) return;
-    const int x = GameView::x + at.x - (empty->width >> 1), y = GameView::y + at.y - 3;
+    const int x = theClient().gameView.x + at.x - (empty->width >> 1), y = theClient().gameView.y + at.y - 3;
     const int height = empty->height;
     empty->render(x, y);
     Raster::shrinkClip(x, y, x + empty->width * one.hitpointsBar / 255, y + height);
     full->render(x, y);
-    Raster::setClip(GameView::x, GameView::y, GameView::x + GameView::width, GameView::y + GameView::height);
+    Raster::setClip(theClient().gameView.x, theClient().gameView.y, theClient().gameView.x + theClient().gameView.width, theClient().gameView.y + theClient().gameView.height);
 }
 
 void drawHits(PathingEntity& one, const NpcType* type) {
@@ -130,7 +130,7 @@ void drawHits(PathingEntity& one, const NpcType* type) {
         if (hit.end <= Client::cycle) continue;
         const GameView::Spot at = spotOver(one, heightOf(one, type) / 2);
         if (!at.isVisible()) continue;
-        const int x = GameView::x + at.x + MOVED[i].x, y = GameView::y + at.y + MOVED[i].y;
+        const int x = theClient().gameView.x + at.x + MOVED[i].x, y = theClient().gameView.y + at.y + MOVED[i].y;
         Sprites::hitmarks.at(hit.type)->render(x - 12, y - 12);
         Fonts::p11Full->renderCenter(Text::number(hit.damage), x - 1, y + 3, 0xFFFFFF, 0);
     }
@@ -140,8 +140,8 @@ void drawHits(PathingEntity& one, const NpcType* type) {
 
 bool isHeard(const PathingEntity& one, bool isPlayer) {
     if (one.chatMessage == nullptr) return false;
-    if (!isPlayer || Chat::publicFilter == 0 || Chat::publicFilter == 3) return true;
-    return Chat::publicFilter == 1 && FriendsList::contains(static_cast<const Player&>(one).username);
+    if (!isPlayer || theClient().chat.publicFilter == 0 || theClient().chat.publicFilter == 3) return true;
+    return theClient().chat.publicFilter == 1 && theClient().friendsList.contains(static_cast<const Player&>(one).username);
 }
 
 // Moves a message above those before it that it would cover.
@@ -162,7 +162,7 @@ void makeRoom(std::vector<Message>& messages, int index) {
 
 int messageColor(int color, int age) {
     static const int PLAIN[] = {0xFFFF00, 0xFF0000, 0x00FF00, 0x00FFFF, 0xFF00FF, 0xFFFFFF};
-    const bool isFirstHalf = GameView::frame % 20 < 10;
+    const bool isFirstHalf = theClient().gameView.frame % 20 < 10;
     if (color < 6) return PLAIN[color];
     switch (color) {
         case 6: return isFirstHalf ? 0xFF0000 : 0xFFFF00;
@@ -191,15 +191,15 @@ void drawMessage(const Message& one) {
     const PathingEntity& speaker = *one.speaker;
     const Text& text = speaker.chatMessage;
     Font& font = *Fonts::b12Full;
-    const int left = GameView::x, top = GameView::y, right = left + GameView::width, bottom = top + GameView::height;
+    const int left = theClient().gameView.x, top = theClient().gameView.y, right = left + theClient().gameView.width, bottom = top + theClient().gameView.height;
     const int x = left + one.x, y = top + one.y, age = MESSAGE_CYCLES - speaker.chatLoops;
     if (VarpDomain::chatEffectsDisabled != 0) return font.renderCenter(text, x, y, 0xFFFF00, 0);
     const int color = messageColor(speaker.chatColor, age);
     switch (speaker.chatEffect) {
         case 0: font.renderCenter(text, x, y, color, 0); break;
-        case 1: font.renderWave(text, x, y, color, GameView::frame); break;
-        case 2: font.renderWave2(text, x, y, color, GameView::frame); break;
-        case 3: font.renderShake(text, x, y, color, GameView::frame, age); break;
+        case 1: font.renderWave(text, x, y, color, theClient().gameView.frame); break;
+        case 2: font.renderWave2(text, x, y, color, theClient().gameView.frame); break;
+        case 3: font.renderShake(text, x, y, color, theClient().gameView.frame, age); break;
         case 4:  // passes by
             Raster::shrinkClip(x - 50, top, x + 50, bottom);
             font.renderLeft(text, x + 50 - age * (font.getStringWidth(text) + 100) / 150, y, color, 0);

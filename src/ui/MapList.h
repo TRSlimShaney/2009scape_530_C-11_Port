@@ -37,22 +37,22 @@ struct MapInfo {
 
 class MapList {
 public:
-    static std::vector<MapInfo> maps;  // they stay where they are, once read
-    static Borrowed<Js5> archive;
-    static UniqueArray<Ref<SoftwareSprite>> icons;
+    std::vector<MapInfo> maps;  // they stay where they are, once read
+    Borrowed<Js5> archive;
+    UniqueArray<Ref<SoftwareSprite>> icons;
 
-    static void init(ArrayView<const Ref<SoftwareSprite>> icons, Js5& archive);
+    void init(ArrayView<const Ref<SoftwareSprite>> icons, Js5& archive);
 
     // null if there is none
-    static const MapInfo* find(const Text& group);
-    static const MapInfo* findAt(int x, int y);  // the first with that tile
-    static bool shows(const Text& group, int x, int y);
+    const MapInfo* find(const Text& group);
+    const MapInfo* findAt(int x, int y);  // the first with that tile
+    bool shows(const Text& group, int x, int y);
 
-    static bool isIconHidden(int icon);
-    static void toggleIcon(int icon);
+    bool isIconHidden(int icon);
+    void toggleIcon(int icon);
 
 private:
-    static std::vector<bool> hiddenIcons;
+    std::vector<bool> hiddenIcons;
 };
 
 } // namespace rt4

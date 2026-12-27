@@ -1,5 +1,6 @@
 #include "ui/MouseRecorder.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -14,7 +15,6 @@
 
 namespace rt4 {
 
-bool MouseRecorder::isWanted = false;
 
 namespace {
 
@@ -35,7 +35,7 @@ void record() {
     while (s_isRunning) {
         {
             std::lock_guard<std::mutex> lock(s_lock);
-            if (s_places.size() < MAX_PLACES) s_places.push_back({Mouse::lastMouseX, Mouse::lastMouseY});
+            if (s_places.size() < MAX_PLACES) s_places.push_back({theClient().mouse.lastMouseX, theClient().mouse.lastMouseY});
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
@@ -82,7 +82,7 @@ void MouseRecorder::reset() {
 void MouseRecorder::send(Packet& out) {
     std::lock_guard<std::mutex> lock(s_lock);
     if (!isWanted) s_places.clear();
-    if (!isWanted || (Mouse::clickButton == 0 && s_places.size() < PLACES_TO_SEND)) return;
+    if (!isWanted || (theClient().mouse.clickButton == 0 && s_places.size() < PLACES_TO_SEND)) return;
     out.p1isaac(ClientProt::EVENT_MOUSE_MOVE);
     out.p1(0);
     const int start = out.offset;

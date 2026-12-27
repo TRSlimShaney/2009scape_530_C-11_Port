@@ -117,7 +117,7 @@ void connections() {
 }
 
 void run(int cycles) {
-    for (int i = 0; i < cycles && CreateManager::step != 0; i++) CreateManager::loop();
+    for (int i = 0; i < cycles && theClient().accountCreation.step != 0; i++) theClient().accountCreation.loop();
 }
 
 void account() {
@@ -125,47 +125,47 @@ void account() {
     Client::gameServer.alternatePort = 443;
     network.refusedPorts.clear();
     network.answer = {2};
-    CreateManager::checkInfo(1990, 77, 5, 11);
-    expect(CreateManager::reply == -3, "no answer yet");
+    theClient().accountCreation.checkInfo(1990, 77, 5, 11);
+    expect(theClient().accountCreation.reply == -3, "no answer yet");
     run(5);
     expect(network.received == Bytes({147, 5, 11, 1990 >> 8, 1990 & 0xFF, 0, 77}), "a birthday and a country are asked about");
-    expect(CreateManager::reply == 2 && CreateManager::step == 0 && Protocol::socket == nullptr, "and the answer is kept");
+    expect(theClient().accountCreation.reply == 2 && theClient().accountCreation.step == 0 && theClient().protocol.socket == nullptr, "and the answer is kept");
 
     network.answer = {21, 2};
     for (const char* name : {"zezima1", "bob_x"}) {
         const int64_t bits = Text(name).toBase37();
         for (int shift = 56; shift >= 0; shift -= 8) network.answer.push_back((int)(bits >> shift & 255));
     }
-    CreateManager::checkName(Text("zezima").toBase37());
+    theClient().accountCreation.checkName(Text("zezima").toBase37());
     run(5);
     expect(network.received == Bytes({186, 'z', 'e', 'z', 'i', 'm', 'a', 0}), "a name is asked about");
-    expect(CreateManager::reply == 21 && CreateManager::suggestedNames.size() == 2 && CreateManager::suggestedNames[0] == "zezima1" &&
-               CreateManager::suggestedNames[1] == "bob_x", "and others are suggested");
+    expect(theClient().accountCreation.reply == 21 && theClient().accountCreation.suggestedNames.size() == 2 && theClient().accountCreation.suggestedNames[0] == "zezima1" &&
+               theClient().accountCreation.suggestedNames[1] == "bob_x", "and others are suggested");
 
     network.refusedPorts = {43594};
     network.ports.clear();
     network.answer = {2};
-    CreateManager::createAccount(1, 2, 3, "secret", Text("bob").toBase37(), 1980);
+    theClient().accountCreation.createAccount(1, 2, 3, "secret", Text("bob").toBase37(), 1980);
     run(5);
-    expect(network.ports == Bytes({43594, 443}) && CreateManager::reply == 2, "the other port is tried when one fails");
+    expect(network.ports == Bytes({43594, 443}) && theClient().accountCreation.reply == 2, "the other port is tried when one fails");
     expect(network.received.size() > 2 && network.received[0] == 36 && network.received[1] == (int)network.received.size() - 2, "a new account is asked for");
     size_t longest = 0;
     for (int i = 0; i < 200; i++) {  // the random numbers in it make some a byte longer
         network.answer = {2};
-        CreateManager::createAccount(1, 2, 3, "secret", Text("bob").toBase37(), 1980);
+        theClient().accountCreation.createAccount(1, 2, 3, "secret", Text("bob").toBase37(), 1980);
         run(5);
         longest = std::max(longest, network.received.size());
     }
-    expect(longest == 2 + 130 && CreateManager::reply == 2, "whatever its length is when encrypted: " + std::to_string(longest));
+    expect(longest == 2 + 130 && theClient().accountCreation.reply == 2, "whatever its length is when encrypted: " + std::to_string(longest));
     network.refusedPorts = {43594, 443};
-    CreateManager::checkInfo(1990, 77, 5, 11);
+    theClient().accountCreation.checkInfo(1990, 77, 5, 11);
     run(5);
-    expect(CreateManager::reply == -4 && CreateManager::step == 0, "but only once");
+    expect(theClient().accountCreation.reply == -4 && theClient().accountCreation.step == 0, "but only once");
     network.refusedPorts.clear();
     network.answer = {21};
-    CreateManager::checkInfo(1990, 77, 5, 11);
+    theClient().accountCreation.checkInfo(1990, 77, 5, 11);
     run(10000);
-    expect(CreateManager::reply == -5, "a server that doesn't go on is given up");
+    expect(theClient().accountCreation.reply == -5, "a server that doesn't go on is given up");
 }
 
 // A login or a change of world begins with something encrypted, too.
@@ -175,8 +175,8 @@ void login() {
     bool hasThrown = false;
     for (int i = 0; i < 200 && !hasThrown; i++) {
         try {
-            LoginManager::startLogin("bob", "secret", 0);
-            longest = std::max(longest, (int)Protocol::outboundBuffer.offset);
+            theClient().login.startLogin("bob", "secret", 0);
+            longest = std::max(longest, (int)theClient().protocol.outboundBuffer.offset);
         } catch (const std::exception&) {
             hasThrown = true;
         }
@@ -186,7 +186,7 @@ void login() {
 
 std::string order() {
     std::string ids;
-    for (const World* world = WorldList::first(); world != nullptr; world = WorldList::next()) ids += std::to_string(world->id) + " ";
+    for (const World* world = theClient().worlds.first(); world != nullptr; world = theClient().worlds.next()) ids += std::to_string(world->id) + " ";
     return ids;
 }
 
@@ -224,12 +224,12 @@ void worlds() {
     }
     network.answer = {0, list.offset >> 8, list.offset & 0xFF};
     for (int i = 0; i < list.offset; i++) network.answer.push_back(list.data[i] & 0xFF);
-    expect(WorldList::fetch() == 0 && WorldList::loaded && network.received == Bytes({255, 0, 0, 0, 0}), "the list of the worlds is fetched");
+    expect(theClient().worlds.fetch() == 0 && theClient().worlds.loaded && network.received == Bytes({255, 0, 0, 0, 0}), "the list of the worlds is fetched");
     expect(order() == "1 2 3 4 6 ", "by number at first: " + order());
-    const World* const second = WorldList::find(2);
-    expect(second != nullptr && second->players == -1 && WorldList::countryOf(*second).name == "Abc" && WorldList::find(5) == nullptr, "a world is found");
+    const World* const second = theClient().worlds.find(2);
+    expect(second != nullptr && second->players == -1 && theClient().worlds.countryOf(*second).name == "Abc" && theClient().worlds.find(5) == nullptr, "a world is found");
     const auto sorted = [](int by, bool isReversed, int thenBy, bool isThenReversed) {
-        WorldList::sort(by, isReversed, thenBy, isThenReversed);
+        theClient().worlds.sort(by, isReversed, thenBy, isThenReversed);
         return order();
     };
     expect(sorted(WorldList::BY_PLAYERS, false, -1, false) == "4 1 6 3 2 ", "by players: " + order());
@@ -239,17 +239,17 @@ void worlds() {
     expect(sorted(WorldList::BY_ACTIVITY, true, WorldList::BY_ID, false) == "6 2 3 1 4 ", "and the other way, those without still last: " + order());
     expect(sorted(WorldList::BY_MEMBERS, true, WorldList::BY_PLAYERS, false) == "4 1 6 3 2 ", "those for members first: " + order());
     expect(sorted(WorldList::BY_ID, false, -1, false) == "1 2 3 4 6 ", "by number again");
-    expect(WorldList::hopWorld(3) && Player::worldId == 3 && Client::gameServer.host == "host" && !WorldList::hopWorld(5), "one is chosen");
+    expect(theClient().worlds.hopWorld(3) && Player::worldId == 3 && Client::gameServer.host == "host" && !theClient().worlds.hopWorld(5), "one is chosen");
 
-    expect(WorldList::fetch() == 0, "it isn't fetched again at once");
+    expect(theClient().worlds.fetch() == 0, "it isn't fetched again at once");
     MonotonicClock::leapMillis += 6000;
     network.answer = {0, 0, 2 + 15, 1, 0};
     for (const auto& world : all) network.answer.insert(network.answer.end(), {world.id - 1, 0, world.id});
-    expect(WorldList::fetch() == 0 && network.received == Bytes({255, 0, 0, 1234 >> 8, 1234 & 0xFF}) && WorldList::find(6)->players == 6, "later only the players");
+    expect(theClient().worlds.fetch() == 0 && network.received == Bytes({255, 0, 0, 1234 >> 8, 1234 & 0xFF}) && theClient().worlds.find(6)->players == 6, "later only the players");
     MonotonicClock::leapMillis += 6000;
     network.refusedPorts = {43595, 43596};
     int result = -1, tries = 0;
-    for (; result == -1 && tries < 20; tries++) result = WorldList::fetch();
+    for (; result == -1 && tries < 20; tries++) result = theClient().worlds.fetch();
     expect(result == 1001 && tries == 5, "five failures are too many");
 }
 

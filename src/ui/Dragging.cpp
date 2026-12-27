@@ -1,5 +1,6 @@
 #include "ui/Dragging.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdlib>
 
@@ -24,16 +25,16 @@ bool s_isComponentFound = false, s_isAreaFound = false;
 
 // What it can be dragged in, if the server says so
 Ref<Component> areaByServer(const Component& component) {
-    const int depth = InterfaceList::getServerActiveProperties(component).getDragDepth();
+    const int depth = theClient().interfaces.getServerActiveProperties(component).getDragDepth();
     if (depth == 0) return nullptr;
-    Ref<Component> around = InterfaceList::getComponent(component.layer);
-    for (int i = 1; i < depth && around != nullptr; i++) around = InterfaceList::getComponent(around->layer);
+    Ref<Component> around = theClient().interfaces.getComponent(component.layer);
+    for (int i = 1; i < depth && around != nullptr; i++) around = theClient().interfaces.getComponent(around->layer);
     return around;
 }
 
 Ref<Component> areaOf(const Component& component) {
     const Ref<Component> area = areaByServer(component);
-    return area != nullptr ? area : InterfaceList::getComponent(component.dragParentId, component.dragParentChild);
+    return area != nullptr ? area : theClient().interfaces.getComponent(component.dragParentId, component.dragParentChild);
 }
 
 int within(int value, int start, int length, int itemLength) {
@@ -47,26 +48,21 @@ void runHook(const Ref<Component>& source, const ScriptCall& call, const Ref<Com
 }
 
 void drop(const Ref<Component>& component, int x, int y) {
-    if (component->onDragRelease != nullptr) runHook(component, component->onDragRelease, Dragging::target, x, y);
-    if (Dragging::target == nullptr || areaByServer(*component) == nullptr) return;
-    Packet& out = Protocol::outboundBuffer;
+    if (component->onDragRelease != nullptr) runHook(component, component->onDragRelease, theClient().dragging.target, x, y);
+    if (theClient().dragging.target == nullptr || areaByServer(*component) == nullptr) return;
+    Packet& out = theClient().protocol.outboundBuffer;
     out.p1isaac(ClientProt::DROP_COMPONENT);
     out.mp4(component->id);
-    out.ip2(Dragging::target->childId);
-    out.p4(Dragging::target->id);
+    out.ip2(theClient().dragging.target->childId);
+    out.p4(theClient().dragging.target->id);
     out.ip2(component->childId);
 }
 
 } // namespace
 
-Ref<Component> Dragging::component;
-Ref<Component> Dragging::area;
-Ref<Component> Dragging::target;
-bool Dragging::hasMoved = false;
-int Dragging::cycles = 0;
 
 void Dragging::start(const Ref<Component>& taken, int grabX, int grabY) {
-    if (component != nullptr || MiniMenu::isOpen || taken == nullptr) return;
+    if (component != nullptr || theClient().miniMenu.isOpen || taken == nullptr) return;
     const Ref<Component> around = areaOf(*taken);
     if (around == nullptr) return;
     component = taken;
@@ -96,13 +92,13 @@ void Dragging::foundArea(int x, int y) {
 bool Dragging::isAreaFound() { return s_isAreaFound; }
 
 Dragging::Point Dragging::position() {
-    return Point{within(Mouse::lastMouseX - s_grab.x, s_area.x, area->width, component->width),
-                 within(Mouse::lastMouseY - s_grab.y, s_area.y, area->height, component->height)};
+    return Point{within(theClient().mouse.lastMouseX - s_grab.x, s_area.x, area->width, component->width),
+                 within(theClient().mouse.lastMouseY - s_grab.y, s_area.y, area->height, component->height)};
 }
 
 void Dragging::update() {
     if (component == nullptr) return;
-    InterfaceList::redraw(*component);
+    theClient().interfaces.redraw(*component);
     cycles++;
     if (!s_isComponentFound || !s_isAreaFound) {
         if (cycles > 1) component = nullptr;
@@ -115,11 +111,11 @@ void Dragging::update() {
 
     const int x = at.x - s_area.x + area->scrollX, y = at.y - s_area.y + area->scrollY;
     if (hasMoved && component->onDragStart != nullptr) runHook(component, component->onDragStart, nullptr, x, y);
-    if (Mouse::pressedButton != 0) return;
+    if (theClient().mouse.pressedButton != 0) return;
     if (hasMoved) {
         drop(component, x, y);
     } else {
-        MiniMenu::click();
+        theClient().miniMenu.click();
     }
     component = nullptr;
 }

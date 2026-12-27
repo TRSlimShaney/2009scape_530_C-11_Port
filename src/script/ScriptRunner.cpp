@@ -17,7 +17,7 @@ namespace rt4 {
 void ScriptRunner::run(const HookRequest& request, int mostInstructions) {
     const ScriptCall arguments = request.arguments;
     if (arguments == nullptr || arguments.length() == 0 || !arguments[0].isNumber()) throw ArgumentError("a script call without a script");
-    const Ref<ClientScript> script = ClientScriptList::get(arguments[0].number);
+    const Ref<ClientScript> script = theClient().scripts.get(arguments[0].number);
     if (script == nullptr) return;
     ScriptRun run(script);
     try {
@@ -25,7 +25,7 @@ void ScriptRunner::run(const HookRequest& request, int mostInstructions) {
     } catch (const Error& ex) {
         const ClientScript& at = run.script();
         const bool hasName = at.name != nullptr;
-        if (Client::modeWhere != 0) Chat::add("", 0, hasName ? "Clientscript error in: " + at.name : Text("Clientscript error - check log for details"));
+        if (Client::modeWhere != 0) theClient().chat.add("", 0, hasName ? "Clientscript error in: " + at.name : Text("Clientscript error - check log for details"));
         reportError("CS2 - scr:" + std::to_string(at.id) + " op:" + std::to_string(run.opcode()) + (hasName ? run.whereabouts().toUtf8() : std::string()), ex);
     }
 }

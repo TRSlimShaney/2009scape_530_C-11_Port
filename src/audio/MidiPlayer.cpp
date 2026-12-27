@@ -1,5 +1,6 @@
 #include "audio/MidiPlayer.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "audio/MidiPcmStream.h"
@@ -10,19 +11,9 @@
 
 namespace rt4 {
 
-MidiPlayer::State MidiPlayer::state = MidiPlayer::READY;
-bool MidiPlayer::jingle = false;
-Ref<MidiPcmStream> MidiPlayer::stream;
-Borrowed<Js5> MidiPlayer::instrumentArchive, MidiPlayer::vorbisArchive, MidiPlayer::synthArchive;
-Owned<SoundBank> MidiPlayer::sounds;
-Borrowed<Js5> MidiPlayer::songArchive;
-int MidiPlayer::songGroup;
-Owned<Song> MidiPlayer::song;
-int MidiPlayer::volume;
-int MidiPlayer::fadeStep;
 
 void MidiPlayer::init(const Ref<MidiPcmStream>& stream, Js5& instruments, Js5& vorbisSounds, Js5& synthSounds) {
-    MidiPlayer::stream = stream;
+    theClient().midiPlayer.stream = stream;
     instrumentArchive = instruments;
     vorbisArchive = vorbisSounds;
     synthArchive = synthSounds;
@@ -32,8 +23,8 @@ void MidiPlayer::change(Borrowed<Js5> archive, int group, int volume, int fadeSt
     state = FADING;
     songArchive = archive;
     songGroup = group;
-    MidiPlayer::volume = volume;
-    MidiPlayer::fadeStep = fadeStep;
+    theClient().midiPlayer.volume = volume;
+    theClient().midiPlayer.fadeStep = fadeStep;
 }
 
 void MidiPlayer::fadeOut() { change(nullptr, -1, 0, 2); }
@@ -48,7 +39,7 @@ void MidiPlayer::stop() {
 
 void MidiPlayer::setVolume(int volume) {
     if (state == READY) stream->setVolume(volume);
-    else MidiPlayer::volume = volume;
+    else theClient().midiPlayer.volume = volume;
 }
 
 bool MidiPlayer::isPlaying() { return state != READY || stream->isPlaying(); }

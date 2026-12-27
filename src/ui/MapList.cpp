@@ -1,5 +1,6 @@
 #include "ui/MapList.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "cache/Js5.h"
@@ -10,10 +11,6 @@
 
 namespace rt4 {
 
-std::vector<MapInfo> MapList::maps;
-Borrowed<Js5> MapList::archive;
-UniqueArray<Ref<SoftwareSprite>> MapList::icons;
-std::vector<bool> MapList::hiddenIcons;
 
 MapInfo::MapInfo(Buffer& data) {
     group = data.gjstr();
@@ -41,8 +38,8 @@ bool MapInfo::contains(int x, int y) const {
 }
 
 void MapList::init(ArrayView<const Ref<SoftwareSprite>> icons, Js5& archive) {
-    MapList::archive = archive;
-    MapList::icons = icons.clone();
+    theClient().maps.archive = archive;
+    theClient().maps.icons = icons.clone();
     hiddenIcons.assign(icons.length(), false);
     maps.clear();
     const int group = archive.getGroupId("details");

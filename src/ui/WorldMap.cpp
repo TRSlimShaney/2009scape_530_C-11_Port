@@ -29,23 +29,6 @@
 
 namespace rt4 {
 
-Ref<Component> WorldMap::component;
-const MapInfo* WorldMap::current = nullptr;
-int WorldMap::loadPercentage = 0;
-int WorldMap::originX = 0, WorldMap::originY = 0;
-int WorldMap::width = 0, WorldMap::length = 0;
-int WorldMap::viewX = 0, WorldMap::viewY = 0;
-float WorldMap::zoom = 0, WorldMap::targetZoom = 0;
-int WorldMap::panX = -1, WorldMap::panY = -1;
-int WorldMap::shownX = 0, WorldMap::shownY = 0, WorldMap::shownWidth = 0, WorldMap::shownHeight = 0;
-std::vector<MapLabel> WorldMap::labels;
-std::unique_ptr<WorldMapTiles> WorldMap::tiles;
-WorldMapFonts WorldMap::fonts;
-int WorldMap::highlightedIcon = 0, WorldMap::highlightCount = 0, WorldMap::highlightTime = 0;
-Text WorldMap::s_closedMap;
-Ref<Sprite> WorldMap::s_overview;
-Ref<SoftwareSprite> WorldMap::s_picture;
-int WorldMap::s_nextLabel = 0;
 
 namespace {
 
@@ -58,7 +41,7 @@ float zoomOf(int percent, float otherwise) {
 }
 
 Buffer read(const char* file) {
-    return Buffer(MapList::archive->fetchFile(WorldMap::current->group, file));
+    return Buffer(theClient().maps.archive->fetchFile(theClient().worldMap.current->group, file));
 }
 
 } // namespace
@@ -67,7 +50,7 @@ Buffer read(const char* file) {
 
 void WorldMap::open(const Text& group) {
     clear(false);
-    current = MapList::find(group);
+    current = theClient().maps.find(group);
 }
 
 void WorldMap::clear(bool isComingBack) {
@@ -99,8 +82,8 @@ void WorldMap::load() {
     enum { FETCHED = 10, STARTED = 20, GROUND = 30, LOWER = 40, UPPER = 50, LOCS = 60, LABELS = 70, FONT = 3, DONE = 100 };
     if (current == nullptr) return;
     if (loadPercentage < FETCHED) {
-        if (!MapList::archive->isGroupReady(current->group)) {
-            loadPercentage = MapList::archive->getPercentageComplete(current->group) / 10;
+        if (!theClient().maps.archive->isGroupReady(current->group)) {
+            loadPercentage = theClient().maps.archive->getPercentageComplete(current->group) / 10;
             return;
         }
         Client::clearScene();
@@ -131,9 +114,9 @@ void WorldMap::load() {
         isLong = true;
     } else if (loadPercentage == LOCS) {
         const Text group = current->group + "_labels";
-        if (MapList::archive->getGroupId(group) != -1) {
-            if (!MapList::archive->isGroupReady(group)) return;
-            labels = MapLabel::load(group, *MapList::archive);
+        if (theClient().maps.archive->getGroupId(group) != -1) {
+            if (!theClient().maps.archive->isGroupReady(group)) return;
+            labels = MapLabel::load(group, *theClient().maps.archive);
         }
         loadPercentage = LABELS;
     } else {
@@ -180,7 +163,7 @@ void WorldMap::moveTo(int x, int y) {
 }
 
 void WorldMap::moveToPlaceOnOverview(int x, int y, int width, int height) {
-    moveTo(divide(WorldMap::width * x, width), divide(length * y, height));
+    moveTo(divide(theClient().worldMap.width * x, width), divide(length * y, height));
 }
 
 void WorldMap::panTo(int x, int y) {
@@ -311,7 +294,7 @@ void WorldMap::draw(int x, int y, int width, int height) {
         highlightTime = 20;
         highlightCount--;
     }
-    if (Cheat::displayFps) drawStatistics(x + width, y + height);
+    if (theClient().cheats.displayFps) drawStatistics(x + width, y + height);
 }
 
 void WorldMap::drawOverview(int x, int y, int width, int height) {
@@ -321,7 +304,7 @@ void WorldMap::drawOverview(int x, int y, int width, int height) {
     if (s_overview == nullptr || s_overview->width != width || s_overview->height != height) {
         const Ref<SoftwareSprite> drawn = makeRef<SoftwareSprite>(width, height);
         SoftwareRaster::setSize(drawn->pixels, width, height);
-        WorldMapDrawing(*tiles, WorldMapDrawing::Area{0, 0, WorldMap::width, length}, WorldMapDrawing::Area{0, 0, width, height}).drawTiles();
+        WorldMapDrawing(*tiles, WorldMapDrawing::Area{0, 0, theClient().worldMap.width, length}, WorldMapDrawing::Area{0, 0, width, height}).drawTiles();
         s_overview = Sprite::forRenderer(drawn);
         if (GlRenderer::enabled) SoftwareRaster::pixels = nullptr;
         else SoftwareRaster::frameBuffer->makeTarget();
@@ -329,8 +312,8 @@ void WorldMap::drawOverview(int x, int y, int width, int height) {
     s_overview->drawPixels(x, y);
 
     // The part that is shown large
-    const int left = x + divide(width * shownX, WorldMap::width), top = y + divide(height * shownY, length);
-    const int boxWidth = divide(width * shownWidth, WorldMap::width), boxHeight = divide(height * shownHeight, length);
+    const int left = x + divide(width * shownX, theClient().worldMap.width), top = y + divide(height * shownY, length);
+    const int boxWidth = divide(width * shownWidth, theClient().worldMap.width), boxHeight = divide(height * shownHeight, length);
     const int color = Client::game == 1 ? 0xFFFFFF : 0xFF0000;
     Raster::fillRectAlpha(left, top, boxWidth, boxHeight, color, 128);
     Raster::drawRect(left, top, boxWidth, boxHeight, color);
@@ -338,7 +321,7 @@ void WorldMap::drawOverview(int x, int y, int width, int height) {
     if (highlightCount <= 0) return;
     for (const WorldMapTiles::Icon& icon : tiles->icons) {
         if (icon.id != highlightedIcon) continue;
-        const int dotX = x + divide(width * icon.x, WorldMap::width), dotY = y + divide(height * icon.y, length);
+        const int dotX = x + divide(width * icon.x, theClient().worldMap.width), dotY = y + divide(height * icon.y, length);
         Raster::fillRectAlpha(dotX - 2, dotY - 2, 4, 4, 0xFFFF00, highlightStrength() * 25);
     }
 }

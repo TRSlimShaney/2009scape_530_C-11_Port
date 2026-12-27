@@ -17,9 +17,14 @@ namespace rt4 {
 
 Owned<Textures> Rasteriser::textures;
 UniqueArray<int> Rasteriser::palette = UniqueArray<int>(65536);
-int Rasteriser::width, Rasteriser::height;
-int Rasteriser::centerX, Rasteriser::centerY;
-int Rasteriser::screenLowerX, Rasteriser::screenUpperX, Rasteriser::screenLowerY, Rasteriser::screenUpperY;
+int Rasteriser::width;
+int Rasteriser::height;
+int Rasteriser::centerX;
+int Rasteriser::centerY;
+int Rasteriser::screenLowerX;
+int Rasteriser::screenUpperX;
+int Rasteriser::screenLowerY;
+int Rasteriser::screenUpperY;
 int Rasteriser::screenMargin = 0;
 int Rasteriser::alpha = 0;
 bool Rasteriser::smoothShading = false;

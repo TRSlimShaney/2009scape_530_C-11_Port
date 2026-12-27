@@ -1,5 +1,6 @@
 #include "ui/InterfaceList.h"
 
+#include "client/Client.h"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -60,7 +61,7 @@ bool isOlder(const Components& components) {
 }
 
 void removeProperties(int interfaceId) {
-    auto& all = InterfaceList::properties;
+    auto& all = theClient().interfaces.properties;
     for (auto at = all.begin(); at != all.end();) {
         if ((at->first >> 48 & 0xFFFF) == interfaceId) at = all.erase(at);
         else ++at;
@@ -73,7 +74,7 @@ void run(const Ref<Component>& component, const ScriptCall& script) {
 
 // Whether it was made by a script, and was removed by one
 bool isRemoved(const Component& c) {
-    return c.childId >= 0 && InterfaceList::getComponent(c.id, c.childId).get() != &c;
+    return c.childId >= 0 && theClient().interfaces.getComponent(c.id, c.childId).get() != &c;
 }
 
 // The scripts may close the interface, so it needs a list of its own.
@@ -83,8 +84,8 @@ void runScriptsOf(const Components components, InterfaceList::Event event) {
         if (component == nullptr) continue;
         if (component->type == Component::LAYER) {
             if (component->children != nullptr) runScriptsOf(component->children, event);
-            const OpenInterface* const opened = InterfaceList::openInterfaces.get(component->id);
-            if (opened != nullptr) InterfaceList::runScripts(event, opened->interfaceId);
+            const OpenInterface* const opened = theClient().interfaces.openInterfaces.get(component->id);
+            if (opened != nullptr) theClient().interfaces.runScripts(event, opened->interfaceId);
         }
         if (event == InterfaceList::DIALOG_ABORTED) run(component, component->onDialogAbort);
         else if (component->onWidgetsOpenClose != nullptr && !isRemoved(*component)) run(component, component->onWidgetsOpenClose);
@@ -92,18 +93,11 @@ void runScriptsOf(const Components components, InterfaceList::Event event) {
 }
 
 void runOpenedOrClosed() {
-    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(InterfaceList::OPENED_OR_CLOSED, InterfaceList::topLevelInterface);
+    if (theClient().interfaces.topLevelInterface != -1) theClient().interfaces.runScripts(InterfaceList::OPENED_OR_CLOSED, theClient().interfaces.topLevelInterface);
 }
 
 } // namespace
 
-Borrowed<Js5> InterfaceList::spriteProvider, InterfaceList::fontProvider, InterfaceList::interfaceProvider, InterfaceList::modelProvider;
-UniqueArray<Components> InterfaceList::components;
-std::unordered_map<int64_t, ServerActiveProperties> InterfaceList::properties;
-int InterfaceList::topLevelInterface = -1;
-OpenInterfaces InterfaceList::openInterfaces;
-Ref<Component> InterfaceList::gameViewportComponent, InterfaceList::waitingComponent;
-int InterfaceList::transmitTimer = 1, InterfaceList::miscTransmitAt = 0;
 
 void InterfaceList::init(Js5& fonts, Js5& sprites, Js5& interfaces, Js5& models) {
     fontProvider = fonts;
@@ -130,7 +124,7 @@ bool InterfaceList::load(int id) {
             if (data != nullptr) components.at(id)[i] = decode(id << 16 | i, data);
         }
         checkLayers(components.at(id));
-        SmaaMenu::addComponents(id);  // not in the original
+        theClient().smaaMenu.addComponents(id);  // not in the original
     }
     s_isLoaded.at(id) = true;
     return true;
@@ -184,16 +178,16 @@ Ref<Component> InterfaceList::getParent(const Component& component) {
 
 bool InterfaceList::isHidden(const Component& component) {
     // With a cheat, all that does something is to be seen.
-    if (Cheat::qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component).events != 0)) return false;
+    if (theClient().cheats.qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component).events != 0)) return false;
     return component.hidden;
 }
 
 void InterfaceList::redraw(const Component& component) {
-    if (component.areaCycle == ScreenAreas::cycle) ScreenAreas::all[component.area].isStale = true;
+    if (component.areaCycle == theClient().screenAreas.cycle) theClient().screenAreas.all[component.area].isStale = true;
 }
 
 void InterfaceList::redrawOlder() {
-    openInterfaces.each([](const OpenInterface& opened) {
+    openInterfaces.each([this](const OpenInterface& opened) {
         if (!load(opened.interfaceId) || !isOlder(components.at(opened.interfaceId))) return;
         const Ref<Component> parent = getComponent(opened.parentId);
         if (parent != nullptr) redraw(*parent);
@@ -209,7 +203,7 @@ Text InterfaceList::getOp(const Component& component, int index) {
     if (!getServerActiveProperties(component).isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
     const bool isGiven = !component.ops.empty() && index < component.ops.length() && component.ops.at(index) != nullptr && component.ops.at(index).trim().length() > 0;
     if (isGiven) return component.ops.at(index);
-    return Cheat::qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
+    return theClient().cheats.qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
 }
 
 void InterfaceList::checkId(int id) {
@@ -223,7 +217,7 @@ void InterfaceList::open(int interfaceId, int parentId, int type) {
     const Ref<Component> parent = getComponent(parentId);
     if (parent != nullptr) redraw(*parent);
     endPleaseWait();
-    MiniMenu::removeInterfaces();
+    theClient().miniMenu.removeInterfaces();
     if (parent != nullptr) InterfaceLayout::fitContents(*parent, false);
     runOnLoadScripts(interfaceId);
     runOpenedOrClosed();
@@ -236,13 +230,13 @@ void InterfaceList::close(OpenInterface opened, bool unloads) {
     removeProperties(id);
     const Ref<Component> parent = getComponent(parentId);
     if (parent != nullptr) redraw(*parent);
-    MiniMenu::removeInterfaces();
+    theClient().miniMenu.removeInterfaces();
     runOpenedOrClosed();
 }
 
 void InterfaceList::closeAll() {
     unload(topLevelInterface);
-    openInterfaces.each([](const OpenInterface& opened) { close(opened, true); });
+    openInterfaces.each([this](const OpenInterface& opened) { close(opened, true); });
     topLevelInterface = -1;
     openInterfaces.clear();
     reset();

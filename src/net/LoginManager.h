@@ -8,31 +8,31 @@ namespace rt4 {
 // Logs the user in and out.
 class LoginManager {
 public:
-    static int step;     // 0: no login is going on
-    static int hopStep;  // the same for asking a server which world to log in to
-    static int loops, hopLoops;    // cycles since it began or was tried again
-    static int errors, hopErrors;  // how often it was tried again
-    static int reply;  // of the server; -2: no login, -3: none yet, -4: no connection, -5: it took too long, 3: no name or password
-    static int disallowResult;  // why, after some
-    static int hopTime;         // cycles to wait before the user may enter another world
+    int step = 0;     // 0: no login is going on
+    int hopStep = 0;  // the same for asking a server which world to log in to
+    int loops = 0, hopLoops = 0;    // cycles since it began or was tried again
+    int errors = 0, hopErrors = 0;  // how often it was tried again
+    int reply = -2;  // of the server; -2: no login, -3: none yet, -4: no connection, -5: it took too long, 3: no name or password
+    int disallowResult = -1;  // why, after some
+    int hopTime = 0;         // cycles to wait before the user may enter another world
 
     // What the server says about the user
-    static int staffModLevel, blackmarks;
-    static bool playerUnderage, playerMember, parentalChatConsent, parentalAdvertConsent;
-    static bool mapMembers, mapQuickChat;  // and about the world
+    int staffModLevel = 0, blackmarks = 0;
+    bool playerUnderage = false, playerMember = false, parentalChatConsent = false, parentalAdvertConsent = false;
+    bool mapMembers = false, mapQuickChat = false;  // and about the world
 
-    static bool pingFailed;
-    static int loginType;
-    static int ticksSinceLastPacket;
-    static int loginScreenId;
+    bool pingFailed = false;
+    int loginType = -1;
+    int ticksSinceLastPacket = 0;
+    int loginScreenId = 0;
 
-    static void startLogin(const Text& username, const Text& password, int type);
-    static void clear();     // begins to log in
-    static void loopAuto();  // every cycle: hopStep, and step
-    static void loop();
-    static void continueDelayedLogin();
-    static void processLogout();
-    static void reconnect();  // the game goes on after a lost connection
+    void startLogin(const Text& username, const Text& password, int type);
+    void clear();     // begins to log in
+    void loopAuto();  // every cycle: hopStep, and step
+    void loop();
+    void continueDelayedLogin();
+    void processLogout();
+    void reconnect();  // the game goes on after a lost connection
 };
 
 } // namespace rt4

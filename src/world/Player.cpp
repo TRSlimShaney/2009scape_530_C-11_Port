@@ -172,8 +172,8 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
             const Ref<Model> arrow = HintArrows::make(hint.model, angle, xFine, yFine, tileHeight, *body);
             if (arrow != nullptr) drawBelow(*arrow);
         };
-        for (int i = (int)MiniMap::arrows.size() - 1; i >= 0; i--) {
-            const HintArrow& arrow = MiniMap::arrows[i];
+        for (int i = (int)theClient().miniMap.arrows.size() - 1; i >= 0; i--) {
+            const HintArrow& arrow = theClient().miniMap.arrows[i];
             if (arrow.model == -1) continue;
             const int target = arrow.target;
             Ref<PathingEntity> entity;

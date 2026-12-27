@@ -16,33 +16,33 @@ class MidiPlayer {
 public:
     enum State { READY, FADING, LOADING };
 
-    static State state;
-    static bool jingle;  // what is played isn't the music of the place, which goes on afterwards
+    State state = READY;
+    bool jingle = false;  // what is played isn't the music of the place, which goes on afterwards
 
-    static void init(const Ref<MidiPcmStream>& stream, Js5& instruments, Js5& vorbisSounds, Js5& synthSounds);
+    void init(const Ref<MidiPcmStream>& stream, Js5& instruments, Js5& vorbisSounds, Js5& synthSounds);
 
-    static void fadeOut();
-    static void fadeTo(Js5& archive, int group, int volume);   // 0 to 255
-    static void cutTo(Js5& archive, int group, int volume);
-    static void stop();
-    static void setVolume(int volume);
-    static bool isPlaying();
+    void fadeOut();
+    void fadeTo(Js5& archive, int group, int volume);   // 0 to 255
+    void cutTo(Js5& archive, int group, int volume);
+    void stop();
+    void setVolume(int volume);
+    bool isPlaying();
 
-    static void update();        // every cycle
-    static bool startIfLoaded();  // every frame; returns true when a song has just started
+    void update();        // every cycle
+    bool startIfLoaded();  // every frame; returns true when a song has just started
 
 private:
-    static void change(Borrowed<Js5> archive, int group, int volume, int fadeStep);
-    static void finishLoading();
+    void change(Borrowed<Js5> archive, int group, int volume, int fadeStep);
+    void finishLoading();
 
-    static Ref<MidiPcmStream> stream;
-    static Borrowed<Js5> instrumentArchive, vorbisArchive, synthArchive;
-    static Owned<SoundBank> sounds;
-    static Borrowed<Js5> songArchive;  // of the next song; null: none
-    static int songGroup;
-    static Owned<Song> song;
-    static int volume;    // of the next song
-    static int fadeStep;  // of the old one, each cycle
+    Ref<MidiPcmStream> stream;
+    Borrowed<Js5> instrumentArchive, vorbisArchive, synthArchive;
+    Owned<SoundBank> sounds;
+    Borrowed<Js5> songArchive;  // of the next song; null: none
+    int songGroup = 0;
+    Owned<Song> song;
+    int volume = 0;    // of the next song
+    int fadeStep = 0;  // of the old one, each cycle
 };
 
 } // namespace rt4

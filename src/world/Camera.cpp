@@ -160,7 +160,7 @@ double distanceBehind(double pitch, int viewportHeight) {
     const double distance = 600 + pitch * 3;
     if (!GlRenderer::enabled) return distance;
     // Farther away in a large window
-    const int part = std::min(std::max(viewportHeight - 334, 0), 100), least = GameView::limits.minDistance, most = GameView::limits.maxDistance;
+    const int part = std::min(std::max(viewportHeight - 334, 0), 100), least = theClient().gameView.limits.minDistance, most = theClient().gameView.limits.maxDistance;
     return (part * (most - least) / 100 + least) * distance / 256;
 }
 
@@ -174,7 +174,7 @@ void updateFollowing() {
     theClient().camera.followedX += (x - theClient().camera.followedX) / 16;
     theClient().camera.followedY += (y - theClient().camera.followedY) / 16;
     if (!Preferences::keyboardCameraEnabled) return;
-    for (const InterfaceInput::Key& key : InterfaceInput::typed) {
+    for (const InterfaceInput::Key& key : theClient().interfaceInput.typed) {
         switch (key.code) {
             case Keyboard::KEY_UP: theClient().camera.pitch += 47; break;
             case Keyboard::KEY_DOWN: theClient().camera.pitch -= 17; break;
@@ -340,7 +340,7 @@ void Camera::reset() {
     s_wanderX.start();
     yaw = (truncToInt(randomDouble() * 20.0) - 10) & 2047;
     s_wanderY.start();
-    MiniMap::reset();  // here, as it takes its random numbers between those of the camera
+    theClient().miniMap.reset();  // here, as it takes its random numbers between those of the camera
     s_wanderYaw.start();
     place = target = Goal();
 }

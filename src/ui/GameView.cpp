@@ -44,36 +44,30 @@
 
 namespace rt4 {
 
-GameView::Limits GameView::limits = {256, 205, 1, 32767, 1, 32767, 256, 320};
-int GameView::x = 0, GameView::y = 0, GameView::width = 0, GameView::height = 0;
-int GameView::zoom = 0;
-int GameView::frame = 0;
-bool GameView::isLoading = true;
-bool GameView::isDepthUsed = false;
 
 namespace {
 
 bool isMouseIn(int left, int top, int width, int height) {
-    const int mouseX = InterfaceInput::mouseX, mouseY = InterfaceInput::mouseY;
+    const int mouseX = theClient().interfaceInput.mouseX, mouseY = theClient().interfaceInput.mouseY;
     return mouseX >= left && mouseX < left + width && mouseY >= top && mouseY < top + height;
 }
 
 // The models under the mouse are to be found while they're drawn.
 void preparePicking() {
-    Model::pickEnabled = !MiniMenu::isOpen && isMouseIn(GameView::x, GameView::y, GameView::width, GameView::height);
+    Model::pickEnabled = !theClient().miniMenu.isOpen && isMouseIn(theClient().gameView.x, theClient().gameView.y, theClient().gameView.width, theClient().gameView.height);
     Model::picked.clear();
     if (!Model::pickEnabled) return;
     const int minX = Rasteriser::screenLowerX, maxX = Rasteriser::screenUpperX, minY = Rasteriser::screenLowerY, maxY = Rasteriser::screenUpperY;
-    Model::pickX = minX + divide((maxX - minX) * (InterfaceInput::mouseX - GameView::x), GameView::width);
-    Model::pickY = minY + divide((maxY - minY) * (InterfaceInput::mouseY - GameView::y), GameView::height);
+    Model::pickX = minX + divide((maxX - minX) * (theClient().interfaceInput.mouseX - theClient().gameView.x), theClient().gameView.width);
+    Model::pickY = minY + divide((maxY - minY) * (theClient().interfaceInput.mouseY - theClient().gameView.y), theClient().gameView.height);
 }
 
 void prepareHd() {
-    const int x = GameView::x, y = GameView::y, width = GameView::width, height = GameView::height;
+    const int x = theClient().gameView.x, y = theClient().gameView.y, width = theClient().gameView.width, height = theClient().gameView.height;
     GlRaster::setClip(x, y, x + width, y + height);
     float pitchDegrees, yawDegrees;
     theClient().camera.getDegrees(pitchDegrees, yawDegrees);
-    GlRenderer::setupPerspectiveView(x, y, width, height, width / 2 + x, height / 2 + y, pitchDegrees, yawDegrees, GameView::zoom, GameView::zoom);
+    GlRenderer::setupPerspectiveView(x, y, width, height, width / 2 + x, height / 2 + y, pitchDegrees, yawDegrees, theClient().gameView.zoom, theClient().gameView.zoom);
     const Camera::Exact& more = theClient().camera.more;
     if (more.x != 0 || more.y != 0 || more.height != 0) glTranslatef((float)-more.x, (float)-more.height, (float)-more.y);
     Rasteriser::screenMargin = SmoothMotion::isOn() ? 6 : 0;
@@ -86,14 +80,14 @@ void drawHd(const SceneRenderer::Camera& camera) {
     const bool isLogin = Client::state == Client::TITLE;
     const Player& self = *theClient().players.self;
     const int zoneX = isLogin ? camera.x >> 10 : self.steps[0].x >> 3, zoneY = isLogin ? camera.y >> 10 : self.steps[0].y >> 3;
-    const int fogColor = Atmosphere::update(GameLoop::undrawnCycles, zoneX, zoneY, Preferences::brightness);
+    const int fogColor = Atmosphere::update(theClient().gameLoop.undrawnCycles, zoneX, zoneY, Preferences::brightness);
     theClient().lights.animate(Client::cycle, !Preferences::flickeringEffectsOn);
     GlRenderer::clearColorAndDepthBuffers(fogColor);
     const Camera::Exact& more = theClient().camera.more;
     Materials::setCamera(camera.pitch + more.pitch, camera.yaw + more.yaw, camera.x + more.x, camera.y + more.y, camera.height + more.height);
     GlRenderer::animationClock = Client::cycle;
     theClient().sceneRenderer.draw(camera, self.xFine >> 7, self.yFine >> 7);
-    GameView::isDepthUsed = true;
+    theClient().gameView.isDepthUsed = true;
     theClient().lights.turnOff();
     Materials::setCamera(0, 0, 0, 0, 0);
     // This port's own (off by default): the scene is done, what follows is drawn over it.
@@ -110,7 +104,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
     if (!GlRenderer::enabled) {
         zoom = 256;
     } else {
-        const auto limitZoom = [](int value) { return value < limits.minZoom ? (int)limits.minZoom : value > limits.maxZoom ? (int)limits.maxZoom : value; };
+        const auto limitZoom = [this](int value) { return value < limits.minZoom ? (int)limits.minZoom : value > limits.maxZoom ? (int)limits.maxZoom : value; };
         const int part = std::min(std::max(height - 334, 0), 100);
         int factor = limitZoom(part * (limits.farZoom - limits.nearZoom) / 100 + limits.nearZoom);
         const int fov = divide(factor * height * 512, width * 334);
@@ -161,8 +155,8 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         Crowd::addPlayers();
     }
     Crowd::addNpcs(false);
-    if (!isWithoutPeople) theClient().effects.addProjectilesToScene(GameLoop::undrawnCycles);
-    theClient().effects.addSpotsToScene(GameLoop::undrawnCycles);
+    if (!isWithoutPeople) theClient().effects.addProjectilesToScene(theClient().gameLoop.undrawnCycles);
+    theClient().effects.addSpotsToScene(theClient().gameLoop.undrawnCycles);
     theClient().camera.shake();
     theClient().roofs.update();
     if (GlRenderer::enabled) {
@@ -182,8 +176,8 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     }
     theClient().scene.removeMoving();
     Overheads::draw();
-    Rasteriser::textures->scroll(GameLoop::undrawnCycles);
-    Cross::draw();
+    Rasteriser::textures->scroll(theClient().gameLoop.undrawnCycles);
+    theClient().cross.draw();
     Player::setTutorialIsland();
     theClient().camera.view = steadyView;
     const struct Restore {
@@ -192,7 +186,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
             if (theClient().camera.mode != Camera::FOLLOW) theClient().camera.view = to;
         }
     } restore = {trueView};
-    if (isLoading && Archives::netQueue->getUrgentRequestCount() == 0) isLoading = false;
+    if (isLoading && theClient().archives.netQueue->getUrgentRequestCount() == 0) isLoading = false;
     if (isLoading) {
         Raster::fillRect(x, y, width, height, 0);
         Fonts::drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
@@ -200,8 +194,8 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         return;
     } else if (PadControls::playing()) {  // not in the original
         PadTargets::scene(x, y, width, height);
-    } else if (!MiniMenu::isOpen && isMouseIn(x, y, width, height)) {
-        MenuEntries::addScene(x, y, width, height, InterfaceInput::mouseX, InterfaceInput::mouseY);
+    } else if (!theClient().miniMenu.isOpen && isMouseIn(x, y, width, height)) {
+        MenuEntries::addScene(x, y, width, height, theClient().interfaceInput.mouseX, theClient().interfaceInput.mouseY);
     }
 }
 

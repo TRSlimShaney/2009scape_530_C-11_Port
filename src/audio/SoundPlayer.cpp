@@ -46,7 +46,7 @@ struct Effect {
     bool advance() {
         if (--delay < -MAX_LATE) return true;
         if (sound == nullptr) {
-            sound = SynthSound::create(Archives::all[Archives::SOUNDS], id, 0);
+            sound = SynthSound::create(theClient().archives.all[Archives::SOUNDS], id, 0);
             if (sound == nullptr) return false;
             delay += sound->takeDelay();
         }

@@ -14,19 +14,19 @@ public:
         bool isChanged;  // since it was last copied to the window
     };
     static const int MOST = 100;
-    static Area all[MOST];
-    static int count;
+    Area all[MOST];
+    int count = 0;
 
-    static int cycle;  // of the frame that they are for, or -2
-    static void beginFrame();  // draws the stale ones
-    static void clear() { count = 0; }
-    static int add(int x, int y, int width, int height);  // and says which it is
+    int cycle = -2;  // of the frame that they are for, or -2
+    void beginFrame();  // draws the stale ones
+    void clear() { count = 0; }
+    int add(int x, int y, int width, int height);  // and says which it is
 
-    static void redraw(int x, int y, int width, int height);  // those that this touches
-    static void redrawAll();
-    static void change(int x, int y, int width, int height);  // something was drawn over them
-    static void changeAll();
-    static void showAll();  // they were copied to the window
+    void redraw(int x, int y, int width, int height);  // those that this touches
+    void redrawAll();
+    void change(int x, int y, int width, int height);  // something was drawn over them
+    void changeAll();
+    void showAll();  // they were copied to the window
 };
 
 } // namespace rt4

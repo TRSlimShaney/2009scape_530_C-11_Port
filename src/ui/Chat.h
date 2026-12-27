@@ -11,25 +11,27 @@ namespace rt4 {
 
 class Chat {
 public:
-    // The last 100 messages, the newest first
-    static UniqueArray<int> types;
-    static UniqueArray<Text> clans;
-    static UniqueArray<Text> messages;
-    static UniqueArray<int> phraseIds;  // of a quick chat message, or -1
-    static UniqueArray<Text> names;
-    static int size;  // of all there ever were
-    static int transmitAt;
-    static int publicFilter, privateFilter, tradeFilter;
+    static const int MAX_SIZE = 100;
 
-    static void add(int phraseId, int type, const Text& message, const Text& clan, const Text& name);
-    static void add(const Text& name, int type, const Text& message);
+    // The last 100 messages, the newest first
+    UniqueArray<int> types = UniqueArray<int>(MAX_SIZE);
+    UniqueArray<Text> clans = UniqueArray<Text>(MAX_SIZE);
+    UniqueArray<Text> messages = UniqueArray<Text>(MAX_SIZE);
+    UniqueArray<int> phraseIds = UniqueArray<int>(MAX_SIZE);  // of a quick chat message, or -1
+    UniqueArray<Text> names = UniqueArray<Text>(MAX_SIZE);
+    int size = 0;  // of all there ever were
+    int transmitAt = 0;
+    int publicFilter = 0, privateFilter = 0, tradeFilter = 0;
+
+    void add(int phraseId, int type, const Text& message, const Text& clan, const Text& name);
+    void add(const Text& name, int type, const Text& message);
 
     // Messages from others have numbers, to know those that come again.
-    static bool isRepeated(int64_t number);
-    static void remember(int64_t number);
+    bool isRepeated(int64_t number);
+    void remember(int64_t number);
 
     // Of a sender. Rank: 1 for a player moderator, 2 or 3 for one of Jagex
-    static bool isHidden(int64_t key, int rank, bool isQuickChat);  // the user doesn't want or may not read it
+    bool isHidden(int64_t key, int rank, bool isQuickChat);  // the user doesn't want or may not read it
     static Text crownOf(int rank);
 };
 

@@ -68,9 +68,9 @@ private:
     // How many of an item an inventory holds, or if it does.
     int items(bool isAny) {
         const int parent = next();
-        const Ref<Component> inventory = InterfaceList::getComponent(Wrapping(parent << 16) + next());
+        const Ref<Component> inventory = theClient().interfaces.getComponent(Wrapping(parent << 16) + next());
         const int item = next();
-        if (hasFailed_ || item == -1 || (ObjTypeList::get(item)->members && !LoginManager::mapMembers)) return 0;
+        if (hasFailed_ || item == -1 || (ObjTypeList::get(item)->members && !theClient().login.mapMembers)) return 0;
         if (inventory == nullptr || inventory->objTypes.empty()) return fail();
         Wrapping count;
         for (int i = 0; i < inventory->objTypes.length(); i++) {

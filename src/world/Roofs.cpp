@@ -30,8 +30,8 @@ Mode modeNow() {
 
 // What roofs that are left out now are marked with. With REMOVE_NEAR it is another number every frame,
 // so that the marks of the last one don't count.
-int8_t currentMark() { return modeNow() == REMOVE_NEAR ? (int8_t)GameView::frame : (int8_t)1; }
-int8_t oldMark() { return (int8_t)(GameView::frame - 4); }
+int8_t currentMark() { return modeNow() == REMOVE_NEAR ? (int8_t)theClient().gameView.frame : (int8_t)1; }
+int8_t oldMark() { return (int8_t)(theClient().gameView.frame - 4); }
 
 bool isRoofed(int level, int x, int y) { return (theClient().scene.renderFlags.at(level, x, y) & 4) != 0; }
 
@@ -187,7 +187,7 @@ void Roofs::reset() {
 void Roofs::update() {
     if (modeNow() != REMOVE_NEAR || marks.empty()) return;
     // Marks come back after 256 frames; the old ones have to be gone by then.
-    for (Grid<int8_t>& level : marks) level.fillColumn(GameView::frame % SIZE, oldMark());
+    for (Grid<int8_t>& level : marks) level.fillColumn(theClient().gameView.frame % SIZE, oldMark());
     if (Player::plane == 3) return;
     for (Group& group : groups) group = {1000000, 0, 1000000, 0, NONE};
 

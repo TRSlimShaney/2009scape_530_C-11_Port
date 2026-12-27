@@ -22,19 +22,19 @@ public:
         SAMPLES, INSTRUMENTS, LOCS, ENUMS, NPCS, ITEMS, SEQUENCES, SPOT_ANIMS, VARBITS, WORLD_MAPS, PHRASES, GLOBAL_PHRASES, MATERIALS, PARTICLES,
         COUNT
     };
-    static Borrowed<Js5> all[COUNT];
-    static Borrowed<Js5CachedResourceProvider> providers[COUNT];
-    static Owned<Js5NetQueue> netQueue;
+    Borrowed<Js5> all[COUNT];
+    Borrowed<Js5CachedResourceProvider> providers[COUNT];
+    Owned<Js5NetQueue> netQueue;
 
-    static void openFiles(int cacheId);
-    static bool open();  // false until the server's list of them has come
-    static int indexPercentage();
-    static const char* update();  // once each cycle; gives what is wrong if there is no use in going on
-    static void close();
+    void openFiles(int cacheId);
+    bool open();  // false until the server's list of them has come
+    int indexPercentage();
+    const char* update();  // once each cycle; gives what is wrong if there is no use in going on
+    void close();
 
     // 24 bytes that the server knows this computer by
-    static void writeComputerId(Buffer& out);
-    static void keepComputerId(const int8_t* bytes);
+    void writeComputerId(Buffer& out);
+    void keepComputerId(const int8_t* bytes);
 };
 
 } // namespace rt4

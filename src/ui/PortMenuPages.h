@@ -32,16 +32,16 @@ public:
 
     struct Size { int width, height; };
 
-    static Page page;
-    static int row;  // the picked one
+    Page page = SETTINGS;
+    int row = 0;  // the picked one
 
-    static std::string title();
-    static std::vector<Row> rows();
-    static void open(Page page);
-    static void back();  // to the page that led here, or closes the menu
+    std::string title();
+    std::vector<Row> rows();
+    void open(Page page);
+    void back();  // to the page that led here, or closes the menu
 
-    static bool isFullScreen();
-    static Size windowSize();
+    bool isFullScreen();
+    Size windowSize();
 };
 
 } // namespace rt4

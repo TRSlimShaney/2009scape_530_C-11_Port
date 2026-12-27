@@ -262,7 +262,7 @@ void setOverheads() {
 }
 
 void fillInventory() {
-    Ref<Component> component = InterfaceList::getComponent(149 << 16);
+    Ref<Component> component = theClient().interfaces.getComponent(149 << 16);
     for (int i = 0; i < component->objTypes.length(); i++) {
         component->objTypes[i] = 0;
         component->objCounts[i] = 0;
@@ -273,8 +273,8 @@ void fillInventory() {
         component->objCounts[slot] = INVENTORY[slot * 2 + 1];
         Inv::set(93, slot, INVENTORY[slot * 2], INVENTORY[slot * 2 + 1]);
     }
-    InterfaceList::redraw(*component);
-    InterfaceList::redrawOlder();
+    theClient().interfaces.redraw(*component);
+    theClient().interfaces.redrawOlder();
 }
 
 const int GAME_VIEWS[][3] = {
@@ -543,16 +543,16 @@ void writePpm(const std::string& path, const Array<int>& px) {
 // sub-interfaces the server opens
 void setUpFrame(int iface) {
     rt4::seedRandomDouble(iface);
-    InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces.clear();
-    InterfaceList::reset();
-    InterfaceList::topLevelInterface = iface;
+    theClient().interfaces.topLevelInterface = -1;
+    theClient().interfaces.openInterfaces.clear();
+    theClient().interfaces.reset();
+    theClient().interfaces.topLevelInterface = iface;
     InterfaceLayout::fitAll(false);
-    ScreenAreas::redrawAll();
-    InterfaceList::runOnLoadScripts(iface);
+    theClient().screenAreas.redrawAll();
+    theClient().interfaces.runOnLoadScripts(iface);
     const int* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
-    for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) InterfaceList::open(GAME_SUBS[i], iface << 16 | slots[i], 1);
-    InterfaceList::open(CHAT, 752 << 16 | CHAT_SLOT, 1);
+    for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) theClient().interfaces.open(GAME_SUBS[i], iface << 16 | slots[i], 1);
+    theClient().interfaces.open(CHAT, 752 << 16 | CHAT_SLOT, 1);
     fillInventory();
 }
 
@@ -568,18 +568,18 @@ void drawFrame(int iface, int yaw, int pitch, bool hd) {
 
 void updateFrame(int iface, int yaw, int pitch) {
     Client::cycle += 3;
-    GameLoop::undrawnCycles = 3;
+    theClient().gameLoop.undrawnCycles = 3;
     theClient().camera.yaw = yaw;
     theClient().camera.pitch = pitch;
-    InterfaceInput::update();
-    InterfaceInput::runScripts();
+    theClient().interfaceInput.update();
+    theClient().interfaceInput.runScripts();
 }
 
 // GameLoop.draw's draw, up to the menu
 void renderFrame(bool hd) {
-    InterfaceAnimation::update(InterfaceList::topLevelInterface);
-    ScreenAreas::redrawAll();
-    ScreenAreas::changeAll();
+    InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
+    theClient().screenAreas.redrawAll();
+    theClient().screenAreas.changeAll();
     if (hd) GlRaster::clear();
     else SoftwareRaster::clear();
     InterfaceDrawing::draw();
@@ -676,7 +676,7 @@ struct TestNetwork : public platform::Network {
         now.swap(jobs);
         for (const std::function<void()>& job : now) job();
         // (the reflection checks of the last cycle, which Protocol.loop answers in this one)
-        for (const ReflectionCheck::Check& check : ReflectionCheck::all) {
+        for (const ReflectionCheck::Check& check : theClient().reflectionCheck.all) {
             for (const ReflectionCheck::Question& question : check.questions) {
                 if (question.answer == ReflectionCheck::NO_FIELD) note("9:0:0", question.member);
                 if (question.answer == ReflectionCheck::NO_METHOD) note("8:0:0", question.member);
@@ -734,20 +734,20 @@ void printProtocolState() {
         stats = fnv(stats, PlayerSkillXpTable::baseLevels[i]);
     }
     check("  vars varp=" + sll(varp) + " varc=" + sll(varc) + " varcstr=" + sll(varcstr) + " stats=" + sll(stats) + " run=" + std::to_string(Player::runEnergy)
-          + " weight=" + std::to_string(Player::weight) + " reboot=" + std::to_string(Player::rebootTimer) + " verify=" + std::to_string(Protocol::verifyId));
-    std::string chat = "  chat size=" + std::to_string(Chat::size) + " filters=" + std::to_string(Chat::publicFilter) + "," + std::to_string(Chat::privateFilter)
-                       + "," + std::to_string(Chat::tradeFilter);
+          + " weight=" + std::to_string(Player::weight) + " reboot=" + std::to_string(Player::rebootTimer) + " verify=" + std::to_string(theClient().protocol.verifyId));
+    std::string chat = "  chat size=" + std::to_string(theClient().chat.size) + " filters=" + std::to_string(theClient().chat.publicFilter) + "," + std::to_string(theClient().chat.privateFilter)
+                       + "," + std::to_string(theClient().chat.tradeFilter);
     for (int i = 0; i < 6; i++)
-        chat += " [" + std::to_string(Chat::types[i]) + "|" + jstr(Chat::names[i]) + "|" + jstr(Chat::clans[i]) + "|" + jstr(Chat::messages[i]) + "]";
+        chat += " [" + std::to_string(theClient().chat.types[i]) + "|" + jstr(theClient().chat.names[i]) + "|" + jstr(theClient().chat.clans[i]) + "|" + jstr(theClient().chat.messages[i]) + "]";
     check(chat);
     check("  inv 93" + inv(93) + " 94" + inv(94));
-    std::string ui = "  ui top=" + std::to_string(InterfaceList::topLevelInterface) + " walk=" + jstr(MiniMenu::walkText) + " opt2=" + jstr(Player::options[1])
-                     + " minimap=" + std::to_string(MiniMap::state);
-    const rt4::HintArrow& arrow = MiniMap::arrows[0];
+    std::string ui = "  ui top=" + std::to_string(theClient().interfaces.topLevelInterface) + " walk=" + jstr(theClient().miniMenu.walkText) + " opt2=" + jstr(Player::options[1])
+                     + " minimap=" + std::to_string(theClient().miniMap.state);
+    const rt4::HintArrow& arrow = theClient().miniMap.arrows[0];
     ui += " hint=" + (arrow.kind == rt4::HintArrow::NONE ? std::string("none") : std::to_string(arrow.kind) + "," + std::to_string(arrow.target) + ","
                                                                     + std::to_string(arrow.sprite) + "," + std::to_string(arrow.model));
     for (int k = 1; k <= 5; k++) {
-        Ref<Component> c = InterfaceList::getComponent(241 << 16 | k);
+        Ref<Component> c = theClient().interfaces.getComponent(241 << 16 | k);
         char color[16];
         std::snprintf(color, sizeof color, "%x", (unsigned)c->color);
         ui += " 241:" + std::to_string(k) + "=" + sbool(c->hidden) + "," + std::to_string(c->modelType) + ":" + std::to_string(c->modelId) + ","
@@ -757,14 +757,14 @@ void printProtocolState() {
     check(ui);
     check("  camera type=" + std::to_string((int)theClient().camera.mode) + " yaw=" + std::to_string((int)theClient().camera.yaw) + " pitch="
           + std::to_string((int)theClient().camera.pitch) + " shake=" + sbool(theClient().camera.shakes[1].isOn) + "," + std::to_string(theClient().camera.shakes[1].random));
-    std::string social = "  social state=" + std::to_string(FriendsList::state) + " friends=" + std::to_string(FriendsList::all.size());
-    for (const FriendsList::Friend& one : FriendsList::all)
+    std::string social = "  social state=" + std::to_string(theClient().friendsList.state) + " friends=" + std::to_string(theClient().friendsList.all.size());
+    for (const FriendsList::Friend& one : theClient().friendsList.all)
         social += " " + jstr(one.name) + "/" + std::to_string(one.world) + "/" + std::to_string(one.rank) + "/" + sbool(one.sameGame);
-    social += " ignores=" + std::to_string(IgnoreList::all.size());
-    for (const IgnoreList::Ignored& one : IgnoreList::all) social += " " + jstr(one.name);
-    social += " clan=" + jstr(ClanChat::name) + "/" + jstr(ClanChat::owner) + "/" + std::to_string(ClanChat::members.size());
-    for (const ClanChat::Member& one : ClanChat::members) social += " " + jstr(one.name) + "/" + std::to_string(one.world) + "/" + std::to_string((int)one.rank);
-    social += " ge0=" + sbool(StockMarketManager::offers[0] != nullptr);
+    social += " ignores=" + std::to_string(theClient().ignoreList.all.size());
+    for (const IgnoreList::Ignored& one : theClient().ignoreList.all) social += " " + jstr(one.name);
+    social += " clan=" + jstr(theClient().clanChat.name) + "/" + jstr(theClient().clanChat.owner) + "/" + std::to_string(theClient().clanChat.members.size());
+    for (const ClanChat::Member& one : theClient().clanChat.members) social += " " + jstr(one.name) + "/" + std::to_string(one.world) + "/" + std::to_string((int)one.rank);
+    social += " ge0=" + sbool(theClient().stockMarket.offers[0] != nullptr);
     check(social);
     std::string world = "  world proj=" + std::to_string(theClient().effects.projectiles.size()) + " spot=" + std::to_string(theClient().effects.spots.size())
                         + " locreq=" + std::to_string(theClient().locChanges.all.size());
@@ -820,34 +820,34 @@ void login(const std::string& user, const std::string& password, bool hop) {
     Client::worldListServer.defaultPort = 43594;
     Client::worldListServer.alternatePort = 443;
     Client::worldListServer.port = Client::worldListServer.defaultPort;
-    LoginManager::startLogin(javaText(user), javaText(password), 0);
+    theClient().login.startLogin(javaText(user), javaText(password), 0);
 }
 
 void startPlaying(Server& server) {
     setUpFrame(548);
-    Protocol::socket = makeOwned<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
-    Protocol::inboundBuffer.setKey(Array<int>{61, 72, 83, 94});
-    Protocol::inboundBuffer.offset = 0;
-    Protocol::opcode = -1;
-    Protocol::outboundBuffer.offset = 0;
+    theClient().protocol.socket = makeOwned<Connection>(std::unique_ptr<platform::Socket>(new ServerSocket(server)));
+    theClient().protocol.inboundBuffer.setKey(Array<int>{61, 72, 83, 94});
+    theClient().protocol.inboundBuffer.offset = 0;
+    theClient().protocol.opcode = -1;
+    theClient().protocol.outboundBuffer.offset = 0;
     // the sound effects mixer as client.mainLoad sets it up, without an audio device
     Client::soundStream = makeRef<MixerPcmStream>();
     // and the music player (MidiPlayer over a MidiPcmStream)
     Client::musicStream = makeRef<MidiPcmStream>();
-    MidiPlayer::init(Client::musicStream, Archives::all[Archives::INSTRUMENTS], Archives::all[Archives::SAMPLES], Archives::all[Archives::SOUNDS]);
+    theClient().midiPlayer.init(Client::musicStream, theClient().archives.all[Archives::INSTRUMENTS], theClient().archives.all[Archives::SAMPLES], theClient().archives.all[Archives::SOUNDS]);
     // client.mainLoad's chat codec (public chat is Huffman coded)
-    HuffmanCodec::chat = makeOwned<HuffmanCodec>(Archives::all[Archives::BINARY]->fetchFile("huffman", ""));
-    QuickChatPhraseTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES]);
-    QuickChatCatTypeList::init(Archives::all[Archives::GLOBAL_PHRASES], Archives::all[Archives::PHRASES]);
+    HuffmanCodec::chat = makeOwned<HuffmanCodec>(theClient().archives.all[Archives::BINARY]->fetchFile("huffman", ""));
+    QuickChatPhraseTypeList::init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
+    QuickChatCatTypeList::init(theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::PHRASES]);
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer.reset();
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
     // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
-    Archives::netQueue = makeOwned<Js5NetQueue>();
+    theClient().archives.netQueue = makeOwned<Js5NetQueue>();
     // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
     // chatbox's key script takes typing only while varc 130 is -1
     for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
-    MusicPlayer::titleSong = Archives::all[Archives::MUSIC]->getGroupId("scape main");
+    theClient().musicPlayer.titleSong = theClient().archives.all[Archives::MUSIC]->getGroupId("scape main");
     Client::state = Client::PLAYING;
 }
 
@@ -974,11 +974,11 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                         Client::musicStream->read(chunk, 0, 441);
                         for (int i = 0; i < chunk.length(); i++) heard = fnv(heard, chunk[i]);
                     }
-                    listened = "  listen " + std::to_string(listen) + " music=" + sll(heard) + " playing=" + sbool(MidiPlayer::isPlaying()) + " state=" + std::to_string(MidiPlayer::state)
-                               + " jingle=" + sbool(MidiPlayer::jingle) + " song=" + std::to_string(MusicPlayer::groupId);
+                    listened = "  listen " + std::to_string(listen) + " music=" + sll(heard) + " playing=" + sbool(theClient().midiPlayer.isPlaying()) + " state=" + std::to_string(theClient().midiPlayer.state)
+                               + " jingle=" + sbool(theClient().midiPlayer.jingle) + " song=" + std::to_string(theClient().musicPlayer.groupId);
                     listen = 0;
                 }
-                MidiPlayer::update();
+                theClient().midiPlayer.update();
                 if (!loginAs.empty()) {
                     std::vector<std::string> as;
                     as.swap(loginAs);  // (once, even if startLogin throws)
@@ -987,26 +987,26 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 if (!typed.empty()) {
                     // Keyboard.keyTyped for each character, Keyboard.keyPressed's typed entry for Enter
                     for (int8_t b : typed) {
-                        if (b == '\n') Keyboard::type(Keyboard::KEY_ENTER, -1);
-                        else Keyboard::type(-1, b & 0xFF);
+                        if (b == '\n') theClient().keyboard.type(Keyboard::KEY_ENTER, -1);
+                        else theClient().keyboard.type(-1, b & 0xFF);
                     }
                     typed.clear();
                 }
                 // client.mainLoop: the keys typed since the last cycle become readable
-                Keyboard::loop();
+                theClient().keyboard.loop();
                 if (!mouseAt.empty()) {
                     // the mouse as Mouse.loop leaves it for this cycle (and where the frame's
                     // menu is built); the click time is the cycle's second
-                    Mouse::lastMouseX = InterfaceInput::mouseX = mouseAt[0];
-                    Mouse::lastMouseY = InterfaceInput::mouseY = mouseAt[1];
-                    Mouse::pressedButton = mouseAt[2];
-                    Keyboard::pressedKeys[Keyboard::KEY_CTRL] = (mouseAt[4] & 1) != 0;
-                    Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = (mouseAt[4] & 2) != 0;
+                    theClient().mouse.lastMouseX = theClient().interfaceInput.mouseX = mouseAt[0];
+                    theClient().mouse.lastMouseY = theClient().interfaceInput.mouseY = mouseAt[1];
+                    theClient().mouse.pressedButton = mouseAt[2];
+                    theClient().keyboard.pressedKeys[Keyboard::KEY_CTRL] = (mouseAt[4] & 1) != 0;
+                    theClient().keyboard.pressedKeys[Keyboard::KEY_SHIFT] = (mouseAt[4] & 2) != 0;
                     if (mouseAt[3] != 0) {
-                        Mouse::clickButton = 1;
-                        Mouse::clickX = mouseAt[0];
-                        Mouse::clickY = mouseAt[1];
-                        Mouse::clickTime = 1000LL * c;
+                        theClient().mouse.clickButton = 1;
+                        theClient().mouse.clickX = mouseAt[0];
+                        theClient().mouse.clickY = mouseAt[1];
+                        theClient().mouse.clickTime = 1000LL * c;
                     }
                     mouseAt.clear();
                 }
@@ -1016,32 +1016,32 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 // and auto-login steps are left out: they only run the login screen's interface)
                 if (Client::state == Client::TITLE) {
                     // the world switcher's script op, polled each cycle
-                    if (fetchWorlds) fetched = WorldList::fetch();
-                    LoginManager::loopAuto();
-                    LoginManager::loop();
+                    if (fetchWorlds) fetched = theClient().worlds.fetch();
+                    theClient().login.loopAuto();
+                    theClient().login.loop();
                     // (stall: as many more cycles of the main loop with nothing new)
                     for (int k = 0; k < stall; k++) {
-                        LoginManager::loopAuto();
-                        LoginManager::loop();
+                        theClient().login.loopAuto();
+                        theClient().login.loop();
                     }
                 }
-                if (Client::state == Client::PLAYING) GameLoop::update();
+                if (Client::state == Client::PLAYING) theClient().gameLoop.update();
                 else if (Client::state == Client::RECONNECTING) {
                     // client.mainLoop while the connection is lost: log in again
-                    LoginManager::loop();
-                    if (LoginManager::reply != -3) {
-                        if (LoginManager::reply == 15) LoginManager::reconnect();
-                        else if (LoginManager::reply != 2) LoginManager::processLogout();
+                    theClient().login.loop();
+                    if (theClient().login.reply != -3) {
+                        if (theClient().login.reply == 15) theClient().login.reconnect();
+                        else if (theClient().login.reply != 2) theClient().login.processLogout();
                     }
                 }
                 // client.mainRedraw starts a song once its instruments are in; each call resolves
                 // a few more of them, and the client redraws many times a tick, so call it until
                 // the song starts (at most 100 times, as test_sound does)
-                for (int k = 0; k < 100 && MidiPlayer::state == MidiPlayer::LOADING; k++) if (MidiPlayer::startIfLoaded()) break;
+                for (int k = 0; k < 100 && theClient().midiPlayer.state == MidiPlayer::LOADING; k++) if (theClient().midiPlayer.startIfLoaded()) break;
             } catch (const std::exception& t) {
                 result = originalName(t);
             }
-            Mouse::clickButton = 0;  // a click lasts one cycle
+            theClient().mouse.clickButton = 0;  // a click lasts one cycle
             int read = before - stream->available();
             std::string sent;
             for (const std::shared_ptr<std::string>& one : server.sent) {
@@ -1051,7 +1051,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
             try {
                 // (client.mainRedraw draws the interfaces only when one is open: none is
                 // between a login and the server's first IF_OPENTOP)
-                if (InterfaceList::topLevelInterface != -1) renderFrame(hd);
+                if (theClient().interfaces.topLevelInterface != -1) renderFrame(hd);
             } catch (const std::exception& t) {
                 result += "/" + std::string(originalName(t));
             }
@@ -1069,32 +1069,32 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                   + " sent=" + sent + " audio=" + sll(audio) + " music=" + sll(music) + " pixels=" + sll(h));
             if (!listened.empty()) {
                 // (then: after the cycle's Protocol.loop)
-                check(listened + " then playing=" + sbool(MidiPlayer::isPlaying()) + " state=" + std::to_string(MidiPlayer::state) + " jingle=" + sbool(MidiPlayer::jingle));
+                check(listened + " then playing=" + sbool(theClient().midiPlayer.isPlaying()) + " state=" + std::to_string(theClient().midiPlayer.state) + " jingle=" + sbool(theClient().midiPlayer.jingle));
                 listened.clear();
             }
             if (stall > 0) {
-                check("  stall " + std::to_string(stall) + " loops=" + std::to_string(LoginManager::loops) + " errors=" + std::to_string(LoginManager::errors)
-                      + " port=" + std::to_string(Client::gameServer.port) + " hop=" + std::to_string(LoginManager::hopLoops) + "," + std::to_string(LoginManager::hopErrors) + ","
+                check("  stall " + std::to_string(stall) + " loops=" + std::to_string(theClient().login.loops) + " errors=" + std::to_string(theClient().login.errors)
+                      + " port=" + std::to_string(Client::gameServer.port) + " hop=" + std::to_string(theClient().login.hopLoops) + "," + std::to_string(theClient().login.hopErrors) + ","
                       + std::to_string(Client::worldListServer.port));
                 stall = 0;
             }
-            check("  login state=" + std::to_string(Client::state) + " step=" + std::to_string(LoginManager::step) + " reply=" + std::to_string(LoginManager::reply)
-                  + " staff=" + std::to_string(LoginManager::staffModLevel) + " self=" + std::to_string(theClient().players.selfId) + " member=" + sbool(LoginManager::playerMember)
-                  + "," + sbool(LoginManager::mapMembers) + " name=" + std::to_string(Player::name37)
-                  + " hop=" + std::to_string(LoginManager::hopTime) + " disallow=" + std::to_string(LoginManager::disallowResult));
+            check("  login state=" + std::to_string(Client::state) + " step=" + std::to_string(theClient().login.step) + " reply=" + std::to_string(theClient().login.reply)
+                  + " staff=" + std::to_string(theClient().login.staffModLevel) + " self=" + std::to_string(theClient().players.selfId) + " member=" + sbool(theClient().login.playerMember)
+                  + "," + sbool(theClient().login.mapMembers) + " name=" + std::to_string(Player::name37)
+                  + " hop=" + std::to_string(theClient().login.hopTime) + " disallow=" + std::to_string(theClient().login.disallowResult));
             // the drag: the component and the slot under the mouse (MiniMenu.clickedInventoryIndex;
             // the slot picked up is InterfaceList.mouseOverInventoryObjectIndex, the deob swapped
             // the names), then the first and sixth objects of the inventory component (149:0)
-            Ref<Component> dragged = HeldItem::inventory;
-            Ref<Component> inv = InterfaceList::getComponent(149 << 16);
+            Ref<Component> dragged = theClient().heldItem.inventory;
+            Ref<Component> inv = theClient().interfaces.getComponent(149 << 16);
             check("  drag "
                   + (dragged == nullptr ? std::string("-")
-                                        : std::to_string(dragged->id) + ":" + std::to_string(HeldItem::hoveredSlot) + ","
-                                              + std::to_string(HeldItem::cycles) + "," + sbool(HeldItem::isMoved))
-                  + " over=" + std::to_string(HeldItem::hovered == nullptr ? -1 : HeldItem::hovered->id) + ":"
-                  + std::to_string(HeldItem::slot) + " objs="
+                                        : std::to_string(dragged->id) + ":" + std::to_string(theClient().heldItem.hoveredSlot) + ","
+                                              + std::to_string(theClient().heldItem.cycles) + "," + sbool(theClient().heldItem.isMoved))
+                  + " over=" + std::to_string(theClient().heldItem.hovered == nullptr ? -1 : theClient().heldItem.hovered->id) + ":"
+                  + std::to_string(theClient().heldItem.slot) + " objs="
                   + (inv == nullptr || inv->objTypes.empty() ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
-                  + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
+                  + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(theClient().cheats.shiftClick) + "," + sbool(theClient().cheats.qaOpTest) + ","
                   + std::to_string(theClient().pathFinder.collisionMaps[0]->flags.at(50, 50)));
             printProtocolState();
             if (hasNetwork) {
@@ -1103,14 +1103,14 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 check("  signlink answered=" + answered + " lastlog="
                       + (host == nullptr ? std::string("-") : std::to_string(host->address) + (host->isKnown() ? "/1/" + jstr(host->text()) : std::string("/0/null")))
                       + " settings=" + jstr(Client::settings) + " url=" + (isOpening ? network.opening : std::string("null")) + " newtab=" + sbool(isOpening)
-                      + " openurl=" + (isOpening ? "16/0" : "-") + " checks=" + std::to_string(ReflectionCheck::all.size()));
+                      + " openurl=" + (isOpening ? "16/0" : "-") + " checks=" + std::to_string(theClient().reflectionCheck.all.size()));
             }
             if (fetchWorlds) {
-                std::string w = "  worldlist fetch=" + std::to_string(fetched) + " step=" + std::to_string(WorldList::step) + " loaded="
-                                + sbool(WorldList::loaded);
-                if (WorldList::loaded) {
-                    w += " ids=" + std::to_string(WorldList::minId) + "-" + std::to_string(WorldList::maxId) + " checksum=" + std::to_string(WorldList::checksum);
-                    for (const World* world : WorldList::sorted) {
+                std::string w = "  worldlist fetch=" + std::to_string(fetched) + " step=" + std::to_string(theClient().worlds.step) + " loaded="
+                                + sbool(theClient().worlds.loaded);
+                if (theClient().worlds.loaded) {
+                    w += " ids=" + std::to_string(theClient().worlds.minId) + "-" + std::to_string(theClient().worlds.maxId) + " checksum=" + std::to_string(theClient().worlds.checksum);
+                    for (const World* world : theClient().worlds.sorted) {
                         w += " " + std::to_string(world->id) + ":" + jstr(world->hostname) + ":" + jstr(world->activity) + ":" + std::to_string(world->players)
                              + ":" + std::to_string(world->flags);
                     }
@@ -1124,10 +1124,10 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
         label = parts.size() > 1 ? parts[1] : "end";
         pending.clear();
     }
-    Protocol::socket = nullptr;
+    theClient().protocol.socket = nullptr;
     platform::network = internet;
     Client::state = Client::TITLE;
-    Cheat::qaOpTest = false;  // typed in the cheat cycles; no command turns it off
+    theClient().cheats.qaOpTest = false;  // typed in the cheat cycles; no command turns it off
 }
 
 // ---- SceneOracle's world map (interface 755): the map loads in steps as the client draws it, then
@@ -1139,11 +1139,11 @@ const int WORLD_MAP = 755;
 void screenPosition(Ref<Component> c, int& x, int& y) {
     x = 0;
     y = 0;
-    for (; c != nullptr; c = c->layer == -1 ? nullptr : InterfaceList::getComponent(c->layer)) {
+    for (; c != nullptr; c = c->layer == -1 ? nullptr : theClient().interfaces.getComponent(c->layer)) {
         x += c->x;
         y += c->y;
         if (c->layer != -1) {
-            Ref<Component> parent = InterfaceList::getComponent(c->layer);
+            Ref<Component> parent = theClient().interfaces.getComponent(c->layer);
             x -= parent->scrollX;
             y -= parent->scrollY;
         }
@@ -1151,7 +1151,7 @@ void screenPosition(Ref<Component> c, int& x, int& y) {
 }
 
 Ref<Component> worldMapComponent(int clientCode) {
-    for (const Ref<Component>& c : InterfaceList::components[WORLD_MAP]) if (c != nullptr && c->clientCode == clientCode) return c;
+    for (const Ref<Component>& c : theClient().interfaces.components[WORLD_MAP]) if (c != nullptr && c->clientCode == clientCode) return c;
     return nullptr;
 }
 
@@ -1159,50 +1159,50 @@ Ref<Component> worldMapComponent(int clientCode) {
 void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed, int click, bool hd, const std::string& images, Array<int>& pixels) {
     std::string result = "ok";
     try {
-        Mouse::lastMouseX = InterfaceInput::mouseX = mouseX;
-        Mouse::lastMouseY = InterfaceInput::mouseY = mouseY;
-        Mouse::pressedButton = pressed;
-        Mouse::clickButton = click;
-        Mouse::clickX = mouseX;
-        Mouse::clickY = mouseY;
+        theClient().mouse.lastMouseX = theClient().interfaceInput.mouseX = mouseX;
+        theClient().mouse.lastMouseY = theClient().interfaceInput.mouseY = mouseY;
+        theClient().mouse.pressedButton = pressed;
+        theClient().mouse.clickButton = click;
+        theClient().mouse.clickX = mouseX;
+        theClient().mouse.clickY = mouseY;
         updateFrame(WORLD_MAP, 0, 0);
-        if (WorldMap::component != nullptr) WorldMap::update();
+        if (theClient().worldMap.component != nullptr) theClient().worldMap.update();
         renderFrame(hd);
     } catch (const std::exception& t) {
         result = originalName(t);
     }
-    Mouse::clickButton = 0;  // a click lasts one cycle
+    theClient().mouse.clickButton = 0;  // a click lasts one cycle
     int64_t h = hashPixels(hd, pixels);
-    check("worldmap " + label + " " + result + " load=" + std::to_string(WorldMap::loadPercentage) + " zoom=" + std::to_string((int)(WorldMap::zoom * 1000.0F)) + ","
-          + std::to_string((int)(WorldMap::targetZoom * 1000.0F)) + " view=" + std::to_string(WorldMap::viewX) + "," + std::to_string(WorldMap::viewY)
-          + " pan=" + std::to_string(WorldMap::panX) + "," + std::to_string(WorldMap::panY) + " viewport=" + std::to_string(WorldMap::shownX) + ","
-          + std::to_string(WorldMap::shownY) + "," + std::to_string(WorldMap::shownWidth) + "x" + std::to_string(WorldMap::shownHeight)
-          + " drag=" + std::to_string((int)InterfaceInput::worldMapDrag) + " pulse=" + std::to_string(WorldMap::highlightCount) + ","
-          + std::to_string(WorldMap::highlightTime) + " pixels=" + std::to_string(h));
+    check("worldmap " + label + " " + result + " load=" + std::to_string(theClient().worldMap.loadPercentage) + " zoom=" + std::to_string((int)(theClient().worldMap.zoom * 1000.0F)) + ","
+          + std::to_string((int)(theClient().worldMap.targetZoom * 1000.0F)) + " view=" + std::to_string(theClient().worldMap.viewX) + "," + std::to_string(theClient().worldMap.viewY)
+          + " pan=" + std::to_string(theClient().worldMap.panX) + "," + std::to_string(theClient().worldMap.panY) + " viewport=" + std::to_string(theClient().worldMap.shownX) + ","
+          + std::to_string(theClient().worldMap.shownY) + "," + std::to_string(theClient().worldMap.shownWidth) + "x" + std::to_string(theClient().worldMap.shownHeight)
+          + " drag=" + std::to_string((int)theClient().interfaceInput.worldMapDrag) + " pulse=" + std::to_string(theClient().worldMap.highlightCount) + ","
+          + std::to_string(theClient().worldMap.highlightTime) + " pixels=" + std::to_string(h));
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-" + label + ".ppm", pixels);
 }
 
 // Not compared with Java (its glyphs differ by a few pixels; test_mapfont compares them): the
 // loading steps the oracles skip, 70 to 100, make the eight fonts, and the map then draws its labels.
 void runWorldMapFonts(bool hd, const std::string& images, Array<int>& pixels) {
-    WorldMap::highlightCount = 0;  // so that only the labels change the picture
+    theClient().worldMap.highlightCount = 0;  // so that only the labels change the picture
     int64_t plain = 0, labelled = 0;
     std::string result = "ok";
     try {
         renderFrame(hd);
         plain = hashPixels(hd, pixels);
-        WorldMap::loadPercentage = 70;
-        for (int f = 0; f < 10 && WorldMap::loadPercentage < 100; f++) renderFrame(hd);
+        theClient().worldMap.loadPercentage = 70;
+        for (int f = 0; f < 10 && theClient().worldMap.loadPercentage < 100; f++) renderFrame(hd);
         renderFrame(hd);
         labelled = hashPixels(hd, pixels);
     } catch (const std::exception& t) {
         result = std::string(originalName(t)) + " " + t.what();
     }
     bool fonts = true;
-    for (int i = 0; i < rt4::WorldMapFonts::COUNT; i++) fonts = fonts && WorldMap::fonts.isLoaded(i);
-    if (result != "ok" || !fonts || WorldMap::loadPercentage != 100 || plain == labelled) {
+    for (int i = 0; i < rt4::WorldMapFonts::COUNT; i++) fonts = fonts && theClient().worldMap.fonts.isLoaded(i);
+    if (result != "ok" || !fonts || theClient().worldMap.loadPercentage != 100 || plain == labelled) {
         failures++;
-        std::printf("world map fonts: %s load=%d fonts=%d labels %s\n", result.c_str(), WorldMap::loadPercentage, fonts ? 1 : 0,
+        std::printf("world map fonts: %s load=%d fonts=%d labels %s\n", result.c_str(), theClient().worldMap.loadPercentage, fonts ? 1 : 0,
                     plain == labelled ? "not drawn" : "drawn");
     }
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-labels.ppm", pixels);
@@ -1215,20 +1215,20 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     rt4::WorldMapTiles::pickTint();
     // (then WorldMap.load starts the view near the player, give or take 5)
     // let go of the keys the protocol's last cycles held: a ctrl-click on the map is a staff teleport
-    Keyboard::pressedKeys[Keyboard::KEY_CTRL] = false;
-    Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = false;
-    InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces.clear();
-    InterfaceList::reset();
-    InterfaceList::topLevelInterface = WORLD_MAP;
+    theClient().keyboard.pressedKeys[Keyboard::KEY_CTRL] = false;
+    theClient().keyboard.pressedKeys[Keyboard::KEY_SHIFT] = false;
+    theClient().interfaces.topLevelInterface = -1;
+    theClient().interfaces.openInterfaces.clear();
+    theClient().interfaces.reset();
+    theClient().interfaces.topLevelInterface = WORLD_MAP;
     InterfaceLayout::fitAll(false);
-    ScreenAreas::redrawAll();
-    InterfaceList::runOnLoadScripts(WORLD_MAP);
+    theClient().screenAreas.redrawAll();
+    theClient().interfaces.runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
-    MapList::init(Sprites::mapfunctions, Archives::all[Archives::WORLD_MAPS]);
-    WorldMap::open("main");
-    const rt4::MapInfo* map = WorldMap::current;
-    check("worldmap maps=" + std::to_string(MapList::maps.size()) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
+    theClient().maps.init(Sprites::mapfunctions, theClient().archives.all[Archives::WORLD_MAPS]);
+    theClient().worldMap.open("main");
+    const rt4::MapInfo* map = theClient().worldMap.current;
+    check("worldmap maps=" + std::to_string(theClient().maps.maps.size()) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
           + std::to_string(map->bounds.minX) + "," + std::to_string(map->bounds.minY) + "," + std::to_string(map->bounds.maxY) + "," + std::to_string(map->bounds.maxX)
           + " origin=" + std::to_string(map->startX) + "," + std::to_string(map->startY));
     Ref<Component> view = worldMapComponent(1400);
@@ -1236,12 +1236,12 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     screenPosition(view, vx, vy);
     int cx = vx + view->width / 2, cy = vy + view->height / 2;
     // the loading bar, a step a frame, up to the labels
-    for (int f = 0; f < 10 && WorldMap::loadPercentage < 70; f++) worldMapFrame("load" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    for (int f = 0; f < 10 && theClient().worldMap.loadPercentage < 70; f++) worldMapFrame("load" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     // the fonts (70 to 100) are drawn by AWT in Java and by a TrueType face in C++, so they cannot
     // match: the oracles skip them, and with no font WorldMap.renderMapLabels draws no labels
-    WorldMap::loadPercentage = 100;
-    check("worldmap loaded origin=" + std::to_string(WorldMap::originX) + "," + std::to_string(WorldMap::originY) + " size=" + std::to_string(WorldMap::width) + "x"
-          + std::to_string(WorldMap::length) + " labels=" + std::to_string(WorldMap::labels.size()) + " elements=" + std::to_string(WorldMap::tiles->icons.size())
+    theClient().worldMap.loadPercentage = 100;
+    check("worldmap loaded origin=" + std::to_string(theClient().worldMap.originX) + "," + std::to_string(theClient().worldMap.originY) + " size=" + std::to_string(theClient().worldMap.width) + "x"
+          + std::to_string(theClient().worldMap.length) + " labels=" + std::to_string(theClient().worldMap.labels.size()) + " elements=" + std::to_string(theClient().worldMap.tiles->icons.size())
           + " colors=" + std::to_string(FloTypeList::capacity));
     worldMapFrame("map", 0, 0, 0, 0, hd, images, pixels);
     // a drag: clicked at the centre, moved 60 left and 40 up, moved on, let go
@@ -1250,16 +1250,16 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     worldMapFrame("drag2", cx - 100, cy + 30, 1, 0, hd, images, pixels);
     worldMapFrame("release", cx - 100, cy + 30, 0, 0, hd, images, pixels);
     // the zoom buttons' script ops: zoom to 100% over a few frames
-    WorldMap::setZoomPercent(100);
+    theClient().worldMap.setZoomPercent(100);
     for (int f = 0; f < 4; f++) worldMapFrame("zoom" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     // pan to Lumbridge castle, and pulse the map icons of one function
-    WorldMap::panTo(3222, 3218);
-    WorldMap::highlight(1);
+    theClient().worldMap.panTo(3222, 3218);
+    theClient().worldMap.highlight(1);
     for (int f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     runWorldMapFonts(hd, images, pixels);
-    Mouse::pressedButton = 0;
-    Mouse::lastMouseX = Mouse::lastMouseY = InterfaceInput::mouseX = InterfaceInput::mouseY = 0;
-    WorldMap::clear(false);
+    theClient().mouse.pressedButton = 0;
+    theClient().mouse.lastMouseX = theClient().mouse.lastMouseY = theClient().interfaceInput.mouseX = theClient().interfaceInput.mouseY = 0;
+    theClient().worldMap.clear(false);
 }
 
 // SceneOracle.runGame
@@ -1288,13 +1288,13 @@ std::vector<RecordedPacket> recordedPackets() {
 }
 
 void receive(int opcode, const std::vector<int8_t>& bytes) {
-    Packet& in = Protocol::inboundBuffer;
+    Packet& in = theClient().protocol.inboundBuffer;
     std::copy(bytes.begin(), bytes.end(), in.data.begin());
     in.offset = 0;
-    Protocol::opcode = opcode;
-    Protocol::length = (int)bytes.size();
-    ServerPackets::find(opcode)->read(in, Protocol::length);
-    Protocol::opcode = -1;
+    theClient().protocol.opcode = opcode;
+    theClient().protocol.length = (int)bytes.size();
+    ServerPackets::find(opcode)->read(in, theClient().protocol.length);
+    theClient().protocol.opcode = -1;
 }
 
 void initLists(const Borrowed<Js5>* a) {
@@ -1311,7 +1311,7 @@ void initLists(const Borrowed<Js5>* a) {
     SpotAnimTypeList::init(a[7], a[21]);
     VarbitTypeList::init(a[22]);
     VarpTypeList::init(a[2]);
-    InterfaceList::init(a[13], a[8], a[3], a[7]);
+    theClient().interfaces.init(a[13], a[8], a[3], a[7]);
     InvTypeList::init(a[2]);
     EnumTypeList::init(a[17]);
     LightTypeList::init(a[2]);
@@ -1323,9 +1323,9 @@ void initLists(const Borrowed<Js5>* a) {
 void damageCache(int64_t seed) {
     Borrowed<Js5> a[29];
     for (int i = 0; i <= 28; i++) a[i] = diskCache.archive<DamagedProvider>(i, seed, cacheDamageRarity << seed % 6);  // (the rarer, the further)
-    for (int i = 0; i < Archives::COUNT; i++) Archives::all[i] = a[i];
+    for (int i = 0; i < Archives::COUNT; i++) theClient().archives.all[i] = a[i];
     clearCaches();
-    ClientScriptList::scripts.clear();
+    theClient().scripts.scripts.clear();
     ParamTypeList::clear();
     StructTypeList::clear();
     InvTypeList::clear();
@@ -1371,11 +1371,11 @@ int runDamage(int64_t seed, int sessions, bool hd) {
                 std::printf("MISSED %s, %s\n", name.c_str(), at.c_str());
             }
         };
-        if (session > 0) guarded([] { LoginManager::processLogout(); });
+        if (session > 0) guarded([] { theClient().login.processLogout(); });
         guarded([&] {
             if (cacheDamageRarity > 0) damageCache(seed + session);
             startPlaying(server);
-            Protocol::reset();  // the time since the server last said something, too
+            theClient().protocol.reset();  // the time since the server last said something, too
             theClient().players.selfId = 1;
             theClient().players.size = theClient().npcs.size = 0;  // those the recording starts with
             for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
@@ -1396,13 +1396,13 @@ int runDamage(int64_t seed, int sessions, bool hd) {
         const auto cycle = [&] {
             Client::cycle++;
             if (hd) GlCleaner::process();
-            GameLoop::undrawnCycles = 1;
+            theClient().gameLoop.undrawnCycles = 1;
             guarded([] {
                 for (int i = 0; i < 50 && Client::state == Client::LOADING_MAP; i++) theClient().mapLoader.update();
-                if (Client::state == Client::PLAYING) GameLoop::update();
+                if (Client::state == Client::PLAYING) theClient().gameLoop.update();
             });
-            Mouse::clickButton = 0;
-            Protocol::outboundBuffer.offset = 0;
+            theClient().mouse.clickButton = 0;
+            theClient().protocol.outboundBuffer.offset = 0;
         };
         cycle();
         if (!isPlaying()) std::printf("DEAD %s: state %d\n", name.c_str(), (int)Client::state);
@@ -1428,22 +1428,22 @@ int runDamage(int64_t seed, int sessions, bool hd) {
                 if (opcode != 86) send(opcode, madeUp, "made up");
             }
             if (random.nextInt(3) == 0) {
-                Mouse::lastMouseX = InterfaceInput::mouseX = Mouse::clickX = random.nextInt(W);
-                Mouse::lastMouseY = InterfaceInput::mouseY = Mouse::clickY = random.nextInt(H);
-                Mouse::clickButton = random.nextInt(3);
+                theClient().mouse.lastMouseX = theClient().interfaceInput.mouseX = theClient().mouse.clickX = random.nextInt(W);
+                theClient().mouse.lastMouseY = theClient().interfaceInput.mouseY = theClient().mouse.clickY = random.nextInt(H);
+                theClient().mouse.clickButton = random.nextInt(3);
             }
             if (random.nextInt(3) == 0) cycle();
             if (isPlaying() && random.nextInt(4) == 0) {
-                guarded([&] { if (InterfaceList::topLevelInterface != -1) renderFrame(hd); });
-                if (isPlaying() && MiniMenu::size() > 1 && random.nextInt(2) == 0) {
-                    const MiniMenu::Entry entry = MiniMenu::entries[random.nextInt(MiniMenu::size())];
+                guarded([&] { if (theClient().interfaces.topLevelInterface != -1) renderFrame(hd); });
+                if (isPlaying() && theClient().miniMenu.size() > 1 && random.nextInt(2) == 0) {
+                    const MiniMenu::Entry entry = theClient().miniMenu.entries[random.nextInt(theClient().miniMenu.size())];
                     guarded([&] { MenuActions::run(entry); });
                 }
             }
         }
         for (int i = 0; i < 5 && isPlaying(); i++) {
             cycle();
-            if (isPlaying()) guarded([&] { if (InterfaceList::topLevelInterface != -1) renderFrame(hd); });
+            if (isPlaying()) guarded([&] { if (theClient().interfaces.topLevelInterface != -1) renderFrame(hd); });
         }
         logouts += !isPlaying();
         std::printf("%s: %d packets, last %s\n", name.c_str(), received - before, at.c_str());
@@ -1456,30 +1456,30 @@ int runDamage(int64_t seed, int sessions, bool hd) {
 
 void runGame(const std::string& name, bool hd, const std::string& images, Array<int>& pixels) {
     rt4::seedRandomDouble(531LL);
-    MiniMapPicture::forget();
-    bool minimap = MiniMapPicture::update(Player::plane);
+    theClient().miniMapPicture.forget();
+    bool minimap = theClient().miniMapPicture.update(Player::plane);
     theClient().roofs.reset();
-    check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMapPicture::icons.size()));
+    check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(theClient().miniMapPicture.icons.size()));
     theClient().camera.mode = Camera::FOLLOW;
     theClient().camera.followedX = theClient().players.self->xFine;
     theClient().camera.followedY = theClient().players.self->yFine;
-    GameView::isLoading = false;
+    theClient().gameView.isLoading = false;
     setOverheads();
-    Chat::size = 0;
-    for (const ChatLine& line : CHAT_LINES) Chat::add(javaText(line.name), line.type, javaText(line.text));
-    MiniMenu::walkText = LocalizedText::of(Phrase::WALKHERE);  // client's login reset
+    theClient().chat.size = 0;
+    for (const ChatLine& line : CHAT_LINES) theClient().chat.add(javaText(line.name), line.type, javaText(line.text));
+    theClient().miniMenu.walkText = LocalizedText::of(Phrase::WALKHERE);  // client's login reset
     for (const PlayerOption& option : PLAYER_OPTIONS) {
         Player::options[option.slot - 1] = javaText(option.text);
         Player::cursors[option.slot - 1] = -1;
         Player::secondaryOptions[option.slot - 1] = option.top == 0;
     }
     const int* const s = STYLED_MENU;
-    MiniMenu::style = {s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10]};
+    theClient().miniMenu.style = {s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10]};
     // the outbound cipher as login keys it, with a fixed seed
-    Protocol::outboundBuffer.setKey(Array<int>{11, 22, 33, 44});
-    Protocol::outboundBuffer.offset = 0;
-    InterfaceInput::mouseX = -1;
-    InterfaceInput::mouseY = -1;
+    theClient().protocol.outboundBuffer.setKey(Array<int>{11, 22, 33, 44});
+    theClient().protocol.outboundBuffer.offset = 0;
+    theClient().interfaceInput.mouseX = -1;
+    theClient().interfaceInput.mouseY = -1;
     int iface = -1;
     for (int v = 0; v < (int)(sizeof GAME_VIEWS / sizeof GAME_VIEWS[0]); v++) {
         const int* view = GAME_VIEWS[v];
@@ -1509,14 +1509,14 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
                 iface = probe[0];
                 setUpFrame(iface);
             }
-            MiniMenu::isOpen = false;
-            MiniMenu::isStyled = probe[5] != 0;
+            theClient().miniMenu.isOpen = false;
+            theClient().miniMenu.isStyled = probe[5] != 0;
             // GameLoop.draw
-            InterfaceInput::mouseX = probe[3];
-            InterfaceInput::mouseY = probe[4];
-            MiniMenu::clear();
+            theClient().interfaceInput.mouseX = probe[3];
+            theClient().interfaceInput.mouseY = probe[4];
+            theClient().miniMenu.clear();
             drawFrame(iface, probe[1], probe[2], hd);
-            MiniMenu::sort();
+            theClient().miniMenu.sort();
             InterfaceDrawing::drawTooltip();
         } catch (const std::exception& t) {
             result = originalName(t);
@@ -1524,86 +1524,86 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         uint64_t h = hashPixels(hd, pixels);
         check("menu " + std::to_string(p) + " interface=" + std::to_string(probe[0]) + " mouse=" + std::to_string(probe[3]) + ","
               + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(Model::picked.size()) + " size="
-              + std::to_string(MiniMenu::size()) + " pixels=" + std::to_string((long long)h));
+              + std::to_string(theClient().miniMenu.size()) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + ".ppm", pixels);
-        for (int i = 0; i < MiniMenu::size(); i++) {
-            check("  " + std::to_string(i) + " " + jstr(MiniMenu::entries[i].text()) + " action=" + std::to_string(MiniMenu::entries[i].action)
-                  + " cursor=" + std::to_string(MiniMenu::entries[i].cursor) + " key=" + std::to_string((long long)MiniMenu::entries[i].key) + " args="
-                  + std::to_string(MiniMenu::entries[i].a) + "," + std::to_string(MiniMenu::entries[i].b));
+        for (int i = 0; i < theClient().miniMenu.size(); i++) {
+            check("  " + std::to_string(i) + " " + jstr(theClient().miniMenu.entries[i].text()) + " action=" + std::to_string(theClient().miniMenu.entries[i].action)
+                  + " cursor=" + std::to_string(theClient().miniMenu.entries[i].cursor) + " key=" + std::to_string((long long)theClient().miniMenu.entries[i].key) + " args="
+                  + std::to_string(theClient().miniMenu.entries[i].a) + "," + std::to_string(theClient().miniMenu.entries[i].b));
         }
         result = "ok";
         try {
             // a click where the mouse is (ScriptRunner.layoutMiniMenu opens the menu)
-            Mouse::clickX = probe[3];
-            Mouse::clickY = probe[4];
-            MiniMenu::waiting = MiniMenu::NOTHING;
-            MiniMenu::open();
+            theClient().mouse.clickX = probe[3];
+            theClient().mouse.clickY = probe[4];
+            theClient().miniMenu.waiting = MiniMenu::NOTHING;
+            theClient().miniMenu.open();
             // the mouse moved onto the top entry, which the menu highlights
-            Mouse::lastMouseX = MiniMenu::x + 10;
-            Mouse::lastMouseY = MiniMenu::y + 31;
+            theClient().mouse.lastMouseX = theClient().miniMenu.x + 10;
+            theClient().mouse.lastMouseY = theClient().miniMenu.y + 31;
             drawFrame(iface, probe[1], probe[2], hd);
-            MiniMenu::sort();
-            if (MiniMenu::isOpen) MiniMenu::draw();
+            theClient().miniMenu.sort();
+            if (theClient().miniMenu.isOpen) theClient().miniMenu.draw();
         } catch (const std::exception& t) {
             result = originalName(t);
         }
         h = hashPixels(hd, pixels);
-        check("menu " + std::to_string(p) + " open=" + (MiniMenu::isOpen ? "true" : "false") + " styled="
-              + (MiniMenu::isStyled ? "true" : "false") + " " + result + " at=" + std::to_string(MiniMenu::x) + ","
-              + std::to_string(MiniMenu::y) + " " + std::to_string(MiniMenu::width) + "x"
-              + std::to_string(MiniMenu::height) + " pixels=" + std::to_string((long long)h));
+        check("menu " + std::to_string(p) + " open=" + (theClient().miniMenu.isOpen ? "true" : "false") + " styled="
+              + (theClient().miniMenu.isStyled ? "true" : "false") + " " + result + " at=" + std::to_string(theClient().miniMenu.x) + ","
+              + std::to_string(theClient().miniMenu.y) + " " + std::to_string(theClient().miniMenu.width) + "x"
+              + std::to_string(theClient().miniMenu.height) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + "-open.ppm", pixels);
-        MiniMenu::isOpen = false;
-        MiniMenu::isStyled = false;
+        theClient().miniMenu.isOpen = false;
+        theClient().miniMenu.isStyled = false;
         // every entry chosen in turn (MiniMenu.doAction), top first: the packets it sends
-        for (int i = MiniMenu::size() - 1; i >= 1; i--) {
+        for (int i = theClient().miniMenu.size() - 1; i >= 1; i--) {
             result = "ok";
             try {
-                MenuActions::run(MiniMenu::entries[i]);
+                MenuActions::run(theClient().miniMenu.entries[i]);
             } catch (const std::exception& t) {
                 result = originalName(t);
             }
             std::string bytes;
-            for (int b = 0; b < Protocol::outboundBuffer.offset; b++) {
+            for (int b = 0; b < theClient().protocol.outboundBuffer.offset; b++) {
                 char hex[3];
-                std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer.data[b] & 0xFF);
+                std::snprintf(hex, sizeof hex, "%02x", theClient().protocol.outboundBuffer.data[b] & 0xFF);
                 bytes += hex;
             }
-            Protocol::outboundBuffer.offset = 0;
-            check("  do " + std::to_string(i) + " " + result + " sent=" + bytes + " cross=" + std::to_string(Cross::type) + ","
-                  + std::to_string(Cross::x) + "," + std::to_string(Cross::y) + " target=" + std::to_string(Selection::kind == Selection::ITEM ? 1 : 0) + ","
-                  + (Selection::kind == Selection::COMPONENT ? "true" : "false"));
+            theClient().protocol.outboundBuffer.offset = 0;
+            check("  do " + std::to_string(i) + " " + result + " sent=" + bytes + " cross=" + std::to_string(theClient().cross.type) + ","
+                  + std::to_string(theClient().cross.x) + "," + std::to_string(theClient().cross.y) + " target=" + std::to_string(theClient().selection.kind == Selection::ITEM ? 1 : 0) + ","
+                  + (theClient().selection.kind == Selection::COMPONENT ? "true" : "false"));
         }
-        Selection::clear();
+        theClient().selection.clear();
         // a left click at the probe point (Protocol.processDefaultAction, menu closed): the top
         // entry through MiniMenu.processClick, or an inventory object picked up to drag
         result = "ok";
         try {
-            Mouse::clickButton = 1;
-            Mouse::clickX = probe[3];
-            Mouse::clickY = probe[4];
-            MiniMenu::handleClick();
+            theClient().mouse.clickButton = 1;
+            theClient().mouse.clickX = probe[3];
+            theClient().mouse.clickY = probe[4];
+            theClient().miniMenu.handleClick();
         } catch (const std::exception& t) {
             result = originalName(t);
         }
         std::string bytes;
-        for (int b = 0; b < Protocol::outboundBuffer.offset; b++) {
+        for (int b = 0; b < theClient().protocol.outboundBuffer.offset; b++) {
             char hex[3];
-            std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer.data[b] & 0xFF);
+            std::snprintf(hex, sizeof hex, "%02x", theClient().protocol.outboundBuffer.data[b] & 0xFF);
             bytes += hex;
         }
-        Protocol::outboundBuffer.offset = 0;
-        check("  click " + result + " sent=" + bytes + " state=" + std::to_string((int)MiniMenu::waiting) + " open="
-              + sbool(MiniMenu::isOpen) + " drag="
-              + std::to_string(HeldItem::inventory == nullptr ? -1 : HeldItem::inventory->id) + ","
-              + std::to_string(HeldItem::slot) + " target=" + std::to_string(Selection::kind == Selection::ITEM ? 1 : 0) + ","
-              + sbool(Selection::kind == Selection::COMPONENT));
-        Mouse::clickButton = 0;
-        MiniMenu::waiting = MiniMenu::NOTHING;
-        MiniMenu::isOpen = false;
-        HeldItem::inventory = nullptr;
+        theClient().protocol.outboundBuffer.offset = 0;
+        check("  click " + result + " sent=" + bytes + " state=" + std::to_string((int)theClient().miniMenu.waiting) + " open="
+              + sbool(theClient().miniMenu.isOpen) + " drag="
+              + std::to_string(theClient().heldItem.inventory == nullptr ? -1 : theClient().heldItem.inventory->id) + ","
+              + std::to_string(theClient().heldItem.slot) + " target=" + std::to_string(theClient().selection.kind == Selection::ITEM ? 1 : 0) + ","
+              + sbool(theClient().selection.kind == Selection::COMPONENT));
+        theClient().mouse.clickButton = 0;
+        theClient().miniMenu.waiting = MiniMenu::NOTHING;
+        theClient().miniMenu.isOpen = false;
+        theClient().heldItem.inventory = nullptr;
         if (probe[6] == 0) {
-            Selection::clear();
+            theClient().selection.clear();
         }
     }
     if (name == "lumbridge") {
@@ -1668,7 +1668,7 @@ int run(int argc, char** argv) {
     Borrowed<Js5> a[29];
     if (game) {
         for (int i = 0; i <= 28; i++) a[i] = js5(i);
-        for (int i = 0; i < Archives::COUNT; i++) Archives::all[i] = a[i];
+        for (int i = 0; i < Archives::COUNT; i++) theClient().archives.all[i] = a[i];
         W = 765;
         H = 503;
         GameShell::canvasWidth = W;
@@ -1934,20 +1934,20 @@ int run(int argc, char** argv) {
                 Crowd::addPlayers();
                 Crowd::addNpcs(false);
                 Client::cycle += 3;
-                GameLoop::undrawnCycles = 3;
-                theClient().effects.addProjectilesToScene(GameLoop::undrawnCycles);
-                theClient().effects.addSpotsToScene(GameLoop::undrawnCycles);
+                theClient().gameLoop.undrawnCycles = 3;
+                theClient().effects.addProjectilesToScene(theClient().gameLoop.undrawnCycles);
+                theClient().effects.addSpotsToScene(theClient().gameLoop.undrawnCycles);
                 if (hd) {
-                    GameView::fit(0, 0, W, H, true);
-                    int left = GameView::x, top = GameView::y;
-                    int width = GameView::width, height = GameView::height;
+                    theClient().gameView.fit(0, 0, W, H, true);
+                    int left = theClient().gameView.x, top = theClient().gameView.y;
+                    int width = theClient().gameView.width, height = theClient().gameView.height;
                     GlRaster::setClip(left, top, left + width, top + height);
                     GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
-                                                     (float)view[4] * 0.17578125f, GameView::zoom, GameView::zoom);
+                                                     (float)view[4] * 0.17578125f, theClient().gameView.zoom, theClient().gameView.zoom);
                     GlRenderer::restoreLighting();
                     GlRenderer::setDepthTestEnabled(true);
                     GlRenderer::setFogEnabled(true);
-                    int fog = Atmosphere::update(GameLoop::undrawnCycles, theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3, Preferences::brightness);
+                    int fog = Atmosphere::update(theClient().gameLoop.undrawnCycles, theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3, Preferences::brightness);
                     theClient().lights.animate(Client::cycle, !Preferences::flickeringEffectsOn);
                     GlRenderer::clearColorAndDepthBuffers(fog);
                     Materials::setCamera(view[3], view[4], camX, camY, camZ);
@@ -1977,7 +1977,7 @@ int run(int argc, char** argv) {
             }
             drawView();
             if (hd) readPixels(pixels);
-            Rasteriser::textures->scroll(GameLoop::undrawnCycles);
+            Rasteriser::textures->scroll(theClient().gameLoop.undrawnCycles);
             uint64_t h = FNV0;
             for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
             check("view " + std::to_string(v) + " cam=" + std::to_string(camX) + "," + std::to_string(camY) + "," + std::to_string(camZ)

@@ -42,19 +42,14 @@
 
 namespace rt4 {
 
-int MiniMap::state = 0;
-int MiniMap::flagX = 0, MiniMap::flagY = 0;
-int MiniMap::clickX = 0, MiniMap::clickY = 0;
-std::array<HintArrow, 4> MiniMap::arrows;
-int MiniMap::extraAngle = 0, MiniMap::extraZoom = 0;
 
 namespace {
 
-bool hidesMap() { return MiniMap::state == 2 || MiniMap::state == 5; }
-bool hidesCompass() { return MiniMap::state >= 3; }
-bool canBeClicked() { return MiniMap::state == 0 || MiniMap::state == 3; }
+bool hidesMap() { return theClient().miniMap.state == 2 || theClient().miniMap.state == 5; }
+bool hidesCompass() { return theClient().miniMap.state >= 3; }
+bool canBeClicked() { return theClient().miniMap.state == 0 || theClient().miniMap.state == 3; }
 
-int mapAngle() { return (truncToInt(theClient().camera.yaw) + MiniMap::extraAngle) & 0x7FF; }
+int mapAngle() { return (truncToInt(theClient().camera.yaw) + theClient().miniMap.extraAngle) & 0x7FF; }
 
 // On the map from the user, in quarters of a tile
 struct Offset { int east, north; };
@@ -73,8 +68,8 @@ Offset offsetToTile(int x, int y) {  // of the loaded map
 class Dial {
 public:
     Dial(const Component& component, int x, int y)
-        : component_(component), middleX_(x + component.width / 2), middleY_(y + component.height / 2), sin_(divide(MathUtils::sin.at(mapAngle()) * 256, MiniMap::extraZoom + 256)),
-          cos_(divide(MathUtils::cos.at(mapAngle()) * 256, MiniMap::extraZoom + 256)) {}
+        : component_(component), middleX_(x + component.width / 2), middleY_(y + component.height / 2), sin_(divide(MathUtils::sin.at(mapAngle()) * 256, theClient().miniMap.extraZoom + 256)),
+          cos_(divide(MathUtils::cos.at(mapAngle()) * 256, theClient().miniMap.extraZoom + 256)) {}
 
     void drawIcon(const Ref<Sprite>& icon, const Offset& at) const {
         if (icon == nullptr) return;
@@ -125,11 +120,11 @@ private:
 
 void drawPicture(const Component& component, int x, int y) {
     const int middleX = MiniMapPicture::BORDER + theClient().players.self->xFine / 32, middleY = MiniMapPicture::SIZE - MiniMapPicture::BORDER - theClient().players.self->yFine / 32;
-    const Ref<Sprite>& picture = MiniMapPicture::sprite;
+    const Ref<Sprite>& picture = theClient().miniMapPicture.sprite;
     if (GlRenderer::enabled) {
-        castRef<GlSprite>(picture)->renderRotated(x, y, component.width, component.height, middleX, middleY, mapAngle(), MiniMap::extraZoom + 256, castRef<GlSprite>(component.getSprite(false)));
+        castRef<GlSprite>(picture)->renderRotated(x, y, component.width, component.height, middleX, middleY, mapAngle(), theClient().miniMap.extraZoom + 256, castRef<GlSprite>(component.getSprite(false)));
     } else {
-        castRef<SoftwareSprite>(picture)->renderRotated(x, y, component.width, component.height, middleX, middleY, mapAngle(), MiniMap::extraZoom + 256, component.clickMaskStart,
+        castRef<SoftwareSprite>(picture)->renderRotated(x, y, component.width, component.height, middleX, middleY, mapAngle(), theClient().miniMap.extraZoom + 256, component.clickMaskStart,
                                                         component.clickMaskWidth);
     }
 }
@@ -144,7 +139,7 @@ void drawEmpty(const Component& component, int x, int y) {
 }
 
 void drawPlaces(const Dial& dial) {
-    for (const MiniMapPicture::Icon& icon : MiniMapPicture::icons) {
+    for (const MiniMapPicture::Icon& icon : theClient().miniMapPicture.icons) {
         Ref<LocType> type = LocTypeList::get(icon.loc);
         if (type->variants) {
             type = type->getVariant();
@@ -158,9 +153,9 @@ enum Dot { ITEM_DOT, NPC_DOT, PLAYER_DOT, FRIEND_DOT, TEAM_DOT, CLAN_DOT };
 
 Dot dotOf(const Player& player) {
     const int64_t name = player.username.toBase37();
-    const FriendsList::Friend* const asFriend = FriendsList::find(name);
+    const FriendsList::Friend* const asFriend = theClient().friendsList.find(name);
     if (asFriend != nullptr && asFriend->world != 0) return FRIEND_DOT;
-    if (ClanChat::find(name) != nullptr) return CLAN_DOT;
+    if (theClient().clanChat.find(name) != nullptr) return CLAN_DOT;
     return player.team != 0 && player.team == theClient().players.self->team ? TEAM_DOT : PLAYER_DOT;
 }
 
@@ -185,7 +180,7 @@ void drawDots(const Dial& dial) {
 
 void drawArrows(const Dial& dial) {
     if (Client::cycle % 20 >= 10) return;
-    for (const HintArrow& arrow : MiniMap::arrows) {
+    for (const HintArrow& arrow : theClient().miniMap.arrows) {
         const PathingEntity* target = nullptr;
         if (arrow.kind == HintArrow::NPC && arrow.target >= 0 && arrow.target < theClient().npcs.npcs.length()) target = theClient().npcs.npcs.at(arrow.target).get();
         if (arrow.kind == HintArrow::PLAYER && arrow.target >= 0 && arrow.target < theClient().players.players.length()) target = theClient().players.players.at(arrow.target).get();
@@ -197,7 +192,7 @@ void drawArrows(const Dial& dial) {
 } // namespace
 
 void MiniMap::reset() {
-    MiniMapPicture::forget();
+    theClient().miniMapPicture.forget();
     state = 0;
     flagX = flagY = 0;
     extraZoom = truncToInt(randomDouble() * 30.0) - 20;
@@ -220,7 +215,7 @@ void MiniMap::drift() {
 
 void MiniMap::draw(const Component& component, int x, int y) {
     Raster::setClip(x, y, x + component.width, y + component.height);
-    if (hidesMap() || MiniMapPicture::sprite == nullptr) {
+    if (hidesMap() || theClient().miniMapPicture.sprite == nullptr) {
         drawEmpty(component, x, y);
         return;
     }
@@ -259,13 +254,13 @@ void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY)
     const int x = (theClient().players.self->xFine + ((dy * sin + dx * cos) >> 11)) >> 7;
     const int y = (theClient().players.self->yFine - ((dy * cos - dx * sin) >> 11)) >> 7;
 
-    if (Selection::kind == Selection::COMPONENT && Selection::isUsableOn(Selection::TILES)) {
-        if (InterfaceList::getComponent(Selection::componentId, Selection::childId) == nullptr) Selection::cancel();
-        else MiniMenu::add(MiniMenu::Entry(Selection::verb, " ->", MenuActions::COMPONENT_ON_TILE, 1, x, y, Selection::cursor));
+    if (theClient().selection.kind == Selection::COMPONENT && theClient().selection.isUsableOn(Selection::TILES)) {
+        if (theClient().interfaces.getComponent(theClient().selection.componentId, theClient().selection.childId) == nullptr) theClient().selection.cancel();
+        else theClient().miniMenu.add(MiniMenu::Entry(theClient().selection.verb, " ->", MenuActions::COMPONENT_ON_TILE, 1, x, y, theClient().selection.cursor));
         return;
     }
-    if (Client::game == 1) MiniMenu::add(MiniMenu::Entry(LocalizedText::of(Phrase::FACEHERE), "", MenuActions::FACE_TILE, 1, x, y));
-    MiniMenu::add(MiniMenu::Entry(MiniMenu::walkText, "", MenuActions::WALK, 1, x, y));
+    if (Client::game == 1) theClient().miniMenu.add(MiniMenu::Entry(LocalizedText::of(Phrase::FACEHERE), "", MenuActions::FACE_TILE, 1, x, y));
+    theClient().miniMenu.add(MiniMenu::Entry(theClient().miniMenu.walkText, "", MenuActions::WALK, 1, x, y));
 }
 
 } // namespace rt4

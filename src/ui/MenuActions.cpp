@@ -124,11 +124,11 @@ int numberOf(Number number, const Entry& e, int id) {
     case Y: return theClient().camera.originY + e.b;
     case SLOT: return e.a;
     case PARENT: return e.b;
-    case USED_ITEM: return Selection::itemId;
-    case USED_SLOT: return Selection::itemSlot;
-    case USED_INVENTORY: return Selection::inventoryId;
-    case USED_COMPONENT: return Selection::componentId;
-    case USED_CHILD: return Selection::childId;
+    case USED_ITEM: return theClient().selection.itemId;
+    case USED_SLOT: return theClient().selection.itemSlot;
+    case USED_INVENTORY: return theClient().selection.inventoryId;
+    case USED_COMPONENT: return theClient().selection.componentId;
+    case USED_CHILD: return theClient().selection.childId;
     default: return 0;
     }
 }
@@ -136,7 +136,7 @@ int numberOf(Number number, const Entry& e, int id) {
 bool walkTo(const PathingEntity* who) {
     if (who == nullptr) return false;
     theClient().pathFinder.walkNextTo(who->steps[0].x, who->steps[0].y);
-    Cross::show(Cross::ACT);
+    theClient().cross.show(Cross::ACT);
     return true;
 }
 
@@ -157,15 +157,15 @@ void send(const Request& request, const Entry& e) {
     case GROUND_ITEM:
         if (Client::game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) theClient().pathFinder.walkNextTo(e.a, e.b);
         else theClient().pathFinder.walkToOrNextTo(e.a, e.b);
-        Cross::show(Cross::ACT);
+        theClient().cross.show(Cross::ACT);
         break;
     case ITEM:
-        HeldItem::press(e.b, e.a);
+        theClient().heldItem.press(e.b, e.a);
         break;
     case ELSEWHERE:
         break;
     }
-    Packet& out = Protocol::outboundBuffer;
+    Packet& out = theClient().protocol.outboundBuffer;
     out.p1isaac(request.opcode);
     for (const Field& field : request.fields) {
         if (field.number != END) (out.*field.write)(numberOf(field.number, e, id));
@@ -173,22 +173,22 @@ void send(const Request& request, const Entry& e) {
 }
 
 void examine(int opcode, int id) {
-    Protocol::outboundBuffer.p1isaac(opcode);
-    if (opcode == EXAMINE_NPC_TYPE) Protocol::outboundBuffer.p2(id);
-    else Protocol::outboundBuffer.ip2add(id);
+    theClient().protocol.outboundBuffer.p1isaac(opcode);
+    if (opcode == EXAMINE_NPC_TYPE) theClient().protocol.outboundBuffer.p2(id);
+    else theClient().protocol.outboundBuffer.ip2add(id);
 }
 
 void examineItem(const Entry& e) {
     const int MANY = 100000;  // their number is told instead
-    const Ref<Component> inventory = InterfaceList::getComponent(e.b);
+    const Ref<Component> inventory = theClient().interfaces.getComponent(e.b);
     const int id = (int)e.key, count = inventory == nullptr ? 0 : inventory->objCounts.at(e.a);
     if (count < MANY) examine(EXAMINE_ITEM_TYPE, id);
-    else Chat::add("", 0, Text::number(count) + " x " + ObjTypeList::get(id)->name);
-    HeldItem::press(e.b, e.a);
+    else theClient().chat.add("", 0, Text::number(count) + " x " + ObjTypeList::get(id)->name);
+    theClient().heldItem.press(e.b, e.a);
 }
 
 void examineNpc(int id) {
-    Cross::show(Cross::ACT);
+    theClient().cross.show(Cross::ACT);
     const Ref<Npc> npc = theClient().npcs.npcs.at(id);
     if (npc == nullptr) return;
     const Ref<NpcType> type = npc->type->variants ? npc->type->getVariant() : npc->type;
@@ -199,16 +199,16 @@ void examineNpc(int id) {
 void walk(const Entry& e) {
     if (!e.isOnMap()) {
         theClient().tilePick.start(e.a, e.b, TilePick::WALK);
-    } else if (Cheat::isTeleportKeyDown()) {
-        Cheat::teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
+    } else if (theClient().cheats.isTeleportKeyDown()) {
+        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
     } else if (theClient().pathFinder.walkToOrNear(e.a, e.b, PathFinder::MINIMAP_CLICK)) {
-        Packet& out = Protocol::outboundBuffer;
-        out.p1(MiniMap::clickX);
-        out.p1(MiniMap::clickY);
+        Packet& out = theClient().protocol.outboundBuffer;
+        out.p1(theClient().miniMap.clickX);
+        out.p1(theClient().miniMap.clickY);
         out.p2(truncToInt(theClient().camera.yaw));
         out.p1(57);
-        out.p1(MiniMap::extraAngle);
-        out.p1(MiniMap::extraZoom);
+        out.p1(theClient().miniMap.extraAngle);
+        out.p1(theClient().miniMap.extraZoom);
         out.p1(89);
         out.p2(theClient().players.self->xFine);
         out.p2(theClient().players.self->yFine);
@@ -222,21 +222,21 @@ void useComponentOn(const Entry& e) {
         theClient().tilePick.start(e.a, e.b, TilePick::USE_SELECTION);
         return;
     }
-    Packet& out = Protocol::outboundBuffer;
+    Packet& out = theClient().protocol.outboundBuffer;
     out.p1isaac(ClientProt::USE_ON_TILE);
-    out.mp4(Selection::componentId);
+    out.mp4(theClient().selection.componentId);
     out.p2add(theClient().camera.originX + e.a);
-    out.ip2add(Selection::childId);
+    out.ip2add(theClient().selection.childId);
     out.p2add(theClient().camera.originY + e.b);
 }
 
 void face(const Entry& e) {
     if (!e.isOnMap()) {
         theClient().tilePick.start(e.a, e.b, TilePick::FACE);
-    } else if (Cheat::isTeleportKeyDown()) {
-        Cheat::teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
+    } else if (theClient().cheats.isTeleportKeyDown()) {
+        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
     } else {
-        Packet& out = Protocol::outboundBuffer;
+        Packet& out = theClient().protocol.outboundBuffer;
         out.p1isaac(ClientProt::CHOOSE_TILE);
         out.p2(theClient().camera.originY + e.b);
         out.p2(theClient().camera.originX + e.a);
@@ -244,15 +244,15 @@ void face(const Entry& e) {
 }
 
 void clickButton(int componentId) {
-    Protocol::outboundBuffer.p1isaac(BUTTON_CLICK);
-    Protocol::outboundBuffer.p4(componentId);
+    theClient().protocol.outboundBuffer.p1isaac(BUTTON_CLICK);
+    theClient().protocol.outboundBuffer.p4(componentId);
 }
 
 // Buttons for a setting change it here, too, without waiting for the server.
 void changeSetting(int componentId, bool isToggle) {
     enum { SETTING = 5 };  // in an old script
     clickButton(componentId);
-    const Component& button = *InterfaceList::getComponent(componentId);
+    const Component& button = *theClient().interfaces.getComponent(componentId);
     if (button.valueScripts.empty() || button.valueScripts[0][0] != SETTING) return;
     const int setting = button.valueScripts[0][1], before = VarpDomain::activeVarps.at(setting);
     const int value = isToggle ? 1 - before : button.comparedWith[0];
@@ -262,13 +262,13 @@ void changeSetting(int componentId, bool isToggle) {
 }
 
 void continueDialogue(const Entry& e) {
-    if (InterfaceList::waitingComponent != nullptr) return;
-    Packet& out = Protocol::outboundBuffer;
+    if (theClient().interfaces.waitingComponent != nullptr) return;
+    Packet& out = theClient().protocol.outboundBuffer;
     out.p1isaac(CONTINUE_CLICK);
     out.imp4(e.b);
     out.ip2(e.a);
-    InterfaceList::waitingComponent = InterfaceList::getComponent(e.b, e.a);
-    InterfaceList::redraw(*InterfaceList::waitingComponent);
+    theClient().interfaces.waitingComponent = theClient().interfaces.getComponent(e.b, e.a);
+    theClient().interfaces.redraw(*theClient().interfaces.waitingComponent);
 }
 
 } // namespace
@@ -287,7 +287,7 @@ void MenuActions::run(const MiniMenu::Entry& entry) {
     case EXAMINE_ITEM: examineItem(e); break;
     case EXAMINE_GROUND_ITEM:
     case EXAMINE_LOC:
-        Cross::show(Cross::ACT);
+        theClient().cross.show(Cross::ACT);
         examine(action == EXAMINE_LOC ? EXAMINE_LOC_TYPE : EXAMINE_ITEM_TYPE, id);
         break;
     case CLOSE: ClientProt::closeWidget(); break;
@@ -297,16 +297,16 @@ void MenuActions::run(const MiniMenu::Entry& entry) {
     case SET_VALUE: changeSetting(e.b, false); break;
     case TOGGLE: changeSetting(e.b, true); break;
     case BUTTON:
-        if (ClientProt::isForServer(*InterfaceList::getComponent(e.b))) clickButton(e.b);
+        if (ClientProt::isForServer(*theClient().interfaces.getComponent(e.b))) clickButton(e.b);
         break;
-    case USE_ITEM: Selection::pickItem(e.b, e.a, id); return;
+    case USE_ITEM: theClient().selection.pickItem(e.b, e.a, id); return;
     case USE_COMPONENT: {
-        const Ref<Component> component = InterfaceList::getComponent(e.b, e.a);
-        if (component != nullptr) Selection::pick(*component);
+        const Ref<Component> component = theClient().interfaces.getComponent(e.b, e.a);
+        if (component != nullptr) theClient().selection.pick(*component);
         return;
     }
     }
-    Selection::cancel();
+    theClient().selection.cancel();
 }
 
 bool MenuActions::isOfItem(int action) {

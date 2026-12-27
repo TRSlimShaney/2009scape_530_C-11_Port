@@ -55,15 +55,12 @@
 
 namespace rt4 {
 
-int Loading::percentage = 10;
-Text Loading::text = "";
-bool Loading::isDone = false;
 
 namespace {
 
 const Text& phrase(Phrase which) { return LocalizedText::of(which); }
 
-const Borrowed<Js5>& archive(Archives::Id id) { return Archives::all[id]; }
+const Borrowed<Js5>& archive(Archives::Id id) { return theClient().archives.all[id]; }
 
 Text percent(int part, int whole) { return Text::number(divide(part * 100, whole)) + "%"; }
 
@@ -77,13 +74,13 @@ bool makeCollisionMaps(Text&) {
 }
 
 bool openArchives(Text& text) {
-    if (Archives::open()) return true;
+    if (theClient().archives.open()) return true;
     text = phrase(Phrase::MAINLOAD30);
     return false;
 }
 
 bool loadIndexes(Text& text) {
-    const int done = Archives::indexPercentage();
+    const int done = theClient().archives.indexPercentage();
     if (done != 100) {
         if (done != 0) text = phrase(Phrase::CHECKING_FOR_UPDATES) + Text::number(done) + "%";
         return false;
@@ -97,8 +94,8 @@ bool loadIndexes(Text& text) {
 
 bool startAudio(Text&) {
     Client::startAudio();
-    MidiPlayer::init(Client::musicStream, archive(Archives::INSTRUMENTS), archive(Archives::SAMPLES), archive(Archives::SOUNDS));
-    MusicPlayer::titleSong = archive(Archives::MUSIC)->getGroupId("scape main");
+    theClient().midiPlayer.init(Client::musicStream, archive(Archives::INSTRUMENTS), archive(Archives::SAMPLES), archive(Archives::SOUNDS));
+    theClient().musicPlayer.titleSong = archive(Archives::MUSIC)->getGroupId("scape main");
     return true;
 }
 
@@ -147,7 +144,7 @@ bool loadTypes(Text& text) {
     SpotAnimTypeList::init(models, archive(A::SPOT_ANIMS));
     VarbitTypeList::init(archive(A::VARBITS));
     VarpTypeList::init(config);
-    InterfaceList::init(archive(A::FONTS), sprites, archive(A::INTERFACES), models);
+    theClient().interfaces.init(archive(A::FONTS), sprites, archive(A::INTERFACES), models);
     InvTypeList::init(config);
     EnumTypeList::init(archive(A::ENUMS));
     QuickChatPhraseTypeList::init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
@@ -176,7 +173,7 @@ bool loadMaterials(Text& text) {
         return false;
     }
     Rasteriser::textures = makeOwned<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !Preferences::highDetailTextures);
-    DisplayMode::useBrightness();
+    theClient().displayMode.useBrightness();
     return true;
 }
 
@@ -189,7 +186,7 @@ bool prepareTextures(Text& text) {
 }
 
 bool startRecorder(Text&) {
-    MouseRecorder::start();
+    theClient().mouseRecorder.start();
     return true;
 }
 
@@ -213,24 +210,24 @@ bool fetchInterfaces(Text& text) {
     if (!scripts->fetchAll()) return wait(scripts->getPercentageComplete() / 10 + 75);
     if (!fonts->fetchAll()) return wait(fonts->getPercentageComplete() / 20 + 85);
     if (!maps->isGroupReady("details")) return wait(maps->getPercentageComplete("details") / 10 + 90);
-    MapList::init(Sprites::mapfunctions, maps);
+    theClient().maps.init(Sprites::mapfunctions, maps);
     return true;
 }
 
 bool fetchWorlds(Text& text) {
-    const int answer = WorldList::fetch();
+    const int answer = theClient().worlds.fetch();
     if (answer == -1) text = phrase(Phrase::MAINLOAD135);
     else if (answer == 7 || answer == 9) Client::fail("worldlistfull");
-    else if (WorldList::loaded) return true;
+    else if (theClient().worlds.loaded) return true;
     else Client::fail("worldlistio_" + std::to_string(answer));
     return false;
 }
 
 bool discardNames(Text&) {
-    LoginManager::loginScreenId = archive(Archives::INTERFACES)->getGroupId("loginscreen");
+    theClient().login.loginScreenId = archive(Archives::INTERFACES)->getGroupId("loginscreen");
     archive(Archives::MAPS)->discardNames(false);
     for (Archives::Id id : {Archives::MUSIC, Archives::SPRITES, Archives::FONTS, Archives::BINARY, Archives::INTERFACES}) archive(id)->discardNames(true);
-    Loading::isDone = true;
+    theClient().loading.isDone = true;
     return true;
 }
 
@@ -245,7 +242,7 @@ bool useDisplayMode(Text&) {
     }
     Preferences::safeMode = true;
     Preferences::write();
-    DisplayMode::setWindowMode(false, Preferences::windowMode, -1, -1);
+    theClient().displayMode.setWindowMode(false, Preferences::windowMode, -1, -1);
     return true;
 }
 
@@ -286,7 +283,7 @@ int s_step = 0;
 } // namespace
 
 void Loading::update() {
-    while (!Preferences::safeMode && Keyboard::nextKey()) Preferences::safeMode = Keyboard::keyChar == 's' || Keyboard::keyChar == 'S';
+    while (!Preferences::safeMode && theClient().keyboard.nextKey()) Preferences::safeMode = theClient().keyboard.keyChar == 's' || theClient().keyboard.keyChar == 'S';
     const auto& step = STEPS[s_step];
     const bool isStepDone = step.isDone(text);
     percentage = isStepDone ? step.done : step.waiting;

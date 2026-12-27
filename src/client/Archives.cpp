@@ -20,9 +20,6 @@
 
 namespace rt4 {
 
-Borrowed<Js5> Archives::all[COUNT];
-Borrowed<Js5CachedResourceProvider> Archives::providers[COUNT];
-Owned<Js5NetQueue> Archives::netQueue;
 
 namespace {
 
@@ -56,8 +53,8 @@ int64_t s_greetTime;
 bool isPlaying() { return Client::state != Client::LOADING && Client::state != Client::TITLE && Client::state != Client::LOADING_TITLE_MAP; }
 
 void fail(int response) {
-    Archives::netQueue->errors++;
-    Archives::netQueue->response = response;
+    theClient().archives.netQueue->errors++;
+    theClient().archives.netQueue->response = response;
     s_connection = nullptr;
     s_step = CONNECT;
 }
@@ -95,7 +92,7 @@ void connect() {
             }
         }
         if (s_step == HAND_OVER) {
-            Archives::netQueue->start(isPlaying(), std::move(s_connection));
+            theClient().archives.netQueue->start(isPlaying(), std::move(s_connection));
             s_step = CONNECT;
         }
     } catch (const IoError&) {
@@ -105,7 +102,7 @@ void connect() {
 
 // After failures there is a pause before the next try, on the other port. After too many it is given up.
 const char* checkErrors() {
-    const int errors = Archives::netQueue->errors, response = Archives::netQueue->response;
+    const int errors = theClient().archives.netQueue->errors, response = theClient().archives.netQueue->response;
     if (s_previousErrors < errors) {
         s_delay = std::min(250 * (errors - 1), 3000);
         Client::gameServer.switchPort();

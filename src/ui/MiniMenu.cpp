@@ -1,5 +1,6 @@
 #include "ui/MiniMenu.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <utility>
 
@@ -46,105 +47,105 @@ bool load(std::initializer_list<std::pair<Ref<Sprite>*, int>> sprites) {
     bool areLoaded = true, areReady = true;
     for (const auto& each : sprites) areLoaded = areLoaded && *each.first != nullptr;
     if (areLoaded) return true;
-    for (const auto& each : sprites) areReady = areReady && Archives::all[Archives::SPRITES]->isFileReady(each.second);
+    for (const auto& each : sprites) areReady = areReady && theClient().archives.all[Archives::SPRITES]->isFileReady(each.second);
     if (!areReady) return false;
-    for (const auto& each : sprites) *each.first = Sprite::forRenderer(SpriteFile(Archives::all[Archives::SPRITES], each.second).softwareAlphaSprite());
+    for (const auto& each : sprites) *each.first = Sprite::forRenderer(SpriteFile(theClient().archives.all[Archives::SPRITES], each.second).softwareAlphaSprite());
     return true;
 }
 
 // The one that a click does: with a cheat on, Shift does the second one.
 int topIndex() {
-    const int size = MiniMenu::size();
-    return Cheat::shiftClick && Keyboard::pressedKeys.at(Keyboard::KEY_SHIFT) && size > 2 ? size - 2 : size - 1;
+    const int size = theClient().miniMenu.size();
+    return theClient().cheats.shiftClick && theClient().keyboard.pressedKeys.at(Keyboard::KEY_SHIFT) && size > 2 ? size - 2 : size - 1;
 }
 
-bool isAt(int x, int y) { return InterfaceInput::mouseX == x && InterfaceInput::mouseY == y; }
+bool isAt(int x, int y) { return theClient().interfaceInput.mouseX == x && theClient().interfaceInput.mouseY == y; }
 
 void waitTo(MiniMenu::Waiting what) {
-    MiniMenu::waiting = what;
-    MiniMenu::waitingX = Mouse::clickX;
-    MiniMenu::waitingY = Mouse::clickY;
+    theClient().miniMenu.waiting = what;
+    theClient().miniMenu.waitingX = theClient().mouse.clickX;
+    theClient().miniMenu.waitingY = theClient().mouse.clickY;
 }
 
 // Whether the frame was drawn with the mouse where it clicked. If not, it waits for one that is.
 bool isKnown(MiniMenu::Waiting what) {
-    if (MiniMenu::waiting == what) {
-        if (!isAt(MiniMenu::waitingX, MiniMenu::waitingY)) return false;
-    } else if (!isAt(Mouse::clickX, Mouse::clickY)) {
+    if (theClient().miniMenu.waiting == what) {
+        if (!isAt(theClient().miniMenu.waitingX, theClient().miniMenu.waitingY)) return false;
+    } else if (!isAt(theClient().mouse.clickX, theClient().mouse.clickY)) {
         waitTo(what);
         return false;
     }
-    MiniMenu::waiting = MiniMenu::NOTHING;
+    theClient().miniMenu.waiting = MiniMenu::NOTHING;
     return true;
 }
 
 void doTop() {
     if (!isKnown(MiniMenu::TO_CLICK)) return;
     const int top = topIndex();
-    if (top >= 0) MenuActions::run(MiniMenu::entries[top]);
+    if (top >= 0) MenuActions::run(theClient().miniMenu.entries[top]);
 }
 
 // An option that should not be done by accident: a click opens the menu.
-bool isTopLater() { return MiniMenu::size() > 0 && MiniMenu::entries.back().action % MenuActions::LATER == MenuActions::LATER_OPTION; }
+bool isTopLater() { return theClient().miniMenu.size() > 0 && theClient().miniMenu.entries.back().action % MenuActions::LATER == MenuActions::LATER_OPTION; }
 
 // Some users want that always.
 bool opensOnClick() { return VarpDomain::mouseButtons == 1; }
 
 int widthOfAll() {
     int width = Fonts::b12Full->getStringWidth(LocalizedText::of(Phrase::CHOOSE_OPTION));
-    for (const MiniMenu::Entry& entry : MiniMenu::entries) width = std::max(width, Fonts::b12Full->getStringWidth(entry.text()));
+    for (const MiniMenu::Entry& entry : theClient().miniMenu.entries) width = std::max(width, Fonts::b12Full->getStringWidth(entry.text()));
     return width + 8;
 }
 
-int heightOfAll() { return MiniMenu::size() * LINE_HEIGHT + (MiniMenu::isStyled ? 26 : 22); }
+int heightOfAll() { return theClient().miniMenu.size() * LINE_HEIGHT + (theClient().miniMenu.isStyled ? 26 : 22); }
 
-void redrawBelow() { ScreenAreas::redraw(MiniMenu::x, MiniMenu::y, MiniMenu::width, MiniMenu::height); }
+void redrawBelow() { theClient().screenAreas.redraw(theClient().miniMenu.x, theClient().miniMenu.y, theClient().miniMenu.width, theClient().miniMenu.height); }
 
-int lineY(int index) { return MiniMenu::y + MiniMenu::firstLineY() + (MiniMenu::size() - 1 - index) * LINE_HEIGHT; }
+int lineY(int index) { return theClient().miniMenu.y + theClient().miniMenu.firstLineY() + (theClient().miniMenu.size() - 1 - index) * LINE_HEIGHT; }
 
 bool isIn(int index, int x, int y) {
     const int line = lineY(index);
-    return x > MiniMenu::x && x < MiniMenu::x + MiniMenu::width && y > line - 13 && y < line + 3;
+    return x > theClient().miniMenu.x && x < theClient().miniMenu.x + theClient().miniMenu.width && y > line - 13 && y < line + 3;
 }
 
-bool isUnderMouse(int index) { return isIn(index, Mouse::lastMouseX, Mouse::lastMouseY); }
+bool isUnderMouse(int index) { return isIn(index, theClient().mouse.lastMouseX, theClient().mouse.lastMouseY); }
 
 // An item in an inventory is only taken by the click: it may be dragged.
 bool takeItem() {
-    const MiniMenu::Entry& top = MiniMenu::entries.back();
+    const MiniMenu::Entry& top = theClient().miniMenu.entries.back();
     if (!MenuActions::isOfItem(top.action)) return false;
-    const Ref<Component> inventory = InterfaceList::getComponent(top.b);
-    const ServerActiveProperties properties = InterfaceList::getServerActiveProperties(*inventory);
+    const Ref<Component> inventory = theClient().interfaces.getComponent(top.b);
+    const ServerActiveProperties properties = theClient().interfaces.getServerActiveProperties(*inventory);
     if (!properties.isObjSwapEnabled() && !properties.isObjReplaceEnabled()) return false;
-    HeldItem::take(inventory, top.a);
+    theClient().heldItem.take(inventory, top.a);
     return true;
 }
 
 void drawPlain() {
-    const int x = MiniMenu::x, y = MiniMenu::y, width = MiniMenu::width, height = MiniMenu::height;
+    const int x = theClient().miniMenu.x, y = theClient().miniMenu.y, width = theClient().miniMenu.width, height = theClient().miniMenu.height;
     const int BACKGROUND = 0x5D5447;
     Raster::fillRect(x, y, width, height, BACKGROUND);
     Raster::fillRect(x + 1, y + 1, width - 2, 16, 0);
     Raster::drawRect(x + 1, y + 18, width - 2, height - 19, 0);
     Fonts::b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, BACKGROUND, -1);
-    for (int i = 0; i < MiniMenu::size(); i++) {
-        Fonts::b12Full->renderLeft(MiniMenu::entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? 0xFFFF00 : 0xFFFFFF, 0);
+    for (int i = 0; i < theClient().miniMenu.size(); i++) {
+        Fonts::b12Full->renderLeft(theClient().miniMenu.entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? 0xFFFF00 : 0xFFFFFF, 0);
     }
 }
 
 void drawAtSides(const Ref<Sprite>& sprite, int y) {
-    sprite->render(MiniMenu::x, y);
-    sprite->renderHorizontalFlip(MiniMenu::x + MiniMenu::width - sprite->width, y);
+    sprite->render(theClient().miniMenu.x, y);
+    sprite->renderHorizontalFlip(theClient().miniMenu.x + theClient().miniMenu.width - sprite->width, y);
 }
 
 void drawAcross(const Ref<Sprite>& sprite, int y) {
-    const int times = divide(MiniMenu::width, sprite->width);
-    for (int i = 0; i < times; i++) sprite->render(MiniMenu::x + i * sprite->width, y);
+    const int times = divide(theClient().miniMenu.width, sprite->width);
+    for (int i = 0; i < times; i++) sprite->render(theClient().miniMenu.x + i * sprite->width, y);
 }
 
 void drawStyled() {
-    const MiniMenu::Style& style = MiniMenu::style;
-    const int x = MiniMenu::x, y = MiniMenu::y, width = MiniMenu::width, bottom = y + MiniMenu::height;
+    const MiniMenu::Style& style = theClient().miniMenu.style;
+    const int x = theClient().miniMenu.x, y = theClient().miniMenu.y, width = theClient().miniMenu.width, bottom = y + theClient().miniMenu.height;
     const int HEADER = 20;
     if (load({{&s_header, style.headerSprite}, {&s_headerEdge, style.headerEdgeSprite}})) {
         drawAcross(s_header, y);
@@ -153,45 +154,34 @@ void drawStyled() {
         Raster::fillRectAlpha(x, y, width, HEADER, style.color, 256 - style.transparency);
     }
     Fonts::b12Full->renderLeft(LocalizedText::of(Phrase::CHOOSE_OPTION), x + 3, y + 14, style.textColor, -1);
-    Raster::fillRectAlpha(x, y + HEADER, width, MiniMenu::height - HEADER, style.color, 256 - style.transparency);
-    for (int i = 0; i < MiniMenu::size(); i++) {
+    Raster::fillRectAlpha(x, y + HEADER, width, theClient().miniMenu.height - HEADER, style.color, 256 - style.transparency);
+    for (int i = 0; i < theClient().miniMenu.size(); i++) {
         if (isUnderMouse(i)) Raster::fillRectAlpha(x, lineY(i) - 13, width, 16, style.hoverColor, 256 - style.hoverTransparency);
     }
     if (load({{&s_bottom, style.bottomSprite}, {&s_side, style.sideSprite}, {&s_bottomEdge, style.bottomEdgeSprite}})) {
         drawAcross(s_bottom, bottom - s_bottom->height);
-        const int times = divide(MiniMenu::height - HEADER, s_side->height);
+        const int times = divide(theClient().miniMenu.height - HEADER, s_side->height);
         for (int i = 0; i < times; i++) drawAtSides(s_side, y + HEADER + i * s_side->height);
         drawAtSides(s_bottomEdge, bottom - s_bottomEdge->height);
     }
-    for (int i = 0; i < MiniMenu::size(); i++) {
-        Fonts::b12Full->renderLeft(MiniMenu::entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? style.hoverTextColor : style.textColor, 0);
+    for (int i = 0; i < theClient().miniMenu.size(); i++) {
+        Fonts::b12Full->renderLeft(theClient().miniMenu.entries[i].text(), x + 3, lineY(i), isUnderMouse(i) ? style.hoverTextColor : style.textColor, 0);
     }
 }
 
 Text tooltipText() {
-    const int size = MiniMenu::size();
+    const int size = theClient().miniMenu.size();
     Text text;
-    if (size < 2 && Selection::kind == Selection::ITEM) text = LocalizedText::of(Phrase::USE) + LocalizedText::of(Phrase::MINISEPARATOR) + Selection::itemName + " ->";
-    else if (size < 2 && Selection::kind == Selection::COMPONENT) text = Selection::verb + LocalizedText::of(Phrase::MINISEPARATOR) + Selection::name + " ->";
-    else text = MiniMenu::top().text();
+    if (size < 2 && theClient().selection.kind == Selection::ITEM) text = LocalizedText::of(Phrase::USE) + LocalizedText::of(Phrase::MINISEPARATOR) + theClient().selection.itemName + " ->";
+    else if (size < 2 && theClient().selection.kind == Selection::COMPONENT) text = theClient().selection.verb + LocalizedText::of(Phrase::MINISEPARATOR) + theClient().selection.name + " ->";
+    else text = theClient().miniMenu.top().text();
     if (size > 2) text = text + "<col=ffffff> / " + Text::number(size - 2) + LocalizedText::of(Phrase::MOREOPTIONS);
     return text;
 }
 
 } // namespace
 
-std::vector<MiniMenu::Entry> MiniMenu::entries;
-bool MiniMenu::isOpen = false;
-int MiniMenu::x = 0, MiniMenu::y = 0, MiniMenu::width = 0, MiniMenu::height = 0;
-MiniMenu::Style MiniMenu::style{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-bool MiniMenu::isStyled = false;
-int MiniMenu::defaultCursor = -1, MiniMenu::useCursor = -1, MiniMenu::examineCursor = -1;
-Text MiniMenu::walkText;
-int MiniMenu::tooltipSeed = 0;
-Random MiniMenu::random;
 const char* const MiniMenu::ITEM_COLOR = "<col=ff9040>";
-MiniMenu::Waiting MiniMenu::waiting = NOTHING;
-int MiniMenu::waitingX = 0, MiniMenu::waitingY = 0;
 
 MiniMenu::Entry::Entry(const Text& op, const Text& name, int action, int64_t key, int a, int b, int cursor)
     : op(op), name(name), action(action), key(key), a(a), b(b), cursor(cursor) {}
@@ -216,7 +206,7 @@ void MiniMenu::clear() {
 }
 
 void MiniMenu::truncate(int size) {
-    if (size < MiniMenu::size()) entries.erase(entries.begin() + size, entries.end());
+    if (size < theClient().miniMenu.size()) entries.erase(entries.begin() + size, entries.end());
 }
 
 void MiniMenu::sort() {
@@ -243,8 +233,8 @@ void MiniMenu::open() {
     isOpen = true;
     width = widthOfAll();
     height = heightOfAll();
-    x = std::max(std::min(InterfaceInput::mouseX - width / 2, GameShell::canvasWidth - width), 0);
-    y = std::max(std::min(InterfaceInput::mouseY, GameShell::canvasHeight - (size() * LINE_HEIGHT + 21)), 0);
+    x = std::max(std::min(theClient().interfaceInput.mouseX - width / 2, GameShell::canvasWidth - width), 0);
+    y = std::max(std::min(theClient().interfaceInput.mouseY, GameShell::canvasHeight - (size() * LINE_HEIGHT + 21)), 0);
 }
 
 void MiniMenu::close() {
@@ -258,8 +248,8 @@ void MiniMenu::click() {
 }
 
 void MiniMenu::handleClick() {
-    if (HeldItem::inventory != nullptr || Dragging::component != nullptr) return;
-    int button = Mouse::clickButton;
+    if (theClient().heldItem.inventory != nullptr || theClient().dragging.component != nullptr) return;
+    int button = theClient().mouse.clickButton;
     if (!isOpen) {
         const bool isEmpty = size() == 0;
         if (button == 1 && !isEmpty && takeItem()) return;
@@ -268,12 +258,12 @@ void MiniMenu::handleClick() {
         if ((button == 1 && !isEmpty) || waiting == TO_CLICK) doTop();
     } else if (button == 1) {
         for (int i = size() - 1; i >= 0; i--) {
-            if (!isIn(i, Mouse::clickX, Mouse::clickY)) continue;
+            if (!isIn(i, theClient().mouse.clickX, theClient().mouse.clickY)) continue;
             MenuActions::run(entries[i]);
             break;
         }
         close();
-    } else if (Mouse::lastMouseX < x - 10 || Mouse::lastMouseX > x + width + 10 || Mouse::lastMouseY < y - 10 || Mouse::lastMouseY > y + height + 10) {
+    } else if (theClient().mouse.lastMouseX < x - 10 || theClient().mouse.lastMouseX > x + width + 10 || theClient().mouse.lastMouseY < y - 10 || theClient().mouse.lastMouseY > y + height + 10) {
         close();
     }
 }
@@ -281,15 +271,15 @@ void MiniMenu::handleClick() {
 void MiniMenu::draw() {
     if (isStyled) drawStyled();
     else drawPlain();
-    ScreenAreas::change(x, y, width, height);
+    theClient().screenAreas.change(x, y, width, height);
 }
 
 void MiniMenu::drawTooltip(const Component* component, int left, int top) {
-    if (size() < 2 && Selection::kind == Selection::NONE) return;
+    if (size() < 2 && theClient().selection.kind == Selection::NONE) return;
     const Text text = tooltipText();
     if (component == nullptr) {
         const int more = Fonts::b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, random, tooltipSeed);
-        ScreenAreas::redraw(left + 4, top, Fonts::b12Full->getStringWidth(text) + more, LINE_HEIGHT);
+        theClient().screenAreas.redraw(left + 4, top, Fonts::b12Full->getStringWidth(text) + more, LINE_HEIGHT);
         return;
     }
     const Component& c = *component;
@@ -297,7 +287,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     if (font == nullptr) font = Fonts::b12Full;
     UniqueArray<int> drawn(4);
     font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, random, tooltipSeed, drawn);
-    ScreenAreas::redraw(drawn[0], drawn[1], drawn[2], drawn[3]);
+    theClient().screenAreas.redraw(drawn[0], drawn[1], drawn[2], drawn[3]);
 }
 
 } // namespace rt4

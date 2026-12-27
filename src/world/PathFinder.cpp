@@ -178,10 +178,10 @@ bool PathFinder::walkToLoc(int64_t key, int x, int y) {
     } else {
         walk({x, y, 0, 0, 0, shape, angle}, true, USE);
     }
-    Cross::x = Mouse::clickX;
-    Cross::y = Mouse::clickY;
-    Cross::type = 2;
-    Cross::milliseconds = 0;
+    theClient().cross.x = theClient().mouse.clickX;
+    theClient().cross.y = theClient().mouse.clickY;
+    theClient().cross.type = 2;
+    theClient().cross.milliseconds = 0;
     return true;
 }
 

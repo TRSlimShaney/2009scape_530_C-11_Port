@@ -15,9 +15,6 @@ bool isTouched(const ScreenAreas::Area& area, int x, int y, int width, int heigh
 } // namespace
 
 const int ScreenAreas::MOST;
-ScreenAreas::Area ScreenAreas::all[MOST];
-int ScreenAreas::count = 0;
-int ScreenAreas::cycle = -2;
 
 void ScreenAreas::beginFrame() {
     cycle = Client::cycle;

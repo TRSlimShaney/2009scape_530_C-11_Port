@@ -15,12 +15,12 @@ public:
         int64_t key;
         Text name;
     };
-    static std::vector<Ignored> all;
+    std::vector<Ignored> all;
 
-    static bool contains(const Text& name);
-    static bool contains(int64_t key);
-    static void add(int64_t key);
-    static void remove(int64_t key);
+    bool contains(const Text& name);
+    bool contains(int64_t key);
+    void add(int64_t key);
+    void remove(int64_t key);
 };
 
 } // namespace rt4

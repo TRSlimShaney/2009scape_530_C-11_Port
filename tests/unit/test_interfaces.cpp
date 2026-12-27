@@ -151,8 +151,8 @@ void readPixels() {
 }
 
 void renderFrame() {
-    ScreenAreas::redrawAll();
-    ScreenAreas::changeAll();
+    theClient().screenAreas.redrawAll();
+    theClient().screenAreas.changeAll();
     if (hd) GlRaster::clear();
     else SoftwareRaster::clear();
     InterfaceDrawing::draw();
@@ -201,29 +201,29 @@ void checkSmaaMenu() {
         failures++;
         std::printf("SMAA control: %s\n", what.c_str());
     };
-    SmaaMenu::enabled = true;
-    InterfaceList::reset();
+    theClient().smaaMenu.enabled = true;
+    theClient().interfaces.reset();
     for (auto& m : menus) {
         const std::string id = std::to_string(m.interfaceId);
-        expect(InterfaceList::load(m.interfaceId), id + " loads");
-        Array<Ref<Component> > c = InterfaceList::components[m.interfaceId];
+        expect(theClient().interfaces.load(m.interfaceId), id + " loads");
+        Array<Ref<Component> > c = theClient().interfaces.components[m.interfaceId];
         expect(c.length() == m.files + m.added, id + " has " + std::to_string(c.length()) + " components");
         if (c.length() != m.files + m.added) continue;
         for (int i = 0; i < c.length(); i++) expect(c[i] != nullptr && c[i]->id == (m.interfaceId << 16) + i, id + ":" + std::to_string(i) + "'s id");
         expect(c[m.label]->text == "SMAA", id + "'s label");
-        Ref<ClientScript> s = SmaaMenu::script(m.refreshAll, ClientScriptList::decode(m.refreshAll));
+        Ref<ClientScript> s = theClient().smaaMenu.script(m.refreshAll, theClient().scripts.decode(m.refreshAll));
         int original = 0, own = 0;
         for (int i = 0; i < s->opcodes.length(); i++) {
             if (s->opcodes[i] != 40) continue;
             if (s->intOperands[i] == m.refresh) original++;
             if (s->intOperands[i] > 0xFFFFFF) {
                 own++;
-                expect(ClientScriptList::get(s->intOperands[i]) != nullptr, id + "'s refresh script");
+                expect(theClient().scripts.get(s->intOperands[i]) != nullptr, id + "'s refresh script");
             }
         }
         expect(original == 0 && own == 1, id + "'s refresh calls the control's");
     }
-    SmaaMenu::enabled = false;
+    theClient().smaaMenu.enabled = false;
 }
 
 int run(int argc, char** argv) {
@@ -243,7 +243,7 @@ int run(int argc, char** argv) {
     diskCache.open(argv[1]);
     Borrowed<Js5> a[29];
     for (int i = 0; i <= 28; i++) a[i] = js5(i);
-    for (int i = 0; i < Archives::COUNT; i++) Archives::all[i] = a[i];
+    for (int i = 0; i < Archives::COUNT; i++) theClient().archives.all[i] = a[i];
 
     GameShell::canvasWidth = W;
     GameShell::canvasHeight = H;
@@ -265,7 +265,7 @@ int run(int argc, char** argv) {
     SpotAnimTypeList::init(a[7], a[21]);
     VarbitTypeList::init(a[22]);
     VarpTypeList::init(a[2]);
-    InterfaceList::init(a[13], a[8], a[3], a[7]);
+    theClient().interfaces.init(a[13], a[8], a[3], a[7]);
     InvTypeList::init(a[2]);
     EnumTypeList::init(a[17]);
     LightTypeList::init(a[2]);
@@ -278,30 +278,30 @@ int run(int argc, char** argv) {
     rt4::seedRandomDouble(530LL);
     Rasteriser::setBrightness(0.7f);
     if (hd) Materials::prepareNoise();
-    LoginManager::loginScreenId = a[3]->getGroupId("loginscreen");
+    theClient().login.loginScreenId = a[3]->getGroupId("loginscreen");
     theClient().players.self = makeRef<Player>();
     theClient().players.self->xFine = 3000;
     theClient().players.self->yFine = 3000;
 
     std::vector<int> ids;
-    ids.push_back(LoginManager::loginScreenId);
+    ids.push_back(theClient().login.loginScreenId);
     for (int id : INTERFACES) ids.push_back(id);
     for (int id : ids) {
         rt4::seedRandomDouble(id);
         Client::cycle = 0;
-        InterfaceList::topLevelInterface = -1;
-        InterfaceList::openInterfaces.clear();
-        InterfaceList::reset();
-        InterfaceList::topLevelInterface = id;
+        theClient().interfaces.topLevelInterface = -1;
+        theClient().interfaces.openInterfaces.clear();
+        theClient().interfaces.reset();
+        theClient().interfaces.topLevelInterface = id;
         std::string result = "ok";
         try {
             InterfaceLayout::fitAll(false);
-            ScreenAreas::redrawAll();
-            InterfaceList::runOnLoadScripts(id);
+            theClient().screenAreas.redrawAll();
+            theClient().interfaces.runOnLoadScripts(id);
         } catch (const std::exception& t) {
             result = originalName(t);
         }
-        int count = InterfaceList::components[id] == nullptr ? -1 : InterfaceList::components[id].length();
+        int count = theClient().interfaces.components[id] == nullptr ? -1 : theClient().interfaces.components[id].length();
         check("interface " + std::to_string(id) + " components=" + std::to_string(count) + " load=" + result);
         for (int f = 0; f < FRAMES; f++) {
             std::string r = "ok";

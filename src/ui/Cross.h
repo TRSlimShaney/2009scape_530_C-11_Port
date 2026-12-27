@@ -7,13 +7,13 @@ namespace rt4 {
 class Cross {
 public:
     enum Type { NONE, WALK, ACT };  // yellow, and red
-    static int type;
-    static int milliseconds;
-    static int x, y;
+    int type = 0;
+    int milliseconds = 0;
+    int x = 0, y = 0;
 
-    static void show(Type newType);
-    static void update();
-    static void draw();
+    void show(Type newType);
+    void update();
+    void draw();
 };
 
 } // namespace rt4

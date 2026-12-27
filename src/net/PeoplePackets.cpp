@@ -133,7 +133,7 @@ void readChat(Packet& in, Player& player) {
     const int style = in.ig2(), rank = in.g1(), size = in.g1();  // rank: 1 is a player moderator, 2 a Jagex one
     const int end = in.offset + size;
     const bool isQuickChat = (style & 0x8000) != 0;
-    if (player.username != nullptr && player.appearance != nullptr && !Chat::isHidden(player.username.toBase37(), rank, isQuickChat) && Player::inTutorialIsland == 0) {
+    if (player.username != nullptr && player.appearance != nullptr && !theClient().chat.isHidden(player.username.toBase37(), rank, isQuickChat) && Player::inTutorialIsland == 0) {
         Buffer text(5000);
         in.igdata(size, text.data);
         int phrase = -1;
@@ -149,7 +149,7 @@ void readChat(Packet& in, Player& player) {
         player.chatColor = (isQuickChat ? style & 0x7FFF : style) >> 8;
         player.chatLoops = 150;
         const bool isModerator = rank == 1 || rank == 2;
-        Chat::add(phrase, isQuickChat ? 17 : isModerator ? 1 : 2, message, nullptr, (isModerator ? Chat::crownOf(rank) : Text("")) + player.getName());
+        theClient().chat.add(phrase, isQuickChat ? 17 : isModerator ? 1 : 2, message, nullptr, (isModerator ? Chat::crownOf(rank) : Text("")) + player.getName());
     }
     in.offset = end;
 }
@@ -195,7 +195,7 @@ void readPlayerDetails(Packet& in, int id) {
         player->chatMessage = in.gjstr();
         const bool isForAll = player->chatMessage.charAt(0) == '~';
         if (isForAll) player->chatMessage = player->chatMessage.substring(1);
-        if (isForAll || player == theClient().players.self) Chat::add(player->getName(), 2, player->chatMessage);
+        if (isForAll || player == theClient().players.self) theClient().chat.add(player->getName(), 2, player->chatMessage);
         player->chatEffect = 0;
         player->chatColor = 0;
         player->chatLoops = 150;

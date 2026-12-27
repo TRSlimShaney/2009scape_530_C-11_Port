@@ -107,16 +107,16 @@ void GameShell::placeCanvas(int mode) {
 }
 
 void GameShell::updateCanvasSize() {
-    placeCanvas(DisplayMode::getWindowMode());
-    if (InterfaceList::topLevelInterface != -1) InterfaceLayout::fitAll(true);
+    placeCanvas(theClient().displayMode.getWindowMode());
+    if (theClient().interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(true);
     paintFrameLetterbox();
 }
 
 void GameShell::renewCanvas() {
     if (mainWindow != nullptr) mainWindow->removeCanvas();
     window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
-    Keyboard::releaseAll();
-    Mouse::letGo();
+    theClient().keyboard.releaseAll();
+    theClient().mouse.letGo();
     s_hasFocus = true;
     focus = true;
     fullRedraw = true;
@@ -162,8 +162,8 @@ void GameShell::focusChanged(bool hasFocus) {
     if (hasFocus) {
         fullRedraw = true;
     } else {
-        Keyboard::releaseAll();
-        Mouse::letGo();
+        theClient().keyboard.releaseAll();
+        theClient().mouse.letGo();
     }
 }
 
@@ -172,29 +172,29 @@ void GameShell::uncovered() {
     if (!GlRenderer::enabled && MonotonicClock::currentTimeMillis() - s_canvasTime > 1000) replaceCanvas = true;
 }
 
-void GameShell::keyPressed(int key) { Keyboard::press(key); }
-void GameShell::keyReleased(int key) { Keyboard::release(key); }
-void GameShell::typed(int c) { Keyboard::typeLetter(c); }
+void GameShell::keyPressed(int key) { theClient().keyboard.press(key); }
+void GameShell::keyReleased(int key) { theClient().keyboard.release(key); }
+void GameShell::typed(int c) { theClient().keyboard.typeLetter(c); }
 
 void GameShell::mouseMoved(int x, int y) {
-    Mouse::idleLoops = 0;
-    Mouse::moveTo(x, y);
+    theClient().mouse.idleLoops = 0;
+    theClient().mouse.moveTo(x, y);
 }
 
 void GameShell::mouseLeft() { mouseMoved(-1, -1); }
 
 void GameShell::mousePressed(int x, int y, bool isRight) {
     mouseMoved(x, y);
-    Mouse::click(isRight ? 2 : 1);
-    Mouse::hold(isRight ? 2 : 1);
+    theClient().mouse.click(isRight ? 2 : 1);
+    theClient().mouse.hold(isRight ? 2 : 1);
 }
 
 void GameShell::mouseReleased() {
-    Mouse::idleLoops = 0;
-    Mouse::letGo();
+    theClient().mouse.idleLoops = 0;
+    theClient().mouse.letGo();
 }
 
-void GameShell::wheelTurned(int by) { Mouse::turnWheel(by); }
+void GameShell::wheelTurned(int by) { theClient().mouse.turnWheel(by); }
 
 // ---- the loop ----------------------------------------------------------------------------------
 
@@ -315,7 +315,7 @@ void GameShell::redraw() {
 }
 
 void GameShell::turnCamera() {
-    const auto isDown = [](Keyboard::Key key) { return (bool)Keyboard::pressedKeys.at(key); };
+    const auto isDown = [](Keyboard::Key key) { return (bool)theClient().keyboard.pressedKeys.at(key); };
     const bool up = isDown(Keyboard::KEY_UP), down = isDown(Keyboard::KEY_DOWN), left = isDown(Keyboard::KEY_LEFT), right = isDown(Keyboard::KEY_RIGHT);
     if (!up && !down && !left && !right) return;
     if (up || down) theClient().camera.pitch += up ? calcRenderDelta(18.0) : -calcRenderDelta(18.0);

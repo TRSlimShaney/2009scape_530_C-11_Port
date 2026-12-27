@@ -14,25 +14,25 @@ class Component;
 class InterfaceInput {
 public:
     struct Key { int code, character; };
-    static std::vector<Key> typed;  // in this cycle
+    std::vector<Key> typed;  // in this cycle
 
-    static int mouseX, mouseY;  // where the interfaces take the mouse to be: of a click, that place
+    int mouseX = 0, mouseY = 0;  // where the interfaces take the mouse to be: of a click, that place
 
     // In interfaces of the older kind:
-    static Ref<Component> hovered;      // it looks different, or shows another
-    static Ref<Component> tooltipOf;    // the mouse is over it
-    static bool isTooltipShown();       // after a while
+    Ref<Component> hovered;      // it looks different, or shows another
+    Ref<Component> tooltipOf;    // the mouse is over it
+    bool isTooltipShown();       // after a while
 
     enum MapDrag { NOT_DRAGGED, HELD, MOVED };
-    static MapDrag worldMapDrag;
+    MapDrag worldMapDrag = NOT_DRAGGED;
 
     // Every cycle:
-    static void begin();       // reads the keys
-    static void update();      // finds out which scripts are to run
-    static void runScripts();  // those
-    static void end();         // redraws what the mouse went to or left
+    void begin();       // reads the keys
+    void update();      // finds out which scripts are to run
+    void runScripts();  // those
+    void end();         // redraws what the mouse went to or left
 
-    static void addScript(const Ref<Component>& component, const ScriptCall& script);  // to those that are to run
+    void addScript(const Ref<Component>& component, const ScriptCall& script);  // to those that are to run
 };
 
 } // namespace rt4

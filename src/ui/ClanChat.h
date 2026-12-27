@@ -17,24 +17,24 @@ public:
         int world = 0;
         int8_t rank = 0;
     };
-    static Text name, owner;  // missing if the user isn't in one
-    static std::vector<Member> members;  // by name
-    static int8_t rank;     // the user's
-    static int8_t minKick;  // the rank it takes
-    static int transmitAt;
+    Text name, owner;  // missing if the user isn't in one
+    std::vector<Member> members;  // by name
+    int8_t rank = 0;     // the user's
+    int8_t minKick = 0;  // the rank it takes
+    int transmitAt = 0;
 
-    static const Member* at(int index);  // null if there is none
-    static const Member* find(int64_t key);
+    const Member* at(int index);  // null if there is none
+    const Member* find(int64_t key);
 
     // Asked by the user
-    static void leave();
-    static void join(int64_t ownerKey);
-    static void kick(const Text& name);
+    void leave();
+    void join(int64_t ownerKey);
+    void kick(const Text& name);
     // From the server
-    static void clear();
-    static void setMembers(const std::vector<Member>& newMembers);
-    static void removeMember(int64_t key, int world);
-    static void updateMember(const Member& member);
+    void clear();
+    void setMembers(const std::vector<Member>& newMembers);
+    void removeMember(int64_t key, int world);
+    void updateMember(const Member& member);
 };
 
 } // namespace rt4

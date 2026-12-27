@@ -1,6 +1,7 @@
 // See PadDraw.h.
 #include "gamepad/PadDraw.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include "core/Text.h"
 #include "graphics/Font.h"
@@ -67,8 +68,8 @@ Text PadDraw::string(const std::string& s) {
 
 void PadDraw::changed(int x, int y, int width, int height) {
     if (GlRenderer::enabled) return;
-    ScreenAreas::redraw(x, y, width, height);
-    ScreenAreas::change(x, y, width, height);
+    theClient().screenAreas.redraw(x, y, width, height);
+    theClient().screenAreas.change(x, y, width, height);
 }
 
 } // namespace rt4

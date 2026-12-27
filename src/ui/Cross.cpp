@@ -1,21 +1,18 @@
 #include "ui/Cross.h"
 
+#include "client/Client.h"
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
 #include "ui/Mouse.h"
 
 namespace rt4 {
 
-int Cross::type = 0;
-int Cross::milliseconds = 0;
-int Cross::x = 0;
-int Cross::y = 0;
 
 void Cross::show(Type newType) {
     type = newType;
     milliseconds = 0;
-    x = Mouse::clickX;
-    y = Mouse::clickY;
+    x = theClient().mouse.clickX;
+    y = theClient().mouse.clickY;
 }
 
 void Cross::update() {

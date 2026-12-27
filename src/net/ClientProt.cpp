@@ -35,12 +35,12 @@ namespace rt4 {
 
 bool ClientProt::isForServer(const Component& button) {
     enum { LOGOUT = 205 };
-    if (button.clientCode == LOGOUT) Protocol::logoutTimer = 250;
+    if (button.clientCode == LOGOUT) theClient().protocol.logoutTimer = 250;
     return button.clientCode <= 0 || button.clientCode == LOGOUT;
 }
 
 void ClientProt::sendButtonClick(const Text& opBase, int childId, int op, int componentId) {
-    Ref<Component> component = InterfaceList::getComponent(componentId, childId);
+    Ref<Component> component = theClient().interfaces.getComponent(componentId, childId);
     if (component == nullptr) {
         return;
     }
@@ -50,18 +50,18 @@ void ClientProt::sendButtonClick(const Text& opBase, int childId, int op, int co
         request.op = op;
         ScriptRunner::run(request);
     }
-    if (!isForServer(*component) || !InterfaceList::getServerActiveProperties(*component).isButtonEnabled(op - 1)) return;
+    if (!isForServer(*component) || !theClient().interfaces.getServerActiveProperties(*component).isButtonEnabled(op - 1)) return;
     static const int OPCODES[] = {155, 196, 124, 199, 234, 168, 166, 64, 53, 9};
     if (op < 1 || op > 10) return;
-    Protocol::outboundBuffer.p1isaac(OPCODES[op - 1]);
-    Protocol::outboundBuffer.p4(componentId);
-    Protocol::outboundBuffer.p2(childId);
+    theClient().protocol.outboundBuffer.p1isaac(OPCODES[op - 1]);
+    theClient().protocol.outboundBuffer.p4(componentId);
+    theClient().protocol.outboundBuffer.p2(childId);
 }
 
 void ClientProt::sendMovePacket(PathFinder::Reason reason) {
     const std::vector<PathFinder::Turn>& path = theClient().pathFinder.path;
     const int length = std::min((int)path.size(), 25);
-    Packet& out = Protocol::outboundBuffer;
+    Packet& out = theClient().protocol.outboundBuffer;
     if (reason == PathFinder::CLICK) out.p1isaac(MOVE_GAMECLICK);
     else if (reason == PathFinder::MINIMAP_CLICK) out.p1isaac(MOVE_MINIMAPCLICK);
     else out.p1isaac(MOVE_TO_TARGET);
@@ -69,7 +69,7 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
     out.p1(length * 2 + 3 + (reason == PathFinder::MINIMAP_CLICK ? 14 : 0));
 
     const PathFinder::Turn first = path.back();
-    out.p1add(Keyboard::pressedKeys.at(Keyboard::KEY_CTRL) ? 1 : 0);
+    out.p1add(theClient().keyboard.pressedKeys.at(Keyboard::KEY_CTRL) ? 1 : 0);
     out.p2(theClient().camera.originX + first.x);
     out.p2add(theClient().camera.originY + first.y);
     for (int i = 1; i < length; i++) {
@@ -77,21 +77,21 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
         out.p1add(turn.x - first.x);
         out.p1sub(turn.y - first.y);
     }
-    MiniMap::flagX = path[0].x;
-    MiniMap::flagY = path[0].y;
+    theClient().miniMap.flagX = path[0].x;
+    theClient().miniMap.flagY = path[0].y;
 }
 
 void ClientProt::closeWidget() {
-    Protocol::outboundBuffer.p1isaac(CLOSE_MODAL);
-    InterfaceList::openInterfaces.each([](const OpenInterface& opened) {
-        if (opened.type == 0) InterfaceList::close(opened, true);
+    theClient().protocol.outboundBuffer.p1isaac(CLOSE_MODAL);
+    theClient().interfaces.openInterfaces.each([](const OpenInterface& opened) {
+        if (opened.type == 0) theClient().interfaces.close(opened, true);
     });
-    InterfaceList::endPleaseWait();
+    theClient().interfaces.endPleaseWait();
 }
 
 void ClientProt::clickPlayerOption(int option, const Text& playerName) {
     const Text name = playerName.toPlayerName().toTitleCase();
-    Packet& out = Protocol::outboundBuffer;
+    Packet& out = theClient().protocol.outboundBuffer;
     for (int i = 0; i < theClient().players.size; i++) {
         const int id = theClient().players.ids[i];
         const Ref<Player> player = theClient().players.players.at(id);
@@ -106,33 +106,33 @@ void ClientProt::clickPlayerOption(int option, const Text& playerName) {
         }
         return;
     }
-    Chat::add("", 0, LocalizedText::of(Phrase::UNABLETOFIND) + name);
+    theClient().chat.add("", 0, LocalizedText::of(Phrase::UNABLETOFIND) + name);
 }
 
 void ClientProt::sendWindowDetails() {
-    Protocol::outboundBuffer.p1isaac(WINDOW_STATUS);
-    Protocol::outboundBuffer.p1(DisplayMode::getWindowMode());
-    Protocol::outboundBuffer.p2(GameShell::canvasWidth);
-    Protocol::outboundBuffer.p2(GameShell::canvasHeight);
-    Protocol::outboundBuffer.p1(Preferences::antiAliasingMode);
+    theClient().protocol.outboundBuffer.p1isaac(WINDOW_STATUS);
+    theClient().protocol.outboundBuffer.p1(theClient().displayMode.getWindowMode());
+    theClient().protocol.outboundBuffer.p2(GameShell::canvasWidth);
+    theClient().protocol.outboundBuffer.p2(GameShell::canvasHeight);
+    theClient().protocol.outboundBuffer.p1(Preferences::antiAliasingMode);
 }
 
 void ClientProt::ping(bool force) {
     if (Client::state != Client::PLAYING && Client::state != Client::LOADING_MAP) {
         return;
     }
-    Protocol::ticksSinceWrite++;
-    if (Protocol::ticksSinceWrite < 50 && !force) {
+    theClient().protocol.ticksSinceWrite++;
+    if (theClient().protocol.ticksSinceWrite < 50 && !force) {
         return;
     }
-    Protocol::ticksSinceWrite = 0;
-    if (!LoginManager::pingFailed && Protocol::socket != nullptr) {
-        Protocol::outboundBuffer.p1isaac(NO_TIMEOUT);
+    theClient().protocol.ticksSinceWrite = 0;
+    if (!theClient().login.pingFailed && theClient().protocol.socket != nullptr) {
+        theClient().protocol.outboundBuffer.p1isaac(NO_TIMEOUT);
         try {
-            Protocol::socket->write(Protocol::outboundBuffer.data.data(), Protocol::outboundBuffer.offset);
-            Protocol::outboundBuffer.offset = 0;
+            theClient().protocol.socket->write(theClient().protocol.outboundBuffer.data.data(), theClient().protocol.outboundBuffer.offset);
+            theClient().protocol.outboundBuffer.offset = 0;
         } catch (const IoError&) {
-            LoginManager::pingFailed = true;
+            theClient().login.pingFailed = true;
         }
     }
 }

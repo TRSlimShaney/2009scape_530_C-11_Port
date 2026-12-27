@@ -1,5 +1,6 @@
 #include "ui/PortMenuPages.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cctype>
 
@@ -23,8 +24,6 @@
 
 namespace rt4 {
 
-PortMenuPages::Page PortMenuPages::page = PortMenuPages::SETTINGS;
-int PortMenuPages::row = 0;
 
 namespace {
 
@@ -52,12 +51,12 @@ template <typename List> int placeOf(const List& values, int value) {
 }
 
 void leadsTo(Row& row, Pages::Page page) {
-    row.follow = [page] { Pages::open(page); };
+    row.follow = [page] { theClient().portMenuPages.open(page); };
 }
 
 void addBack(Rows& rows, const std::string& label, const std::string& hint = "") {
     rows.push_back(Row(label, "", hint));
-    rows.back().choose = Pages::back;
+    rows.back().choose = [] { theClient().portMenuPages.back(); };
 }
 
 // ---- The settings ------------------------------------------------------------------------------
@@ -65,9 +64,9 @@ void addBack(Rows& rows, const std::string& label, const std::string& hint = "")
 Row smaaRow() {
     std::string preset = platform::Smaa::name(platform::Smaa::preset());
     preset[0] = (char)std::toupper((unsigned char)preset[0]);
-    Row row("SMAA anti-aliasing", !GlRenderer::enabled ? "High Detail only" : SmaaMenu::supported() ? preset : "Not supported", "Smooths the edges of the 3D view");
-    row.isUsable = SmaaMenu::supported();
-    row.change = [](int by) { SmaaMenu::set((platform::Smaa::Preset)step(platform::Smaa::preset(), by, platform::Smaa::ULTRA + 1)); };
+    Row row("SMAA anti-aliasing", !GlRenderer::enabled ? "High Detail only" : theClient().smaaMenu.supported() ? preset : "Not supported", "Smooths the edges of the 3D view");
+    row.isUsable = theClient().smaaMenu.supported();
+    row.change = [](int by) { theClient().smaaMenu.set((platform::Smaa::Preset)step(platform::Smaa::preset(), by, platform::Smaa::ULTRA + 1)); };
     return row;
 }
 
@@ -105,7 +104,7 @@ Row hudRow() {
     std::vector<int> scales;  // that the window has room for
     for (int scale : SCALES) if (scale == 100 || scale <= most) scales.push_back(scale);
 
-    const bool isResizable = GlRenderer::enabled && DisplayMode::getWindowMode() >= 2, hasRoom = scales.size() > 1;
+    const bool isResizable = GlRenderer::enabled && theClient().displayMode.getWindowMode() >= 2, hasRoom = scales.size() > 1;
     Row row("HUD scale", !GlRenderer::enabled ? "High Detail only" : !isResizable ? "Resizable only" : !hasRoom ? "Needs a larger window" : percent(std::min(Preferences::hudScale, (int)most)),
             "Larger interfaces and text; the scene keeps its detail");
     row.isUsable = isResizable && hasRoom;
@@ -115,7 +114,7 @@ Row hudRow() {
         if (Preferences::hudScale > scales.back() && by < 0) at++;
         Preferences::hudScale = scales[step(at, by, (int)scales.size())];
         GameShell::updateCanvasSize();
-        DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
+        theClient().displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
         Preferences::write();
     };
     return row;
@@ -160,8 +159,8 @@ Row frameLimitRow() {
 Rows settingsRows() {
     Rows rows = {smaaRow(), textureRow(), scalingRow(), hudRow(), animationRow(), motionRow(), frameLimitRow()};
 
-    rows.push_back(Row("Window size", Pages::isFullScreen() ? "Full screen" : nameOf(Pages::windowSize()), "Enter: choose a size"));
-    rows.back().isUsable = !Pages::isFullScreen();
+    rows.push_back(Row("Window size", theClient().portMenuPages.isFullScreen() ? "Full screen" : nameOf(theClient().portMenuPages.windowSize()), "Enter: choose a size"));
+    rows.back().isUsable = !theClient().portMenuPages.isFullScreen();
     leadsTo(rows.back(), Pages::WINDOW_SIZE);
 
     const int server = ServerList::chosen();
@@ -180,7 +179,7 @@ Rows settingsRows() {
 
 Rows sizeRows() {
     static const Pages::Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}};
-    const Pages::Size now = Pages::windowSize();
+    const Pages::Size now = theClient().portMenuPages.windowSize();
     int width = 0, height = 0;
     platform::displayArea(width, height);
     Rows rows;
@@ -211,14 +210,14 @@ void editServer(int server) {
     s_name.text = isNew ? "" : ServerList::servers()[(size_t)server].name;
     s_address.text = isNew ? "" : ServerList::servers()[(size_t)server].address;
     s_port.text = isNew ? "43595" : std::to_string(ServerList::servers()[(size_t)server].port);
-    Pages::open(Pages::EDIT_SERVER);
+    theClient().portMenuPages.open(Pages::EDIT_SERVER);
 }
 
 Row serverRow(int server, const std::string& name, const ServerList::Server& address, const std::string& hint) {
     Row row((server == ServerList::chosen() ? "* " : "") + name, shortened(address.toString(), MAX_VALUE), hint);
     row.choose = [server] {
         ServerList::choose(server);
-        if (ServerList::restartNeeded()) Pages::row = (int)Pages::rows().size() - 2;  // the row that does it
+        if (ServerList::restartNeeded()) theClient().portMenuPages.row = (int)theClient().portMenuPages.rows().size() - 2;  // the row that does it
     };
     return row;
 }
@@ -247,7 +246,7 @@ Rows serverRows() {
 Row fieldRow(const std::string& label, Pages::Field& field, const std::string& hint) {
     Row row(label, field.text, hint);
     row.field = &field;
-    row.choose = [] { Pages::row = Pages::rows()[Pages::row + 1].isUsable ? Pages::row + 1 : 0; };  // on to the next
+    row.choose = [] { theClient().portMenuPages.row = theClient().portMenuPages.rows()[theClient().portMenuPages.row + 1].isUsable ? theClient().portMenuPages.row + 1 : 0; };  // on to the next
     return row;
 }
 
@@ -261,14 +260,14 @@ Rows editRows() {
     rows.back().choose = [server] {
         const int place = s_edited == ServerList::DEFAULT ? (int)ServerList::servers().size() : s_edited;
         ServerList::put(s_edited, server);
-        Pages::open(Pages::SERVERS);
-        Pages::row = place + 1;
+        theClient().portMenuPages.open(Pages::SERVERS);
+        theClient().portMenuPages.row = place + 1;
     };
     if (s_edited != ServerList::DEFAULT) {
         rows.push_back(Row("Remove", "", "Takes it off the list"));
         rows.back().choose = [] {
             ServerList::remove(s_edited);
-            Pages::open(Pages::SERVERS);
+            theClient().portMenuPages.open(Pages::SERVERS);
         };
     }
     addBack(rows, "Cancel");

@@ -4,8 +4,6 @@
 
 namespace rt4 {
 
-FixedArray<Owned<StockMarketOffer>, 6> StockMarketManager::offers;
-int StockMarketManager::transmitAt = 0;
 
 StockMarketOffer::StockMarketOffer(Buffer& data) {
     const int packed = data.g1();

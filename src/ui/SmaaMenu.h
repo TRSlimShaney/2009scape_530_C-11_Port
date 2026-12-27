@@ -23,16 +23,16 @@ public:
     static constexpr int OP_SUPPORTED = 6191;  // -> 1 if the HD renderer can do it
 
     // Off until the client starts, so that the tests see the cache's own screens.
-    static bool enabled;
+    bool enabled = false;
 
     // Uses a setting from now on and saves it with the preferences.
-    static void set(platform::Smaa::Preset preset);
-    static bool supported();
+    void set(platform::Smaa::Preset preset);
+    bool supported();
 
     // InterfaceList::load, with the interface's own components in place.
-    static void addComponents(int interfaceId);
+    void addComponents(int interfaceId);
     // ClientScriptList::get: the script to use for the cache's (null if it has none).
-    static Ref<ClientScript> script(int id, const Ref<ClientScript>& cached);
+    Ref<ClientScript> script(int id, const Ref<ClientScript>& cached);
     // EnumTypeList::get: the settings' names; null for any other enum.
     static Ref<EnumType> names(int id);
 };

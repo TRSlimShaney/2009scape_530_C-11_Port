@@ -27,59 +27,59 @@ void pushPair(ScriptRun& s, int first, int second) {
 
 void pushLabel(ScriptRun& s, int label) {
     const bool isThere = label != -1;
-    s.push(isThere ? WorldMap::labels[label].oneLine() : Text(""));
-    s.push(isThere ? WorldMap::labels[label].size() : 0);
+    s.push(isThere ? theClient().worldMap.labels[label].oneLine() : Text(""));
+    s.push(isThere ? theClient().worldMap.labels[label].size() : 0);
 }
 
 const ScriptInstruction WORLD_MAP[] = {
-    {5200, [](ScriptRun& s) { WorldMap::setZoomPercent(s.number()); }},
-    {5201, [](ScriptRun& s) { s.push(WorldMap::zoomPercent()); }},
-    {5202, [](ScriptRun& s) { WorldMap::highlight(s.number()); }},
-    {5203, [](ScriptRun& s) { WorldMap::panToLabel(WorldMap::findLabelStartingWith(s.text())); }},
+    {5200, [](ScriptRun& s) { theClient().worldMap.setZoomPercent(s.number()); }},
+    {5201, [](ScriptRun& s) { s.push(theClient().worldMap.zoomPercent()); }},
+    {5202, [](ScriptRun& s) { theClient().worldMap.highlight(s.number()); }},
+    {5203, [](ScriptRun& s) { theClient().worldMap.panToLabel(theClient().worldMap.findLabelStartingWith(s.text())); }},
     {5204, [](ScriptRun& s) {
-        const int label = WorldMap::findLabelStartingWith(s.text());
-        s.push(label == -1 ? Text("") : WorldMap::labels[label].oneLine());
+        const int label = theClient().worldMap.findLabelStartingWith(s.text());
+        s.push(label == -1 ? Text("") : theClient().worldMap.labels[label].oneLine());
     }},
-    {5205, [](ScriptRun& s) { WorldMap::open(s.text()); }},
+    {5205, [](ScriptRun& s) { theClient().worldMap.open(s.text()); }},
     {5206, [](ScriptRun& s) {
         const int tile = s.number();
-        const MapInfo* const map = MapList::findAt(tileX(tile), tileY(tile));
+        const MapInfo* const map = theClient().maps.findAt(tileX(tile), tileY(tile));
         s.push(map == nullptr ? Text("") : map->group);
     }},
     {5207, [](ScriptRun& s) {
-        const MapInfo* const map = MapList::find(s.text());
+        const MapInfo* const map = theClient().maps.find(s.text());
         s.push(map != nullptr && map->name != nullptr ? map->name : Text(""));
     }},
-    {5208, [](ScriptRun& s) { pushPair(s, WorldMap::shownWidth, WorldMap::shownHeight); }},
-    {5209, [](ScriptRun& s) { pushPair(s, WorldMap::originX + WorldMap::viewX, WorldMap::originY + WorldMap::length - WorldMap::viewY - 1); }},
+    {5208, [](ScriptRun& s) { pushPair(s, theClient().worldMap.shownWidth, theClient().worldMap.shownHeight); }},
+    {5209, [](ScriptRun& s) { pushPair(s, theClient().worldMap.originX + theClient().worldMap.viewX, theClient().worldMap.originY + theClient().worldMap.length - theClient().worldMap.viewY - 1); }},
     {5210, [](ScriptRun& s) {
-        const MapInfo* const map = WorldMap::current;
+        const MapInfo* const map = theClient().worldMap.current;
         if (map == nullptr) pushPair(s, 0, 0);
         else pushPair(s, map->startX * 64, map->startY * 64);
     }},
     {5211, [](ScriptRun& s) {
-        const MapInfo* const map = WorldMap::current;
+        const MapInfo* const map = theClient().worldMap.current;
         if (map == nullptr) pushPair(s, 0, 0);
         else pushPair(s, map->bounds.maxX - map->bounds.minX, map->bounds.maxY - map->bounds.minY);
     }},
-    {5212, [](ScriptRun& s) { pushLabel(s, WorldMap::firstListedLabel()); }},
-    {5213, [](ScriptRun& s) { pushLabel(s, WorldMap::nextListedLabel()); }},
+    {5212, [](ScriptRun& s) { pushLabel(s, theClient().worldMap.firstListedLabel()); }},
+    {5213, [](ScriptRun& s) { pushLabel(s, theClient().worldMap.nextListedLabel()); }},
     {5214, [](ScriptRun& s) {
         const int tile = s.number();
-        WorldMap::panTo(tileX(tile), tileY(tile));
+        theClient().worldMap.panTo(tileX(tile), tileY(tile));
     }},
     {5215, [](ScriptRun& s) {
         const int tile = s.number();
-        s.pushFlag(MapList::shows(s.text(), tileX(tile), tileY(tile)));
+        s.pushFlag(theClient().maps.shows(s.text(), tileX(tile), tileY(tile)));
     }},
-    {5216, [](ScriptRun& s) { MapList::toggleIcon(s.number()); }},
-    {5217, [](ScriptRun& s) { s.pushFlag(MapList::isIconHidden(s.number())); }},
+    {5216, [](ScriptRun& s) { theClient().maps.toggleIcon(s.number()); }},
+    {5217, [](ScriptRun& s) { s.pushFlag(theClient().maps.isIconHidden(s.number())); }},
     {5218, [](ScriptRun& s) {
-        const MapInfo* const map = WorldMap::current;
+        const MapInfo* const map = theClient().worldMap.current;
         s.push(map == nullptr ? -1 : map->defaultZoom);
     }},
-    {5219, [](ScriptRun& s) { WorldMap::panToLabel(WorldMap::findLabel(s.text())); }},
-    {5220, [](ScriptRun& s) { s.pushFlag(WorldMap::loadPercentage == 100); }},
+    {5219, [](ScriptRun& s) { theClient().worldMap.panToLabel(theClient().worldMap.findLabel(s.text())); }},
+    {5220, [](ScriptRun& s) { s.pushFlag(theClient().worldMap.loadPercentage == 100); }},
 };
 
 // ---- The camera --------------------------------------------------------------------------------

@@ -60,15 +60,15 @@ void PadKeys::move(int way) {
 void PadKeys::button(Gamepad::Button button) {
     switch (button) {
         case Gamepad::A:
-            Keyboard::type(-1, (uint8_t)key(s_row, s_column, s_upper, s_symbols));
+            theClient().keyboard.type(-1, (uint8_t)key(s_row, s_column, s_upper, s_symbols));
             s_upper = false;
             return;
-        case Gamepad::X: Keyboard::type(Keyboard::KEY_BACK_SPACE, -1); return;
-        case Gamepad::Y: Keyboard::type(-1, ' '); return;
+        case Gamepad::X: theClient().keyboard.type(Keyboard::KEY_BACK_SPACE, -1); return;
+        case Gamepad::Y: theClient().keyboard.type(-1, ' '); return;
         case Gamepad::LB: s_upper = !s_upper; s_symbols = false; return;
         case Gamepad::RB: s_symbols = !s_symbols; return;
         case Gamepad::RT:
-            Keyboard::type(Keyboard::KEY_ENTER, -1);
+            theClient().keyboard.type(Keyboard::KEY_ENTER, -1);
             close();
             return;
         case Gamepad::B:

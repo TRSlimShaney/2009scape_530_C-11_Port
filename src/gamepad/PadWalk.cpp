@@ -101,9 +101,9 @@ int64_t doorAt(int x, int y, int dx, int dy) {
 // As choosing it from the menu does.
 void open(int64_t door) {
     static const int ACTIONS[] = {MenuActions::LOC_1, MenuActions::LOC_2, MenuActions::LOC_3, MenuActions::LOC_4, MenuActions::LOC_5};
-    if (MiniMenu::isOpen) return;
+    if (theClient().miniMenu.isOpen) return;
     MenuActions::run(MiniMenu::Entry("", "", ACTIONS[openOption(door)], door, (int)door & 0x7F, (int)door >> 7 & 0x7F));
-    Cross::type = 0;  // it would show where the mouse last clicked
+    theClient().cross.type = 0;  // it would show where the mouse last clicked
 }
 
 } // namespace

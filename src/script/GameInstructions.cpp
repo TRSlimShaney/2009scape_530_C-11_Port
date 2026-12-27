@@ -44,11 +44,9 @@ namespace rt4 {
 namespace {
 
 // Pushes a number or a flag of the client.
-template <int* NUMBER> void get(ScriptRun& s) { s.push(*NUMBER); }
-template <bool* FLAG> void get(ScriptRun& s) { s.pushFlag(*FLAG); }
 
 Packet& send(int opcode) {
-    Packet& out = Protocol::outboundBuffer;
+    Packet& out = theClient().protocol.outboundBuffer;
     out.p1isaac(opcode);
     return out;
 }
@@ -64,8 +62,6 @@ template <typename Write> void sendSized(int opcode, Write write) {
 
 // ---- The player --------------------------------------------------------------------------------
 
-template <UniqueArray<int>* OF_SKILLS> void getOfSkill(ScriptRun& s) { s.push(OF_SKILLS->at(s.number())); }
-
 // Of a container and a place in it. Other players' containers have numbers of their own.
 template <int (*ASK)(int, int), bool IS_OTHERS> void askContainer(ScriptRun& s) {
     const int* const n = s.numbers(2);
@@ -77,7 +73,7 @@ template <bool COUNTS_STACKS> void askTotal(ScriptRun& s) {
     s.push(Inv::getTotalParam(COUNTS_STACKS, n[0], n[1]));
 }
 
-int blackMarks() { return LoginManager::blackmarks >= 5 && LoginManager::blackmarks <= 9 ? LoginManager::blackmarks : 0; }
+int blackMarks() { return theClient().login.blackmarks >= 5 && theClient().login.blackmarks <= 9 ? theClient().login.blackmarks : 0; }
 
 // A tile as scripts have it: the plane, x and y in one number.
 int tileNumber(int plane, int x, int y) { return Wrapping(plane << 28) + (x << 14) + y; }
@@ -92,7 +88,7 @@ const ScriptInstruction PLAYER[] = {
         theClient().players.self->appearance->setColor(n[0], n[1]);
     }},
     {410, [](ScriptRun& s) { theClient().players.self->appearance->setGender(s.number() != 0); }},
-    {3100, [](ScriptRun& s) { Chat::add("", 0, s.text()); }},
+    {3100, [](ScriptRun& s) { theClient().chat.add("", 0, s.text()); }},
     {3101, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
         theClient().players.self->act(n[0], n[1]);
@@ -101,16 +97,16 @@ const ScriptInstruction PLAYER[] = {
         const int* const n = s.numbers(3);
         SoundPlayer::play(n[1], n[0], n[2]);
     }},
-    {3201, [](ScriptRun& s) { MusicPlayer::playSong(s.number()); }},
-    {3202, [](ScriptRun& s) { MusicPlayer::playJingle(s.numbers(2)[0]); }},
-    {3300, get<&Client::cycle>},
+    {3201, [](ScriptRun& s) { theClient().musicPlayer.playSong(s.number()); }},
+    {3202, [](ScriptRun& s) { theClient().musicPlayer.playJingle(s.numbers(2)[0]); }},
+    {3300, [](ScriptRun& s) { s.push(Client::cycle); }},
     {3301, askContainer<Inv::getItemType, false>},
     {3302, askContainer<Inv::getItemCount, false>},
     {3303, askContainer<Inv::getSlotTotal, false>},
     {3304, [](ScriptRun& s) { s.push(InvTypeList::get(s.number())->size); }},
-    {3305, getOfSkill<&PlayerSkillXpTable::boostedLevels>},
-    {3306, getOfSkill<&PlayerSkillXpTable::baseLevels>},
-    {3307, getOfSkill<&PlayerSkillXpTable::experience>},
+    {3305, [](ScriptRun& s) { s.push(PlayerSkillXpTable::boostedLevels.at(s.number())); }},
+    {3306, [](ScriptRun& s) { s.push(PlayerSkillXpTable::baseLevels.at(s.number())); }},
+    {3307, [](ScriptRun& s) { s.push(PlayerSkillXpTable::experience.at(s.number())); }},
     {3308, [](ScriptRun& s) {
         const Player& self = *theClient().players.self;
         s.push(tileNumber(Player::plane, theClient().camera.originX + (self.xFine >> 7), theClient().camera.originY + (self.yFine >> 7)));
@@ -118,35 +114,35 @@ const ScriptInstruction PLAYER[] = {
     {3309, [](ScriptRun& s) { s.push((s.number() >> 14) & 0x3FFF); }},  // a tile's x
     {3310, [](ScriptRun& s) { s.push(s.number() >> 28); }},             // plane
     {3311, [](ScriptRun& s) { s.push(s.number() & 0x3FFF); }},          // y
-    {3312, get<&LoginManager::mapMembers>},
+    {3312, [](ScriptRun& s) { s.pushFlag(theClient().login.mapMembers); }},
     {3313, askContainer<Inv::getItemType, true>},
     {3314, askContainer<Inv::getItemCount, true>},
     {3315, askContainer<Inv::getSlotTotal, true>},
-    {3316, [](ScriptRun& s) { s.push(LoginManager::staffModLevel < 2 ? 0 : LoginManager::staffModLevel); }},
-    {3317, get<&Player::rebootTimer>},
-    {3318, get<&Player::worldId>},
-    {3321, get<&Player::runEnergy>},
-    {3322, get<&Player::weight>},
+    {3316, [](ScriptRun& s) { s.push(theClient().login.staffModLevel < 2 ? 0 : theClient().login.staffModLevel); }},
+    {3317, [](ScriptRun& s) { s.push(Player::rebootTimer); }},
+    {3318, [](ScriptRun& s) { s.push(Player::worldId); }},
+    {3321, [](ScriptRun& s) { s.push(Player::runEnergy); }},
+    {3322, [](ScriptRun& s) { s.push(Player::weight); }},
     {3323, [](ScriptRun& s) { s.pushFlag(blackMarks() != 0); }},
     {3324, [](ScriptRun& s) { s.push(blackMarks()); }},
-    {3325, get<&LoginManager::playerMember>},
+    {3325, [](ScriptRun& s) { s.pushFlag(theClient().login.playerMember); }},
     {3326, [](ScriptRun& s) { s.push(theClient().players.self->combatLevel); }},
     {3327, [](ScriptRun& s) { s.pushFlag(theClient().players.self->appearance->gender); }},
-    {3328, [](ScriptRun& s) { s.pushFlag(LoginManager::playerUnderage && !LoginManager::parentalChatConsent); }},
-    {3329, get<&LoginManager::mapQuickChat>},
+    {3328, [](ScriptRun& s) { s.pushFlag(theClient().login.playerUnderage && !theClient().login.parentalChatConsent); }},
+    {3329, [](ScriptRun& s) { s.pushFlag(theClient().login.mapQuickChat); }},
     {3330, [](ScriptRun& s) { s.push(Inv::getFreeSpace(s.number())); }},
     {3331, askTotal<false>},
     {3332, askTotal<true>},
-    {3333, get<&LoginManager::loginType>},
-    {3335, get<&Client::language>},
+    {3333, [](ScriptRun& s) { s.push(theClient().login.loginType); }},
+    {3335, [](ScriptRun& s) { s.push(Client::language); }},
     {3336, [](ScriptRun& s) {  // moves a tile
         const int* const n = s.numbers(4);
         s.push(Wrapping(n[0]) + tileNumber(n[2], n[1], n[3]));
     }},
-    {3337, get<&Client::affiliate>},
-    {5100, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys.at(Keyboard::KEY_ALT)); }},
-    {5101, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys.at(Keyboard::KEY_CTRL)); }},
-    {5102, [](ScriptRun& s) { s.pushFlag(Keyboard::pressedKeys.at(Keyboard::KEY_SHIFT)); }},
+    {3337, [](ScriptRun& s) { s.push(Client::affiliate); }},
+    {5100, [](ScriptRun& s) { s.pushFlag(theClient().keyboard.pressedKeys.at(Keyboard::KEY_ALT)); }},
+    {5101, [](ScriptRun& s) { s.pushFlag(theClient().keyboard.pressedKeys.at(Keyboard::KEY_CTRL)); }},
+    {5102, [](ScriptRun& s) { s.pushFlag(theClient().keyboard.pressedKeys.at(Keyboard::KEY_SHIFT)); }},
 };
 
 // ---- Answers to the server ---------------------------------------------------------------------
@@ -174,11 +170,11 @@ const ScriptInstruction ANSWERS[] = {
     }},
     {3108, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
-        Dragging::start(InterfaceList::getComponent(n[2]), n[0], n[1]);
+        theClient().dragging.start(theClient().interfaces.getComponent(n[2]), n[0], n[1]);
     }},
     {3109, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        Dragging::start(s.active(), n[0], n[1]);
+        theClient().dragging.start(s.active(), n[0], n[1]);
     }},
     {3110, [](ScriptRun& s) {
         const int number = s.number();
@@ -199,16 +195,14 @@ const ScriptInstruction ANSWERS[] = {
 
 Text orNothing(const Text& text) { return text == nullptr ? Text("") : text; }
 
-const FriendsList::Friend* friendAt(ScriptRun& s) { return FriendsList::at(s.number()); }
-const ClanChat::Member* memberAt(ScriptRun& s) { return ClanChat::at(s.number()); }
+const FriendsList::Friend* friendAt(ScriptRun& s) { return theClient().friendsList.at(s.number()); }
+const ClanChat::Member* memberAt(ScriptRun& s) { return theClient().clanChat.at(s.number()); }
 
 // A player's name without the crown in front of it.
 Text nameOf(const Text& shown) { return shown.startsWith("<img=0>") || shown.startsWith("<img=1>") ? shown.substring(7) : shown; }
 
-template <void (*DO)(int64_t)> void withName(ScriptRun& s) { DO(s.text().toBase37()); }
-
 const ScriptInstruction OTHERS[] = {
-    {3600, [](ScriptRun& s) { s.push(FriendsList::state == 0 ? -2 : FriendsList::state == 1 ? -1 : (int)FriendsList::all.size()); }},
+    {3600, [](ScriptRun& s) { s.push(theClient().friendsList.state == 0 ? -2 : theClient().friendsList.state == 1 ? -1 : (int)theClient().friendsList.all.size()); }},
     {3601, [](ScriptRun& s) {
         const FriendsList::Friend* const one = friendAt(s);
         s.push(one == nullptr ? Text("") : one->name);
@@ -223,19 +217,19 @@ const ScriptInstruction OTHERS[] = {
     }},
     {3604, [](ScriptRun& s) {
         const int rank = s.number();
-        FriendsList::setRank(s.text(), rank);
+        theClient().friendsList.setRank(s.text(), rank);
     }},
-    {3605, withName<FriendsList::add>},
-    {3606, withName<FriendsList::remove>},
-    {3607, withName<IgnoreList::add>},
-    {3608, withName<IgnoreList::remove>},
-    {3609, [](ScriptRun& s) { s.pushFlag(FriendsList::contains(nameOf(s.text()))); }},
+    {3605, [](ScriptRun& s) { theClient().friendsList.add(s.text().toBase37()); }},
+    {3606, [](ScriptRun& s) { theClient().friendsList.remove(s.text().toBase37()); }},
+    {3607, [](ScriptRun& s) { theClient().ignoreList.add(s.text().toBase37()); }},
+    {3608, [](ScriptRun& s) { theClient().ignoreList.remove(s.text().toBase37()); }},
+    {3609, [](ScriptRun& s) { s.pushFlag(theClient().friendsList.contains(nameOf(s.text()))); }},
     {3610, [](ScriptRun& s) {
         const FriendsList::Friend* const one = friendAt(s);
         s.push(one == nullptr ? Text("") : one->worldName);
     }},
-    {3611, [](ScriptRun& s) { s.push(orNothing(ClanChat::name).toTitleCase()); }},
-    {3612, [](ScriptRun& s) { s.push(ClanChat::name == nullptr ? 0 : (int)ClanChat::members.size()); }},
+    {3611, [](ScriptRun& s) { s.push(orNothing(theClient().clanChat.name).toTitleCase()); }},
+    {3612, [](ScriptRun& s) { s.push(theClient().clanChat.name == nullptr ? 0 : (int)theClient().clanChat.members.size()); }},
     {3613, [](ScriptRun& s) {
         const ClanChat::Member* const one = memberAt(s);
         s.push(one == nullptr ? Text("") : one->name.toTitleCase());
@@ -248,23 +242,23 @@ const ScriptInstruction OTHERS[] = {
         const ClanChat::Member* const one = memberAt(s);
         s.push(one == nullptr ? 0 : (int)one->rank);
     }},
-    {3616, [](ScriptRun& s) { s.push((int)ClanChat::minKick); }},
-    {3617, [](ScriptRun& s) { ClanChat::kick(s.text()); }},
-    {3618, [](ScriptRun& s) { s.push((int)ClanChat::rank); }},
-    {3619, withName<ClanChat::join>},
-    {3620, [](ScriptRun&) { ClanChat::leave(); }},
-    {3621, [](ScriptRun& s) { s.push(FriendsList::state == 0 ? -1 : (int)IgnoreList::all.size()); }},
+    {3616, [](ScriptRun& s) { s.push((int)theClient().clanChat.minKick); }},
+    {3617, [](ScriptRun& s) { theClient().clanChat.kick(s.text()); }},
+    {3618, [](ScriptRun& s) { s.push((int)theClient().clanChat.rank); }},
+    {3619, [](ScriptRun& s) { theClient().clanChat.join(s.text().toBase37()); }},
+    {3620, [](ScriptRun&) { theClient().clanChat.leave(); }},
+    {3621, [](ScriptRun& s) { s.push(theClient().friendsList.state == 0 ? -1 : (int)theClient().ignoreList.all.size()); }},
     {3622, [](ScriptRun& s) {
         const int index = s.number();
-        const bool isThere = FriendsList::state != 0 && index >= 0 && index < (int)IgnoreList::all.size();
-        s.push(isThere ? IgnoreList::all[index].name.toTitleCase() : Text(""));
+        const bool isThere = theClient().friendsList.state != 0 && index >= 0 && index < (int)theClient().ignoreList.all.size();
+        s.push(isThere ? theClient().ignoreList.all[index].name.toTitleCase() : Text(""));
     }},
-    {3623, [](ScriptRun& s) { s.pushFlag(IgnoreList::contains(nameOf(s.text()))); }},
+    {3623, [](ScriptRun& s) { s.pushFlag(theClient().ignoreList.contains(nameOf(s.text()))); }},
     {3624, [](ScriptRun& s) {  // is it the user?
         const ClanChat::Member* const one = memberAt(s);
         s.pushFlag(one != nullptr && one->name.equalsIgnoreCase(theClient().players.self->username));
     }},
-    {3625, [](ScriptRun& s) { s.push(orNothing(ClanChat::owner).toTitleCase()); }},
+    {3625, [](ScriptRun& s) { s.push(orNothing(theClient().clanChat.owner).toTitleCase()); }},
     {3626, [](ScriptRun& s) {
         const ClanChat::Member* const one = memberAt(s);
         s.push(one == nullptr ? Text("") : one->worldName);
@@ -273,14 +267,14 @@ const ScriptInstruction OTHERS[] = {
         const FriendsList::Friend* const one = friendAt(s);
         s.pushFlag(one != nullptr && one->sameGame);
     }},
-    {3628, [](ScriptRun& s) { s.push(FriendsList::indexOf(nameOf(s.text()))); }},
-    {3629, get<&Client::country>},
+    {3628, [](ScriptRun& s) { s.push(theClient().friendsList.indexOf(nameOf(s.text()))); }},
+    {3629, [](ScriptRun& s) { s.push(Client::country); }},
 };
 
 // ---- The Grand Exchange ------------------------------------------------------------------------
 
-template <int StockMarketOffer::* FIELD> void getOfOffer(ScriptRun& s) { s.push((*StockMarketManager::offers.at(s.number())).*FIELD); }
-template <int STATUS> void isOfferSo(ScriptRun& s) { s.pushFlag(StockMarketManager::offers.at(s.number())->status == STATUS); }
+template <int StockMarketOffer::* FIELD> void getOfOffer(ScriptRun& s) { s.push((*theClient().stockMarket.offers.at(s.number())).*FIELD); }
+template <int STATUS> void isOfferSo(ScriptRun& s) { s.pushFlag(theClient().stockMarket.offers.at(s.number())->status == STATUS); }
 
 const ScriptInstruction EXCHANGE[] = {
     {3903, getOfOffer<&StockMarketOffer::type>},
@@ -297,7 +291,7 @@ const ScriptInstruction EXCHANGE[] = {
 
 // ---- Chat --------------------------------------------------------------------------------------
 
-bool mayTalk() { return LoginManager::staffModLevel != 0 || ((!LoginManager::playerUnderage || LoginManager::parentalChatConsent) && !LoginManager::mapQuickChat); }
+bool mayTalk() { return theClient().login.staffModLevel != 0 || ((!theClient().login.playerUnderage || theClient().login.parentalChatConsent) && !theClient().login.mapQuickChat); }
 
 // What can stand in front of a message, in English and in the user's language.
 typedef Phrase P;
@@ -325,7 +319,7 @@ template <int N> int takeOff(Text& message, const P (&words)[N], const P (&local
 
 void say(ScriptRun& s) {
     Text message = s.text();
-    if (message.startsWith("::")) return Cheat::execute(message);
+    if (message.startsWith("::")) return theClient().cheats.execute(message);
     if (!mayTalk()) return;
     const int color = takeOff(message, COLORS, LOCAL_COLORS), effect = takeOff(message, EFFECTS, LOCAL_EFFECTS);
     sendSized(ClientProt::MESSAGE_PUBLIC, [&](Packet& out) {
@@ -347,18 +341,18 @@ void tell(ScriptRun& s) {
 const int MESSAGES = 100;
 
 // Of one of the last messages
-template <UniqueArray<Text>* LINES> void getLine(ScriptRun& s) {
+void pushLine(ScriptRun& s, const UniqueArray<Text>& lines) {
     const int index = s.number();
-    s.push(index < MESSAGES ? orNothing(LINES->at(index)) : Text(""));
+    s.push(index < MESSAGES ? orNothing(lines.at(index)) : Text(""));
 }
 
 const ScriptInstruction CHAT[] = {
-    {5000, get<&Chat::publicFilter>},
+    {5000, [](ScriptRun& s) { s.push(theClient().chat.publicFilter); }},
     {5001, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
-        Chat::publicFilter = n[0];
-        Chat::privateFilter = n[1];
-        Chat::tradeFilter = n[2];
+        theClient().chat.publicFilter = n[0];
+        theClient().chat.privateFilter = n[1];
+        theClient().chat.tradeFilter = n[2];
         Packet& out = send(ClientProt::SET_CHATFILTERSETTINGS);
         for (int i = 0; i < 3; i++) out.p1(n[i]);
     }},
@@ -370,26 +364,26 @@ const ScriptInstruction CHAT[] = {
         out.p1(n[0] - 1);
         out.p1(n[1]);
     }},
-    {5003, getLine<&Chat::messages>},
+    {5003, [](ScriptRun& s) { pushLine(s, theClient().chat.messages); }},
     {5004, [](ScriptRun& s) {
         const int index = s.number();
-        s.push(index < MESSAGES && Chat::messages.at(index) != nullptr ? Chat::types.at(index) : -1);
+        s.push(index < MESSAGES && theClient().chat.messages.at(index) != nullptr ? theClient().chat.types.at(index) : -1);
     }},
-    {5005, get<&Chat::privateFilter>},
+    {5005, [](ScriptRun& s) { s.push(theClient().chat.privateFilter); }},
     {5008, say},
     {5009, tell},
-    {5010, getLine<&Chat::names>},
-    {5011, getLine<&Chat::clans>},
+    {5010, [](ScriptRun& s) { pushLine(s, theClient().chat.names); }},
+    {5011, [](ScriptRun& s) { pushLine(s, theClient().chat.clans); }},
     {5012, [](ScriptRun& s) {
         const int index = s.number();
-        s.push(index < MESSAGES ? Chat::phraseIds.at(index) : -1);
+        s.push(index < MESSAGES ? theClient().chat.phraseIds.at(index) : -1);
     }},
     {5015, [](ScriptRun& s) {
         const bool isLoggedIn = theClient().players.self != nullptr && theClient().players.self->username != nullptr;
         s.push(isLoggedIn ? theClient().players.self->getName() : Player::usernameInput);
     }},
-    {5016, get<&Chat::tradeFilter>},
-    {5017, get<&Chat::size>},
+    {5016, [](ScriptRun& s) { s.push(theClient().chat.tradeFilter); }},
+    {5017, [](ScriptRun& s) { s.push(theClient().chat.size); }},
 };
 
 // ---- Quick chat --------------------------------------------------------------------------------

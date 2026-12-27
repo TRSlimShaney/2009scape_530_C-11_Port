@@ -10,22 +10,22 @@ namespace rt4 {
 class Mouse {
 public:
     // For the game, which takes what has come in once each cycle, with loop
-    static void loop();
-    static int lastMouseX, lastMouseY;
-    static int pressedButton;  // that is held
-    static int clickButton, clickX, clickY;  // the click since the last cycle
-    static int64_t clickTime;
-    static int64_t prevClickTime;  // for the server
-    static int wheelRotation;  // in this cycle, down positive
-    static std::atomic<int> idleLoops;  // since it was used
+    void loop();
+    int lastMouseX = 0, lastMouseY = 0;
+    int pressedButton = 0;  // that is held
+    int clickButton = 0, clickX = 0, clickY = 0;  // the click since the last cycle
+    int64_t clickTime = 0;
+    int64_t prevClickTime = 0;  // for the server
+    int wheelRotation = 0;  // in this cycle, down positive
+    std::atomic<int> idleLoops{0};  // since it was used
 
     // For the window and the controller
-    static std::atomic<int> currentMouseX, currentMouseY;
-    static void moveTo(int x, int y);
-    static void click(int button);  // where it is
-    static void hold(int button);
-    static void letGo();
-    static void turnWheel(int by);
+    std::atomic<int> currentMouseX{-1}, currentMouseY{-1};
+    void moveTo(int x, int y);
+    void click(int button);  // where it is
+    void hold(int button);
+    void letGo();
+    void turnWheel(int by);
 };
 
 } // namespace rt4

@@ -76,7 +76,7 @@ struct Clip {
 
     bool isEmpty() const { return left >= right || top >= bottom; }
     bool hasMouse() const {
-        return InterfaceInput::mouseX >= left && InterfaceInput::mouseX < right && InterfaceInput::mouseY >= top && InterfaceInput::mouseY < bottom;
+        return theClient().interfaceInput.mouseX >= left && theClient().interfaceInput.mouseX < right && theClient().interfaceInput.mouseY >= top && theClient().interfaceInput.mouseY < bottom;
     }
     bool touches(int x, int y, int size) const { return x + size > left && x < right && y + size > top && y < bottom; }
     Clip with(const Clip& other) const {
@@ -95,7 +95,7 @@ struct Placed {
     Component* scrolled;        // what it is in, if that is of the same interface
 
     int opacity() const { return 256 - (transparency & 0xFF); }
-    bool isHovered() const { return InterfaceInput::hovered == component; }
+    bool isHovered() const { return theClient().interfaceInput.hovered == component; }
 };
 
 // The one that is dragged is drawn over all others, unless it should not be.
@@ -118,10 +118,10 @@ void startClip(const Clip& clip) {
     if (!GlRenderer::enabled) Rasteriser::prepare();
 }
 
-void keepRedrawing(int area) { ScreenAreas::all[area].isStale = ScreenAreas::all[area].isChanged = true; }
+void keepRedrawing(int area) { theClient().screenAreas.all[area].isStale = theClient().screenAreas.all[area].isChanged = true; }
 
 void redrawIfFailed(const Ref<Component>& component) {
-    if (Component::loadFailed) InterfaceList::redraw(*component);
+    if (Component::loadFailed) theClient().interfaces.redraw(*component);
 }
 
 // ---- What the client itself puts in some components ----
@@ -177,7 +177,7 @@ void drawStatistics(int right, int y) {
     }
 
     int size = 0, verified = 0, complete = 0;
-    for (const auto& provider : Archives::providers) {
+    for (const auto& provider : theClient().archives.providers) {
         size += provider->getIndexSize();
         verified += provider->getVerifiedGroups();
         complete += provider->getTotalVerifiedGroups();
@@ -193,32 +193,32 @@ bool drawContents(const Placed& p) {
     case Component::LOGIN_SCENE:
         if (!GlRenderer::enabled) return false;
     case Component::GAME:
-        InterfaceList::gameViewportComponent = component;
+        theClient().interfaces.gameViewportComponent = component;
         s_hasSceneTooltip = true;
         s_sceneTooltipAt = Point{p.x, p.y};
-        GameView::draw(p.x, p.y, component->width, component->height, component->clientCode == Component::LOGIN_SCENE);
+        theClient().gameView.draw(p.x, p.y, component->width, component->height, component->clientCode == Component::LOGIN_SCENE);
         setClip(p.clip);
         return true;
     case Component::MINI_MAP:
         if (!component->buildClickMask()) return true;
-        MiniMap::draw(*component, p.x, p.y);
-        ScreenAreas::all[p.area].isChanged = true;
+        theClient().miniMap.draw(*component, p.x, p.y);
+        theClient().screenAreas.all[p.area].isChanged = true;
         setClip(p.clip);
-        if (!MiniMenu::isOpen && p.visible.hasMouse()) MiniMap::addMenuEntries(*component, InterfaceInput::mouseX - p.x, InterfaceInput::mouseY - p.y);
+        if (!theClient().miniMenu.isOpen && p.visible.hasMouse()) theClient().miniMap.addMenuEntries(*component, theClient().interfaceInput.mouseX - p.x, theClient().interfaceInput.mouseY - p.y);
         return true;
     case Component::COMPASS:
         if (!component->buildClickMask()) return true;
-        MiniMap::drawCompass(*component, p.x, p.y);
-        ScreenAreas::all[p.area].isChanged = true;
+        theClient().miniMap.drawCompass(*component, p.x, p.y);
+        theClient().screenAreas.all[p.area].isChanged = true;
         setClip(p.clip);
         return true;
     case Component::WORLD_MAP:
-        WorldMap::draw(p.x, p.y, component->width, component->height);
+        theClient().worldMap.draw(p.x, p.y, component->width, component->height);
         keepRedrawing(p.area);
         setClip(p.clip);
         return true;
     case Component::WORLD_MAP_OVERVIEW:
-        WorldMap::drawOverview(p.x, p.y, component->width, component->height);
+        theClient().worldMap.drawOverview(p.x, p.y, component->width, component->height);
         keepRedrawing(p.area);
         setClip(p.clip);
         return true;
@@ -229,7 +229,7 @@ bool drawContents(const Placed& p) {
         return true;
     case Component::STATISTICS:
         keepRedrawing(p.area);
-        if (Cheat::displayFps) drawStatistics(p.x + component->width, p.y);
+        if (theClient().cheats.displayFps) drawStatistics(p.x + component->width, p.y);
         return true;
     case Component::CLICK_HINT:
         s_tooltip = component;
@@ -293,7 +293,7 @@ void drawText(const Placed& p) {
         text = item->name == nullptr ? Text("null") : item->name;
         if ((item->stackable == 1 || c.objCount != 1) && c.objCount != -1) text = MiniMenu::ITEM_COLOR + text + "</col> x" + itemCount(c.objCount);
     }
-    if (InterfaceList::waitingComponent == p.component) {
+    if (theClient().interfaces.waitingComponent == p.component) {
         text = LocalizedText::of(Phrase::PLEASEWAIT);
         color = c.color;
     }
@@ -370,7 +370,7 @@ Ref<Model> modelOf(const Placed& p, int& yOffset) {
     if (c.objId != -1) {
         const Ref<ObjType> item = ObjTypeList::get(c.objId)->getCountVariant(c.objCount);
         const Ref<Model> model = item->getModel(c.seqNextFrame, c.seqCycle, seq, 1, c.seqFrame);
-        if (model == nullptr) InterfaceList::redraw(*p.component);
+        if (model == nullptr) theClient().interfaces.redraw(*p.component);
         else yOffset = -model->getMinY() / 2;
         return model;
     }
@@ -418,11 +418,11 @@ void drawModel(const Placed& p) {
     GlRenderer::setDepthTestEnabled(true);
     GlRenderer::setFogEnabled(false);
     Atmosphere::useDefault(Preferences::brightness);
-    if (GameView::isDepthUsed) {
+    if (theClient().gameView.isDepthUsed) {
         GlRaster::resetClip();
         GlRenderer::clearDepthBuffer();
         setClip(p.clip);
-        GameView::isDepthUsed = false;
+        theClient().gameView.isDepthUsed = false;
     }
     if (c.modelTransparent) GlRenderer::disableDepthMask();
     model->draw(c.modelYAngle, roll, c.modelXAngle, x, y, z, -1);
@@ -435,11 +435,11 @@ void drawModel(const Placed& p) {
 void scrollWithItem(Component& list, int itemY) {
     const int top = GlRenderer::enabled ? GlRaster::clipTop : SoftwareRaster::clipTop;
     const int bottom = GlRenderer::enabled ? GlRaster::clipBottom : SoftwareRaster::clipBottom;
-    const int cycles = GameLoop::undrawnCycles;
+    const int cycles = theClient().gameLoop.undrawnCycles;
     const auto scroll = [&](int amount) {
         list.scrollY += amount;
-        HeldItem::grabY -= amount;
-        InterfaceList::redraw(list);
+        theClient().heldItem.grabY -= amount;
+        theClient().interfaces.redraw(list);
     };
     const int above = top - itemY, below = itemY + 32 - bottom;
     if (above > 0 && list.scrollY > 0) scroll(-std::min(std::min(cycles * above / 3, cycles * 10), list.scrollY));
@@ -448,24 +448,24 @@ void scrollWithItem(Component& list, int itemY) {
 }
 
 void drawHeldItem(const Placed& p, Sprite& sprite, int x, int y) {
-    int movedX = Mouse::lastMouseX - HeldItem::grabX;
-    int movedY = Mouse::lastMouseY - HeldItem::grabY;
-    if (std::abs(movedX) < 5 || HeldItem::cycles < 5) movedX = 0;
-    if (std::abs(movedY) < 5 || HeldItem::cycles < 5) movedY = 0;
+    int movedX = theClient().mouse.lastMouseX - theClient().heldItem.grabX;
+    int movedY = theClient().mouse.lastMouseY - theClient().heldItem.grabY;
+    if (std::abs(movedX) < 5 || theClient().heldItem.cycles < 5) movedX = 0;
+    if (std::abs(movedY) < 5 || theClient().heldItem.cycles < 5) movedY = 0;
     sprite.renderAlpha(x + movedX, y + movedY, 128);
     if (p.scrolled != nullptr) scrollWithItem(*p.scrolled, y + movedY);
 }
 
 void drawItem(const Placed& p, int slot, int x, int y) {
     const Component& c = *p.component;
-    const bool isHeld = HeldItem::isHeld(c, slot);
+    const bool isHeld = theClient().heldItem.isHeld(c, slot);
     if (!p.clip.touches(x, y, 32) && !isHeld) return;
-    const bool isSelected = Selection::kind == Selection::ITEM && Selection::itemSlot == slot && Selection::inventoryId == c.id;
+    const bool isSelected = theClient().selection.kind == Selection::ITEM && theClient().selection.itemSlot == slot && theClient().selection.inventoryId == c.id;
     const Ref<Sprite> sprite = ObjPicture::get(isSelected ? ObjPicture::WHITE : ObjPicture::BLACK, c.objTypes.at(slot) - 1, c.objDrawText, c.objCounts.at(slot), isSelected ? 0 : 0x302020);
-    if (Rasteriser::replacedTexture) ScreenAreas::all[p.area].isStale = true;
-    if (sprite == nullptr) InterfaceList::redraw(*p.component);
+    if (Rasteriser::replacedTexture) theClient().screenAreas.all[p.area].isStale = true;
+    if (sprite == nullptr) theClient().interfaces.redraw(*p.component);
     else if (isHeld) drawHeldItem(p, *sprite, x, y);
-    else if (HeldItem::isPressed(c, slot)) sprite->renderAlpha(x, y, 128);
+    else if (theClient().heldItem.isPressed(c, slot)) sprite->renderAlpha(x, y, 128);
     else sprite->render(x, y);
 }
 
@@ -565,11 +565,11 @@ void drawChildren(const Placed& p, const Components& siblings) {
     drawLayer(siblings, c.id, visible, x, y, p.area);
     if (c.children != nullptr) drawLayer(c.children, c.id, visible, x, y, p.area);
 
-    const OpenInterface* const opened = InterfaceList::openInterfaces.get(c.id);
+    const OpenInterface* const opened = theClient().interfaces.openInterfaces.get(c.id);
     if (opened != nullptr) {
         const bool isWindow = opened->type == 0;
         if (isWindow) {
-            if (!MiniMenu::isOpen && visible.hasMouse() && !Cheat::qaOpTest) MiniMenu::clear();
+            if (!theClient().miniMenu.isOpen && visible.hasMouse() && !theClient().cheats.qaOpTest) theClient().miniMenu.clear();
             PadFocus::cover(visible.left, visible.top, visible.right, visible.bottom);
             PadFocus::window(true);
         }
@@ -585,9 +585,9 @@ void addToMenu(const Placed& p) {
     const bool isCover = c.type == Component::LAYER && c.blocksMouse;
     if (isCover) PadFocus::cover(visible.left, visible.top, visible.right, visible.bottom);
     PadFocus::found(p.component, p.x, p.y, visible.left, visible.top, visible.right, visible.bottom);
-    if (MiniMenu::isOpen || !visible.hasMouse()) return;
-    if (isCover && !Cheat::qaOpTest) MiniMenu::clear();
-    MenuEntries::addComponent(c, InterfaceInput::mouseX - p.x, InterfaceInput::mouseY - p.y);
+    if (theClient().miniMenu.isOpen || !visible.hasMouse()) return;
+    if (isCover && !theClient().cheats.qaOpTest) theClient().miniMenu.clear();
+    MenuEntries::addComponent(c, theClient().interfaceInput.mouseX - p.x, theClient().interfaceInput.mouseY - p.y);
 }
 
 void drawPlaced(const Placed& p, const Components& siblings) {
@@ -596,13 +596,13 @@ void drawPlaced(const Placed& p, const Components& siblings) {
     addToMenu(p);
     if (c.type == Component::LAYER) {
         if (!c.isNewer) {
-            if (InterfaceList::isHidden(*p.component) && !p.isHovered()) return;
+            if (theClient().interfaces.isHidden(*p.component) && !p.isHovered()) return;
             c.scrollY = std::max(std::min(c.scrollY, c.contentHeight - c.height), 0);
         }
         drawChildren(p, siblings);
     }
 
-    if (!ScreenAreas::all[p.area].isDrawn && Cheat::rectDebug <= 1) return;
+    if (!theClient().screenAreas.all[p.area].isDrawn && theClient().cheats.rectDebug <= 1) return;
     switch (c.type) {
     case Component::LAYER:
         if (!c.isNewer && c.contentHeight > c.height) drawScrollbar(c, p.x + c.width, p.y);
@@ -614,7 +614,7 @@ void drawPlaced(const Placed& p, const Components& siblings) {
     case Component::MODEL: drawModel(p); break;
     case Component::INVENTORY_AS_TEXT: drawInventoryAsText(p); break;
     case Component::TOOLTIP:
-        if (InterfaceInput::tooltipOf == p.component && InterfaceInput::isTooltipShown()) drawTooltipOf(p);
+        if (theClient().interfaceInput.tooltipOf == p.component && theClient().interfaceInput.isTooltipShown()) drawTooltipOf(p);
         break;
     case Component::LINE: drawLine(p); break;
     }
@@ -624,18 +624,18 @@ void drawPlaced(const Placed& p, const Components& siblings) {
 void drawLayer(const Components& components, int layer, const Clip& clip, int x, int y, int area) {
     startClip(clip);
     for (const Ref<Component>& component : components) {
-        const bool isDragged = component != nullptr && component == Dragging::component;
+        const bool isDragged = component != nullptr && component == theClient().dragging.component;
         if (component == nullptr || (component->layer != layer && !(layer == NO_LAYER && isDragged))) continue;
         Component& c = *component;
         c.areaCycle = Client::cycle;
-        c.area = area != -1 ? area : ScreenAreas::add(x + c.x, y + c.y, c.width, c.height);
-        if (c.isNewer && InterfaceList::isHidden(*component)) continue;
+        c.area = area != -1 ? area : theClient().screenAreas.add(x + c.x, y + c.y, c.width, c.height);
+        if (c.isNewer && theClient().interfaces.isHidden(*component)) continue;
         if (c.clientCode > 0) updateContents(c);
 
         const int parent = layer & 0xFFFF;
         Component* const scrolled = layer != -1 && parent < components.length() ? components.at(parent).get() : nullptr;
         Placed placed{component, x + c.x, y + c.y, clip, clip, c.area, c.alpha, scrolled};
-        if (Cheat::qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || InterfaceList::getServerActiveProperties(*component).events != 0)) placed.transparency = 127;
+        if (theClient().cheats.qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || theClient().interfaces.getServerActiveProperties(*component).events != 0)) placed.transparency = 127;
         if (isDragged) {
             if (layer != NO_LAYER && !c.dragRenderBehavior) {
                 s_dragged.components = components;
@@ -643,8 +643,8 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
                 s_dragged.y = y;
                 continue;
             }
-            if (Dragging::hasMoved && Dragging::isAreaFound()) {
-                const Dragging::Point at = Dragging::position();
+            if (theClient().dragging.hasMoved && theClient().dragging.isAreaFound()) {
+                const Dragging::Point at = theClient().dragging.position();
                 placed.x = at.x;
                 placed.y = at.y;
             }
@@ -659,32 +659,32 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
 }
 
 void drawInterface(int id, const Clip& clip, int x, int y, int area) {
-    if (InterfaceList::load(id)) {
-        drawLayer(InterfaceList::components.at(id), -1, clip, x, y, area);
+    if (theClient().interfaces.load(id)) {
+        drawLayer(theClient().interfaces.components.at(id), -1, clip, x, y, area);
     } else if (area == -1) {
-        ScreenAreas::redrawAll();
+        theClient().screenAreas.redrawAll();
     } else {
-        ScreenAreas::all[area].isStale = true;
+        theClient().screenAreas.all[area].isStale = true;
     }
 }
 
 } // namespace
 
 void InterfaceDrawing::draw() {
-    ScreenAreas::beginFrame();
+    theClient().screenAreas.beginFrame();
     s_tooltip = nullptr;
     s_hasSceneTooltip = false;
-    HeldItem::hovered = nullptr;
-    if (GlRenderer::enabled) GameView::isDepthUsed = true;
-    if (InterfaceList::topLevelInterface == -1) return;
+    theClient().heldItem.hovered = nullptr;
+    if (GlRenderer::enabled) theClient().gameView.isDepthUsed = true;
+    if (theClient().interfaces.topLevelInterface == -1) return;
 
-    ScreenAreas::clear();
+    theClient().screenAreas.clear();
     const Clip screen{0, 0, GameShell::canvasWidth, GameShell::canvasHeight};
     s_dragged.components = nullptr;
     PadFocus::begin();
-    drawInterface(InterfaceList::topLevelInterface, screen, 0, 0, -1);
+    drawInterface(theClient().interfaces.topLevelInterface, screen, 0, 0, -1);
     if (s_dragged.components != nullptr) {
-        drawLayer(s_dragged.components, NO_LAYER, screen, s_dragged.x, s_dragged.y, Dragging::area->area);
+        drawLayer(s_dragged.components, NO_LAYER, screen, s_dragged.x, s_dragged.y, theClient().dragging.area->area);
         s_dragged.components = nullptr;
     }
     PadFocus::end();
@@ -692,8 +692,8 @@ void InterfaceDrawing::draw() {
 }
 
 void InterfaceDrawing::drawTooltip() {
-    if (s_tooltip != nullptr) MiniMenu::drawTooltip(s_tooltip.get(), s_tooltipAt.x, s_tooltipAt.y);
-    else if (s_hasSceneTooltip) MiniMenu::drawTooltip(nullptr, s_sceneTooltipAt.x, s_sceneTooltipAt.y);
+    if (s_tooltip != nullptr) theClient().miniMenu.drawTooltip(s_tooltip.get(), s_tooltipAt.x, s_tooltipAt.y);
+    else if (s_hasSceneTooltip) theClient().miniMenu.drawTooltip(nullptr, s_sceneTooltipAt.x, s_sceneTooltipAt.y);
 }
 
 } // namespace rt4

@@ -10,10 +10,10 @@ class ClientScript;
 
 class ClientScriptList {
 public:
-    static ObjectCache<Ref<ClientScript>> scripts;
+    ObjectCache<Ref<ClientScript>> scripts{128};
 
-    static Ref<ClientScript> get(int id);
-    static Ref<ClientScript> decode(int id);  // the part of get that reads the cache
+    Ref<ClientScript> get(int id);
+    Ref<ClientScript> decode(int id);  // the part of get that reads the cache
 };
 
 } // namespace rt4

@@ -1,5 +1,6 @@
 #include "ui/Component.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 
@@ -368,7 +369,7 @@ void Component::swapObjs(int slot, int other) {
 // Of each line, only the first stretch counts.
 bool Component::buildClickMask() {
     if (!clickMaskStart.empty()) return true;
-    const Ref<SoftwareIndexedSprite> sprite = SpriteFile(InterfaceList::spriteProvider, spriteId).softwareIndexedSprite();
+    const Ref<SoftwareIndexedSprite> sprite = SpriteFile(theClient().interfaces.spriteProvider, spriteId).softwareIndexedSprite();
     if (sprite == nullptr) return false;
     sprite->fillBox();
     clickMaskStart = UniqueArray<int>(sprite->height);
@@ -393,7 +394,7 @@ Ref<Sprite> Component::getInvSprite(int slot) const {
     if (sprite == -1) return nullptr;
     Ref<Sprite> found = sprites.get(sprite);
     if (found != nullptr) return found;
-    found = SpriteFile(InterfaceList::spriteProvider, sprite).sprite();
+    found = SpriteFile(theClient().interfaces.spriteProvider, sprite).sprite();
     loadFailed = found == nullptr;
     if (!loadFailed) sprites.put(found, sprite);
     return found;
@@ -406,7 +407,7 @@ Ref<Sprite> Component::getSprite(bool active) const {
     const int64_t key = (int64_t)sprite + ((int64_t)hasAlpha << 35) + ((int64_t)outlineThickness << 36) + ((int64_t)vFlip << 38) + ((int64_t)hFlip << 39) + ((int64_t)shadowColor << 40);
     const Ref<Sprite> known = sprites.get(key);
     if (known != nullptr) return known;
-    const SpriteFile file(InterfaceList::spriteProvider, sprite);
+    const SpriteFile file(theClient().interfaces.spriteProvider, sprite);
     const Ref<SoftwareSprite> made = hasAlpha ? file.softwareAlphaSprite() : file.softwareSprite();
     loadFailed = made == nullptr;
     if (loadFailed) return nullptr;
@@ -426,7 +427,7 @@ Ref<Font> Component::getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) cons
     if (font == -1) return nullptr;
     Ref<Font> found = fonts.get(font);
     if (found != nullptr) return found;
-    found = Font::load(font, InterfaceList::spriteProvider, InterfaceList::fontProvider);
+    found = Font::load(font, theClient().interfaces.spriteProvider, theClient().interfaces.fontProvider);
     loadFailed = found == nullptr;
     if (loadFailed) return nullptr;
     found->setNameIcons(nameIcons);
@@ -439,7 +440,7 @@ namespace {
 Ref<Model> modelFromCache(int id, const AnimationFrame& at) {
     Ref<Model> model = Component::models.get(id);
     if (model == nullptr) {
-        const Ref<RawModel> raw = RawModel::create(InterfaceList::modelProvider, id);
+        const Ref<RawModel> raw = RawModel::create(theClient().interfaces.modelProvider, id);
         if (raw == nullptr) return nullptr;
         model = raw->createModel(64, 768, -50, -10, -50);
         Component::models.put(model, id);

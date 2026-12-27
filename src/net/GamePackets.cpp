@@ -59,7 +59,7 @@ void setVarbitLarge(Packet& in, int) {
 
 void resetVarps(Packet&, int) {
     VarpDomain::reset();
-    InterfaceList::redrawOlder();
+    theClient().interfaces.redrawOlder();
     VarpDomain::updates.addAll();
 }
 
@@ -68,7 +68,7 @@ void restoreVarps(Packet&, int) { VarpDomain::restoreAll(); }
 // About the user
 
 void setSkill(Packet& in, int) {
-    InterfaceList::redrawOlder();
+    theClient().interfaces.redrawOlder();
     const int level = in.g1add(), experience = in.img4(), skill = in.g1();
     PlayerSkillXpTable::experience.at(skill) = experience;
     PlayerSkillXpTable::boostedLevels.at(skill) = level;
@@ -77,24 +77,24 @@ void setSkill(Packet& in, int) {
 }
 
 void setRunEnergy(Packet& in, int) {
-    InterfaceList::redrawOlder();
+    theClient().interfaces.redrawOlder();
     Player::runEnergy = in.g1();
-    InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+    theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
 }
 
 void setWeight(Packet& in, int) {
-    InterfaceList::redrawOlder();
+    theClient().interfaces.redrawOlder();
     Player::weight = in.g2b();
-    InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+    theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
 }
 
 void setLastLogin(Packet& in, int) { Player::lastLogin = HostName::find(in.img4()); }
 
 void setExchangeOffer(Packet& in, int) {
     const int offer = in.g1();
-    if (in.at(in.offset) == 0) StockMarketManager::offers.at(offer) = makeOwned<StockMarketOffer>();
-    else StockMarketManager::offers.at(offer) = makeOwned<StockMarketOffer>(in);
-    StockMarketManager::transmitAt = InterfaceList::transmitTimer;
+    if (in.at(in.offset) == 0) theClient().stockMarket.offers.at(offer) = makeOwned<StockMarketOffer>();
+    else theClient().stockMarket.offers.at(offer) = makeOwned<StockMarketOffer>(in);
+    theClient().stockMarket.transmitAt = theClient().interfaces.transmitTimer;
 }
 
 void deleteInventory(Packet& in, int) {
@@ -107,40 +107,40 @@ void deleteInventory(Packet& in, int) {
 
 void moveCamera(Packet& in, int) {
     const int verifyId = in.g2(), x = in.g1(), y = in.g1(), height = in.g2(), step = in.g1(), speed = in.g1();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     theClient().camera.goTo({x, y, height, step, speed}, true);
 }
 
 void turnCamera(Packet& in, int) {
     const int verifyId = in.g2(), x = in.g1(), y = in.g1(), height = in.g2(), step = in.g1(), speed = in.g1();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     theClient().camera.lookAt({x, y, height, step, speed});
 }
 
 void setCameraAngles(Packet& in, int) {
     const int yaw = in.ig2(), verifyId = in.g2(), pitch = in.g2();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     theClient().camera.setAngles(pitch, yaw);
 }
 
 void shakeCamera(Packet& in, int) {
     const int verifyId = in.g2(), what = in.g1(), random = in.g1(), amplitude = in.g1(), frequency = in.g1(), time = in.g2();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     theClient().camera.shakes.at(what) = {true, random, amplitude, frequency, time};
 }
 
 void releaseCamera(Packet& in, int) {
-    Protocol::setVerifyId(in.g2());
+    theClient().protocol.setVerifyId(in.g2());
     theClient().camera.release();
 }
 
 // Sound
 
-void playSong(Packet& in, int) { MusicPlayer::playSong(idOrNone(in.ig2add())); }
+void playSong(Packet& in, int) { theClient().musicPlayer.playSong(idOrNone(in.ig2add())); }
 
 void playJingle(Packet& in, int) {
     in.ig3();  // how loud, which this version ignores
-    MusicPlayer::playJingle(idOrNone(in.ig2()));
+    theClient().musicPlayer.playJingle(idOrNone(in.ig2()));
 }
 
 void playSound(Packet& in, int) {
@@ -150,8 +150,8 @@ void playSound(Packet& in, int) {
 
 // The minimap, and arrows that show where to go
 
-void clearMapFlag(Packet&, int) { MiniMap::flagX = 0; }
-void setMapState(Packet& in, int) { MiniMap::state = in.g1(); }
+void clearMapFlag(Packet&, int) { theClient().miniMap.flagX = 0; }
+void setMapState(Packet& in, int) { theClient().miniMap.state = in.g1(); }
 
 void setHintArrow(Packet& in, int) {
     const int packed = in.g1();
@@ -172,7 +172,7 @@ void setHintArrow(Packet& in, int) {
         arrow.height = in.g1();
     }
     arrow.model = idOrNone(in.g2());
-    MiniMap::arrows[packed >> 6] = arrow;
+    theClient().miniMap.arrows[packed >> 6] = arrow;
 }
 
 // The texts for what the mouse does
@@ -188,22 +188,22 @@ void setPlayerOption(Packet& in, int) {
     Player::secondaryOptions.at(slot) = isSecondary;
 }
 
-void setWalkText(Packet& in, int length) { MiniMenu::walkText = length == 0 ? LocalizedText::of(Phrase::WALKHERE) : in.gjstr(); }
+void setWalkText(Packet& in, int length) { theClient().miniMenu.walkText = length == 0 ? LocalizedText::of(Phrase::WALKHERE) : in.gjstr(); }
 
 // The client itself
 
-void logOut(Packet&, int) { LoginManager::processLogout(); }
+void logOut(Packet&, int) { theClient().login.processLogout(); }
 
 void setRebootTimer(Packet& in, int) {
     Player::rebootTimer = in.g2() * 30;
-    InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+    theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
 }
 
-void checkReflection(Packet& in, int) { ReflectionCheck::read(in); }
+void checkReflection(Packet& in, int) { theClient().reflectionCheck.read(in); }
 
 void setUserId(Packet& in, int) {
     try {
-        Archives::keepComputerId(in.data.data());
+        theClient().archives.keepComputerId(in.data.data());
     } catch (const Error&) {
     }
 }
@@ -211,7 +211,7 @@ void setUserId(Packet& in, int) {
 void setSettings(Packet& in, int) { Client::settings = in.gjstr(); }
 
 void openUrl(Packet& in, int length) {
-    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::windowMode, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, Preferences::windowMode, -1, -1);
     const Array<int8_t> bytes(length);
     in.gBytesIsaac(bytes, length);
     WebPage::open(Text::fromBytes(bytes, 0, length));

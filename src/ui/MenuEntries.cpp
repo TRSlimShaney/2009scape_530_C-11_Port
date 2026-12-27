@@ -55,7 +55,7 @@ struct Thing {
     int64_t key;
     int a, b;
 
-    void add(const Text& op, int action, int cursor = -1) const { MiniMenu::add(Entry(op, name, action, key, a, b, cursor)); }
+    void add(const Text& op, int action, int cursor = -1) const { theClient().miniMenu.add(Entry(op, name, action, key, a, b, cursor)); }
 
     // The first is to end up on top.
     void addOptions(ArrayView<const Text> options, const int* actions, int first, int last) const {
@@ -64,8 +64,8 @@ struct Thing {
         }
     }
 
-    void addUse(int action) const { MiniMenu::add(Entry(LocalizedText::of(Phrase::USE), Selection::itemName + ONTO + name, action, key, a, b, MiniMenu::useCursor)); }
-    void addSelected(int action) const { MiniMenu::add(Entry(Selection::verb, Selection::name + ONTO + name, action, key, a, b, Selection::cursor)); }
+    void addUse(int action) const { theClient().miniMenu.add(Entry(LocalizedText::of(Phrase::USE), theClient().selection.itemName + ONTO + name, action, key, a, b, theClient().miniMenu.useCursor)); }
+    void addSelected(int action) const { theClient().miniMenu.add(Entry(theClient().selection.verb, theClient().selection.name + ONTO + name, action, key, a, b, theClient().selection.cursor)); }
 };
 
 // Some types have a cursor of their own for up to two of their options.
@@ -95,17 +95,17 @@ const char* colorOfLevel(int level) {
 const Text& levelLabel() { return Client::game == 1 ? LocalizedText::of(Phrase::RATING) : LocalizedText::of(Phrase::LEVEL); }
 
 void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
-    if (MiniMenu::size() >= 400) return;
+    if (theClient().miniMenu.size() >= 400) return;
     const Ref<NpcType> shown = original->variants ? original->getVariant() : original;
     if (shown == nullptr || !shown->interactive) return;
     const NpcType& type = *shown;
     Text name = NPC_COLOR + type.name;
     if (type.combatLevel != 0) name = name + colorOfLevel(type.combatLevel) + " (" + levelLabel() + Text::number(type.combatLevel) + ")";
     const Thing npc{name, id, x, y};
-    if (Selection::kind == Selection::ITEM) {
+    if (theClient().selection.kind == Selection::ITEM) {
         npc.addUse(A::ITEM_ON_NPC);
-    } else if (Selection::kind == Selection::COMPONENT) {
-        if (Selection::isUsableOn(Selection::NPCS, type.params)) npc.addSelected(A::COMPONENT_ON_NPC);
+    } else if (theClient().selection.kind == Selection::COMPONENT) {
+        if (theClient().selection.isUsableOn(Selection::NPCS, type.params)) npc.addSelected(A::COMPONENT_ON_NPC);
     } else {
         for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
             if (type.ops.at(i) != nullptr && !isAttack(type.ops.at(i))) npc.add(type.ops.at(i), NPC_ACTIONS[i], cursorOf(type, i));
@@ -115,7 +115,7 @@ void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
         for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
             if (type.ops.at(i) != nullptr && isAttack(type.ops.at(i))) npc.add(type.ops.at(i), NPC_ACTIONS[i] + later, type.attackCursor);
         }
-        npc.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_NPC, MiniMenu::examineCursor);
+        npc.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_NPC, theClient().miniMenu.examineCursor);
     }
 }
 
@@ -144,20 +144,20 @@ bool isPlayerOptionLater(int option, const Player& other) {
 }
 
 void addPlayer(const Ref<Player>& other, int id, int x, int y) {
-    if (other == theClient().players.self || MiniMenu::size() >= 400) return;
+    if (other == theClient().players.self || theClient().miniMenu.size() >= 400) return;
     const Text name = WHITE + describe(*other);
     const Thing player{name, id, x, y};
-    if (Selection::kind == Selection::ITEM) {
+    if (theClient().selection.kind == Selection::ITEM) {
         player.addUse(A::ITEM_ON_PLAYER);
-    } else if (Selection::kind == Selection::COMPONENT) {
-        if (Selection::isUsableOn(Selection::PLAYERS)) player.addSelected(A::COMPONENT_ON_PLAYER);
+    } else if (theClient().selection.kind == Selection::COMPONENT) {
+        if (theClient().selection.isUsableOn(Selection::PLAYERS)) player.addSelected(A::COMPONENT_ON_PLAYER);
     } else {
         for (int i = 7; i >= 0; i--) {
             if (Player::options.at(i) == nullptr) continue;
             player.add(Player::options.at(i), PLAYER_ACTIONS[i] + (isPlayerOptionLater(i, *other) ? A::LATER : 0), Player::cursors.at(i));
         }
     }
-    for (Entry& entry : MiniMenu::entries) {
+    for (Entry& entry : theClient().miniMenu.entries) {
         if (entry.action != A::WALK) continue;
         entry.name = name;
         break;
@@ -207,15 +207,15 @@ void addLoc(int64_t key, int id, int x, int y) {
     if (shown == nullptr) return;
     const LocType& type = *shown;
     const Thing loc{LOC_COLOR + type.name, key, x, y};
-    if (Selection::kind == Selection::ITEM) {
+    if (theClient().selection.kind == Selection::ITEM) {
         loc.addUse(A::ITEM_ON_LOC);
-    } else if (Selection::kind == Selection::COMPONENT) {
-        if (Selection::isUsableOn(Selection::LOCS, type.params)) loc.addSelected(A::COMPONENT_ON_LOC);
+    } else if (theClient().selection.kind == Selection::COMPONENT) {
+        if (theClient().selection.isUsableOn(Selection::LOCS, type.params)) loc.addSelected(A::COMPONENT_ON_LOC);
     } else {
         for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
             if (type.ops.at(i) != nullptr) loc.add(type.ops.at(i), LOC_ACTIONS[i], cursorOf(type, i));
         }
-        Thing{loc.name, type.id, x, y}.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_LOC, MiniMenu::examineCursor);
+        Thing{loc.name, type.id, x, y}.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_LOC, theClient().miniMenu.examineCursor);
     }
 }
 
@@ -225,48 +225,48 @@ void addGroundItems(int x, int y) {
         const int id = (*each)->obj;
         const ObjType& type = *ObjTypeList::get(id);
         const Thing item{ITEM_COLOR + type.name, id, x, y};
-        if (Selection::kind == Selection::ITEM) {
+        if (theClient().selection.kind == Selection::ITEM) {
             item.addUse(A::ITEM_ON_GROUND_ITEM);
-        } else if (Selection::kind == Selection::COMPONENT) {
-            if (Selection::isUsableOn(Selection::GROUND_ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_GROUND_ITEM);
+        } else if (theClient().selection.kind == Selection::COMPONENT) {
+            if (theClient().selection.isUsableOn(Selection::GROUND_ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_GROUND_ITEM);
         } else {
             for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
                 if (type.ops.at(i) != nullptr) item.add(type.ops.at(i), GROUND_ITEM_ACTIONS[i], cursorOf(type, i));
             }
-            item.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_GROUND_ITEM, MiniMenu::examineCursor);
+            item.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_GROUND_ITEM, theClient().miniMenu.examineCursor);
         }
     }
 }
 
 // Where the mouse is on the ground is only found out if this is chosen.
 void addGround(int x, int y) {
-    if (Selection::kind == Selection::ITEM) return;
-    if (Selection::kind == Selection::COMPONENT && Selection::isUsableOn(Selection::TILES)) {
-        if (InterfaceList::getComponent(Selection::componentId, Selection::childId) == nullptr) Selection::cancel();
-        else MiniMenu::add(Entry(Selection::verb, " ->", A::COMPONENT_ON_TILE, 0, x, y, Selection::cursor));
+    if (theClient().selection.kind == Selection::ITEM) return;
+    if (theClient().selection.kind == Selection::COMPONENT && theClient().selection.isUsableOn(Selection::TILES)) {
+        if (theClient().interfaces.getComponent(theClient().selection.componentId, theClient().selection.childId) == nullptr) theClient().selection.cancel();
+        else theClient().miniMenu.add(Entry(theClient().selection.verb, " ->", A::COMPONENT_ON_TILE, 0, x, y, theClient().selection.cursor));
         return;
     }
-    if (Client::game == 1) MiniMenu::add(Entry(LocalizedText::of(Phrase::FACEHERE), "", A::FACE_TILE, 0, x, y));
-    MiniMenu::add(Entry(MiniMenu::walkText, "", A::WALK, 0, x, y));
+    if (Client::game == 1) theClient().miniMenu.add(Entry(LocalizedText::of(Phrase::FACEHERE), "", A::FACE_TILE, 0, x, y));
+    theClient().miniMenu.add(Entry(theClient().miniMenu.walkText, "", A::WALK, 0, x, y));
 }
 
 // ---- In interfaces ----
 
 void addButton(const Component& c) {
     enum Button { NONE, PLAIN, SELECTABLE, CLOSE, TOGGLE, SET_VALUE, CONTINUE };  // of the older interfaces
-    const auto add = [&](const Text& op, int action, int child) { MiniMenu::add(Entry(op, "", action, 0, child, c.id)); };
+    const auto add = [&](const Text& op, int action, int child) { theClient().miniMenu.add(Entry(op, "", action, 0, child, c.id)); };
     switch (c.buttonType) {
     case PLAIN: add(c.option, A::BUTTON, 0); break;
     case CLOSE: add(LocalizedText::of(Phrase::CLOSE), A::CLOSE, 0); break;
     case TOGGLE: add(c.option, A::TOGGLE, 0); break;
     case SET_VALUE: add(c.option, A::SET_VALUE, 0); break;
     case CONTINUE:
-        if (InterfaceList::waitingComponent == nullptr) add(c.option, A::CONTINUE, -1);
+        if (theClient().interfaces.waitingComponent == nullptr) add(c.option, A::CONTINUE, -1);
         break;
     case SELECTABLE: {
-        if (Selection::kind == Selection::COMPONENT) break;
-        const Text verb = Selection::verbOf(c);
-        if (verb != nullptr) MiniMenu::add(Entry(verb, "<col=00ff00>" + c.useName, A::USE_COMPONENT, 0, -1, c.id));
+        if (theClient().selection.kind == Selection::COMPONENT) break;
+        const Text verb = theClient().selection.verbOf(c);
+        if (verb != nullptr) theClient().miniMenu.add(Entry(verb, "<col=00ff00>" + c.useName, A::USE_COMPONENT, 0, -1, c.id));
         break;
     }
     default: break;
@@ -277,16 +277,16 @@ void addItem(const Component& c, const ServerActiveProperties& properties, int s
     const ObjType& type = *ObjTypeList::get(c.objTypes.at(slot) - 1);
     const Thing item{ITEM_COLOR + type.name, type.id, slot, c.id};
     const bool hasOptions = properties.isObjOpsEnabled();
-    if (Selection::kind == Selection::ITEM && hasOptions) {
-        if (Selection::inventoryId != c.id || Selection::itemSlot != slot) item.addUse(A::ITEM_ON_ITEM);
-    } else if (Selection::kind == Selection::COMPONENT && hasOptions) {
-        if (Selection::isUsableOn(Selection::ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_ITEM);
+    if (theClient().selection.kind == Selection::ITEM && hasOptions) {
+        if (theClient().selection.inventoryId != c.id || theClient().selection.itemSlot != slot) item.addUse(A::ITEM_ON_ITEM);
+    } else if (theClient().selection.kind == Selection::COMPONENT && hasOptions) {
+        if (theClient().selection.isUsableOn(Selection::ITEMS, type.params)) item.addSelected(A::COMPONENT_ON_ITEM);
     } else {
         if (hasOptions) item.addOptions(type.iops, ITEM_ACTIONS, 3, 4);
-        if (properties.isObjUseEnabled()) item.add(LocalizedText::of(Phrase::USE), A::USE_ITEM, MiniMenu::useCursor);
+        if (properties.isObjUseEnabled()) item.add(LocalizedText::of(Phrase::USE), A::USE_ITEM, theClient().miniMenu.useCursor);
         if (hasOptions) item.addOptions(type.iops, ITEM_ACTIONS, 0, 2);
         item.addOptions(c.invOptions, INVENTORY_ACTIONS, 0, 4);
-        item.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_ITEM, MiniMenu::examineCursor);
+        item.add(LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_ITEM, theClient().miniMenu.examineCursor);
     }
 }
 
@@ -294,39 +294,39 @@ void addInventory(const Component& c, const ServerActiveProperties& properties, 
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
         const Component::Point corner = c.slotPosition(slot);
         if (mouseX < corner.x || mouseX >= corner.x + 32 || mouseY < corner.y || mouseY >= corner.y + 32) continue;
-        HeldItem::hovered = const_cast<Component*>(&c);
-        HeldItem::hoveredSlot = slot;
+        theClient().heldItem.hovered = const_cast<Component*>(&c);
+        theClient().heldItem.hoveredSlot = slot;
         if (c.objTypes.at(slot) > 0) addItem(c, properties, slot);
     }
 }
 
 void addOptions(const Component& c, const ServerActiveProperties& properties, int first, int last, int action) {
     for (int i = last; i >= first; i--) {
-        const Text op = InterfaceList::getOp(c, i);
+        const Text op = theClient().interfaces.getOp(c, i);
         if (op == nullptr) continue;
         const bool isOn = properties.isButtonEnabled(i) || c.onOptionClick != nullptr;
         const int cursor = isOn && !c.opCursors.empty() && i < c.opCursors.length() ? c.opCursors.at(i) : -1;
-        MiniMenu::add(Entry(op, c.optionBase, action, i + 1, c.childId, c.id, cursor));
+        theClient().miniMenu.add(Entry(op, c.optionBase, action, i + 1, c.childId, c.id, cursor));
     }
 }
 
 } // namespace
 
 void MenuEntries::addComponent(const Component& c, int mouseX, int mouseY) {
-    const ServerActiveProperties properties = InterfaceList::getServerActiveProperties(c);
+    const ServerActiveProperties properties = theClient().interfaces.getServerActiveProperties(c);
     addButton(c);
     if (c.type == Component::INVENTORY) addInventory(c, properties, mouseX, mouseY);
     if (!c.isNewer) return;
-    if (Selection::kind == Selection::COMPONENT) {
-        if (!properties.isUseTarget() || !Selection::isUsableOn(Selection::COMPONENTS)) return;
-        MiniMenu::add(Entry(Selection::verb, Selection::name + ONTO + c.optionBase, A::COMPONENT_ON_COMPONENT, 0, c.childId, c.id, Selection::cursor));
+    if (theClient().selection.kind == Selection::COMPONENT) {
+        if (!properties.isUseTarget() || !theClient().selection.isUsableOn(Selection::COMPONENTS)) return;
+        theClient().miniMenu.add(Entry(theClient().selection.verb, theClient().selection.name + ONTO + c.optionBase, A::COMPONENT_ON_COMPONENT, 0, c.childId, c.id, theClient().selection.cursor));
         return;
     }
     addOptions(c, properties, 5, 9, A::LATER_OPTION);
-    const Text verb = Selection::verbOf(c);
-    if (verb != nullptr) MiniMenu::add(Entry(verb, c.optionBase, A::USE_COMPONENT, 0, c.childId, c.id));
+    const Text verb = theClient().selection.verbOf(c);
+    if (verb != nullptr) theClient().miniMenu.add(Entry(verb, c.optionBase, A::USE_COMPONENT, 0, c.childId, c.id));
     addOptions(c, properties, 0, 4, A::OPTION);
-    if (properties.isResumePauseButtonEnabled()) MiniMenu::add(Entry(LocalizedText::of(Phrase::CONTINUE), "", A::CONTINUE, 0, c.childId, c.id));
+    if (properties.isResumePauseButtonEnabled()) theClient().miniMenu.add(Entry(LocalizedText::of(Phrase::CONTINUE), "", A::CONTINUE, 0, c.childId, c.id));
 }
 
 void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int mouseY) {

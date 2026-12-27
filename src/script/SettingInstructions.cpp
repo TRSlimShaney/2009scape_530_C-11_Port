@@ -52,8 +52,6 @@ int clamp(int value, int least, int most) { return value < least ? least : value
 // One of three choices; the first if it's none of them.
 int choice(int value) { return value < 0 || value > 2 ? 0 : value; }
 
-template <int* NUMBER> void get(ScriptRun& s) { s.push(*NUMBER); }
-template <bool* FLAG> void get(ScriptRun& s) { s.pushFlag(*FLAG); }
 
 // ---- Settings ----------------------------------------------------------------------------------
 
@@ -76,7 +74,7 @@ void remakeScene() {
 const ScriptInstruction SETTING[] = {
     {6001, [](ScriptRun& s) {
         Preferences::brightness = clamp(s.number(), 1, 4);
-        if (!GlRenderer::enabled || !Preferences::highDetailLighting) DisplayMode::useBrightness();
+        if (!GlRenderer::enabled || !Preferences::highDetailLighting) theClient().displayMode.useBrightness();
         if (GlRenderer::enabled) {
             Atmosphere::finishFade();
             if (!Preferences::highDetailLighting) remakeScene();
@@ -117,7 +115,7 @@ const ScriptInstruction SETTING[] = {
     {6012, [](ScriptRun& s) {
         if (GlRenderer::enabled) Materials::clear();
         Preferences::highDetailLighting = s.flag();
-        DisplayMode::useBrightness();
+        theClient().displayMode.useBrightness();
         remakeScene();
         save();
     }},
@@ -147,7 +145,7 @@ const ScriptInstruction SETTING[] = {
     }},
     {6019, [](ScriptRun& s) {
         const int volume = clamp(s.number(), 0, 255);
-        if (volume != Preferences::musicVolume) MusicPlayer::setVolume(volume);
+        if (volume != Preferences::musicVolume) theClient().musicPlayer.setVolume(volume);
         save();
     }},
     {6020, [](ScriptRun& s) {
@@ -171,40 +169,40 @@ const ScriptInstruction SETTING[] = {
         Preferences::cursorsEnabled = s.number() != 0;
         Preferences::write();
     }},
-    {6101, get<&Preferences::brightness>},
+    {6101, [](ScriptRun& s) { s.push(Preferences::brightness); }},
     {6102, [](ScriptRun& s) { s.pushFlag(theClient().scene.allLevelsAreVisible()); }},
-    {6103, get<&Preferences::removeRoofsSelectively>},
-    {6105, get<&Preferences::showGroundDecorations>},
-    {6106, get<&Preferences::highDetailTextures>},
-    {6107, get<&Preferences::manyIdleAnimations>},
-    {6108, get<&Preferences::flickeringEffectsOn>},
-    {6109, get<&Preferences::manyGroundTextures>},
-    {6110, get<&Preferences::characterShadowsOn>},
-    {6111, get<&Preferences::sceneryShadowsType>},
-    {6112, get<&Preferences::highDetailLighting>},
-    {6114, get<&Preferences::highWaterDetail>},
-    {6115, get<&Preferences::fogEnabled>},
-    {6116, get<&Preferences::antiAliasingMode>},
-    {6117, get<&Preferences::stereo>},
-    {6118, get<&Preferences::soundEffectVolume>},
-    {6119, get<&Preferences::musicVolume>},
-    {6120, get<&Preferences::ambientSoundsVolume>},
+    {6103, [](ScriptRun& s) { s.pushFlag(Preferences::removeRoofsSelectively); }},
+    {6105, [](ScriptRun& s) { s.pushFlag(Preferences::showGroundDecorations); }},
+    {6106, [](ScriptRun& s) { s.pushFlag(Preferences::highDetailTextures); }},
+    {6107, [](ScriptRun& s) { s.pushFlag(Preferences::manyIdleAnimations); }},
+    {6108, [](ScriptRun& s) { s.pushFlag(Preferences::flickeringEffectsOn); }},
+    {6109, [](ScriptRun& s) { s.pushFlag(Preferences::manyGroundTextures); }},
+    {6110, [](ScriptRun& s) { s.pushFlag(Preferences::characterShadowsOn); }},
+    {6111, [](ScriptRun& s) { s.push(Preferences::sceneryShadowsType); }},
+    {6112, [](ScriptRun& s) { s.pushFlag(Preferences::highDetailLighting); }},
+    {6114, [](ScriptRun& s) { s.pushFlag(Preferences::highWaterDetail); }},
+    {6115, [](ScriptRun& s) { s.pushFlag(Preferences::fogEnabled); }},
+    {6116, [](ScriptRun& s) { s.push(Preferences::antiAliasingMode); }},
+    {6117, [](ScriptRun& s) { s.pushFlag(Preferences::stereo); }},
+    {6118, [](ScriptRun& s) { s.push(Preferences::soundEffectVolume); }},
+    {6119, [](ScriptRun& s) { s.push(Preferences::musicVolume); }},
+    {6120, [](ScriptRun& s) { s.push(Preferences::ambientSoundsVolume); }},
     {6121, [](ScriptRun& s) { s.pushFlag(GlRenderer::enabled && GlRenderer::arbMultisampleSupported); }},
     {6123, [](ScriptRun& s) { s.push(Preferences::particles); }},
-    {6124, get<&Preferences::nextAntiAliasingMode>},
-    {6128, get<&Preferences::cursorsEnabled>},
+    {6124, [](ScriptRun& s) { s.push(Preferences::nextAntiAliasingMode); }},
+    {6128, [](ScriptRun& s) { s.pushFlag(Preferences::cursorsEnabled); }},
     {6600, [](ScriptRun& s) {
         Preferences::keyboardCameraEnabled = s.flag();
         Preferences::write();
     }},
-    {6601, get<&Preferences::keyboardCameraEnabled>},
+    {6601, [](ScriptRun& s) { s.pushFlag(Preferences::keyboardCameraEnabled); }},
     // Not in the original
     {SmaaMenu::OP_SET, [](ScriptRun& s) {
         const int preset = s.number();
-        SmaaMenu::set(preset < 0 || preset > 4 ? platform::Smaa::OFF : (platform::Smaa::Preset)preset);
+        theClient().smaaMenu.set(preset < 0 || preset > 4 ? platform::Smaa::OFF : (platform::Smaa::Preset)preset);
     }},
     {SmaaMenu::OP_GET, [](ScriptRun& s) { s.push((int)platform::Smaa::preset()); }},
-    {SmaaMenu::OP_SUPPORTED, [](ScriptRun& s) { s.pushFlag(SmaaMenu::supported()); }},
+    {SmaaMenu::OP_SUPPORTED, [](ScriptRun& s) { s.pushFlag(theClient().smaaMenu.supported()); }},
 };
 
 // ---- The window --------------------------------------------------------------------------------
@@ -212,7 +210,7 @@ const ScriptInstruction SETTING[] = {
 typedef std::vector<platform::DisplayModeInfo> Modes;
 
 void leaveFullScreen() {
-    if (GameShell::fullScreenWindow != nullptr) DisplayMode::setWindowMode(false, Preferences::windowMode, -1, -1);
+    if (GameShell::fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, Preferences::windowMode, -1, -1);
 }
 
 Text settingsPage() {
@@ -224,36 +222,36 @@ int16_t orDefault(int value, int otherwise) { return (int16_t)value <= 0 ? (int1
 
 void setMenuStyle(ScriptRun& s) {
     const int* const n = s.numbers(11);
-    MiniMenu::style = {n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10]};
-    for (int i = 4; i <= 8; i++) Archives::all[Archives::SPRITES]->isFileReady(n[i]);  // asks for it, if not
-    MiniMenu::isStyled = true;
+    theClient().miniMenu.style = {n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10]};
+    for (int i = 4; i <= 8; i++) theClient().archives.all[Archives::SPRITES]->isFileReady(n[i]);  // asks for it, if not
+    theClient().miniMenu.isStyled = true;
 }
 
 const ScriptInstruction WINDOW[] = {
     {5300, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        DisplayMode::setWindowMode(false, 3, n[0], n[1]);
+        theClient().displayMode.setWindowMode(false, 3, n[0], n[1]);
         s.pushFlag(GameShell::fullScreenWindow != nullptr);
     }},
     {5301, [](ScriptRun&) { leaveFullScreen(); }},
-    {5302, [](ScriptRun& s) { s.push((int)DisplayMode::fullScreenModes().size()); }},
+    {5302, [](ScriptRun& s) { s.push((int)theClient().displayMode.fullScreenModes().size()); }},
     {5303, [](ScriptRun& s) {
         const int index = s.number();
-        const Modes& modes = DisplayMode::fullScreenModes();
+        const Modes& modes = theClient().displayMode.fullScreenModes();
         if (index < 0 || index >= (int)modes.size()) throw BoundsError();
         s.push(modes[index].width);
         s.push(modes[index].height);
     }},
     {5305, [](ScriptRun& s) {  // which of them is in the settings
-        const Modes& modes = DisplayMode::fullScreenModes();
+        const Modes& modes = theClient().displayMode.fullScreenModes();
         const auto found = std::find_if(modes.begin(), modes.end(), [](const platform::DisplayModeInfo& mode) {
             return mode.width == Preferences::fullScreenWidth && mode.height == Preferences::fullScreenHeight;
         });
         s.push(found == modes.end() ? -1 : (int)(found - modes.begin()));
     }},
-    {5306, [](ScriptRun& s) { s.push(DisplayMode::getWindowMode()); }},
-    {5307, [](ScriptRun& s) { DisplayMode::setWindowMode(false, choice(s.number()), -1, -1); }},
-    {5308, get<&Preferences::windowMode>},
+    {5306, [](ScriptRun& s) { s.push(theClient().displayMode.getWindowMode()); }},
+    {5307, [](ScriptRun& s) { theClient().displayMode.setWindowMode(false, choice(s.number()), -1, -1); }},
+    {5308, [](ScriptRun& s) { s.push(Preferences::windowMode); }},
     {5309, [](ScriptRun& s) {
         Preferences::windowMode = choice(s.number());
         Preferences::write();
@@ -265,7 +263,7 @@ const ScriptInstruction WINDOW[] = {
         ObjTypeList::objectSpriteCache.clear();
         NpcTypeList::models.clear();
         NpcTypeList::headModels.clear();
-        ScreenAreas::redrawAll();
+        theClient().screenAreas.redrawAll();
     }},
     {5411, [](ScriptRun&) {
         leaveFullScreen();
@@ -287,45 +285,45 @@ const ScriptInstruction WINDOW[] = {
     {5423, [](ScriptRun& s) { printLine(s.text().toUtf8()); }},
     {5424, setMenuStyle},
     {5425, [](ScriptRun&) {
-        MiniMenu::clearSprites();
-        MiniMenu::isStyled = false;
+        theClient().miniMenu.clearSprites();
+        theClient().miniMenu.isStyled = false;
     }},
-    {5426, [](ScriptRun& s) { MouseCursor::ofScripts = s.number(); }},
+    {5426, [](ScriptRun& s) { theClient().mouseCursor.ofScripts = s.number(); }},
     {5427, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        MiniMenu::useCursor = n[0];
-        MiniMenu::examineCursor = n[1];
+        theClient().miniMenu.useCursor = n[0];
+        theClient().miniMenu.examineCursor = n[1];
     }},
     // How the scene fits into its component
     {6200, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        GameView::limits.nearZoom = orDefault(n[0], 256);
-        GameView::limits.farZoom = orDefault(n[1], 205);
+        theClient().gameView.limits.nearZoom = orDefault(n[0], 256);
+        theClient().gameView.limits.farZoom = orDefault(n[1], 205);
     }},
     {6201, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        GameView::limits.minDistance = orDefault(n[0], 256);
-        GameView::limits.maxDistance = orDefault(n[1], 320);
+        theClient().gameView.limits.minDistance = orDefault(n[0], 256);
+        theClient().gameView.limits.maxDistance = orDefault(n[1], 320);
     }},
     {6202, [](ScriptRun& s) {
         const int* const n = s.numbers(4);
-        GameView::limits.minZoom = orDefault(n[0], 1);
-        GameView::limits.maxZoom = std::max(orDefault(n[1], 32767), GameView::limits.minZoom);
-        GameView::limits.minFov = orDefault(n[2], 1);
-        GameView::limits.maxFov = std::max(orDefault(n[3], 32767), GameView::limits.minFov);
+        theClient().gameView.limits.minZoom = orDefault(n[0], 1);
+        theClient().gameView.limits.maxZoom = std::max(orDefault(n[1], 32767), theClient().gameView.limits.minZoom);
+        theClient().gameView.limits.minFov = orDefault(n[2], 1);
+        theClient().gameView.limits.maxFov = std::max(orDefault(n[3], 32767), theClient().gameView.limits.minFov);
     }},
     {6203, [](ScriptRun& s) {
-        GameView::fit(0, 0, InterfaceList::gameViewportComponent->width, InterfaceList::gameViewportComponent->height, false);
-        s.push(GameView::width);
-        s.push(GameView::height);
+        theClient().gameView.fit(0, 0, theClient().interfaces.gameViewportComponent->width, theClient().interfaces.gameViewportComponent->height, false);
+        s.push(theClient().gameView.width);
+        s.push(theClient().gameView.height);
     }},
     {6204, [](ScriptRun& s) {
-        s.push((int)GameView::limits.minDistance);
-        s.push((int)GameView::limits.maxDistance);
+        s.push((int)theClient().gameView.limits.minDistance);
+        s.push((int)theClient().gameView.limits.maxDistance);
     }},
     {6205, [](ScriptRun& s) {
-        s.push((int)GameView::limits.nearZoom);
-        s.push((int)GameView::limits.farZoom);
+        s.push((int)theClient().gameView.limits.nearZoom);
+        s.push((int)theClient().gameView.limits.farZoom);
     }},
     {6405, [](ScriptRun& s) { s.pushFlag(false); }},  // whether a film with an advert was shown
     {6406, [](ScriptRun& s) { s.pushFlag(true); }},   // whether one is on: the original always finds that, without a web page
@@ -334,12 +332,12 @@ const ScriptInstruction WINDOW[] = {
 // ---- Logging in and the worlds -----------------------------------------------------------------
 
 // Nothing is asked of a server.
-bool isIdle() { return Client::state == Client::TITLE && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0; }
-bool isIdleWithoutList() { return isIdle() && WorldList::step == 0; }
+bool isIdle() { return Client::state == Client::TITLE && theClient().login.hopStep == 0 && theClient().login.step == 0 && theClient().accountCreation.step == 0; }
+bool isIdleWithoutList() { return isIdle() && theClient().worlds.step == 0; }
 
 void pushWorld(ScriptRun& s, const World* world, int flagsOfNone) {
     static const WorldList::Country NOWHERE;
-    const WorldList::Country& country = world == nullptr ? NOWHERE : WorldList::countryOf(*world);
+    const WorldList::Country& country = world == nullptr ? NOWHERE : theClient().worlds.countryOf(*world);
     s.push(world == nullptr ? flagsOfNone : world->flags);
     s.push(world == nullptr ? Text("") : world->activity);
     s.push(country.flag);
@@ -347,8 +345,7 @@ void pushWorld(ScriptRun& s, const World* world, int flagsOfNone) {
     s.push(world == nullptr ? 0 : world->players);
 }
 
-template <const World* (*NEXT)()> void pushNextWorld(ScriptRun& s) {
-    const World* const world = NEXT();
+void pushNextWorld(ScriptRun& s, const World* world) {
     s.push(world == nullptr ? -1 : world->id);
     pushWorld(s, world, 0);
 }
@@ -357,53 +354,53 @@ const ScriptInstruction LOGIN[] = {
     {5600, [](ScriptRun& s) {
         const Text* const t = s.texts(2);
         const int type = s.number();
-        if (isIdleWithoutList()) LoginManager::startLogin(t[0], t[1], type);
+        if (isIdleWithoutList()) theClient().login.startLogin(t[0], t[1], type);
     }},
-    {5601, [](ScriptRun&) { LoginManager::continueDelayedLogin(); }},
+    {5601, [](ScriptRun&) { theClient().login.continueDelayedLogin(); }},
     {5602, [](ScriptRun&) {
-        if (LoginManager::step == 0) LoginManager::reply = -2;
+        if (theClient().login.step == 0) theClient().login.reply = -2;
     }},
     {5603, [](ScriptRun& s) {
         const int* const n = s.numbers(4);
-        if (isIdleWithoutList()) CreateManager::checkInfo(n[2], n[3], n[0], n[1]);
+        if (isIdleWithoutList()) theClient().accountCreation.checkInfo(n[2], n[3], n[0], n[1]);
     }},
     {5604, [](ScriptRun& s) {
         const Text name = s.text();
-        if (isIdleWithoutList()) CreateManager::checkName(name.toBase37());
+        if (isIdleWithoutList()) theClient().accountCreation.checkName(name.toBase37());
     }},
     {5605, [](ScriptRun& s) {
         const int* const n = s.numbers(4);
         const Text* const t = s.texts(2);
-        if (isIdleWithoutList()) CreateManager::createAccount(n[0], n[3], n[1], t[1], t[0].toBase37(), n[2]);
+        if (isIdleWithoutList()) theClient().accountCreation.createAccount(n[0], n[3], n[1], t[1], t[0].toBase37(), n[2]);
     }},
     {5606, [](ScriptRun&) {
-        if (CreateManager::step == 0) CreateManager::reply = -2;
+        if (theClient().accountCreation.step == 0) theClient().accountCreation.reply = -2;
     }},
-    {5607, get<&LoginManager::reply>},
-    {5608, get<&LoginManager::hopTime>},
-    {5609, get<&CreateManager::reply>},
+    {5607, [](ScriptRun& s) { s.push(theClient().login.reply); }},
+    {5608, [](ScriptRun& s) { s.push(theClient().login.hopTime); }},
+    {5609, [](ScriptRun& s) { s.push(theClient().accountCreation.reply); }},
     {5610, [](ScriptRun& s) {
-        const std::vector<Text>& names = CreateManager::suggestedNames;
+        const std::vector<Text>& names = theClient().accountCreation.suggestedNames;
         for (int i = 0; i < 5; i++) s.push(i < (int)names.size() ? names[i].toTitleCase() : Text(""));
-        CreateManager::suggestedNames.clear();
+        theClient().accountCreation.suggestedNames.clear();
     }},
-    {5611, get<&LoginManager::disallowResult>},
-    {6500, [](ScriptRun& s) { s.pushFlag(!isIdle() || WorldList::fetch() != -1); }},
-    {6501, pushNextWorld<WorldList::first>},
-    {6502, pushNextWorld<WorldList::next>},
+    {5611, [](ScriptRun& s) { s.push(theClient().login.disallowResult); }},
+    {6500, [](ScriptRun& s) { s.pushFlag(!isIdle() || theClient().worlds.fetch() != -1); }},
+    {6501, [](ScriptRun& s) { pushNextWorld(s, theClient().worlds.first()); }},
+    {6502, [](ScriptRun& s) { pushNextWorld(s, theClient().worlds.next()); }},
     {6503, [](ScriptRun& s) {
         const int world = s.number();
-        s.pushFlag(isIdle() && WorldList::hopWorld(world));
+        s.pushFlag(isIdle() && theClient().worlds.hopWorld(world));
     }},
     {6504, [](ScriptRun& s) {
         Preferences::lastWorldId = s.number();
         Preferences::write();
     }},
-    {6505, get<&Preferences::lastWorldId>},
-    {6506, [](ScriptRun& s) { pushWorld(s, WorldList::find(s.number()), -1); }},
+    {6505, [](ScriptRun& s) { s.push(Preferences::lastWorldId); }},
+    {6506, [](ScriptRun& s) { pushWorld(s, theClient().worlds.find(s.number()), -1); }},
     {6507, [](ScriptRun& s) {
         const int* const n = s.numbers(4);
-        WorldList::sort(n[0], n[1] == 1, n[2], n[3] == 1);
+        theClient().worlds.sort(n[0], n[1] == 1, n[2], n[3] == 1);
     }},
 };
 

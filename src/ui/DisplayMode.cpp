@@ -26,7 +26,6 @@
 
 namespace rt4 {
 
-int64_t DisplayMode::canvasReplaceTime = 0;
 
 namespace {
 
@@ -59,16 +58,16 @@ void useHdResources() {
     SoftwareRaster::frameBuffer = nullptr;
     SoftwareModel::sortsByQuicksort = true;
     Rasteriser::textures->setCapacity(200);
-    if (Preferences::highDetailLighting) DisplayMode::useBrightness();
-    MiniMenu::clearSprites();
+    if (Preferences::highDetailLighting) theClient().displayMode.useBrightness();
+    theClient().miniMenu.clearSprites();
 }
 
 void useSdResources() {
     SoftwareRaster::frameBuffer = FrameBuffer::create(765, 503);
     SoftwareModel::sortsByQuicksort = false;
     Rasteriser::textures->setCapacity(20);
-    if (Preferences::highDetailLighting) DisplayMode::useBrightness();
-    MiniMenu::clearSprites();
+    if (Preferences::highDetailLighting) theClient().displayMode.useBrightness();
+    theClient().miniMenu.clearSprites();
 }
 
 } // namespace
@@ -117,9 +116,9 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
     theClient().scene.levelsHidden = !theClient().scene.allLevelsAreVisible();
     if (isRendererNew) Client::reloadForRenderer();
     s_isResizable = newMode == HD_RESIZABLE;
-    if (InterfaceList::topLevelInterface != -1) InterfaceLayout::fitAll(true);
-    if (Protocol::socket != nullptr && (Client::state == Client::PLAYING || Client::state == Client::LOADING_MAP)) ClientProt::sendWindowDetails();
-    ScreenAreas::redrawAll();
+    if (theClient().interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(true);
+    if (theClient().protocol.socket != nullptr && (Client::state == Client::PLAYING || Client::state == Client::LOADING_MAP)) ClientProt::sendWindowDetails();
+    theClient().screenAreas.redrawAll();
     GameShell::fullRedraw = true;
 }
 

@@ -29,14 +29,10 @@
 
 namespace rt4 {
 
-bool Cheat::displayFps = false;
-bool Cheat::shiftClick = GlobalConfig::USE_SHIFT_CLICK;
-int Cheat::rectDebug = 0;
-bool Cheat::qaOpTest = false;
 
 namespace {
 
-void say(const Text& message) { Chat::add(nullptr, 0, message); }
+void say(const Text& message) { theClient().chat.add(nullptr, 0, message); }
 
 Text usedMemory() { return Text::number(GameShell::USED_MEMORY / 1024) + " MB"; }
 
@@ -61,8 +57,8 @@ void showCardMemory(const Text&) {
 
 void breakConnections(const Text&) {
     Connection::refuseNew();
-    Protocol::socket->breakOff();
-    Archives::netQueue->breakConnection();
+    theClient().protocol.socket->breakOff();
+    theClient().archives.netQueue->breakConnection();
 }
 
 void walkThroughWalls(const Text&) {
@@ -78,8 +74,8 @@ void setParticles(const Text& level) {
 }
 
 void debugRectangles(const Text& mode) {
-    Cheat::rectDebug = mode.trim().toNumber();
-    say("rect_debug=" + Text::number(Cheat::rectDebug));
+    theClient().cheats.rectDebug = mode.trim().toNumber();
+    say("rect_debug=" + Text::number(theClient().cheats.rectDebug));
 }
 
 void toggleTweening(const Text&) {
@@ -88,8 +84,8 @@ void toggleTweening(const Text&) {
 }
 
 void toggleShiftClick(const Text&) {
-    Cheat::shiftClick = !Cheat::shiftClick;
-    printLine(Cheat::shiftClick ? "Shift-click ENABLED!" : "Shift-click disabled.");
+    theClient().cheats.shiftClick = !theClient().cheats.shiftClick;
+    printLine(theClient().cheats.shiftClick ? "Shift-click ENABLED!" : "Shift-click disabled.");
 }
 
 const struct {
@@ -101,24 +97,24 @@ const struct {
     {"::mm", false, cleanUpMemory},
     {"::pcachesize", false, [](const Text&) { say("Number of player models in cache:" + Text::number(PlayerAppearance::getModelCacheSize())); }},
     {"::cardmem", false, showCardMemory},
-    {"::clientdrop", false, [](const Text&) { Protocol::handleConnectionLost(); }},
-    {"::clientjs5drop", false, [](const Text&) { Archives::netQueue->quit(); }},
-    {"::serverjs5drop", false, [](const Text&) { Archives::netQueue->drop(); }},
+    {"::clientdrop", false, [](const Text&) { theClient().protocol.handleConnectionLost(); }},
+    {"::clientjs5drop", false, [](const Text&) { theClient().archives.netQueue->quit(); }},
+    {"::serverjs5drop", false, [](const Text&) { theClient().archives.netQueue->drop(); }},
     {"::breakcon", false, breakConnections},
     {"::replacecanvas", false, [](const Text&) { GameShell::replaceCanvas = true; }},
     {"::rebuild", false, [](const Text&) { Client::setState(Client::LOADING_MAP); }},
-    {"::fpson", false, [](const Text&) { Cheat::displayFps = true; }},
-    {"::fpsoff", false, [](const Text&) { Cheat::displayFps = false; }},
+    {"::fpson", false, [](const Text&) { theClient().cheats.displayFps = true; }},
+    {"::fpsoff", false, [](const Text&) { theClient().cheats.displayFps = false; }},
     {"::fps ", true, [](const Text& rate) { if (Client::modeWhere != 0) GameShell::setFpsTarget(rate.toNumber()); }},
-    {"::wm0", false, [](const Text&) { DisplayMode::setWindowMode(false, 0, -1, -1); }},
-    {"::wm1", false, [](const Text&) { DisplayMode::setWindowMode(false, 1, -1, -1); }},
-    {"::wm2", false, [](const Text&) { DisplayMode::setWindowMode(false, 2, -1, -1); }},
-    {"::wm3", false, [](const Text&) { DisplayMode::setWindowMode(false, 3, 1024, 768); }},
+    {"::wm0", false, [](const Text&) { theClient().displayMode.setWindowMode(false, 0, -1, -1); }},
+    {"::wm1", false, [](const Text&) { theClient().displayMode.setWindowMode(false, 1, -1, -1); }},
+    {"::wm2", false, [](const Text&) { theClient().displayMode.setWindowMode(false, 2, -1, -1); }},
+    {"::wm3", false, [](const Text&) { theClient().displayMode.setWindowMode(false, 3, 1024, 768); }},
     {"::noclip", false, walkThroughWalls},
     {"::setparticles", true, setParticles},
     {"::errortest", false, [](const Text&) { throw Error(); }},
     {"::rect_debug", true, debugRectangles},
-    {"::qa_op_test", false, [](const Text&) { Cheat::qaOpTest = true; }},
+    {"::qa_op_test", false, [](const Text&) { theClient().cheats.qaOpTest = true; }},
     {"::tween", false, toggleTweening},
     {"::shiftclick", false, toggleShiftClick},
 };
@@ -127,14 +123,14 @@ const struct {
 void setSmaa(const std::string& level) {
     platform::Smaa::Preset preset = platform::Smaa::preset();
     if (!level.empty() && !platform::Smaa::parse(level, preset)) return say("Use ::smaa with off, low, medium, high or ultra");
-    if (!level.empty()) SmaaMenu::set(preset);
+    if (!level.empty()) theClient().smaaMenu.set(preset);
     say(Text("SMAA: ") + platform::Smaa::name(preset) + (GlRenderer::enabled ? "" : " but only high detail uses it"));
 }
 
 void sendToServer(const Text& command) {
-    Protocol::outboundBuffer.p1isaac(ClientProt::CLIENT_CHEAT);
-    Protocol::outboundBuffer.p1(command.length() - 1);
-    Protocol::outboundBuffer.pjstr(command.substring(2));
+    theClient().protocol.outboundBuffer.p1isaac(ClientProt::CLIENT_CHEAT);
+    theClient().protocol.outboundBuffer.p1(command.length() - 1);
+    theClient().protocol.outboundBuffer.pjstr(command.substring(2));
 }
 
 } // namespace
@@ -158,7 +154,7 @@ void Cheat::teleport(int tileX, int tileY, int plane) {
 }
 
 bool Cheat::isTeleportKeyDown() {
-    return LoginManager::staffModLevel > 0 && Keyboard::pressedKeys.at(Keyboard::KEY_CTRL) && Keyboard::pressedKeys.at(Keyboard::KEY_SHIFT);
+    return theClient().login.staffModLevel > 0 && theClient().keyboard.pressedKeys.at(Keyboard::KEY_CTRL) && theClient().keyboard.pressedKeys.at(Keyboard::KEY_SHIFT);
 }
 
 } // namespace rt4

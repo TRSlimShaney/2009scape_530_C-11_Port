@@ -1,5 +1,6 @@
 #include "ui/InterfaceLayout.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "client/GameShell.h"
@@ -45,7 +46,7 @@ int placeOf(int mode, int base, int parent, int length) {
 int lengthOfCells(int count, int each, int margin) { return count * each + (count - 1) * margin; }
 
 // With a cheat, all that does something is to be seen.
-bool isTested(const Component& c) { return Cheat::qaOpTest && (InterfaceList::getServerActiveProperties(c).events != 0 || c.type == Component::LAYER); }
+bool isTested(const Component& c) { return theClient().cheats.qaOpTest && (theClient().interfaces.getServerActiveProperties(c).events != 0 || c.type == Component::LAYER); }
 
 void setSize(Component& c, int parentWidth, int parentHeight) {
     enum { OF_CELLS = 3, OF_OTHER_SIDE = 4 };
@@ -83,8 +84,8 @@ void setPlace(Component& c, int parentWidth, int parentHeight) {
 void fitIn(Component& c, int parentWidth, int parentHeight, bool runsScripts) {
     const int widthBefore = c.width, heightBefore = c.height;
     setSize(c, parentWidth, parentHeight);
-    if (c.clientCode == Component::GAME) InterfaceList::gameViewportComponent = &c;
-    if (runsScripts && c.onResize != nullptr && (c.width != widthBefore || c.height != heightBefore)) InterfaceInput::addScript(&c, c.onResize);
+    if (c.clientCode == Component::GAME) theClient().interfaces.gameViewportComponent = &c;
+    if (runsScripts && c.onResize != nullptr && (c.width != widthBefore || c.height != heightBefore)) theClient().interfaceInput.addScript(&c, c.onResize);
     setPlace(c, parentWidth, parentHeight);
 }
 
@@ -100,24 +101,24 @@ void fitLayer(const Array<Ref<Component>>& components, int layer, int width, int
 }
 
 void fitInterface(int id, int width, int height, bool runsScripts) {
-    if (InterfaceList::load(id)) fitLayer(InterfaceList::components.at(id), NO_LAYER, width, height, runsScripts);
+    if (theClient().interfaces.load(id)) fitLayer(theClient().interfaces.components.at(id), NO_LAYER, width, height, runsScripts);
 }
 
 } // namespace
 
-void InterfaceLayout::fitAll(bool runsScripts) { fitInterface(InterfaceList::topLevelInterface, GameShell::canvasWidth, GameShell::canvasHeight, runsScripts); }
+void InterfaceLayout::fitAll(bool runsScripts) { fitInterface(theClient().interfaces.topLevelInterface, GameShell::canvasWidth, GameShell::canvasHeight, runsScripts); }
 
 void InterfaceLayout::fitContents(const Component& layer, bool runsScripts) {
     const int width = layer.contentWidth == 0 ? layer.width : layer.contentWidth;
     const int height = layer.contentHeight == 0 ? layer.height : layer.contentHeight;
-    fitLayer(InterfaceList::components.at(layer.id >> 16), layer.id, width, height, runsScripts);
+    fitLayer(theClient().interfaces.components.at(layer.id >> 16), layer.id, width, height, runsScripts);
     if (layer.children != nullptr) fitLayer(layer.children, layer.id, width, height, runsScripts);
-    const OpenInterface* const opened = InterfaceList::openInterfaces.get(layer.id);
+    const OpenInterface* const opened = theClient().interfaces.openInterfaces.get(layer.id);
     if (opened != nullptr) fitInterface(opened->interfaceId, width, height, runsScripts);
 }
 
 void InterfaceLayout::fit(Component& component) {
-    const Ref<Component> parent = InterfaceList::getParent(component);
+    const Ref<Component> parent = theClient().interfaces.getParent(component);
     if (parent != nullptr) fitIn(component, parent->width, parent->height, false);
     else fitIn(component, GameShell::canvasWidth, GameShell::canvasHeight, false);
 }

@@ -107,20 +107,20 @@ void camera(double seconds) {
     theClient().camera.yaw -= curve(s.x) * TURN * speed * seconds;
     theClient().camera.pitch -= (PadSettings::now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
     theClient().camera.limitAngles();
-    GameLoop::isCameraMoved = true;
+    theClient().gameLoop.isCameraMoved = true;
 }
 
 // The game's own menu of options, worked as with the mouse: it is held over the row, and clicks it.
 int s_option = 0;  // from the top
 
 void point(int x, int y) {
-    Mouse::moveTo(x, y);
+    theClient().mouse.moveTo(x, y);
 }
 
 void moveOption(int way) {
     if (way == Overlay::UP) s_option--;
     if (way == Overlay::DOWN) s_option++;
-    s_option = (s_option + MiniMenu::size()) % MiniMenu::size();
+    s_option = (s_option + theClient().miniMenu.size()) % theClient().miniMenu.size();
 }
 
 // A or B, until it is let go or was held for long: which it does is known only then.
@@ -148,7 +148,7 @@ void holding(double seconds) {
         if (held && s_heldFor < HOLD) return;
         if (held) PadQueue::doNow(s_entry);
         else PadQueue::add(s_entry);
-        if (MiniMenu::isOpen) MiniMenu::close();
+        if (theClient().miniMenu.isOpen) theClient().miniMenu.close();
         s_waitingFor = Gamepad::BUTTONS;
         return;
     }
@@ -171,7 +171,7 @@ void doMain() {
     if (!target) {
         if (!PadSky::away()) return;
         e.walk = true;
-        e.op = MiniMenu::walkText;
+        e.op = theClient().miniMenu.walkText;
         e.x0 = PadSky::x() >> 7;
         e.y0 = PadSky::y() >> 7;
         e.x1 = e.x0 + 1;
@@ -204,7 +204,7 @@ void optionsButton(Gamepad::Button button) {
         PadControls::click(1);
         if (waits) PadQueue::begun(e);
     }
-    if (button == Gamepad::B || button == Gamepad::X) MiniMenu::close();
+    if (button == Gamepad::B || button == Gamepad::X) theClient().miniMenu.close();
 }
 
 bool s_view = false;  // pressed, and not known yet for what
@@ -240,7 +240,7 @@ void worldButton(Gamepad::Button button) {
         case Gamepad::RS:
             if (theClient().camera.mode != Camera::FOLLOW) return;
             theClient().camera.yaw = 0.0;  // north
-            GameLoop::isCameraMoved = true;
+            theClient().gameLoop.isCameraMoved = true;
             return;
         default: return;
     }
@@ -274,12 +274,12 @@ void viewHeld(double seconds, bool playing) {
 } // namespace
 
 void PadControls::click(int button) {
-    Mouse::click(button);
+    theClient().mouse.click(button);
 }
 
 bool PadControls::cancelUse() {
-    if (Selection::kind == Selection::NONE) return false;
-    Selection::cancel();
+    if (theClient().selection.kind == Selection::NONE) return false;
+    theClient().selection.cancel();
     return true;
 }
 
@@ -289,13 +289,13 @@ bool PadControls::inWorld() { return playing() && !PadFocus::active(); }
 
 bool PadControls::walkTowards(int x, int y) {
     if (!theClient().pathFinder.walkToOrNear(x, y, PathFinder::CLICK)) return false;
-    Cross::type = PadTargets::project(x * 128 + 64, y * 128 + 64, 0, Cross::x, Cross::y) ? 1 : 0;
-    Cross::milliseconds = 0;
+    theClient().cross.type = PadTargets::project(x * 128 + 64, y * 128 + 64, 0, theClient().cross.x, theClient().cross.y) ? 1 : 0;
+    theClient().cross.milliseconds = 0;
     return true;
 }
 
 void PadControls::pointAtOption(int row) {
-    point(MiniMenu::x + MiniMenu::width / 2, MiniMenu::y + row * 15 + (MiniMenu::firstLineY() - 5));
+    point(theClient().miniMenu.x + theClient().miniMenu.width / 2, theClient().miniMenu.y + row * 15 + (theClient().miniMenu.firstLineY() - 5));
 }
 
 void PadControls::hurt(int damage) {
@@ -312,7 +312,7 @@ void PadControls::frame(double seconds) {
         used = true;
         if (button == Gamepad::MENU) Overlay::toggle();
         else if (Overlay::isOpen()) menuButton(button);
-        else if (MiniMenu::isOpen) optionsButton(button);
+        else if (theClient().miniMenu.isOpen) optionsButton(button);
         else if (PadKeys::active()) keysButton(button);
         else if (PadWheel::active()) wheelButton(button);
         else if (playing && button == Gamepad::LT) PadWheel::open();
@@ -326,7 +326,7 @@ void PadControls::frame(double seconds) {
         PadWalk::stop();
         const int way = directionPressed(seconds);
         if (way != -1) Overlay::press((Overlay::Key)way);
-    } else if (MiniMenu::isOpen && Gamepad::inUse()) {
+    } else if (theClient().miniMenu.isOpen && Gamepad::inUse()) {
         PadWalk::stop();
         moveOption(directionPressed(seconds));
         pointAtOption(s_option);
@@ -358,10 +358,10 @@ void PadControls::frame(double seconds) {
         if (!PadControls::playing()) PadTargets::forget();
     }
     PadQueue::frame(seconds);
-    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !MiniMenu::isOpen && !PadFocus::active() && !PadKeys::active() && !PadWheel::active());
+    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !theClient().miniMenu.isOpen && !PadFocus::active() && !PadKeys::active() && !PadWheel::active());
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;
-    if (used) Mouse::idleLoops = 0;  // or the server logs the player out
+    if (used) theClient().mouse.idleLoops = 0;  // or the server logs the player out
 }
 
 } // namespace rt4

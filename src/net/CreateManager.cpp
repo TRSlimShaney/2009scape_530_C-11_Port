@@ -12,9 +12,6 @@
 
 namespace rt4 {
 
-int CreateManager::step = 0;
-int CreateManager::reply = -2;
-std::vector<Text> CreateManager::suggestedNames;
 
 namespace {
 
@@ -29,13 +26,13 @@ bool s_isRetry = false;
 int randomNumber(double limit) { return truncToInt(randomDouble() * limit); }
 
 Packet& beginQuestion(int opcode) {
-    CreateManager::step = CONNECT;
-    CreateManager::reply = NONE_YET;
+    theClient().accountCreation.step = CONNECT;
+    theClient().accountCreation.reply = NONE_YET;
     s_cycles = 0;
     s_isRetry = false;
-    Protocol::outboundBuffer.offset = 0;
-    Protocol::outboundBuffer.p1(opcode);
-    return Protocol::outboundBuffer;
+    theClient().protocol.outboundBuffer.offset = 0;
+    theClient().protocol.outboundBuffer.p1(opcode);
+    return theClient().protocol.outboundBuffer;
 }
 
 void writeName(Buffer& out, int64_t name) {
@@ -44,9 +41,9 @@ void writeName(Buffer& out, int64_t name) {
 }
 
 void finish(int reply) {
-    CreateManager::reply = reply;
-    CreateManager::step = IDLE;
-    Protocol::close();
+    theClient().accountCreation.reply = reply;
+    theClient().accountCreation.step = IDLE;
+    theClient().protocol.close();
 }
 
 // Once, on the other port. False if that has happened.
@@ -55,40 +52,40 @@ bool retry(int failure) {
         finish(failure);
         return false;
     }
-    Protocol::close();
+    theClient().protocol.close();
     s_isRetry = true;
     s_cycles = 0;
-    CreateManager::step = CONNECT;
+    theClient().accountCreation.step = CONNECT;
     Client::gameServer.switchPort();
     return true;
 }
 
 // False if what the next step takes hasn't come.
 bool advance() {
-    std::vector<Text>& names = CreateManager::suggestedNames;
-    switch (CreateManager::step) {
+    std::vector<Text>& names = theClient().accountCreation.suggestedNames;
+    switch (theClient().accountCreation.step) {
         case CONNECT:
-            Protocol::socket = Connection::open(Client::gameServer.host, Client::gameServer.port);
-            CreateManager::step = ASK;
+            theClient().protocol.socket = Connection::open(Client::gameServer.host, Client::gameServer.port);
+            theClient().accountCreation.step = ASK;
             return true;
         case ASK: {
-            if (!Protocol::isOpen()) return false;
-            const int answer = Protocol::ask(Protocol::outboundBuffer);
-            if (answer == SUGGESTIONS) CreateManager::step = READ_COUNT;
+            if (!theClient().protocol.isOpen()) return false;
+            const int answer = theClient().protocol.ask(theClient().protocol.outboundBuffer);
+            if (answer == SUGGESTIONS) theClient().accountCreation.step = READ_COUNT;
             else finish(answer);
             return true;
         }
         case READ_COUNT:
-            if (Protocol::socket->available() < 1) return false;
-            names.assign(Protocol::socket->read(), Text());
-            CreateManager::step = READ_NAMES;
+            if (theClient().protocol.socket->available() < 1) return false;
+            names.assign(theClient().protocol.socket->read(), Text());
+            theClient().accountCreation.step = READ_NAMES;
             return true;
         case READ_NAMES: {
             const int length = (int)names.size() * 8;
-            if (Protocol::socket->available() < length) return false;
-            Protocol::inboundBuffer.offset = 0;
-            Protocol::socket->read(Protocol::inboundBuffer.data.data(), length);
-            for (Text& name : names) name = Base37::decode37(Protocol::inboundBuffer.g8());
+            if (theClient().protocol.socket->available() < length) return false;
+            theClient().protocol.inboundBuffer.offset = 0;
+            theClient().protocol.socket->read(theClient().protocol.inboundBuffer.data.data(), length);
+            for (Text& name : names) name = Base37::decode37(theClient().protocol.inboundBuffer.g8());
             finish(SUGGESTIONS);
             return false;
         }

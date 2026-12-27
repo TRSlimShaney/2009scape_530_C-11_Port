@@ -1,5 +1,6 @@
 #include "config/VarpDomain.h"
 
+#include "client/Client.h"
 #include <cstdint>
 #include <map>
 
@@ -114,7 +115,7 @@ void VarpDomain::restoreAll() {
 }
 
 void VarpDomain::refreshMagicVarp(int id) {
-    InterfaceList::redrawOlder();
+    theClient().interfaces.redrawOlder();
     AreaSoundManager::updateMulti();
     const int value = activeVarps.at(id);
     switch (VarpTypeList::get(id)->clientCode) {

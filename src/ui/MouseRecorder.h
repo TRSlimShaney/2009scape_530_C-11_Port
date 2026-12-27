@@ -8,12 +8,12 @@ class Packet;
 // Notes where the mouse is, 20 times a second, for a server that asks for it.
 class MouseRecorder {
 public:
-    static bool isWanted;
+    bool isWanted = false;
 
-    static void start();
-    static void stop();
-    static void reset();             // for a new player
-    static void send(Packet& out);  // if there is enough, or a click
+    void start();
+    void stop();
+    void reset();             // for a new player
+    void send(Packet& out);  // if there is enough, or a click
 };
 
 } // namespace rt4

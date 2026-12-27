@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-UniqueArray<bool> Keyboard::pressedKeys(112);
-int Keyboard::keyCode = 0;
-int Keyboard::keyChar = 0;
-std::atomic<int> Keyboard::idleLoops(0);
 
 namespace {
 

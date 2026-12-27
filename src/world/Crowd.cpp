@@ -89,7 +89,7 @@ void Crowd::begin() { std::memset(s_counts, 0, sizeof s_counts); }
 
 void Crowd::addSelf() {
     const Ref<Player>& self = theClient().players.self;
-    if (MiniMap::flagX == self->xFine >> 7 && MiniMap::flagY == self->yFine >> 7) MiniMap::flagX = 0;
+    if (theClient().miniMap.flagX == self->xFine >> 7 && theClient().miniMap.flagY == self->yFine >> 7) theClient().miniMap.flagX = 0;
     if (!self->isVisible()) return;
     count(*self);
     add(self, SELF_KEY);

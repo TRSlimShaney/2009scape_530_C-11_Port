@@ -1,5 +1,6 @@
 #include "ui/ClanChat.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "core/Packet.h"
@@ -10,20 +11,14 @@
 
 namespace rt4 {
 
-Text ClanChat::name;
-Text ClanChat::owner;
-std::vector<ClanChat::Member> ClanChat::members;
-int8_t ClanChat::rank;
-int8_t ClanChat::minKick;
-int ClanChat::transmitAt = 0;
 
 namespace {
 
 const size_t MAX_SIZE = 100;
 
 void send(int opcode, int64_t key) {
-    Protocol::outboundBuffer.p1isaac(opcode);
-    Protocol::outboundBuffer.p8(key);
+    theClient().protocol.outboundBuffer.p1isaac(opcode);
+    theClient().protocol.outboundBuffer.p8(key);
 }
 
 bool isBefore(const ClanChat::Member& a, const ClanChat::Member& b) { return a.name.compare(b.name) < 0; }
@@ -67,7 +62,7 @@ void ClanChat::removeMember(int64_t key, int world) {
     if (members.empty()) return;
     const auto member = std::find_if(members.begin(), members.end(), [=](const Member& one) { return one.key == key && one.world == world; });
     if (member != members.end()) members.erase(member);
-    transmitAt = InterfaceList::transmitTimer;
+    transmitAt = theClient().interfaces.transmitTimer;
 }
 
 void ClanChat::updateMember(const Member& member) {
@@ -82,7 +77,7 @@ void ClanChat::updateMember(const Member& member) {
         members.insert(place, member);
     }
     if (member.key == Player::name37) rank = member.rank;
-    transmitAt = InterfaceList::transmitTimer;
+    transmitAt = theClient().interfaces.transmitTimer;
 }
 
 } // namespace rt4

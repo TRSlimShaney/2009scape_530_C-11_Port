@@ -1,5 +1,6 @@
 #include "ui/Selection.h"
 
+#include "client/Client.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/ParamType.h"
@@ -24,13 +25,6 @@ void runHook(const Ref<Component>& component, const ScriptCall& call) {
 
 } // namespace
 
-Selection::Kind Selection::kind = NONE;
-int Selection::itemId = 0, Selection::itemSlot = 0, Selection::inventoryId = 0;
-Text Selection::itemName;
-int Selection::componentId = 0, Selection::childId = -1;
-int Selection::targets = 0;
-int Selection::cursor = 0;
-Text Selection::verb, Selection::name;
 
 void Selection::pickItem(int inventory, int slot, int item) {
     cancel();
@@ -39,14 +33,14 @@ void Selection::pickItem(int inventory, int slot, int item) {
     itemSlot = slot;
     itemId = item;
     itemName = Text(MiniMenu::ITEM_COLOR) + ObjTypeList::get(item)->name + "<col=ffffff>";
-    InterfaceList::redraw(*InterfaceList::getComponent(inventory));
+    theClient().interfaces.redraw(*theClient().interfaces.getComponent(inventory));
 }
 
 void Selection::pick(const Component& picked) {
     cancel();
-    const Ref<Component> component = InterfaceList::getComponent(picked.id, picked.childId);
+    const Ref<Component> component = theClient().interfaces.getComponent(picked.id, picked.childId);
     if (component == nullptr) return;
-    const ServerActiveProperties properties = InterfaceList::getServerActiveProperties(*component);
+    const ServerActiveProperties properties = theClient().interfaces.getServerActiveProperties(*component);
     const int targetCursor = component->targetCursor, defaultCursor = component->defaultTargetCursor;
     runHook(component, component->onUse);
     kind = COMPONENT;
@@ -55,24 +49,24 @@ void Selection::pick(const Component& picked) {
     targets = properties.getTargetMask();
     s_param = properties.targetParam;
     cursor = targetCursor;
-    MiniMenu::defaultCursor = defaultCursor;
+    theClient().miniMenu.defaultCursor = defaultCursor;
     verb = verbOf(*component);
     if (verb == nullptr) verb = "Null";
     name = (component->isNewer ? component->optionBase : "<col=00ff00>" + component->useName) + "<col=ffffff>";
-    InterfaceList::redraw(*component);
+    theClient().interfaces.redraw(*component);
 }
 
 void Selection::cancel() {
     if (kind == ITEM) {
-        const Ref<Component> inventory = InterfaceList::getComponent(inventoryId);
-        if (inventory != nullptr) InterfaceList::redraw(*inventory);
+        const Ref<Component> inventory = theClient().interfaces.getComponent(inventoryId);
+        if (inventory != nullptr) theClient().interfaces.redraw(*inventory);
     } else if (kind == COMPONENT) {
-        const Ref<Component> component = InterfaceList::getComponent(componentId, childId);
+        const Ref<Component> component = theClient().interfaces.getComponent(componentId, childId);
         if (component != nullptr) {
             runHook(component, component->onUseWith);
-            InterfaceList::redraw(*component);
+            theClient().interfaces.redraw(*component);
         }
-        MiniMenu::defaultCursor = -1;
+        theClient().miniMenu.defaultCursor = -1;
     }
     kind = NONE;
 }
@@ -87,9 +81,9 @@ bool Selection::isUsableOn(Target target, const ParamTable& params) {
 }
 
 Text Selection::verbOf(const Component& component) {
-    if (InterfaceList::getServerActiveProperties(component).getTargetMask() == 0) return nullptr;
+    if (theClient().interfaces.getServerActiveProperties(component).getTargetMask() == 0) return nullptr;
     if (component.useVerb != nullptr && component.useVerb.trim().length() > 0) return component.useVerb;
-    return Cheat::qaOpTest ? Text("Hidden-use") : Text(nullptr);
+    return theClient().cheats.qaOpTest ? Text("Hidden-use") : Text(nullptr);
 }
 
 } // namespace rt4

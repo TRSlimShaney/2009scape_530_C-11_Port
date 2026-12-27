@@ -554,8 +554,8 @@ void serverList() {
     PadSettings::now().queue = true;
     Client::gameServer.host = "play.2009scape.org";
     expect(!isAutomatic() && PadSettings::now().doors && PadSettings::now().queue, "neither on the public one, and the settings stay");
-    rt4::PortMenuPages::page = rt4::PortMenuPages::GAMEPAD;
-    for (const auto& row : rt4::PortMenuPages::rows())
+    rt4::theClient().portMenuPages.page = rt4::PortMenuPages::GAMEPAD;
+    for (const auto& row : rt4::theClient().portMenuPages.rows())
         if (row.label == "Open doors" || row.label == "Action queue") expect(row.value == "Off on this server" && !row.isUsable, row.label + " in the menu");
     Client::gameServer.host = "10.0.0.1";
     Client::worldListServer.host = "play.2009scape.org";

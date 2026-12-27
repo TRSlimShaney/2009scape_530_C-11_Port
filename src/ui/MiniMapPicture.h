@@ -18,20 +18,20 @@ public:
 
     struct Icon { int loc, x, y; };  // and its tile
 
-    static Ref<Sprite> sprite;  // null until it has been drawn
-    static std::vector<Icon> icons;
+    Ref<Sprite> sprite;  // null until it has been drawn
+    std::vector<Icon> icons;
 
-    static bool update(int level);  // draws it if it is of another level. False if it wasn't, or if something for it is not there yet.
-    static void forget();           // the map is another one: update will draw it again
-    static void clear();            // and there is none until then
+    bool update(int level);  // draws it if it is of another level. False if it wasn't, or if something for it is not there yet.
+    void forget();           // the map is another one: update will draw it again
+    void clear();            // and there is none until then
 
 private:
-    static Ref<SoftwareSprite> s_unfinished;
-    static int s_level;  // or -1
+    Ref<SoftwareSprite> s_unfinished;
+    int s_level = -1;  // or -1
 
-    static void drawGround(int level);
-    static void findIcons(int level);
-    static bool drawLocs(int level);
+    void drawGround(int level);
+    void findIcons(int level);
+    bool drawLocs(int level);
 };
 
 } // namespace rt4

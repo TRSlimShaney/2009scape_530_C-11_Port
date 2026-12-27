@@ -6,18 +6,6 @@
 
 namespace rt4 {
 
-int Mouse::lastMouseX = 0;
-int Mouse::lastMouseY = 0;
-int Mouse::pressedButton = 0;
-int Mouse::clickButton = 0;
-int Mouse::clickX = 0;
-int Mouse::clickY = 0;
-int64_t Mouse::clickTime = 0;
-int64_t Mouse::prevClickTime = 0;
-int Mouse::wheelRotation = 0;
-std::atomic<int> Mouse::idleLoops(0);
-std::atomic<int> Mouse::currentMouseX(-1);
-std::atomic<int> Mouse::currentMouseY(-1);
 
 namespace {
 

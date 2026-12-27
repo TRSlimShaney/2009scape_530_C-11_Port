@@ -27,18 +27,18 @@ public:
         Text text() const;
         bool isOnMap() const { return key != 0; }  // for the ground: it was chosen on the minimap, not in the view
     };
-    static std::vector<Entry> entries;
-    static int size() { return (int)entries.size(); }
-    static const Entry& top();  // what a click would do
+    std::vector<Entry> entries;
+    int size() { return (int)entries.size(); }
+    const Entry& top();  // what a click would do
 
-    static void add(const Entry& entry);  // unless the menu is open
-    static void clear();                  // but for Cancel
-    static void truncate(int size);
-    static void sort();
-    static void removeInterfaces();       // those for components, as an interface was opened or closed
+    void add(const Entry& entry);  // unless the menu is open
+    void clear();                  // but for Cancel
+    void truncate(int size);
+    void sort();
+    void removeInterfaces();       // those for components, as an interface was opened or closed
 
-    static bool isOpen;  // it's on the screen
-    static int x, y, width, height;
+    bool isOpen = false;  // it's on the screen
+    int x = 0, y = 0, width = 0, height = 0;
 
     // How scripts want it to look, or it is plain. The transparencies go up to 256.
     struct Style {
@@ -47,29 +47,29 @@ public:
         int headerSprite, headerEdgeSprite, bottomSprite, sideSprite, bottomEdgeSprite;
         int textColor, hoverTextColor;
     };
-    static Style style;
-    static bool isStyled;
-    static void clearSprites();  // of the style
+    Style style{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    bool isStyled = false;
+    void clearSprites();  // of the style
 
-    static int defaultCursor, useCursor, examineCursor;
-    static Text walkText;
-    static int tooltipSeed;  // for the letters of the tooltip to be placed a little unevenly
-    static Random random;  // for the tooltips that make reading them by a program harder
+    int defaultCursor = -1, useCursor = -1, examineCursor = -1;
+    Text walkText;
+    int tooltipSeed = 0;  // for the letters of the tooltip to be placed a little unevenly
+    Random random;  // for the tooltips that make reading them by a program harder
 
     static const char* const ITEM_COLOR;
 
     // When what is under the mouse isn't known yet, a click has to wait for the next frame.
     enum Waiting { NOTHING, TO_OPEN, TO_CLICK };
-    static Waiting waiting;
-    static int waitingX, waitingY;
+    Waiting waiting = NOTHING;
+    int waitingX = 0, waitingY = 0;
 
-    static void open();
-    static void close();
-    static void click();        // does the top one, or opens it if the user wants that
-    static void handleClick();  // of the mouse, in this cycle
-    static int firstLineY();    // from its top, of the uppermost option
-    static void draw();
-    static void drawTooltip(const Component* component, int x, int y);  // says what a click does; without a component, in a usual way
+    void open();
+    void close();
+    void click();        // does the top one, or opens it if the user wants that
+    void handleClick();  // of the mouse, in this cycle
+    int firstLineY();    // from its top, of the uppermost option
+    void draw();
+    void drawTooltip(const Component* component, int x, int y);  // says what a click does; without a component, in a usual way
 };
 
 } // namespace rt4

@@ -52,8 +52,6 @@
 
 namespace rt4 {
 
-int GameLoop::undrawnCycles = 0;
-bool GameLoop::isCameraMoved = true;
 
 namespace {
 
@@ -67,29 +65,29 @@ int s_cameraDelay = 0;
 // What the server is told about the user
 
 void sendClick(Packet& out) {
-    if (Mouse::clickButton == 0) return;
-    const int time = (int)std::min<int64_t>((Mouse::clickTime - Mouse::prevClickTime) / 50, 32767);
-    Mouse::prevClickTime = Mouse::clickTime;
-    const int x = std::max(0, std::min(Mouse::clickX, 65535)), y = std::max(0, std::min(Mouse::clickY, 65535));
+    if (theClient().mouse.clickButton == 0) return;
+    const int time = (int)std::min<int64_t>((theClient().mouse.clickTime - theClient().mouse.prevClickTime) / 50, 32767);
+    theClient().mouse.prevClickTime = theClient().mouse.clickTime;
+    const int x = std::max(0, std::min(theClient().mouse.clickX, 65535)), y = std::max(0, std::min(theClient().mouse.clickY, 65535));
     out.p1isaac(ClientProt::EVENT_MOUSE_CLICK);
-    out.ip2add((Mouse::clickButton == 2 ? 1 << 15 : 0) | time);
+    out.ip2add((theClient().mouse.clickButton == 2 ? 1 << 15 : 0) | time);
     out.mp4(x | y << 16);
 }
 
 bool isCameraKeyDown() {
     static const int KEYS[] = {Keyboard::KEY_LEFT, Keyboard::KEY_RIGHT, Keyboard::KEY_UP, Keyboard::KEY_DOWN};
     return std::any_of(std::begin(KEYS), std::end(KEYS), [](int key) -> bool {
-        if (!Preferences::keyboardCameraEnabled) return (bool)Keyboard::pressedKeys.at(key);
-        return std::any_of(InterfaceInput::typed.begin(), InterfaceInput::typed.end(), [&](const InterfaceInput::Key& typed) { return typed.code == key; });
+        if (!Preferences::keyboardCameraEnabled) return (bool)theClient().keyboard.pressedKeys.at(key);
+        return std::any_of(theClient().interfaceInput.typed.begin(), theClient().interfaceInput.typed.end(), [&](const InterfaceInput::Key& typed) { return typed.code == key; });
     });
 }
 
 void sendCamera(Packet& out) {
     if (s_cameraDelay > 0) s_cameraDelay--;
-    if (isCameraKeyDown()) GameLoop::isCameraMoved = true;
-    if (!GameLoop::isCameraMoved || s_cameraDelay > 0) return;
+    if (isCameraKeyDown()) theClient().gameLoop.isCameraMoved = true;
+    if (!theClient().gameLoop.isCameraMoved || s_cameraDelay > 0) return;
     s_cameraDelay = CAMERA_DELAY;
-    GameLoop::isCameraMoved = false;
+    theClient().gameLoop.isCameraMoved = false;
     out.p1isaac(ClientProt::EVENT_CAMERA_POSITION);
     out.p2add(truncToInt(theClient().camera.pitch));
     out.ip2(truncToInt(theClient().camera.yaw));
@@ -117,22 +115,22 @@ void GameLoop::reset() {
 }
 
 void GameLoop::update() {
-    if (Protocol::logoutTimer > 0) Protocol::logoutTimer--;
+    if (theClient().protocol.logoutTimer > 0) theClient().protocol.logoutTimer--;
     if (Player::rebootTimer > 1) {
         Player::rebootTimer--;
-        InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+        theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
     }
-    if (LoginManager::pingFailed) {
-        LoginManager::pingFailed = false;
-        Protocol::handleConnectionLost();
+    if (theClient().login.pingFailed) {
+        theClient().login.pingFailed = false;
+        theClient().protocol.handleConnectionLost();
         return;
     }
-    ReflectionCheck::answerAll(Protocol::outboundBuffer);
-    for (int i = 0; i < 100 && Protocol::readPacket(); i++) {}
+    theClient().reflectionCheck.answerAll(theClient().protocol.outboundBuffer);
+    for (int i = 0; i < 100 && theClient().protocol.readPacket(); i++) {}
     if (Client::state != Client::PLAYING) return;
 
-    Packet& out = Protocol::outboundBuffer;
-    MouseRecorder::send(out);
+    Packet& out = theClient().protocol.outboundBuffer;
+    theClient().mouseRecorder.send(out);
     sendClick(out);
     sendCamera(out);
     sendFocus(out);
@@ -142,67 +140,67 @@ void GameLoop::update() {
     if (Client::state != Client::PLAYING) return;
     theClient().locChanges.update();
     SoundPlayer::update();
-    MusicPlayer::update();
-    if (++LoginManager::ticksSinceLastPacket > MAX_SILENCE) {
-        Protocol::handleConnectionLost();
+    theClient().musicPlayer.update();
+    if (++theClient().login.ticksSinceLastPacket > MAX_SILENCE) {
+        theClient().protocol.handleConnectionLost();
         return;
     }
     theClient().players.update();
     theClient().npcs.update();
     Overheads::update();
-    if (WorldMap::component != nullptr) WorldMap::update();
+    if (theClient().worldMap.component != nullptr) theClient().worldMap.update();
     VarpDomain::update();
     DelayedStateChange::applyAll();
-    Cross::update();
+    theClient().cross.update();
     undrawnCycles++;
 
-    HeldItem::update();
-    Dragging::startSearch();
-    InterfaceInput::begin();
-    InterfaceInput::update();
-    InterfaceInput::runScripts();
-    Dragging::update();
+    theClient().heldItem.update();
+    theClient().dragging.startSearch();
+    theClient().interfaceInput.begin();
+    theClient().interfaceInput.update();
+    theClient().interfaceInput.runScripts();
+    theClient().dragging.update();
     theClient().tilePick.update();
-    MiniMenu::handleClick();
-    InterfaceInput::end();
+    theClient().miniMenu.handleClick();
+    theClient().interfaceInput.end();
 
     theClient().camera.update();
-    if (Mouse::idleLoops > IDLE_LIMIT && Keyboard::idleLoops > IDLE_LIMIT) {
-        Protocol::logoutTimer = 250;
-        Mouse::idleLoops = IDLE_LIMIT - 500;
+    if (theClient().mouse.idleLoops > IDLE_LIMIT && theClient().keyboard.idleLoops > IDLE_LIMIT) {
+        theClient().protocol.logoutTimer = 250;
+        theClient().mouse.idleLoops = IDLE_LIMIT - 500;
         out.p1isaac(ClientProt::IDLE);
     }
-    MiniMap::drift();
-    Protocol::flush();
+    theClient().miniMap.drift();
+    theClient().protocol.flush();
 }
 
 void GameLoop::draw() {
-    if (!MiniMenu::isOpen) {
-        if (MiniMenu::waiting != MiniMenu::NOTHING) {
-            InterfaceInput::mouseX = MiniMenu::waitingX;
-            InterfaceInput::mouseY = MiniMenu::waitingY;
-        } else if (Mouse::clickButton == 0) {
-            InterfaceInput::mouseX = Mouse::lastMouseX;
-            InterfaceInput::mouseY = Mouse::lastMouseY;
+    if (!theClient().miniMenu.isOpen) {
+        if (theClient().miniMenu.waiting != MiniMenu::NOTHING) {
+            theClient().interfaceInput.mouseX = theClient().miniMenu.waitingX;
+            theClient().interfaceInput.mouseY = theClient().miniMenu.waitingY;
+        } else if (theClient().mouse.clickButton == 0) {
+            theClient().interfaceInput.mouseX = theClient().mouse.lastMouseX;
+            theClient().interfaceInput.mouseY = theClient().mouse.lastMouseY;
         } else {
-            InterfaceInput::mouseX = Mouse::clickX;
-            InterfaceInput::mouseY = Mouse::clickY;
+            theClient().interfaceInput.mouseX = theClient().mouse.clickX;
+            theClient().interfaceInput.mouseY = theClient().mouse.clickY;
         }
-        MiniMenu::clear();
+        theClient().miniMenu.clear();
     }
-    if (InterfaceList::topLevelInterface != -1) InterfaceAnimation::update(InterfaceList::topLevelInterface);
+    if (theClient().interfaces.topLevelInterface != -1) InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
     InterfaceDrawing::draw();
     Raster::resetClip();
-    MiniMenu::sort();
-    if (MiniMenu::isOpen) MiniMenu::draw();
+    theClient().miniMenu.sort();
+    if (theClient().miniMenu.isOpen) theClient().miniMenu.draw();
     else InterfaceDrawing::drawTooltip();
     PadFocus::draw();
-    int cursor = MiniMenu::isOpen ? -1 : MiniMenu::top().cursor;
-    if (cursor == -1) cursor = MouseCursor::ofScripts;
-    MouseCursor::show(cursor);
-    if (Cheat::rectDebug == 3) {
-        for (int i = 0; i < ScreenAreas::count; i++) {
-            const ScreenAreas::Area& area = ScreenAreas::all[i];
+    int cursor = theClient().miniMenu.isOpen ? -1 : theClient().miniMenu.top().cursor;
+    if (cursor == -1) cursor = theClient().mouseCursor.ofScripts;
+    theClient().mouseCursor.show(cursor);
+    if (theClient().cheats.rectDebug == 3) {
+        for (int i = 0; i < theClient().screenAreas.count; i++) {
+            const ScreenAreas::Area& area = theClient().screenAreas.all[i];
             if (area.isDrawn || area.isChanged) Raster::fillRectAlpha(area.x, area.y, area.width, area.height, area.isDrawn ? 0xFF00FF : 0xFF0000, 128);
         }
     }

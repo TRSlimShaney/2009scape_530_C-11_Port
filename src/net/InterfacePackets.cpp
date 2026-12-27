@@ -39,51 +39,51 @@ typedef DelayedStateChange Change;
 
 void openTop(Packet& in, int) {
     const int interface = in.ig2add(), reset = in.g1add();
-    Protocol::setVerifyId(in.ig2add());
-    InterfaceList::checkId(interface);
-    if (reset == 2) WorldMap::reset();
-    InterfaceList::topLevelInterface = interface;
+    theClient().protocol.setVerifyId(in.ig2add());
+    theClient().interfaces.checkId(interface);
+    if (reset == 2) theClient().worldMap.reset();
+    theClient().interfaces.topLevelInterface = interface;
     InterfaceAnimation::restart(interface);
     InterfaceLayout::fitAll(false);
-    InterfaceList::runOnLoadScripts(interface);
-    ScreenAreas::redrawAll();
+    theClient().interfaces.runOnLoadScripts(interface);
+    theClient().screenAreas.redrawAll();
 }
 
 void openSub(Packet& in, int) {
     const int type = in.g1(), parent = in.mg4(), verifyId = in.g2add(), interface = in.g2();
-    Protocol::setVerifyId(verifyId);
-    const OpenInterface* const before = InterfaceList::openInterfaces.get(parent);
-    InterfaceList::checkId(interface);
-    if (before != nullptr) InterfaceList::close(*before, before->interfaceId != interface);
-    InterfaceList::open(interface, parent, type);
+    theClient().protocol.setVerifyId(verifyId);
+    const OpenInterface* const before = theClient().interfaces.openInterfaces.get(parent);
+    theClient().interfaces.checkId(interface);
+    if (before != nullptr) theClient().interfaces.close(*before, before->interfaceId != interface);
+    theClient().interfaces.open(interface, parent, type);
 }
 
 void closeSub(Packet& in, int) {
     const int verifyId = in.g2(), parent = in.g4();
-    Protocol::setVerifyId(verifyId);
-    const OpenInterface* const open = InterfaceList::openInterfaces.get(parent);
-    if (open != nullptr) InterfaceList::close(*open, true);
-    InterfaceList::endPleaseWait();
+    theClient().protocol.setVerifyId(verifyId);
+    const OpenInterface* const open = theClient().interfaces.openInterfaces.get(parent);
+    if (open != nullptr) theClient().interfaces.close(*open, true);
+    theClient().interfaces.endPleaseWait();
 }
 
 void moveSub(Packet& in, int) {
     const int from = in.img4(), verifyId = in.g2add(), to = in.img4();
-    Protocol::setVerifyId(verifyId);
-    OpenInterfaces& all = InterfaceList::openInterfaces;
+    theClient().protocol.setVerifyId(verifyId);
+    OpenInterfaces& all = theClient().interfaces.openInterfaces;
     const OpenInterface *const moved = all.get(from), *const before = all.get(to);
     const bool isMoved = moved != nullptr;
     const OpenInterface now = isMoved ? OpenInterface{to, moved->interfaceId, moved->type} : OpenInterface();
-    if (before != nullptr) InterfaceList::close(*before, !isMoved || before->interfaceId != now.interfaceId);
+    if (before != nullptr) theClient().interfaces.close(*before, !isMoved || before->interfaceId != now.interfaceId);
     if (isMoved) {
         all.remove(from);
         all.put(now);
     }
-    if (const Ref<Component> component = InterfaceList::getComponent(from)) InterfaceList::redraw(*component);
-    if (const Ref<Component> component = InterfaceList::getComponent(to)) {
-        InterfaceList::redraw(*component);
+    if (const Ref<Component> component = theClient().interfaces.getComponent(from)) theClient().interfaces.redraw(*component);
+    if (const Ref<Component> component = theClient().interfaces.getComponent(to)) {
+        theClient().interfaces.redraw(*component);
         InterfaceLayout::fitContents(*component, true);
     }
-    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(InterfaceList::OPENED_OR_CLOSED, InterfaceList::topLevelInterface);
+    if (theClient().interfaces.topLevelInterface != -1) theClient().interfaces.runScripts(InterfaceList::OPENED_OR_CLOSED, theClient().interfaces.topLevelInterface);
 }
 
 // Scripts and their variables
@@ -97,31 +97,31 @@ void runScript(Packet& in, int) {
         else call[i + 1] = in.g4();
     }
     call[0] = in.g4();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     ScriptRunner::run(HookRequest(nullptr, call));
     PadKeys::script(call[0].number);
 }
 
 void runTimerScripts(Packet&, int) {
-    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(InterfaceList::DIALOG_ABORTED, InterfaceList::topLevelInterface);
+    if (theClient().interfaces.topLevelInterface != -1) theClient().interfaces.runScripts(InterfaceList::DIALOG_ABORTED, theClient().interfaces.topLevelInterface);
 }
 
 void setVarc(Packet& in, int) {
     const int verifyId = in.ig2(), value = in.g1neg(), id = in.ig2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::VARC, id, value);
 }
 
 void setVarcLarge(Packet& in, int) {
     const int verifyId = in.ig2add(), value = in.g4(), id = in.g2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::VARC, id, value);
 }
 
 void setVarcString(Packet& in, int) {
     const int id = in.ig2(), verifyId = in.g2add();
     const Text text = in.gjstr();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::VARC_STRING, id, text);
 }
 
@@ -129,7 +129,7 @@ void setVarcStringLong(Packet& in, int) {
     const int verifyId = in.g2();
     const Text text = in.gjstr();
     const int id = in.ig2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::VARC_STRING, id, text);
 }
 
@@ -138,81 +138,81 @@ void setVarcStringLong(Packet& in, int) {
 void setText(Packet& in, int) {
     const int component = in.mg4();
     const Text text = in.gjstr();
-    Protocol::setVerifyId(in.g2add());
+    theClient().protocol.setVerifyId(in.g2add());
     Change::fromServer(Change::TEXT, component, text);
 }
 
 void setHidden(Packet& in, int) {
     const int isHidden = in.g1neg(), verifyId = in.g2(), component = in.ig4();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::HIDDEN, component, isHidden);
 }
 
 void setColor(Packet& in, int) {
     const int component = in.img4(), verifyId = in.g2add(), color = in.ig2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::COLOR, component, color);
 }
 
 void setPosition(Packet& in, int) {
     const int verifyId = in.g2add(), component = in.ig4(), x = in.g2b(), y = in.g2badd();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::POSITION, component, x, y);
 }
 
 void setScroll(Packet& in, int) {
     const int component = in.mg4(), position = in.ig2(), verifyId = in.g2();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::SCROLL, component, position);
 }
 
 void setAnimation(Packet& in, int) {
     const int component = in.mg4(), seq = in.ig2b(), verifyId = in.g2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::ANIMATION, component, seq);
 }
 
 void setView(Packet& in, int) {
     const int xAngle = in.g2(), verifyId = in.g2add(), zoom = in.ig2add(), yAngle = in.ig2add(), component = in.g4();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::VIEW, component, xAngle, yAngle, zoom);
 }
 
 void setRotation(Packet& in, int) {
     const int component = in.mg4(), verifyId = in.g2add(), xSpeed = in.g2(), ySpeed = in.g2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::ROTATION, component, (xSpeed << 16) + ySpeed);
 }
 
 void setModel(Packet& in, int) {
     const int component = in.ig4(), verifyId = in.ig2add(), model = in.g2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::MODEL, component, Component::FROM_CACHE, -1, idOrNone(model));
 }
 
 void setNpcHead(Packet& in, int) {
     const int npc = in.g2add(), component = in.ig4(), verifyId = in.ig2();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::MODEL, component, Component::NPC_HEAD, -1, idOrNone(npc));
 }
 
 void setPlayerHead(Packet& in, int) {
     const int verifyId = in.ig2add(), component = in.img4();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     const Owned<PlayerAppearance>& appearance = theClient().players.self->appearance;
     Change::fromServer(Change::MODEL, component, Component::PLAYER_HEAD, -1, appearance == nullptr ? 0 : appearance->getAppearanceHash());
 }
 
 void setOtherHead(Packet& in, int) {
     const int verifyId = in.g2add(), component = in.mg4(), first = in.ig2add(), second = in.ig2(), third = in.ig2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     Change::fromServer(Change::MODEL, component, Component::OTHER_HEAD, first, second << 16 | third);
 }
 
 void setObject(Packet& in, int) {
     const int count = in.g4(), id = in.mg4(), obj = idOrNone(in.ig2add());  // an old component has a zoom instead of the count
-    Protocol::setVerifyId(in.ig2());
-    Component& component = InterfaceList::needComponent(id);
+    theClient().protocol.setVerifyId(in.ig2());
+    Component& component = theClient().interfaces.needComponent(id);
     if (component.isNewer) {
         Change::fromServer(Change::OBJECT, id, obj, count);
         const Ref<ObjType> type = ObjTypeList::get(obj);
@@ -227,7 +227,7 @@ void setObject(Packet& in, int) {
         component.modelXAngle = type->xAngle2D;
         component.modelYAngle = type->yAngle2D;
         component.modelZoom = divide(type->zoom2d * 100, count);
-        InterfaceList::redraw(component);
+        theClient().interfaces.redraw(component);
     }
 }
 
@@ -236,24 +236,24 @@ template <typename Function>
 void changeProperties(int component, int from, int to, Function change) {
     for (int slot = from; slot <= to; slot++) {
         const int64_t key = ((int64_t)component << 32) + slot;
-        const auto before = InterfaceList::properties.find(key);
+        const auto before = theClient().interfaces.properties.find(key);
         ServerActiveProperties now;
-        if (before != InterfaceList::properties.end()) now = before->second;
-        else if (slot == -1) now = InterfaceList::needComponent(component).properties;
+        if (before != theClient().interfaces.properties.end()) now = before->second;
+        else if (slot == -1) now = theClient().interfaces.needComponent(component).properties;
         change(now.events, now.targetParam);
-        InterfaceList::properties[key] = now;
+        theClient().interfaces.properties[key] = now;
     }
 }
 
 void setEvents(Packet& in, int) {
     const int verifyId = in.ig2(), to = in.ig2(), component = in.g4(), from = in.g2add(), newEvents = in.img4();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     changeProperties(component, idOrNone(from), idOrNone(to), [newEvents](int& events, int&) { events = newEvents; });
 }
 
 void setTargetParam(Packet& in, int) {
     const int param = in.ig2add(), component = in.ig4(), verifyId = in.g2add(), to = in.ig2(), from = in.g2add();
-    Protocol::setVerifyId(verifyId);
+    theClient().protocol.setVerifyId(verifyId);
     changeProperties(component, idOrNone(from), idOrNone(to), [param](int&, int& targetParam) { targetParam = param; });
 }
 
@@ -261,7 +261,7 @@ void setTargetParam(Packet& in, int) {
 
 int readInventory(Packet& in, Ref<Component>& component) {
     const int id = in.g4(), inventory = in.g2();
-    if (id >= 0) component = InterfaceList::getComponent(id);
+    if (id >= 0) component = theClient().interfaces.getComponent(id);
     return id < -70000 ? inventory + 32768 : inventory;
 }
 
@@ -274,8 +274,8 @@ void setSlot(int inventory, const Ref<Component>& component, int slot, int obj, 
 }
 
 void finishInventory(int inventory, const Ref<Component>& component) {
-    if (component != nullptr) InterfaceList::redraw(*component);
-    InterfaceList::redrawOlder();
+    if (component != nullptr) theClient().interfaces.redraw(*component);
+    theClient().interfaces.redrawOlder();
     Inv::updates.add(inventory & 0x7FFF);
 }
 
@@ -309,9 +309,9 @@ void setInventorySlots(Packet& in, int length) {
 }
 
 void clearInventory(Packet& in, int) {
-    Component& component = InterfaceList::needComponent(in.mg4());
+    Component& component = theClient().interfaces.needComponent(in.mg4());
     std::fill(component.objTypes.begin(), component.objTypes.end(), 0);
-    InterfaceList::redraw(component);
+    theClient().interfaces.redraw(component);
 }
 
 } // namespace

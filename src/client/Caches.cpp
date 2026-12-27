@@ -1,5 +1,6 @@
 #include "client/Caches.h"
 
+#include "client/Client.h"
 #include "cache/Js5.h"
 #include "client/Archives.h"
 #include "config/BasTypeList.h"
@@ -65,9 +66,9 @@ void Caches::clear() {
     HitBarList::hitBars.clear();
     FontMetricsList::fontMetrics.clear();
     if (!GlRenderer::enabled) Rasteriser::textures->clear();
-    ClientScriptList::scripts.clear();
+    theClient().scripts.scripts.clear();
     using A = Archives;
-    for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) A::all[id]->discardUnpacked();
+    for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) theClient().archives.all[id]->discardUnpacked();
 }
 
 } // namespace rt4

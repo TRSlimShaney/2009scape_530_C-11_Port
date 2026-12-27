@@ -130,7 +130,7 @@ void damagedCache(int64_t seed) {
     Borrowed<Js5> a[29];
     for (int i = 0; i < 29; i++) {
         a[i] = diskCache.archive<DamagedProvider>(i, seed, 2);
-        if (i < Archives::COUNT) Archives::all[i] = a[i];
+        if (i < Archives::COUNT) theClient().archives.all[i] = a[i];
     }
     attempt("lists", [&] {
         ParamTypeList::init(a[2]);
@@ -153,7 +153,7 @@ void damagedCache(int64_t seed) {
         LightTypeList::init(a[2]);
         CursorTypeList::init(a[2], a[8]);
         MsiTypeList::init(a[2], a[8]);
-        InterfaceList::init(a[13], a[8], a[3], a[7]);
+        theClient().interfaces.init(a[13], a[8], a[3], a[7]);
     });
     const auto files = [&](int archive, int group) { return a[archive]->getGroupCapacity(group); };
     const auto all = [&](int archive, int shift) { return a[archive]->capacity() << shift; };
@@ -193,14 +193,14 @@ void damagedCache(int64_t seed) {
         Sprites::load(a[8]);
     });
     attempt("huffman", [&] { HuffmanCodec(a[10]->fetchFile("huffman", "")); });
-    ClientScriptList::scripts.clear();
-    some("script", 200, a[12]->capacity(), random, [](int id) { ClientScriptList::decode(id); });
+    theClient().scripts.scripts.clear();
+    some("script", 200, a[12]->capacity(), random, [](int id) { theClient().scripts.decode(id); });
     some("interface", 30, a[3]->capacity(), random, [](int id) {
-        InterfaceList::load(id);
-        InterfaceList::topLevelInterface = id;
+        theClient().interfaces.load(id);
+        theClient().interfaces.topLevelInterface = id;
         InterfaceLayout::fitAll(false);
     });
-    InterfaceList::topLevelInterface = -1;
+    theClient().interfaces.topLevelInterface = -1;
 
     some("vorbis", 8, a[14]->capacity(), random, [&](int id) {
         if (const Owned<VorbisSound> sound = VorbisSound::create(a[14], id, 0)) sound->toPcmSound();

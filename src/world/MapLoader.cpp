@@ -88,7 +88,7 @@ Region makeRegion(int x, int y) {
 }
 
 void findFiles(Region& region) {
-    const auto find = [&](const char* kind) { return Archives::all[Archives::MAPS]->getGroupId(nameOf(kind, region.x, region.y)); };
+    const auto find = [&](const char* kind) { return theClient().archives.all[Archives::MAPS]->getGroupId(nameOf(kind, region.x, region.y)); };
     region.ground.group = find("m");
     region.locs.group = find("l");
     region.underwaterGround.group = find("um");
@@ -141,7 +141,7 @@ void MapLoader::loadLoginScreen() {
     regions.clear();
     forEachRegionAround(zoneX, zoneY, [&](int x, int y) {
         Region region = makeRegion(x, y);
-        region.npcs.group = Archives::all[Archives::MAPS]->getGroupId(nameOf("n", x, y));
+        region.npcs.group = theClient().archives.all[Archives::MAPS]->getGroupId(nameOf("n", x, y));
         if (region.npcs.group != -1) findFiles(region);
         regions.push_back(region);
     });
@@ -163,7 +163,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     const int dx = theClient().camera.originX - newOriginX, dy = theClient().camera.originY - newOriginY;
     theClient().camera.originX = newOriginX;
     theClient().camera.originY = newOriginY;
-    const MapInfo* const map = MapList::findAt(zoneX * 8, zoneY * 8);
+    const MapInfo* const map = theClient().maps.findAt(zoneX * 8, zoneY * 8);
     s_labels = map == nullptr ? Text() : map->group + "_labels";
     labels.clear();
     if (isLoginScreen) theClient().npcs.size = 0;
@@ -193,19 +193,19 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
         theClient().camera.mode = Camera::FOLLOW;
     }
     SoundPlayer::clear();
-    if (MiniMap::flagX != 0) {
-        MiniMap::flagX += dx;
-        MiniMap::flagY += dy;
+    if (theClient().miniMap.flagX != 0) {
+        theClient().miniMap.flagX += dx;
+        theClient().miniMap.flagY += dy;
     }
     if (GlRenderer::enabled && isLoginScreen && (std::abs(dx) > SIZE || std::abs(dy) > SIZE)) Atmosphere::finishFade();
-    MiniMapPicture::forget();
+    theClient().miniMapPicture.forget();
     theClient().effects.clear();
 }
 
 void MapLoader::updateLevel() {
     if (!theClient().scene.allLevelsAreVisible() && theClient().scene.centralPlane != Player::plane) {
         moveTo(Player::plane, theClient().scene.centralZoneX, theClient().scene.centralZoneY, theClient().players.self->steps[0].x, theClient().players.self->steps[0].y);
-    } else if (MiniMapPicture::update(Player::plane)) {
+    } else if (theClient().miniMapPicture.update(Player::plane)) {
         theClient().roofs.reset();
     }
 }
@@ -225,7 +225,7 @@ int countMissingFiles() {
     int missing = 0;
     const auto fetch = [&missing](File& file, ArrayView<const int> key) {
         if (file.group == -1 || file.data != nullptr) return;
-        file.data = Archives::all[Archives::MAPS]->fetchFile(file.group, 0, key);
+        file.data = theClient().archives.all[Archives::MAPS]->fetchFile(file.group, 0, key);
         if (file.data == nullptr) missing++;
     };
     for (Region& region : theClient().mapLoader.regions) {
@@ -238,7 +238,7 @@ int countMissingFiles() {
         fetch(region.npcs, region.key);
     }
     if (s_labels.isMissing()) return missing;
-    Js5& archive = *Archives::all[Archives::WORLD_MAPS];
+    Js5& archive = *theClient().archives.all[Archives::WORLD_MAPS];
     if (archive.getGroupId(s_labels) != -1) {
         if (!archive.isGroupReady(s_labels)) return missing + 1;
         theClient().mapLoader.labels = MapLabel::load(s_labels, archive);
@@ -279,8 +279,8 @@ void prefetchAround() {
     for (int x = minX - 1; x <= maxX + 1; x++) {
         for (int y = minY - 1; y <= maxY + 1; y++) {
             if (x >= minX && x <= maxX && y >= minY && y <= maxY) continue;
-            Archives::all[Archives::MAPS]->prefetchGroup(nameOf("m", x, y));
-            Archives::all[Archives::MAPS]->prefetchGroup(nameOf("l", x, y));
+            theClient().archives.all[Archives::MAPS]->prefetchGroup(nameOf("m", x, y));
+            theClient().archives.all[Archives::MAPS]->prefetchGroup(nameOf("l", x, y));
         }
     }
 }
@@ -385,18 +385,18 @@ void MapLoader::update() {
     if (models > 0) return;
     if (s_files.waited || s_models.waited) Fonts::drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
     makeMap();
-    if (GameShell::mainWindow != nullptr && Protocol::socket != nullptr && Client::state == Client::LOADING_MAP) {
-        Protocol::outboundBuffer.p1isaac(20);
-        Protocol::outboundBuffer.p4(1057001181);
+    if (GameShell::mainWindow != nullptr && theClient().protocol.socket != nullptr && Client::state == Client::LOADING_MAP) {
+        theClient().protocol.outboundBuffer.p1isaac(20);
+        theClient().protocol.outboundBuffer.p4(1057001181);
     }
     if (!theClient().scene.dynamicMapRegion) prefetchAround();
     if (Client::state == Client::LOADING_TITLE_MAP) {
         Client::setState(Client::TITLE);
     } else {
         Client::setState(Client::PLAYING);
-        if (Protocol::socket != nullptr) Protocol::outboundBuffer.p1isaac(110);
+        if (theClient().protocol.socket != nullptr) theClient().protocol.outboundBuffer.p1isaac(110);
     }
-    WorldMap::comeBack();
+    theClient().worldMap.comeBack();
     GameShell::resetTimer();
 }
 
