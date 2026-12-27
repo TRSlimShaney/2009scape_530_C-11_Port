@@ -16,10 +16,10 @@ namespace rt4 {
 namespace {
 
 template <typename T>
-Ref<GlBuffer> upload(const std::vector<T>& from) {
+Owned<GlBuffer> upload(const std::vector<T>& from) {
     Array<int8_t> bytes((int)(from.size() * sizeof(T)));
     std::memcpy(bytes.data(), from.data(), bytes.length());
-    const Ref<GlBuffer> buffer = makeRef<GlBuffer>();
+    Owned<GlBuffer> buffer = makeOwned<GlBuffer>();
     buffer->upload(bytes, bytes.length());
     return buffer;
 }

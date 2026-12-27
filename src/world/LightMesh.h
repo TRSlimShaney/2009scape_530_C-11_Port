@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
@@ -35,7 +36,7 @@ private:
     std::vector<int> indices_;
     std::unordered_map<int, int> shared_;
     int indexCount_ = 0;
-    Ref<GlBuffer> vertexBuffer_, indexBuffer_;
+    Owned<GlBuffer> vertexBuffer_, indexBuffer_;
 };
 
 } // namespace rt4

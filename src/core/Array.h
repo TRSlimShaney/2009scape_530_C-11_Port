@@ -92,20 +92,6 @@ private:
     Ref<ArrayData<T>> array_;
 };
 
-template <typename T>
-Array<Array<T>> newArray2D(int a, int b) {
-    Array<Array<T>> array(a);
-    for (Array<T>& row : array) row = Array<T>(b);
-    return array;
-}
-
-template <typename T>
-Array<Array<Array<T>>> newArray3D(int a, int b, int c) {
-    Array<Array<Array<T>>> array(a);
-    for (Array<Array<T>>& plane : array) plane = newArray2D<T>(b, c);
-    return array;
-}
-
 // Copies elements, also within one array where the two ranges overlap.
 template <typename T>
 void copyElements(const Array<T>& from, int fromIndex, const Array<T>& to, int toIndex, int count) {

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/Owned.h"
 #include "core/UniqueArray.h"
 
 namespace rt4 {
@@ -53,7 +54,7 @@ private:
     std::unordered_map<int64_t, int> shared_;
     std::vector<Face> faces_;
     std::vector<int> triangles_, overlays_;  // of the faces, one after the other: three vertices each
-    Ref<GlBuffer> buffer_;
+    Owned<GlBuffer> buffer_;
 };
 
 } // namespace rt4

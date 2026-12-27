@@ -198,8 +198,6 @@ static void selfChecks() {
     try { Array<int> n; n.length(); } catch (NullError&) { threw = true; }
     CHECK(threw);
 #endif
-    Array<Array<Array<int> > > c = newArray3D<int>(2, 3, 4);
-    CHECK(c[1][2].length() == 4);
     Array<Ref<Counted> > objs(3);
     objs[0] = makeRef<Counted>();
     CHECK(objs[1] == nullptr && Counted::live == 1);

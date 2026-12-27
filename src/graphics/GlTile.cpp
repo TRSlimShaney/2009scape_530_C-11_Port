@@ -54,7 +54,7 @@ void GlTile::upload() {
         std::memcpy(to, &vertex, stride);
         to += stride;
     }
-    buffer_ = makeRef<GlBuffer>();
+    buffer_ = makeOwned<GlBuffer>();
     buffer_->upload(data, data.length());
     vertices_ = std::vector<Vertex>();
     shared_ = std::unordered_map<int64_t, int>();

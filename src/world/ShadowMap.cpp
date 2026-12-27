@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "graphics/Atmosphere.h"
+#include "core/Owned.h"
 #include "graphics/GlBuffer.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
@@ -30,10 +31,10 @@ std::vector<int8_t> s_counts;  // empty if there is no shadow map
 
 int8_t* countAt(int x, int y) { return &s_counts[y * STRIDE + x]; }
 
-Ref<GlBuffer> upload(const void* from, int size) {
+Owned<GlBuffer> upload(const void* from, int size) {
     Array<int8_t> bytes(size);
     std::memcpy(bytes.data(), from, size);
-    const Ref<GlBuffer> buffer = makeRef<GlBuffer>();
+    Owned<GlBuffer> buffer = makeOwned<GlBuffer>();
     buffer->upload(bytes, size);
     return buffer;
 }
@@ -109,7 +110,7 @@ private:
 
     int texture_, context_;
     int hash_ = -1;
-    Ref<GlBuffer> vertices_, indices_;
+    Owned<GlBuffer> vertices_, indices_;
 };
 
 std::unique_ptr<Part> s_parts[PARTS][PARTS];
