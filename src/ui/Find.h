@@ -7,10 +7,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // Looks for things by a part of their name. They come out in order of name.
 class Find {
+    Client& client_;
+
 public:
-    Find();
+    explicit Find(Client& client);
     ~Find();
 
     struct Hidden;

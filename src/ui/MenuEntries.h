@@ -4,12 +4,13 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class MenuEntries {
 public:
-    static void addComponent(const Component& component, int mouseX, int mouseY);  // the mouse from its corner
-    static void addScene(int x, int y, int width, int height, int mouseX, int mouseY);  // the view of the game: x to height
+    static void addComponent(Client& client, const Component& component, int mouseX, int mouseY);  // the mouse from its corner
+    static void addScene(Client& client, int x, int y, int width, int height, int mouseX, int mouseY);  // the view of the game: x to height
 };
 
 } // namespace rt4

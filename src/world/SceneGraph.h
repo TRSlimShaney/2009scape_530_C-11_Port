@@ -10,6 +10,7 @@
 
 namespace rt4 {
 
+class Client;
 class Entity;
 class GlTile;
 struct GroundDecor;
@@ -23,8 +24,10 @@ struct WallDecor;
 // The part of the world around the player: 104x104 tiles on four levels, and what is on them.
 // SceneRenderer draws it. Heights (zFine) go down, in 128ths of a tile like xFine and yFine.
 class SceneGraph {
+    Client& client_;
+
 public:
-    SceneGraph();
+    explicit SceneGraph(Client& client);
     ~SceneGraph();
 
     struct Hidden;

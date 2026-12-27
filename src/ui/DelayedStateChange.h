@@ -7,12 +7,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // What the server changes about the interfaces and the client's variables. A script may have changed
 // the same thing just before, on its own: then the server's change waits, so that an answer to
 // something older doesn't undo it for a moment.
 class DelayedStateChange {
+    Client& client_;
+
 public:
-    DelayedStateChange();
+    explicit DelayedStateChange(Client& client);
     ~DelayedStateChange();
 
     struct Hidden;

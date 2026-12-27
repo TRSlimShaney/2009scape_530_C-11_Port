@@ -7,10 +7,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // A buffer in the graphics card's memory, for vertices or for the indices of them.
 class GlVertexBufferObject : public Object {
+    Client& client_;
+
 public:
-    explicit GlVertexBufferObject(bool stream = false);  // stream: rewritten for almost every use
+    GlVertexBufferObject(Client& client, bool stream = false);  // stream: rewritten for almost every use
     virtual ~GlVertexBufferObject();
 
     void set(const void* data, int size);

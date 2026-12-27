@@ -47,7 +47,7 @@ typedef Atmosphere::Hidden Hidden;
 
 } // namespace
 
-Atmosphere::Atmosphere() : hidden(new Hidden()) {}
+Atmosphere::Atmosphere(Client& client) : client_(client), hidden(new Hidden()) {}
 Atmosphere::~Atmosphere() = default;
 
 void Atmosphere::setup() {
@@ -85,7 +85,7 @@ int Atmosphere::update(int delta, int chunkX, int chunkY, int brightness) {
     Hidden& my = *hidden;
     Environment to = environments[chunkX][chunkY];
     to.ambient = withBrightness(to.ambient, brightness);
-    if (!theClient().preferences.fogEnabled) to.fogDepth = 0;
+    if (!client_.preferences.fogEnabled) to.fogDepth = 0;
     if (to.lightColor != my.to.lightColor || to.ambient != my.to.ambient || to.sunlight != my.to.sunlight || to.backlight != my.to.backlight
         || to.fogColor != my.to.fogColor || to.fogDepth != my.to.fogDepth) {
         my.from = my.now;

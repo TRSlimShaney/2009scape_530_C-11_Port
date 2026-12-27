@@ -32,14 +32,14 @@ namespace {
 
 typedef CreateManager::Hidden Hidden;
 
-Packet& beginQuestion(Hidden& my, int opcode) {
-    theClient().accountCreation.step = CONNECT;
-    theClient().accountCreation.reply = NONE_YET;
+Packet& beginQuestion(Client& client, Hidden& my, int opcode) {
+    client.accountCreation.step = CONNECT;
+    client.accountCreation.reply = NONE_YET;
     my.cycles = 0;
     my.isRetry = false;
-    theClient().protocol.outboundBuffer.offset = 0;
-    theClient().protocol.outboundBuffer.p1(opcode);
-    return theClient().protocol.outboundBuffer;
+    client.protocol.outboundBuffer.offset = 0;
+    client.protocol.outboundBuffer.p1(opcode);
+    return client.protocol.outboundBuffer;
 }
 
 void writeName(Buffer& out, int64_t name) {
@@ -47,53 +47,53 @@ void writeName(Buffer& out, int64_t name) {
     else out.p8(name);
 }
 
-void finish(int reply) {
-    theClient().accountCreation.reply = reply;
-    theClient().accountCreation.step = IDLE;
-    theClient().protocol.close();
+void finish(Client& client, int reply) {
+    client.accountCreation.reply = reply;
+    client.accountCreation.step = IDLE;
+    client.protocol.close();
 }
 
 // Once, on the other port. False if that has happened.
-bool retry(Hidden& my, int failure) {
+bool retry(Client& client, Hidden& my, int failure) {
     if (my.isRetry) {
-        finish(failure);
+        finish(client, failure);
         return false;
     }
-    theClient().protocol.close();
+    client.protocol.close();
     my.isRetry = true;
     my.cycles = 0;
-    theClient().accountCreation.step = CONNECT;
-    theClient().gameServer.switchPort();
+    client.accountCreation.step = CONNECT;
+    client.gameServer.switchPort();
     return true;
 }
 
 // False if what the next step takes hasn't come.
-bool advance() {
-    std::vector<Text>& names = theClient().accountCreation.suggestedNames;
-    switch (theClient().accountCreation.step) {
+bool advance(Client& client) {
+    std::vector<Text>& names = client.accountCreation.suggestedNames;
+    switch (client.accountCreation.step) {
         case CONNECT:
-            theClient().protocol.socket = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
-            theClient().accountCreation.step = ASK;
+            client.protocol.socket = Connection::open(client, client.gameServer.host, client.gameServer.port);
+            client.accountCreation.step = ASK;
             return true;
         case ASK: {
-            if (!theClient().protocol.isOpen()) return false;
-            const int answer = theClient().protocol.ask(theClient().protocol.outboundBuffer);
-            if (answer == SUGGESTIONS) theClient().accountCreation.step = READ_COUNT;
-            else finish(answer);
+            if (!client.protocol.isOpen()) return false;
+            const int answer = client.protocol.ask(client.protocol.outboundBuffer);
+            if (answer == SUGGESTIONS) client.accountCreation.step = READ_COUNT;
+            else finish(client, answer);
             return true;
         }
         case READ_COUNT:
-            if (theClient().protocol.socket->available() < 1) return false;
-            names.assign(theClient().protocol.socket->read(), Text());
-            theClient().accountCreation.step = READ_NAMES;
+            if (client.protocol.socket->available() < 1) return false;
+            names.assign(client.protocol.socket->read(), Text());
+            client.accountCreation.step = READ_NAMES;
             return true;
         case READ_NAMES: {
             const int length = (int)names.size() * 8;
-            if (theClient().protocol.socket->available() < length) return false;
-            theClient().protocol.inboundBuffer.offset = 0;
-            theClient().protocol.socket->read(theClient().protocol.inboundBuffer.data.data(), length);
-            for (Text& name : names) name = Base37::decode37(theClient().protocol.inboundBuffer.g8());
-            finish(SUGGESTIONS);
+            if (client.protocol.socket->available() < length) return false;
+            client.protocol.inboundBuffer.offset = 0;
+            client.protocol.socket->read(client.protocol.inboundBuffer.data.data(), length);
+            for (Text& name : names) name = Base37::decode37(client.protocol.inboundBuffer.g8());
+            finish(client, SUGGESTIONS);
             return false;
         }
         default:
@@ -103,25 +103,25 @@ bool advance() {
 
 } // namespace
 
-CreateManager::CreateManager() : hidden(new Hidden()) {}
+CreateManager::CreateManager(Client& client) : client_(client), hidden(new Hidden()) {}
 CreateManager::~CreateManager() = default;
 
 void CreateManager::loop() {
     Hidden& my = *hidden;
     if (step == IDLE) return;
     try {
-        if (++my.cycles > MAX_CYCLES && !retry(my, TIMED_OUT)) return;
-        while (advance()) {}
+        if (++my.cycles > MAX_CYCLES && !retry(client_, my, TIMED_OUT)) return;
+        while (advance(client_)) {}
     } catch (const IoError&) {
-        retry(my, FAILED);
+        retry(client_, my, FAILED);
     }
 }
 
-void CreateManager::checkName(int64_t name) { Hidden& my = *hidden; writeName(beginQuestion(my, 186), name); }
+void CreateManager::checkName(int64_t name) { Hidden& my = *hidden; writeName(beginQuestion(client_, my, 186), name); }
 
 void CreateManager::checkInfo(int year, int country, int day, int month) {
     Hidden& my = *hidden;
-    Packet& out = beginQuestion(my, 147);
+    Packet& out = beginQuestion(client_, my, 147);
     out.p1(day);
     out.p1(month);
     out.p2(year);
@@ -138,7 +138,7 @@ void CreateManager::createAccount(int day, int country, int month, const Text& p
     secret.p4(randomNumber(9.9999999E7));
     secret.pjstr(password);
     secret.p4(randomNumber(9.9999999E7));
-    secret.p2(theClient().affiliate);
+    secret.p2(client_.affiliate);
     secret.p1(day);
     secret.p1(month);
     secret.p4(randomNumber(9.9999999E7));
@@ -146,7 +146,7 @@ void CreateManager::createAccount(int day, int country, int month, const Text& p
     secret.p2(country);
     secret.p4(randomNumber(9.9999999E7));
     secret.rsaenc(GlobalConfig::rsaKey());
-    Packet& out = beginQuestion(my, 36);
+    Packet& out = beginQuestion(client_, my, 36);
     out.p1(secret.offset);
     out.pdata(secret.data, secret.offset);
 }

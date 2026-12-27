@@ -12,31 +12,31 @@ SoftwareIndexedSprite::SoftwareIndexedSprite(int width, int height) : pixels(wid
     innerHeight = this->height = height;
 }
 
-void SoftwareIndexedSprite::renderTransparent(int x, int y) {
+void SoftwareIndexedSprite::renderTransparent(Client& client, int x, int y) {
     const int* const colors = palette.data();
-    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, [colors](int& target, int8_t pixel) {
+    blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, [colors](int& target, int8_t pixel) {
         if (pixel != 0) target = colors[(uint8_t)pixel];
     });
 }
 
-void SoftwareIndexedSprite::renderAlpha(int x, int y, int alpha) {
+void SoftwareIndexedSprite::renderAlpha(Client& client, int x, int y, int alpha) {
     const int* const colors = palette.data();
-    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, [colors, alpha](int& target, int8_t pixel) {
+    blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, [colors, alpha](int& target, int8_t pixel) {
         if (pixel != 0) target = blit::blend(colors[(uint8_t)pixel], target, alpha);
     });
 }
 
-void SoftwareIndexedSprite::renderScaled(int x, int y, int boxWidth, int boxHeight) {
+void SoftwareIndexedSprite::renderScaled(Client& client, int x, int y, int boxWidth, int boxHeight) {
     const int* const colors = palette.data();
-    blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), [colors](int& target, int8_t pixel) {
+    blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), [colors](int& target, int8_t pixel) {
         if (pixel != 0) target = colors[(uint8_t)pixel];
     });
 }
 
-void SoftwareIndexedSprite::renderScaledTinted(int x, int y, int boxWidth, int boxHeight, int tint) {
+void SoftwareIndexedSprite::renderScaledTinted(Client& client, int x, int y, int boxWidth, int boxHeight, int tint) {
     const int* const colors = palette.data();
     const int red = (tint >> 16) & 0xFF, green = (tint >> 8) & 0xFF, blue = tint & 0xFF;
-    blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), [=](int& target, int8_t pixel) {
+    blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), [=](int& target, int8_t pixel) {
         if (pixel == 0) return;
         const int color = colors[(uint8_t)pixel];
         target = ((((color >> 16) & 0xFF) * red >> 8) << 16) + ((((color >> 8) & 0xFF) * green >> 8) << 8) + ((color & 0xFF) * blue >> 8);

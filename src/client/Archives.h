@@ -9,6 +9,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Js5;
 class Js5CachedResourceProvider;
@@ -17,8 +18,10 @@ class Js5NetQueue;
 // The archives with all that the game is made of: from the files of the cache, and from the file server what
 // isn't there or has changed.
 class Archives {
+    Client& client_;
+
 public:
-    Archives();
+    explicit Archives(Client& client);
     ~Archives();
 
     struct Hidden;

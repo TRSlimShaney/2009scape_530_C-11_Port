@@ -27,9 +27,9 @@ const char* const NAMES[FILES] = {
 
 int randomUpTo(int most) { return truncToInt(randomDouble() * (2 * most + 1.0)) - most; }
 
-UniqueArray<Ref<Sprite>> forRenderer(ArrayView<const Ref<SoftwareSprite>> sprites) {
+UniqueArray<Ref<Sprite>> forRenderer(Client& client, ArrayView<const Ref<SoftwareSprite>> sprites) {
     UniqueArray<Ref<Sprite>> own(sprites.length());
-    for (int i = 0; i < own.length(); i++) own[i] = Sprite::forRenderer(sprites[i]);
+    for (int i = 0; i < own.length(); i++) own[i] = Sprite::forRenderer(client, sprites[i]);
     return own;
 }
 
@@ -53,7 +53,7 @@ typedef Sprites::Hidden Hidden;
 
 } // namespace
 
-Sprites::Sprites() : hidden(new Hidden()) {}
+Sprites::Sprites(Client& client) : client_(client), hidden(new Hidden()) {}
 Sprites::~Sprites() = default;
 
 void Sprites::init(Js5& archive) {
@@ -72,30 +72,30 @@ void Sprites::load(Js5& archive) {
     Hidden& my = *hidden;
     const auto file = [&archive, &my](File which) { return SpriteFile(archive, my.ids[which]); };
     mapfunctions = file(MAP_FUNCTIONS).softwareSprites();
-    hitmarks = file(HITMARKS).alphaSprites();
-    hitbars = file(HITBARS).alphaSprites();
-    headiconPks = file(PK_ICONS).alphaSprites();
-    headiconPrayers = file(PRAYER_ICONS).alphaSprites();
-    headhints = file(HEAD_HINTS).alphaSprites();
-    mapmarkhints = file(MAP_HINTS).alphaSprites();
-    mapflags = file(MAP_FLAG).sprite();
-    crosses = file(CROSSES).sprites();
-    mapdots = file(MAP_DOTS).sprites();
-    scrollbars = file(SCROLLBARS).indexedSprites();
-    nameIcons = file(NAME_ICONS).indexedSprites();
-    for (const Ref<Font>& font : {theClient().fonts.p11Full, theClient().fonts.p12Full, theClient().fonts.b12Full}) need(font).setNameIcons(nameIcons);
-    if (theClient().gl.enabled) {
+    hitmarks = file(HITMARKS).alphaSprites(client_);
+    hitbars = file(HITBARS).alphaSprites(client_);
+    headiconPks = file(PK_ICONS).alphaSprites(client_);
+    headiconPrayers = file(PRAYER_ICONS).alphaSprites(client_);
+    headhints = file(HEAD_HINTS).alphaSprites(client_);
+    mapmarkhints = file(MAP_HINTS).alphaSprites(client_);
+    mapflags = file(MAP_FLAG).sprite(client_);
+    crosses = file(CROSSES).sprites(client_);
+    mapdots = file(MAP_DOTS).sprites(client_);
+    scrollbars = file(SCROLLBARS).indexedSprites(client_);
+    nameIcons = file(NAME_ICONS).indexedSprites(client_);
+    for (const Ref<Font>& font : {client_.fonts.p11Full, client_.fonts.p12Full, client_.fonts.b12Full}) need(font).setNameIcons(nameIcons);
+    if (client_.gl.enabled) {
         floorShadows = file(FLOOR_SHADOWS).softwareIndexedSprites();
         for (const Ref<SoftwareIndexedSprite>& shadow : floorShadows) shadow->fillBox();
     }
     const Ref<SoftwareSprite> newCompass = file(COMPASS).softwareSprite();
     need(newCompass).fillBox();
-    compass = Sprite::forRenderer(newCompass);
+    compass = Sprite::forRenderer(client_, newCompass);
     const UniqueArray<Ref<SoftwareSprite>> edge = file(MAP_EDGE).softwareSprites();
     for (const Ref<SoftwareSprite>& sprite : edge) sprite->fillBox();
-    hintMapEdge = forRenderer(edge);
+    hintMapEdge = forRenderer(client_, edge);
     tint(mapfunctions);
-    mapfuncs = forRenderer(mapfunctions);
+    mapfuncs = forRenderer(client_, mapfunctions);
 }
 
 void Sprites::clear() {

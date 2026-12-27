@@ -6,6 +6,7 @@
 
 namespace rt4 {
 
+class Client;
 class BasType;
 class Model;
 
@@ -28,7 +29,7 @@ struct Animation {
     int replays = 0;  // done
 
     void start(int seq, int newDelay);
-    AnimationFrame now() const;
+    AnimationFrame now(Client& client) const;
 
     // Goes on for one cycle, and stops (id is -1) after the last time. sound(frame) is called for each new frame.
     template <typename Sound>
@@ -66,7 +67,7 @@ struct BodyPose {
 // With GlobalConfig::keepsMistakes it throws CannotDraw where the original fails: when a part is animated but
 // bas places none, and then for everyone that moves (of those with the same hasFailed) until one with placed
 // parts was drawn.
-Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasType* bas, bool& hasFailed);
+Ref<Model> animateBody(Client& client, const Ref<Model>& model, const BodyPose& pose, const BasType* bas, bool& hasFailed);
 
 } // namespace rt4
 

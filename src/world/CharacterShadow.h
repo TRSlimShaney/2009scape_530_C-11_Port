@@ -8,13 +8,16 @@
 
 namespace rt4 {
 
+class Client;
 class Model;
 class SeqType;
 
 // The round shadow under people and animals
 class CharacterShadow {
+    Client& client_;
+
 public:
-    CharacterShadow();
+    explicit CharacterShadow(Client& client);
     ~CharacterShadow();
 
     struct Hidden;

@@ -22,7 +22,7 @@ typedef HintArrows::Hidden Hidden;
 
 } // namespace
 
-HintArrows::HintArrows() : hidden(new Hidden()) {}
+HintArrows::HintArrows(Client& client) : client_(client), hidden(new Hidden()) {}
 HintArrows::~HintArrows() = default;
 
 void HintArrows::clean() { Hidden& my = *hidden; my.models.clean(5); }
@@ -33,14 +33,14 @@ Ref<Model> HintArrows::make(int modelId, int angle, int x, int y, int height, Mo
     Hidden& my = *hidden;
     Ref<Model> model = my.models.get(modelId);
     if (model == nullptr) {
-        const Ref<RawModel> raw = RawModel::create(theClient().archives.all[Archives::MODELS], modelId);
+        const Ref<RawModel> raw = RawModel::create(client_.archives.all[Archives::MODELS], modelId);
         if (raw == nullptr) return nullptr;
-        model = raw->createModel(64, 768, -50, -10, -50);
+        model = raw->createModel(client_, 64, 768, -50, -10, -50);
         my.models.put(model, modelId);
     }
-    model = model->copyForAnimation(true, true, true);
+    model = model->copyForAnimation(client_, true, true, true);
     if (angle != 0) model->rotateY(angle);
-    const auto rise = [&](int atX, int atY) { return theClient().scene.getTileHeight(theClient().user.plane, x + atX, y + atY) - height; };
+    const auto rise = [&](int atX, int atY) { return client_.scene.getTileHeight(client_.user.plane, x + atX, y + atY) - height; };
     const Bounds& area = body.bounds();
     if (rise(area.minX, area.minZ) != 0 || rise(area.maxX, area.maxZ) != 0) {
         for (int i = 0; i < model->vertexCount; i++) model->vertexY.at(i) += rise(model->vertexX.at(i), model->vertexZ.at(i));

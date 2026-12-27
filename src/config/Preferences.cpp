@@ -47,68 +47,68 @@ struct Writer {
 };
 
 // Every setting in the order of the file, to read or to write it. Older versions have fewer.
-template <typename File> void exchange(File file, int version) {
-    file.byte(theClient().preferences.brightness, 1, 4);
-    file.flag(theClient().preferences.allLevelsVisible);
-    file.flag(theClient().preferences.removeRoofsSelectively);
-    file.flag(theClient().preferences.showGroundDecorations);
-    file.flag(theClient().preferences.highDetailTextures);
-    file.flag(theClient().preferences.manyIdleAnimations);
-    file.flag(theClient().preferences.flickeringEffectsOn);
-    file.flag(theClient().preferences.manyGroundTextures);
-    file.flag(theClient().preferences.characterShadowsOn);
-    file.byte(theClient().preferences.sceneryShadowsType, 0, 2);
-    file.flag(theClient().preferences.highDetailLighting);
+template <typename File> void exchange(Client& client, File file, int version) {
+    file.byte(client.preferences.brightness, 1, 4);
+    file.flag(client.preferences.allLevelsVisible);
+    file.flag(client.preferences.removeRoofsSelectively);
+    file.flag(client.preferences.showGroundDecorations);
+    file.flag(client.preferences.highDetailTextures);
+    file.flag(client.preferences.manyIdleAnimations);
+    file.flag(client.preferences.flickeringEffectsOn);
+    file.flag(client.preferences.manyGroundTextures);
+    file.flag(client.preferences.characterShadowsOn);
+    file.byte(client.preferences.sceneryShadowsType, 0, 2);
+    file.flag(client.preferences.highDetailLighting);
     if (version < 2) file.unused();
-    file.flag(theClient().preferences.highWaterDetail);
-    file.flag(theClient().preferences.fogEnabled);
-    file.byte(theClient().preferences.nextAntiAliasingMode, 0, 2);
-    file.flag(theClient().preferences.stereo);
-    file.byte(theClient().preferences.soundEffectVolume, 0, 127);
-    file.byte(theClient().preferences.musicVolume);
-    file.byte(theClient().preferences.ambientSoundsVolume, 0, 127);
+    file.flag(client.preferences.highWaterDetail);
+    file.flag(client.preferences.fogEnabled);
+    file.byte(client.preferences.nextAntiAliasingMode, 0, 2);
+    file.flag(client.preferences.stereo);
+    file.byte(client.preferences.soundEffectVolume, 0, 127);
+    file.byte(client.preferences.musicVolume);
+    file.byte(client.preferences.ambientSoundsVolume, 0, 127);
     if (version >= 1) {
-        file.two(theClient().preferences.fullScreenWidth);
-        file.two(theClient().preferences.fullScreenHeight);
+        file.two(client.preferences.fullScreenWidth);
+        file.two(client.preferences.fullScreenHeight);
     }
     if (version >= 3 && version < 6) file.unused();
-    if (version >= 4) file.byte(theClient().preferences.particles);
-    if (version >= 5) file.four(theClient().preferences.lastWorldId);
-    if (version >= 6) file.byte(theClient().preferences.windowMode);
-    if (version >= 7) file.flag(theClient().preferences.safeMode);
-    if (version >= 8) file.flag(theClient().preferences.keyboardCameraEnabled);
-    if (version >= 9) file.byte(theClient().preferences.buildArea);
-    if (version >= 10) file.flag(theClient().preferences.hdr);
-    if (version >= 11) file.flag(theClient().preferences.cursorsEnabled);
+    if (version >= 4) file.byte(client.preferences.particles);
+    if (version >= 5) file.four(client.preferences.lastWorldId);
+    if (version >= 6) file.byte(client.preferences.windowMode);
+    if (version >= 7) file.flag(client.preferences.safeMode);
+    if (version >= 8) file.flag(client.preferences.keyboardCameraEnabled);
+    if (version >= 9) file.byte(client.preferences.buildArea);
+    if (version >= 10) file.flag(client.preferences.hdr);
+    if (version >= 11) file.flag(client.preferences.cursorsEnabled);
 }
 
 // The port's own, as many as fit: the original client ignores what is after its settings.
-template <typename File> void exchangeOwn(File file, int length) {
+template <typename File> void exchangeOwn(Client& client, File file, int length) {
     if (length >= SMAA) {
-        int preset = theClient().preferences.smaa & 0xFF;  // 255 for none
+        int preset = client.preferences.smaa & 0xFF;  // 255 for none
         file.byte(preset);
-        theClient().preferences.smaa = preset <= platform::Smaa::ULTRA ? preset : -1;
+        client.preferences.smaa = preset <= platform::Smaa::ULTRA ? preset : -1;
     }
     if (length >= WINDOW) {
-        file.two(theClient().preferences.frameLimit);
-        file.two(theClient().preferences.windowWidth);
-        file.two(theClient().preferences.windowHeight);
+        file.two(client.preferences.frameLimit);
+        file.two(client.preferences.windowWidth);
+        file.two(client.preferences.windowHeight);
     }
     if (length >= TEXTURES) {
-        file.byte(theClient().preferences.textureDetail);
-        if (theClient().preferences.textureDetail != 2 && theClient().preferences.textureDetail != 4) theClient().preferences.textureDetail = 1;
+        file.byte(client.preferences.textureDetail);
+        if (client.preferences.textureDetail != 2 && client.preferences.textureDetail != 4) client.preferences.textureDetail = 1;
     }
-    if (length >= SCALING) file.flag(theClient().preferences.sdScaling);
+    if (length >= SCALING) file.flag(client.preferences.sdScaling);
     if (length >= HUD) {
-        int fifth = theClient().preferences.hudScale / 5;
+        int fifth = client.preferences.hudScale / 5;
         file.byte(fifth);
-        theClient().preferences.hudScale = fifth >= 20 && fifth <= 80 ? fifth * 5 : 100;
+        client.preferences.hudScale = fifth >= 20 && fifth <= 80 ? fifth * 5 : 100;
     }
     if (length >= TWEENING) {
-        file.byte(theClient().preferences.tweening);
-        if (theClient().preferences.tweening > 2) theClient().preferences.tweening = 0;
+        file.byte(client.preferences.tweening);
+        if (client.preferences.tweening > 2) client.preferences.tweening = 0;
     }
-    if (length >= MOTION) file.flag(theClient().preferences.smoothMotion);
+    if (length >= MOTION) file.flag(client.preferences.smoothMotion);
 }
 
 } // namespace
@@ -118,11 +118,11 @@ void Preferences::decode(Buffer& buffer) {
     if (length < 1) return;
     const int version = buffer.g1();
     if (version > VERSION || length - 1 < LENGTHS[version]) return;
-    exchange(Reader{buffer}, version);
+    exchange(client_, Reader{buffer}, version);
     setAllVisibleLevels(allLevelsVisible);
     antiAliasingMode = nextAntiAliasingMode;
     if (version < VERSION) return;
-    exchangeOwn(Reader{buffer}, length);
+    exchangeOwn(client_, Reader{buffer}, length);
     // The option goes over the saved setting.
     if (smaa != -1 && options::get("rt4.smaa").empty()) platform::Smaa::setPreset((platform::Smaa::Preset)smaa);
 }
@@ -137,8 +137,8 @@ Buffer Preferences::encode(int64_t atLeast) {
     }
     Buffer buffer(length);
     buffer.p1(VERSION);
-    exchange(Writer{buffer}, VERSION);
-    exchangeOwn(Writer{buffer}, length);
+    exchange(client_, Writer{buffer}, VERSION);
+    exchangeOwn(client_, Writer{buffer}, length);
     return buffer;
 }
 
@@ -167,7 +167,7 @@ void Preferences::read() {
 
 void Preferences::setAllVisibleLevels(bool visible) {
     allLevelsVisible = visible;
-    theClient().scene.levelsHidden = !theClient().scene.allLevelsAreVisible();
+    client_.scene.levelsHidden = !client_.scene.allLevelsAreVisible();
 }
 
 int Preferences::toBits() {

@@ -5,9 +5,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // Raster's shapes with OpenGL
 class GlRaster {
+    Client& client_;
+
+
 public:
+    explicit GlRaster(Client& client) : client_(client) {}
+
     int clipLeft = 0, clipTop = 0, clipRight = 0, clipBottom = 0;
 
     void clear();

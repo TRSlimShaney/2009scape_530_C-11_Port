@@ -11,6 +11,7 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 struct MapInfo;
 class Sprite;
@@ -19,7 +20,12 @@ class WorldMapTiles;
 
 // The map of the world: which one is shown, and what of it. Its tiles count from the top left.
 class WorldMap {
+    Client& client_;
+
+
 public:
+    explicit WorldMap(Client& client);
+
     int groundLightness = 0, groundHue = 0;  // the tint
 
     Ref<Component> component;  // that shows it, if it is open

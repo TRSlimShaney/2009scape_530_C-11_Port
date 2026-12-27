@@ -15,8 +15,8 @@ namespace {
 // have their depths.
 class UnderwaterMaterial : public Material {
 public:
-    UnderwaterMaterial()
-        : light_(theClient().materials.depthTextureUnit() == GL_TEXTURE2), depths_(makeDepths()), lists_([this] { beginList(); }, [this] { endList(); }) {}
+    UnderwaterMaterial(Client& client)
+        : Material(client), light_(client_.materials.depthTextureUnit() == GL_TEXTURE2), depths_(makeDepths()), lists_([this] { beginList(); }, [this] { endList(); }) {}
 
     void begin() override { lists_.begin(); }
     void end() override { lists_.end(); }
@@ -26,18 +26,18 @@ public:
         if (light_ || surface >= 0) {
             glPushMatrix();
             glLoadIdentity();
-            theClient().materialState.applyCamera();
+            client_.materialState.applyCamera();
             if (light_) {
                 texGenPlane(GL_S, GL_EYE_PLANE, 0.001f, 9.0E-4f, 0.0f, 0.0f);
                 texGenPlane(GL_T, GL_EYE_PLANE, 0.0f, 9.0E-4f, 0.001f, 0.0f);
-                texGenPlane(GL_R, GL_EYE_PLANE, 0.0f, 0.0f, 0.0f, (float)theClient().gl.animationClock * 0.005f);
+                texGenPlane(GL_R, GL_EYE_PLANE, 0.0f, 0.0f, 0.0f, (float)client_.gl.animationClock * 0.005f);
                 glActiveTexture(GL_TEXTURE2);
             }
             float water[4];
-            theClient().materials.getWaterFogColor(water);
+            client_.materials.getWaterFogColor(water);
             glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, water);
             if (surface >= 0) {
-                const float depth = (float)theClient().materialState.waterDepth;
+                const float depth = (float)client_.materialState.waterDepth;
                 texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 1.0f / depth, 0.0f, (float)surface * 1.0f / depth);
                 glEnable(GL_TEXTURE_GEN_S);
             } else {
@@ -66,7 +66,7 @@ private:
     void beginList() const {
         glActiveTexture(GL_TEXTURE1);
         if (light_) {
-            glBindTexture(GL_TEXTURE_3D, theClient().materialState.ridges.volume);
+            glBindTexture(GL_TEXTURE_3D, client_.materialState.ridges.volume);
             texEnv(GL_COMBINE_RGB, GL_ADD);
             texEnv(GL_OPERAND0_RGB, GL_SRC_COLOR);
             texEnv(GL_COMBINE_ALPHA, GL_REPLACE);
@@ -122,6 +122,6 @@ private:
 
 } // namespace
 
-std::unique_ptr<Material> makeUnderwaterMaterial() { return std::unique_ptr<Material>(new UnderwaterMaterial()); }
+std::unique_ptr<Material> makeUnderwaterMaterial(Client& client) { return std::unique_ptr<Material>(new UnderwaterMaterial(client)); }
 
 } // namespace rt4

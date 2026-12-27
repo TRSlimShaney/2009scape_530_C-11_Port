@@ -8,10 +8,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // What is on each page of the port's menu, and what its rows do
 class PortMenuPages {
+    Client& client_;
+
 public:
-    PortMenuPages();
+    explicit PortMenuPages(Client& client);
     ~PortMenuPages();
 
     struct Hidden;

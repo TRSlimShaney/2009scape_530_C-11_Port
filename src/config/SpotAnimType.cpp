@@ -25,17 +25,17 @@ void SpotAnimType::decodeField(int field, Buffer& buffer) {
     }
 }
 
-Ref<Model> SpotAnimType::getModel(int nextFrame, int frame, int time) const {
-    Ref<Model> still = theClient().spotAnimTypes.models.get(id);
+Ref<Model> SpotAnimType::getModel(Client& client, int nextFrame, int frame, int time) const {
+    Ref<Model> still = client.spotAnimTypes.models.get(id);
     if (still == nullptr) {
-        const Ref<RawModel> raw = RawModel::create(theClient().spotAnimTypes.modelsArchive, modelId);
+        const Ref<RawModel> raw = RawModel::create(client.spotAnimTypes.modelsArchive, modelId);
         if (raw == nullptr) return nullptr;
-        colors.applyWithoutPalette(*raw);
-        still = raw->createModel(ambient + 64, contrast + 850, -30, -50, -30);
-        theClient().spotAnimTypes.models.put(still, id);
+        colors.applyWithoutPalette(client, *raw);
+        still = raw->createModel(client, ambient + 64, contrast + 850, -30, -50, -30);
+        client.spotAnimTypes.models.put(still, id);
     }
     const bool moves = seqId != -1 && frame != -1;
-    const Ref<Model> model = moves ? theClient().seqTypes.get(seqId)->animateSpotAnim(still, frame, nextFrame, time) : still->copyForAnimation(true, true, true);
+    const Ref<Model> model = moves ? client.seqTypes.get(seqId)->animateSpotAnim(client, still, frame, nextFrame, time) : still->copyForAnimation(client, true, true, true);
     if (resizeXZ != 128 || resizeY != 128) model->resize(resizeXZ, resizeY, resizeXZ);
     if (angle == 90) model->rotateCounterClockwise();
     else if (angle == 180) model->rotate180();

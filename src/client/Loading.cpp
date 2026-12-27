@@ -59,201 +59,201 @@ namespace {
 
 const Text& phrase(Phrase which) { return LocalizedText::of(which); }
 
-const Borrowed<Js5>& archive(Archives::Id id) { return theClient().archives.all[id]; }
+const Borrowed<Js5>& archive(Client& client, Archives::Id id) { return client.archives.all[id]; }
 
 Text percent(int part, int whole) { return Text::number(divide(part * 100, whole)) + "%"; }
 
 // ---- the steps: each is done again every cycle until it gives true; text is what to show until then ----
 
-bool start(Text&) { return true; }
+bool start(Client& client, Text&) { return true; }
 
-bool makeCollisionMaps(Text&) {
-    for (Owned<CollisionMap>& map : theClient().pathFinder.collisionMaps) map = makeOwned<CollisionMap>(104, 104);
+bool makeCollisionMaps(Client& client, Text&) {
+    for (Owned<CollisionMap>& map : client.pathFinder.collisionMaps) map = makeOwned<CollisionMap>(104, 104);
     return true;
 }
 
-bool openArchives(Text& text) {
-    if (theClient().archives.open()) return true;
+bool openArchives(Client& client, Text& text) {
+    if (client.archives.open()) return true;
     text = phrase(Phrase::MAINLOAD30);
     return false;
 }
 
-bool loadIndexes(Text& text) {
-    const int done = theClient().archives.indexPercentage();
+bool loadIndexes(Client& client, Text& text) {
+    const int done = client.archives.indexPercentage();
     if (done != 100) {
         if (done != 0) text = phrase(Phrase::CHECKING_FOR_UPDATES) + Text::number(done) + "%";
         return false;
     }
-    theClient().sprites.init(archive(Archives::SPRITES));
-    theClient().fonts.init(archive(Archives::SPRITES));
-    theClient().titleScreen.init(archive(Archives::SPRITES));
-    theClient().flames.init(archive(Archives::SPRITES));
+    client.sprites.init(archive(client, Archives::SPRITES));
+    client.fonts.init(archive(client, Archives::SPRITES));
+    client.titleScreen.init(archive(client, Archives::SPRITES));
+    client.flames.init(archive(client, Archives::SPRITES));
     return true;
 }
 
-bool startAudio(Text&) {
-    theClient().startAudio();
-    theClient().midiPlayer.init(theClient().musicStream, archive(Archives::INSTRUMENTS), archive(Archives::SAMPLES), archive(Archives::SOUNDS));
-    theClient().musicPlayer.titleSong = archive(Archives::MUSIC)->getGroupId("scape main");
+bool startAudio(Client& client, Text&) {
+    client.startAudio();
+    client.midiPlayer.init(client.musicStream, archive(client, Archives::INSTRUMENTS), archive(client, Archives::SAMPLES), archive(client, Archives::SOUNDS));
+    client.musicPlayer.titleSong = archive(client, Archives::MUSIC)->getGroupId("scape main");
     return true;
 }
 
-bool fetchFonts(Text& text) {
-    const int ready = theClient().fonts.getReady(archive(Archives::SPRITES), archive(Archives::FONTS)), all = Fonts::TOTAL;
+bool fetchFonts(Client& client, Text& text) {
+    const int ready = client.fonts.getReady(archive(client, Archives::SPRITES), archive(client, Archives::FONTS)), all = Fonts::TOTAL;
     if (ready >= all) return true;
     text = phrase(Phrase::MAINLOAD50) + percent(ready, all);
     return false;
 }
 
-bool fetchTitleScreen(Text& text) {
-    const int ready = theClient().titleScreen.getReady(archive(Archives::SPRITES)), all = TitleScreen::TOTAL;
+bool fetchTitleScreen(Client& client, Text& text) {
+    const int ready = client.titleScreen.getReady(archive(client, Archives::SPRITES)), all = TitleScreen::TOTAL;
     if (ready >= all) return true;
     text = phrase(Phrase::MAINLOAD60) + percent(ready, all);
     return false;
 }
 
-bool showTitleScreen(Text&) {
-    theClient().fonts.load(archive(Archives::SPRITES), archive(Archives::FONTS));
-    theClient().setState(Client::LOADING);
+bool showTitleScreen(Client& client, Text&) {
+    client.fonts.load(archive(client, Archives::SPRITES), archive(client, Archives::FONTS));
+    client.setState(Client::LOADING);
     return true;
 }
 
-bool loadTypes(Text& text) {
+bool loadTypes(Client& client, Text& text) {
     using A = Archives;
     int total = 0;
     for (A::Id id : {A::CONFIG, A::LOCS, A::ENUMS, A::NPCS, A::ITEMS, A::SEQUENCES, A::SPOT_ANIMS, A::VARBITS, A::PHRASES, A::GLOBAL_PHRASES, A::PARTICLES}) {
-        archive(id)->fetchAll();
-        total += archive(id)->getPercentageComplete();
+        archive(client, id)->fetchAll();
+        total += archive(client, id)->getPercentageComplete();
     }
     if (total < 1100) {
         text = phrase(Phrase::MAINLOAD70) + Text::number(total / 11) + "%";
         return false;
     }
-    const Borrowed<Js5>&config = archive(A::CONFIG), &models = archive(A::MODELS), &sprites = archive(A::SPRITES);
-    theClient().paramTypes.init(config);
-    theClient().floTypes.init(config);
-    theClient().fluTypes.init(config);
-    theClient().idkTypes.init(models, config);
-    theClient().locTypes.init(archive(A::LOCS), models);
-    theClient().npcTypes.init(models, archive(A::NPCS));
-    theClient().objTypes.init(archive(A::ITEMS), theClient().fonts.p11FullSoftware, models);
-    theClient().structTypes.init(config);
-    theClient().seqTypes.init(archive(A::BASES), archive(A::SEQUENCES), archive(A::SKELETONS));
-    theClient().basTypes.init(config);
-    theClient().spotAnimTypes.init(models, archive(A::SPOT_ANIMS));
-    theClient().varbitTypes.init(archive(A::VARBITS));
-    theClient().varpTypes.init(config);
-    theClient().interfaces.init(archive(A::FONTS), sprites, archive(A::INTERFACES), models);
-    theClient().invTypes.init(config);
-    theClient().enumTypes.init(archive(A::ENUMS));
-    theClient().quickChatPhrases.init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
-    theClient().quickChatCategories.init(archive(A::GLOBAL_PHRASES), archive(A::PHRASES));
-    theClient().lightTypes.init(config);
-    theClient().cursorTypes.init(config, sprites);
-    theClient().msiTypes.init(config, sprites);
-    theClient().equipment.init();
+    const Borrowed<Js5>&config = archive(client, A::CONFIG), &models = archive(client, A::MODELS), &sprites = archive(client, A::SPRITES);
+    client.paramTypes.init(config);
+    client.floTypes.init(config);
+    client.fluTypes.init(config);
+    client.idkTypes.init(models, config);
+    client.locTypes.init(archive(client, A::LOCS), models);
+    client.npcTypes.init(models, archive(client, A::NPCS));
+    client.objTypes.init(archive(client, A::ITEMS), client.fonts.p11FullSoftware, models);
+    client.structTypes.init(config);
+    client.seqTypes.init(archive(client, A::BASES), archive(client, A::SEQUENCES), archive(client, A::SKELETONS));
+    client.basTypes.init(config);
+    client.spotAnimTypes.init(models, archive(client, A::SPOT_ANIMS));
+    client.varbitTypes.init(archive(client, A::VARBITS));
+    client.varpTypes.init(config);
+    client.interfaces.init(archive(client, A::FONTS), sprites, archive(client, A::INTERFACES), models);
+    client.invTypes.init(config);
+    client.enumTypes.init(archive(client, A::ENUMS));
+    client.quickChatPhrases.init(archive(client, A::GLOBAL_PHRASES), archive(client, A::PHRASES));
+    client.quickChatCategories.init(archive(client, A::GLOBAL_PHRASES), archive(client, A::PHRASES));
+    client.lightTypes.init(config);
+    client.cursorTypes.init(config, sprites);
+    client.msiTypes.init(config, sprites);
+    client.equipment.init();
     return true;
 }
 
-bool loadSprites(Text& text) {
-    const int ready = theClient().sprites.getReady(archive(Archives::SPRITES)), all = Sprites::TOTAL;
+bool loadSprites(Client& client, Text& text) {
+    const int ready = client.sprites.getReady(archive(client, Archives::SPRITES)), all = Sprites::TOTAL;
     if (ready < all) {
         text = phrase(Phrase::MAINLOAD80) + percent(ready, all);
         return false;
     }
-    theClient().sprites.load(archive(Archives::SPRITES));
+    client.sprites.load(archive(client, Archives::SPRITES));
     return true;
 }
 
-bool loadMaterials(Text& text) {
-    const Borrowed<Js5>& materials = archive(Archives::MATERIALS);
+bool loadMaterials(Client& client, Text& text) {
+    const Borrowed<Js5>& materials = archive(client, Archives::MATERIALS);
     if (!materials->fetchAll()) {
         text = phrase(Phrase::MAINLOAD90) + Text::number(materials->getPercentageComplete()) + "%";
         return false;
     }
-    theClient().rasteriser.textures = makeOwned<Textures>(archive(Archives::TEXTURE_OPS), materials, archive(Archives::SPRITES), 20, !theClient().preferences.highDetailTextures);
-    theClient().displayMode.useBrightness();
+    client.rasteriser.textures = makeOwned<Textures>(client, archive(client, Archives::TEXTURE_OPS), materials, archive(client, Archives::SPRITES), 20, !client.preferences.highDetailTextures);
+    client.displayMode.useBrightness();
     return true;
 }
 
-bool prepareTextures(Text& text) {
-    if (theClient().textureDetail.prepare(30)) {  // not in the original
-        text = Text("Preparing textures - ") + Text::number(theClient().textureDetail.percentage()) + "%";
+bool prepareTextures(Client& client, Text& text) {
+    if (client.textureDetail.prepare(30)) {  // not in the original
+        text = Text("Preparing textures - ") + Text::number(client.textureDetail.percentage()) + "%";
         return false;
     }
-    return theClient().flames.isReady(archive(Archives::SPRITES));
+    return client.flames.isReady(archive(client, Archives::SPRITES));
 }
 
-bool startRecorder(Text&) {
-    theClient().mouseRecorder.start();
+bool startRecorder(Client& client, Text&) {
+    client.mouseRecorder.start();
     return true;
 }
 
-bool loadChatCodes(Text& text) {
-    const Borrowed<Js5>& binary = archive(Archives::BINARY);
+bool loadChatCodes(Client& client, Text& text) {
+    const Borrowed<Js5>& binary = archive(client, Archives::BINARY);
     if (!binary->isFileReady("huffman", "")) {
         text = phrase(Phrase::MAINLOAD120) + "0%";
         return false;
     }
-    theClient().chatCodec = makeOwned<HuffmanCodec>(binary->fetchFile("huffman", ""));
+    client.chatCodec = makeOwned<HuffmanCodec>(binary->fetchFile("huffman", ""));
     return true;
 }
 
-bool fetchInterfaces(Text& text) {
+bool fetchInterfaces(Client& client, Text& text) {
     const auto wait = [&text](int percentage) {
         text = phrase(Phrase::MAINLOAD130) + Text::number(percentage) + "%";
         return false;
     };
-    const Borrowed<Js5>&interfaces = archive(Archives::INTERFACES), &scripts = archive(Archives::SCRIPTS), &fonts = archive(Archives::FONTS), &maps = archive(Archives::WORLD_MAPS);
+    const Borrowed<Js5>&interfaces = archive(client, Archives::INTERFACES), &scripts = archive(client, Archives::SCRIPTS), &fonts = archive(client, Archives::FONTS), &maps = archive(client, Archives::WORLD_MAPS);
     if (!interfaces->fetchAll()) return wait(interfaces->getPercentageComplete() * 3 / 4);
     if (!scripts->fetchAll()) return wait(scripts->getPercentageComplete() / 10 + 75);
     if (!fonts->fetchAll()) return wait(fonts->getPercentageComplete() / 20 + 85);
     if (!maps->isGroupReady("details")) return wait(maps->getPercentageComplete("details") / 10 + 90);
-    theClient().maps.init(theClient().sprites.mapfunctions, maps);
+    client.maps.init(client.sprites.mapfunctions, maps);
     return true;
 }
 
-bool fetchWorlds(Text& text) {
-    const int answer = theClient().worlds.fetch();
+bool fetchWorlds(Client& client, Text& text) {
+    const int answer = client.worlds.fetch();
     if (answer == -1) text = phrase(Phrase::MAINLOAD135);
-    else if (answer == 7 || answer == 9) theClient().fail("worldlistfull");
-    else if (theClient().worlds.loaded) return true;
-    else theClient().fail("worldlistio_" + std::to_string(answer));
+    else if (answer == 7 || answer == 9) client.fail("worldlistfull");
+    else if (client.worlds.loaded) return true;
+    else client.fail("worldlistio_" + std::to_string(answer));
     return false;
 }
 
-bool discardNames(Text&) {
-    theClient().login.loginScreenId = archive(Archives::INTERFACES)->getGroupId("loginscreen");
-    archive(Archives::MAPS)->discardNames(false);
-    for (Archives::Id id : {Archives::MUSIC, Archives::SPRITES, Archives::FONTS, Archives::BINARY, Archives::INTERFACES}) archive(id)->discardNames(true);
-    theClient().loading.isDone = true;
+bool discardNames(Client& client, Text&) {
+    client.login.loginScreenId = archive(client, Archives::INTERFACES)->getGroupId("loginscreen");
+    archive(client, Archives::MAPS)->discardNames(false);
+    for (Archives::Id id : {Archives::MUSIC, Archives::SPRITES, Archives::FONTS, Archives::BINARY, Archives::INTERFACES}) archive(client, id)->discardNames(true);
+    client.loading.isDone = true;
     return true;
 }
 
 // Until the title screen is there, the settings are the safe ones: they may be why it never is.
-bool useDisplayMode(Text&) {
-    theClient().materials.prepareNoise();
-    if (theClient().preferences.safeMode) {
-        theClient().preferences.nextAntiAliasingMode = 0;
-        theClient().preferences.antiAliasingMode = 0;
-        theClient().preferences.windowMode = 0;
-        theClient().preferences.buildArea = 0;
+bool useDisplayMode(Client& client, Text&) {
+    client.materials.prepareNoise();
+    if (client.preferences.safeMode) {
+        client.preferences.nextAntiAliasingMode = 0;
+        client.preferences.antiAliasingMode = 0;
+        client.preferences.windowMode = 0;
+        client.preferences.buildArea = 0;
     }
-    theClient().preferences.safeMode = true;
-    theClient().preferences.write();
-    theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
+    client.preferences.safeMode = true;
+    client.preferences.write();
+    client.displayMode.setWindowMode(false, client.preferences.windowMode, -1, -1);
     return true;
 }
 
-bool openTitleScreen(Text&) {
-    theClient().titleScreen.open();
+bool openTitleScreen(Client& client, Text&) {
+    client.titleScreen.open();
     return false;
 }
 
 const Phrase SAME = Phrase::COUNT;  // leaves the last text
 
 const struct {
-    bool (*isDone)(Text& text);
+    bool (*isDone)(Client& client, Text& text);
     int waiting, done;  // percentages
     Phrase text;        // when it is done
 } STEPS[] = {
@@ -290,14 +290,14 @@ typedef Loading::Hidden Hidden;
 
 } // namespace
 
-Loading::Loading() : hidden(new Hidden()) {}
+Loading::Loading(Client& client) : client_(client), hidden(new Hidden()) {}
 Loading::~Loading() = default;
 
 void Loading::update() {
     Hidden& my = *hidden;
-    while (!theClient().preferences.safeMode && theClient().keyboard.nextKey()) theClient().preferences.safeMode = theClient().keyboard.keyChar == 's' || theClient().keyboard.keyChar == 'S';
+    while (!client_.preferences.safeMode && client_.keyboard.nextKey()) client_.preferences.safeMode = client_.keyboard.keyChar == 's' || client_.keyboard.keyChar == 'S';
     const auto& step = STEPS[my.step];
-    const bool isStepDone = step.isDone(text);
+    const bool isStepDone = step.isDone(client_, text);
     percentage = isStepDone ? step.done : step.waiting;
     if (!isStepDone) return;
     if (step.text != SAME) text = phrase(step.text);

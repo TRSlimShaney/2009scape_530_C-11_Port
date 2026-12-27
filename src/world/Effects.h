@@ -10,16 +10,18 @@
 
 namespace rt4 {
 
+class Client;
+
 // Something shown for a moment, a SpotAnimType
 class Effect : public Entity {
 public:
-    Effect(int id, int level, int start);
+    Effect(Client& client, int id, int level, int start);
 
     int level, start;  // the cycle from which it is there
 
     int getMinY() override { return minY_; }
-    void updateModel(int, int, int, int, int) override {}
-    void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
+    void updateModel(Client& client, int, int, int, int, int) override {}
+    void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
 
 protected:
     int id_;
@@ -34,7 +36,7 @@ private:
 // In one place, once
 class SpotEffect : public Effect {
 public:
-    SpotEffect(int id, int level, int x, int y, int height, int start) : Effect(id, level, start), x(x), y(y), height(height), isOver(seq_ == nullptr) {}
+    SpotEffect(Client& client, int id, int level, int x, int y, int height, int start) : Effect(client, id, level, start), x(x), y(y), height(height), isOver(seq_ == nullptr) {}
 
     int x, y, height;
     bool isOver;
@@ -52,7 +54,7 @@ public:
         int target;     // follows an NPC (from 1) or a player (from -1 down), or neither (0)
         int targetHeight;
     };
-    Projectile(int id, int level, int start, int end, const Path& path) : Effect(id, level, start), end(end), path(path) {}
+    Projectile(Client& client, int id, int level, int start, int end, const Path& path) : Effect(client, id, level, start), end(end), path(path) {}
 
     int end;
     Path path;
@@ -75,7 +77,12 @@ private:
 };
 
 class Effects {
+    Client& client_;
+
+
 public:
+    explicit Effects(Client& client);
+
     std::list<Ref<Projectile>> projectiles;
     std::list<Ref<SpotEffect>> spots;
 

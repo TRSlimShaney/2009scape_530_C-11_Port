@@ -88,7 +88,7 @@ void blur(const int* from, int* to, int count, int step, int radius) {
     }
 }
 
-void burn(Hidden& my, int updates) {
+void burn(Client& client, Hidden& my, int updates) {
     updates = std::min(updates, 10);
     my.coolingOffset += updates * WIDTH;
     if (my.coolingOffset > SIZE) {
@@ -113,7 +113,7 @@ void burn(Hidden& my, int updates) {
     }
 
     my.sparks += updates;
-    const int radius = (updates + (theClient().cycle & 0x1)) / 2;
+    const int radius = (updates + (client.cycle & 0x1)) / 2;
     if (radius <= 0) return;
     for (; my.sparks > 0; my.sparks--) {
         const int x = truncToInt(randomDouble() * 124.0) + 2;
@@ -127,7 +127,7 @@ void burn(Hidden& my, int updates) {
 
 } // namespace
 
-Flames::Flames() : hidden(new Hidden()) {}
+Flames::Flames(Client& client) : client_(client), hidden(new Hidden()) {}
 Flames::~Flames() = default;
 
 void Flames::init(Js5& archive) { Hidden& my = *hidden; my.runesId = archive.getGroupId("runes"); }
@@ -146,10 +146,10 @@ void Flames::update() { Hidden& my = *hidden; my.updates++; }
 
 void Flames::render(int x, int y) {
     Hidden& my = *hidden;
-    if (my.updates > 0) burn(my, my.updates);
+    if (my.updates > 0) burn(client_, my, my.updates);
     my.updates = 0;
     for (int row = 0; row < HEIGHT - 2; row++) {
-        const int* const screen = blit::targetRow(x, y + row);
+        const int* const screen = blit::targetRow(client_, x, y + row);
         int* const to = my.picture->pixels.data() + row * WIDTH;
         std::copy(screen, screen + WIDTH, to);
         const int shift = std::max((HEIGHT - 1 - row) * my.shifts[row + 1] / HEIGHT, 0);
@@ -158,7 +158,7 @@ void Flames::render(int x, int y) {
             if (heat != 0) to[i] = blit::mix(my.colors[heat], std::min(heat + 18, 255), to[i], std::min(238 - heat, 255));
         }
     }
-    my.picture->drawPixels(x, y);
+    my.picture->drawPixels(client_, x, y);
 }
 
 } // namespace rt4

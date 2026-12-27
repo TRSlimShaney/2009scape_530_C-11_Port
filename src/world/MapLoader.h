@@ -11,13 +11,16 @@
 
 namespace rt4 {
 
+class Client;
 class Terrain;
 
 // Loads the map around the player when the server or the login screen moves there. The map's files are of
 // regions of 64x64 tiles; zones are 8x8 tiles.
 class MapLoader {
+    Client& client_;
+
 public:
-    MapLoader();
+    explicit MapLoader(Client& client);
     ~MapLoader();
 
     struct Hidden;
@@ -34,8 +37,8 @@ public:
         File npcs;       // only behind the login screen
         Key key{};       // to the locs and the NPCs
 
-        int tileX() const;  // where it begins on the map
-        int tileY() const;
+        int tileX(Client& client) const;  // where it begins on the map
+        int tileY(Client& client) const;
     };
     std::vector<Region> regions;
 

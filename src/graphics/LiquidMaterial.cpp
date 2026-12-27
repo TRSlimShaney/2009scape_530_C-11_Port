@@ -69,7 +69,7 @@ void setParameter(int parameter, float x, float y, float z, float w) { glProgram
 // Lava and the like: a texture that wobbles, with noise over it
 class LiquidMaterial : public Material {
 public:
-    LiquidMaterial() : program_(newProgram()), lists_([this] { beginList(); }, endList) {
+    explicit LiquidMaterial(Client& client) : Material(client), program_(newProgram()), lists_([this] { beginList(); }, [this] { endList(client_); }) {
         makeNoise();
         glBindProgramARB(GL_VERTEX_PROGRAM_ARB, program_);
         glProgramStringARB(GL_VERTEX_PROGRAM_ARB, GL_PROGRAM_FORMAT_ASCII_ARB, (GLsizei)std::strlen(VERTEX_PROGRAM), VERTEX_PROGRAM);
@@ -80,26 +80,26 @@ public:
         glActiveTexture(GL_TEXTURE1);
         glMatrixMode(GL_TEXTURE);
         // The camera's view the other way round
-        glTranslatef(theClient().materialState.cameraX, theClient().materialState.cameraHeight, theClient().materialState.cameraY);
-        glRotatef(-(theClient().materialState.cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
-        glRotatef(-(theClient().materialState.cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
+        glTranslatef(client_.materialState.cameraX, client_.materialState.cameraHeight, client_.materialState.cameraY);
+        glRotatef(-(client_.materialState.cameraYaw * 360.0f) / 2048.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(-(client_.materialState.cameraPitch * 360.0f) / 2048.0f, 1.0f, 0.0f, 0.0f);
         glRotatef(-180.0f, 1.0f, 0.0f, 0.0f);
         glMatrixMode(GL_MODELVIEW);
-        const int time = theClient().gl.animationClock;
-        if (!theClient().materialState.hasNoiseDepth) glBindTexture(GL_TEXTURE_2D, theClient().materialState.ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
+        const int time = client_.gl.animationClock;
+        if (!client_.materialState.hasNoiseDepth) glBindTexture(GL_TEXTURE_2D, client_.materialState.ridges.pictures[truncToInt((float)(time * 64) * 0.005f) % 64]);
         glActiveTexture(GL_TEXTURE0);
         if (time_ == time) return;
         time_ = time;
         const float* const row = &noise_[(time & 0xFF) * 64 * 4];
         for (int i = 0; i < 64; i++) glProgramLocalParameter4fvARB(GL_VERTEX_PROGRAM_ARB, i, row + i * 4);
-        setParameter(TIME, theClient().materialState.hasNoiseDepth ? (float)time * 0.005f : 0.0f, 0.0f, 0.0f, 1.0f);
+        setParameter(TIME, client_.materialState.hasNoiseDepth ? (float)time * 0.005f : 0.0f, 0.0f, 0.0f, 1.0f);
     }
 
     void end() override { lists_.end(); }
 
     // 1, 2, 3: how much it wobbles; 0x40: bright whatever the light is; 0x80: no noise over it
     void setArgument(int argument) override {
-        const GLenum target = theClient().materialState.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D;
+        const GLenum target = client_.materialState.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D;
         glActiveTexture(GL_TEXTURE1);
         if ((argument & 0x80) == 0) glEnable(target);
         else glDisable(target);
@@ -120,7 +120,7 @@ private:
 
     void beginList() const {
         glActiveTexture(GL_TEXTURE1);
-        if (theClient().materialState.hasNoiseDepth) glBindTexture(GL_TEXTURE_3D, theClient().materialState.ridges.volume);
+        if (client_.materialState.hasNoiseDepth) glBindTexture(GL_TEXTURE_3D, client_.materialState.ridges.volume);
         texEnv(GL_COMBINE_RGB, GL_ADD);
         texEnv(GL_COMBINE_ALPHA, GL_REPLACE);
         texEnv(GL_SOURCE0_ALPHA, GL_PREVIOUS);
@@ -129,7 +129,7 @@ private:
         glEnable(GL_VERTEX_PROGRAM_ARB);
     }
 
-    static void endList() {
+    static void endList(Client& client) {
         glActiveTexture(GL_TEXTURE1);
         glMatrixMode(GL_TEXTURE);
         glLoadIdentity();
@@ -137,7 +137,7 @@ private:
         texEnv(GL_COMBINE_RGB, GL_MODULATE);
         texEnv(GL_COMBINE_ALPHA, GL_MODULATE);
         texEnv(GL_SOURCE0_ALPHA, GL_TEXTURE);
-        glDisable(theClient().materialState.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D);
+        glDisable(client.materialState.hasNoiseDepth ? GL_TEXTURE_3D : GL_TEXTURE_2D);
         glActiveTexture(GL_TEXTURE0);
         glBindProgramARB(GL_VERTEX_PROGRAM_ARB, 0);
         glDisable(GL_VERTEX_PROGRAM_ARB);
@@ -172,15 +172,17 @@ private:
 // Without programs a liquid is an ordinary texture.
 class PlainLiquidMaterial : public Material {
 public:
+    explicit PlainLiquidMaterial(Client& client) : Material(client) {}
+
     void begin() override {}
     void end() override {}
 };
 
 } // namespace
 
-std::unique_ptr<Material> makeLiquidMaterial() {
-    if (!theClient().gl.arbVertexProgramSupported) return std::unique_ptr<Material>(new PlainLiquidMaterial());
-    return std::unique_ptr<Material>(new LiquidMaterial());
+std::unique_ptr<Material> makeLiquidMaterial(Client& client) {
+    if (!client.gl.arbVertexProgramSupported) return std::unique_ptr<Material>(new PlainLiquidMaterial(client));
+    return std::unique_ptr<Material>(new LiquidMaterial(client));
 }
 
 } // namespace rt4

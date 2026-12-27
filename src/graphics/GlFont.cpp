@@ -18,7 +18,7 @@
 
 namespace rt4 {
 
-GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data, sprites), texture_(platform::OpenGl::newTexture()), context_(theClient().glCleaner.contextId) {
+GlFont::GlFont(Client& client, const Array<int8_t>& data, const SpriteFile& sprites) : Font(data, sprites), client_(client), texture_(platform::OpenGl::newTexture()), context_(client_.glCleaner.contextId) {
     int cell = 0;
     for (const Glyph& glyph : glyphs_) cell = std::max(cell, std::max(glyph.width, glyph.height));
     textureSize_ = ints::roundUpToPowerOf2(cell * 16);
@@ -32,11 +32,11 @@ GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data
             for (int x = 0; x < glyphs_[i].width; x++, to += 2) to[0] = to[1] = *from++ == 0 ? 0 : 255;
         }
     }
-    theClient().gl.setTextureId(texture_);
+    client_.gl.setTextureId(texture_);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, textureSize_, textureSize_, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, texture.data());
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    theClient().glCleaner.onCard2d += (int)texture.size();
+    client_.glCleaner.onCard2d += (int)texture.size();
 
     for (int i = 0; i < 256; i++) {
         const float width = (float)glyphs_[i].width, height = (float)glyphs_[i].height;
@@ -59,36 +59,36 @@ GlFont::GlFont(const Array<int8_t>& data, const SpriteFile& sprites) : Font(data
 }
 
 GlFont::~GlFont() {
-    theClient().glCleaner.deleteTexture2d(texture_, textureSize_ * textureSize_ * 2, context_);
-    for (int list : lists_) theClient().glCleaner.deleteList(list, context_);
+    client_.glCleaner.deleteTexture2d(texture_, textureSize_ * textureSize_ * 2, context_);
+    for (int list : lists_) client_.glCleaner.deleteList(list, context_);
 }
 
-void GlFont::setLineMask(const Ref<GlSprite>& mask) {
-    if (mask->height != theClient().glRaster.clipBottom - theClient().glRaster.clipTop) throw ArgumentError();
-    theClient().gl.lineMask = mask;
+void GlFont::setLineMask(Client& client, const Ref<GlSprite>& mask) {
+    if (mask->height != client.glRaster.clipBottom - client.glRaster.clipTop) throw ArgumentError();
+    client.gl.lineMask = mask;
 }
 
-void GlFont::clearLineMask() { theClient().gl.lineMask = nullptr; }
+void GlFont::clearLineMask(Client& client) { client.gl.lineMask = nullptr; }
 
-void GlFont::drawGlyph(int character, int x, int y, int color, int alpha) {
+void GlFont::drawGlyph(Client& client, int character, int x, int y, int color, int alpha) {
     const Glyph& glyph = glyphs_[character];
     const int cell = textureSize_ / 16, column = character % 16, row = character / 16;
-    const bool masked = theClient().gl.lineMask != nullptr && alpha == 256;
-    theClient().gl.begin2DModulate();
-    theClient().gl.setTextureId(texture_);
-    const HudFilter filter(column * cell, row * cell, glyph.width, glyph.height, HudFilter::Sharp::TINT | (masked ? HudFilter::Sharp::MASK : 0));
+    const bool masked = client_.gl.lineMask != nullptr && alpha == 256;
+    client_.gl.begin2DModulate();
+    client_.gl.setTextureId(texture_);
+    const HudFilter filter(client_, column * cell, row * cell, glyph.width, glyph.height, HudFilter::Sharp::TINT | (masked ? HudFilter::Sharp::MASK : 0));
     glColor4ub((uint8_t)(color >> 16), (uint8_t)(color >> 8), (uint8_t)color, (uint8_t)std::min(alpha, 255));
     if (!masked) {
-        glTranslatef((float)x, (float)(theClient().gl.canvasHeight - y), 0.0f);
+        glTranslatef((float)x, (float)(client_.gl.canvasHeight - y), 0.0f);
         glCallList(lists_[character]);
         glLoadIdentity();
         return;
     }
-    const SpriteMask mask(theClient().gl.lineMask);
+    const SpriteMask mask(client_.gl.lineMask);
     const auto corner = [&](int dx, int dy) {
-        mask.at(x + dx, y + dy);
+        mask.at(client_, x + dx, y + dy);
         glTexCoord2f((float)column / 16.0f + (float)dx / (float)textureSize_, (float)row / 16.0f + (float)dy / (float)textureSize_);
-        glVertex2f((float)(x + dx), (float)(theClient().gl.canvasHeight - y - dy));
+        glVertex2f((float)(x + dx), (float)(client_.gl.canvasHeight - y - dy));
     };
     glBegin(GL_TRIANGLE_FAN);
     corner(glyph.width, 0);

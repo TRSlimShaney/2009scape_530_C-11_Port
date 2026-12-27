@@ -8,14 +8,17 @@
 
 namespace rt4 {
 
+class Client;
 class Font;
 class Js5;
 class SoftwareFont;
 
 // The client's own fonts: the plain one of 11 and 12 pixels, and the bold one.
 class Fonts {
+    Client& client_;
+
 public:
-    Fonts();
+    explicit Fonts(Client& client);
     ~Fonts();
 
     struct Hidden;

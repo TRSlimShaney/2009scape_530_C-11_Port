@@ -2,6 +2,7 @@
 
 #include "core/Errors.h"
 #include "audio/SynthSound.h"
+#include "audio/VorbisSetup.h"
 #include "audio/VorbisSound.h"
 #include "cache/Js5.h"
 #include "core/Object.h"
@@ -26,7 +27,8 @@ struct Place {
 
 } // namespace
 
-SoundBank::SoundBank(Js5& synthArchive, Js5& vorbisArchive) : synthArchive_(synthArchive), vorbisArchive_(vorbisArchive) {}
+SoundBank::SoundBank(Js5& synthArchive, Js5& vorbisArchive, Owned<VorbisSetup>& vorbisSetup)
+    : synthArchive_(synthArchive), vorbisArchive_(vorbisArchive), vorbisSetup_(vorbisSetup) {}
 
 SoundBank::~SoundBank() = default;
 
@@ -49,7 +51,7 @@ Ref<PcmSound> SoundBank::getVorbisSound(int id, int& budget) {
     Owned<VorbisSound>& vorbis = decoding_[id];
     if (vorbis == nullptr) {
         const Place place(vorbisArchive_, id);
-        vorbis = VorbisSound::create(vorbisArchive_, place.group, place.file);
+        vorbis = VorbisSound::create(vorbisArchive_, vorbisSetup_, place.group, place.file);
         if (vorbis == nullptr) return nullptr;
     }
     const Ref<PcmSound> sound = vorbis->toPcmSound(&budget);

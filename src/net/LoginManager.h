@@ -5,9 +5,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // Logs the user in and out.
 class LoginManager {
+    Client& client_;
+
+
 public:
+    explicit LoginManager(Client& client) : client_(client) {}
+
     int step = 0;     // 0: no login is going on
     int hopStep = 0;  // the same for asking a server which world to log in to
     int loops = 0, hopLoops = 0;    // cycles since it began or was tried again

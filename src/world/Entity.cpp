@@ -11,7 +11,7 @@ Entity::Entity() {
 Entity::~Entity() {
 }
 
-Ref<Entity> Entity::createModel() {
+Ref<Entity> Entity::createModel(Client& client) {
     return Ref<Entity>(this);
 }
 
@@ -19,7 +19,7 @@ bool Entity::canMerge() {
     return false;
 }
 
-void Entity::mergeNormals(Ref<Entity> other, int dx, int dy, int dz, bool hideShared) {
+void Entity::mergeNormals(Client& client, Ref<Entity> other, int dx, int dy, int dz, bool hideShared) {
 }
 
 } // namespace rt4

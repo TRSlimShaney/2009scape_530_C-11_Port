@@ -6,6 +6,8 @@
 
 namespace rt4 {
 
+class Client;
+
 class MenuActions {
 public:
     // Those above 1000 are listed below the others, as are any with LATER added.
@@ -27,7 +29,7 @@ public:
         LATER = 2000
     };
 
-    static void run(const MiniMenu::Entry& entry);
+    static void run(Client& client, const MiniMenu::Entry& entry);
     static bool isOfInterface(int action);  // and not of the world
     static bool isOfItem(int action);       // in an inventory
 };

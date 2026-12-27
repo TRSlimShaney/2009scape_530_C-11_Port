@@ -17,8 +17,8 @@ namespace rt4 {
 
 namespace {
 
-void runHook(const Ref<Component>& component, const ScriptCall& call) {
-    if (call != nullptr) ScriptRunner::run(HookRequest(component, call));
+void runHook(Client& client, const Ref<Component>& component, const ScriptCall& call) {
+    if (call != nullptr) ScriptRunner::run(client, HookRequest(component, call));
 }
 
 } // namespace
@@ -29,8 +29,8 @@ void Selection::pickItem(int inventory, int slot, int item) {
     inventoryId = inventory;
     itemSlot = slot;
     itemId = item;
-    itemName = Text(MiniMenu::ITEM_COLOR) + theClient().objTypes.get(item)->name + "<col=ffffff>";
-    theClient().interfaces.redraw(*theClient().interfaces.getComponent(inventory));
+    itemName = Text(MiniMenu::ITEM_COLOR) + client_.objTypes.get(item)->name + "<col=ffffff>";
+    client_.interfaces.redraw(*client_.interfaces.getComponent(inventory));
 }
 
 struct Selection::Hidden {
@@ -43,41 +43,41 @@ typedef Selection::Hidden Hidden;
 
 } // namespace
 
-Selection::Selection() : hidden(new Hidden()) {}
+Selection::Selection(Client& client) : client_(client), hidden(new Hidden()) {}
 Selection::~Selection() = default;
 
 void Selection::pick(const Component& picked) {
     Hidden& my = *hidden;
     cancel();
-    const Ref<Component> component = theClient().interfaces.getComponent(picked.id, picked.childId);
+    const Ref<Component> component = client_.interfaces.getComponent(picked.id, picked.childId);
     if (component == nullptr) return;
-    const ServerActiveProperties properties = theClient().interfaces.getServerActiveProperties(*component);
+    const ServerActiveProperties properties = client_.interfaces.getServerActiveProperties(*component);
     const int targetCursor = component->targetCursor, defaultCursor = component->defaultTargetCursor;
-    runHook(component, component->onUse);
+    runHook(client_, component, component->onUse);
     kind = COMPONENT;
     componentId = component->id;
     childId = component->childId;
     targets = properties.getTargetMask();
     my.param = properties.targetParam;
     cursor = targetCursor;
-    theClient().miniMenu.defaultCursor = defaultCursor;
+    client_.miniMenu.defaultCursor = defaultCursor;
     verb = verbOf(*component);
     if (verb == nullptr) verb = "Null";
     name = (component->isNewer ? component->optionBase : "<col=00ff00>" + component->useName) + "<col=ffffff>";
-    theClient().interfaces.redraw(*component);
+    client_.interfaces.redraw(*component);
 }
 
 void Selection::cancel() {
     if (kind == ITEM) {
-        const Ref<Component> inventory = theClient().interfaces.getComponent(inventoryId);
-        if (inventory != nullptr) theClient().interfaces.redraw(*inventory);
+        const Ref<Component> inventory = client_.interfaces.getComponent(inventoryId);
+        if (inventory != nullptr) client_.interfaces.redraw(*inventory);
     } else if (kind == COMPONENT) {
-        const Ref<Component> component = theClient().interfaces.getComponent(componentId, childId);
+        const Ref<Component> component = client_.interfaces.getComponent(componentId, childId);
         if (component != nullptr) {
-            runHook(component, component->onUseWith);
-            theClient().interfaces.redraw(*component);
+            runHook(client_, component, component->onUseWith);
+            client_.interfaces.redraw(*component);
         }
-        theClient().miniMenu.defaultCursor = -1;
+        client_.miniMenu.defaultCursor = -1;
     }
     kind = NONE;
 }
@@ -88,14 +88,14 @@ bool Selection::isUsableOn(Target target, const ParamTable& params) {
     Hidden& my = *hidden;
     if (!isUsableOn(target)) return false;
     if (my.param == -1) return true;
-    const int usual = theClient().paramTypes.get(my.param)->defaultInt;
+    const int usual = client_.paramTypes.get(my.param)->defaultInt;
     return params.getInt(my.param, usual) != usual;
 }
 
 Text Selection::verbOf(const Component& component) {
-    if (theClient().interfaces.getServerActiveProperties(component).getTargetMask() == 0) return nullptr;
+    if (client_.interfaces.getServerActiveProperties(component).getTargetMask() == 0) return nullptr;
     if (component.useVerb != nullptr && component.useVerb.trim().length() > 0) return component.useVerb;
-    return theClient().cheats.qaOpTest ? Text("Hidden-use") : Text(nullptr);
+    return client_.cheats.qaOpTest ? Text("Hidden-use") : Text(nullptr);
 }
 
 } // namespace rt4

@@ -22,10 +22,12 @@ bool hasShortOperand(int opcode) { return opcode == RETURN || opcode == POP_INT 
 
 } // namespace
 
+ClientScriptList::ClientScriptList(Client& client) : client_(client) {}
+
 Ref<ClientScript> ClientScriptList::get(int id) {
     Ref<ClientScript> script = scripts.get(id);
     if (script != nullptr) return script;
-    script = theClient().smaaMenu.script(id, decode(id));  // not in the original
+    script = client_.smaaMenu.script(id, decode(id));  // not in the original
     if (script == nullptr) return nullptr;
     script->id = id;
     scripts.put(script, id);
@@ -34,7 +36,7 @@ Ref<ClientScript> ClientScriptList::get(int id) {
 
 // First come the name and the instructions, then the numbers of everything and the tables, whose size is at the end.
 Ref<ClientScript> ClientScriptList::decode(int id) {
-    Js5& archive = *theClient().archives.all[Archives::SCRIPTS];
+    Js5& archive = *client_.archives.all[Archives::SCRIPTS];
     if (id >= archive.capacity()) return nullptr;  // SmaaMenu's own
     const Array<int8_t> data = archive.fetchFile(id, 0);
     if (data == nullptr) return nullptr;

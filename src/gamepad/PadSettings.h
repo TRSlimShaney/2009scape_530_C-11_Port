@@ -8,9 +8,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class PadSettings {
+    Client& client_;
+
 public:
-    PadSettings();
+    explicit PadSettings(Client& client);
     ~PadSettings();
 
     struct Hidden;

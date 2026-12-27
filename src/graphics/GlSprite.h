@@ -7,35 +7,36 @@
 
 namespace rt4 {
 
+class Client;
 class SoftwareSprite;
 
 // A sprite on the graphics card
 class GlSprite : public Sprite {
 public:
-    explicit GlSprite(const SoftwareSprite& sprite);
+    GlSprite(Client& client, const SoftwareSprite& sprite);
 
-    virtual void render(int x, int y) override;
-    virtual void renderAlpha(int x, int y, int alpha) override;
-    virtual void renderHorizontalFlip(int x, int y) override;
-    virtual void renderResized(int x, int y, int boxWidth, int boxHeight) override;
-    virtual void renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) override;
-    virtual void renderAngled(int x, int y, int angle, int zoom) override;
-    virtual void drawPixels(int x, int y) override { render(x, y); }
+    virtual void render(Client& client, int x, int y) override;
+    virtual void renderAlpha(Client& client, int x, int y, int alpha) override;
+    virtual void renderHorizontalFlip(Client& client, int x, int y) override;
+    virtual void renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) override;
+    virtual void renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) override;
+    virtual void renderAngled(Client& client, int x, int y, int angle, int zoom) override;
+    virtual void drawPixels(Client& client, int x, int y) override { render(client, x, y); }
 
     // Next to and below itself, for one whose size is a power of two
-    void renderTiled(int x, int y, int tilesX, int tilesY);
-    void renderTiledAlpha(int x, int y, int alpha, int tilesX, int tilesY);
+    void renderTiled(Client& client, int x, int y, int tilesX, int tilesY);
+    void renderTiledAlpha(Client& client, int x, int y, int alpha, int tilesX, int tilesY);
     // mask: a sprite at the corner of the clip; only where that has pixels is this one drawn. Nothing
     // is without one.
-    void renderClipped(int x, int y, const Ref<GlSprite>& mask);
+    void renderClipped(Client& client, int x, int y, const Ref<GlSprite>& mask);
     // As SoftwareSprite's renderRotated
-    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, const Ref<GlSprite>& mask);
+    void renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, const Ref<GlSprite>& mask);
     // centerX, centerY: in 16ths of a pixel
-    void renderRotatedFixed(int centerX, int centerY, int angle);
+    void renderRotatedFixed(Client& client, int centerX, int centerY, int angle);
 
 private:
     friend class SpriteMask;
-    void tile(int x, int y, int tilesX, int tilesY);
+    void tile(Client& client, int x, int y, int tilesX, int tilesY);
 
     SpriteTexture texture_;
 };
@@ -49,7 +50,7 @@ public:
     SpriteMask(const SpriteMask&) = delete;
     SpriteMask& operator=(const SpriteMask&) = delete;
 
-    void at(int x, int y) const;  // the texture coordinates of a place on the screen
+    void at(Client& client, int x, int y) const;  // the texture coordinates of a place on the screen
 
 private:
     const Ref<GlSprite> mask_;

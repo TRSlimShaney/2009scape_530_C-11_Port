@@ -7,6 +7,7 @@
 
 namespace rt4 {
 
+class Client;
 class GlVertexBufferObject;
 
 // What OpenGL reads vertices, or the indices of them, from: a place in a buffer on the graphics card,
@@ -24,9 +25,9 @@ public:
 
     void set(const Ref<GlVertexBufferObject>& newVbo, const Array<int8_t>& newBytes, int newStride);
     // To the card, or if it has no such buffers these bytes are kept; don't change them afterwards.
-    void upload(const Array<int8_t>& data, int size);
-    void bindArray() const;
-    void bindElementArray() const;
+    void upload(Client& client, const Array<int8_t>& data, int size);
+    void bindArray(Client& client) const;
+    void bindElementArray(Client& client) const;
     // For glVertexPointer and the like, once it's bound
     const void* at(int offset) const;
 };

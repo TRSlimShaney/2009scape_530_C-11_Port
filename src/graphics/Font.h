@@ -12,6 +12,7 @@
 
 namespace rt4 {
 
+class Client;
 class Js5;
 class SpriteFile;
 
@@ -51,25 +52,25 @@ private:
 // A font that can be drawn. y is the baseline of the (first) line; shadow is its color or -1.
 class Font : public FontMetrics {
 public:
-    static Ref<Font> load(int id, Js5& sprites, Js5& metrics);  // for the current renderer; null if not loaded yet
+    static Ref<Font> load(Client& client, int id, Js5& sprites, Js5& metrics);  // for the current renderer; null if not loaded yet
 
-    void renderLeft(const Text& text, int x, int y, int color, int shadow);
-    void renderCenter(const Text& text, int x, int y, int color, int shadow);
-    void renderRight(const Text& text, int x, int y, int color, int shadow);
+    void renderLeft(Client& client, const Text& text, int x, int y, int color, int shadow);
+    void renderCenter(Client& client, const Text& text, int x, int y, int color, int shadow);
+    void renderRight(Client& client, const Text& text, int x, int y, int color, int shadow);
     // In a box. halign: 0 left, 1 center, 2 right, 3 justified; valign: 0 top, 1 middle, 2 bottom, 3 spread
     // out. lineSpacing 0 is the font's own.
-    void renderParagraph(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, int lineSpacing);
+    void renderParagraph(Client& client, const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, int lineSpacing);
 
     // For what players say
-    void renderWave(const Text& text, int x, int y, int color, int tick);
-    void renderWave2(const Text& text, int x, int y, int color, int tick);
-    void renderShake(const Text& text, int x, int y, int color, int tick, int age);
+    void renderWave(Client& client, const Text& text, int x, int y, int color, int tick);
+    void renderWave2(Client& client, const Text& text, int x, int y, int color, int tick);
+    void renderShake(Client& client, const Text& text, int x, int y, int color, int tick, int age);
 
     // With gaps and an opacity that seed decides, against programs that read the screen. Return how much
     // wider that made the text.
-    int renderIrregular(const Text& text, int x, int y, Random& random, int seed);
+    int renderIrregular(Client& client, const Text& text, int x, int y, Random& random, int seed);
     // bounds: null, or gets x, y, width and height of what was drawn
-    int renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, ArrayView<int> bounds);
+    int renderIrregular(Client& client, const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, ArrayView<int> bounds);
 
 protected:
     struct Glyph {
@@ -80,7 +81,7 @@ protected:
     Font(const Array<int8_t>& data, const SpriteFile& sprites);
 
     // x, y: its top left corner; alpha: 256 is opaque
-    virtual void drawGlyph(int character, int x, int y, int color, int alpha) = 0;
+    virtual void drawGlyph(Client& client, int character, int x, int y, int color, int alpha) = 0;
 
 private:
     struct Style {
@@ -95,8 +96,8 @@ private:
     };
     typedef std::vector<int> Offsets;  // of each character; empty for none
 
-    void render(const Text& text, int x, int y, Style& style, const Offsets& xOffsets = Offsets(), const Offsets& yOffsets = Offsets());
-    void renderMoved(const Text& text, int x, int y, int color, const Offsets& xOffsets, const Offsets& yOffsets);
+    void render(Client& client, const Text& text, int x, int y, Style& style, const Offsets& xOffsets = Offsets(), const Offsets& yOffsets = Offsets());
+    void renderMoved(Client& client, const Text& text, int x, int y, int color, const Offsets& xOffsets, const Offsets& yOffsets);
     void justify(const Text& line, int width, Style& style) const;
 
     int topPadding_, bottomPadding_;  // from the top of the box to the first baseline, and from the last to its bottom

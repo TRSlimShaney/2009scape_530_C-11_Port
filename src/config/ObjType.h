@@ -9,6 +9,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Model;
 class RawModel;
@@ -60,19 +61,19 @@ public:
     int certlink = -1, certtemplate = -1;
     int lentLink = -1, lentTemplate = -1;
 
-    Ref<ObjType> getCountVariant(int count);
+    Ref<ObjType> getCountVariant(Client& client, int count);
     void makeCertificate(const ObjType& link, const ObjType& looks);
     void makeLent(const ObjType& link, const ObjType& looks);
 
     // On the ground or in an interface; null as long as it isn't loaded
-    Ref<Model> getModel(int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame);
-    Ref<SoftwareModel> getInvModel() const;  // for its picture
+    Ref<Model> getModel(Client& client, int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame);
+    Ref<SoftwareModel> getInvModel(Client& client) const;  // for its picture
 
     // Worn by someone. The first two also start to load what is missing; the others return null when nothing shows.
-    bool isHeadModelReady(bool female) const;
-    bool isWearModelReady(bool female) const;
-    Ref<RawModel> getHeadModel(bool female) const;
-    Ref<RawModel> getBodyModel(bool female) const;
+    bool isHeadModelReady(Client& client, bool female) const;
+    bool isWearModelReady(Client& client, bool female) const;
+    Ref<RawModel> getHeadModel(Client& client, bool female) const;
+    Ref<RawModel> getBodyModel(Client& client, bool female) const;
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

@@ -5,12 +5,15 @@
 
 namespace rt4 {
 
+class Client;
 class Packet;
 
 // Notes where the mouse is, 20 times a second, for a server that asks for it.
 class MouseRecorder {
+    Client& client_;
+
 public:
-    MouseRecorder();
+    explicit MouseRecorder(Client& client);
     ~MouseRecorder();
 
     struct Hidden;

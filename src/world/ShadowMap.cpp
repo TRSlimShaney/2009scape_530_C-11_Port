@@ -28,26 +28,28 @@ const int PARTS = 13;        // on each side of the map, of 8 tiles
 const int PART_SIZE = 128;   // in pixels
 const int STRIDE = PARTS * PART_SIZE + 2;  // with a border all around
 
-Owned<GlBuffer> upload(const void* from, int size) {
+Owned<GlBuffer> upload(Client& client, const void* from, int size) {
     Array<int8_t> bytes(size);
     std::memcpy(bytes.data(), from, size);
     Owned<GlBuffer> buffer = makeOwned<GlBuffer>();
-    buffer->upload(bytes, size);
+    buffer->upload(client, bytes, size);
     return buffer;
 }
 
 // A part of the map, with a texture over its ground
 class Part {
+    Client& client_;
+
 public:
-    Part() : texture_(platform::OpenGl::newTexture()), context_(theClient().glCleaner.contextId) {
-        theClient().glCleaner.onCardTexture += BYTES;
-        theClient().gl.setTextureId(texture_);
+    explicit Part(Client& client) : client_(client), texture_(platform::OpenGl::newTexture()), context_(client_.glCleaner.contextId) {
+        client_.glCleaner.onCardTexture += BYTES;
+        client_.gl.setTextureId(texture_);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
-    ~Part() { theClient().glCleaner.deleteTexture(texture_, BYTES, context_); }
+    ~Part() { client_.glCleaner.deleteTexture(texture_, BYTES, context_); }
     Part(const Part&) = delete;
     Part& operator=(const Part&) = delete;
 
@@ -66,18 +68,18 @@ public:
                 std::copy(triangles, triangles + 6, indices[i][j]);
             }
         }
-        vertices_ = upload(vertices, sizeof vertices);
-        indices_ = upload(indices, sizeof indices);
+        vertices_ = upload(client_, vertices, sizeof vertices);
+        indices_ = upload(client_, indices, sizeof indices);
     }
 
     void draw(const int8_t* counts, uint8_t* pixels) {  // counts: from its first pixel on; pixels: room for as many as it has
         if (isOutdated) updateTexture(counts, pixels);
         isOutdated = false;
-        theClient().gl.setTextureId(texture_);
-        vertices_->bindArray();
+        client_.gl.setTextureId(texture_);
+        vertices_->bindArray(client_);
         glInterleavedArrays(GL_T2F_V3F, 20, vertices_->at(0));
-        theClient().gl.normalArrayChanged(false);
-        indices_->bindElementArray();
+        client_.gl.normalArrayChanged(false);
+        indices_->bindElementArray(client_);
         glDrawElements(GL_TRIANGLES, 384, GL_UNSIGNED_INT, indices_->at(0));
     }
 
@@ -99,7 +101,7 @@ private:
                 pixels[y * PART_SIZE + x] = (uint8_t)(shaded * 17);
             }
         }
-        theClient().gl.setTextureId(texture_);
+        client_.gl.setTextureId(texture_);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, PART_SIZE, PART_SIZE, 0, GL_ALPHA, GL_UNSIGNED_BYTE, pixels);
     }
 
@@ -138,8 +140,8 @@ struct Overlap {
     const int8_t* pixels;  // of the shadow, at x and y
     int stride;
 
-    Overlap(const SoftwareIndexedSprite& shadow, int fineX, int up, int fineY)
-        : x(shadowAt(fineX, up, theClient().atmosphere.lightX) + shadow.xOffset), y(shadowAt(fineY, up, theClient().atmosphere.lightZ) + shadow.yOffset),
+    Overlap(Client& client, const SoftwareIndexedSprite& shadow, int fineX, int up, int fineY)
+        : x(shadowAt(fineX, up, client.atmosphere.lightX) + shadow.xOffset), y(shadowAt(fineY, up, client.atmosphere.lightZ) + shadow.yOffset),
           width(shadow.width), height(shadow.height), pixels(shadow.pixels.data()), stride(shadow.width) {
         const int left = std::max(1 - x, 0), top = std::max(1 - y, 0);
         x += left;
@@ -151,9 +153,9 @@ struct Overlap {
     bool isEmpty() const { return width <= 0 || height <= 0; }
 };
 
-void change(Hidden& my, const Ref<SoftwareIndexedSprite>& shadow, int fineX, int up, int fineY, int by) {
+void change(Client& client, Hidden& my, const Ref<SoftwareIndexedSprite>& shadow, int fineX, int up, int fineY, int by) {
     if (shadow == nullptr || my.counts.empty()) return;
-    const Overlap part(*shadow, fineX, up, fineY);
+    const Overlap part(client, *shadow, fineX, up, fineY);
     if (part.isEmpty()) return;
     for (int y = 0; y < part.height; y++) {
         int8_t* const to = countAt(my, part.x, part.y + y);
@@ -165,14 +167,14 @@ void change(Hidden& my, const Ref<SoftwareIndexedSprite>& shadow, int fineX, int
 
 } // namespace
 
-ShadowMap::ShadowMap() : hidden(new Hidden()) {}
+ShadowMap::ShadowMap(Client& client) : client_(client), hidden(new Hidden()) {}
 ShadowMap::~ShadowMap() = default;
 
 void ShadowMap::setup() {
     Hidden& my = *hidden;
     my.counts.assign(STRIDE * STRIDE, 0);
     for (auto& column : my.parts) {
-        for (std::unique_ptr<Part>& part : column) part.reset(new Part());
+        for (std::unique_ptr<Part>& part : column) part.reset(new Part(client_));
     }
 }
 
@@ -182,7 +184,7 @@ void ShadowMap::destroy() {
     for (auto& column : my.parts) {
         for (std::unique_ptr<Part>& part : column) part.reset();
     }
-    theClient().sprites.floorShadows.clear();
+    client_.sprites.floorShadows.clear();
 }
 
 void ShadowMap::clear() {
@@ -202,12 +204,12 @@ void ShadowMap::setGround(const Grid<int>& heights) {
 void ShadowMap::addFloor(int x, int y, int height, int shape, int rotation, bool isUnderlaySolid, bool isOverlaySolid) {
     Hidden& my = *hidden;
     if (shape == GroundTile::PLAIN || isUnderlaySolid == isOverlaySolid) {
-        if (isOverlaySolid) change(my, theClient().sprites.floorShadows[GroundTile::PLAIN], x * 128, height, y * 128, 1);
+        if (isOverlaySolid) change(client_, my, client_.sprites.floorShadows[GroundTile::PLAIN], x * 128, height, y * 128, 1);
         return;
     }
-    const int left = shadowAt(x * 128, height, theClient().atmosphere.lightX), top = shadowAt(y * 128, height, theClient().atmosphere.lightZ);
+    const int left = shadowAt(x * 128, height, client_.atmosphere.lightX), top = shadowAt(y * 128, height, client_.atmosphere.lightZ);
     if (left <= 0 || top <= 0 || left + 16 >= STRIDE || top + 16 >= STRIDE) return;
-    const int8_t* const overlay = theClient().sprites.floorShadows[shape]->pixels.data();
+    const int8_t* const overlay = client_.sprites.floorShadows[shape]->pixels.data();
     for (int row = 0; row < 16; row++) {
         for (int column = 0; column < 16; column++) {
             const int fromColumn[] = {column, 15 - row, 15 - column, row}, fromRow[] = {15 - row, 15 - column, row, column};
@@ -218,14 +220,14 @@ void ShadowMap::addFloor(int x, int y, int height, int shape, int rotation, bool
     setOutdated(my, left, top, 16, 16);
 }
 
-void ShadowMap::addObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { Hidden& my = *hidden; change(my, shadow, fineX, height, fineY, 1); }
+void ShadowMap::addObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { Hidden& my = *hidden; change(client_, my, shadow, fineX, height, fineY, 1); }
 
-void ShadowMap::removeObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { Hidden& my = *hidden; change(my, shadow, fineX, height, fineY, -1); }
+void ShadowMap::removeObject(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) { Hidden& my = *hidden; change(client_, my, shadow, fineX, height, fineY, -1); }
 
 bool ShadowMap::wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, int height, int fineY) {
     Hidden& my = *hidden;
     if (shadow == nullptr || my.counts.empty()) return false;
-    const Overlap part(*shadow, fineX, height, fineY);
+    const Overlap part(client_, *shadow, fineX, height, fineY);
     if (part.isEmpty()) return false;
     for (int y = 0; y < part.height; y += 8) {
         const int8_t* const row = countAt(my, part.x, part.y + y);
@@ -239,15 +241,15 @@ bool ShadowMap::wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, i
 
 void ShadowMap::draw() {
     Hidden& my = *hidden;
-    theClient().gl.setColorCombine(GL_REPLACE);
-    theClient().gl.setAlphaCombine(GL_REPLACE);
-    theClient().gl.resetTextureMatrix();
-    theClient().gl.setLightingEnabled(false);
-    theClient().materials.clear();
+    client_.gl.setColorCombine(GL_REPLACE);
+    client_.gl.setAlphaCombine(GL_REPLACE);
+    client_.gl.resetTextureMatrix();
+    client_.gl.setLightingEnabled(false);
+    client_.materials.clear();
     glDepthMask(false);
     for (int column = 0; column < PARTS; column++) {
         for (int row = 0; row < PARTS; row++) {
-            if (!theClient().sceneRenderer.isAnyInView(column * 8, column * 8 + 7, row * 8, row * 8 + 7)) continue;
+            if (!client_.sceneRenderer.isAnyInView(column * 8, column * 8 + 7, row * 8, row * 8 + 7)) continue;
             glPushMatrix();
             glTranslatef(column * 1024.0f, 0.0f, row * 1024.0f);
             my.parts[column][row]->draw(countAt(my, column * PART_SIZE + 1, row * PART_SIZE + 1), my.pixels);
@@ -256,7 +258,7 @@ void ShadowMap::draw() {
     }
     glEnableClientState(GL_COLOR_ARRAY);
     glDepthMask(true);
-    theClient().gl.restoreLighting();
+    client_.gl.restoreLighting();
 }
 
 } // namespace rt4

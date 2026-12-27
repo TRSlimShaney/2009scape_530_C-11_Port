@@ -12,14 +12,14 @@
 
 namespace rt4 {
 
-Ref<SoftwareSprite> CursorType::getSprite() {
-    Ref<SoftwareSprite> sprite = theClient().cursorTypes.sprites.get((int64_t)spriteId);
+Ref<SoftwareSprite> CursorType::getSprite(Client& client) {
+    Ref<SoftwareSprite> sprite = client.cursorTypes.sprites.get((int64_t)spriteId);
     if (sprite != nullptr) {
         return sprite;
     }
-    sprite = SpriteFile(theClient().cursorTypes.spritesArchive, spriteId).softwareAlphaSprite();
+    sprite = SpriteFile(client.cursorTypes.spritesArchive, spriteId).softwareAlphaSprite();
     if (sprite != nullptr) {
-        theClient().cursorTypes.sprites.put(sprite, (int64_t)spriteId);
+        client.cursorTypes.sprites.put(sprite, (int64_t)spriteId);
     }
     return sprite;
 }

@@ -69,12 +69,12 @@ typedef PadControls::Hidden Hidden;
 
 // The direction held on the D-pad or the left stick, as the menu's key; -1 for none. Of two on the D-pad,
 // the one it already was.
-int direction(Hidden& my) {
+int direction(Client& client, Hidden& my) {
     int held = -1;
     for (const auto& d : DPAD)
         if (Gamepad::held(d.button) && (held == -1 || d.key == my.direction)) held = d.key;
     if (held != -1) return held;
-    if (theClient().padFocus.map() && !theClient().padKeys.active()) return -1;  // the stick moves the map
+    if (client.padFocus.map() && !client.padKeys.active()) return -1;  // the stick moves the map
     const Gamepad::Stick s = Gamepad::leftStick();
     if (std::max(std::fabs(s.x), std::fabs(s.y)) < 0.5f) return -1;
     if (std::fabs(s.y) >= std::fabs(s.x)) return s.y > 0 ? Overlay::UP : Overlay::DOWN;
@@ -83,8 +83,8 @@ int direction(Hidden& my) {
 
 // What it newly is, or is again while it stays held; -1 for neither. The D-pad's presses are taken apart from
 // this, with taken().
-int directionPressed(Hidden& my, double seconds) {
-    const int now = direction(my);
+int directionPressed(Client& client, Hidden& my, double seconds) {
+    const int now = direction(client, my);
     if (now != my.direction) {
         my.direction = now;
         my.repeatIn = REPEAT_AFTER;
@@ -117,24 +117,24 @@ void menuButton(Hidden& my, Gamepad::Button button) {
 // Slow for a small push, for aiming, and as fast as it goes at the end.
 double curve(float v) { return v * std::fabs(v); }
 
-void camera(double seconds) {
+void camera(Client& client, double seconds) {
     const Gamepad::Stick s = Gamepad::rightStick();
     if (s.x == 0.0f && s.y == 0.0f) return;
-    const double speed = theClient().padSettings.now().cameraSpeed / 100.0;
-    theClient().camera.yaw -= curve(s.x) * TURN * speed * seconds;
-    theClient().camera.pitch -= (theClient().padSettings.now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
-    theClient().camera.limitAngles();
-    theClient().gameLoop.isCameraMoved = true;
+    const double speed = client.padSettings.now().cameraSpeed / 100.0;
+    client.camera.yaw -= curve(s.x) * TURN * speed * seconds;
+    client.camera.pitch -= (client.padSettings.now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
+    client.camera.limitAngles();
+    client.gameLoop.isCameraMoved = true;
 }
 
-void point(int x, int y) {
-    theClient().mouse.moveTo(x, y);
+void point(Client& client, int x, int y) {
+    client.mouse.moveTo(x, y);
 }
 
-void moveOption(Hidden& my, int way) {
+void moveOption(Client& client, Hidden& my, int way) {
     if (way == Overlay::UP) my.option--;
     if (way == Overlay::DOWN) my.option++;
-    my.option = (my.option + theClient().miniMenu.size()) % theClient().miniMenu.size();
+    my.option = (my.option + client.miniMenu.size()) % client.miniMenu.size();
 }
 
 const double HOLD = 0.35, HOLD_LONG = 1.0;
@@ -145,9 +145,9 @@ void waitFor(Hidden& my, Gamepad::Button button) {
     my.takenBack = 0;
 }
 
-void holding(Hidden& my, double seconds) {
+void holding(Client& client, Hidden& my, double seconds) {
     if (my.waitingFor == Gamepad::BUTTONS) return;
-    if (!theClient().padQueue.on()) {
+    if (!client.padQueue.on()) {
         my.waitingFor = Gamepad::BUTTONS;
         return;
     }
@@ -155,85 +155,85 @@ void holding(Hidden& my, double seconds) {
     my.heldFor += seconds;
     if (my.waitingFor == Gamepad::A) {
         if (held && my.heldFor < HOLD) return;
-        if (held) theClient().padQueue.doNow(my.entry);
-        else theClient().padQueue.add(my.entry);
-        if (theClient().miniMenu.isOpen) theClient().miniMenu.close();
+        if (held) client.padQueue.doNow(my.entry);
+        else client.padQueue.add(my.entry);
+        if (client.miniMenu.isOpen) client.miniMenu.close();
         my.waitingFor = Gamepad::BUTTONS;
         return;
     }
     if (held && my.heldFor >= HOLD && my.takenBack == 0) {
-        theClient().padQueue.takeBack();
+        client.padQueue.takeBack();
         my.takenBack = 1;
     }
     if (held && my.heldFor >= HOLD_LONG && my.takenBack == 1) {
-        while (theClient().padQueue.any()) theClient().padQueue.takeBack();
+        while (client.padQueue.any()) client.padQueue.takeBack();
         my.takenBack = 2;
     }
     if (held) return;
-    if (my.takenBack == 0) theClient().padSky.comeBack();
+    if (my.takenBack == 0) client.padSky.comeBack();
     my.waitingFor = Gamepad::BUTTONS;
 }
 
-void doMain(Hidden& my) {
+void doMain(Client& client, Hidden& my) {
     PadQueue::Entry e;
-    const bool target = theClient().padTargets.any();
+    const bool target = client.padTargets.any();
     if (!target) {
-        if (!theClient().padSky.away()) return;
+        if (!client.padSky.away()) return;
         e.walk = true;
-        e.op = theClient().miniMenu.walkText;
-        e.x0 = theClient().padSky.x() >> 7;
-        e.y0 = theClient().padSky.y() >> 7;
+        e.op = client.miniMenu.walkText;
+        e.x0 = client.padSky.x() >> 7;
+        e.y0 = client.padSky.y() >> 7;
         e.x1 = e.x0 + 1;
         e.y1 = e.y0 + 1;
-        e.originX = theClient().camera.originX;
-        e.originY = theClient().camera.originY;
+        e.originX = client.camera.originX;
+        e.originY = client.camera.originY;
     }
-    const bool waits = theClient().padQueue.on() && (!target || theClient().padTargets.describe(0, e));
-    if (waits && theClient().padQueue.busy()) {
+    const bool waits = client.padQueue.on() && (!target || client.padTargets.describe(0, e));
+    if (waits && client.padQueue.busy()) {
         my.entry = e;
         waitFor(my, Gamepad::A);
         return;
     }
-    if (target) theClient().padTargets.act();
-    else if (!theClient().padControls.walkTowards(e.x0, e.y0)) return;
-    if (waits) theClient().padQueue.begun(e);
+    if (target) client.padTargets.act();
+    else if (!client.padControls.walkTowards(e.x0, e.y0)) return;
+    if (waits) client.padQueue.begun(e);
 }
 
-void optionsButton(Hidden& my, Gamepad::Button button) {
-    moveOption(my, taken(my, button));
+void optionsButton(Client& client, Hidden& my, Gamepad::Button button) {
+    moveOption(client, my, taken(my, button));
     if (button == Gamepad::A) {
         PadQueue::Entry e;
-        const bool waits = theClient().padQueue.on() && !theClient().padFocus.active() && theClient().padTargets.describe(my.option, e);
-        if (waits && theClient().padQueue.busy()) {
+        const bool waits = client.padQueue.on() && !client.padFocus.active() && client.padTargets.describe(my.option, e);
+        if (waits && client.padQueue.busy()) {
             my.entry = e;
             waitFor(my, Gamepad::A);
             return;
         }
-        theClient().padControls.pointAtOption(my.option);
-        theClient().padControls.click(1);
-        if (waits) theClient().padQueue.begun(e);
+        client.padControls.pointAtOption(my.option);
+        client.padControls.click(1);
+        if (waits) client.padQueue.begun(e);
     }
-    if (button == Gamepad::B || button == Gamepad::X) theClient().miniMenu.close();
+    if (button == Gamepad::B || button == Gamepad::X) client.miniMenu.close();
 }
 
-void worldButton(Hidden& my, Gamepad::Button button) {
+void worldButton(Client& client, Hidden& my, Gamepad::Button button) {
     switch (button) {
         case Gamepad::A:
-            doMain(my);
+            doMain(client, my);
             return;
         case Gamepad::X:
-            theClient().padTargets.options();
+            client.padTargets.options();
             my.option = 0;
             return;
         case Gamepad::B:
-            if (theClient().padControls.cancelUse()) return;
-            if (theClient().padQueue.any()) waitFor(my, Gamepad::B);
-            else theClient().padSky.comeBack();
+            if (client.padControls.cancelUse()) return;
+            if (client.padQueue.any()) waitFor(my, Gamepad::B);
+            else client.padSky.comeBack();
             return;
-        case Gamepad::LS: theClient().padSky.toggle(); return;
-        case Gamepad::Y: theClient().padFocus.inventory(); return;
-        case Gamepad::LB: theClient().padTargets.next(-1); return;
-        case Gamepad::RB: theClient().padTargets.next(1); return;
+        case Gamepad::LS: client.padSky.toggle(); return;
+        case Gamepad::Y: client.padFocus.inventory(); return;
+        case Gamepad::LB: client.padTargets.next(-1); return;
+        case Gamepad::RB: client.padTargets.next(1); return;
         case Gamepad::VIEW:
             my.view = true;
             my.viewFor = 0.0;
@@ -241,137 +241,137 @@ void worldButton(Hidden& my, Gamepad::Button button) {
         case Gamepad::UP:
         case Gamepad::DOWN:
         case Gamepad::LEFT:
-        case Gamepad::RIGHT: theClient().padFocus.shortcut(taken(my, button)); return;
-        case Gamepad::RT: ClientProt::sendButtonClick("", -1, 1, RUN_BUTTON); return;
+        case Gamepad::RIGHT: client.padFocus.shortcut(taken(my, button)); return;
+        case Gamepad::RT: ClientProt::sendButtonClick(client, "", -1, 1, RUN_BUTTON); return;
         case Gamepad::RS:
-            if (theClient().camera.mode != Camera::FOLLOW) return;
-            theClient().camera.yaw = 0.0;  // north
-            theClient().gameLoop.isCameraMoved = true;
+            if (client.camera.mode != Camera::FOLLOW) return;
+            client.camera.yaw = 0.0;  // north
+            client.gameLoop.isCameraMoved = true;
             return;
         default: return;
     }
 }
 
-void keysButton(Hidden& my, Gamepad::Button button) {
+void keysButton(Client& client, Hidden& my, Gamepad::Button button) {
     const int way = taken(my, button);
-    if (way != -1) theClient().padKeys.move(way);
-    else theClient().padKeys.button(button);
+    if (way != -1) client.padKeys.move(way);
+    else client.padKeys.button(button);
 }
 
 // LT and the D-pad keep what has the focus as a shortcut.
-void wheelButton(Hidden& my, Gamepad::Button button) {
+void wheelButton(Client& client, Hidden& my, Gamepad::Button button) {
     const int way = taken(my, button);
     if (way == -1) return;
-    if (theClient().padFocus.active()) theClient().padFocus.assign(way);
-    theClient().padWheel.cancel();
+    if (client.padFocus.active()) client.padFocus.assign(way);
+    client.padWheel.cancel();
 }
 
 // View: the world map, or held the keyboard for the chat.
-void viewHeld(Hidden& my, double seconds, bool playing) {
+void viewHeld(Client& client, Hidden& my, double seconds, bool playing) {
     if (!my.view) return;
     my.viewFor += seconds;
     if (playing && Gamepad::held(Gamepad::VIEW) && my.viewFor < HOLD) return;
     my.view = false;
     if (!playing) return;
-    if (my.viewFor >= HOLD) theClient().padKeys.open();
-    else theClient().padFocus.openTab(PadDraw::string("World Map"), false);
+    if (my.viewFor >= HOLD) client.padKeys.open();
+    else client.padFocus.openTab(PadDraw::string("World Map"), false);
 }
 
 } // namespace
 
-PadControls::PadControls() : hidden(new Hidden()) {}
+PadControls::PadControls(Client& client) : client_(client), hidden(new Hidden()) {}
 PadControls::~PadControls() = default;
 
 void PadControls::click(int button) {
-    theClient().mouse.click(button);
+    client_.mouse.click(button);
 }
 
 bool PadControls::cancelUse() {
-    if (theClient().selection.kind == Selection::NONE) return false;
-    theClient().selection.cancel();
+    if (client_.selection.kind == Selection::NONE) return false;
+    client_.selection.cancel();
     return true;
 }
 
-bool PadControls::playing() { return Gamepad::inUse() && theClient().state == Client::PLAYING && theClient().players.self != nullptr; }
+bool PadControls::playing() { return Gamepad::inUse() && client_.state == Client::PLAYING && client_.players.self != nullptr; }
 
-bool PadControls::inWorld() { return playing() && !theClient().padFocus.active(); }
+bool PadControls::inWorld() { return playing() && !client_.padFocus.active(); }
 
 bool PadControls::walkTowards(int x, int y) {
-    if (!theClient().pathFinder.walkToOrNear(x, y, PathFinder::CLICK)) return false;
-    theClient().cross.type = theClient().padTargets.project(x * 128 + 64, y * 128 + 64, 0, theClient().cross.x, theClient().cross.y) ? 1 : 0;
-    theClient().cross.milliseconds = 0;
+    if (!client_.pathFinder.walkToOrNear(x, y, PathFinder::CLICK)) return false;
+    client_.cross.type = client_.padTargets.project(x * 128 + 64, y * 128 + 64, 0, client_.cross.x, client_.cross.y) ? 1 : 0;
+    client_.cross.milliseconds = 0;
     return true;
 }
 
 void PadControls::pointAtOption(int row) {
-    point(theClient().miniMenu.x + theClient().miniMenu.width / 2, theClient().miniMenu.y + row * 15 + (theClient().miniMenu.firstLineY() - 5));
+    point(client_, client_.miniMenu.x + client_.miniMenu.width / 2, client_.miniMenu.y + row * 15 + (client_.miniMenu.firstLineY() - 5));
 }
 
 void PadControls::hurt(int damage) {
-    if (damage > 0 && theClient().padSettings.now().vibration && Gamepad::inUse()) Gamepad::rumble(0.35f + std::min(damage, 30) / 50.0f, 180);
+    if (damage > 0 && client_.padSettings.now().vibration && Gamepad::inUse()) Gamepad::rumble(0.35f + std::min(damage, 30) / 50.0f, 180);
 }
 
 void PadControls::frame(double seconds) {
     Hidden& my = *hidden;
     seconds = std::min(seconds, 0.1);  // after a long wait
     // at play, and with the camera the player's own rather than a scene's
-    const bool playing = theClient().state == Client::PLAYING, ownCamera = playing && theClient().camera.mode == Camera::FOLLOW;
+    const bool playing = client_.state == Client::PLAYING, ownCamera = playing && client_.camera.mode == Camera::FOLLOW;
     bool used = false;
     Gamepad::Button button;
     while (Gamepad::next(button)) {
         used = true;
         if (button == Gamepad::MENU) Overlay::toggle();
         else if (Overlay::isOpen()) menuButton(my, button);
-        else if (theClient().miniMenu.isOpen) optionsButton(my, button);
-        else if (theClient().padKeys.active()) keysButton(my, button);
-        else if (theClient().padWheel.active()) wheelButton(my, button);
-        else if (playing && button == Gamepad::LT) theClient().padWheel.open();
-        else if (theClient().padFocus.active()) theClient().padFocus.button(button);
-        else if (playing) worldButton(my, button);
+        else if (client_.miniMenu.isOpen) optionsButton(client_, my, button);
+        else if (client_.padKeys.active()) keysButton(client_, my, button);
+        else if (client_.padWheel.active()) wheelButton(client_, my, button);
+        else if (playing && button == Gamepad::LT) client_.padWheel.open();
+        else if (client_.padFocus.active()) client_.padFocus.button(button);
+        else if (playing) worldButton(client_, my, button);
     }
-    holding(my, seconds);
-    viewHeld(my, seconds, playing);
-    if (!playing) theClient().padWheel.cancel();
+    holding(client_, my, seconds);
+    viewHeld(client_, my, seconds, playing);
+    if (!playing) client_.padWheel.cancel();
     if (Overlay::isOpen()) {
-        theClient().padWalk.stop();
-        const int way = directionPressed(my, seconds);
+        client_.padWalk.stop();
+        const int way = directionPressed(client_, my, seconds);
         if (way != -1) Overlay::press((Overlay::Key)way);
-    } else if (theClient().miniMenu.isOpen && Gamepad::inUse()) {
-        theClient().padWalk.stop();
-        moveOption(my, directionPressed(my, seconds));
+    } else if (client_.miniMenu.isOpen && Gamepad::inUse()) {
+        client_.padWalk.stop();
+        moveOption(client_, my, directionPressed(client_, my, seconds));
         pointAtOption(my.option);
-    } else if (theClient().padKeys.active()) {
-        theClient().padWalk.stop();
-        const int way = directionPressed(my, seconds);
-        if (way != -1) theClient().padKeys.move(way);
-        theClient().padFocus.frame(seconds, -1);
-    } else if (theClient().padWheel.active()) {
-        theClient().padWalk.stop();
-        theClient().padWheel.frame();
-    } else if (theClient().padFocus.active()) {
-        theClient().padWalk.stop();
+    } else if (client_.padKeys.active()) {
+        client_.padWalk.stop();
+        const int way = directionPressed(client_, my, seconds);
+        if (way != -1) client_.padKeys.move(way);
+        client_.padFocus.frame(seconds, -1);
+    } else if (client_.padWheel.active()) {
+        client_.padWalk.stop();
+        client_.padWheel.frame();
+    } else if (client_.padFocus.active()) {
+        client_.padWalk.stop();
         my.option = 0;
-        theClient().padFocus.frame(seconds, directionPressed(my, seconds));
+        client_.padFocus.frame(seconds, directionPressed(client_, my, seconds));
     } else {
-        theClient().padFocus.frame(seconds, -1);
+        client_.padFocus.frame(seconds, -1);
         my.option = 0;
         // one still held as the menu opens isn't meant for it
-        my.direction = direction(my);
+        my.direction = direction(client_, my);
         my.repeatIn = REPEAT_AFTER;
-        if (ownCamera) camera(seconds);
-        if (ownCamera && theClient().players.self != nullptr) {
-            if (theClient().padSky.on()) theClient().padWalk.stop();
-            else theClient().padWalk.frame(seconds);
+        if (ownCamera) camera(client_, seconds);
+        if (ownCamera && client_.players.self != nullptr) {
+            if (client_.padSky.on()) client_.padWalk.stop();
+            else client_.padWalk.frame(seconds);
         }
         // the pointer isn't over anything while it isn't used
-        if (inWorld()) point(-1, -1);
-        if (!theClient().padControls.playing()) theClient().padTargets.forget();
+        if (inWorld()) point(client_, -1, -1);
+        if (!client_.padControls.playing()) client_.padTargets.forget();
     }
-    theClient().padQueue.frame(seconds);
-    if (playing) theClient().padSky.frame(seconds, ownCamera && !Overlay::isOpen() && !theClient().miniMenu.isOpen && !theClient().padFocus.active() && !theClient().padKeys.active() && !theClient().padWheel.active());
+    client_.padQueue.frame(seconds);
+    if (playing) client_.padSky.frame(seconds, ownCamera && !Overlay::isOpen() && !client_.miniMenu.isOpen && !client_.padFocus.active() && !client_.padKeys.active() && !client_.padWheel.active());
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;
-    if (used) theClient().mouse.idleLoops = 0;  // or the server logs the player out
+    if (used) client_.mouse.idleLoops = 0;  // or the server logs the player out
 }
 
 } // namespace rt4

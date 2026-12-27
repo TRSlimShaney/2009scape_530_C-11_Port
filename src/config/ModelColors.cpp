@@ -19,12 +19,15 @@ void readPairs(Buffer& buffer, Array<int16_t>& from, Array<int16_t>& to) {
     }
 }
 
-template <typename ModelKind> void change(ModelKind& model, const ModelColors& colors, int fromPalette) {
+void retexture(Client&, RawModel& model, int16_t from, int16_t to) { model.retexture(from, to); }
+void retexture(Client& client, GlModel& model, int16_t from, int16_t to) { model.retexture(client, from, to); }
+
+template <typename ModelKind> void change(Client& client, ModelKind& model, const ModelColors& colors, int fromPalette) {
     const int count = colors.from ? colors.from.length() : 0, textures = colors.texturesFrom ? colors.texturesFrom.length() : 0;
     for (int i = 0; i < count; i++) {
-        model.recolor(colors.from[i], i < fromPalette ? theClient().recolorPalette.at(colors.palette.at(i) & 0xFF) : colors.to[i]);
+        model.recolor(colors.from[i], i < fromPalette ? client.recolorPalette.at(colors.palette.at(i) & 0xFF) : colors.to[i]);
     }
-    for (int i = 0; i < textures; i++) model.retexture(colors.texturesFrom.at(i), colors.texturesTo.at(i));
+    for (int i = 0; i < textures; i++) retexture(client, model, colors.texturesFrom.at(i), colors.texturesTo.at(i));
 }
 
 } // namespace
@@ -43,8 +46,8 @@ bool ModelColors::decodeField(int field, Buffer& buffer) {
     return true;
 }
 
-void ModelColors::apply(RawModel& model) const { change(model, *this, palette ? palette.length() : 0); }
-void ModelColors::applyWithoutPalette(RawModel& model) const { change(model, *this, 0); }
-void ModelColors::applyWithoutPalette(GlModel& model) const { change(model, *this, 0); }
+void ModelColors::apply(Client& client, RawModel& model) const { change(client, model, *this, palette ? palette.length() : 0); }
+void ModelColors::applyWithoutPalette(Client& client, RawModel& model) const { change(client, model, *this, 0); }
+void ModelColors::applyWithoutPalette(Client& client, GlModel& model) const { change(client, model, *this, 0); }
 
 } // namespace rt4

@@ -7,12 +7,15 @@
 
 namespace rt4 {
 
+class Client;
 class Js5;
 
 // The fire on both sides of the title screen, with a rune in it now and then (software renderer only)
 class Flames {
+    Client& client_;
+
 public:
-    Flames();
+    explicit Flames(Client& client);
     ~Flames();
 
     struct Hidden;

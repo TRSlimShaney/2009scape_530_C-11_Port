@@ -19,24 +19,24 @@ void GlBuffer::set(const Ref<GlVertexBufferObject>& newVbo, const Array<int8_t>&
     valid = true;
 }
 
-void GlBuffer::upload(const Array<int8_t>& data, int size) {
-    if (!theClient().gl.arbVboSupported) {
+void GlBuffer::upload(Client& client, const Array<int8_t>& data, int size) {
+    if (!client.gl.arbVboSupported) {
         set(nullptr, data, stride);
         return;
     }
-    const Ref<GlVertexBufferObject> newVbo = makeRef<GlVertexBufferObject>();
+    const Ref<GlVertexBufferObject> newVbo = makeRef<GlVertexBufferObject>(client);
     newVbo->set(data.data(), size);
     set(newVbo, nullptr, stride);
 }
 
-void GlBuffer::bindArray() const {
+void GlBuffer::bindArray(Client& client) const {
     if (vbo != nullptr) vbo->bindArray();
-    else if (theClient().gl.arbVboSupported) glBindBuffer(GL_ARRAY_BUFFER, 0);
+    else if (client.gl.arbVboSupported) glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-void GlBuffer::bindElementArray() const {
+void GlBuffer::bindElementArray(Client& client) const {
     if (vbo != nullptr) vbo->bindElementArray();
-    else if (theClient().gl.arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    else if (client.gl.arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
 const void* GlBuffer::at(int offset) const {

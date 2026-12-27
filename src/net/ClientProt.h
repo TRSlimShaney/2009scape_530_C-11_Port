@@ -6,6 +6,7 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class ClientProt {
@@ -48,13 +49,13 @@ public:
         IDLE = 245,
     };
 
-    static bool isForServer(const Component& button);  // and not something the client does itself
-    static void sendButtonClick(const Text& opBase, int childId, int op, int componentId);
-    static void sendMovePacket(PathFinder::Reason reason);  // of PathFinder's path
-    static void closeWidget();
-    static void clickPlayerOption(int option, const Text& playerName);
-    static void sendWindowDetails();
-    static void ping(bool force);
+    static bool isForServer(Client& client, const Component& button);  // and not something the client does itself
+    static void sendButtonClick(Client& client, const Text& opBase, int childId, int op, int componentId);
+    static void sendMovePacket(Client& client, PathFinder::Reason reason);  // of PathFinder's path
+    static void closeWidget(Client& client);
+    static void clickPlayerOption(Client& client, int option, const Text& playerName);
+    static void sendWindowDetails(Client& client);
+    static void ping(Client& client, bool force);
 };
 
 } // namespace rt4

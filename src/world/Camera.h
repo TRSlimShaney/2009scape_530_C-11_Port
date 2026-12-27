@@ -9,10 +9,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // Where the world is seen from. Angles are in 2048ths of a turn. Heights go down, as those of the ground.
 class Camera {
+    Client& client_;
+
 public:
-    Camera();
+    explicit Camera(Client& client);
     ~Camera();
 
     struct Hidden;
@@ -49,7 +53,7 @@ public:
         int x, y, height;
         int step, speed;
     };
-    Goal place, target;
+    Goal place = {}, target = {};
     void goTo(const Goal& newPlace, bool jumps);  // jumps: if it is fast enough
     void lookAt(const Goal& newTarget);
 

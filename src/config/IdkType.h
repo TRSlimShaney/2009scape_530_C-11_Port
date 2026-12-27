@@ -7,6 +7,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class RawModel;
 
@@ -20,10 +21,10 @@ public:
     ModelColors colors;
 
     // Both also start to load what is missing.
-    bool isBodyModelReady() const;
-    bool isHeadModelReady() const;
-    Ref<RawModel> getBodyModel() const;
-    Ref<RawModel> getHeadModel() const;
+    bool isBodyModelReady(Client& client) const;
+    bool isHeadModelReady(Client& client) const;
+    Ref<RawModel> getBodyModel(Client& client) const;
+    Ref<RawModel> getHeadModel(Client& client) const;
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

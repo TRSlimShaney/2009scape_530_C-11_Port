@@ -9,9 +9,14 @@
 
 namespace rt4 {
 
+class Client;
+
 class Material {
+protected:
+    Client& client_;
+
 public:
-    Material() {}
+    explicit Material(Client& client) : client_(client) {}
     virtual ~Material() {}
     Material(const Material&) = delete;
     Material& operator=(const Material&) = delete;
@@ -22,11 +27,11 @@ public:
     virtual int replaced() const { return 0; }
 };
 
-std::unique_ptr<Material> makeSpecularMaterial();
-std::unique_ptr<Material> makeLiquidMaterial();
-std::unique_ptr<Material> makeUnderwaterMaterial();
-std::unique_ptr<Material> makeWaterMaterial();
-std::unique_ptr<Material> makeWaterfallMaterial();
+std::unique_ptr<Material> makeSpecularMaterial(Client& client);
+std::unique_ptr<Material> makeLiquidMaterial(Client& client);
+std::unique_ptr<Material> makeUnderwaterMaterial(Client& client);
+std::unique_ptr<Material> makeWaterMaterial(Client& client);
+std::unique_ptr<Material> makeWaterfallMaterial(Client& client);
 
 // OpenGL's commands for a material's begin and end, recorded once
 class MaterialLists {

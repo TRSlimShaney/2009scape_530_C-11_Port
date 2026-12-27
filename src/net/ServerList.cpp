@@ -49,27 +49,27 @@ void load(Hidden& my) {
 
 } // namespace
 
-ServerList::ServerList() : hidden(new Hidden()) {}
+ServerList::ServerList(Client& client) : client_(client), hidden(new Hidden()) {}
 ServerList::~ServerList() = default;
 
 void ServerList::apply() {
     Hidden& my = *hidden;
-    const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
+    const Borrowed<GlobalJsonConfig> config = client_.jsonConfig;
     my.standard.name = "Default";
     my.standard.address = config != nullptr ? config->ip_management : GlobalConfig::DEFAULT_HOSTNAME;
-    my.standard.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + theClient().worldListId;
+    my.standard.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + client_.worldListId;
     load(my);
     my.running = current(my);
     if (my.chosen == DEFAULT) return;
     const Server& server = my.servers[(size_t)my.chosen];
-    if (theClient().jsonConfig == nullptr) theClient().jsonConfig = makeOwned<GlobalJsonConfig>();
-    GlobalJsonConfig& c = *theClient().jsonConfig;
+    if (client_.jsonConfig == nullptr) client_.jsonConfig = makeOwned<GlobalJsonConfig>();
+    GlobalJsonConfig& c = *client_.jsonConfig;
     const int world = server.port - FIRST_PORT;
     c.ip_management = c.ip_address = server.address;
     c.world = world >= 1 && world <= 255 ? world : 1;
     c.server_port = server.port - c.world;  // the client adds the world to it
     c.wl_port = server.port;
-    theClient().worldListId = c.world;
+    client_.worldListId = c.world;
 }
 
 const std::vector<ServerList::Server>& ServerList::servers() { Hidden& my = *hidden; return my.servers; }
@@ -102,9 +102,9 @@ void ServerList::remove(int index) {
 bool ServerList::restartNeeded() { Hidden& my = *hidden; return current(my).toString() != my.running.toString(); }
 
 bool ServerList::isPublic() {
-    if (theClient().publicServer.is(theClient().gameServer.host) || theClient().publicServer.is(theClient().worldListServer.host)) return true;
-    const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
-    return config != nullptr && (theClient().publicServer.is(config->ip_management) || theClient().publicServer.is(config->ip_address));
+    if (client_.publicServer.is(client_.gameServer.host) || client_.publicServer.is(client_.worldListServer.host)) return true;
+    const Borrowed<GlobalJsonConfig> config = client_.jsonConfig;
+    return config != nullptr && (client_.publicServer.is(config->ip_management) || client_.publicServer.is(config->ip_address));
 }
 
 bool ServerList::parse(const std::string& name, const std::string& address, const std::string& port, Server& server) {

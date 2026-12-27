@@ -11,10 +11,10 @@
 
 namespace rt4 {
 
-SpriteTexture::SpriteTexture(const int* argb, int spriteWidth, int spriteHeight)
-    : width(ints::roundUpToPowerOf2(spriteWidth)), height(ints::roundUpToPowerOf2(spriteHeight)),
+SpriteTexture::SpriteTexture(Client& client, const int* argb, int spriteWidth, int spriteHeight)
+    : client_(client), width(ints::roundUpToPowerOf2(spriteWidth)), height(ints::roundUpToPowerOf2(spriteHeight)),
       right((float)spriteWidth / (float)width), bottom((float)spriteHeight / (float)height),
-      texture_(platform::OpenGl::newTexture()), list_(glGenLists(1)), context_(theClient().glCleaner.contextId), bytes_(width * height * 4) {
+      texture_(platform::OpenGl::newTexture()), list_(glGenLists(1)), context_(client_.glCleaner.contextId), bytes_(width * height * 4) {
     std::vector<uint8_t> rgba(bytes_);
     for (int y = 0; y < spriteHeight; y++) {
         uint8_t* to = rgba.data() + y * width * 4;
@@ -26,9 +26,9 @@ SpriteTexture::SpriteTexture(const int* argb, int spriteWidth, int spriteHeight)
             *to++ = (uint8_t)(color >> 24);
         }
     }
-    theClient().gl.setTextureId(texture_);
+    client_.gl.setTextureId(texture_);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-    theClient().glCleaner.onCard2d += bytes_;
+    client_.glCleaner.onCard2d += bytes_;
 
     glNewList(list_, GL_COMPILE);
     glBegin(GL_TRIANGLE_FAN);
@@ -45,8 +45,8 @@ SpriteTexture::SpriteTexture(const int* argb, int spriteWidth, int spriteHeight)
 }
 
 SpriteTexture::~SpriteTexture() {
-    theClient().glCleaner.deleteTexture2d(texture_, bytes_, context_);
-    theClient().glCleaner.deleteList(list_, context_);
+    client_.glCleaner.deleteTexture2d(texture_, bytes_, context_);
+    client_.glCleaner.deleteList(list_, context_);
 }
 
 void SpriteTexture::setSmooth(bool smooth) const {
@@ -57,7 +57,7 @@ void SpriteTexture::setSmooth(bool smooth) const {
 }
 
 void SpriteTexture::choose(bool smooth) const {
-    theClient().gl.setTextureId(texture_);
+    client_.gl.setTextureId(texture_);
     setSmooth(smooth);
 }
 
@@ -67,7 +67,7 @@ void SpriteTexture::chooseForMask() const {
 }
 
 void SpriteTexture::draw(int x, int y) const {
-    glTranslatef((float)x, (float)(theClient().gl.canvasHeight - y), 0.0f);
+    glTranslatef((float)x, (float)(client_.gl.canvasHeight - y), 0.0f);
     drawList();
     glLoadIdentity();
 }

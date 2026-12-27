@@ -8,6 +8,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 
 // The ground of one level as the map has it
@@ -35,8 +36,10 @@ struct MapPart {
 
 // Loads the ground of a map: reads it, then has objects put on it (MapLocs), then makes what is drawn.
 class Terrain {
+    Client& client_;
+
 public:
-    explicit Terrain(bool underwater);
+    Terrain(Client& client, bool underwater);
 
     const bool underwater;
     std::vector<GroundLevel> levels;

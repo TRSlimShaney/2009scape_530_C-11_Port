@@ -21,16 +21,16 @@
 namespace rt4 {
 
 
-Effect::Effect(int id, int level, int start) : level(level), start(start), id_(id) {
-    const int seq = theClient().spotAnimTypes.get(id)->seqId;
-    if (seq != -1) seq_ = theClient().seqTypes.get(seq);
+Effect::Effect(Client& client, int id, int level, int start) : level(level), start(start), id_(id) {
+    const int seq = client.spotAnimTypes.get(id)->seqId;
+    if (seq != -1) seq_ = client.seqTypes.get(seq);
 }
 
-void Effect::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int drawnLevel) {
-    const Ref<Model> model = theClient().spotAnimTypes.get(id_)->getModel(nextFrame_, frame_, time_);
+void Effect::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int drawnLevel) {
+    const Ref<Model> model = client.spotAnimTypes.get(id_)->getModel(client, nextFrame_, frame_, time_);
     if (model == nullptr) return;
     if (pitch_ != 0) model->rotateX(pitch_);
-    model->render(yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, drawnLevel);
+    model->render(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, drawnLevel);
     minY_ = model->getMinY();
 }
 
@@ -99,48 +99,50 @@ Projectile::Place Projectile::before(double cycles) const {
     return {truncToInt(x - velocityX_ * cycles), truncToInt(y - velocityY_ * cycles), truncToInt(height - velocityUp_ * cycles + bend)};
 }
 
+Effects::Effects(Client& client) : client_(client) {}
+
 void Effects::clear() {
     projectiles.clear();
     spots.clear();
 }
 
 void Effects::show(int id, int level, int x, int y, int height, int delay) {
-    spots.push_back(makeRef<SpotEffect>(id, level, x, y, theClient().scene.getTileHeight(level, x, y) - height, theClient().cycle + delay));
+    spots.push_back(makeRef<SpotEffect>(client_, id, level, x, y, client_.scene.getTileHeight(level, x, y) - height, client_.cycle + delay));
 }
 
 void Effects::shoot(int id, int delay, int duration, Projectile::Path path, int toX, int toY) {
-    const int level = theClient().user.plane, start = theClient().cycle + delay;
-    path.height = theClient().scene.getTileHeight(level, path.fromX, path.fromY) - path.height;
-    const Ref<Projectile> projectile = makeRef<Projectile>(id, level, start, theClient().cycle + duration, path);
-    projectile->aimAt(toX, toY, theClient().scene.getTileHeight(level, toX, toY) - path.targetHeight, start);
+    const int level = client_.user.plane, start = client_.cycle + delay;
+    path.height = client_.scene.getTileHeight(level, path.fromX, path.fromY) - path.height;
+    const Ref<Projectile> projectile = makeRef<Projectile>(client_, id, level, start, client_.cycle + duration, path);
+    projectile->aimAt(toX, toY, client_.scene.getTileHeight(level, toX, toY) - path.targetHeight, start);
     projectiles.push_back(projectile);
 }
 
 void Effects::addProjectilesToScene(int cycles) {
-    projectiles.remove_if([](const Ref<Projectile>& projectile) { return projectile->level != theClient().user.plane || projectile->end < theClient().cycle; });
+    projectiles.remove_if([this](const Ref<Projectile>& projectile) { return projectile->level != client_.user.plane || projectile->end < client_.cycle; });
     for (const Ref<Projectile>& projectile : projectiles) {
-        if (theClient().cycle < projectile->start) continue;
+        if (client_.cycle < projectile->start) continue;
         const int target = projectile->path.target;
         Ref<PathingEntity> entity;
-        if (target > 0) entity = theClient().npcs.npcs.at(target - 1);
-        else if (target < 0) entity = theClient().players.withServerId(-target - 1);
+        if (target > 0) entity = client_.npcs.npcs.at(target - 1);
+        else if (target < 0) entity = client_.players.withServerId(-target - 1);
         if (entity != nullptr && entity->xFine >= 0 && entity->xFine < SceneGraph::SIZE * 128 && entity->yFine >= 0 && entity->yFine < SceneGraph::SIZE * 128) {
-            const int height = theClient().scene.getTileHeight(projectile->level, entity->xFine, entity->yFine) - projectile->path.targetHeight;
-            projectile->aimAt(entity->xFine, entity->yFine, height, theClient().cycle);
+            const int height = client_.scene.getTileHeight(projectile->level, entity->xFine, entity->yFine) - projectile->path.targetHeight;
+            projectile->aimAt(entity->xFine, entity->yFine, height, client_.cycle);
         }
         projectile->advance(cycles);
         // Not from before it was shot
-        const Projectile::Place place = projectile->before(theClient().cycle > projectile->start ? 1.0 - theClient().smoothMotion.part() : 0.0);
-        theClient().scene.addMoving(theClient().user.plane, place.x, place.y, place.height, 60, projectile, projectile->yaw, -1, false);
+        const Projectile::Place place = projectile->before(client_.cycle > projectile->start ? 1.0 - client_.smoothMotion.part() : 0.0);
+        client_.scene.addMoving(client_.user.plane, place.x, place.y, place.height, 60, projectile, projectile->yaw, -1, false);
     }
 }
 
 void Effects::addSpotsToScene(int cycles) {
     for (const Ref<SpotEffect>& spot : spots) {
-        if (spot->level != theClient().user.plane) spot->isOver = true;
-        if (spot->isOver || theClient().cycle < spot->start) continue;
+        if (spot->level != client_.user.plane) spot->isOver = true;
+        if (spot->isOver || client_.cycle < spot->start) continue;
         spot->advance(cycles);
-        if (!spot->isOver) theClient().scene.addMoving(spot->level, spot->x, spot->y, spot->height, 60, spot, 0, -1, false);
+        if (!spot->isOver) client_.scene.addMoving(spot->level, spot->x, spot->y, spot->height, 60, spot, 0, -1, false);
     }
     spots.remove_if([](const Ref<SpotEffect>& spot) { return spot->isOver; });
 }

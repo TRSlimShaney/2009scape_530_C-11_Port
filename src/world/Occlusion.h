@@ -5,11 +5,15 @@
 
 namespace rt4 {
 
+class Client;
+
 // What can't be seen because a large wall or floor is before it. Places are as in SceneGraph: x and y
 // on the map in 128ths of a tile, heights going down.
 class Occlusion {
+    Client& client_;
+
 public:
-    Occlusion();
+    explicit Occlusion(Client& client);
     ~Occlusion();
 
     struct Hidden;

@@ -8,6 +8,7 @@
 
 namespace rt4 {
 
+class Client;
 class LocType;
 struct MapPart;
 class Terrain;
@@ -22,7 +23,7 @@ struct LocSite {
     const Grid<int>* heightsAbove;  // of the next level's, or null
 
     // rotation: in quarters
-    LocSite(const LocType& type, int level, int x, int y, int rotation);
+    LocSite(Client& client, const LocType& type, int level, int x, int y, int rotation);
 };
 
 // Puts objects ("locs": walls, trees, doors) on the map, changes them and takes them away
@@ -33,12 +34,12 @@ public:
     static int layerOf(int shape);
 
     // From a file with a region of 64x64 tiles
-    static void load(Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY);
-    static void loadChunk(Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk);
+    static void load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY);
+    static void loadChunk(Client& client, Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk);
 
     // What is there goes away; an id of -1 leaves it empty.
-    static void replace(int level, int layer, int x, int y, int id, int shape, int rotation);
-    static void animate(int level, int layer, int x, int y, int shape, int rotation, int seqId);  // -1 stops it
+    static void replace(Client& client, int level, int layer, int x, int y, int id, int shape, int rotation);
+    static void animate(Client& client, int level, int layer, int x, int y, int shape, int rotation, int seqId);  // -1 stops it
 };
 
 } // namespace rt4

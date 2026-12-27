@@ -539,13 +539,13 @@ void RawModel::calculateNormals() {
     }
 }
 
-void RawModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int offsetZ, bool hideShared) {
+void RawModel::mergeNormals(Client& client, Ref<Entity> entity, int offsetX, int offsetY, int offsetZ, bool hideShared) {
     const Ref<RawModel> kept = castRef<RawModel>(entity);
     RawModel& other = *kept;
     const Bounds& box = other.bounds();
     other.calculateNormals();
-    std::vector<char>& shared = theClient().rasteriser.sharedVertices;
-    std::vector<char>& otherShared = theClient().rasteriser.otherSharedVertices;
+    std::vector<char>& shared = client.rasteriser.sharedVertices;
+    std::vector<char>& otherShared = client.rasteriser.otherSharedVertices;
     shared.assign(vertexCount, 0);
     otherShared.assign(other.vertexCount, 0);
     int count = 0;
@@ -583,17 +583,17 @@ void RawModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int of
     hide(other, otherShared);
 }
 
-Ref<Model> RawModel::createModel(int ambient, int contrast, int lightX, int lightY, int lightZ) {
-    if (!theClient().gl.enabled) return makeRef<SoftwareModel>(*this, ambient, contrast, lightX, lightY, lightZ);
-    const Ref<GlModel> model = makeRef<GlModel>(*this, ambient, contrast, true);
+Ref<Model> RawModel::createModel(Client& client, int ambient, int contrast, int lightX, int lightY, int lightZ) {
+    if (!client.gl.enabled) return makeRef<SoftwareModel>(client, *this, ambient, contrast, lightX, lightY, lightZ);
+    const Ref<GlModel> model = makeRef<GlModel>(client, *this, ambient, contrast, true);
     model->createBones();
     return model;
 }
 
-Ref<Entity> RawModel::createModel() { return createModel(ambient, contrast, -50, -10, -50); }
+Ref<Entity> RawModel::createModel(Client& client) { return createModel(client, ambient, contrast, -50, -10, -50); }
 
-Ref<SoftwareModel> RawModel::createSoftwareModel(int ambient, int contrast) {
-    return makeRef<SoftwareModel>(*this, ambient, contrast, -50, -10, -50);
+Ref<SoftwareModel> RawModel::createSoftwareModel(Client& client, int ambient, int contrast) {
+    return makeRef<SoftwareModel>(client, *this, ambient, contrast, -50, -10, -50);
 }
 
 } // namespace rt4

@@ -7,21 +7,21 @@
 
 namespace rt4 {
 
-Owned<FrameBuffer> FrameBuffer::create(int width, int height) {
+Owned<FrameBuffer> FrameBuffer::create(Client& client, int width, int height) {
     // One pixel more than the picture has, as in the original
-    Owned<FrameBuffer> frameBuffer = makeOwned<FrameBuffer>(Array<int>(width * height + 1), width, height);
+    Owned<FrameBuffer> frameBuffer = makeOwned<FrameBuffer>(client, Array<int>(width * height + 1), width, height);
     frameBuffer->makeTarget();
     return frameBuffer;
 }
 
 void FrameBuffer::makeTarget() {
-    theClient().raster.setSize(pixels, width, height);
+    client_.raster.setSize(pixels, width, height);
 }
 
 void FrameBuffer::show() const { show(0, 0, width, height); }
 
 void FrameBuffer::show(int x, int y, int partWidth, int partHeight) const {
-    platform::Window* const window = theClient().window();
+    platform::Window* const window = client_.window();
     if (window != nullptr) window->drawOnCanvas(pixels.data(), width, height, {x, y, partWidth, partHeight});
 }
 

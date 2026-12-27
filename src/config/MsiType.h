@@ -6,6 +6,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class SoftwareIndexedSprite;
 
@@ -15,7 +16,7 @@ public:
     int spriteId{};
     bool stretchToTile = false;
 
-    Ref<SoftwareIndexedSprite> getSprite(int rotation);
+    Ref<SoftwareIndexedSprite> getSprite(Client& client, int rotation);
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

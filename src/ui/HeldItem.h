@@ -9,11 +9,14 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class HeldItem {
+    Client& client_;
+
 public:
-    HeldItem();
+    explicit HeldItem(Client& client);
     ~HeldItem();
 
     struct Hidden;

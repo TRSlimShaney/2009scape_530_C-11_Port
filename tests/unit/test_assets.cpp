@@ -13,8 +13,8 @@
 
 #pragma GCC diagnostic ignored "-Wunused-function"  // fmt overloads for types no dumped field uses
 
+#include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
-#include "client/Client.h"
 #include "DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Compression.h"
@@ -265,7 +265,7 @@ const int NTEXTS = 4;
 const char* step = "start";
 
 int run(int argc, char** argv) {
-    rt4::Client::setUp();
+    rt4::setUpClient();
     if (argc < 3) {
         std::fprintf(stderr, "usage: %s <cache dir> <golden.txt>\n", argv[0]);
         return 2;
@@ -292,9 +292,9 @@ int run(int argc, char** argv) {
     list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile::byId(sprites, id).softwareIndexedSprites()); });
 
     int textures = makeOwned<Buffer>(a[26]->fetchFile(0, 0))->g2();
-    Owned<Textures> high = makeOwned<Textures>(a[9], a[26], sprites, 20, false);
+    Owned<Textures> high = makeOwned<Textures>(theClient(), a[9], a[26], sprites, 20, false);
     list("Texture", range(textures), [&](std::string& s, int id) { fmt(s, high->getPixels(id)); });
-    Owned<Textures> low = makeOwned<Textures>(a[9], a[26], sprites, 20, true);
+    Owned<Textures> low = makeOwned<Textures>(theClient(), a[9], a[26], sprites, 20, true);
     list("TextureLow", range(textures), [&](std::string& s, int id) { fmt(s, low->getPixels(id)); });
 
     step = "fonts";
@@ -310,10 +310,10 @@ int run(int argc, char** argv) {
         Text t = javaText(TEXTS[id / 4 % NTEXTS]);
         theClient().raster.clear();
         switch (id % 4) {
-            case 0: f->renderLeft(t, 3, 20, 0xffff00, 0); break;
-            case 1: f->renderCenter(t, 256, 40, 0x00ffff, -1); break;
-            case 2: f->renderRight(t, 500, 60, 0xffffff, 0x123456); break;
-            default: f->renderWave(t, 256, 80, 0xff8000, 7); break;
+            case 0: f->renderLeft(theClient(), t, 3, 20, 0xffff00, 0); break;
+            case 1: f->renderCenter(theClient(), t, 256, 40, 0x00ffff, -1); break;
+            case 2: f->renderRight(theClient(), t, 500, 60, 0xffffff, 0x123456); break;
+            default: f->renderWave(theClient(), t, 256, 80, 0xff8000, 7); break;
         }
         s += std::to_string(f->getStringWidth(t)) + " " + pixels();
     });

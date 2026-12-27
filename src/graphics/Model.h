@@ -11,6 +11,7 @@
 
 namespace rt4 {
 
+class Client;
 struct AnimFrameset;
 
 // A lit model that can be moved and drawn, for the software renderer (SoftwareModel) or OpenGL
@@ -29,27 +30,27 @@ public:
 
     // A copy to animate, in memory that is used again for the next one from the same function: only
     // one at a time. What is shared must not be changed.
-    virtual Ref<Model> copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) = 0;
-    virtual Ref<Model> copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) = 0;
-    virtual Ref<Model> copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) = 0;
+    virtual Ref<Model> copyForLoc(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) = 0;
+    virtual Ref<Model> copyForEntity(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) = 0;
+    virtual Ref<Model> copyForAnimation(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) = 0;
 
     virtual void turnQuarters(int clockwise, bool turnNormals);  // see turnNormals below
 
     // Between two frames when frameset2 isn't null, "time" of "duration" after the first.
     // turnNormals: the light on it follows, where the renderer can do that.
-    void applyAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, bool turnNormals);
+    void applyAnimation(Client& client, const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, bool turnNormals);
     // Only for the parts in the mask; matrix (or null) is how the part was put on the model.
-    void applyMaskedAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix);
+    void applyMaskedAnimation(Client& client, const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix);
     // Two at once: "second" tells which transformations come from the second animation.
-    void applyDualAnimation(const Ref<AnimFrameset>& framesetA1, int frameA1, const Ref<AnimFrameset>& framesetA2, int frameA2, int timeA, int durationA,
+    void applyDualAnimation(Client& client, const Ref<AnimFrameset>& framesetA1, int frameA1, const Ref<AnimFrameset>& framesetA2, int frameA2, int timeA, int durationA,
                             const Ref<AnimFrameset>& framesetB1, int frameB1, const Ref<AnimFrameset>& framesetB2, int frameB2, int timeB, int durationB,
                             ArrayView<const bool> second, bool turnNormals);
     // What the shadow below an entity does of the entity's animation.
-    void applyShadowAnimation(const Ref<AnimFrameset>& frameset, int frame);
+    void applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frameset, int frame);
 
     // In front of the camera and not in the scene, with its middle at x, y, z.
-    virtual void draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t key) = 0;
-    virtual void updateModel(int, int, int, int, int) override {}
+    virtual void draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) = 0;
+    virtual void updateModel(Client& client, int, int, int, int, int) override {}
 
 protected:
     const bool gl_;  // a GlModel, which is animated in sixteenths and differs in some details
@@ -125,17 +126,17 @@ protected:
     };
     // Sets the view. False if nothing of the model can be on the screen. mayPick: whether the pointer
     // is inside the box around it.
-    bool isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int maxDepth, bool wantsPick);
+    bool isVisible(Client& client, View& view, bool& mayPick, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int maxDepth, bool wantsPick);
     static bool isNearTriangle(int x, int y, int xA, int yA, int xB, int yB, int xC, int yC);
 
 private:
 
     struct Frames;
-    bool startAnimation();
-    void applyFrames(const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix);
-    void transform(int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
-    void transformAll(int type, int x, int y, int z);
-    void transformByMatrix(int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix);
+    bool startAnimation(Client& client);
+    void applyFrames(Client& client, const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix);
+    void transform(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
+    void transformAll(Client& client, int type, int x, int y, int z);
+    void transformByMatrix(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix);
     template <typename Function> bool forTriangles(ArrayView<const int> bones, int mask, Function function) const;
     void addAlpha(int triangle, int amount);
     void addColor(int triangle, int hue, int saturation, int lightness);

@@ -8,6 +8,7 @@
 
 namespace rt4 {
 
+class Client;
 class IndexedSprite;
 class Js5;
 class SoftwareIndexedSprite;
@@ -16,8 +17,10 @@ class Sprite;
 
 // The pictures that the client itself draws, not the interfaces of the cache.
 class Sprites {
+    Client& client_;
+
 public:
-    Sprites();
+    explicit Sprites(Client& client);
     ~Sprites();
 
     struct Hidden;

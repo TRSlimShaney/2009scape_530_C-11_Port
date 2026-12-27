@@ -15,7 +15,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 
-#include "client/Client.h"
+#include "../support/TheClient.h"
 #include "ui/PortMenuPages.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/MonotonicClock.h"
@@ -166,11 +166,11 @@ void tweening() {
     Ref<SeqType> plain = makeRef<SeqType>(), marked = makeRef<SeqType>();
     marked->tween = true;
     rt4::theClient().seqTypes.setTweening(SeqType::OFF);
-    expect(!plain->tweens() && !marked->tweens() && rt4::theClient().seqTypes.tweening() == SeqType::OFF, "no smoothing");
+    expect(!plain->tweens(rt4::theClient()) && !marked->tweens(rt4::theClient()) && rt4::theClient().seqTypes.tweening() == SeqType::OFF, "no smoothing");
     rt4::theClient().seqTypes.setTweening(SeqType::GAME);
-    expect(!plain->tweens() && marked->tweens() && rt4::theClient().seqTypes.tweening() == SeqType::GAME, "the game's own smoothing");
+    expect(!plain->tweens(rt4::theClient()) && marked->tweens(rt4::theClient()) && rt4::theClient().seqTypes.tweening() == SeqType::GAME, "the game's own smoothing");
     rt4::theClient().seqTypes.setTweening(SeqType::ALL);
-    expect(plain->tweens() && marked->tweens() && rt4::theClient().seqTypes.tweening() == SeqType::ALL, "all smoothed");
+    expect(plain->tweens(rt4::theClient()) && marked->tweens(rt4::theClient()) && rt4::theClient().seqTypes.tweening() == SeqType::ALL, "all smoothed");
     rt4::theClient().preferences.tweening = SeqType::OFF;
     rt4::Buffer file = rt4::theClient().preferences.encode();
     rt4::theClient().preferences.tweening = 0;
@@ -234,26 +234,26 @@ void smoothMotion() {
     rt4::theClient().state = Client::PLAYING;
     self->xFine = 1000, self->yFine = 2000, self->currentAngle = 2040;
     {
-        const SmoothMotion::Scope scope;
+        const SmoothMotion::Scope scope(rt4::theClient());
         expect(!rt4::theClient().smoothMotion.isOn() && self->xFine == 1000, "nothing is smoothed without the game's loop");
     }
     rt4::theClient().smoothMotion.beforeStep();
     rt4::theClient().smoothMotion.setPart(0.5);
     self->xFine = 1008, self->yFine = 1996, self->currentAngle = 8;
     {
-        const SmoothMotion::Scope scope;
+        const SmoothMotion::Scope scope(rt4::theClient());
         expect(self->xFine == 1004 && self->yFine == 1998 && self->currentAngle == 0, "drawn halfway");
     }
     expect(self->xFine == 1008 && self->yFine == 1996 && self->currentAngle == 8, "and back where it is");
     self->xFine = 1008 - 10 * 128;
     rt4::theClient().camera.originX += 10;
     {
-        const SmoothMotion::Scope scope;
+        const SmoothMotion::Scope scope(rt4::theClient());
         expect(self->xFine == 1004 - 10 * 128, "also when the map begins somewhere else");
     }
     rt4::theClient().camera.originX -= 10;
     {
-        const SmoothMotion::Scope scope;
+        const SmoothMotion::Scope scope(rt4::theClient());
         expect(self->xFine == 1008 - 10 * 128, "but it doesn't slide where it jumped to");
     }
     rt4::theClient().state = wasState;
@@ -866,7 +866,7 @@ int run() {
 int main() {
     int code;
     try {
-        rt4::Client::setUp();
+        rt4::setUpClient();
         code = run();
     } catch (const std::exception& t) {
         std::printf("FATAL: %s\n", t.what());

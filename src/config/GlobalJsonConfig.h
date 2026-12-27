@@ -8,6 +8,8 @@
 
 namespace rt4 {
 
+class Client;
+
 // The settings of config.json: which server to connect to.
 class GlobalJsonConfig {
 public:
@@ -19,7 +21,7 @@ public:
     int wl_port = 0;      // the world list's
     std::string smaa;     // this port's own: off, low, medium, high, ultra (platform/Smaa.h)
 
-    static void load(const std::string& path);
+    static void load(Client& client, const std::string& path);
 };
 
 } // namespace rt4

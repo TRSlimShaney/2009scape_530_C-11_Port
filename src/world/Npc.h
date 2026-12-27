@@ -8,6 +8,7 @@
 
 namespace rt4 {
 
+class Client;
 class NpcType;
 
 class Npc : public PathingEntity {
@@ -18,11 +19,11 @@ public:
     ~Npc() override;
 
     void setType(const Ref<NpcType>& newType);  // with all that comes from it
-    int getSound() const;                       // for the way it moves, or -1
+    int getSound(Client& client) const;                       // for the way it moves, or -1
 
-    int getBasId() const override;
+    int getBasId(Client& client) const override;
     bool isVisible() const override { return type != nullptr; }
-    void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
+    void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
 
 protected:
     bool turnsAsItWalks() const override;

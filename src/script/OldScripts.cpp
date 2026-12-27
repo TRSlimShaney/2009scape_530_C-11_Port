@@ -24,8 +24,10 @@ namespace {
 const int UNLIMITED = 999999999;  // shown as *
 
 class OldScript {
+    Client& client_;
+
 public:
-    explicit OldScript(ArrayView<const int> code) : code_(code) {}
+    OldScript(Client& client, ArrayView<const int> code) : client_(client), code_(code) {}
 
     int run() {
         enum { END = 0, SUBTRACT = 15, DIVIDE = 16, MULTIPLY = 17 };
@@ -69,9 +71,9 @@ private:
     // How many of an item an inventory holds, or if it does.
     int items(bool isAny) {
         const int parent = next();
-        const Ref<Component> inventory = theClient().interfaces.getComponent(Wrapping(parent << 16) + next());
+        const Ref<Component> inventory = client_.interfaces.getComponent(Wrapping(parent << 16) + next());
         const int item = next();
-        if (hasFailed_ || item == -1 || (theClient().objTypes.get(item)->members && !theClient().login.mapMembers)) return 0;
+        if (hasFailed_ || item == -1 || (client_.objTypes.get(item)->members && !client_.login.mapMembers)) return 0;
         if (inventory == nullptr || inventory->objTypes.empty()) return fail();
         Wrapping count;
         for (int i = 0; i < inventory->objTypes.length(); i++) {
@@ -84,29 +86,29 @@ private:
 
     int value(int opcode) {
         switch (opcode) {
-        case 1: return entry(theClient().skills.boostedLevels);
-        case 2: return entry(theClient().skills.baseLevels);
-        case 3: return entry(theClient().skills.experience);
+        case 1: return entry(client_.skills.boostedLevels);
+        case 2: return entry(client_.skills.baseLevels);
+        case 3: return entry(client_.skills.experience);
         case 4: return items(false);
-        case 5: return entry(theClient().varps.activeVarps);
-        case 6: return PlayerSkillXpTable::experienceFor(entry(theClient().skills.baseLevels) + 1);
-        case 7: return (int)(Wrapping(entry(theClient().varps.activeVarps)) * 100) / 46875;
-        case 8: return theClient().players.self == nullptr ? fail() : theClient().players.self->combatLevel;
+        case 5: return entry(client_.varps.activeVarps);
+        case 6: return PlayerSkillXpTable::experienceFor(entry(client_.skills.baseLevels) + 1);
+        case 7: return (int)(Wrapping(entry(client_.varps.activeVarps)) * 100) / 46875;
+        case 8: return client_.players.self == nullptr ? fail() : client_.players.self->combatLevel;
         case 9: {
             int total = 0;
-            for (int level : theClient().skills.baseLevels) total += level;
+            for (int level : client_.skills.baseLevels) total += level;
             return total;
         }
         case 10: return items(true);
-        case 11: return theClient().user.runEnergy;
-        case 12: return theClient().user.weight;
+        case 11: return client_.user.runEnergy;
+        case 12: return client_.user.weight;
         case 13: {
-            const int bits = entry(theClient().varps.activeVarps);
+            const int bits = entry(client_.varps.activeVarps);
             return bits >> (next() & 31) & 1;
         }
-        case 14: return theClient().varps.getVarbit(next());
-        case 18: return theClient().players.self == nullptr ? fail() : (theClient().players.self->xFine >> 7) + theClient().camera.originX;
-        case 19: return theClient().players.self == nullptr ? fail() : (theClient().players.self->yFine >> 7) + theClient().camera.originY;
+        case 14: return client_.varps.getVarbit(next());
+        case 18: return client_.players.self == nullptr ? fail() : (client_.players.self->xFine >> 7) + client_.camera.originX;
+        case 19: return client_.players.self == nullptr ? fail() : (client_.players.self->yFine >> 7) + client_.camera.originY;
         case 20: return next();
         default: return 0;
         }
@@ -115,15 +117,15 @@ private:
 
 } // namespace
 
-int OldScripts::run(const Component& component, int index) {
+int OldScripts::run(Client& client, const Component& component, int index) {
     if (component.valueScripts.empty() || index >= component.valueScripts.length()) return -2;
-    return OldScript(component.valueScripts.at(index)).run();
+    return OldScript(client, component.valueScripts.at(index)).run();
 }
 
-bool OldScripts::isActive(const Component& component) {
+bool OldScripts::isActive(Client& client, const Component& component) {
     if (component.comparisons.empty()) return false;
     for (int i = 0; i < component.comparisons.length(); i++) {
-        const int value = run(component, i), other = component.comparedWith.at(i);
+        const int value = run(client, component, i), other = component.comparedWith.at(i);
         bool isMet = false;
         switch (component.comparisons.at(i)) {
         case 2: isMet = value < other; break;
@@ -136,17 +138,17 @@ bool OldScripts::isActive(const Component& component) {
     return true;
 }
 
-Text OldScripts::fillIn(const Component& component, Text text) {
+Text OldScripts::fillIn(Client& client, const Component& component, Text text) {
     if (text.indexOf("%") == -1) return text;
     for (int i = 0; i < 5; i++) {
         const Text mark = "%" + Text::number(i + 1);
         for (int at = text.indexOf(mark); at != -1; at = text.indexOf(mark)) {
-            const int value = run(component, i);
+            const int value = run(client, component, i);
             text = text.substring(0, at) + (value >= UNLIMITED ? Text("*") : Text::number(value)) + text.substring(at + 2);
         }
     }
     for (int at = text.indexOf("%dns"); at != -1; at = text.indexOf("%dns")) {
-        text = text.substring(0, at) + (theClient().user.lastLogin == nullptr ? Text("") : theClient().user.lastLogin->text()) + text.substring(at + 4);
+        text = text.substring(0, at) + (client.user.lastLogin == nullptr ? Text("") : client.user.lastLogin->text()) + text.substring(at + 4);
     }
     return text;
 }

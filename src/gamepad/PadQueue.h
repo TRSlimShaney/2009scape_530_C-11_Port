@@ -10,9 +10,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class PadQueue {
+    Client& client_;
+
 public:
-    PadQueue();
+    explicit PadQueue(Client& client);
     ~PadQueue();
 
     struct Hidden;

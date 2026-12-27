@@ -8,10 +8,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // The player's variables, as the server keeps them, and the varbits that are some bits of one.
 class VarpDomain {
+    Client& client_;
+
 public:
-    VarpDomain();
+    explicit VarpDomain(Client& client);
     ~VarpDomain();
 
     struct Hidden;

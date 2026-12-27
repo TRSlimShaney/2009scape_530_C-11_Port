@@ -6,10 +6,16 @@
 
 namespace rt4 {
 
+class Client;
 class LocType;
 
 class LocTypeList : public ConfigList<LocTypeList, LocType> {
+    Client& client_;
+
+
 public:
+    explicit LocTypeList(Client& client);
+
     Borrowed<Js5> modelsArchive;
 
     void init(Js5& locsJs5, Js5& modelsJs5);

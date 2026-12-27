@@ -41,10 +41,10 @@ typedef PadKeys::Hidden Hidden;
 
 } // namespace
 
-PadKeys::PadKeys() : hidden(new Hidden()) {}
+PadKeys::PadKeys(Client& client) : client_(client), hidden(new Hidden()) {}
 PadKeys::~PadKeys() = default;
 
-bool PadKeys::active() { Hidden& my = *hidden; return my.open && Gamepad::inUse() && (theClient().state == Client::PLAYING || theClient().state == Client::TITLE); }
+bool PadKeys::active() { Hidden& my = *hidden; return my.open && Gamepad::inUse() && (client_.state == Client::PLAYING || client_.state == Client::TITLE); }
 
 void PadKeys::open() {
     Hidden& my = *hidden;
@@ -75,15 +75,15 @@ void PadKeys::button(Gamepad::Button button) {
     Hidden& my = *hidden;
     switch (button) {
         case Gamepad::A:
-            theClient().keyboard.type(-1, (uint8_t)key(my.row, my.column, my.upper, my.symbols));
+            client_.keyboard.type(-1, (uint8_t)key(my.row, my.column, my.upper, my.symbols));
             my.upper = false;
             return;
-        case Gamepad::X: theClient().keyboard.type(Keyboard::KEY_BACK_SPACE, -1); return;
-        case Gamepad::Y: theClient().keyboard.type(-1, ' '); return;
+        case Gamepad::X: client_.keyboard.type(Keyboard::KEY_BACK_SPACE, -1); return;
+        case Gamepad::Y: client_.keyboard.type(-1, ' '); return;
         case Gamepad::LB: my.upper = !my.upper; my.symbols = false; return;
         case Gamepad::RB: my.symbols = !my.symbols; return;
         case Gamepad::RT:
-            theClient().keyboard.type(Keyboard::KEY_ENTER, -1);
+            client_.keyboard.type(Keyboard::KEY_ENTER, -1);
             close();
             return;
         case Gamepad::B:
@@ -96,16 +96,16 @@ void PadKeys::draw() {
     Hidden& my = *hidden;
     if (!active()) return;
     const int width = COLUMNS * (KEY + GAP) - GAP + PAD * 2, height = ROWS * (KEY + GAP) + PAD * 2 + PadDraw::HEIGHT * 2 + 6;
-    const int left = (theClient().canvasWidth - width) / 2, top = theClient().canvasHeight - height - (theClient().state == Client::PLAYING ? 168 : 8);  // above the chat
-    PadDraw::fill(left, top, width, height, 0x14181C, 235);
-    PadDraw::frame(left, top, width, height, 0x606468);
+    const int left = (client_.canvasWidth - width) / 2, top = client_.canvasHeight - height - (client_.state == Client::PLAYING ? 168 : 8);  // above the chat
+    PadDraw::fill(client_, left, top, width, height, 0x14181C, 235);
+    PadDraw::frame(client_, left, top, width, height, 0x606468);
     for (int row = 0; row < ROWS; row++) {
         for (int column = 0; column < COLUMNS; column++) {
             const int x = left + PAD + column * (KEY + GAP), y = top + PAD + row * (KEY + GAP);
             const bool at = row == my.row && column == my.column;
-            PadDraw::fill(x, y, KEY, KEY, at ? 0xFFC83C : 0x30363C, 256);
+            PadDraw::fill(client_, x, y, KEY, KEY, at ? 0xFFC83C : 0x30363C, 256);
             const Text s = PadDraw::string(std::string(1, key(row, column, my.upper, my.symbols)));
-            PadDraw::text(s, x + (KEY - PadDraw::textWidth(s)) / 2, y + 4, at ? 0x101010 : 0xFFFFFF, !at);
+            PadDraw::text(client_, s, x + (KEY - PadDraw::textWidth(client_, s)) / 2, y + 4, at ? 0x101010 : 0xFFFFFF, !at);
         }
     }
     struct Hint { Gamepad::Button button; const char* text; };
@@ -116,13 +116,13 @@ void PadKeys::draw() {
         const int y = top + PAD + ROWS * (KEY + GAP) + line * (PadDraw::HEIGHT + 3) + 1;
         for (const Hint& h : HINTS[line]) {
             if (h.button == Gamepad::BUTTONS) break;
-            x += PadDraw::button(h.button, x, y) + 4;
+            x += PadDraw::button(client_, h.button, x, y) + 4;
             const Text s = PadDraw::string(h.text);
-            PadDraw::text(s, x, y, 0xC8C8C8);
-            x += PadDraw::textWidth(s) + 10;
+            PadDraw::text(client_, s, x, y, 0xC8C8C8);
+            x += PadDraw::textWidth(client_, s) + 10;
         }
     }
-    PadDraw::changed(left, top, width, height);
+    PadDraw::changed(client_, left, top, width, height);
 }
 
 } // namespace rt4

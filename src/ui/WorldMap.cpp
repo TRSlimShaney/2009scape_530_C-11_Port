@@ -40,17 +40,19 @@ float zoomOf(int percent, float otherwise) {
     return otherwise;
 }
 
-Buffer read(const char* file) {
-    return Buffer(theClient().maps.archive->fetchFile(theClient().worldMap.current->group, file));
+Buffer read(Client& client, const char* file) {
+    return Buffer(client.maps.archive->fetchFile(client.worldMap.current->group, file));
 }
 
 } // namespace
 
 // ---- Which map ---------------------------------------------------------------------------------
 
+WorldMap::WorldMap(Client& client) : client_(client) {}
+
 void WorldMap::open(const Text& group) {
     clear(false);
-    current = theClient().maps.find(group);
+    current = client_.maps.find(group);
 }
 
 void WorldMap::clear(bool isComingBack) {
@@ -74,7 +76,7 @@ void WorldMap::comeBack() {
 
 void WorldMap::reset() {
     clear(false);
-    theClient().setState(Client::LOADING_MAP);
+    client_.setState(Client::LOADING_MAP);
 }
 
 // The percentages are also the steps.
@@ -82,11 +84,11 @@ void WorldMap::load() {
     enum { FETCHED = 10, STARTED = 20, GROUND = 30, LOWER = 40, UPPER = 50, LOCS = 60, LABELS = 70, FONT = 3, DONE = 100 };
     if (current == nullptr) return;
     if (loadPercentage < FETCHED) {
-        if (!theClient().maps.archive->isGroupReady(current->group)) {
-            loadPercentage = theClient().maps.archive->getPercentageComplete(current->group) / 10;
+        if (!client_.maps.archive->isGroupReady(current->group)) {
+            loadPercentage = client_.maps.archive->getPercentageComplete(current->group) / 10;
             return;
         }
-        theClient().clearScene();
+        client_.clearScene();
         loadPercentage = FETCHED;
     }
     bool isLong = false;
@@ -95,28 +97,28 @@ void WorldMap::load() {
         loadPercentage = STARTED;
         return;
     } else if (loadPercentage == STARTED) {
-        Buffer data = read("underlay");
+        Buffer data = read(client_, "underlay");
         tiles->readGround(data);
         loadPercentage = GROUND;
         isLong = true;
     } else if (loadPercentage == GROUND) {
-        Buffer data = read("overlay");
+        Buffer data = read(client_, "overlay");
         tiles->readOverlays(data, false);
         loadPercentage = LOWER;
     } else if (loadPercentage == LOWER) {
-        Buffer data = read("overlay2");
+        Buffer data = read(client_, "overlay2");
         tiles->readOverlays(data, true);
         loadPercentage = UPPER;
     } else if (loadPercentage == UPPER) {
-        Buffer data = read("loc");
+        Buffer data = read(client_, "loc");
         tiles->readLocs(data);
         loadPercentage = LOCS;
         isLong = true;
     } else if (loadPercentage == LOCS) {
         const Text group = current->group + "_labels";
-        if (theClient().maps.archive->getGroupId(group) != -1) {
-            if (!theClient().maps.archive->isGroupReady(group)) return;
-            labels = MapLabel::load(group, *theClient().maps.archive);
+        if (client_.maps.archive->getGroupId(group) != -1) {
+            if (!client_.maps.archive->isGroupReady(group)) return;
+            labels = MapLabel::load(group, *client_.maps.archive);
         }
         loadPercentage = LABELS;
     } else {
@@ -125,8 +127,8 @@ void WorldMap::load() {
         loadPercentage = font == WorldMapFonts::COUNT - 1 ? DONE : loadPercentage + FONT;
         isLong = true;
     }
-    if (isLong) ClientProt::ping(true);
-    theClient().resetTimer();
+    if (isLong) ClientProt::ping(client_, true);
+    client_.resetTimer();
 }
 
 void WorldMap::start() {
@@ -137,11 +139,11 @@ void WorldMap::start() {
     length = (bounds.maxY & ~63) + 64 - originY;
     zoom = targetZoom = zoomOf(current->defaultZoom, 8);
     // It opens at the player (more or less), if they are on it
-    const int x = theClient().camera.originX + (theClient().players.self->xFine >> 7) - originX + truncToInt(randomDouble() * 10.0) - 5;
-    const int y = originY + length - 1 - theClient().camera.originY - (theClient().players.self->yFine >> 7) + truncToInt(randomDouble() * 10.0) - 5;
+    const int x = client_.camera.originX + (client_.players.self->xFine >> 7) - originX + truncToInt(randomDouble() * 10.0) - 5;
+    const int y = originY + length - 1 - client_.camera.originY - (client_.players.self->yFine >> 7) + truncToInt(randomDouble() * 10.0) - 5;
     if (x >= 0 && x < width && y >= 0 && y < length) moveTo(x, y);
     else moveTo(current->startX * 64 - originX, originY + length - current->startY * 64 - 1);
-    tiles.reset(new WorldMapTiles(originX, originY, width, length, current->background));
+    tiles.reset(new WorldMapTiles(client_, originX, originY, width, length, current->background));
 }
 
 // ---- What of it --------------------------------------------------------------------------------
@@ -163,7 +165,7 @@ void WorldMap::moveTo(int x, int y) {
 }
 
 void WorldMap::moveToPlaceOnOverview(int x, int y, int width, int height) {
-    moveTo(divide(theClient().worldMap.width * x, width), divide(length * y, height));
+    moveTo(divide(client_.worldMap.width * x, width), divide(length * y, height));
 }
 
 void WorldMap::panTo(int x, int y) {
@@ -244,29 +246,29 @@ void WorldMap::panToLabel(int label) {
 
 namespace {
 
-void drawLoadingBar(int x, int y, int width, int height, int percentage) {
+void drawLoadingBar(Client& client, int x, int y, int width, int height, int percentage) {
     const int COLOR = 0x8C1111, middle = x + width / 2, top = y + height / 2 - 38, done = percentage * 3;
-    Raster::fillRect(x, y, width, height, 0);
-    Raster::drawRect(middle - 152, top, 304, 34, COLOR);
-    Raster::drawRect(middle - 151, top + 1, 302, 32, 0);
-    Raster::fillRect(middle - 150, top + 2, done, 30, COLOR);
-    Raster::fillRect(middle - 150 + done, top + 2, 300 - done, 30, 0);
-    theClient().fonts.b12Full->renderCenter(LocalizedText::of(Phrase::LOADINGDOTDOTDOT), middle, top + 20, 0xFFFFFF, -1);
+    Raster::fillRect(client, x, y, width, height, 0);
+    Raster::drawRect(client, middle - 152, top, 304, 34, COLOR);
+    Raster::drawRect(client, middle - 151, top + 1, 302, 32, 0);
+    Raster::fillRect(client, middle - 150, top + 2, done, 30, COLOR);
+    Raster::fillRect(client, middle - 150 + done, top + 2, 300 - done, 30, 0);
+    client.fonts.b12Full->renderCenter(client, LocalizedText::of(Phrase::LOADINGDOTDOTDOT), middle, top + 20, 0xFFFFFF, -1);
 }
 
-void drawStatistics(int right, int bottom) {
+void drawStatistics(Client& client, int right, int bottom) {
     const int memory = GameShell::USED_MEMORY / 1024 / 1024;
-    theClient().fonts.p12Full->renderRight("FPS: " + Text::number(truncToInt(theClient().framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
-    theClient().fonts.p12Full->renderRight("RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
+    client.fonts.p12Full->renderRight(client, "FPS: " + Text::number(truncToInt(client.framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
+    client.fonts.p12Full->renderRight(client, "RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
 }
 
 } // namespace
 
 void WorldMap::draw(int x, int y, int width, int height) {
     if (loadPercentage < 100) load();
-    Raster::setClip(x, y, x + width, y + height);
+    Raster::setClip(client_, x, y, x + width, y + height);
     if (loadPercentage < 100) {
-        drawLoadingBar(x, y, width, height, loadPercentage);
+        drawLoadingBar(client_, x, y, width, height, loadPercentage);
         return;
     }
     const int halfWidth = truncToInt((float)width / zoom), halfHeight = truncToInt((float)height / zoom);
@@ -276,53 +278,53 @@ void WorldMap::draw(int x, int y, int width, int height) {
     shownHeight = truncToInt((float)(height * 2) / zoom);
 
     WorldMapDrawing::Area screen = {x, y, x + width, y + height};
-    if (theClient().gl.enabled) {
+    if (client_.gl.enabled) {
         if (s_picture == nullptr || s_picture->width != width || s_picture->height != height) s_picture = makeRef<SoftwareSprite>(width, height);
-        theClient().raster.setSize(s_picture->pixels, width, height);
+        client_.raster.setSize(s_picture->pixels, width, height);
         screen = WorldMapDrawing::Area{0, 0, width, height};
     }
-    const WorldMapDrawing drawing(*tiles, WorldMapDrawing::Area{shownX, shownY, viewX + halfWidth, viewY + halfHeight}, screen);
+    const WorldMapDrawing drawing(client_, *tiles, WorldMapDrawing::Area{shownX, shownY, viewX + halfWidth, viewY + halfHeight}, screen);
     drawing.drawTiles();
     drawing.drawIcons(highlightCount > 0 ? highlightedIcon : -1, highlightStrength() * 5);
     drawing.drawLabels(labels, fonts, zoom);
-    if (theClient().gl.enabled) {
-        theClient().glRaster.drawPixels(s_picture->pixels, x, y, width, height);
-        theClient().raster.pixels = nullptr;
+    if (client_.gl.enabled) {
+        client_.glRaster.drawPixels(s_picture->pixels, x, y, width, height);
+        client_.raster.pixels = nullptr;
     }
 
     if (highlightCount > 0 && --highlightTime == 0) {
         highlightTime = 20;
         highlightCount--;
     }
-    if (theClient().cheats.displayFps) drawStatistics(x + width, y + height);
+    if (client_.cheats.displayFps) drawStatistics(client_, x + width, y + height);
 }
 
 void WorldMap::drawOverview(int x, int y, int width, int height) {
-    Raster::setClip(x, y, x + width, y + height);
-    Raster::fillRect(x, y, width, height, 0);
+    Raster::setClip(client_, x, y, x + width, y + height);
+    Raster::fillRect(client_, x, y, width, height, 0);
     if (loadPercentage < 100) return;
     if (s_overview == nullptr || s_overview->width != width || s_overview->height != height) {
         const Ref<SoftwareSprite> drawn = makeRef<SoftwareSprite>(width, height);
-        theClient().raster.setSize(drawn->pixels, width, height);
-        WorldMapDrawing(*tiles, WorldMapDrawing::Area{0, 0, theClient().worldMap.width, length}, WorldMapDrawing::Area{0, 0, width, height}).drawTiles();
-        s_overview = Sprite::forRenderer(drawn);
-        if (theClient().gl.enabled) theClient().raster.pixels = nullptr;
-        else theClient().raster.frameBuffer->makeTarget();
+        client_.raster.setSize(drawn->pixels, width, height);
+        WorldMapDrawing(client_, *tiles, WorldMapDrawing::Area{0, 0, client_.worldMap.width, length}, WorldMapDrawing::Area{0, 0, width, height}).drawTiles();
+        s_overview = Sprite::forRenderer(client_, drawn);
+        if (client_.gl.enabled) client_.raster.pixels = nullptr;
+        else client_.raster.frameBuffer->makeTarget();
     }
-    s_overview->drawPixels(x, y);
+    s_overview->drawPixels(client_, x, y);
 
     // The part that is shown large
-    const int left = x + divide(width * shownX, theClient().worldMap.width), top = y + divide(height * shownY, length);
-    const int boxWidth = divide(width * shownWidth, theClient().worldMap.width), boxHeight = divide(height * shownHeight, length);
-    const int color = theClient().game == 1 ? 0xFFFFFF : 0xFF0000;
-    Raster::fillRectAlpha(left, top, boxWidth, boxHeight, color, 128);
-    Raster::drawRect(left, top, boxWidth, boxHeight, color);
+    const int left = x + divide(width * shownX, client_.worldMap.width), top = y + divide(height * shownY, length);
+    const int boxWidth = divide(width * shownWidth, client_.worldMap.width), boxHeight = divide(height * shownHeight, length);
+    const int color = client_.game == 1 ? 0xFFFFFF : 0xFF0000;
+    Raster::fillRectAlpha(client_, left, top, boxWidth, boxHeight, color, 128);
+    Raster::drawRect(client_, left, top, boxWidth, boxHeight, color);
 
     if (highlightCount <= 0) return;
     for (const WorldMapTiles::Icon& icon : tiles->icons) {
         if (icon.id != highlightedIcon) continue;
-        const int dotX = x + divide(width * icon.x, theClient().worldMap.width), dotY = y + divide(height * icon.y, length);
-        Raster::fillRectAlpha(dotX - 2, dotY - 2, 4, 4, 0xFFFF00, highlightStrength() * 25);
+        const int dotX = x + divide(width * icon.x, client_.worldMap.width), dotY = y + divide(height * icon.y, length);
+        Raster::fillRectAlpha(client_, dotX - 2, dotY - 2, 4, 4, 0xFFFF00, highlightStrength() * 25);
     }
 }
 

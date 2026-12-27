@@ -6,6 +6,7 @@
 
 namespace rt4 {
 
+class Client;
 class Packet;
 
 // A kind of packet that the server sends
@@ -14,7 +15,7 @@ struct ServerPacket {
 
     int opcode;
     int length;
-    void (*read)(Packet& in, int length);
+    void (*read)(Client& client, Packet& in, int length);
 };
 
 class ServerPackets {
@@ -25,7 +26,7 @@ public:
 // Where they are read
 struct MapPackets {
     static const std::vector<ServerPacket> all;
-    static void readMap(Packet& in, int length);  // comes with the login, too
+    static void readMap(Client& client, Packet& in, int length);  // comes with the login, too
 };
 struct PeoplePackets {
     static const std::vector<ServerPacket> all;

@@ -11,12 +11,15 @@
 namespace rt4 {
 
 class Js5;
+struct VorbisSetup;
 
 // A sound compressed with Vorbis: mono, and without the headers, which all sounds share.
 class VorbisSound {
 public:
-    explicit VorbisSound(const Array<int8_t>& data);
-    static Owned<VorbisSound> create(Js5& archive, int group, int file);  // null while something is being downloaded
+    VorbisSound(const VorbisSetup& setup, const Array<int8_t>& data);
+    // Null while something is being downloaded. The setup is that of all sounds in the archive, which the first
+    // one loads; it has to stay as long as they do.
+    static Owned<VorbisSound> create(Js5& archive, Owned<VorbisSetup>& setup, int group, int file);
 
     // Decodes it, as far as the budget of samples lasts if there is one; the next call goes on from
     // there. Returns null as long as it isn't done.
@@ -32,6 +35,7 @@ private:
 
     std::vector<float> decodePacket(const Array<int8_t>& packet);
 
+    const VorbisSetup& setup_;  // how the modes that the packets have were packed
     int rate_, start_, end_;
     bool pingPongLoop_;
     std::vector<Array<int8_t>> packets_;

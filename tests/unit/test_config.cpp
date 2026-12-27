@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-#include "client/Client.h"
+#include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
 #include "DiskCache.h"
 #include "cache/Js5.h"
@@ -240,7 +240,7 @@ int run(int argc, char** argv);
 
 int main(int argc, char** argv) {
     try {
-        rt4::Client::setUp();
+        rt4::setUpClient();
         return run(argc, argv);
     } catch (const std::exception& t) {
         std::printf("FATAL during %s: %s\n", step, t.what());

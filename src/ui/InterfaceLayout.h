@@ -4,14 +4,15 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class InterfaceLayout {
 public:
     // runsScripts: those of the components for when their size changes
-    static void fitAll(bool runsScripts);
-    static void fitContents(const Component& layer, bool runsScripts);
-    static void fit(Component& component);
+    static void fitAll(Client& client, bool runsScripts);
+    static void fitContents(Client& client, const Component& layer, bool runsScripts);
+    static void fit(Client& client, Component& component);
 };
 
 } // namespace rt4

@@ -8,9 +8,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // Names are also given as keys: see Text::toBase37.
 class FriendsList {
+    Client& client_;
+
+
 public:
+    explicit FriendsList(Client& client) : client_(client) {}
+
     struct Friend {
         int64_t key = 0;
         Text name, worldName;

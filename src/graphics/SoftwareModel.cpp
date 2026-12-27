@@ -76,7 +76,7 @@ void makeRoom(Hidden& my, int vertexCount, int triangleCount) {
 SoftwareModelWork::SoftwareModelWork() : hidden(new Hidden()) {}
 SoftwareModelWork::~SoftwareModelWork() = default;
 
-SoftwareModel::SoftwareModel(RawModel& raw, int ambient, int contrast, int lightX, int lightY, int lightZ) : Model(false) {
+SoftwareModel::SoftwareModel(Client& client, RawModel& raw, int ambient, int contrast, int lightX, int lightY, int lightZ) : Model(false) {
     raw.calculateNormals();
     if (raw.vertexBones) boneVertices = groupByBone(raw.vertexBones, raw.vertexCount);
     if (raw.triangleBones) boneTriangles = groupByBone(raw.triangleBones, raw.triangleCount);
@@ -99,7 +99,7 @@ SoftwareModel::SoftwareModel(RawModel& raw, int ambient, int contrast, int light
         triangleTextures = Array<int16_t>(triangleCount);
         for (int i = 0; i < triangleCount; i++) {
             const int16_t texture = raw.triangleTextures[i];
-            triangleTextures[i] = texture != -1 && theClient().rasteriser.textures->info(texture).repeating ? texture : (int16_t)-1;
+            triangleTextures[i] = texture != -1 && client.rasteriser.textures->info(texture).repeating ? texture : (int16_t)-1;
         }
     }
     if (raw.mappings && raw.triangleMappings) {
@@ -293,18 +293,18 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
     return target.model;
 }
 
-Ref<Model> SoftwareModel::copyForLoc(bool shareAlpha, bool shareColors, bool) {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+Ref<Model> SoftwareModel::copyForLoc(Client& client, bool shareAlpha, bool shareColors, bool) {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     return copyTo(my.locCopy, shareAlpha, shareColors);
 }
 
-Ref<Model> SoftwareModel::copyForEntity(bool shareAlpha, bool shareColors, bool) {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+Ref<Model> SoftwareModel::copyForEntity(Client& client, bool shareAlpha, bool shareColors, bool) {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     return copyTo(my.entityCopy, shareAlpha, shareColors);
 }
 
-Ref<Model> SoftwareModel::copyForAnimation(bool shareAlpha, bool shareColors, bool) {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+Ref<Model> SoftwareModel::copyForAnimation(Client& client, bool shareAlpha, bool shareColors, bool) {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     return copyTo(my.animationCopy, shareAlpha, shareColors);
 }
 
@@ -346,20 +346,21 @@ void SoftwareModel::finishAnimation() {
     }
 }
 
-void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     View view;
     bool mayPick;
-    if (!isVisible(view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, 3500, key > 0)) return;
+    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, 3500, key > 0)) return;
     if (mayPick && pickable) {
-        theClient().picks.keys.push_back(key);
+        client.picks.keys.push_back(key);
         mayPick = false;
     }
     makeRoom(my, vertexCount, triangleCount);
-    const int centerX = theClient().rasteriser.centerX, centerY = theClient().rasteriser.centerY;
+    const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
+    DrawnVertex* const vertices = my.vertices.data();
     bool anyBehind = false;
     for (int i = 0; i < vertexCount; i++) {
-        DrawnVertex& vertex = my.vertices[i];
+        DrawnVertex& vertex = vertices[i];
         vertex.x = vertexX[i];
         vertex.y = vertexY[i];
         vertex.z = vertexZ[i];
@@ -372,17 +373,18 @@ void SoftwareModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin
             anyBehind = true;
         }
     }
-    drawTriangles(key, mayPick, view.depth - view.nearest, view.farthest - view.nearest + 2, anyBehind);
+    drawTriangles(client, key, mayPick, view.depth - view.nearest, view.farthest - view.nearest + 2, anyBehind);
 }
 
 // Sets the vertices seen from a camera that looks at x, y, z.
-void SoftwareModel::turnForDrawing(int yaw, int roll, int pitch, int x, int y, int z) const {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+void SoftwareModel::turnForDrawing(Client& client, int yaw, int roll, int pitch, int x, int y, int z) const {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     makeRoom(my, vertexCount, triangleCount);
     const int yawSin = MathUtils::sin.at(yaw), yawCos = MathUtils::cos.at(yaw);
     const int rollSin = MathUtils::sin.at(roll), rollCos = MathUtils::cos.at(roll);
     const int pitchSin = MathUtils::sin.at(pitch), pitchCos = MathUtils::cos.at(pitch);
     const int middle = (Wrapping(y) * pitchSin + Wrapping(z) * pitchCos) >> 16;
+    DrawnVertex* const vertices = my.vertices.data();
     for (int i = 0; i < vertexCount; i++) {
         Wrapping atX = vertexX[i], atY = vertexY[i], atZ = vertexZ[i];
         if (roll != 0) {
@@ -398,7 +400,7 @@ void SoftwareModel::turnForDrawing(int yaw, int roll, int pitch, int x, int y, i
         atX += x;
         atY += y;
         atZ += z;
-        DrawnVertex& vertex = my.vertices[i];
+        DrawnVertex& vertex = vertices[i];
         vertex.x = atX;
         vertex.y = (atY * pitchCos - atZ * pitchSin) >> 16;
         vertex.z = (atY * pitchSin + atZ * pitchCos) >> 16;
@@ -406,45 +408,54 @@ void SoftwareModel::turnForDrawing(int yaw, int roll, int pitch, int x, int y, i
     }
 }
 
-void SoftwareModel::draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t key) {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
-    turnForDrawing(yaw, roll, pitch, x, y, z);
+void SoftwareModel::draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
+    turnForDrawing(client, yaw, roll, pitch, x, y, z);
+    DrawnVertex* const vertices = my.vertices.data();
+    const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     for (int i = 0; i < vertexCount; i++) {
-        DrawnVertex& vertex = my.vertices[i];
+        DrawnVertex& vertex = vertices[i];
         if (vertex.z == 0) return;  // the original game stopped here with a division by zero
-        vertex.screenX = theClient().rasteriser.centerX + (vertex.x << 9) / vertex.z;
-        vertex.screenY = theClient().rasteriser.centerY + (vertex.y << 9) / vertex.z;
+        vertex.screenX = centerX + (vertex.x << 9) / vertex.z;
+        vertex.screenY = centerY + (vertex.y << 9) / vertex.z;
     }
     const int reach = bounds().reach;
-    drawTriangles(key, key >= 0, reach, reach * 2, false);
+    drawTriangles(client, key, key >= 0, reach, reach * 2, false);
 }
 
-void SoftwareModel::drawWithoutPerspective(int yaw, int roll, int pitch, int x, int y, int z, int zoom) {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+void SoftwareModel::drawWithoutPerspective(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int zoom) {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     if (zoom == 0) return;
-    turnForDrawing(yaw, roll, pitch, x, y, z);
+    turnForDrawing(client, yaw, roll, pitch, x, y, z);
+    DrawnVertex* const vertices = my.vertices.data();
+    const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     for (int i = 0; i < vertexCount; i++) {
-        DrawnVertex& vertex = my.vertices[i];
-        vertex.screenX = theClient().rasteriser.centerX + divide(vertex.x << 9, zoom);
-        vertex.screenY = theClient().rasteriser.centerY + divide(vertex.y << 9, zoom);
+        DrawnVertex& vertex = vertices[i];
+        vertex.screenX = centerX + divide(vertex.x << 9, zoom);
+        vertex.screenY = centerY + divide(vertex.y << 9, zoom);
     }
     const int reach = bounds().reach;
-    drawTriangles(0, false, reach, reach * 2, false);
+    drawTriangles(client, 0, false, reach, reach * 2, false);
 }
 
 // Draws those that face the camera. A triangle's depth plus depthOffset is from 0 up to maxDepth.
-void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int maxDepth, bool mayBeBehind) const {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+void SoftwareModel::drawTriangles(Client& client, int64_t key, bool picks, int depthOffset, int maxDepth, bool mayBeBehind) const {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     if (maxDepth >= MAX_DEPTHS) return;
     my.triangles.clear();
     my.clips = mayBeBehind;
-    if (!theClient().rasteriser.sortsByQuicksort) std::fill(my.depths.first, my.depths.first + MAX_DEPTHS, -1);
-    const int pointX = theClient().picks.x + theClient().rasteriser.centerX, pointY = theClient().picks.y + theClient().rasteriser.centerY;
+    const bool sortsByQuicksort = client.rasteriser.sortsByQuicksort;
+    const DrawnVertex* const vertices = my.vertices.data();
+    int* const firsts = my.depths.first;
+    int* const lasts = my.depths.last;
+    int* const nexts = my.depths.next.data();
+    if (!sortsByQuicksort) std::fill(firsts, firsts + MAX_DEPTHS, -1);
+    const int pointX = client.picks.x + client.rasteriser.centerX, pointY = client.picks.y + client.rasteriser.centerY;
     for (int i = 0; i < triangleCount; i++) {
         if (colorC_[i] == HIDDEN) continue;
-        const DrawnVertex& a = my.vertices[triangleA_[i]];
-        const DrawnVertex& b = my.vertices[triangleB_[i]];
-        const DrawnVertex& c = my.vertices[triangleC_[i]];
+        const DrawnVertex& a = vertices[triangleA_[i]];
+        const DrawnVertex& b = vertices[triangleB_[i]];
+        const DrawnVertex& c = vertices[triangleC_[i]];
         if (mayBeBehind && (a.z < NEAR_DEPTH || b.z < NEAR_DEPTH || c.z < NEAR_DEPTH)) {
             const Wrapping abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z;
             const Wrapping cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
@@ -454,24 +465,24 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
             if (b.x * normalX + b.y * normalY + b.z * normalZ <= 0) continue;
         } else {
             if (picks && isNearTriangle(pointX, pointY, a.screenX, a.screenY, b.screenX, b.screenY, c.screenX, c.screenY)) {
-                theClient().picks.keys.push_back(key);
+                client.picks.keys.push_back(key);
                 picks = false;
             }
             if (Wrapping(a.screenX - b.screenX) * (c.screenY - b.screenY) - Wrapping(a.screenY - b.screenY) * (c.screenX - b.screenX) <= 0) continue;
         }
         const int depth = (a.depth + b.depth + c.depth) / 3;
-        if (theClient().rasteriser.sortsByQuicksort) {
+        if (sortsByQuicksort) {
             my.triangles.push_back({i, depth});
             continue;
         }
         const int index = depth + depthOffset;
         if (index < 0 || index >= MAX_DEPTHS) return;
-        if (my.depths.first[index] == -1) my.depths.first[index] = i;
-        else my.depths.next[my.depths.last[index]] = i;
-        my.depths.last[index] = i;
-        my.depths.next[i] = -1;
+        if (firsts[index] == -1) firsts[index] = i;
+        else nexts[lasts[index]] = i;
+        lasts[index] = i;
+        nexts[i] = -1;
     }
-    if (theClient().rasteriser.sortsByQuicksort) {
+    if (sortsByQuicksort) {
         const int count = (int)my.triangles.size();
         if (my.keys.length() < count) {
             my.keys = UniqueArray<int>(count + 1000);
@@ -485,19 +496,19 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
         for (int i = 0; i < count; i++) my.triangles[i] = {my.values[i], my.keys[i]};
     } else {
         for (int depth = maxDepth - 1; depth >= 0; depth--) {
-            for (int i = my.depths.first[depth]; i != -1; i = my.depths.next[i]) my.triangles.push_back({i, depth});
+            for (int i = firsts[depth]; i != -1; i = nexts[i]) my.triangles.push_back({i, depth});
         }
     }
-    drawSorted();
+    drawSorted(client);
 }
 
 // Those with a higher priority come over the others, even if they are farther away: what a player holds
 // is in front of the body. Priorities 10 and 11 are different: they come at the depth they have among
 // the others, which is told by the average of a few of the groups.
-void SoftwareModel::drawSorted() const {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
+void SoftwareModel::drawSorted(Client& client) const {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     if (!priorities_) {
-        for (const DrawnTriangle& each : my.triangles) drawTriangle(each.triangle);
+        for (const DrawnTriangle& each : my.triangles) drawTriangle(client, each.triangle);
         return;
     }
     int depths[LOW_GROUPS] = {};
@@ -519,21 +530,23 @@ void SoftwareModel::drawSorted() const {
     };
     size_t next = 0;
     const auto drawBetweenBehind = [&](int depth) {
-        while (next < my.between.size() && my.between[next].depth > depth) drawTriangle(my.between[next++].triangle);
+        while (next < my.between.size() && my.between[next].depth > depth) drawTriangle(client, my.between[next++].triangle);
     };
     for (int priority = 0; priority < LOW_GROUPS; priority++) {
         if (priority == 0) drawBetweenBehind(averageDepth(1, 2));
         else if (priority == 3) drawBetweenBehind(averageDepth(3, 4));
         else if (priority == 5) drawBetweenBehind(averageDepth(6, 8));
-        for (const int triangle : my.groups[priority]) drawTriangle(triangle);
+        for (const int triangle : my.groups[priority]) drawTriangle(client, triangle);
     }
-    while (next < my.between.size()) drawTriangle(my.between[next++].triangle);
+    while (next < my.between.size()) drawTriangle(client, my.between[next++].triangle);
 }
 
-void SoftwareModel::drawTriangle(int i) const {
-    SoftwareModelWork::Hidden& my = *theClient().softwareModelWork.hidden;
-    theClient().rasteriser.alpha = triangleAlpha ? triangleAlpha[i] & 0xFF : 0;
-    const DrawnVertex* const vertices[] = {&my.vertices[triangleA_[i]], &my.vertices[triangleB_[i]], &my.vertices[triangleC_[i]]};
+void SoftwareModel::drawTriangle(Client& client, int i) const {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
+    Rasteriser& rasteriser = client.rasteriser;
+    const DrawnVertex* const all = my.vertices.data();
+    rasteriser.alpha = triangleAlpha ? triangleAlpha[i] & 0xFF : 0;
+    const DrawnVertex* const vertices[] = {&all[triangleA_[i]], &all[triangleB_[i]], &all[triangleC_[i]]};
     const bool flat = colorC_[i] == FLAT;
     const int colors[] = {colorA_[i], flat ? colorA_[i] : colorB_[i], flat ? colorA_[i] : colorC_[i]};
 
@@ -554,7 +567,7 @@ void SoftwareModel::drawTriangle(int i) const {
             const Wrapping part = (NEAR_DEPTH - vertex.z) * MathUtils::reciprocal16[end.z - vertex.z];
             const int x = vertex.x + (((end.x - vertex.x) * part) >> 16);
             const int y = vertex.y + (((end.y - vertex.y) * part) >> 16);
-            corners[count++] = {theClient().rasteriser.centerX + (x << 9) / NEAR_DEPTH, theClient().rasteriser.centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16)};
+            corners[count++] = {rasteriser.centerX + (x << 9) / NEAR_DEPTH, rasteriser.centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16)};
         };
         cut((at + 2) % 3);
         cut((at + 1) % 3);
@@ -567,18 +580,18 @@ void SoftwareModel::drawTriangle(int i) const {
     const DrawnVertex* n = vertices[2];
     if (texture != -1 && trianglePlanes_ && trianglePlanes_[i] != -1) {
         const TexturePlane& plane = planes_[trianglePlanes_[i] & 0xFF];
-        p = &my.vertices[plane.p];
-        m = &my.vertices[plane.m];
-        n = &my.vertices[plane.n];
+        p = &all[plane.p];
+        m = &all[plane.m];
+        n = &all[plane.n];
     }
     const auto place = [](const DrawnVertex& vertex) -> Rasteriser::Place { return {vertex.x, vertex.y, vertex.z}; };
     for (int last = 2; last < count; last++) {
         const Rasteriser::Point& a = corners[0];
         const Rasteriser::Point& b = corners[last - 1];
         const Rasteriser::Point& c = corners[last];
-        if (texture != -1) theClient().rasteriser.fillModelTexture(a, b, c, place(*p), place(*m), place(*n), texture);
-        else if (flat) theClient().rasteriser.fillTriangle(a, b, c, theClient().rasteriser.palette[colorA_[i] & 0xFFFF]);
-        else theClient().rasteriser.fillGouraudTriangle(a, b, c);
+        if (texture != -1) rasteriser.fillModelTexture(a, b, c, place(*p), place(*m), place(*n), texture);
+        else if (flat) rasteriser.fillTriangle(a, b, c, rasteriser.palette[colorA_[i] & 0xFFFF]);
+        else rasteriser.fillGouraudTriangle(a, b, c);
     }
 }
 

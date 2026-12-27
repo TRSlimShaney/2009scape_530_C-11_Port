@@ -6,14 +6,21 @@
 
 namespace rt4 {
 
+class Client;
 class Js5;
 class MidiPcmStream;
 class Song;
 class SoundBank;
+struct VorbisSetup;
 
 // Goes from one song to the next: fades out the old one, loads the new one, then starts it.
 class MidiPlayer {
+    Client& client_;
+
+
 public:
+    explicit MidiPlayer(Client& client);
+
     enum State { READY, FADING, LOADING };
 
     State state = READY;
@@ -37,6 +44,7 @@ private:
 
     Ref<MidiPcmStream> stream;
     Borrowed<Js5> instrumentArchive, vorbisArchive, synthArchive;
+    Owned<VorbisSetup> vorbisSetup;  // of all sounds; stays once it has been loaded
     Owned<SoundBank> sounds;
     Borrowed<Js5> songArchive;  // of the next song; null: none
     int songGroup = 0;

@@ -110,8 +110,7 @@ private:
 int part(int rgb, int of256) { return ((Wrapping(rgb & 0xFF00FF) * of256 >> 8) & 0xFF00FF) + ((Wrapping(rgb & 0xFF00) * of256 >> 8) & 0xFF00); }
 
 template <int PIXELS, bool OPAQUE>
-void drawShadedRow(int* pixels, int count, Wrapping color, Wrapping step, int alpha) {
-    const int* const palette = theClient().rasteriser.palette.data();
+void drawShadedRow(const int* palette, int* pixels, int count, Wrapping color, Wrapping step, int alpha) {
     for (; count > 0; count -= PIXELS, pixels += PIXELS, color += step * PIXELS) {
         int rgb = palette[color >> 8 & 0xFFFF];
         if (!OPAQUE) rgb = part(rgb, 256 - alpha);
@@ -219,15 +218,17 @@ double channel(double p, double q, double hue) {
 
 } // namespace
 
+Rasteriser::Rasteriser(Client& client) : client_(client) {}
+
 void Rasteriser::prepare() {
-    width = theClient().raster.clipRight - theClient().raster.clipLeft;
-    height = theClient().raster.clipBottom - theClient().raster.clipTop;
-    origin_ = theClient().raster.clipTop * theClient().raster.width + theClient().raster.clipLeft;
+    width = client_.raster.clipRight - client_.raster.clipLeft;
+    height = client_.raster.clipBottom - client_.raster.clipTop;
+    origin_ = client_.raster.clipTop * client_.raster.width + client_.raster.clipLeft;
     resetCenter();
 }
 
-int Rasteriser::left() { return origin_ - top() * theClient().raster.width; }
-int Rasteriser::top() { return divide(origin_, theClient().raster.width); }
+int Rasteriser::left() { return origin_ - top() * client_.raster.width; }
+int Rasteriser::top() { return divide(origin_, client_.raster.width); }
 
 void Rasteriser::setCenter(int x, int y) {
     centerX = x - left();
@@ -249,12 +250,12 @@ void Rasteriser::resetCenter() {
 }
 
 void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, int rgb) {
-    int* const pixels = theClient().raster.pixels.data() + origin_;
-    const int stride = theClient().raster.width;
+    int* const pixels = client_.raster.pixels.data() + origin_;
+    const int stride = client_.raster.width;
     if (alpha == 0) {
         forRows(a, b, c, width, height, [=](int y, int from, int to) { std::fill(pixels + y * stride + from, pixels + y * stride + to, rgb); });
     } else if (alpha == 254) {
-        const int* const end = theClient().raster.pixels.end();
+        const int* const end = client_.raster.pixels.end();
         forRows(a, b, c, width, height, [=](int y, int from, int to) {
             int* const row = pixels + y * stride;
             const int middle = to - ((to - from) & 3);
@@ -274,28 +275,30 @@ void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point
     const Gradient color(a, b, c, 8);
     if (color.isLine()) return;
     const auto draw = smoothShading ? alpha == 0 ? drawShadedRow<1, true> : drawShadedRow<1, false> : alpha == 0 ? drawShadedRow<4, true> : drawShadedRow<4, false>;
-    int* const pixels = theClient().raster.pixels.data() + origin_;
-    const int stride = theClient().raster.width;
-    forRows(a, b, c, width, height, [&](int y, int from, int to) { draw(pixels + y * stride + from, to - from, color.at(from, y), color.perPixel(), alpha); });
+    int* const pixels = client_.raster.pixels.data() + origin_;
+    const int* const colors = palette.data();
+    const int stride = client_.raster.width;
+    forRows(a, b, c, width, height, [&](int y, int from, int to) { draw(colors, pixels + y * stride + from, to - from, color.at(from, y), color.perPixel(), alpha); });
 }
 
 namespace {
 
-void fillWithTexture(const Point& a, const Point& b, const Point& c, const TextureMap& map, ArrayView<const int> texels, int texture, bool onModel, int* pixels) {
+void fillWithTexture(Client& client, const Point& a, const Point& b, const Point& c, const TextureMap& map, ArrayView<const int> texels, int texture, bool onModel, int* pixels) {
     const Gradient light(a, b, c, 9);
     if (light.isLine()) return;
-    const bool small = theClient().rasteriser.textures->getSize(texture) == 64;
-    const bool opaque = theClient().rasteriser.textures->info(texture).opaque;
+    const Rasteriser& rasteriser = client.rasteriser;
+    const bool small = rasteriser.textures->getSize(texture) == 64;
+    const bool opaque = rasteriser.textures->info(texture).opaque;
     const auto draw = onModel ? small ? opaque ? drawModelRow<6, true> : drawModelRow<6, false> : opaque ? drawModelRow<7, true> : drawModelRow<7, false>
                               : small ? opaque ? drawGroundRow<6, true> : drawGroundRow<6, false> : opaque ? drawGroundRow<7, true> : drawGroundRow<7, false>;
-    const int stride = theClient().raster.width;
-    forRows(a, b, c, theClient().rasteriser.width, theClient().rasteriser.height, [&](int y, int from, int to) {
-        draw(pixels + y * stride + from, texels.data(), map, from - theClient().rasteriser.centerX, y - theClient().rasteriser.centerY, to - from, light.at(from, y), light.perPixel());
+    const int stride = client.raster.width, centerX = rasteriser.centerX, centerY = rasteriser.centerY;
+    forRows(a, b, c, rasteriser.width, rasteriser.height, [&](int y, int from, int to) {
+        draw(pixels + y * stride + from, texels.data(), map, from - centerX, y - centerY, to - from, light.at(from, y), light.perPixel());
     });
 }
 
-Point withAverageColor(const Point& point, int texture) {
-    return {point.x, point.y, colors::shade(theClient().rasteriser.textures->info(texture).averageColor, point.color)};
+Point withAverageColor(Client& client, const Point& point, int texture) {
+    return {point.x, point.y, colors::shade(client.rasteriser.textures->info(texture).averageColor, point.color)};
 }
 
 } // namespace
@@ -303,19 +306,19 @@ Point withAverageColor(const Point& point, int texture) {
 void Rasteriser::fillGroundTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
     const ArrayView<const int> texels = textures->getMovingPixels(texture, brightness_);
     if (!texels.empty()) {
-        fillWithTexture(a, b, c, TextureMap(p, m, n, false), texels, texture, false, theClient().raster.pixels.data() + origin_);
+        fillWithTexture(client_, a, b, c, TextureMap(p, m, n, false), texels, texture, false, client_.raster.pixels.data() + origin_);
     } else {
-        fillGouraudTriangle(withAverageColor(a, texture), withAverageColor(b, texture), withAverageColor(c, texture));
+        fillGouraudTriangle(withAverageColor(client_, a, texture), withAverageColor(client_, b, texture), withAverageColor(client_, c, texture));
     }
 }
 
 void Rasteriser::fillModelTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
     const ArrayView<const int> texels = textures->getMovingPixels(texture, brightness_);
     if (!texels.empty() && alpha <= 10) {
-        fillWithTexture(a, b, c, TextureMap(p, m, n, true), texels, texture, true, theClient().raster.pixels.data() + origin_);
+        fillWithTexture(client_, a, b, c, TextureMap(p, m, n, true), texels, texture, true, client_.raster.pixels.data() + origin_);
     } else {
         replacedTexture = true;
-        fillGouraudTriangle(withAverageColor(a, texture), withAverageColor(b, texture), withAverageColor(c, texture));
+        fillGouraudTriangle(withAverageColor(client_, a, texture), withAverageColor(client_, b, texture), withAverageColor(client_, c, texture));
     }
 }
 

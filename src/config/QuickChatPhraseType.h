@@ -7,6 +7,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 
 // A phrase of the quick chat. It can have values to fill in, such as an item or a level: between each two
@@ -27,7 +28,7 @@ public:
 
     // A message with the phrase: its values, but not which phrase it is
     void encodeMessage(Buffer& to, ArrayView<const int> values) const;
-    Text decodeMessage(Buffer& from) const;
+    Text decodeMessage(Client& client, Buffer& from) const;
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

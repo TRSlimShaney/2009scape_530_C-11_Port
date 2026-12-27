@@ -12,42 +12,42 @@ namespace rt4 {
 
 
 void MusicPlayer::playSong(int songId) {
-    if (!theClient().midiPlayer.jingle) {
-        if (songId == -1) theClient().midiPlayer.stop();
-        else if ((groupId != songId || !theClient().midiPlayer.isPlaying()) && theClient().preferences.musicVolume != 0) theClient().midiPlayer.fadeTo(theClient().archives.all[Archives::MUSIC], songId, theClient().preferences.musicVolume);
+    if (!client_.midiPlayer.jingle) {
+        if (songId == -1) client_.midiPlayer.stop();
+        else if ((groupId != songId || !client_.midiPlayer.isPlaying()) && client_.preferences.musicVolume != 0) client_.midiPlayer.fadeTo(client_.archives.all[Archives::MUSIC], songId, client_.preferences.musicVolume);
     }
     groupId = songId;
 }
 
 void MusicPlayer::playJingle(int jingleId) {
-    if (theClient().preferences.musicVolume == 0 || jingleId == -1) return;
-    theClient().midiPlayer.cutTo(theClient().archives.all[Archives::JINGLES], jingleId, theClient().preferences.musicVolume);
-    theClient().midiPlayer.jingle = true;
+    if (client_.preferences.musicVolume == 0 || jingleId == -1) return;
+    client_.midiPlayer.cutTo(client_.archives.all[Archives::JINGLES], jingleId, client_.preferences.musicVolume);
+    client_.midiPlayer.jingle = true;
 }
 
 void MusicPlayer::setVolume(int volume) {
-    if (theClient().preferences.musicVolume == 0 && groupId != -1) {
-        theClient().midiPlayer.cutTo(theClient().archives.all[Archives::MUSIC], groupId, volume);
-        theClient().midiPlayer.jingle = false;
+    if (client_.preferences.musicVolume == 0 && groupId != -1) {
+        client_.midiPlayer.cutTo(client_.archives.all[Archives::MUSIC], groupId, volume);
+        client_.midiPlayer.jingle = false;
     } else if (volume == 0) {
-        theClient().midiPlayer.stop();
-        theClient().midiPlayer.jingle = false;
+        client_.midiPlayer.stop();
+        client_.midiPlayer.jingle = false;
     } else {
-        theClient().midiPlayer.setVolume(volume);
+        client_.midiPlayer.setVolume(volume);
     }
-    theClient().preferences.musicVolume = volume;
+    client_.preferences.musicVolume = volume;
 }
 
 void MusicPlayer::update() {
-    if (theClient().midiPlayer.isPlaying()) return;
-    const bool wantsMusic = theClient().preferences.musicVolume != 0 && groupId != -1;
-    if (theClient().midiPlayer.jingle) {
-        if (wantsMusic) theClient().midiPlayer.cutTo(theClient().archives.all[Archives::MUSIC], groupId, theClient().preferences.musicVolume);
-        theClient().midiPlayer.jingle = false;
+    if (client_.midiPlayer.isPlaying()) return;
+    const bool wantsMusic = client_.preferences.musicVolume != 0 && groupId != -1;
+    if (client_.midiPlayer.jingle) {
+        if (wantsMusic) client_.midiPlayer.cutTo(client_.archives.all[Archives::MUSIC], groupId, client_.preferences.musicVolume);
+        client_.midiPlayer.jingle = false;
     } else if (wantsMusic) {
         // The server chooses the next song.
-        theClient().protocol.outboundBuffer.p1isaac(ClientProt::SOUND_SONGEND);
-        theClient().protocol.outboundBuffer.p4(groupId);
+        client_.protocol.outboundBuffer.p1isaac(ClientProt::SOUND_SONGEND);
+        client_.protocol.outboundBuffer.p4(groupId);
         groupId = -1;
     }
 }

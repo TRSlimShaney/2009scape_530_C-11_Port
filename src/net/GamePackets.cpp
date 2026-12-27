@@ -38,128 +38,128 @@ namespace {
 
 // The client's variables
 
-void setVarp(Packet& in, int) {
+void setVarp(Client& client, Packet& in, int) {
     const int id = in.g2add(), value = in.g1bneg();
-    theClient().varps.set(value, id);
+    client.varps.set(value, id);
 }
 
-void setVarpLarge(Packet& in, int) {
+void setVarpLarge(Client& client, Packet& in, int) {
     const int value = in.g4(), id = in.g2add();
-    theClient().varps.set(value, id);
+    client.varps.set(value, id);
 }
 
-void setVarbit(Packet& in, int) {
+void setVarbit(Client& client, Packet& in, int) {
     const int value = in.g1add(), id = in.ig2();
-    theClient().varps.setVarbit(value, id);
+    client.varps.setVarbit(value, id);
 }
 
-void setVarbitLarge(Packet& in, int) {
+void setVarbitLarge(Client& client, Packet& in, int) {
     const int value = in.ig4(), id = in.ig2add();
-    theClient().varps.setVarbit(value, id);
+    client.varps.setVarbit(value, id);
 }
 
-void resetVarps(Packet&, int) {
-    theClient().varps.reset();
-    theClient().interfaces.redrawOlder();
-    theClient().varps.updates.addAll();
+void resetVarps(Client& client, Packet&, int) {
+    client.varps.reset();
+    client.interfaces.redrawOlder();
+    client.varps.updates.addAll();
 }
 
-void restoreVarps(Packet&, int) { theClient().varps.restoreAll(); }
+void restoreVarps(Client& client, Packet&, int) { client.varps.restoreAll(); }
 
 // About the user
 
-void setSkill(Packet& in, int) {
-    theClient().interfaces.redrawOlder();
+void setSkill(Client& client, Packet& in, int) {
+    client.interfaces.redrawOlder();
     const int level = in.g1add(), experience = in.img4(), skill = in.g1();
-    theClient().skills.experience.at(skill) = experience;
-    theClient().skills.boostedLevels.at(skill) = level;
-    theClient().skills.baseLevels.at(skill) = PlayerSkillXpTable::levelAt(experience);
-    theClient().skills.updates.add(skill);
+    client.skills.experience.at(skill) = experience;
+    client.skills.boostedLevels.at(skill) = level;
+    client.skills.baseLevels.at(skill) = PlayerSkillXpTable::levelAt(experience);
+    client.skills.updates.add(skill);
 }
 
-void setRunEnergy(Packet& in, int) {
-    theClient().interfaces.redrawOlder();
-    theClient().user.runEnergy = in.g1();
-    theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
+void setRunEnergy(Client& client, Packet& in, int) {
+    client.interfaces.redrawOlder();
+    client.user.runEnergy = in.g1();
+    client.interfaces.miscTransmitAt = client.interfaces.transmitTimer;
 }
 
-void setWeight(Packet& in, int) {
-    theClient().interfaces.redrawOlder();
-    theClient().user.weight = in.g2b();
-    theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
+void setWeight(Client& client, Packet& in, int) {
+    client.interfaces.redrawOlder();
+    client.user.weight = in.g2b();
+    client.interfaces.miscTransmitAt = client.interfaces.transmitTimer;
 }
 
-void setLastLogin(Packet& in, int) { theClient().user.lastLogin = HostName::find(in.img4()); }
+void setLastLogin(Client& client, Packet& in, int) { client.user.lastLogin = HostName::find(in.img4()); }
 
-void setExchangeOffer(Packet& in, int) {
+void setExchangeOffer(Client& client, Packet& in, int) {
     const int offer = in.g1();
-    if (in.at(in.offset) == 0) theClient().stockMarket.offers.at(offer) = makeOwned<StockMarketOffer>();
-    else theClient().stockMarket.offers.at(offer) = makeOwned<StockMarketOffer>(in);
-    theClient().stockMarket.transmitAt = theClient().interfaces.transmitTimer;
+    if (in.at(in.offset) == 0) client.stockMarket.offers.at(offer) = makeOwned<StockMarketOffer>();
+    else client.stockMarket.offers.at(offer) = makeOwned<StockMarketOffer>(in);
+    client.stockMarket.transmitAt = client.interfaces.transmitTimer;
 }
 
-void deleteInventory(Packet& in, int) {
+void deleteInventory(Client& client, Packet& in, int) {
     const int id = in.ig2();
-    theClient().inventories.remove(id);
-    theClient().inventories.updates.add(id & 0x7FFF);
+    client.inventories.remove(id);
+    client.inventories.updates.add(id & 0x7FFF);
 }
 
 // The camera
 
-void moveCamera(Packet& in, int) {
+void moveCamera(Client& client, Packet& in, int) {
     const int verifyId = in.g2(), x = in.g1(), y = in.g1(), height = in.g2(), step = in.g1(), speed = in.g1();
-    theClient().protocol.setVerifyId(verifyId);
-    theClient().camera.goTo({x, y, height, step, speed}, true);
+    client.protocol.setVerifyId(verifyId);
+    client.camera.goTo({x, y, height, step, speed}, true);
 }
 
-void turnCamera(Packet& in, int) {
+void turnCamera(Client& client, Packet& in, int) {
     const int verifyId = in.g2(), x = in.g1(), y = in.g1(), height = in.g2(), step = in.g1(), speed = in.g1();
-    theClient().protocol.setVerifyId(verifyId);
-    theClient().camera.lookAt({x, y, height, step, speed});
+    client.protocol.setVerifyId(verifyId);
+    client.camera.lookAt({x, y, height, step, speed});
 }
 
-void setCameraAngles(Packet& in, int) {
+void setCameraAngles(Client& client, Packet& in, int) {
     const int yaw = in.ig2(), verifyId = in.g2(), pitch = in.g2();
-    theClient().protocol.setVerifyId(verifyId);
-    theClient().camera.setAngles(pitch, yaw);
+    client.protocol.setVerifyId(verifyId);
+    client.camera.setAngles(pitch, yaw);
 }
 
-void shakeCamera(Packet& in, int) {
+void shakeCamera(Client& client, Packet& in, int) {
     const int verifyId = in.g2(), what = in.g1(), random = in.g1(), amplitude = in.g1(), frequency = in.g1(), time = in.g2();
-    theClient().protocol.setVerifyId(verifyId);
-    theClient().camera.shakes.at(what) = {true, random, amplitude, frequency, time};
+    client.protocol.setVerifyId(verifyId);
+    client.camera.shakes.at(what) = {true, random, amplitude, frequency, time};
 }
 
-void releaseCamera(Packet& in, int) {
-    theClient().protocol.setVerifyId(in.g2());
-    theClient().camera.release();
+void releaseCamera(Client& client, Packet& in, int) {
+    client.protocol.setVerifyId(in.g2());
+    client.camera.release();
 }
 
 // Sound
 
-void playSong(Packet& in, int) { theClient().musicPlayer.playSong(idOrNone(in.ig2add())); }
+void playSong(Client& client, Packet& in, int) { client.musicPlayer.playSong(idOrNone(in.ig2add())); }
 
-void playJingle(Packet& in, int) {
+void playJingle(Client& client, Packet& in, int) {
     in.ig3();  // how loud, which this version ignores
-    theClient().musicPlayer.playJingle(idOrNone(in.ig2()));
+    client.musicPlayer.playJingle(idOrNone(in.ig2()));
 }
 
-void playSound(Packet& in, int) {
+void playSound(Client& client, Packet& in, int) {
     const int sound = in.g2(), loops = in.g1(), delay = in.g2();
-    theClient().soundPlayer.play(loops, idOrNone(sound), delay);
+    client.soundPlayer.play(loops, idOrNone(sound), delay);
 }
 
 // The minimap, and arrows that show where to go
 
-void clearMapFlag(Packet&, int) { theClient().miniMap.flagX = 0; }
-void setMapState(Packet& in, int) { theClient().miniMap.state = in.g1(); }
+void clearMapFlag(Client& client, Packet&, int) { client.miniMap.flagX = 0; }
+void setMapState(Client& client, Packet& in, int) { client.miniMap.state = in.g1(); }
 
-void setHintArrow(Packet& in, int) {
+void setHintArrow(Client& client, Packet& in, int) {
     const int packed = in.g1();
     HintArrow arrow;
     arrow.kind = packed & 63;
     arrow.sprite = in.g1();
-    if (arrow.sprite >= theClient().sprites.headhints.length()) return;
+    if (arrow.sprite >= client.sprites.headhints.length()) return;
     if (arrow.kind == HintArrow::NPC || arrow.kind == HintArrow::PLAYER) {
         arrow.target = in.g2();
         in.offset += 3;
@@ -173,46 +173,46 @@ void setHintArrow(Packet& in, int) {
         arrow.height = in.g1();
     }
     arrow.model = idOrNone(in.g2());
-    theClient().miniMap.arrows[packed >> 6] = arrow;
+    client.miniMap.arrows[packed >> 6] = arrow;
 }
 
 // The texts for what the mouse does
 
-void setPlayerOption(Packet& in, int) {
+void setPlayerOption(Client& client, Packet& in, int) {
     const int cursor = in.ig2add();
     const bool isSecondary = in.g1() == 0;
     const int slot = in.g1() - 1;
     const Text option = in.gjstr();
     if (slot < 0 || slot >= 8) return;
-    theClient().user.options.at(slot) = option.equalsIgnoreCase("null") ? Text() : option;
-    theClient().user.cursors.at(slot) = idOrNone(cursor);
-    theClient().user.secondaryOptions.at(slot) = isSecondary;
+    client.user.options.at(slot) = option.equalsIgnoreCase("null") ? Text() : option;
+    client.user.cursors.at(slot) = idOrNone(cursor);
+    client.user.secondaryOptions.at(slot) = isSecondary;
 }
 
-void setWalkText(Packet& in, int length) { theClient().miniMenu.walkText = length == 0 ? LocalizedText::of(Phrase::WALKHERE) : in.gjstr(); }
+void setWalkText(Client& client, Packet& in, int length) { client.miniMenu.walkText = length == 0 ? LocalizedText::of(Phrase::WALKHERE) : in.gjstr(); }
 
 // The client itself
 
-void logOut(Packet&, int) { theClient().login.processLogout(); }
+void logOut(Client& client, Packet&, int) { client.login.processLogout(); }
 
-void setRebootTimer(Packet& in, int) {
-    theClient().user.rebootTimer = in.g2() * 30;
-    theClient().interfaces.miscTransmitAt = theClient().interfaces.transmitTimer;
+void setRebootTimer(Client& client, Packet& in, int) {
+    client.user.rebootTimer = in.g2() * 30;
+    client.interfaces.miscTransmitAt = client.interfaces.transmitTimer;
 }
 
-void checkReflection(Packet& in, int) { theClient().reflectionCheck.read(in); }
+void checkReflection(Client& client, Packet& in, int) { client.reflectionCheck.read(in); }
 
-void setUserId(Packet& in, int) {
+void setUserId(Client& client, Packet& in, int) {
     try {
-        theClient().archives.keepComputerId(in.data.data());
+        client.archives.keepComputerId(in.data.data());
     } catch (const Error&) {
     }
 }
 
-void setSettings(Packet& in, int) { theClient().settings = in.gjstr(); }
+void setSettings(Client& client, Packet& in, int) { client.settings = in.gjstr(); }
 
-void openUrl(Packet& in, int length) {
-    if (theClient().fullScreenWindow != nullptr) theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
+void openUrl(Client& client, Packet& in, int length) {
+    if (client.fullScreenWindow != nullptr) client.displayMode.setWindowMode(false, client.preferences.windowMode, -1, -1);
     const Array<int8_t> bytes(length);
     in.gBytesIsaac(bytes, length);
     WebPage::open(Text::fromBytes(bytes, 0, length));

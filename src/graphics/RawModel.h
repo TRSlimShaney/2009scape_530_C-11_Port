@@ -9,6 +9,7 @@
 
 namespace rt4 {
 
+class Client;
 class Js5;
 class Model;
 class SoftwareModel;
@@ -87,16 +88,16 @@ public:
 
     void calculateNormals();
     virtual bool canMerge() override { return true; }
-    virtual void mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool hideShared) override;
+    virtual void mergeNormals(Client& client, Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool hideShared) override;
 
     // Lit from this direction, for the current renderer
-    Ref<Model> createModel(int ambient, int contrast, int lightX, int lightY, int lightZ);
-    virtual Ref<Entity> createModel() override;
-    Ref<SoftwareModel> createSoftwareModel(int ambient, int contrast);
+    Ref<Model> createModel(Client& client, int ambient, int contrast, int lightX, int lightY, int lightZ);
+    virtual Ref<Entity> createModel(Client& client) override;
+    Ref<SoftwareModel> createSoftwareModel(Client& client, int ambient, int contrast);
 
     // It is only drawn after createModel.
-    virtual void updateModel(int, int, int, int, int) override {}
-    virtual void render(int, int, int, int, int, int, int, int, int64_t, int) override {}
+    virtual void updateModel(Client& client, int, int, int, int, int) override {}
+    virtual void render(Client& client, int, int, int, int, int, int, int, int, int64_t, int) override {}
 
 private:
     void decode(const Array<int8_t>& bytes);

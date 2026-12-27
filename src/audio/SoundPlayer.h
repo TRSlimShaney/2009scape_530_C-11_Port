@@ -7,12 +7,15 @@
 
 namespace rt4 {
 
+class Client;
 class SeqType;
 
 // The sound effects that are about to be played.
 class SoundPlayer {
+    Client& client_;
+
 public:
-    SoundPlayer();
+    explicit SoundPlayer(Client& client);
     ~SoundPlayer();
 
     struct Hidden;

@@ -15,13 +15,15 @@ class Socket;
 
 namespace rt4 {
 
+class Client;
+
 // A connection to a server. It opens and sends on other threads, so the game goes on meanwhile; only
 // reading more than is available waits. A failure throws IoError.
 class Connection {
 public:
     enum State { OPENING, OPEN, FAILED };
 
-    static Owned<Connection> open(const std::string& host, int port);
+    static Owned<Connection> open(Client& client, const std::string& host, int port);
     explicit Connection(std::unique_ptr<platform::Socket> socket);
     ~Connection();
 
@@ -35,7 +37,7 @@ public:
 
     // For trying out what happens then: the other end is silent, and new connections fail for 5 seconds.
     void breakOff();
-    static void refuseNew();
+    static void refuseNew(Client& client);
 
 private:
     struct Line;

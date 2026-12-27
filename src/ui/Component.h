@@ -14,6 +14,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Font;
 class IndexedSprite;
@@ -136,13 +137,13 @@ public:
     struct Point { int x, y; };
     Point slotPosition(int slot) const;  // of an inventory, from its corner
     void swapObjs(int slot, int other);
-    bool buildClickMask();  // or false if the sprite isn't loaded
+    bool buildClickMask(Client& client);  // or false if the sprite isn't loaded
 
     // ---- What it shows, or null; and whether that is because it isn't loaded yet ----
-    Ref<Sprite> getSprite(bool active) const;
-    Ref<Sprite> getInvSprite(int slot) const;
-    Ref<Font> getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) const;
-    Ref<Model> getModel(const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const;
+    Ref<Sprite> getSprite(Client& client, bool active) const;
+    Ref<Sprite> getInvSprite(Client& client, int slot) const;
+    Ref<Font> getFont(Client& client, ArrayView<const Ref<IndexedSprite>> nameIcons) const;
+    Ref<Model> getModel(Client& client, const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const;
 
 
 private:

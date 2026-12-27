@@ -6,8 +6,15 @@
 
 namespace rt4 {
 
+class Client;
+
 class GameView {
+    Client& client_;
+
+
 public:
+    explicit GameView(Client& client) : client_(client) {}
+
     // What scripts say about it, all for HD. The zoom goes from near to far as the view gets taller;
     // the width it shows has limits, beyond which there are black bars.
     struct Limits {

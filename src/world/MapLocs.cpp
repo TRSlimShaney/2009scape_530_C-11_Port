@@ -65,7 +65,7 @@ int64_t keyOf(const LocType& type, int id, int x, int y, int shape, int rotation
 
 int idOf(int64_t key) { return (int)ushr64(key, 32) & 0x7FFFFFFF; }
 
-bool hasFlag(int level, int x, int y, int flag) { return (theClient().scene.renderFlags.at(level, x, y) & flag) != 0; }
+bool hasFlag(Client& client, int level, int x, int y, int flag) { return (client.scene.renderFlags.at(level, x, y) & flag) != 0; }
 
 // The corners of a tile, from the north-west one on clockwise
 void shadeCorner(GroundLevel& ground, int x, int y, int corner) {
@@ -80,25 +80,25 @@ void hideBehind(GroundLevel& ground, int x, int y, int side) {
 }
 
 // How thick the wall there is, in 16ths of the usual
-int wallThickness(int level, int x, int y) {
-    const int64_t wall = theClient().scene.getKey(level, MapLocs::WALL, x, y);
-    return wall == 0 ? 16 : theClient().locTypes.get(idOf(wall))->walloff;
+int wallThickness(Client& client, int level, int x, int y) {
+    const int64_t wall = client.scene.getKey(level, MapLocs::WALL, x, y);
+    return wall == 0 ? 16 : client.locTypes.get(idOf(wall))->walloff;
 }
 
 // groundLevel: whose ground it is on. A bridge is a level lower than its ground.
 // terrain: the map that is being loaded, or null
-void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, int shape, int rotation, CollisionMap* collision) {
+void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, int y, int id, int shape, int rotation, CollisionMap* collision) {
     const bool underwater = terrain != nullptr && terrain->underwater, loading = terrain != nullptr && !underwater;
-    if (loading && !theClient().scene.isShown(level, x, y)) return;
-    theClient().scene.firstVisibleLevel = std::min(theClient().scene.firstVisibleLevel, level);
-    const Ref<LocType> type = theClient().locTypes.get(id);
-    if (theClient().gl.enabled && type->render) return;
+    if (loading && !client.scene.isShown(level, x, y)) return;
+    client.scene.firstVisibleLevel = std::min(client.scene.firstVisibleLevel, level);
+    const Ref<LocType> type = client.locTypes.get(id);
+    if (client.gl.enabled && type->render) return;
 
-    const LocSite site(*type, groundLevel, x, y, rotation);
-    const Grid<int>* const heightsAbove = underwater ? &theClient().scene.surface.heights[0] : site.heightsAbove;
+    const LocSite site(client, *type, groundLevel, x, y, rotation);
+    const Grid<int>* const heightsAbove = underwater ? &client.scene.surface.heights[0] : site.heightsAbove;
     const int64_t key = keyOf(*type, id, x, y, shape, rotation, underwater);
     const bool castsShadow = type->castshadow && !underwater;
-    if (type->hasAreaSound()) theClient().areaSounds.add(type, rotation, level, x, y);
+    if (type->hasAreaSound(client)) client.areaSounds.add(type, rotation, level, x, y);
 
     const bool blocks = type->blockwalk != 0 && collision != nullptr;
     const auto blockScenery = [&] {
@@ -109,9 +109,9 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
     };
     const bool changes = type->anim != -1 || type->variants || type->dynamic;
     const auto build = [&](const Part& part) -> Ref<Entity> {
-        if (changes) return makeRef<Loc>(id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
-        const LocModel built = theClient().locModels.getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
-        if (theClient().gl.enabled && castsShadow) theClient().shadowMap.addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
+        if (changes) return makeRef<Loc>(client, id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
+        const LocModel built = client.locModels.getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
+        if (client.gl.enabled && castsShadow) client.shadowMap.addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
         return built.entity;
     };
     const Parts parts = partsOf(shape, rotation);
@@ -119,15 +119,15 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
 
     switch (shape) {
         case LocType::GROUNDDECOR:
-            if (terrain != nullptr && !theClient().preferences.showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
-            theClient().scene.setGroundDecor(level, x, y, site.height, build(first), key, type->clipped);
+            if (terrain != nullptr && !client.preferences.showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
+            client.scene.setGroundDecor(level, x, y, site.height, build(first), key, type->clipped);
             if (type->blockwalk == 1 && collision != nullptr) collision->flags.at(x, y) |= CollisionMap::GROUND_DECOR;
             break;
 
         case LocType::CENTREPIECE_STRAIGHT:
         case LocType::CENTREPIECE_DIAGONAL: {
             const Ref<Entity> entity = build(first);
-            if (entity != nullptr && theClient().scene.addScenery(level, x, y, site.height, site.width, site.length, entity, key) && type->active && loading) {
+            if (entity != nullptr && client.scene.addScenery(level, x, y, site.height, site.width, site.length, entity, key) && type->active && loading) {
                 Model* const model = dynamic_cast<Model*>(entity.get());
                 const int8_t shade = (int8_t)(model == nullptr ? 15 : std::min(model->bounds().radius / 4, 30));
                 for (int cornerX = x; cornerX <= x + site.width; cornerX++) {
@@ -149,7 +149,7 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
             const Ref<Entity> primary = build(first);
             const bool hasSecond = parts.count == 2;
             const Ref<Entity> secondary = hasSecond ? build(parts.part[1]) : Ref<Entity>();
-            theClient().scene.setWall(level, x, y, site.height, primary, secondary, (isCorner ? NORTH_WEST : WEST) << rotation, hasSecond ? WEST << parts.part[1].rotation : 0, key);
+            client.scene.setWall(level, x, y, site.height, primary, secondary, (isCorner ? NORTH_WEST : WEST) << rotation, hasSecond ? WEST << parts.part[1].rotation : 0, key);
             if (loading && type->active && shape != LocType::WALL_L) {
                 shadeCorner(terrain->levels[level], x, y, rotation);
                 if (!isCorner) shadeCorner(terrain->levels[level], x, y, rotation + 3);
@@ -159,83 +159,83 @@ void place(Terrain* terrain, int level, int groundLevel, int x, int y, int id, i
                 if (hasSecond) hideBehind(terrain->levels[level], x, y, rotation + 1);
             }
             blockWall();
-            if (type->walloff != 16 && !isCorner) theClient().scene.moveWallDecor(level, x, y, type->walloff);
+            if (type->walloff != 16 && !isCorner) client.scene.moveWallDecor(level, x, y, type->walloff);
             break;
         }
 
         case LocType::WALLDECOR_STRAIGHT_XOFFSET:
         case LocType::WALLDECOR_STRAIGHT_YOFFSET: {
-            const int away = wallThickness(level, x, y);
-            theClient().scene.setWallDecor(level, x, y, site.height, build(first), nullptr, WEST << rotation, 0, away * first.offsetX, away * first.offsetY, key);
+            const int away = wallThickness(client, level, x, y);
+            client.scene.setWallDecor(level, x, y, site.height, build(first), nullptr, WEST << rotation, 0, away * first.offsetX, away * first.offsetY, key);
             break;
         }
         case LocType::WALLDECOR_DIAGONAL_XOFFSET:
         case LocType::WALLDECOR_DIAGONAL_YOFFSET:
         case LocType::WALLDECOR_DIAGONAL_BOTH: {
-            const int away = wallThickness(level, x, y) / 2;
+            const int away = wallThickness(client, level, x, y) / 2;
             const Ref<Entity> primary = build(first);
             const Ref<Entity> secondary = parts.count == 2 ? build(parts.part[1]) : Ref<Entity>();
             const int facing = shape == LocType::WALLDECOR_DIAGONAL_YOFFSET ? (rotation + 2) & 3 : rotation;
-            theClient().scene.setWallDecor(level, x, y, site.height, primary, secondary, WallDecor::DIAGONAL, facing, away * first.offsetX, away * first.offsetY, key);
+            client.scene.setWallDecor(level, x, y, site.height, primary, secondary, WallDecor::DIAGONAL, facing, away * first.offsetX, away * first.offsetY, key);
             break;
         }
 
         default:  // roofs and diagonal walls
-            theClient().scene.addScenery(level, x, y, site.height, 1, 1, build(first), key);
+            client.scene.addScenery(level, x, y, site.height, 1, 1, build(first), key);
             if (loading && level > 0 && shape >= LocType::ROOF_STRAIGHT && shape <= LocType::ROOF_FLAT && shape != LocType::ROOF_DIAGONAL_WITH_ROOFEDGE) {
                 terrain->levels[level].hides[x][y] |= GroundLevel::FLOOR;
             }
             blockScenery();
-            if (shape == LocType::WALL_DIAGONAL && type->walloff != 16) theClient().scene.moveWallDecor(level, x, y, type->walloff);
+            if (shape == LocType::WALL_DIAGONAL && type->walloff != 16) client.scene.moveWallDecor(level, x, y, type->walloff);
     }
 }
 
-void remove(int level, int groundLevel, int layer, int x, int y, CollisionMap& collision) {
-    const int64_t key = theClient().scene.getKey(level, layer, x, y);
+void remove(Client& client, int level, int groundLevel, int layer, int x, int y, CollisionMap& collision) {
+    const int64_t key = client.scene.getKey(level, layer, x, y);
     if (key == 0) return;
     const int shape = (int)key >> 14 & 0x1F, rotation = (int)key >> 20 & 3;
-    const Ref<LocType> type = theClient().locTypes.get(idOf(key));
-    if (type->hasAreaSound()) theClient().areaSounds.remove(type, level, x, y);
+    const Ref<LocType> type = client.locTypes.get(idOf(key));
+    if (type->hasAreaSound(client)) client.areaSounds.remove(type, level, x, y);
 
     const bool blocks = type->blockwalk != 0;
     Ref<Entity> entities[2];
     if (layer == MapLocs::WALL) {
-        if (const Owned<Wall> wall = theClient().scene.removeWall(level, x, y)) {
+        if (const Owned<Wall> wall = client.scene.removeWall(level, x, y)) {
             entities[0] = wall->primary;
             entities[1] = wall->secondary;
         }
         if (blocks) collision.setWall(x, y, shape, rotation, type->blockrange, false);
     } else if (layer == MapLocs::WALL_DECOR) {
-        if (const Owned<WallDecor> decor = theClient().scene.removeWallDecor(level, x, y)) {
+        if (const Owned<WallDecor> decor = client.scene.removeWallDecor(level, x, y)) {
             entities[0] = decor->primary;
             entities[1] = decor->secondary;
         }
     } else if (layer == MapLocs::SCENERY) {
-        if (const Ref<Scenery> scenery = theClient().scene.removeScenery(level, x, y)) entities[0] = scenery->entity;
+        if (const Ref<Scenery> scenery = client.scene.removeScenery(level, x, y)) entities[0] = scenery->entity;
         const bool turned = rotation % 2 != 0;
         if (blocks) collision.setScenery(x, y, turned ? type->length : type->width, turned ? type->width : type->length, type->blockrange, false);
     } else {
-        if (const Owned<GroundDecor> decor = theClient().scene.removeGroundDecor(level, x, y)) entities[0] = decor->entity;
+        if (const Owned<GroundDecor> decor = client.scene.removeGroundDecor(level, x, y)) entities[0] = decor->entity;
         if (type->blockwalk == 1) collision.flags.at(x, y) &= ~CollisionMap::GROUND_DECOR;
     }
 
-    if (!theClient().gl.enabled || !type->castshadow) return;
+    if (!client.gl.enabled || !type->castshadow) return;
     const Parts parts = partsOf(shape, rotation);
     for (int i = 0; i < parts.count; i++) {
         const Part& part = parts.part[i];
-        if (Loc* const loc = dynamic_cast<Loc*>(entities[i].get())) loc->removeShadow();
-        else Loc::removeStaticShadow(*type, part.shape, part.rotation, groundLevel, x, y, part.offsetX * 8, part.offsetY * 8);
+        if (Loc* const loc = dynamic_cast<Loc*>(entities[i].get())) loc->removeShadow(client);
+        else Loc::removeStaticShadow(client, *type, part.shape, part.rotation, groundLevel, x, y, part.offsetX * 8, part.offsetY * 8);
     }
 }
 
 // Whether the ground there is a level higher than what is on it: a bridge
-bool isBridge(int x, int y) { return hasFlag(1, x, y, 2); }
+bool isBridge(Client& client, int x, int y) { return hasFlag(client, 1, x, y, 2); }
 
-void loadOne(Terrain& terrain, int level, int x, int y, int id, int shape, int rotation) {
+void loadOne(Client& client, Terrain& terrain, int level, int x, int y, int id, int shape, int rotation) {
     if (x <= 0 || y <= 0 || x >= MAP_SIZE - 1 || y >= MAP_SIZE - 1) return;
-    const int walkLevel = isBridge(x, y) ? level - 1 : level;
-    CollisionMap* const collision = terrain.underwater || walkLevel < 0 ? nullptr : theClient().pathFinder.collisionMaps.at(walkLevel).get();
-    place(&terrain, level, level, x, y, id, shape, rotation, collision);
+    const int walkLevel = isBridge(client, x, y) ? level - 1 : level;
+    CollisionMap* const collision = terrain.underwater || walkLevel < 0 ? nullptr : client.pathFinder.collisionMaps.at(walkLevel).get();
+    place(client, &terrain, level, level, x, y, id, shape, rotation, collision);
 }
 
 // Calls use(id, level, x, y, shape, rotation) for every object in a region's file.
@@ -256,7 +256,7 @@ void forEach(const Array<int8_t>& data, Use use) {
 
 } // namespace
 
-LocSite::LocSite(const LocType& type, int level, int x, int y, int rotation) {
+LocSite::LocSite(Client& client, const LocType& type, int level, int x, int y, int rotation) {
     const bool turned = rotation % 2 != 0;
     width = turned ? type.length : type.width;
     length = turned ? type.width : type.length;
@@ -267,10 +267,10 @@ LocSite::LocSite(const LocType& type, int level, int x, int y, int rotation) {
     const int west = fitsX ? x + width / 2 : x, east = fitsX ? x + (width + 1) / 2 : x + 1;
     const int south = fitsY ? y + length / 2 : y, north = fitsY ? y + (length + 1) / 2 : y + 1;
     const auto middle = [=](const Grid<int>& of) { return (of.at(west, south) + of.at(east, south) + of.at(west, north) + of.at(east, north)) >> 2; };
-    heights = &theClient().scene.tileHeights()[level];
+    heights = &client.scene.tileHeights()[level];
     height = middle(*heights);
-    aboveGround = theClient().gl.enabled && level != 0 ? height - middle(theClient().scene.tileHeights()[0]) : 0;
-    heightsAbove = level < 3 && level + 1 < theClient().scene.levels() ? &theClient().scene.tileHeights()[level + 1] : nullptr;
+    aboveGround = client.gl.enabled && level != 0 ? height - middle(client.scene.tileHeights()[0]) : 0;
+    heightsAbove = level < 3 && level + 1 < client.scene.levels() ? &client.scene.tileHeights()[level + 1] : nullptr;
 }
 
 int MapLocs::layerOf(int shape) {
@@ -279,41 +279,41 @@ int MapLocs::layerOf(int shape) {
     return shape < LocType::GROUNDDECOR ? SCENERY : GROUND_DECOR;
 }
 
-void MapLocs::load(Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {
-    forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) { loadOne(terrain, level, regionX + x, regionY + y, id, shape, rotation); });
+void MapLocs::load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {
+    forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) { loadOne(client, terrain, level, regionX + x, regionY + y, id, shape, rotation); });
 }
 
-void MapLocs::loadChunk(Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk) {
+void MapLocs::loadChunk(Client& client, Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk) {
     forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) {
         if (!chunk.contains(level, x, y)) return;
         x &= 7;
         y &= 7;
         // Its south-west tile stays that after it is turned.
-        const Ref<LocType> type = theClient().locTypes.get(id);
+        const Ref<LocType> type = client.locTypes.get(id);
         const bool turned = rotation % 2 != 0;
         const int lastX = 8 - (turned ? type->length : type->width) - x, lastY = 8 - (turned ? type->width : type->length) - y;
         const int turnedX[] = {x, y, lastX, lastY}, turnedY[] = {y, lastX, lastY, x};
-        loadOne(terrain, chunk.toLevel, chunk.toX + turnedX[chunk.rotation], chunk.toY + turnedY[chunk.rotation], id, shape, (rotation + chunk.rotation) & 3);
+        loadOne(client, terrain, chunk.toLevel, chunk.toX + turnedX[chunk.rotation], chunk.toY + turnedY[chunk.rotation], id, shape, (rotation + chunk.rotation) & 3);
     });
 }
 
-void MapLocs::replace(int level, int layer, int x, int y, int id, int shape, int rotation) {
+void MapLocs::replace(Client& client, int level, int layer, int x, int y, int id, int shape, int rotation) {
     if (x < 1 || y < 1 || x > MAP_SIZE - 2 || y > MAP_SIZE - 2) return;
-    if (!theClient().scene.allLevelsAreVisible() && !hasFlag(0, x, y, 2)) {
-        const int drawnLevel = hasFlag(level, x, y, 8) ? 0 : level;
-        if (drawnLevel != theClient().scene.centralPlane) return;
+    if (!client.scene.allLevelsAreVisible() && !hasFlag(client, 0, x, y, 2)) {
+        const int drawnLevel = hasFlag(client, level, x, y, 8) ? 0 : level;
+        if (drawnLevel != client.scene.centralPlane) return;
     }
-    const int groundLevel = level < 3 && isBridge(x, y) ? level + 1 : level;
-    CollisionMap& collision = *theClient().pathFinder.collisionMaps.at(level);
-    remove(level, groundLevel, layer, x, y, collision);
-    if (id >= 0) place(nullptr, level, groundLevel, x, y, id, shape, rotation, &collision);
+    const int groundLevel = level < 3 && isBridge(client, x, y) ? level + 1 : level;
+    CollisionMap& collision = *client.pathFinder.collisionMaps.at(level);
+    remove(client, level, groundLevel, layer, x, y, collision);
+    if (id >= 0) place(client, nullptr, level, groundLevel, x, y, id, shape, rotation, &collision);
 }
 
-void MapLocs::animate(int level, int layer, int x, int y, int shape, int rotation, int seqId) {
+void MapLocs::animate(Client& client, int level, int layer, int x, int y, int shape, int rotation, int seqId) {
     if (x < 0 || y < 0 || x >= MAP_SIZE - 1 || y >= MAP_SIZE - 1) return;
-    const int64_t key = theClient().scene.getKey(level, layer, x, y);
+    const int64_t key = client.scene.getKey(level, layer, x, y);
     const auto restart = [&](int shape, int rotation, bool second) {
-        if (Ref<Entity>* const entity = theClient().scene.getEntity(level, layer, x, y, second)) *entity = makeRef<Loc>(idOf(key), shape, rotation, level, x, y, seqId, false, *entity);
+        if (Ref<Entity>* const entity = client.scene.getEntity(level, layer, x, y, second)) *entity = makeRef<Loc>(client, idOf(key), shape, rotation, level, x, y, seqId, false, *entity);
     };
     const Parts parts = partsOf(shape, rotation);
     if (layer == WALL || layer == WALL_DECOR) {

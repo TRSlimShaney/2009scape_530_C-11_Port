@@ -34,9 +34,9 @@ struct Shade {
 
 const int SIZE = SceneGraph::SIZE;
 
-bool isRoofLeftOut(const Occlusion::Box& box) {
+bool isRoofLeftOut(Client& client, const Occlusion::Box& box) {
     const int top = std::min(box.minHeight, box.maxHeight);
-    for (const Roofs::Group& roof : theClient().roofs.groups) {
+    for (const Roofs::Group& roof : client.roofs.groups) {
         if (roof.maxHeight != Roofs::NONE && top <= roof.maxHeight && box.minX <= roof.maxX && box.maxX >= roof.minX && box.minY <= roof.maxY && box.maxY >= roof.minY) {
             return true;
         }
@@ -80,7 +80,7 @@ void addShade(Hidden& my, const Occluder& occluder) {
 
 } // namespace
 
-Occlusion::Occlusion() : hidden(new Hidden()) {}
+Occlusion::Occlusion(Client& client) : client_(client), hidden(new Hidden()) {}
 Occlusion::~Occlusion() = default;
 
 void Occlusion::clear() {
@@ -101,7 +101,7 @@ void Occlusion::setCamera(int x, int y, int height) {
     my.shades.clear();
     for (const Occluder& occluder : my.occluders) {
         const Box& box = occluder.box;
-        if (!isRoofLeftOut(box) && theClient().sceneRenderer.isAnyInView(box.minX / 128, box.maxX / 128, box.minY / 128, box.maxY / 128)) addShade(my, occluder);
+        if (!isRoofLeftOut(client_, box) && client_.sceneRenderer.isAnyInView(box.minX / 128, box.maxX / 128, box.minY / 128, box.maxY / 128)) addShade(my, occluder);
     }
 }
 
@@ -124,11 +124,11 @@ bool Occlusion::isHidden(int x, int y, int height) {
 namespace {
 
 // The four corners of a tile, at a height from the ground
-bool areCornersHidden(int level, int x, int y, int height) {
-    const Grid<int>& heights = theClient().scene.tileHeights()[level];
+bool areCornersHidden(Client& client, int level, int x, int y, int height) {
+    const Grid<int>& heights = client.scene.tileHeights()[level];
     const int west = x * 128 + 1, east = x * 128 + 127, south = y * 128 + 1, north = y * 128 + 127;
-    return theClient().occlusion.isHidden(west, south, heights.at(x, y) + height) && theClient().occlusion.isHidden(east, south, heights.at(x + 1, y) + height) &&
-           theClient().occlusion.isHidden(east, north, heights.at(x + 1, y + 1) + height) && theClient().occlusion.isHidden(west, north, heights.at(x, y + 1) + height);
+    return client.occlusion.isHidden(west, south, heights.at(x, y) + height) && client.occlusion.isHidden(east, south, heights.at(x + 1, y) + height) &&
+           client.occlusion.isHidden(east, north, heights.at(x + 1, y + 1) + height) && client.occlusion.isHidden(west, north, heights.at(x, y + 1) + height);
 }
 
 } // namespace
@@ -136,19 +136,19 @@ bool areCornersHidden(int level, int x, int y, int height) {
 bool Occlusion::isGroundHidden(int level, int x, int y) {
     Hidden& my = *hidden;
     int& known = my.ground[level][x][y];
-    if (known != my.drawing && known != -my.drawing) known = areCornersHidden(level, x, y, 0) ? my.drawing : -my.drawing;
+    if (known != my.drawing && known != -my.drawing) known = areCornersHidden(client_, level, x, y, 0) ? my.drawing : -my.drawing;
     return known == my.drawing;
 }
 
 bool Occlusion::isHiddenAbove(int level, int x, int y, int height) {
-    return isGroundHidden(level, x, y) && areCornersHidden(level, x, y, height);
+    return isGroundHidden(level, x, y) && areCornersHidden(client_, level, x, y, height);
 }
 
 bool Occlusion::isWallHidden(int level, int x, int y, int side) {
     Hidden& my = *hidden;
     if (!isGroundHidden(level, x, y)) return false;
     const int west = x * 128, south = y * 128, east = west + 128, north = south + 128;
-    const int ground = theClient().scene.tileHeights().at(level, x, y) - 1;
+    const int ground = client_.scene.tileHeights().at(level, x, y) - 1;
     const int middle = ground - 120, top = ground - 230, peak = ground - 238;
     const auto isLineHidden = [&](int fromX, int fromY, int toX, int toY, bool isBottomSeen) {
         const auto isHiddenAt = [&](int height) { return isHidden(fromX, fromY, height) && isHidden(toX, toY, height); };
@@ -180,7 +180,7 @@ bool Occlusion::isAreaHidden(int level, int xMin, int xMax, int yMin, int yMax, 
         }
     }
     const int west = xMin * 128 + 1, south = yMin * 128 + 2, east = xMax * 128 - 1, north = yMax * 128 - 1;
-    const int top = theClient().scene.tileHeights().at(level, xMin, yMin) + height;
+    const int top = client_.scene.tileHeights().at(level, xMin, yMin) + height;
     return isHidden(west, south, top) && isHidden(east, south, top) && isHidden(west, north, top) && isHidden(east, north, top);
 }
 

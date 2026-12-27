@@ -8,14 +8,17 @@
 
 namespace rt4 {
 
+class Client;
 class SoftwareIndexedSprite;
 
 // The shadows that objects and upper floors throw on the ground of level 0, in HD: a picture of the
 // whole map, 16 pixels to a tile, that counts how many fall on each. Places are in 128ths of a tile
 // and heights are from the ground, going down.
 class ShadowMap {
+    Client& client_;
+
 public:
-    ShadowMap();
+    explicit ShadowMap(Client& client);
     ~ShadowMap();
 
     struct Hidden;

@@ -28,51 +28,51 @@ namespace rt4 {
 
 namespace {
 
-void useFullScreen(int newMode, int width, int height) {
-    if (theClient().fullScreenWindow != nullptr && (newMode != DisplayMode::FULL_SCREEN || width != theClient().preferences.fullScreenWidth || height != theClient().preferences.fullScreenHeight))
-        theClient().fullScreen.leave(theClient().fullScreenWindow);
-    if (newMode != DisplayMode::FULL_SCREEN || theClient().fullScreenWindow != nullptr) return;
-    theClient().fullScreenWindow = theClient().fullScreen.enter(width, height);
-    if (theClient().fullScreenWindow == nullptr) return;
-    theClient().preferences.fullScreenWidth = width;
-    theClient().preferences.fullScreenHeight = height;
-    theClient().preferences.write();
+void useFullScreen(Client& client, int newMode, int width, int height) {
+    if (client.fullScreenWindow != nullptr && (newMode != DisplayMode::FULL_SCREEN || width != client.preferences.fullScreenWidth || height != client.preferences.fullScreenHeight))
+        client.fullScreen.leave(client.fullScreenWindow);
+    if (newMode != DisplayMode::FULL_SCREEN || client.fullScreenWindow != nullptr) return;
+    client.fullScreenWindow = client.fullScreen.enter(width, height);
+    if (client.fullScreenWindow == nullptr) return;
+    client.preferences.fullScreenWidth = width;
+    client.preferences.fullScreenHeight = height;
+    client.preferences.write();
 }
 
 // The first time it takes a while: says so, with the software renderer
-void tellLoading() {
-    theClient().scene.clear();
-    theClient().raster.frameBuffer = FrameBuffer::create(theClient().canvasWidth, theClient().canvasHeight);
-    theClient().raster.clear();
-    if (theClient().state == Client::LOADING) LoadingBar::render(true, theClient().fonts.b12Full);
-    else theClient().fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
-    theClient().raster.frameBuffer->show();
-    theClient().paintFrameLetterbox();
+void tellLoading(Client& client) {
+    client.scene.clear();
+    client.raster.frameBuffer = FrameBuffer::create(client, client.canvasWidth, client.canvasHeight);
+    client.raster.clear();
+    if (client.state == Client::LOADING) LoadingBar::render(client, true, client.fonts.b12Full);
+    else client.fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));
+    client.raster.frameBuffer->show();
+    client.paintFrameLetterbox();
 }
 
-void useHdResources() {
-    theClient().raster.frameBuffer = nullptr;
-    theClient().rasteriser.sortsByQuicksort = true;
-    theClient().rasteriser.textures->setCapacity(200);
-    if (theClient().preferences.highDetailLighting) theClient().displayMode.useBrightness();
-    theClient().miniMenu.clearSprites();
+void useHdResources(Client& client) {
+    client.raster.frameBuffer = nullptr;
+    client.rasteriser.sortsByQuicksort = true;
+    client.rasteriser.textures->setCapacity(200);
+    if (client.preferences.highDetailLighting) client.displayMode.useBrightness();
+    client.miniMenu.clearSprites();
 }
 
-void useSdResources() {
-    theClient().raster.frameBuffer = FrameBuffer::create(765, 503);
-    theClient().rasteriser.sortsByQuicksort = false;
-    theClient().rasteriser.textures->setCapacity(20);
-    if (theClient().preferences.highDetailLighting) theClient().displayMode.useBrightness();
-    theClient().miniMenu.clearSprites();
+void useSdResources(Client& client) {
+    client.raster.frameBuffer = FrameBuffer::create(client, 765, 503);
+    client.rasteriser.sortsByQuicksort = false;
+    client.rasteriser.textures->setCapacity(20);
+    if (client.preferences.highDetailLighting) client.displayMode.useBrightness();
+    client.miniMenu.clearSprites();
 }
 
 } // namespace
 
 void DisplayMode::useBrightness() {
     static const float EXPONENTS[] = {0.9f, 0.8f, 0.7f, 0.6f};
-    const int brightness = theClient().preferences.brightness;
-    if (theClient().gl.enabled && theClient().preferences.highDetailLighting) theClient().rasteriser.setBrightness(0.7f);
-    else if (brightness >= 1 && brightness <= 4) theClient().rasteriser.setBrightness(EXPONENTS[brightness - 1]);
+    const int brightness = client_.preferences.brightness;
+    if (client_.gl.enabled && client_.preferences.highDetailLighting) client_.rasteriser.setBrightness(0.7f);
+    else if (brightness >= 1 && brightness <= 4) client_.rasteriser.setBrightness(EXPONENTS[brightness - 1]);
 }
 
 struct DisplayMode::Hidden {
@@ -86,13 +86,13 @@ typedef DisplayMode::Hidden Hidden;
 
 } // namespace
 
-DisplayMode::DisplayMode() : hidden(new Hidden()) {}
+DisplayMode::DisplayMode(Client& client) : client_(client), hidden(new Hidden()) {}
 DisplayMode::~DisplayMode() = default;
 
 int DisplayMode::getWindowMode() {
     Hidden& my = *hidden;
-    if (theClient().fullScreenWindow != nullptr) return FULL_SCREEN;
-    if (!theClient().gl.enabled) return SD;
+    if (client_.fullScreenWindow != nullptr) return FULL_SCREEN;
+    if (!client_.gl.enabled) return SD;
     return my.isResizable ? HD_RESIZABLE : HD_FIXED;
 }
 
@@ -106,32 +106,32 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int 
 
 void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, int oldMode, int width, int height) {
     Hidden& my = *hidden;
-    if (isRendererNew) theClient().gl.quit();
-    useFullScreen(newMode, width, height);
-    if (newMode == FULL_SCREEN && theClient().fullScreenWindow == nullptr) return change(true, theClient().preferences.windowMode, true, oldMode, -1, -1);
-    theClient().placeCanvas(newMode);
-    if (replaceCanvas) theClient().renewCanvas();
+    if (isRendererNew) client_.gl.quit();
+    useFullScreen(client_, newMode, width, height);
+    if (newMode == FULL_SCREEN && client_.fullScreenWindow == nullptr) return change(true, client_.preferences.windowMode, true, oldMode, -1, -1);
+    client_.placeCanvas(newMode);
+    if (replaceCanvas) client_.renewCanvas();
 
-    if (newMode == SD && oldMode != SD) theClient().gl.tryContext(*theClient().window());
+    if (newMode == SD && oldMode != SD) client_.gl.tryContext(*client_.window());
     if (isRendererNew && newMode != SD) {
         if (!my.wasHd) {
-            tellLoading();
-            theClient().raster.frameBuffer = oldMode == SD ? FrameBuffer::create(765, 503) : nullptr;
+            tellLoading(client_);
+            client_.raster.frameBuffer = oldMode == SD ? FrameBuffer::create(client_, 765, 503) : nullptr;
             my.wasHd = true;
         }
-        theClient().gl.init(*theClient().window(), theClient().preferences.antiAliasingMode * 2);
+        client_.gl.init(*client_.window(), client_.preferences.antiAliasingMode * 2);
     }
-    if (!theClient().gl.enabled && newMode != SD) return change(true, SD, true, oldMode, -1, -1);
+    if (!client_.gl.enabled && newMode != SD) return change(true, SD, true, oldMode, -1, -1);
 
-    if (newMode != SD && oldMode == SD) useHdResources();
-    else if (newMode == SD && oldMode != SD) useSdResources();
-    theClient().scene.levelsHidden = !theClient().scene.allLevelsAreVisible();
-    if (isRendererNew) theClient().reloadForRenderer();
+    if (newMode != SD && oldMode == SD) useHdResources(client_);
+    else if (newMode == SD && oldMode != SD) useSdResources(client_);
+    client_.scene.levelsHidden = !client_.scene.allLevelsAreVisible();
+    if (isRendererNew) client_.reloadForRenderer();
     my.isResizable = newMode == HD_RESIZABLE;
-    if (theClient().interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(true);
-    if (theClient().protocol.socket != nullptr && (theClient().state == Client::PLAYING || theClient().state == Client::LOADING_MAP)) ClientProt::sendWindowDetails();
-    theClient().screenAreas.redrawAll();
-    theClient().fullRedraw = true;
+    if (client_.interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(client_, true);
+    if (client_.protocol.socket != nullptr && (client_.state == Client::PLAYING || client_.state == Client::LOADING_MAP)) ClientProt::sendWindowDetails(client_);
+    client_.screenAreas.redrawAll();
+    client_.fullRedraw = true;
 }
 
 const std::vector<platform::DisplayModeInfo>& DisplayMode::fullScreenModes() {

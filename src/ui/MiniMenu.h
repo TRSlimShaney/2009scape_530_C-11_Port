@@ -13,11 +13,14 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class MiniMenu {
+    Client& client_;
+
 public:
-    MiniMenu();
+    explicit MiniMenu(Client& client);
     ~MiniMenu();
 
     struct Hidden;

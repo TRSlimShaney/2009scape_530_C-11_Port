@@ -5,6 +5,7 @@
 
 namespace rt4 {
 
+class Client;
 class Sprite;
 
 // The picture of an item in an interface.
@@ -15,7 +16,7 @@ public:
 
     // With the count drawn in it, if it says so and there is more than one. shadow: its colour, or 0.
     // Null as long as something isn't loaded.
-    static Ref<Sprite> get(int outline, int obj, bool showsCount, int count, int shadow);
+    static Ref<Sprite> get(Client& client, int outline, int obj, bool showsCount, int count, int shadow);
 };
 
 } // namespace rt4

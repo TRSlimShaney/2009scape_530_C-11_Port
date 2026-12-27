@@ -11,9 +11,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class ServerList {
+    Client& client_;
+
 public:
-    ServerList();
+    explicit ServerList(Client& client);
     ~ServerList();
 
     struct Hidden;

@@ -7,20 +7,23 @@
 
 namespace rt4 {
 
+class Client;
 class IndexedSprite;
 class Js5;
 class Sprite;
 
 class TitleScreen {
+    Client& client_;
+
 public:
-    TitleScreen();
+    explicit TitleScreen(Client& client);
     ~TitleScreen();
 
     struct Hidden;
     const std::unique_ptr<Hidden> hidden;  // what only TitleScreen.cpp knows
 
     void open();  // the interface to log in with, instead of all others
-    static void start();  // what is behind it
+    static void start(Client& client);  // what is behind it
     void draw();
 
     // Its two pictures

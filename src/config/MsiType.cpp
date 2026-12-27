@@ -13,21 +13,21 @@
 
 namespace rt4 {
 
-Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
-    Ref<SoftwareIndexedSprite> sprite = theClient().msiTypes.sprites.get((int64_t)((rotation << 16) | spriteId));
+Ref<SoftwareIndexedSprite> MsiType::getSprite(Client& client, int rotation) {
+    Ref<SoftwareIndexedSprite> sprite = client.msiTypes.sprites.get((int64_t)((rotation << 16) | spriteId));
     if (sprite != nullptr) {
         return sprite;
     }
-    theClient().msiTypes.spritesArchive->isFileReady(spriteId);
-    sprite = SpriteFile(theClient().msiTypes.spritesArchive, spriteId).softwareIndexedSprite();
+    client.msiTypes.spritesArchive->isFileReady(spriteId);
+    sprite = SpriteFile(client.msiTypes.spritesArchive, spriteId).softwareIndexedSprite();
     if (sprite != nullptr) {
-        sprite->adjustPalette(theClient().msiTypes.redDelta, theClient().msiTypes.greenDelta, theClient().msiTypes.blueDelta);
+        sprite->adjustPalette(client.msiTypes.redDelta, client.msiTypes.greenDelta, client.msiTypes.blueDelta);
         sprite->innerWidth = sprite->width;
         sprite->innerHeight = sprite->height;
         for (int i = 0; i < rotation; i++) {
             sprite->rotate();
         }
-        theClient().msiTypes.sprites.put(sprite, (int64_t)((rotation << 16) | spriteId));
+        client.msiTypes.sprites.put(sprite, (int64_t)((rotation << 16) | spriteId));
     }
     return sprite;
 }

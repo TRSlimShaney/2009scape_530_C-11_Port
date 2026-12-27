@@ -13,12 +13,15 @@
 
 namespace rt4 {
 
+class Client;
 class Textures;
 
 // A texture of OpenGL's, which goes when this does
 class GlTextureHandle {
+    Client& client_;
+
 public:
-    GlTextureHandle() {}
+    explicit GlTextureHandle(Client& client) : client_(client) {}
     ~GlTextureHandle() { reset(); }
     GlTextureHandle(const GlTextureHandle&) = delete;
     GlTextureHandle& operator=(const GlTextureHandle&) = delete;
@@ -38,14 +41,14 @@ class GlTexture : public Object {
 public:
     enum Mipmaps { NO_MIPMAPS, DRAWN, GENERATED };  // drawn: anew for each size
 
-    GlTexture(int id, const Array<int8_t>& data);
+    GlTexture(Client& client, int id, const Array<int8_t>& data);
     ~GlTexture() override;
 
     bool isReady(Textures& textures) const { return texture_->isReady(textures); }
     Array<int> getPixels(Textures& textures, int size) const;
     ArrayView<const int> getMovingPixels(Textures& textures, int size, float brightness);
-    void scroll(int time);
-    bool bind(Textures& textures, int size);  // false if it isn't ready
+    void scroll(Client& client, int time);
+    bool bind(Client& client, Textures& textures, int size);  // false if it isn't ready
     Array<int8_t> drawRgba(Textures& textures, int size) const;
 
     const int id;
@@ -55,7 +58,7 @@ public:
     Mipmaps mipmaps() const { return mipmaps_; }
 
 private:
-    void upload(Textures& textures, int size);
+    void upload(Client& client, Textures& textures, int size);
 
     std::unique_ptr<Texture> texture_;
     bool blurred_, transposed_, repeatsX_, repeatsY_;
@@ -73,8 +76,8 @@ private:
 // One color, for a texture that isn't there yet
 class SolidColorTexture : public Object {
 public:
-    explicit SolidColorTexture(int hsl);
-    void bind() const;
+    SolidColorTexture(Client& client, int hsl);
+    void bind(Client& client) const;
 
 private:
     GlTextureHandle handle_;

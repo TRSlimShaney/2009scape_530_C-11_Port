@@ -33,29 +33,29 @@ struct Effect {
     int tileX, tileY;
     Owned<SynthSound> sound;
 
-    int volume() const {
-        if (range < 0) return theClient().preferences.soundEffectVolume;
-        const int distance = std::abs(tileX * 128 + 64 - theClient().players.self->xFine) + std::abs(tileY * 128 + 64 - theClient().players.self->yFine) - 128;
+    int volume(Client& client) const {
+        if (range < 0) return client.preferences.soundEffectVolume;
+        const int distance = std::abs(tileX * 128 + 64 - client.players.self->xFine) + std::abs(tileY * 128 + 64 - client.players.self->yFine) - 128;
         const int rangeFine = range * 128;
         if (distance > rangeFine) return 0;
-        if (distance <= 0) return theClient().preferences.ambientSoundsVolume;
-        return theClient().preferences.ambientSoundsVolume * (rangeFine - distance) / rangeFine;
+        if (distance <= 0) return client.preferences.ambientSoundsVolume;
+        return client.preferences.ambientSoundsVolume * (rangeFine - distance) / rangeFine;
     }
 
     // One cycle further. Returns whether it is done with.
-    bool advance() {
+    bool advance(Client& client) {
         if (--delay < -MAX_LATE) return true;
         if (sound == nullptr) {
-            sound = SynthSound::create(theClient().archives.all[Archives::SOUNDS], id, 0);
+            sound = SynthSound::create(client.archives.all[Archives::SOUNDS], id, 0);
             if (sound == nullptr) return false;
             delay += sound->takeDelay();
         }
         if (delay >= 0) return false;
-        const int loudness = volume();
+        const int loudness = volume(client);
         const Ref<SoundPcmStream> stream = loudness > 0 ? SoundPcmStream::create(sound->toPcmSound(), loudness) : nullptr;
         if (stream != nullptr) {
             stream->setLoops(loops - 1);
-            theClient().soundStream->addSubStream(stream);
+            client.soundStream->addSubStream(stream);
         }
         return true;
     }
@@ -73,18 +73,18 @@ typedef SoundPlayer::Hidden Hidden;
 
 } // namespace
 
-SoundPlayer::SoundPlayer() : hidden(new Hidden()) {}
+SoundPlayer::SoundPlayer(Client& client) : client_(client), hidden(new Hidden()) {}
 SoundPlayer::~SoundPlayer() = default;
 
 void SoundPlayer::play(int loops, int id, int delay) {
     Hidden& my = *hidden;
-    if (theClient().preferences.soundEffectVolume == 0 || loops == 0 || id == -1 || my.waiting.size() >= MAX_WAITING) return;
+    if (client_.preferences.soundEffectVolume == 0 || loops == 0 || id == -1 || my.waiting.size() >= MAX_WAITING) return;
     my.waiting.push_back(Effect{id, loops, delay, -1, 0, 0, nullptr});
 }
 
 void SoundPlayer::playAt(int tileX, int tileY, int range, int loops, int id, int delay) {
     Hidden& my = *hidden;
-    if (theClient().preferences.ambientSoundsVolume == 0 || id == -1 || my.waiting.size() >= MAX_WAITING) return;
+    if (client_.preferences.ambientSoundsVolume == 0 || id == -1 || my.waiting.size() >= MAX_WAITING) return;
     my.waiting.push_back(Effect{id, loops, delay, range, tileX, tileY, nullptr});
 }
 
@@ -106,7 +106,7 @@ void SoundPlayer::clear() { Hidden& my = *hidden; my.waiting.clear(); }
 
 void SoundPlayer::update() {
     Hidden& my = *hidden;
-    my.waiting.erase(std::remove_if(my.waiting.begin(), my.waiting.end(), [](Effect& effect) { return effect.advance(); }), my.waiting.end());
+    my.waiting.erase(std::remove_if(my.waiting.begin(), my.waiting.end(), [this](Effect& effect) { return effect.advance(client_); }), my.waiting.end());
 }
 
 } // namespace rt4

@@ -6,11 +6,15 @@
 
 namespace rt4 {
 
+class Client;
+
 // What a surface is of, besides its texture: shiny, water, lava... They set up OpenGL's texture units
 // and programs, one at a time, for what is drawn next.
 class Materials {
+    Client& client_;
+
 public:
-    Materials();
+    explicit Materials(Client& client);
     ~Materials();
 
     struct Hidden;

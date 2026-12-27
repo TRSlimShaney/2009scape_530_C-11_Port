@@ -6,9 +6,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class PadWheel {
+    Client& client_;
+
 public:
-    PadWheel();
+    explicit PadWheel(Client& client);
     ~PadWheel();
 
     struct Hidden;

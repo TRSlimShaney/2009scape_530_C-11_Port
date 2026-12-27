@@ -16,6 +16,8 @@
 namespace rt4 {
 
 
+NpcList::NpcList(Client& client) : client_(client) {}
+
 void NpcList::clear() {
     size = 0;
     std::fill(npcs.begin(), npcs.end(), nullptr);
@@ -24,15 +26,15 @@ void NpcList::clear() {
 void NpcList::update() {
     for (int i = 0; i < size; i++) {
         const Ref<Npc> npc = npcs.at(ids[i]);
-        if (npc != nullptr) npc->update();
+        if (npc != nullptr) npc->update(client_);
     }
 }
 
 namespace {
 
-void wander(Npc& npc) {
-    CollisionMap& map = *theClient().pathFinder.collisionMaps.at(theClient().user.plane);
-    const int size = npc.getSize();
+void wander(Client& client, Npc& npc) {
+    CollisionMap& map = *client.pathFinder.collisionMaps.at(client.user.plane);
+    const int size = npc.getSize(client);
     if ((npc.type->loginscreenproperties & 2) != 0 && npc.stepCount == 0 && randomDouble() * 1000.0 < 10.0) {
         const int dx = (int)std::floor(randomDouble() * 2.0 - 1.0 + 0.5), dy = (int)std::floor(randomDouble() * 2.0 - 1.0 + 0.5);
         if (dx != 0 || dy != 0) {
@@ -50,9 +52,9 @@ void wander(Npc& npc) {
             }
         }
     }
-    npc.walk();
-    npc.turn();
-    npc.animate();
+    npc.walk(client);
+    npc.turn(client);
+    npc.animate(client);
     map.setScenery(npc.xFine >> 7, npc.yFine >> 7, size, size, false, true);
 }
 
@@ -60,7 +62,7 @@ void wander(Npc& npc) {
 
 void NpcList::updateLoginScreen() {
     for (const Ref<Npc>& npc : npcs) {
-        if (npc != nullptr) wander(*npc);
+        if (npc != nullptr) wander(client_, *npc);
     }
 }
 

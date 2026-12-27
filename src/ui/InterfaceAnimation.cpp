@@ -27,57 +27,57 @@ int frameAfter(const SeqType& seq, int frame, int other) {
     return frame < 0 || frame >= count ? other : frame;
 }
 
-void animate(Component& c) {
-    const int id = c.modelSeqId == -1 && c.activeModelSeqId == -1 ? -1 : OldScripts::isActive(c) ? c.activeModelSeqId : c.modelSeqId;
-    const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : theClient().seqTypes.get(id);
+void animate(Client& client, Component& c) {
+    const int id = c.modelSeqId == -1 && c.activeModelSeqId == -1 ? -1 : OldScripts::isActive(client, c) ? c.activeModelSeqId : c.modelSeqId;
+    const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : client.seqTypes.get(id);
     if (seq == nullptr) return;
-    c.seqCycle += theClient().gameLoop.undrawnCycles;
+    c.seqCycle += client.gameLoop.undrawnCycles;
     while (c.seqCycle > seq->frameDelay.at(c.seqFrame)) {
         c.seqCycle -= seq->frameDelay.at(c.seqFrame);
         c.seqFrame = frameAfter(*seq, c.seqFrame, 0);
         c.seqNextFrame = frameAfter(*seq, c.seqFrame, -1);
-        theClient().interfaces.redraw(c);
+        client.interfaces.redraw(c);
     }
 }
 
 // Two speeds in one number
-void turn(Component& c) {
+void turn(Client& client, Component& c) {
     if (c.modelRotationSpeed == 0 || c.isNewer) return;
-    c.modelXAngle = (c.modelXAngle + (c.modelRotationSpeed >> 16) * theClient().gameLoop.undrawnCycles) & 0x7FF;
-    c.modelYAngle = (c.modelYAngle + (int16_t)c.modelRotationSpeed * theClient().gameLoop.undrawnCycles) & 0x7FF;
-    theClient().interfaces.redraw(c);
+    c.modelXAngle = (c.modelXAngle + (c.modelRotationSpeed >> 16) * client.gameLoop.undrawnCycles) & 0x7FF;
+    c.modelYAngle = (c.modelYAngle + (int16_t)c.modelRotationSpeed * client.gameLoop.undrawnCycles) & 0x7FF;
+    client.interfaces.redraw(c);
 }
 
-void updateLayer(const Array<Ref<Component>>& components, int layer) {
+void updateLayer(Client& client, const Array<Ref<Component>>& components, int layer) {
     for (const Ref<Component>& component : components) {
         if (component == nullptr || component->layer != layer) continue;
         Component& c = *component;
-        if (theClient().interfaces.isHidden(c) && (c.isNewer || (c.type == Component::LAYER && component != theClient().interfaceInput.hovered))) continue;
+        if (client.interfaces.isHidden(c) && (c.isNewer || (c.type == Component::LAYER && component != client.interfaceInput.hovered))) continue;
         if (c.type == Component::LAYER) {
-            updateLayer(components, c.id);
-            if (c.children != nullptr) updateLayer(c.children, c.id);
-            const OpenInterface* const opened = theClient().interfaces.openInterfaces.get(c.id);
-            if (opened != nullptr) InterfaceAnimation::update(opened->interfaceId);
+            updateLayer(client, components, c.id);
+            if (c.children != nullptr) updateLayer(client, c.children, c.id);
+            const OpenInterface* const opened = client.interfaces.openInterfaces.get(c.id);
+            if (opened != nullptr) InterfaceAnimation::update(client, opened->interfaceId);
         } else if (c.type == Component::MODEL) {
-            animate(c);
-            turn(c);
+            animate(client, c);
+            turn(client, c);
         }
     }
 }
 
 } // namespace
 
-void InterfaceAnimation::restart(int id) {
-    if (!theClient().interfaces.load(id)) return;
-    for (const Ref<Component>& component : theClient().interfaces.components.at(id)) {
+void InterfaceAnimation::restart(Client& client, int id) {
+    if (!client.interfaces.load(id)) return;
+    for (const Ref<Component>& component : client.interfaces.components.at(id)) {
         if (component == nullptr) continue;
         component->seqFrame = component->seqCycle = 0;
         component->seqNextFrame = 1;
     }
 }
 
-void InterfaceAnimation::update(int id) {
-    if (theClient().interfaces.load(id)) updateLayer(theClient().interfaces.components.at(id), NO_LAYER);
+void InterfaceAnimation::update(Client& client, int id) {
+    if (client.interfaces.load(id)) updateLayer(client, client.interfaces.components.at(id), NO_LAYER);
 }
 
 } // namespace rt4

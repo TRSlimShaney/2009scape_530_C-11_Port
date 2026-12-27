@@ -10,11 +10,13 @@
 namespace rt4 {
 
 class HudFilter {
+    Client& client_;
+
 public:
     typedef platform::SharpTexture Sharp;
     // The part of the texture drawn, in its pixels.
-    HudFilter(int left, int top, int width, int height, int flags)
-        : on_(theClient().hudScaled() && Sharp::begin(left, top, width, height, flags)) {}
+    HudFilter(Client& client, int left, int top, int width, int height, int flags)
+        : client_(client), on_(client_.hudScaled() && Sharp::begin(left, top, width, height, flags)) {}
     ~HudFilter() {
         if (on_) Sharp::end();
     }

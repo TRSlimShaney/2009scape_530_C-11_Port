@@ -17,11 +17,11 @@ namespace rt4 {
 
 
 
-bool SeqType::tweens() const { return theClient().seqTypes.applyTweening || (tween && !theClient().seqTypes.neverTween); }
+bool SeqType::tweens(Client& client) const { return client.seqTypes.applyTweening || (tween && !client.seqTypes.neverTween); }
 
 namespace {
 
-typedef Ref<Model> (Model::*Copy)(bool shareAlpha, bool shareColors, bool shareNormals);
+typedef Ref<Model> (Model::*Copy)(Client&, bool shareAlpha, bool shareColors, bool shareNormals);
 
 // A frame, by a number that has its frameset, too
 struct FrameId {
@@ -29,18 +29,18 @@ struct FrameId {
     int frame = 0;
 
     FrameId() {}
-    explicit FrameId(int id) : frameset(theClient().seqTypes.getAnimFrameset(id >> 16)), frame(id & 0xFFFF) {}
+    FrameId(Client& client, int id) : frameset(client.seqTypes.getAnimFrameset(id >> 16)), frame(id & 0xFFFF) {}
     bool changesAlpha() const { return frameset != nullptr && frameset->frames[frame]->changesAlpha; }
     bool changesColors() const { return frameset != nullptr && frameset->frames[frame]->changesColors; }
 };
 
 // An entity can have a second set of frames, which moves other parts of it.
-Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int frame, int nextFrame, int time, int quarters, bool usesSecondSet, const Ref<AnimFrameset>& afterLoop = nullptr) {
-    const FrameId now(seq.frames[frame]);
-    if (now.frameset == nullptr) return (model.get()->*copy)(true, true, true);
+Ref<Model> animate(Client& client, const SeqType& seq, const Ref<Model>& model, Copy copy, int frame, int nextFrame, int time, int quarters, bool usesSecondSet, const Ref<AnimFrameset>& afterLoop = nullptr) {
+    const FrameId now(client, seq.frames[frame]);
+    if (now.frameset == nullptr) return (model.get()->*copy)(client, true, true, true);
     FrameId next, secondNow, secondNext;
-    if (seq.tweens() && nextFrame != -1 && nextFrame < seq.frames.length()) {
-        next = FrameId(seq.frames[nextFrame]);
+    if (seq.tweens(client) && nextFrame != -1 && nextFrame < seq.frames.length()) {
+        next = FrameId(client, seq.frames[nextFrame]);
         nextFrame = next.frame;  // in the original this is then the number for the second set, too
     }
     if (afterLoop != nullptr && next.frameset != nullptr) {
@@ -48,9 +48,9 @@ Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int f
         next.frame = 0;
     }
     if (usesSecondSet && !seq.frameset.empty()) {
-        const auto second = [&seq](int i) { return i < seq.frameset.length() && seq.frameset.at(i) != 65535 ? FrameId(seq.frameset.at(i)) : FrameId(); };
+        const auto second = [&seq, &client](int i) { return i < seq.frameset.length() && seq.frameset.at(i) != 65535 ? FrameId(client, seq.frameset.at(i)) : FrameId(); };
         secondNow = second(frame);
-        if (seq.tweens() && nextFrame != -1) secondNext = second(nextFrame);
+        if (seq.tweens(client) && nextFrame != -1) secondNext = second(nextFrame);
     }
     bool changesAlpha = false, changesColors = false;
     for (const FrameId& id : {now, next, secondNow, secondNext}) {
@@ -59,30 +59,30 @@ Ref<Model> animate(const SeqType& seq, const Ref<Model>& model, Copy copy, int f
     }
     const bool turnNormals = seq.hasModelTransforms;
     const int duration = seq.frameDelay.at(frame);
-    const Ref<Model> moved = (model.get()->*copy)(!changesAlpha, !changesColors, !turnNormals);
+    const Ref<Model> moved = (model.get()->*copy)(client, !changesAlpha, !changesColors, !turnNormals);
     if (quarters != 0) moved->turnQuarters(quarters, turnNormals);
-    moved->applyAnimation(now.frameset, now.frame, next.frameset, next.frame, time - 1, duration, turnNormals);
-    if (secondNow.frameset != nullptr) moved->applyAnimation(secondNow.frameset, secondNow.frame, secondNext.frameset, secondNext.frame, time - 1, duration, turnNormals);
+    moved->applyAnimation(client, now.frameset, now.frame, next.frameset, next.frame, time - 1, duration, turnNormals);
+    if (secondNow.frameset != nullptr) moved->applyAnimation(client, secondNow.frameset, secondNow.frame, secondNext.frameset, secondNext.frame, time - 1, duration, turnNormals);
     if (quarters != 0) moved->turnQuarters(-quarters & 3, turnNormals);
     return moved;
 }
 
 } // namespace
 
-Ref<Model> SeqType::animateLoc(const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const {
+Ref<Model> SeqType::animateLoc(Client& client, const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const {
     Ref<AnimFrameset> next;
-    if (tweens() && !theClient().config.keepsMistakes && frame == frames.length() - 1 && nextFrame == frames.length() - replayoff) {
-        const FrameId now(frames[frame]);
-        if (now.frameset != nullptr) next = afterLoop(now.frameset->frames[now.frame]->base.get());
+    if (tweens(client) && !client.config.keepsMistakes && frame == frames.length() - 1 && nextFrame == frames.length() - replayoff) {
+        const FrameId now(client, frames[frame]);
+        if (now.frameset != nullptr) next = afterLoop(client, now.frameset->frames[now.frame]->base.get());
     }
-    return animate(*this, model, theClient().gl.enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false, next);
+    return animate(client, *this, model, client.gl.enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false, next);
 }
 
-Ref<AnimFrameset> SeqType::afterLoop(const AnimBase* base) const {
+Ref<AnimFrameset> SeqType::afterLoop(Client& client, const AnimBase* base) const {
     if (afterLoopOf_ == base) return afterLoop_;
     std::vector<Ref<AnimFrame>> loop;
     for (int i = frames.length() - replayoff; i < frames.length(); i++) {
-        const FrameId id(frames[i]);
+        const FrameId id(client, frames[i]);
         if (id.frameset == nullptr || id.frameset->frames[id.frame] == nullptr) return nullptr;  // not loaded yet
         loop.push_back(id.frameset->frames[id.frame]);
     }
@@ -91,12 +91,12 @@ Ref<AnimFrameset> SeqType::afterLoop(const AnimBase* base) const {
     return afterLoop_;
 }
 
-Ref<Model> SeqType::animateEntity(const Ref<Model>& model, int frame, int nextFrame, int time) const {
-    return animate(*this, model, &Model::copyForEntity, frame, nextFrame, time, 0, true);
+Ref<Model> SeqType::animateEntity(Client& client, const Ref<Model>& model, int frame, int nextFrame, int time) const {
+    return animate(client, *this, model, &Model::copyForEntity, frame, nextFrame, time, 0, true);
 }
 
-Ref<Model> SeqType::animateSpotAnim(const Ref<Model>& model, int frame, int nextFrame, int time) const {
-    return animate(*this, model, &Model::copyForAnimation, frame, nextFrame, time, 0, false);
+Ref<Model> SeqType::animateSpotAnim(Client& client, const Ref<Model>& model, int frame, int nextFrame, int time) const {
+    return animate(client, *this, model, &Model::copyForAnimation, frame, nextFrame, time, 0, false);
 }
 
 void SeqType::postDecode() {

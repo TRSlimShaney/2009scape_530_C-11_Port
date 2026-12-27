@@ -9,10 +9,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // Asks the server for a new account.
 class CreateManager {
+    Client& client_;
+
 public:
-    CreateManager();
+    explicit CreateManager(Client& client);
     ~CreateManager();
 
     struct Hidden;

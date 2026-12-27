@@ -11,6 +11,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class PlayerAppearance;
 class HostName;
@@ -32,17 +33,17 @@ public:
     Player();
     ~Player() override;
 
-    void decodeAppearance(Buffer& buffer);
-    Text getName() const;   // with the title
-    int getSound() const;  // for the way they move, or -1
+    void decodeAppearance(Client& client, Buffer& buffer);
+    Text getName(Client& client) const;   // with the title
+    int getSound(Client& client) const;  // for the way they move, or -1
 
-    int getSize() const override;
-    int getBasId() const override { return basTypeId; }
+    int getSize(Client& client) const override;
+    int getBasId(Client& client) const override { return basTypeId; }
     bool isVisible() const override { return appearance != nullptr; }
-    void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
+    void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
 
 private:
-    Ref<Model> getAttachedModel();
+    Ref<Model> getAttachedModel(Client& client);
 };
 
 } // namespace rt4

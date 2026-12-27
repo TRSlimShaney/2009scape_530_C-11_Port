@@ -364,9 +364,9 @@ void Component::swapObjs(int slot, int other) {
 }
 
 // Of each line, only the first stretch counts.
-bool Component::buildClickMask() {
+bool Component::buildClickMask(Client& client) {
     if (!clickMaskStart.empty()) return true;
-    const Ref<SoftwareIndexedSprite> sprite = SpriteFile(theClient().interfaces.spriteProvider, spriteId).softwareIndexedSprite();
+    const Ref<SoftwareIndexedSprite> sprite = SpriteFile(client.interfaces.spriteProvider, spriteId).softwareIndexedSprite();
     if (sprite == nullptr) return false;
     sprite->fillBox();
     clickMaskStart = UniqueArray<int>(sprite->height);
@@ -385,95 +385,95 @@ bool Component::buildClickMask() {
 
 // ---- What it shows -----------------------------------------------------------------------------
 
-Ref<Sprite> Component::getInvSprite(int slot) const {
-    theClient().componentAssets.loadFailed = false;
+Ref<Sprite> Component::getInvSprite(Client& client, int slot) const {
+    client.componentAssets.loadFailed = false;
     const int sprite = slot >= 0 && slot < invSprite.length() ? invSprite.at(slot) : -1;
     if (sprite == -1) return nullptr;
-    Ref<Sprite> found = theClient().componentAssets.sprites.get(sprite);
+    Ref<Sprite> found = client.componentAssets.sprites.get(sprite);
     if (found != nullptr) return found;
-    found = SpriteFile(theClient().interfaces.spriteProvider, sprite).sprite();
-    theClient().componentAssets.loadFailed = found == nullptr;
-    if (!theClient().componentAssets.loadFailed) theClient().componentAssets.sprites.put(found, sprite);
+    found = SpriteFile(client.interfaces.spriteProvider, sprite).sprite(client);
+    client.componentAssets.loadFailed = found == nullptr;
+    if (!client.componentAssets.loadFailed) client.componentAssets.sprites.put(found, sprite);
     return found;
 }
 
-Ref<Sprite> Component::getSprite(bool active) const {
-    theClient().componentAssets.loadFailed = false;
+Ref<Sprite> Component::getSprite(Client& client, bool active) const {
+    client.componentAssets.loadFailed = false;
     const int sprite = active ? activeSpriteId : spriteId;
     if (sprite == -1) return nullptr;
     const int64_t key = (int64_t)sprite + ((int64_t)hasAlpha << 35) + ((int64_t)outlineThickness << 36) + ((int64_t)vFlip << 38) + ((int64_t)hFlip << 39) + ((int64_t)shadowColor << 40);
-    const Ref<Sprite> known = theClient().componentAssets.sprites.get(key);
+    const Ref<Sprite> known = client.componentAssets.sprites.get(key);
     if (known != nullptr) return known;
-    const SpriteFile file(theClient().interfaces.spriteProvider, sprite);
+    const SpriteFile file(client.interfaces.spriteProvider, sprite);
     const Ref<SoftwareSprite> made = hasAlpha ? file.softwareAlphaSprite() : file.softwareSprite();
-    theClient().componentAssets.loadFailed = made == nullptr;
-    if (theClient().componentAssets.loadFailed) return nullptr;
+    client.componentAssets.loadFailed = made == nullptr;
+    if (client.componentAssets.loadFailed) return nullptr;
     if (vFlip) made->flipVertical();
     if (hFlip) made->flipHorizontal();
     if (outlineThickness > 0) made->pad(outlineThickness);
     if (outlineThickness >= 1) made->drawOutline(1);
     if (outlineThickness >= 2) made->drawOutline(0xFFFFFF);
     if (shadowColor != 0) made->drawShadow(shadowColor);
-    const Ref<Sprite> found = Sprite::forRenderer(made);
-    theClient().componentAssets.sprites.put(found, key);
+    const Ref<Sprite> found = Sprite::forRenderer(client, made);
+    client.componentAssets.sprites.put(found, key);
     return found;
 }
 
-Ref<Font> Component::getFont(ArrayView<const Ref<IndexedSprite>> nameIcons) const {
-    theClient().componentAssets.loadFailed = false;
+Ref<Font> Component::getFont(Client& client, ArrayView<const Ref<IndexedSprite>> nameIcons) const {
+    client.componentAssets.loadFailed = false;
     if (font == -1) return nullptr;
-    Ref<Font> found = theClient().componentAssets.fonts.get(font);
+    Ref<Font> found = client.componentAssets.fonts.get(font);
     if (found != nullptr) return found;
-    found = Font::load(font, theClient().interfaces.spriteProvider, theClient().interfaces.fontProvider);
-    theClient().componentAssets.loadFailed = found == nullptr;
-    if (theClient().componentAssets.loadFailed) return nullptr;
+    found = Font::load(client, font, client.interfaces.spriteProvider, client.interfaces.fontProvider);
+    client.componentAssets.loadFailed = found == nullptr;
+    if (client.componentAssets.loadFailed) return nullptr;
     found->setNameIcons(nameIcons);
-    theClient().componentAssets.fonts.put(found, font);
+    client.componentAssets.fonts.put(found, font);
     return found;
 }
 
 namespace {
 
-Ref<Model> modelFromCache(int id, const AnimationFrame& at) {
-    Ref<Model> model = theClient().componentAssets.models.get(id);
+Ref<Model> modelFromCache(Client& client, int id, const AnimationFrame& at) {
+    Ref<Model> model = client.componentAssets.models.get(id);
     if (model == nullptr) {
-        const Ref<RawModel> raw = RawModel::create(theClient().interfaces.modelProvider, id);
+        const Ref<RawModel> raw = RawModel::create(client.interfaces.modelProvider, id);
         if (raw == nullptr) return nullptr;
-        model = raw->createModel(64, 768, -50, -10, -50);
+        model = raw->createModel(client, 64, 768, -50, -10, -50);
     }
-    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.frame, at.nextFrame, at.time);
+    return at.seq == nullptr ? model : at.seq->animateEntity(client, model, at.frame, at.nextFrame, at.time);
 }
 
 } // namespace
 
-Ref<Model> Component::getModel(const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const {
-    theClient().componentAssets.loadFailed = false;
+Ref<Model> Component::getModel(Client& client, const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const {
+    client.componentAssets.loadFailed = false;
     const int id = active ? activeModelId : modelId;
     Ref<Model> model;
     switch (active ? activeModelType : modelType) {
     case FROM_CACHE:
         if (id == -1) return nullptr;
-        model = modelFromCache(id, at);
+        model = modelFromCache(client, id, at);
         break;
-    case NPC_HEAD: model = theClient().npcTypes.get(id)->getHeadModel(at); break;
+    case NPC_HEAD: model = client.npcTypes.get(id)->getHeadModel(client, at); break;
     case PLAYER_HEAD:
         if (appearance == nullptr) return nullptr;
-        model = appearance->getHeadModel(at);
+        model = appearance->getHeadModel(client, at);
         break;
-    case OBJECT: model = theClient().objTypes.get(id)->getModel(at.nextFrame, at.time, at.seq, 10, at.frame); break;
+    case OBJECT: model = client.objTypes.get(id)->getModel(client, at.nextFrame, at.time, at.seq, 10, at.frame); break;
     case NPC_BODY: {
         BodyPose pose;
         pose.action = at;
-        model = theClient().npcTypes.get(id)->getBodyModel(pose);
+        model = client.npcTypes.get(id)->getBodyModel(client, pose);
         break;
     }
     case OTHER_HEAD:  // described by the number
         if (appearance == nullptr) return nullptr;
-        model = appearance->getHeadModel(ushr(modelId, 16), modelId & 0xFFFF, modelFrameCycle, at);
+        model = appearance->getHeadModel(client, ushr(modelId, 16), modelId & 0xFFFF, modelFrameCycle, at);
         break;
     default: return nullptr;
     }
-    theClient().componentAssets.loadFailed = model == nullptr;
+    client.componentAssets.loadFailed = model == nullptr;
     return model;
 }
 

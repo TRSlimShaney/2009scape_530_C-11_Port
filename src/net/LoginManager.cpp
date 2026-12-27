@@ -65,205 +65,205 @@ const int REVISION = 530;
 
 int randomNumber(double limit) { return truncToInt(randomDouble() * limit); }
 
-void finish(int newReply) {
-    theClient().login.reply = newReply;
-    theClient().login.step = IDLE;
-    theClient().protocol.close();
+void finish(Client& client, int newReply) {
+    client.login.reply = newReply;
+    client.login.step = IDLE;
+    client.protocol.close();
 }
 
 // Once, on the other port. False if that has happened.
-bool retry(int failure) {
-    if (theClient().login.errors >= 1) {
-        finish(failure);
+bool retry(Client& client, int failure) {
+    if (client.login.errors >= 1) {
+        finish(client, failure);
         return false;
     }
-    theClient().protocol.close();
-    theClient().login.errors++;
-    theClient().login.loops = 0;
-    theClient().login.step = CONNECT;
-    theClient().gameServer.switchPort();
+    client.protocol.close();
+    client.login.errors++;
+    client.login.loops = 0;
+    client.login.step = CONNECT;
+    client.gameServer.switchPort();
     return true;
 }
 
-void greet() {
-    theClient().user.name37 = theClient().user.usernameInput.toBase37();
-    Packet& out = theClient().protocol.outboundBuffer;
+void greet(Client& client) {
+    client.user.name37 = client.user.usernameInput.toBase37();
+    Packet& out = client.protocol.outboundBuffer;
     out.offset = 0;
     out.p1(14);
-    out.p1((int)(theClient().user.name37 >> 16 & 31));
-    const int answer = theClient().protocol.ask(out);
-    if (answer == 0) theClient().login.step = SEND;
-    else finish(answer);
+    out.p1((int)(client.user.name37 >> 16 & 31));
+    const int answer = client.protocol.ask(out);
+    if (answer == 0) client.login.step = SEND;
+    else finish(client, answer);
 }
 
-void writeArchiveChecksums(Buffer& out) {
+void writeArchiveChecksums(Client& client, Buffer& out) {
     const Borrowed<Js5> archives[] = {
-        theClient().archives.all[Archives::SKELETONS],  theClient().archives.all[Archives::BASES],  theClient().archives.all[Archives::CONFIG],  theClient().archives.all[Archives::INTERFACES],  theClient().archives.all[Archives::SOUNDS],  theClient().archives.all[Archives::MAPS],  theClient().archives.all[Archives::MUSIC],
-        theClient().archives.all[Archives::MODELS],  theClient().archives.all[Archives::SPRITES],  theClient().archives.all[Archives::TEXTURE_OPS],  theClient().archives.all[Archives::BINARY], theClient().archives.all[Archives::JINGLES], theClient().archives.all[Archives::SCRIPTS], theClient().archives.all[Archives::FONTS],
-        theClient().archives.all[Archives::SAMPLES], theClient().archives.all[Archives::INSTRUMENTS], theClient().archives.all[Archives::LOCS], theClient().archives.all[Archives::ENUMS], theClient().archives.all[Archives::NPCS], theClient().archives.all[Archives::ITEMS], theClient().archives.all[Archives::SEQUENCES],
-        theClient().archives.all[Archives::SPOT_ANIMS], theClient().archives.all[Archives::VARBITS], theClient().archives.all[Archives::WORLD_MAPS], theClient().archives.all[Archives::PHRASES], theClient().archives.all[Archives::GLOBAL_PHRASES], theClient().archives.all[Archives::MATERIALS], theClient().archives.all[Archives::PARTICLES],
+        client.archives.all[Archives::SKELETONS],  client.archives.all[Archives::BASES],  client.archives.all[Archives::CONFIG],  client.archives.all[Archives::INTERFACES],  client.archives.all[Archives::SOUNDS],  client.archives.all[Archives::MAPS],  client.archives.all[Archives::MUSIC],
+        client.archives.all[Archives::MODELS],  client.archives.all[Archives::SPRITES],  client.archives.all[Archives::TEXTURE_OPS],  client.archives.all[Archives::BINARY], client.archives.all[Archives::JINGLES], client.archives.all[Archives::SCRIPTS], client.archives.all[Archives::FONTS],
+        client.archives.all[Archives::SAMPLES], client.archives.all[Archives::INSTRUMENTS], client.archives.all[Archives::LOCS], client.archives.all[Archives::ENUMS], client.archives.all[Archives::NPCS], client.archives.all[Archives::ITEMS], client.archives.all[Archives::SEQUENCES],
+        client.archives.all[Archives::SPOT_ANIMS], client.archives.all[Archives::VARBITS], client.archives.all[Archives::WORLD_MAPS], client.archives.all[Archives::PHRASES], client.archives.all[Archives::GLOBAL_PHRASES], client.archives.all[Archives::MATERIALS], client.archives.all[Archives::PARTICLES],
     };
     for (const Borrowed<Js5>& archive : archives) out.p4(archive->getChecksum());
     if (GlobalConfig::LOGIN_FAKE_IDX28) out.p4(0);
 }
 
 // Who logs in goes encrypted, with the key for the numbers of the packets from then on.
-void sendLogin() {
-    Packet& secret = theClient().protocol.outboundBuffer;
-    theClient().protocol.socket->read(theClient().protocol.inboundBuffer.data.data(), 8);
-    theClient().protocol.inboundBuffer.offset = 0;
+void sendLogin(Client& client) {
+    Packet& secret = client.protocol.outboundBuffer;
+    client.protocol.socket->read(client.protocol.inboundBuffer.data.data(), 8);
+    client.protocol.inboundBuffer.offset = 0;
     UniqueArray<int> key(4);
-    key[2] = theClient().protocol.inboundBuffer.g4();
-    key[3] = theClient().protocol.inboundBuffer.g4();
+    key[2] = client.protocol.inboundBuffer.g4();
+    key[3] = client.protocol.inboundBuffer.g4();
     key[1] = randomNumber(9.9999999E7);
     key[0] = randomNumber(9.9999999E7);
     secret.offset = 0;
     secret.p1(10);
     for (int part : key) secret.p4(part);
-    secret.p8(theClient().user.usernameInput.toBase37());
-    secret.pjstr(theClient().user.password);
+    secret.p8(client.user.usernameInput.toBase37());
+    secret.pjstr(client.user.password);
     for (int i = 0; i < 3 && GlobalConfig::LOGIN_EXTRA_INFO; i++) secret.pjstr("");
     secret.rsaenc(GlobalConfig::rsaKey());
 
     Buffer out(5000);
-    out.p1(theClient().state == Client::RECONNECTING ? 18 : 16);  // again after a lost connection, or new
-    out.p2(secret.offset + Buffer::gjstrlen(theClient().settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
+    out.p1(client.state == Client::RECONNECTING ? 18 : 16);  // again after a lost connection, or new
+    out.p2(secret.offset + Buffer::gjstrlen(client.settings) + 159 + (GlobalConfig::LOGIN_FAKE_IDX28 ? 4 : 0));
     out.p4(REVISION);
-    out.p1(theClient().login.loginType);
-    out.p1(theClient().advertSuppressed ? 1 : 0);
+    out.p1(client.login.loginType);
+    out.p1(client.advertSuppressed ? 1 : 0);
     out.p1(1);
-    out.p1(theClient().displayMode.getWindowMode());
-    out.p2(theClient().canvasWidth);
-    out.p2(theClient().canvasHeight);
-    out.p1(theClient().preferences.antiAliasingMode);
-    theClient().archives.writeComputerId(out);
-    out.pjstr(theClient().settings);
-    out.p4(theClient().affiliate);
-    out.p4(theClient().preferences.toBits());
-    theClient().preferences.sentToServer = true;
-    out.p2(theClient().protocol.verifyId);
-    writeArchiveChecksums(out);
+    out.p1(client.displayMode.getWindowMode());
+    out.p2(client.canvasWidth);
+    out.p2(client.canvasHeight);
+    out.p1(client.preferences.antiAliasingMode);
+    client.archives.writeComputerId(out);
+    out.pjstr(client.settings);
+    out.p4(client.affiliate);
+    out.p4(client.preferences.toBits());
+    client.preferences.sentToServer = true;
+    out.p2(client.protocol.verifyId);
+    writeArchiveChecksums(client, out);
     out.pdata(secret.data, secret.offset);
-    theClient().protocol.socket->write(out.data.data(), out.offset);
+    client.protocol.socket->write(out.data.data(), out.offset);
 
     secret.setKey(key);
     for (int& part : key) part += 50;
-    theClient().protocol.inboundBuffer.setKey(key);
-    theClient().login.step = READ_REPLY;
+    client.protocol.inboundBuffer.setKey(key);
+    client.login.step = READ_REPLY;
 }
 
-void readReply() {
-    const int reply = theClient().protocol.socket->read();
+void readReply(Client& client) {
+    const int reply = client.protocol.socket->read();
     switch (reply) {
         case HOPPING:
-            theClient().login.step = READ_HOP_TIME;
+            client.login.step = READ_HOP_TIME;
             break;
         case REFUSED:
-            theClient().login.step = READ_REFUSAL;
+            client.login.step = READ_REFUSAL;
             break;
         case OK:
-            theClient().login.step = READ_PLAYER;
+            client.login.step = READ_PLAYER;
             break;
         case WAIT:
-            theClient().login.step = DELAYED;
-            theClient().login.reply = reply;
+            client.login.step = DELAYED;
+            client.login.reply = reply;
             break;
         case RECONNECTED:
-            theClient().login.step = IDLE;
-            theClient().login.reply = reply;
+            client.login.step = IDLE;
+            client.login.reply = reply;
             break;
         case TRY_AGAIN:
-            if (theClient().login.errors < 1) {
-                theClient().protocol.close();
-                theClient().login.step = CONNECT;
-                theClient().login.errors++;
-                theClient().login.loops = 0;
+            if (client.login.errors < 1) {
+                client.protocol.close();
+                client.login.step = CONNECT;
+                client.login.errors++;
+                client.login.loops = 0;
                 break;
             }
             // fall through
         default:
-            finish(reply);
+            finish(client, reply);
     }
 }
 
-void readPlayer() {
-    Packet& in = theClient().protocol.inboundBuffer;
-    theClient().protocol.socket->read(in.data.data(), 14);
+void readPlayer(Client& client) {
+    Packet& in = client.protocol.inboundBuffer;
+    client.protocol.socket->read(in.data.data(), 14);
     in.offset = 0;
-    theClient().login.staffModLevel = in.g1();
-    theClient().login.blackmarks = in.g1();
-    theClient().login.playerUnderage = in.g1() == 1;
-    theClient().login.parentalChatConsent = in.g1() == 1;
-    theClient().login.parentalAdvertConsent = in.g1() == 1;
-    theClient().login.mapQuickChat = in.g1() == 1;
-    theClient().mouseRecorder.isWanted = in.g1() == 1;
-    theClient().players.selfId = in.g2();
-    theClient().login.playerMember = in.g1() == 1;
-    theClient().login.mapMembers = in.g1() == 1;
-    theClient().locTypes.setAllowMembers(theClient().login.mapMembers);
-    theClient().objTypes.setAllowMembers(theClient().login.mapMembers);
-    theClient().protocol.opcode = in.g1isaac();
-    theClient().protocol.length = in.g2();
-    theClient().login.step = READ_MAP;
+    client.login.staffModLevel = in.g1();
+    client.login.blackmarks = in.g1();
+    client.login.playerUnderage = in.g1() == 1;
+    client.login.parentalChatConsent = in.g1() == 1;
+    client.login.parentalAdvertConsent = in.g1() == 1;
+    client.login.mapQuickChat = in.g1() == 1;
+    client.mouseRecorder.isWanted = in.g1() == 1;
+    client.players.selfId = in.g2();
+    client.login.playerMember = in.g1() == 1;
+    client.login.mapMembers = in.g1() == 1;
+    client.locTypes.setAllowMembers(client.login.mapMembers);
+    client.objTypes.setAllowMembers(client.login.mapMembers);
+    client.protocol.opcode = in.g1isaac();
+    client.protocol.length = in.g2();
+    client.login.step = READ_MAP;
 }
 
-void readMap() {
-    theClient().protocol.socket->read(theClient().protocol.inboundBuffer.data.data(), theClient().protocol.length);
-    theClient().login.reply = OK;
-    theClient().login.step = IDLE;
-    theClient().startSession();
-    theClient().scene.centralZoneX = -1;
-    MapPackets::readMap(theClient().protocol.inboundBuffer, theClient().protocol.length);
-    theClient().protocol.opcode = -1;
+void readMap(Client& client) {
+    client.protocol.socket->read(client.protocol.inboundBuffer.data.data(), client.protocol.length);
+    client.login.reply = OK;
+    client.login.step = IDLE;
+    client.startSession();
+    client.scene.centralZoneX = -1;
+    MapPackets::readMap(client, client.protocol.inboundBuffer, client.protocol.length);
+    client.protocol.opcode = -1;
 }
 
 // Goes one step on. False if what it takes hasn't come.
-bool advance() {
-    const auto hasCome = [](int length) { return theClient().protocol.socket->available() >= length; };
-    switch (theClient().login.step) {
+bool advance(Client& client) {
+    const auto hasCome = [&client](int length) { return client.protocol.socket->available() >= length; };
+    switch (client.login.step) {
         case CONNECT:
-            if (theClient().jsonConfig != nullptr) {
-                theClient().gameServer.host = theClient().jsonConfig->ip_management;
-                theClient().gameServer.port = theClient().jsonConfig->server_port + theClient().worldListId;
+            if (client.jsonConfig != nullptr) {
+                client.gameServer.host = client.jsonConfig->ip_management;
+                client.gameServer.port = client.jsonConfig->server_port + client.worldListId;
             }
-            theClient().protocol.socket = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
-            theClient().login.step = GREET;
+            client.protocol.socket = Connection::open(client, client.gameServer.host, client.gameServer.port);
+            client.login.step = GREET;
             return true;
         case GREET:
-            if (!theClient().protocol.isOpen()) return false;
-            greet();
+            if (!client.protocol.isOpen()) return false;
+            greet(client);
             return true;
         case SEND:
             if (!hasCome(8)) return false;
-            sendLogin();
+            sendLogin(client);
             return true;
         case READ_REPLY:
             if (!hasCome(1)) return false;
-            readReply();
-            return theClient().login.step != CONNECT;  // that is for the next cycle
+            readReply(client);
+            return client.login.step != CONNECT;  // that is for the next cycle
         case CONTINUE:
-            theClient().protocol.outboundBuffer.offset = 0;
-            theClient().protocol.outboundBuffer.p1isaac(17);
-            theClient().protocol.socket->write(theClient().protocol.outboundBuffer.data.data(), theClient().protocol.outboundBuffer.offset);
-            theClient().login.step = READ_REPLY;
+            client.protocol.outboundBuffer.offset = 0;
+            client.protocol.outboundBuffer.p1isaac(17);
+            client.protocol.socket->write(client.protocol.outboundBuffer.data.data(), client.protocol.outboundBuffer.offset);
+            client.login.step = READ_REPLY;
             return false;
         case READ_HOP_TIME:
             if (!hasCome(1)) return false;
-            theClient().login.hopTime = (theClient().protocol.socket->read() + 3) * 60;
-            finish(HOPPING);
+            client.login.hopTime = (client.protocol.socket->read() + 3) * 60;
+            finish(client, HOPPING);
             return false;
         case READ_REFUSAL:
             if (!hasCome(1)) return false;
-            theClient().login.disallowResult = theClient().protocol.socket->read();
-            finish(REFUSED);
+            client.login.disallowResult = client.protocol.socket->read();
+            finish(client, REFUSED);
             return false;
         case READ_PLAYER:
             if (!hasCome(14)) return false;
-            readPlayer();
+            readPlayer(client);
             return true;
         case READ_MAP:
-            if (!hasCome(theClient().protocol.length)) return false;
-            readMap();
+            if (!hasCome(client.protocol.length)) return false;
+            readMap(client);
             return false;
         default:  // IDLE, DELAYED
             return false;
@@ -272,43 +272,43 @@ bool advance() {
 
 // Before the login, if no world is chosen: a server says which.
 
-void finishHop(int newReply) {
-    theClient().login.reply = newReply;
-    theClient().login.hopStep = IDLE;
-    theClient().protocol.close();
+void finishHop(Client& client, int newReply) {
+    client.login.reply = newReply;
+    client.login.hopStep = IDLE;
+    client.protocol.close();
 }
 
-bool retryHop(int failure) {
-    if (theClient().login.hopErrors >= 1) {
-        finishHop(failure);
+bool retryHop(Client& client, int failure) {
+    if (client.login.hopErrors >= 1) {
+        finishHop(client, failure);
         return false;
     }
-    theClient().protocol.close();
-    theClient().login.hopErrors++;
-    theClient().login.hopLoops = 0;
-    theClient().login.hopStep = HOP_CONNECT;
-    theClient().worldListServer.switchPort();
+    client.protocol.close();
+    client.login.hopErrors++;
+    client.login.hopLoops = 0;
+    client.login.hopStep = HOP_CONNECT;
+    client.worldListServer.switchPort();
     return true;
 }
 
-bool advanceHop() {
-    if (theClient().login.hopStep == HOP_CONNECT) {
-        theClient().protocol.socket = Connection::open(theClient().worldListServer.host, theClient().worldListServer.port);
-        theClient().login.hopStep = HOP_ASK;
+bool advanceHop(Client& client) {
+    if (client.login.hopStep == HOP_CONNECT) {
+        client.protocol.socket = Connection::open(client, client.worldListServer.host, client.worldListServer.port);
+        client.login.hopStep = HOP_ASK;
         return true;
     }
-    if (theClient().login.hopStep == HOP_ASK) {
-        if (!theClient().protocol.isOpen()) return false;
-        const int answer = theClient().protocol.ask(theClient().protocol.outboundBuffer);
-        if (answer == 101) theClient().login.hopStep = HOP_READ_WORLD;
-        else finishHop(answer);
+    if (client.login.hopStep == HOP_ASK) {
+        if (!client.protocol.isOpen()) return false;
+        const int answer = client.protocol.ask(client.protocol.outboundBuffer);
+        if (answer == 101) client.login.hopStep = HOP_READ_WORLD;
+        else finishHop(client, answer);
         return true;
     }
-    if (theClient().login.hopStep == HOP_READ_WORLD && theClient().protocol.socket->available() >= 2) {
-        const int high = theClient().protocol.socket->read();
-        theClient().worlds.hopWorld(high << 8 | theClient().protocol.socket->read());
-        finishHop(NO_WORLD);
-        if (theClient().user.worldId != -1) theClient().login.clear();
+    if (client.login.hopStep == HOP_READ_WORLD && client.protocol.socket->available() >= 2) {
+        const int high = client.protocol.socket->read();
+        client.worlds.hopWorld(high << 8 | client.protocol.socket->read());
+        finishHop(client, NO_WORLD);
+        if (client.user.worldId != -1) client.login.clear();
     }
     return false;
 }
@@ -328,20 +328,20 @@ void LoginManager::clear() {
 void LoginManager::loopAuto() {
     if (hopStep == IDLE) return;
     try {
-        if (++hopLoops > MAX_HOP_CYCLES && !retryHop(TIMED_OUT)) return;
-        while (advanceHop()) {}
+        if (++hopLoops > MAX_HOP_CYCLES && !retryHop(client_, TIMED_OUT)) return;
+        while (advanceHop(client_)) {}
     } catch (const IoError&) {
-        retryHop(FAILED);
+        retryHop(client_, FAILED);
     }
 }
 
 void LoginManager::loop() {
     if (step == IDLE || step == DELAYED) return;
     try {
-        if (++loops > MAX_CYCLES && !retry(TIMED_OUT)) return;
-        while (advance()) {}
+        if (++loops > MAX_CYCLES && !retry(client_, TIMED_OUT)) return;
+        while (advance(client_)) {}
     } catch (const IoError&) {
-        retry(FAILED);
+        retry(client_, FAILED);
     }
 }
 
@@ -350,14 +350,14 @@ void LoginManager::continueDelayedLogin() {
 }
 
 void LoginManager::startLogin(const Text& username, const Text& password, int type) {
-    theClient().user.usernameInput = username;
-    theClient().user.password = password;
+    client_.user.usernameInput = username;
+    client_.user.password = password;
     loginType = type;
     if (username == "" || password == "") {
         reply = NOT_ENTERED;
         return;
     }
-    if (theClient().user.worldId != -1) {
+    if (client_.user.worldId != -1) {
         clear();
         return;
     }
@@ -365,7 +365,7 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
     hopErrors = 0;
     reply = NONE_YET;
     hopStep = HOP_CONNECT;
-    Buffer secret(theClient().config.keepsMistakes ? 128 : GlobalConfig::MOST_ENCRYPTED);  // the original's is too small 1 time in 14
+    Buffer secret(client_.config.keepsMistakes ? 128 : GlobalConfig::MOST_ENCRYPTED);  // the original's is too small 1 time in 14
     secret.p1(10);
     secret.p2(randomNumber(99999.0));
     secret.p2(REVISION);
@@ -374,7 +374,7 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
     secret.pjstr(password);
     secret.p4(randomNumber(9.9999999E7));
     secret.rsaenc(GlobalConfig::rsaKey());
-    Packet& out = theClient().protocol.outboundBuffer;
+    Packet& out = client_.protocol.outboundBuffer;
     out.offset = 0;
     out.p1(210);
     out.p1(secret.offset);
@@ -382,46 +382,46 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
 }
 
 void LoginManager::processLogout() {
-    theClient().protocol.close();
-    Caches::clear();
-    theClient().scene.clear();
-    for (const auto& map : theClient().pathFinder.collisionMaps) map->clear();
-    theClient().worldMap.clear(false);
-    theClient().midiPlayer.fadeOut();
-    theClient().midiPlayer.jingle = false;
-    theClient().musicPlayer.groupId = -1;
-    theClient().areaSounds.clear(true);
-    theClient().scene.dynamicMapRegion = false;
-    theClient().scene.centralZoneX = theClient().scene.centralZoneY = 0;
-    theClient().camera.originX = theClient().camera.originY = 0;
-    theClient().miniMap.arrows.fill(HintArrow());
-    theClient().players.clear();
-    theClient().npcs.clear();
-    theClient().groundItems.clear();
-    theClient().camera.release();
-    theClient().protocol.verifyId = 0;
-    theClient().varps.reset();
-    theClient().titleScreen.open();
+    client_.protocol.close();
+    Caches::clear(client_);
+    client_.scene.clear();
+    for (const auto& map : client_.pathFinder.collisionMaps) map->clear();
+    client_.worldMap.clear(false);
+    client_.midiPlayer.fadeOut();
+    client_.midiPlayer.jingle = false;
+    client_.musicPlayer.groupId = -1;
+    client_.areaSounds.clear(true);
+    client_.scene.dynamicMapRegion = false;
+    client_.scene.centralZoneX = client_.scene.centralZoneY = 0;
+    client_.camera.originX = client_.camera.originY = 0;
+    client_.miniMap.arrows.fill(HintArrow());
+    client_.players.clear();
+    client_.npcs.clear();
+    client_.groundItems.clear();
+    client_.camera.release();
+    client_.protocol.verifyId = 0;
+    client_.varps.reset();
+    client_.titleScreen.open();
 }
 
 void LoginManager::reconnect() {
-    theClient().protocol.reset();
-    theClient().miniMenu.isOpen = false;
-    theClient().miniMenu.truncate(0);
-    theClient().miniMap.flagX = 0;
-    theClient().miniMap.state = 0;
-    theClient().user.rebootTimer = 0;
-    for (const Ref<Player>& player : theClient().players.players) {
+    client_.protocol.reset();
+    client_.miniMenu.isOpen = false;
+    client_.miniMenu.truncate(0);
+    client_.miniMap.flagX = 0;
+    client_.miniMap.state = 0;
+    client_.user.rebootTimer = 0;
+    for (const Ref<Player>& player : client_.players.players) {
         if (player != nullptr) player->faceEntity = -1;
     }
-    for (const Ref<Npc>& npc : theClient().npcs.npcs) {
+    for (const Ref<Npc>& npc : client_.npcs.npcs) {
         if (npc != nullptr) npc->faceEntity = -1;
     }
-    theClient().inventories.clear();
-    theClient().camera.mode = Camera::FOLLOW;
-    theClient().setState(Client::PLAYING);
-    theClient().screenAreas.redrawAll();
-    ClientProt::sendWindowDetails();
+    client_.inventories.clear();
+    client_.camera.mode = Camera::FOLLOW;
+    client_.setState(Client::PLAYING);
+    client_.screenAreas.redrawAll();
+    ClientProt::sendWindowDetails(client_);
 }
 
 } // namespace rt4

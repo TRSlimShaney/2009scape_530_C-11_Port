@@ -52,13 +52,13 @@ void turn(int rotation, int last, int& x, int& y) {
     y = turnedY[rotation];
 }
 
-void makeWalkable(int level, int x, int y) {
-    if (x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1) theClient().pathFinder.collisionMaps[level]->flags.at(x, y) &= ~CollisionMap::UNKNOWN;
+void makeWalkable(Client& client, int level, int x, int y) {
+    if (x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1) client.pathFinder.collisionMaps[level]->flags.at(x, y) &= ~CollisionMap::UNKNOWN;
 }
 
 // What follows the tiles in a file: the light, which it gives back, and lamps
 template <typename Place>
-Environment readLights(Buffer& buffer, const Place& place) {
+Environment readLights(Client& client, Buffer& buffer, const Place& place) {
     Environment environment;
     while (buffer.offset < buffer.data.length()) {
         const int kind = buffer.g1();
@@ -68,12 +68,12 @@ Environment readLights(Buffer& buffer, const Place& place) {
                 if (buffer.g1() == 1) buffer.offset += 256;
             }
         } else if (kind == 0) {
-            environment = Environment(theClient().atmosphere.ordinary, buffer);
+            environment = Environment(client.atmosphere.ordinary, buffer);
         } else if (kind == 1) {
             for (int left = buffer.g1(); left > 0; left--) {
-                Light light(buffer);
+                Light light(client, buffer);
                 if (light.flickerPreset == Light::OWN_FLICKER) {
-                    const Ref<LightType> type = theClient().lightTypes.get(buffer.g2());
+                    const Ref<LightType> type = client.lightTypes.get(buffer.g2());
                     light.flicker = {type->flickerType, type->flickerSpeed, type->alphaMin, type->alphaMax};
                 }
                 place(light);
@@ -85,19 +85,19 @@ Environment readLights(Buffer& buffer, const Place& place) {
     return environment;
 }
 
-void addLight(Light& light) {
+void addLight(Client& client, Light& light) {
     const int x = light.x >> 7, y = light.y >> 7;
     if (!isOnMap(x, y)) return;
-    light.onBridge = (theClient().scene.renderFlags.at(1, x, y) & 2) != 0;
+    light.onBridge = (client.scene.renderFlags.at(1, x, y) & 2) != 0;
     // The original client also loses its place on the map here, so that most shine on nothing.
-    light.y = theClient().scene.tileHeights().at(light.level, x, y) - light.y;
-    theClient().lights.add(std::move(light));
+    light.y = client.scene.tileHeights().at(light.level, x, y) - light.y;
+    client.lights.add(std::move(light));
 }
 
 // How the colours of this visit to the map differ from what they should be
-int varied(int hsl) {
-    const int lightness = ints::clamp((hsl & 0x7F) + (theClient().scene.lightnessJitter >> 1), 0, 127);
-    return ((hsl + ((theClient().scene.hueJitter >> 2) << 10)) & 0xFC00) + (hsl & 0x380) + lightness;
+int varied(Client& client, int hsl) {
+    const int lightness = ints::clamp((hsl & 0x7F) + (client.scene.lightnessJitter >> 1), 0, 127);
+    return ((hsl + ((client.scene.hueJitter >> 2) << 10)) & 0xFC00) + (hsl & 0x380) + lightness;
 }
 
 struct ColorSum {
@@ -113,13 +113,13 @@ struct ColorSum {
 };
 
 // The colours of the underlays run into each other: each is the average of 10x10 tiles.
-void blendUnderlays(const GroundLevel& ground, GroundColors& colors) {
+void blendUnderlays(Client& client, const GroundLevel& ground, GroundColors& colors) {
     ColorSum columns[SIZE] = {};
     const auto addRow = [&](int x, int sign) {
         if (x < 0 || x >= SIZE) return;
         for (int y = 0; y < SIZE; y++) {
             if (ground.underlay[x][y] == 0) continue;
-            const Ref<FluType> type = theClient().fluTypes.get(ground.underlay[x][y] - 1);
+            const Ref<FluType> type = client.fluTypes.get(ground.underlay[x][y] - 1);
             columns[y].add({type->weightedHue, type->saturation, type->lightness, type->chroma, 1}, sign);
         }
     };
@@ -139,17 +139,17 @@ void blendUnderlays(const GroundLevel& ground, GroundColors& colors) {
 }
 
 // How light each corner is, by which way it faces and the shadows of objects
-void light(const GroundLevel& ground, const Grid<int>& heights, GroundColors& colors) {
+void light(Client& client, const GroundLevel& ground, const Grid<int>& heights, GroundColors& colors) {
     int lightX = -50, lightY = -10, lightZ = -50, ambient = 74;
-    const bool isLitByGl = theClient().gl.enabled && theClient().preferences.highDetailLighting;
-    if (theClient().gl.enabled) {
-        lightX = truncToInt(theClient().atmosphere.lightPosition[0]);
-        lightY = truncToInt(theClient().atmosphere.lightPosition[1]);
-        lightZ = truncToInt(theClient().atmosphere.lightPosition[2]);
+    const bool isLitByGl = client.gl.enabled && client.preferences.highDetailLighting;
+    if (client.gl.enabled) {
+        lightX = truncToInt(client.atmosphere.lightPosition[0]);
+        lightY = truncToInt(client.atmosphere.lightPosition[1]);
+        lightZ = truncToInt(client.atmosphere.lightPosition[2]);
         ambient = 96;
     }
     const int length = truncToInt(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
-    const int strength = (length * (theClient().gl.enabled ? 1024 : 768)) >> 8;
+    const int strength = (length * (client.gl.enabled ? 1024 : 768)) >> 8;
     for (int x = 1; x < SIZE - 1; x++) {
         for (int y = 1; y < SIZE - 1; y++) {
             const auto& at = ground.shadow;
@@ -161,21 +161,21 @@ void light(const GroundLevel& ground, const Grid<int>& heights, GroundColors& co
             const int slopeX = heights.at(x + 1, y) - heights.at(x - 1, y), slopeZ = heights.at(x, y + 1) - heights.at(x, y - 1);
             const int size = truncToInt(std::sqrt((double)(slopeX * slopeX + slopeZ * slopeZ + 65536)));
             const int facing = divide(slopeX << 8, size) * lightX + divide(-65536, size) * lightY + divide(slopeZ << 8, size) * lightZ;
-            colors.light[x][y] = divide(facing, strength) + ambient - (theClient().gl.enabled ? truncToInt((float)shadow * 1.7f) : shadow);
+            colors.light[x][y] = divide(facing, strength) + ambient - (client.gl.enabled ? truncToInt((float)shadow * 1.7f) : shadow);
         }
     }
 }
 
-bool isWater(const FloType& type) {
-    return type.texture != -1 && theClient().rasteriser.textures->info(type.texture).material == Materials::WATER;
+bool isWater(Client& client, const FloType& type) {
+    return type.texture != -1 && client.rasteriser.textures->info(type.texture).material == Materials::WATER;
 }
 
 // The colour and density of the water on a tile or next to it, or 0
-int waterAt(const GroundLevel& ground, int x, int y) {
+int waterAt(Client& client, const GroundLevel& ground, int x, int y) {
     const auto look = [&](int atX, int atY) {
         if (!isOnMap(atX, atY) || ground.overlay[atX][atY] == 0) return 0;
-        const Ref<FloType> type = theClient().floTypes.get(ground.overlay[atX][atY] - 1);
-        return isWater(*type) ? type->waterColor + (type->waterOpacity << 24) : 0;
+        const Ref<FloType> type = client.floTypes.get(ground.overlay[atX][atY] - 1);
+        return isWater(client, *type) ? type->waterColor + (type->waterOpacity << 24) : 0;
     };
     if (const int water = look(x, y)) return water;
     for (int nextX = x - 1; nextX <= x + 1; nextX++) {
@@ -188,13 +188,13 @@ int waterAt(const GroundLevel& ground, int x, int y) {
 
 } // namespace
 
-Terrain::Terrain(bool underwater) : underwater(underwater), levels(underwater ? 1 : 4) {
-    theClient().scene.firstVisibleLevel = 99;
+Terrain::Terrain(Client& client, bool underwater) : client_(client), underwater(underwater), levels(underwater ? 1 : 4) {
+    client_.scene.firstVisibleLevel = 99;
 }
 
 void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, int noiseX, int noiseY) {
     const bool isUsed = isOnMap(x, y);
-    if (isUsed && !underwater) theClient().scene.renderFlags.at(level, x, y) = 0;
+    if (isUsed && !underwater) client_.scene.renderFlags.at(level, x, y) = 0;
     int code;
     while ((code = buffer.g1()) > 1) {
         const int overlay = code <= 49 ? buffer.g1() : 0;
@@ -207,14 +207,14 @@ void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, in
         } else if (code > 81) {
             ground.underlay[x][y] = (uint8_t)(code - 81);
         } else if (!underwater) {
-            theClient().scene.renderFlags.at(level, x, y) = (int8_t)(code - 49);
+            client_.scene.renderFlags.at(level, x, y) = (int8_t)(code - 49);
         }
     }
     int height = code == 1 ? buffer.g1() : 0;
     if (!isUsed) return;
-    int& to = theClient().scene.tileHeights().at(level, x, y);
+    int& to = client_.scene.tileHeights().at(level, x, y);
     if (underwater) {
-        to = theClient().scene.surface.heights.at(0, x, y) + height * 8;
+        to = client_.scene.surface.heights.at(0, x, y) + height * 8;
         return;
     }
     if (code == 0) {
@@ -222,30 +222,30 @@ void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, in
     } else if (height == 1) {
         height = 0;
     }
-    to = (level == 0 ? 0 : theClient().scene.tileHeights().at(level - 1, x, y)) - height * 8;
+    to = (level == 0 ? 0 : client_.scene.tileHeights().at(level - 1, x, y)) - height * 8;
 }
 
 void Terrain::read(const Array<int8_t>& data, int toX, int toY) {
-    const int noiseX = theClient().scene.centralZoneX * 8 - 48, noiseY = theClient().scene.centralZoneY * 8 - 48;
+    const int noiseX = client_.scene.centralZoneX * 8 - 48, noiseY = client_.scene.centralZoneY * 8 - 48;
     Buffer buffer(data);
     for (int level = 0; level < (int)levels.size(); level++) {
         for (int x = toX; x < toX + 64; x++) {
             for (int y = toY; y < toY + 64; y++) {
-                if (!underwater) makeWalkable(level, x, y);
+                if (!underwater) makeWalkable(client_, level, x, y);
                 readTile(buffer, level, x, y, 0, noiseX, noiseY);
             }
         }
     }
-    if (!theClient().gl.enabled || underwater) return;
-    const int regionId = (((toX + theClient().camera.originX) >> 6) << 8) + ((toY + theClient().camera.originY) >> 6);
-    const Environment environment = readLights(buffer, [&](Light& light) {
+    if (!client_.gl.enabled || underwater) return;
+    const int regionId = (((toX + client_.camera.originX) >> 6) << 8) + ((toY + client_.camera.originY) >> 6);
+    const Environment environment = readLights(client_, buffer, [&](Light& light) {
         light.isSteady = regionId == 8005 && light.x == 3063 && light.y == 3046 && light.level == 2;
         light.x += toX << 7;
         light.y += toY << 7;
-        addLight(light);
+        addLight(client_, light);
     });
     for (int x = std::max(toX >> 3, 0); x < std::min((toX >> 3) + 8, 13); x++) {
-        for (int y = std::max(toY >> 3, 0); y < std::min((toY >> 3) + 8, 13); y++) theClient().atmosphere.environments[x][y] = environment;
+        for (int y = std::max(toY >> 3, 0); y < std::min((toY >> 3) + 8, 13); y++) client_.atmosphere.environments[x][y] = environment;
     }
 }
 
@@ -260,27 +260,27 @@ void Terrain::readChunk(const Array<int8_t>& data, const MapPart& chunk) {
                 }
                 int x = regionX & 7, y = regionY & 7;
                 turn(chunk.rotation, 7, x, y);
-                if (!underwater) makeWalkable(chunk.toLevel, chunk.toX + x, chunk.toY + y);
+                if (!underwater) makeWalkable(client_, chunk.toLevel, chunk.toX + x, chunk.toY + y);
                 readTile(buffer, chunk.toLevel, chunk.toX + x, chunk.toY + y, chunk.rotation, 0, 0);
             }
         }
     }
-    if (!theClient().gl.enabled || underwater) return;
-    theClient().atmosphere.environments[chunk.toX >> 3][chunk.toY >> 3] = readLights(buffer, [&](Light& light) {
+    if (!client_.gl.enabled || underwater) return;
+    client_.atmosphere.environments[chunk.toX >> 3][chunk.toY >> 3] = readLights(client_, buffer, [&](Light& light) {
         if (!chunk.contains(light.level, light.x >> 7, light.y >> 7)) return;
         light.x &= 1023;
         light.y &= 1023;
         turn(chunk.rotation, 1023, light.x, light.y);
         light.x += chunk.toX << 7;
         light.y += chunk.toY << 7;
-        addLight(light);
+        addLight(client_, light);
     });
 }
 
 void Terrain::setEmpty(int level, int toX, int toY, int size) {
     // It goes on from the ground west and south of it, where that isn't as high as the level below.
-    Grid<int>& heights = theClient().scene.tileHeights()[level];
-    const auto below = [&](int x, int y) { return level == 0 ? 0 : theClient().scene.tileHeights().at(level - 1, x, y); };
+    Grid<int>& heights = client_.scene.tileHeights()[level];
+    const auto below = [&](int x, int y) { return level == 0 ? 0 : client_.scene.tileHeights().at(level - 1, x, y); };
     for (int x = std::max(toX, 0); x <= toX + size && x < SIZE; x++) {
         for (int y = std::max(toY, 0); y <= toY + size && y < SIZE; y++) {
             levels[level].shadow[x][y] = 127;
@@ -307,21 +307,21 @@ void Terrain::build() {
         for (int level = 0; level < 4; level++) {
             for (int x = 0; x < SIZE; x++) {
                 for (int y = 0; y < SIZE; y++) {
-                    if ((theClient().scene.renderFlags.at(level, x, y) & 1) == 0) continue;
-                    const int walkLevel = (theClient().scene.renderFlags.at(1, x, y) & 2) != 0 ? level - 1 : level;
-                    if (walkLevel >= 0) theClient().pathFinder.collisionMaps[walkLevel]->flags.at(x, y) |= CollisionMap::FLOOR;
+                    if ((client_.scene.renderFlags.at(level, x, y) & 1) == 0) continue;
+                    const int walkLevel = (client_.scene.renderFlags.at(1, x, y) & 2) != 0 ? level - 1 : level;
+                    if (walkLevel >= 0) client_.pathFinder.collisionMaps[walkLevel]->flags.at(x, y) |= CollisionMap::FLOOR;
                 }
             }
         }
-        theClient().scene.lightnessJitter = ints::clamp(theClient().scene.lightnessJitter + truncToInt(randomDouble() * 5.0) - 2, -16, 16);
-        theClient().scene.hueJitter = ints::clamp(theClient().scene.hueJitter + truncToInt(randomDouble() * 5.0) - 2, -8, 8);
+        client_.scene.lightnessJitter = ints::clamp(client_.scene.lightnessJitter + truncToInt(randomDouble() * 5.0) - 2, -16, 16);
+        client_.scene.hueJitter = ints::clamp(client_.scene.hueJitter + truncToInt(randomDouble() * 5.0) - 2, -8, 8);
     }
     for (int level = 0; level < (int)levels.size(); level++) buildLevel(level);
-    theClient().scene.mergeNormals();
+    client_.scene.mergeNormals();
     if (underwater) return;
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) {
-            if ((theClient().scene.renderFlags.at(1, x, y) & 2) != 0) theClient().scene.bridgeTile(x, y);
+            if ((client_.scene.renderFlags.at(1, x, y) & 2) != 0) client_.scene.bridgeTile(x, y);
         }
     }
     addOccluders();
@@ -329,16 +329,16 @@ void Terrain::build() {
 
 void Terrain::buildLevel(int level) {
     GroundLevel& ground = levels[level];
-    const Grid<int>& heights = theClient().scene.tileHeights()[level];
-    const Grid<int>& lowest = theClient().scene.tileHeights()[0];
+    const Grid<int>& heights = client_.scene.tileHeights()[level];
+    const Grid<int>& lowest = client_.scene.tileHeights()[0];
     const std::unique_ptr<GroundColors> colors(new GroundColors());
-    light(ground, heights, *colors);
-    blendUnderlays(ground, *colors);
+    light(client_, ground, heights, *colors);
+    blendUnderlays(client_, ground, *colors);
 
     for (int x = 1; x < SIZE - 1; x++) {
         for (int y = 1; y < SIZE - 1; y++) {
-            if (!underwater && !theClient().scene.isShown(level, x, y)) continue;
-            theClient().scene.firstVisibleLevel = std::min(theClient().scene.firstVisibleLevel, level);
+            if (!underwater && !client_.scene.isShown(level, x, y)) continue;
+            client_.scene.firstVisibleLevel = std::min(client_.scene.firstVisibleLevel, level);
             const int underlayId = ground.underlay[x][y], overlayId = ground.overlay[x][y];
             if (underlayId == 0 && overlayId == 0) continue;
 
@@ -353,7 +353,7 @@ void Terrain::buildLevel(int level) {
             }
             middle >>= 2;
             const bool isFlat = height.at[0] == height.at[1] && height.at[0] == height.at[2] && height.at[0] == height.at[3];
-            const Ref<FloType> overlay = overlayId == 0 ? Ref<FloType>() : theClient().floTypes.get(overlayId - 1);
+            const Ref<FloType> overlay = overlayId == 0 ? Ref<FloType>() : client_.floTypes.get(overlayId - 1);
             if (level > 0 && isFlat && (underlayId != 0 || ground.shape[x][y] == 0) && (overlay == nullptr || overlay->occludeUnderlay)) {
                 ground.hides[x][y] |= GroundLevel::FLOOR;
             }
@@ -363,47 +363,47 @@ void Terrain::buildLevel(int level) {
             for (int i = 0; i < 4; i++) below.at[i] = colors::NO_COLOR;
             if (underlayId != 0) {
                 const int hsl = colors->underlay[x][y];
-                underlayRgb = theClient().rasteriser.palette[colors::shadeUnderlay(varied(hsl), 96)];
-                underlayCastsShadow = hsl != -1 && theClient().fluTypes.get(underlayId - 1)->blockShadow;
+                underlayRgb = client_.rasteriser.palette[colors::shadeUnderlay(varied(client_, hsl), 96)];
+                underlayCastsShadow = hsl != -1 && client_.fluTypes.get(underlayId - 1)->blockShadow;
                 for (int i = 0; i < 4; i++) below.at[i] = colors::shadeUnderlay(hsl, light[i]);
             }
-            if (theClient().gl.enabled && !underwater && level == 0 && !theClient().scene.tileWaterData.empty()) {
-                if (const int water = waterAt(ground, x, y)) theClient().scene.tileWaterData.at(x, y) = water;
+            if (client_.gl.enabled && !underwater && level == 0 && !client_.scene.tileWaterData.empty()) {
+                if (const int water = waterAt(client_, ground, x, y)) client_.scene.tileWaterData.at(x, y) = water;
             }
 
-            Tile& tile = theClient().scene.makeTile(level, x, y);
+            Tile& tile = client_.scene.makeTile(level, x, y);
             if (overlay == nullptr) {
                 tile.ground = makeOwned<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
-                if (theClient().gl.enabled && level > 0 && underlayCastsShadow) {
-                    theClient().shadowMap.addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
+                if (client_.gl.enabled && level > 0 && underlayCastsShadow) {
+                    client_.shadowMap.addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
                 }
                 continue;
             }
 
             int texture = overlay->texture;
-            if (texture >= 0 && !theClient().rasteriser.textures->info(texture).repeating) texture = -1;
+            if (texture >= 0 && !client_.rasteriser.textures->info(texture).repeating) texture = -1;
             int hsl, overlayRgb;
             if (texture >= 0) {
                 hsl = -1;
-                overlayRgb = theClient().rasteriser.palette[colors::shadeOverlay(theClient().rasteriser.textures->info(texture).averageColor, 96)];
+                overlayRgb = client_.rasteriser.palette[colors::shadeOverlay(client_.rasteriser.textures->info(texture).averageColor, 96)];
             } else if (overlay->baseColor == -1) {
                 hsl = -2;
                 overlayRgb = 0;
             } else {
                 hsl = overlay->baseColor;
-                overlayRgb = theClient().rasteriser.palette[colors::shadeOverlay(varied(hsl), 96)];
+                overlayRgb = client_.rasteriser.palette[colors::shadeOverlay(varied(client_, hsl), 96)];
             }
-            if (overlay->secondaryColor >= 0) overlayRgb = theClient().rasteriser.palette[colors::shadeOverlay(varied(overlay->secondaryColor), 96)];
+            if (overlay->secondaryColor >= 0) overlayRgb = client_.rasteriser.palette[colors::shadeOverlay(varied(client_, overlay->secondaryColor), 96)];
             for (int i = 0; i < 4; i++) over.at[i] = colors::shadeOverlay(hsl, light[i]);
 
             const int shape = ground.shape[x][y] + GroundTile::PLAIN, rotation = ground.rotation[x][y];
             tile.ground = makeOwned<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
-            if (theClient().gl.enabled && level > 0) {
-                theClient().shadowMap.addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
+            if (client_.gl.enabled && level > 0) {
+                client_.shadowMap.addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
             }
         }
     }
-    if (theClient().gl.enabled) buildGroundMeshes(ground, *colors, level, underwater);
+    if (client_.gl.enabled) buildGroundMeshes(client_, ground, *colors, level, underwater);
 }
 
 // Finds large walls and floors, which hide what is behind them
@@ -426,21 +426,21 @@ void Terrain::addOccluders() {
         while (across.last < acrossEnd && isAllSet(across.last + 1)) across.last++;
         return (along.last + 1 - along.first) * (across.last + 1 - across.first);
     };
-    const LevelGrids<int>& heights = theClient().scene.tileHeights();
+    const LevelGrids<int>& heights = client_.scene.tileHeights();
     Range along, across;
     for (int level = 0; level < 4; level++) {
         for (int y = 0; y <= SIZE; y++) {
             for (int x = 0; x <= SIZE; x++) {
                 if ((levels[level].hides[x][y] & GroundLevel::WEST_WALL) != 0 &&
                     grow(y, level, 3, along, across, [&](int atY, int atLevel) { return (levels[atLevel].hides[x][atY] & GroundLevel::WEST_WALL) != 0; }) >= 8) {
-                    theClient().occlusion.add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights.at(across.last, x, along.first) - 240, heights.at(across.first, x, along.first)});
+                    client_.occlusion.add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights.at(across.last, x, along.first) - 240, heights.at(across.first, x, along.first)});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[x][i] &= ~GroundLevel::WEST_WALL;
                     }
                 }
                 if ((levels[level].hides[x][y] & GroundLevel::SOUTH_WALL) != 0 &&
                     grow(x, level, 3, along, across, [&](int atX, int atLevel) { return (levels[atLevel].hides[atX][y] & GroundLevel::SOUTH_WALL) != 0; }) >= 8) {
-                    theClient().occlusion.add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights.at(across.last, along.first, y) - 240, heights.at(across.first, along.first, y)});
+                    client_.occlusion.add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights.at(across.last, along.first, y) - 240, heights.at(across.first, along.first, y)});
                     for (int l = across.first; l <= across.last; l++) {
                         for (int i = along.first; i <= along.last; i++) levels[l].hides[i][y] &= ~GroundLevel::SOUTH_WALL;
                     }
@@ -448,7 +448,7 @@ void Terrain::addOccluders() {
                 if ((levels[level].hides[x][y] & GroundLevel::FLOOR) != 0 &&
                     grow(y, x, SIZE, along, across, [&](int atY, int atX) { return (levels[level].hides[atX][atY] & GroundLevel::FLOOR) != 0; }) >= 4) {
                     const int height = heights.at(level, across.first, along.first);
-                    theClient().occlusion.add(Occlusion::FLOOR, {across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height});
+                    client_.occlusion.add(Occlusion::FLOOR, {across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height});
                     for (int atX = across.first; atX <= across.last; atX++) {
                         for (int i = along.first; i <= along.last; i++) levels[level].hides[atX][i] &= ~GroundLevel::FLOOR;
                     }

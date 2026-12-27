@@ -12,6 +12,7 @@
 
 namespace rt4 {
 
+class Client;
 class GlTexture;
 class Js5;
 class SolidColorTexture;
@@ -32,9 +33,11 @@ struct TextureInfo {
 
 // The game's textures, made as they are needed; the ones used last are kept.
 class Textures {
+    Client& client_;
+
 public:
     // Archives: one with a file for each texture, one with all the infos, and the sprites
-    Textures(Js5& definitions, Js5& infos, Js5& sprites, int capacity, bool lowDetail);
+    Textures(Client& client, Js5& definitions, Js5& infos, Js5& sprites, int capacity, bool lowDetail);
     ~Textures();
 
     int count() const { return infos_.length(); }

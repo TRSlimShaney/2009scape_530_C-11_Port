@@ -35,7 +35,7 @@ typedef PadWheel::Hidden Hidden;
 
 } // namespace
 
-PadWheel::PadWheel() : hidden(new Hidden()) {}
+PadWheel::PadWheel(Client& client) : client_(client), hidden(new Hidden()) {}
 PadWheel::~PadWheel() = default;
 
 bool PadWheel::active() { Hidden& my = *hidden; return my.open; }
@@ -63,22 +63,22 @@ void PadWheel::frame() {
     if (at != -1) my.at = at;  // the last one stays as the stick springs back
     if (Gamepad::held(Gamepad::LT)) return;
     my.open = false;
-    if (my.at != -1) theClient().padFocus.openTab(PadDraw::string(TABS[my.at]));
+    if (my.at != -1) client_.padFocus.openTab(PadDraw::string(TABS[my.at]));
 }
 
 void PadWheel::draw() {
     Hidden& my = *hidden;
     if (!my.open) return;
-    const int w = 230, h = 155, x0 = theClient().canvasWidth / 2, y0 = theClient().canvasHeight / 2;
+    const int w = 230, h = 155, x0 = client_.canvasWidth / 2, y0 = client_.canvasHeight / 2;
     for (int i = 0; i < COUNT; i++) {
         const double a = i * 2 * PI / COUNT;
         const Text s = PadDraw::string(TABS[i]);
-        const int width = PadDraw::textWidth(s) + 14, x = x0 + (int)(std::sin(a) * w) - width / 2, y = y0 - (int)(std::cos(a) * h) - 11;
-        PadDraw::fill(x, y, width, 22, i == my.at ? 0xFFC83C : 0x14181C, i == my.at ? 256 : 220);
-        PadDraw::frame(x, y, width, 22, i == my.at ? 0xFFFFFF : 0x606468);
-        PadDraw::text(s, x + 7, y + 3, i == my.at ? 0x101010 : 0xFFFFFF, i != my.at);
+        const int width = PadDraw::textWidth(client_, s) + 14, x = x0 + (int)(std::sin(a) * w) - width / 2, y = y0 - (int)(std::cos(a) * h) - 11;
+        PadDraw::fill(client_, x, y, width, 22, i == my.at ? 0xFFC83C : 0x14181C, i == my.at ? 256 : 220);
+        PadDraw::frame(client_, x, y, width, 22, i == my.at ? 0xFFFFFF : 0x606468);
+        PadDraw::text(client_, s, x + 7, y + 3, i == my.at ? 0x101010 : 0xFFFFFF, i != my.at);
     }
-    PadDraw::changed(x0 - w - 60, y0 - h - 14, w * 2 + 120, h * 2 + 28);
+    PadDraw::changed(client_, x0 - w - 60, y0 - h - 14, w * 2 + 120, h * 2 + 28);
 }
 
 } // namespace rt4

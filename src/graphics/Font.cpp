@@ -216,12 +216,12 @@ Font::Font(const Array<int8_t>& data, const SpriteFile& sprites) : FontMetrics(d
     bottomPadding_ = bottom - lineHeight;
 }
 
-Ref<Font> Font::load(int id, Js5& sprites, Js5& metrics) {
-    if (!theClient().gl.enabled) return SoftwareFont::load(id, sprites, metrics);
+Ref<Font> Font::load(Client& client, int id, Js5& sprites, Js5& metrics) {
+    if (!client.gl.enabled) return SoftwareFont::load(id, sprites, metrics);
     const SpriteFile glyphs(sprites, id);
     if (!glyphs.isLoaded()) return nullptr;
     const Array<int8_t> data = metrics.fetchFile(id, 0);
-    return data == nullptr ? Ref<Font>() : Ref<Font>(makeRef<GlFont>(data, glyphs));
+    return data == nullptr ? Ref<Font>() : Ref<Font>(makeRef<GlFont>(client, data, glyphs));
 }
 
 Font::Style::Style(int color, int shadow, int alpha) : color(color), shadow(shadow), alpha(alpha) { reset(); }
@@ -251,7 +251,7 @@ void Font::Style::apply(const Text& tag) {
     else if (tag == "br") reset();
 }
 
-void Font::render(const Text& text, int x, int y, Style& style, const Offsets& xOffsets, const Offsets& yOffsets) {
+void Font::render(Client& client, const Text& text, int x, int y, Style& style, const Offsets& xOffsets, const Offsets& yOffsets) {
     const int top = y - lineHeight;
     const bool moved = !xOffsets.empty() || !yOffsets.empty();
     int count = 0;  // of the characters and icons so far
@@ -280,8 +280,8 @@ void Font::render(const Text& text, int x, int y, Style& style, const Offsets& x
         count++;
         if (character == 0) {
             if (IndexedSprite* icon = nameIcon(tag)) {
-                if (style.currentAlpha == 256) icon->renderTransparent(x + dx, y - icon->innerHeight + dy);
-                else icon->renderAlpha(x + dx, y - icon->innerHeight + dy, style.currentAlpha);
+                if (style.currentAlpha == 256) icon->renderTransparent(client, x + dx, y - icon->innerHeight + dy);
+                else icon->renderAlpha(client, x + dx, y - icon->innerHeight + dy, style.currentAlpha);
                 x += icon->innerWidth;
                 previous = 0;
             }
@@ -290,33 +290,33 @@ void Font::render(const Text& text, int x, int y, Style& style, const Offsets& x
         x += kerning(previous, character);
         if (character != ' ') {
             const int glyphX = x + glyphs_[character].xOffset + dx, glyphY = top + glyphs_[character].yOffset + dy;
-            if (style.currentShadow != -1) drawGlyph(character, glyphX + 1, glyphY + 1, style.currentShadow, style.currentAlpha);
-            drawGlyph(character, glyphX, glyphY, style.currentColor, style.currentAlpha);
+            if (style.currentShadow != -1) drawGlyph(client, character, glyphX + 1, glyphY + 1, style.currentShadow, style.currentAlpha);
+            drawGlyph(client, character, glyphX, glyphY, style.currentColor, style.currentAlpha);
         } else if (style.extraPerSpace > 0) {
             style.extraRest += style.extraPerSpace;
             x += style.extraRest >> 8;
             style.extraRest &= 0xFF;
         }
         const int width = widths_[character];
-        if (style.strikethrough != -1) Raster::drawHorizontalLine(x, top + truncToInt((double)lineHeight * 0.7), width, style.strikethrough);
-        if (style.underline != -1) Raster::drawHorizontalLine(x, moved ? y : y + 1, width, style.underline);
+        if (style.strikethrough != -1) Raster::drawHorizontalLine(client, x, top + truncToInt((double)lineHeight * 0.7), width, style.strikethrough);
+        if (style.underline != -1) Raster::drawHorizontalLine(client, x, moved ? y : y + 1, width, style.underline);
         x += width;
         previous = character;
     }
 }
 
-void Font::renderLeft(const Text& text, int x, int y, int color, int shadow) {
+void Font::renderLeft(Client& client, const Text& text, int x, int y, int color, int shadow) {
     if (text == nullptr) return;
     Style style(color, shadow);
-    render(text, x, y, style);
+    render(client, text, x, y, style);
 }
 
-void Font::renderCenter(const Text& text, int x, int y, int color, int shadow) {
-    renderLeft(text, x - getStringWidth(text) / 2, y, color, shadow);
+void Font::renderCenter(Client& client, const Text& text, int x, int y, int color, int shadow) {
+    renderLeft(client, text, x - getStringWidth(text) / 2, y, color, shadow);
 }
 
-void Font::renderRight(const Text& text, int x, int y, int color, int shadow) {
-    renderLeft(text, x - getStringWidth(text), y, color, shadow);
+void Font::renderRight(Client& client, const Text& text, int x, int y, int color, int shadow) {
+    renderLeft(client, text, x - getStringWidth(text), y, color, shadow);
 }
 
 // Has the line's spaces take up what it is short of width.
@@ -332,7 +332,7 @@ void Font::justify(const Text& line, int width, Style& style) const {
     if (spaces > 0) style.extraPerSpace = divide((width - getStringWidth(line)) << 8, spaces);
 }
 
-void Font::renderParagraph(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, int lineSpacing) {
+void Font::renderParagraph(Client& client, const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, int lineSpacing) {
     if (text == nullptr) return;
     Style style(color, shadow);
     if (lineSpacing == 0) lineSpacing = lineHeight;
@@ -354,47 +354,47 @@ void Font::renderParagraph(const Text& text, int x, int y, int width, int height
     for (int i = 0; i < count; i++, y += lineSpacing) {
         const Text& line = lines[i];
         if (halign == 1) {
-            render(line, x + (width - getStringWidth(line)) / 2, y, style);
+            render(client, line, x + (width - getStringWidth(line)) / 2, y, style);
         } else if (halign == 2) {
-            render(line, x + width - getStringWidth(line), y, style);
+            render(client, line, x + width - getStringWidth(line), y, style);
         } else if (halign == 0 || i == count - 1) {
-            render(line, x, y, style);
+            render(client, line, x, y, style);
         } else {
             justify(line, width, style);
-            render(line, x, y, style);
+            render(client, line, x, y, style);
             style.extraPerSpace = 0;
         }
     }
 }
 
-void Font::renderMoved(const Text& text, int x, int y, int color, const Offsets& xOffsets, const Offsets& yOffsets) {
+void Font::renderMoved(Client& client, const Text& text, int x, int y, int color, const Offsets& xOffsets, const Offsets& yOffsets) {
     Style style(color, 0);
-    render(text, x - getStringWidth(text) / 2, y, style, xOffsets, yOffsets);
+    render(client, text, x - getStringWidth(text) / 2, y, style, xOffsets, yOffsets);
 }
 
-void Font::renderWave(const Text& text, int x, int y, int color, int tick) {
+void Font::renderWave(Client& client, const Text& text, int x, int y, int color, int tick) {
     if (text == nullptr) return;
     Offsets yOffsets(text.length());
     for (int i = 0; i < text.length(); i++) yOffsets[i] = truncToInt(std::sin((double)i / 2.0 + (double)tick / 5.0) * 5.0);
-    renderMoved(text, x, y, color, Offsets(), yOffsets);
+    renderMoved(client, text, x, y, color, Offsets(), yOffsets);
 }
 
-void Font::renderWave2(const Text& text, int x, int y, int color, int tick) {
+void Font::renderWave2(Client& client, const Text& text, int x, int y, int color, int tick) {
     if (text == nullptr) return;
     Offsets xOffsets(text.length()), yOffsets(text.length());
     for (int i = 0; i < text.length(); i++) {
         xOffsets[i] = truncToInt(std::sin((double)i / 5.0 + (double)tick / 5.0) * 5.0);
         yOffsets[i] = truncToInt(std::sin((double)i / 3.0 + (double)tick / 5.0) * 5.0);
     }
-    renderMoved(text, x, y, color, xOffsets, yOffsets);
+    renderMoved(client, text, x, y, color, xOffsets, yOffsets);
 }
 
-void Font::renderShake(const Text& text, int x, int y, int color, int tick, int age) {
+void Font::renderShake(Client& client, const Text& text, int x, int y, int color, int tick, int age) {
     if (text == nullptr) return;
     const double height = std::max(0.0, 7.0 - (double)age / 8.0);
     Offsets yOffsets(text.length());
     for (int i = 0; i < text.length(); i++) yOffsets[i] = truncToInt(std::sin((double)i / 1.5 + (double)tick) * height);
-    renderMoved(text, x, y, color, Offsets(), yOffsets);
+    renderMoved(client, text, x, y, color, Offsets(), yOffsets);
 }
 
 namespace {
@@ -411,17 +411,17 @@ int randomGaps(int count, Random& random, std::vector<int>& xOffsets) {
 
 } // namespace
 
-int Font::renderIrregular(const Text& text, int x, int y, Random& random, int seed) {
+int Font::renderIrregular(Client& client, const Text& text, int x, int y, Random& random, int seed) {
     if (text == nullptr) return 0;
     random.setSeed(seed);
     Style style(0xFFFFFF, 0, (random.nextInt() & 0x1F) + 192);
     Offsets xOffsets;
     const int gaps = randomGaps(text.length(), random, xOffsets);
-    render(text, x, y, style, xOffsets);
+    render(client, text, x, y, style, xOffsets);
     return gaps;
 }
 
-int Font::renderIrregular(const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, ArrayView<int> bounds) {
+int Font::renderIrregular(Client& client, const Text& text, int x, int y, int width, int height, int color, int shadow, int halign, int valign, Random& random, int seed, ArrayView<int> bounds) {
     if (text == nullptr) return 0;
     random.setSeed(seed);
     Style style(color, shadow, (random.nextInt() & 0x1F) + 192);
@@ -432,7 +432,7 @@ int Font::renderIrregular(const Text& text, int x, int y, int width, int height,
     if (halign == 2) x += width - textWidth;
     if (valign == 1) y += (height - topPadding_ - bottomPadding_) / 2;
     if (valign == 2) y += height - topPadding_ - bottomPadding_;
-    render(text, x, y + topPadding_, style, xOffsets);
+    render(client, text, x, y + topPadding_, style, xOffsets);
     if (!bounds.empty()) {
         bounds[0] = x;
         bounds[1] = y;

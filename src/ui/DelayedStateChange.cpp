@@ -56,8 +56,8 @@ Change& changeFromServer(Hidden& my, DelayedStateChange::Kind kind, int id) {
     return *change;
 }
 
-void applyToComponent(const Change& change) {
-    const Ref<Component> component = theClient().interfaces.getComponent(change.id);
+void applyToComponent(Client& client, const Change& change) {
+    const Ref<Component> component = client.interfaces.getComponent(change.id);
     if (component == nullptr) return;
     // sets a member; whether that changed it
     const auto set = [](int& member, int value) {
@@ -128,26 +128,26 @@ void applyToComponent(const Change& change) {
         default:
             break;
     }
-    if (changed) theClient().interfaces.redraw(*component);
+    if (changed) client.interfaces.redraw(*component);
 }
 
-void apply(const Change& change) {
+void apply(Client& client, const Change& change) {
     if (change.kind == DelayedStateChange::VARC) {
-        if (change.id >= theClient().varcs.varcs.length()) return;
-        theClient().varcs.varcs.at(change.id) = change.first;
-        theClient().varcs.updates.add(change.id);
+        if (change.id >= client.varcs.varcs.length()) return;
+        client.varcs.varcs.at(change.id) = change.first;
+        client.varcs.updates.add(change.id);
     } else if (change.kind == DelayedStateChange::VARC_STRING) {
-        if (change.id >= theClient().varcs.varcstrs.length()) return;
-        theClient().varcs.varcstrs.at(change.id) = change.text;
-        theClient().varcs.stringUpdates.add(change.id);
+        if (change.id >= client.varcs.varcstrs.length()) return;
+        client.varcs.varcstrs.at(change.id) = change.text;
+        client.varcs.stringUpdates.add(change.id);
     } else {
-        applyToComponent(change);
+        applyToComponent(client, change);
     }
 }
 
 } // namespace
 
-DelayedStateChange::DelayedStateChange() : hidden(new Hidden()) {}
+DelayedStateChange::DelayedStateChange(Client& client) : client_(client), hidden(new Hidden()) {}
 DelayedStateChange::~DelayedStateChange() = default;
 
 void DelayedStateChange::clear() {
@@ -191,12 +191,12 @@ void DelayedStateChange::applyAll() {
     while (!my.ready.empty()) {
         const Change change = my.ready.front();
         my.ready.pop_front();
-        apply(change);
+        apply(client_, change);
     }
     while (!my.waiting.empty() && my.waiting.front().time <= MonotonicClock::currentTimeMillis()) {
         const Change change = my.waiting.front();
         my.waiting.pop_front();
-        if (change.isFromServer) apply(change);
+        if (change.isFromServer) apply(client_, change);
     }
 }
 

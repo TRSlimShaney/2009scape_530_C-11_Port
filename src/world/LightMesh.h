@@ -10,6 +10,7 @@
 
 namespace rt4 {
 
+class Client;
 class GlBuffer;
 struct Light;
 
@@ -23,8 +24,8 @@ public:
     int addVertex(const Light& light, int x, int y, int z, float normalX, float normalY, float normalZ);
     void addFan(const std::vector<int>& polygon);
     bool isEmpty() const { return indices_.empty(); }
-    void upload();  // after the last one
-    void draw();
+    void upload(Client& client);  // after the last one
+    void draw(Client& client);
 
 private:
     struct Vertex {

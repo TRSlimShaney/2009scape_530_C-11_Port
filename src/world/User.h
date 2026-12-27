@@ -10,13 +10,16 @@
 
 namespace rt4 {
 
+class Client;
 class HostName;
 class PlayerAppearance;
 
 // The one who plays, as far as the server tells of them alone. PlayerList::self is their Player.
 class User {
+    Client& client_;
+
 public:
-    User();
+    explicit User(Client& client);
     ~User();
 
     // What to do with other players

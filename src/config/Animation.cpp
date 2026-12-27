@@ -20,7 +20,7 @@ void Animation::start(int seq, int newDelay) {
     replays = 0;
 }
 
-AnimationFrame Animation::now() const { return id == -1 ? AnimationFrame() : AnimationFrame(theClient().seqTypes.get(id), frame, nextFrame, time); }
+AnimationFrame Animation::now(Client& client) const { return id == -1 ? AnimationFrame() : AnimationFrame(client.seqTypes.get(id), frame, nextFrame, time); }
 
 namespace {
 
@@ -42,62 +42,62 @@ struct Step {
     bool turnsNormals = false;
 
     Step() {}
-    Step(const AnimationFrame& at, bool isPart, Changes& changes) {
+    Step(Client& client, const AnimationFrame& at, bool isPart, Changes& changes) {
         if (at.seq == nullptr) return;
         const SeqType& seq = *at.seq;
         const int id = seq.frames[at.frame];
-        from = theClient().seqTypes.getAnimFrameset(ushr(id, 16));
+        from = client.seqTypes.getAnimFrameset(ushr(id, 16));
         fromFrame = id & 0xFFFF;
         time = at.time - 1;
         turnsNormals = seq.hasModelTransforms;
         changes.add(from, fromFrame);
         if (from != nullptr) changes.normals |= turnsNormals;
-        if (!seq.tweens() || at.nextFrame == -1 || at.nextFrame >= seq.frames.length()) return;
+        if (!seq.tweens(client) || at.nextFrame == -1 || at.nextFrame >= seq.frames.length()) return;
         const int nextId = seq.frames[at.nextFrame];
         duration = seq.frameDelay.at(at.frame);
         toFrame = nextId & 0xFFFF;
         // For a whole body the original looks in frameset 0 when the next frame is from another one.
         if (ushr(nextId, 16) == ushr(id, 16)) to = from;
-        else to = theClient().seqTypes.getAnimFrameset(isPart ? ushr(nextId, 16) : 0);
+        else to = client.seqTypes.getAnimFrameset(isPart ? ushr(nextId, 16) : 0);
         changes.add(to, toFrame);
     }
 };
 
 } // namespace
 
-Ref<Model> animateBody(const Ref<Model>& model, const BodyPose& pose, const BasType* bas, bool& hasFailed) {
+Ref<Model> animateBody(Client& client, const Ref<Model>& model, const BodyPose& pose, const BasType* bas, bool& hasFailed) {
     Changes changes;
     bool isStill = pose.action.seq == nullptr && pose.movement.seq == nullptr;
     Step parts[BodyPose::PARTS];
     for (int i = 0; pose.parts != nullptr && i < BodyPose::PARTS; i++) {
-        const AnimationFrame at = pose.parts[i].now();
+        const AnimationFrame at = pose.parts[i].now(client);
         if (at.seq == nullptr || at.seq->frames.empty()) continue;
-        parts[i] = Step(at, true, changes);
+        parts[i] = Step(client, at, true, changes);
         isStill = false;
         hasFailed |= parts[i].from != nullptr;
     }
     if (isStill) return nullptr;
-    const Step action(pose.action, false, changes), movement(pose.movement, false, changes);
+    const Step action(client, pose.action, false, changes), movement(client, pose.movement, false, changes);
 
-    const Ref<Model> animated = model->copyForEntity(!changes.alpha, !changes.colors, !changes.normals);
+    const Ref<Model> animated = model->copyForEntity(client, !changes.alpha, !changes.colors, !changes.normals);
     // After the copy, which shows in what is drawn later (they share memory)
     if (pose.parts != nullptr) {
-        if (theClient().config.keepsMistakes && hasFailed && (bas == nullptr || !bas->placesParts())) throw CannotDraw();
+        if (client.config.keepsMistakes && hasFailed && (bas == nullptr || !bas->placesParts())) throw CannotDraw();
         hasFailed = false;
     }
     for (int i = 0; i < BodyPose::PARTS; i++) {
         const Step& part = parts[i];
         if (part.from == nullptr) continue;
         const UniqueArray<int> matrix = bas == nullptr ? UniqueArray<int>() : bas->parts[i].matrix();
-        animated->applyMaskedAnimation(part.from, part.fromFrame, part.to, part.toFrame, part.time, part.duration, 1 << i, part.turnsNormals, matrix);
+        animated->applyMaskedAnimation(client, part.from, part.fromFrame, part.to, part.toFrame, part.time, part.duration, 1 << i, part.turnsNormals, matrix);
     }
     if (action.from != nullptr && movement.from != nullptr) {
-        animated->applyDualAnimation(action.from, action.fromFrame, action.to, action.toFrame, action.time, action.duration,
+        animated->applyDualAnimation(client, action.from, action.fromFrame, action.to, action.toFrame, action.time, action.duration,
                                      movement.from, movement.fromFrame, movement.to, movement.toFrame, movement.time, movement.duration,
                                      pose.action.seq->framegroup, action.turnsNormals || movement.turnsNormals);
     } else {
         const Step& only = action.from != nullptr ? action : movement;
-        if (only.from != nullptr) animated->applyAnimation(only.from, only.fromFrame, only.to, only.toFrame, only.time, only.duration, only.turnsNormals);
+        if (only.from != nullptr) animated->applyAnimation(client, only.from, only.fromFrame, only.to, only.toFrame, only.time, only.duration, only.turnsNormals);
     }
     return animated;
 }

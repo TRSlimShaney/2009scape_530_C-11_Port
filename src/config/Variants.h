@@ -5,6 +5,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 
 // The NPCs or objects of the scenery that one can turn into. The server chooses with a varbit or a varp.
@@ -15,7 +16,7 @@ struct Variants {
 
     explicit operator bool() const { return !ids.empty(); }
     void decode(Buffer& buffer, bool hasOther);
-    int current() const;
+    int current(Client& client) const;
 };
 
 } // namespace rt4

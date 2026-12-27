@@ -6,11 +6,13 @@
 
 namespace rt4 {
 
+class Client;
+
 // A sprite whose pixels are colors of a palette, the first of which is nothing
 class IndexedSprite : public Object, public SpriteSize {
 public:
-    virtual void renderTransparent(int x, int y) = 0;
-    virtual void renderAlpha(int x, int y, int alpha) = 0;  // alpha: 0 to 256
+    virtual void renderTransparent(Client& client, int x, int y) = 0;
+    virtual void renderAlpha(Client& client, int x, int y, int alpha) = 0;  // alpha: 0 to 256
 
 protected:
     IndexedSprite() {}

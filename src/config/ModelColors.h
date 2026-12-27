@@ -7,6 +7,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class GlModel;
 class RawModel;
@@ -21,9 +22,9 @@ struct ModelColors {
     // Reads a field of the configuration, or returns false when it isn't about this.
     bool decodeField(int field, Buffer& buffer);
 
-    void apply(RawModel& model) const;
-    void applyWithoutPalette(RawModel& model) const;
-    void applyWithoutPalette(GlModel& model) const;
+    void apply(Client& client, RawModel& model) const;
+    void applyWithoutPalette(Client& client, RawModel& model) const;
+    void applyWithoutPalette(Client& client, GlModel& model) const;
 };
 
 } // namespace rt4

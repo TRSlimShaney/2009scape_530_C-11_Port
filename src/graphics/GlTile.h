@@ -11,6 +11,7 @@
 
 namespace rt4 {
 
+class Client;
 class GlBuffer;
 
 // The ground of one level that has the same texture, as one mesh for OpenGL
@@ -32,9 +33,9 @@ public:
     // triangles to draw over it, or null.
     void addFace(int level, int tileX, int tileY, ArrayView<const int> polygon, ArrayView<const int> overlay, bool seeThrough);
     bool isEmpty() const { return vertices_.empty(); }
-    void upload();  // after the last one
+    void upload(Client& client);  // after the last one
 
-    void renderTiles(float depthLayer, bool depthOnly);  // those SceneRenderer has yet to draw
+    void renderTiles(Client& client, float depthLayer, bool depthOnly);  // those SceneRenderer has yet to draw
 
 private:
     struct Vertex {

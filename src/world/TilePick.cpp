@@ -20,22 +20,22 @@ namespace rt4 {
 
 namespace {
 
-void act(int x, int y, TilePick::Use use) {
-    const int worldX = theClient().camera.originX + x, worldY = theClient().camera.originY + y;
-    Packet& out = theClient().protocol.outboundBuffer;
-    if (theClient().cheats.isTeleportKeyDown()) {
-        theClient().cheats.teleport(worldX, worldY, theClient().user.plane);
+void act(Client& client, int x, int y, TilePick::Use use) {
+    const int worldX = client.camera.originX + x, worldY = client.camera.originY + y;
+    Packet& out = client.protocol.outboundBuffer;
+    if (client.cheats.isTeleportKeyDown()) {
+        client.cheats.teleport(worldX, worldY, client.user.plane);
         return;
     }
     switch (use) {
     case TilePick::WALK:
-        if (!theClient().pathFinder.walkToOrNear(x, y, PathFinder::CLICK)) return;
+        if (!client.pathFinder.walkToOrNear(x, y, PathFinder::CLICK)) return;
         break;
     case TilePick::USE_SELECTION:
         out.p1isaac(ClientProt::USE_ON_TILE);
-        out.mp4(theClient().selection.componentId);
+        out.mp4(client.selection.componentId);
         out.p2add(worldX);
-        out.ip2add(theClient().selection.childId);
+        out.ip2add(client.selection.childId);
         out.p2add(worldY);
         break;
     case TilePick::FACE:
@@ -44,7 +44,7 @@ void act(int x, int y, TilePick::Use use) {
         out.p2(worldX);
         break;
     }
-    theClient().cross.show(Cross::WALK);
+    client.cross.show(Cross::WALK);
 }
 
 } // namespace
@@ -61,13 +61,13 @@ typedef TilePick::Hidden Hidden;
 
 } // namespace
 
-TilePick::TilePick() : hidden(new Hidden()) {}
+TilePick::TilePick(Client& client) : client_(client), hidden(new Hidden()) {}
 TilePick::~TilePick() = default;
 
 void TilePick::start(int screenX, int screenY, Use use) {
     Hidden& my = *hidden;
     isPending = true;
-    plane = theClient().user.plane;
+    plane = client_.user.plane;
     x = screenX;
     y = screenY;
     my.use = use;
@@ -86,13 +86,13 @@ void TilePick::stop() { isPending = false; }
 void TilePick::update() {
     Hidden& my = *hidden;
     // Staff go up and down with the wheel.
-    if (theClient().mouse.wheelRotation != 0 && theClient().cheats.isTeleportKeyDown()) {
-        const PathingEntity::Step& at = theClient().players.self->steps[0];
-        theClient().cheats.teleport(at.x + theClient().camera.originX, at.y + theClient().camera.originY, std::max(0, std::min(theClient().user.plane - theClient().mouse.wheelRotation, 3)));
+    if (client_.mouse.wheelRotation != 0 && client_.cheats.isTeleportKeyDown()) {
+        const PathingEntity::Step& at = client_.players.self->steps[0];
+        client_.cheats.teleport(at.x + client_.camera.originX, at.y + client_.camera.originY, std::max(0, std::min(client_.user.plane - client_.mouse.wheelRotation, 3)));
     }
     if (!my.isFound) return;
     my.isFound = false;
-    act(my.tileX, my.tileY, my.use);
+    act(client_, my.tileX, my.tileY, my.use);
 }
 
 } // namespace rt4

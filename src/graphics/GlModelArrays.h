@@ -7,6 +7,7 @@
 
 namespace rt4 {
 
+class Client;
 class GlBuffer;
 
 // Where OpenGL reads the vertices and indices of a model from. Pointing it at another buffer for each of the
@@ -14,6 +15,8 @@ class GlBuffer;
 // So those that don't change are copied to places in a few large buffers, which stay bound from one model to
 // the next.
 class GlModelArrays {
+    Client& client_;
+
 public:
     struct Buffers {
         const GlBuffer& vertices;
@@ -24,7 +27,7 @@ public:
         int vertexCount, triangleCount;
     };
 
-    GlModelArrays() = default;
+    explicit GlModelArrays(Client& client) : client_(client) {}
     ~GlModelArrays();
     GlModelArrays(const GlModelArrays&) = delete;
     GlModelArrays& operator=(const GlModelArrays&) = delete;
@@ -37,8 +40,10 @@ public:
     // While there is one of these nothing else may set OpenGL's pointers. Outside of it they are set for
     // every model, as the rest of the program sets them too.
     class Scope {
+        Client& client_;
+
     public:
-        Scope();
+        explicit Scope(Client& client);
         ~Scope();
     };
 

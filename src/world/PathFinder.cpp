@@ -143,11 +143,13 @@ private:
 
 } // namespace
 
+PathFinder::PathFinder(Client& client) : client_(client) {}
+
 bool PathFinder::walk(const Target& target, bool orNear, Reason reason) {
-    Player& self = *theClient().players.self;
+    Player& self = *client_.players.self;
     const Tile start = {self.steps[0].x, self.steps[0].y};
     if (start.x < 0 || start.y < 0 || start.x >= MAP_SIZE || start.y >= MAP_SIZE) return false;
-    Search search(*collisionMaps.at(theClient().user.plane), start, std::max(self.getSize(), 1));
+    Search search(*collisionMaps.at(client_.user.plane), start, std::max(self.getSize(client_), 1));
     Tile end;
     const bool found = search.findTarget(target, end);
     endsNearby = false;
@@ -156,7 +158,7 @@ bool PathFinder::walk(const Target& target, bool orNear, Reason reason) {
         endsNearby = true;
     }
     path = search.turnsTo(end);
-    ClientProt::sendMovePacket(reason);
+    ClientProt::sendMovePacket(client_, reason);
     return true;
 }
 
@@ -171,7 +173,7 @@ void PathFinder::walkToOrNextTo(int x, int y) {
 bool PathFinder::walkToLoc(int64_t key, int x, int y) {
     const int shape = (int)key >> 14 & 0x1F, angle = (int)key >> 20 & 0x3;
     if (shape == 10 || shape == 11 || shape == 22) {
-        const Ref<LocType> type = theClient().locTypes.get((int)ushr64(key, 32) & 0x7FFFFFFF);
+        const Ref<LocType> type = client_.locTypes.get((int)ushr64(key, 32) & 0x7FFFFFFF);
         const bool turned = (angle & 1) != 0;
         const int closed = type->blocksides;
         const int turnedClosed = angle == 0 ? closed : (closed << angle & 0xF) + (closed >> (4 - angle));
@@ -179,10 +181,10 @@ bool PathFinder::walkToLoc(int64_t key, int x, int y) {
     } else {
         walk({x, y, 0, 0, 0, shape, angle}, true, USE);
     }
-    theClient().cross.x = theClient().mouse.clickX;
-    theClient().cross.y = theClient().mouse.clickY;
-    theClient().cross.type = 2;
-    theClient().cross.milliseconds = 0;
+    client_.cross.x = client_.mouse.clickX;
+    client_.cross.y = client_.mouse.clickY;
+    client_.cross.type = 2;
+    client_.cross.milliseconds = 0;
     return true;
 }
 

@@ -12,31 +12,31 @@ namespace rt4 {
 
 namespace {
 
-bool isModelReady(int model) { return theClient().locTypes.modelsArchive->isFileReady(model & 0xFFFF, 0); }
+bool isModelReady(Client& client, int model) { return client.locTypes.modelsArchive->isFileReady(model & 0xFFFF, 0); }
 
 } // namespace
 
-bool LocType::isReady() const {
+bool LocType::isReady(Client& client) const {
     bool isReady = true;
-    for (int i = 0; !models.empty() && i < models.length(); i++) isReady &= isModelReady(models.at(i));
+    for (int i = 0; !models.empty() && i < models.length(); i++) isReady &= isModelReady(client, models.at(i));
     return isReady;
 }
 
-bool LocType::isReady(int shape) const {
-    if (shapes.empty()) return shape != CENTREPIECE_STRAIGHT || isReady();
+bool LocType::isReady(Client& client, int shape) const {
+    if (shapes.empty()) return shape != CENTREPIECE_STRAIGHT || isReady(client);
     const int* const own = std::find(shapes.begin(), shapes.end(), shape);
-    return own == shapes.end() || isModelReady(models.at((int)(own - shapes.begin())));
+    return own == shapes.end() || isModelReady(client, models.at((int)(own - shapes.begin())));
 }
 
-Ref<LocType> LocType::getVariant() const {
-    const int variant = variants.current();
-    return variant == -1 ? Ref<LocType>() : theClient().locTypes.get(variant);
+Ref<LocType> LocType::getVariant(Client& client) const {
+    const int variant = variants.current(client);
+    return variant == -1 ? Ref<LocType>() : client.locTypes.get(variant);
 }
 
-bool LocType::hasAreaSound() const {
+bool LocType::hasAreaSound(Client& client) const {
     const auto hasSound = [](const LocType& type) { return type.bgsound != -1 || !type.bgsounds.empty(); };
     if (!variants) return hasSound(*this);
-    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*theClient().locTypes.get(id)); });
+    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*client.locTypes.get(id)); });
 }
 
 void LocType::postDecode() {

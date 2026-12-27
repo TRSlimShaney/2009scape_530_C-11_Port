@@ -49,7 +49,7 @@ int valueOf(int wave, int time) {
 
 } // namespace
 
-Light::Light(Buffer& buffer) : diffuse{0.0f, 0.0f, 0.0f, 0.0f} {
+Light::Light(Client& client, Buffer& buffer) : diffuse{0.0f, 0.0f, 0.0f, 0.0f} {
     const int where = buffer.g1();
     level = where & 7;
     extendsUp = (where & 8) != 0;
@@ -62,7 +62,7 @@ Light::Light(Buffer& buffer) : diffuse{0.0f, 0.0f, 0.0f, 0.0f} {
         const int first = (int8_t)buffer.g1(), count = buffer.g1();
         rows.push_back({first, count});
     }
-    color = theClient().rasteriser.palette.at(buffer.g2());
+    color = client.rasteriser.palette.at(buffer.g2());
     const int packed = buffer.g1();
     phase = (packed >> 5) * 256;
     flickerPreset = packed & 31;

@@ -23,43 +23,43 @@ namespace {
 const int SIZE = SceneGraph::SIZE;
 
 // If its models are loaded; if not, they will be.
-bool isReady(const LocChanges::Look& look) {
+bool isReady(Client& client, const LocChanges::Look& look) {
     if (look.id < 0) return true;
     const int shape = look.shape == 11 ? 10 : look.shape >= 5 && look.shape <= 8 ? 4 : look.shape;
-    return theClient().locTypes.get(look.id)->isReady(shape);
+    return client.locTypes.get(look.id)->isReady(client, shape);
 }
 
-void show(const LocChanges::Change& change, const LocChanges::Look& look) {
-    MapLocs::replace(change.level, change.layer, change.x, change.y, look.id, look.shape, look.angle);
+void show(Client& client, const LocChanges::Change& change, const LocChanges::Look& look) {
+    MapLocs::replace(client, change.level, change.layer, change.x, change.y, look.id, look.shape, look.angle);
 }
 
 // True once there is nothing left to do.
-bool updateOne(LocChanges::Change& change) {
+bool updateOne(Client& client, LocChanges::Change& change) {
     if (change.end > 0) change.end--;
     if (change.end == 0) {
-        if (!isReady(change.from)) return false;
-        show(change, change.from);
+        if (!isReady(client, change.from)) return false;
+        show(client, change, change.from);
         return true;
     }
     if (change.start > 0) change.start--;
-    if (change.start != 0 || change.x < 1 || change.y < 1 || change.x > SIZE - 2 || change.y > SIZE - 2 || !isReady(change.to)) return false;
-    show(change, change.to);
+    if (change.start != 0 || change.x < 1 || change.y < 1 || change.x > SIZE - 2 || change.y > SIZE - 2 || !isReady(client, change.to)) return false;
+    show(client, change, change.to);
     change.start = -1;
     return change.from == change.to;
 }
 
-void attachNow(const LocChanges::Attachment& from) {
-    const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(theClient().players.withServerId(-from.entity - 1)) : Ref<PathingEntity>(theClient().npcs.npcs.at(from.entity - 1));
+void attachNow(Client& client, const LocChanges::Attachment& from) {
+    const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(client.players.withServerId(-from.entity - 1)) : Ref<PathingEntity>(client.npcs.npcs.at(from.entity - 1));
     if (entity == nullptr) return;
-    const LocSite site(*theClient().locTypes.get(from.id), theClient().user.plane, from.x, from.y, from.angle);
+    const LocSite site(client, *client.locTypes.get(from.id), client.user.plane, from.x, from.y, from.angle);
     const int layer = MapLocs::layerOf(from.shape);
-    const Ref<Entity>* const found = theClient().scene.getEntity(theClient().user.plane, layer, from.x, from.y);
+    const Ref<Entity>* const found = client.scene.getEntity(client.user.plane, layer, from.x, from.y);
     if (found == nullptr || *found == nullptr) return;
-    theClient().locChanges.set(theClient().user.plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
+    client.locChanges.set(client.user.plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
     PathingEntity::Attachment& to = entity->attachment;
     to.entity = *found;
-    to.start = theClient().cycle + from.start;
-    to.end = theClient().cycle + from.end;
+    to.start = client.cycle + from.start;
+    to.end = client.cycle + from.end;
     to.xFine = site.fineX;
     to.yFine = site.fineY;
     to.height = site.height;
@@ -71,8 +71,8 @@ void attachNow(const LocChanges::Attachment& from) {
 
 } // namespace
 
-void LocChanges::Change::findOriginal() {
-    const int64_t key = theClient().scene.getKey(level, layer, x, y);
+void LocChanges::Change::findOriginal(Client& client) {
+    const int64_t key = client.scene.getKey(level, layer, x, y);
     from = {-1, 0, 0};
     if (key != 0) from = {(int)(key >> 32) & 0x7FFFFFFF, (int)key >> 14 & 31, (int)key >> 20 & 3};
 }
@@ -81,7 +81,7 @@ void LocChanges::set(int level, int layer, int x, int y, const Look& look, int s
     auto change = std::find_if(all.begin(), all.end(), [&](const Change& c) { return c.level == level && c.layer == layer && c.x == x && c.y == y; });
     if (change == all.end()) {
         Change made = {level, layer, x, y, look, look, start, end};
-        made.findOriginal();
+        made.findOriginal(client_);
         change = all.insert(all.end(), made);
     }
     change->to = look;
@@ -99,7 +99,7 @@ typedef LocChanges::Hidden Hidden;
 
 } // namespace
 
-LocChanges::LocChanges() : hidden(new Hidden()) {}
+LocChanges::LocChanges(Client& client) : client_(client), hidden(new Hidden()) {}
 LocChanges::~LocChanges() = default;
 
 void LocChanges::attach(const Attachment& attachment) { Hidden& my = *hidden; my.attachments.push_back(attachment); }
@@ -107,13 +107,13 @@ void LocChanges::attach(const Attachment& attachment) { Hidden& my = *hidden; my
 void LocChanges::update() {
     Hidden& my = *hidden;
     for (size_t i = 0; i < all.size();) {
-        if (updateOne(all[i])) all.erase(all.begin() + i);
+        if (updateOne(client_, all[i])) all.erase(all.begin() + i);
         else i++;
     }
     while (!my.attachments.empty()) {
         const Attachment next = my.attachments.front();
         my.attachments.erase(my.attachments.begin());
-        attachNow(next);
+        attachNow(client_, next);
     }
 }
 
@@ -135,7 +135,7 @@ void LocChanges::redo() {
     all.erase(std::remove_if(all.begin(), all.end(), [](const Change& c) { return c.end != -1; }), all.end());
     for (Change& change : all) {
         change.start = 0;
-        change.findOriginal();
+        change.findOriginal(client_);
     }
 }
 

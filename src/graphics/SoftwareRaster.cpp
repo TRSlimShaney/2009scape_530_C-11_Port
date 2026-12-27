@@ -17,30 +17,32 @@ namespace rt4 {
 
 namespace {
 
-void fillRow(int x, int y, int length, int color) {
-    if (length > 0) std::fill_n(blit::targetRow(x, y), length, color);
+void fillRow(Client& client, int x, int y, int length, int color) {
+    if (length > 0) std::fill_n(blit::targetRow(client, x, y), length, color);
 }
 
 // put(int& pixel) for each pixel of a rectangle that is inside the clip
 template <typename Put>
-void eachPixel(int x, int y, int width, int height, const Put& put) {
-    const blit::Clipped area(x, y, width, height);
+void eachPixel(Client& client, int x, int y, int width, int height, const Put& put) {
+    const blit::Clipped area(client, x, y, width, height);
     for (int row = 0; row < area.height; row++) {
-        int* const pixels = blit::targetRow(area.x, area.y + row);
+        int* const pixels = blit::targetRow(client, area.x, area.y + row);
         for (int i = 0; i < area.width; i++) put(pixels[i]);
     }
 }
 
-void blendRect(int x, int y, int width, int height, int color, int alpha) {
-    eachPixel(x, y, width, height, [=](int& pixel) { pixel = blit::blend(color, pixel, alpha) & 0xFFFFFF; });
+void blendRect(Client& client, int x, int y, int width, int height, int color, int alpha) {
+    eachPixel(client, x, y, width, height, [=](int& pixel) { pixel = blit::blend(color, pixel, alpha) & 0xFFFFFF; });
 }
 
 } // namespace
 
+SoftwareRaster::SoftwareRaster(Client& client) : client_(client) {}
+
 void SoftwareRaster::setSize(const Array<int>& pixels, int width, int height) {
-    theClient().raster.pixels = pixels;
-    theClient().raster.width = width;
-    theClient().raster.height = height;
+    client_.raster.pixels = pixels;
+    client_.raster.width = width;
+    client_.raster.height = height;
     resetClip();
 }
 
@@ -106,22 +108,22 @@ void SoftwareRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
         const int first = std::max(x1, clipLeft), last = std::min(x2, clipRight - 1);
         int y = (y1 << 16) + 32768 + stepY * (first - x1);
         for (int x = first; x <= last; x++, y += stepY)
-            if (y >> 16 >= clipTop && y >> 16 < clipBottom) *blit::targetRow(x, y >> 16) = color;
+            if (y >> 16 >= clipTop && y >> 16 < clipBottom) *blit::targetRow(client_, x, y >> 16) = color;
     } else {
         const int stepX = step(x2 - x1, y2 - y1);
         const int first = std::max(y1, clipTop), last = std::min(y2, clipBottom - 1);
         int x = (x1 << 16) + 32768 + stepX * (first - y1);
         for (int y = first; y <= last; y++, x += stepX)
-            if (x >> 16 >= clipLeft && x >> 16 < clipRight) *blit::targetRow(x >> 16, y) = color;
+            if (x >> 16 >= clipLeft && x >> 16 < clipRight) *blit::targetRow(client_, x >> 16, y) = color;
     }
 }
 
 void SoftwareRaster::drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness) {
     if (x1 == x2 && y1 == y2) return;
-    const int offsetX = theClient().rasteriser.left(), offsetY = theClient().rasteriser.top();
+    const int offsetX = client_.rasteriser.left(), offsetY = client_.rasteriser.top();
     const ThickLine line(x1 - offsetX, y1 - offsetY, x2 - offsetX, y2 - offsetY, thickness);
     for (int i = 1; i <= 2; i++) {
-        theClient().rasteriser.fillTriangle({line.x[0], line.y[0], 0}, {line.x[i], line.y[i], 0}, {line.x[i + 1], line.y[i + 1], 0}, color);
+        client_.rasteriser.fillTriangle({line.x[0], line.y[0], 0}, {line.x[i], line.y[i], 0}, {line.x[i + 1], line.y[i + 1], 0}, color);
     }
 }
 
@@ -132,37 +134,37 @@ void SoftwareRaster::drawRect(int x, int y, int width, int height, int color) {
     drawVerticalLine(x + width - 1, y, height, color);
 }
 
-void SoftwareRaster::drawRectAlpha(int x, int y, int width, int height, int color, int alpha) {
-    blendRect(x, y, width, 1, color, alpha);
-    blendRect(x, y + height - 1, width, 1, color, alpha);
+void SoftwareRaster::drawRectAlpha(Client& client, int x, int y, int width, int height, int color, int alpha) {
+    blendRect(client, x, y, width, 1, color, alpha);
+    blendRect(client, x, y + height - 1, width, 1, color, alpha);
     if (height < 3) return;
-    blendRect(x, y + 1, 1, height - 2, color, alpha);
-    blendRect(x + width - 1, y + 1, 1, height - 2, color, alpha);
+    blendRect(client, x, y + 1, 1, height - 2, color, alpha);
+    blendRect(client, x + width - 1, y + 1, 1, height - 2, color, alpha);
 }
 
 void SoftwareRaster::fillRect(int x, int y, int width, int height, int color) {
-    const blit::Clipped area(x, y, width, height);
-    for (int row = 0; row < area.height; row++) fillRow(area.x, area.y + row, area.width, color);
+    const blit::Clipped area(client_, x, y, width, height);
+    for (int row = 0; row < area.height; row++) fillRow(client_, area.x, area.y + row, area.width, color);
 }
 
-void SoftwareRaster::fillRectAlpha(int x, int y, int width, int height, int color, int alpha) {
+void SoftwareRaster::fillRectAlpha(Client& client, int x, int y, int width, int height, int color, int alpha) {
     // Rounded down twice, unlike blend
     const int part = blit::scale(color, alpha) & 0xFFFFFF, rest = 256 - alpha;
-    eachPixel(x, y, width, height, [=](int& pixel) { pixel = (blit::scale(pixel, rest) & 0xFFFFFF) + part; });
+    eachPixel(client, x, y, width, height, [=](int& pixel) { pixel = (blit::scale(pixel, rest) & 0xFFFFFF) + part; });
 }
 
-void SoftwareRaster::fillCircleAlpha(int x, int y, int radius, int color, int alpha) {
+void SoftwareRaster::fillCircleAlpha(Client& client, int x, int y, int radius, int color, int alpha) {
     if (alpha == 0) return;
     int half = radius;  // of the row's width
     for (int row = 0; row <= radius; row++) {
         while (half * half + row * row - row > radius * radius && half * half - half + row * row > radius * radius) half--;
-        blendRect(x - half, y + row, half * 2 + 1, 1, color, alpha);
-        if (row > 0) blendRect(x - half, y - row, half * 2 + 1, 1, color, alpha);
+        blendRect(client, x - half, y + row, half * 2 + 1, 1, color, alpha);
+        if (row > 0) blendRect(client, x - half, y - row, half * 2 + 1, 1, color, alpha);
     }
 }
 
 void SoftwareRaster::clearMasked(int x, int y, ArrayView<const int> starts, ArrayView<const int> widths) {
-    for (int i = 0; i < starts.length(); i++) fillRow(x + starts[i], y + i, widths[i], 0);
+    for (int i = 0; i < starts.length(); i++) fillRow(client_, x + starts[i], y + i, widths[i], 0);
 }
 
 } // namespace rt4

@@ -6,11 +6,15 @@
 
 namespace rt4 {
 
+class Client;
+
 // Objects of the map ("locs") that the server changes, some only for a while. They are changed again when
 // the map is loaded anew.
 class LocChanges {
+    Client& client_;
+
 public:
-    LocChanges();
+    explicit LocChanges(Client& client);
     ~LocChanges();
 
     struct Hidden;
@@ -27,7 +31,7 @@ public:
         int start;  // in this many cycles, or -1 once it's done
         int end;    // in this many cycles it is as before; -1 for never
 
-        void findOriginal();
+        void findOriginal(Client& client);
     };
     // An object that goes along with an NPC (from 1) or a player (from -1 down)
     struct Attachment {

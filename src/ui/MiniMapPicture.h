@@ -8,12 +8,18 @@
 
 namespace rt4 {
 
+class Client;
 class LocType;
 class SoftwareSprite;
 
 // The ground, walls and scenery of the minimap, that are drawn once for each level of the loaded map
 class MiniMapPicture {
+    Client& client_;
+
+
 public:
+    explicit MiniMapPicture(Client& client);
+
     static const int SIZE = 512, BORDER = 48;  // of pixels. A tile has 4 by 4 of them.
 
     struct Icon { int loc, x, y; };  // and its tile

@@ -42,30 +42,30 @@ namespace {
 
 typedef WorldList::Hidden Hidden;
 
-int fail(Hidden& my, int error) {
-    theClient().protocol.close();
-    theClient().worlds.step = IDLE;
+int fail(Client& client, Hidden& my, int error) {
+    client.protocol.close();
+    client.worlds.step = IDLE;
     if (++my.errors > MAX_ERRORS) {
         my.errors = 0;
         return error;
     }
-    theClient().worldListServer.switchPort();
+    client.worldListServer.switchPort();
     return NOT_YET;
 }
 
-void readWorlds(Hidden& my, Buffer& in) {
-    theClient().worlds.countries.assign(in.gsmarts(), WorldList::Country());
-    for (WorldList::Country& country : theClient().worlds.countries) {
+void readWorlds(Client& client, Hidden& my, Buffer& in) {
+    client.worlds.countries.assign(in.gsmarts(), WorldList::Country());
+    for (WorldList::Country& country : client.worlds.countries) {
         country.flag = in.gsmarts();
         country.name = in.gjstr2();
     }
-    theClient().worlds.minId = in.gsmarts();
-    theClient().worlds.maxId = in.gsmarts();
+    client.worlds.minId = in.gsmarts();
+    client.worlds.maxId = in.gsmarts();
     my.size = in.gsmarts();
-    theClient().worlds.sorted.clear();
+    client.worlds.sorted.clear();
     my.worlds.clear();
     for (int i = 0; i < my.size; i++) {
-        const int id = theClient().worlds.minId + in.gsmarts();
+        const int id = client.worlds.minId + in.gsmarts();
         World& world = my.worlds[id];
         world.id = id;
         world.country = in.g1();
@@ -73,70 +73,70 @@ void readWorlds(Hidden& my, Buffer& in) {
         world.activity = in.gjstr2();
         world.hostname = in.gjstr2();
     }
-    theClient().worlds.checksum = in.g4();
-    theClient().worlds.loaded = true;
+    client.worlds.checksum = in.g4();
+    client.worlds.loaded = true;
 }
 
 // The worlds are only in it if they have changed.
-bool readList(Hidden& my, Buffer& in) {
+bool readList(Client& client, Hidden& my, Buffer& in) {
     if (in.g1() != 1) return false;
-    if (in.g1() == 1) readWorlds(my, in);
+    if (in.g1() == 1) readWorlds(client, my, in);
     for (int i = 0; i < my.size; i++) {
-        const auto world = my.worlds.find(theClient().worlds.minId + in.gsmarts());
+        const auto world = my.worlds.find(client.worlds.minId + in.gsmarts());
         const int players = in.g2();
         if (world != my.worlds.end()) world->second.players = players == 65535 ? -1 : players;
     }
-    theClient().worlds.sorted.clear();
-    for (const auto& world : my.worlds) theClient().worlds.sorted.push_back(&world.second);
+    client.worlds.sorted.clear();
+    for (const auto& world : my.worlds) client.worlds.sorted.push_back(&world.second);
     return true;
 }
 
-int advance(Hidden& my) {
-    if (theClient().worlds.step == IDLE) {
+int advance(Client& client, Hidden& my) {
+    if (client.worlds.step == IDLE) {
         if (MonotonicClock::currentTimeMillis() - REFRESH_TIME < my.end) return DONE;
-        if (theClient().jsonConfig != nullptr) {
-            theClient().worldListServer.host = theClient().jsonConfig->ip_management;
-            theClient().worldListServer.port = theClient().jsonConfig->wl_port;
+        if (client.jsonConfig != nullptr) {
+            client.worldListServer.host = client.jsonConfig->ip_management;
+            client.worldListServer.port = client.jsonConfig->wl_port;
         }
-        theClient().protocol.socket = Connection::open(theClient().worldListServer.host, theClient().worldListServer.port);
+        client.protocol.socket = Connection::open(client, client.worldListServer.host, client.worldListServer.port);
         my.start = MonotonicClock::currentTimeMillis();
-        theClient().worlds.step = ASK;
+        client.worlds.step = ASK;
     }
-    if (my.start + MAX_TIME < MonotonicClock::currentTimeMillis()) return fail(my, TIMED_OUT);
-    if (theClient().worlds.step == ASK) {
-        if (theClient().protocol.socket->state() == Connection::FAILED) return fail(my, NO_CONNECTION);
-        if (theClient().protocol.socket->state() != Connection::OPEN) return NOT_YET;
-        Packet& out = theClient().protocol.outboundBuffer;
+    if (my.start + MAX_TIME < MonotonicClock::currentTimeMillis()) return fail(client, my, TIMED_OUT);
+    if (client.worlds.step == ASK) {
+        if (client.protocol.socket->state() == Connection::FAILED) return fail(client, my, NO_CONNECTION);
+        if (client.protocol.socket->state() != Connection::OPEN) return NOT_YET;
+        Packet& out = client.protocol.outboundBuffer;
         out.offset = 0;
         out.p1(255);
-        out.p4(theClient().worlds.loaded ? theClient().worlds.checksum : 0);
-        const int answer = theClient().protocol.ask(out);
-        if (answer != 0) return fail(my, answer);
-        theClient().worlds.step = READ_LENGTH;
+        out.p4(client.worlds.loaded ? client.worlds.checksum : 0);
+        const int answer = client.protocol.ask(out);
+        if (answer != 0) return fail(client, my, answer);
+        client.worlds.step = READ_LENGTH;
     }
-    if (theClient().worlds.step == READ_LENGTH) {
-        if (theClient().protocol.socket->available() < 2) return NOT_YET;
-        const int high = theClient().protocol.socket->read();
-        my.bytes = Array<int8_t>(high << 8 | theClient().protocol.socket->read());
+    if (client.worlds.step == READ_LENGTH) {
+        if (client.protocol.socket->available() < 2) return NOT_YET;
+        const int high = client.protocol.socket->read();
+        my.bytes = Array<int8_t>(high << 8 | client.protocol.socket->read());
         my.length = 0;
-        theClient().worlds.step = READ_LIST;
+        client.worlds.step = READ_LIST;
     }
-    const int available = std::min(theClient().protocol.socket->available(), my.bytes.length() - my.length);
-    theClient().protocol.socket->read(my.bytes.data() + my.length, available);
+    const int available = std::min(client.protocol.socket->available(), my.bytes.length() - my.length);
+    client.protocol.socket->read(my.bytes.data() + my.length, available);
     my.length += available;
     if (available == 0 || my.length < my.bytes.length()) return NOT_YET;
     Buffer in(my.bytes);
-    if (!readList(my, in)) return fail(my, UNREADABLE);
-    theClient().protocol.close();
+    if (!readList(client, my, in)) return fail(client, my, UNREADABLE);
+    client.protocol.close();
     my.bytes = nullptr;
     my.errors = 0;
     my.end = MonotonicClock::currentTimeMillis();
-    theClient().worlds.step = IDLE;
+    client.worlds.step = IDLE;
     return DONE;
 }
 
 // Less than 0 if a comes first
-int compare(const World& a, const World& b, int order, bool isReversed) {
+int compare(Client& client, const World& a, const World& b, int order, bool isReversed) {
     const auto byFlag = [&](World::Flag flag) { return (int)a.has(flag) - (int)b.has(flag); };
     int result = 0;
     switch (order) {
@@ -147,7 +147,7 @@ int compare(const World& a, const World& b, int order, bool isReversed) {
             break;
         }
         case WorldList::BY_COUNTRY:
-            result = theClient().worlds.countryOf(a).name.compareAlphabetically(theClient().worlds.countryOf(b).name);
+            result = client.worlds.countryOf(a).name.compareAlphabetically(client.worlds.countryOf(b).name);
             break;
         case WorldList::BY_ACTIVITY: {
             // And so are those with nothing special.
@@ -176,9 +176,9 @@ int compare(const World& a, const World& b, int order, bool isReversed) {
 
 // Quicksort, as the original does it: which of two equal worlds is first depends on that.
 template <typename IsAfter>
-void sortPart(int low, int high, const IsAfter& isAfter) {
+void sortPart(Client& client, int low, int high, const IsAfter& isAfter) {
     if (high <= low) return;
-    std::vector<const World*>& worlds = theClient().worlds.sorted;
+    std::vector<const World*>& worlds = client.worlds.sorted;
     const World* const middle = worlds[(low + high) / 2];
     std::swap(worlds[(low + high) / 2], worlds[high]);
     int place = low;
@@ -186,21 +186,21 @@ void sortPart(int low, int high, const IsAfter& isAfter) {
         if (!isAfter(*worlds[i], *middle)) std::swap(worlds[i], worlds[place++]);
     }
     std::swap(worlds[high], worlds[place]);
-    sortPart(low, place - 1, isAfter);
-    sortPart(place + 1, high, isAfter);
+    sortPart(client, low, place - 1, isAfter);
+    sortPart(client, place + 1, high, isAfter);
 }
 
 } // namespace
 
-WorldList::WorldList() : hidden(new Hidden()) {}
+WorldList::WorldList(Client& client) : client_(client), hidden(new Hidden()) {}
 WorldList::~WorldList() = default;
 
 int WorldList::fetch() {
     Hidden& my = *hidden;
     try {
-        return advance(my);
+        return advance(client_, my);
     } catch (const IoError&) {
-        return fail(my, BROKEN);
+        return fail(client_, my, BROKEN);
     }
 }
 
@@ -226,16 +226,16 @@ const World* WorldList::next() { Hidden& my = *hidden; return my.next < sorted.s
 bool WorldList::hopWorld(int id) {
     const World* const world = find(id);
     if (world == nullptr) return false;
-    theClient().gameServer.host = world->hostname.toUtf8();
-    theClient().user.worldId = id;
-    if (theClient().modeWhere != 0) theClient().gameServer.port = theClient().gameServer.defaultPort = theClient().gameServer.alternatePort = id + 43594;
+    client_.gameServer.host = world->hostname.toUtf8();
+    client_.user.worldId = id;
+    if (client_.modeWhere != 0) client_.gameServer.port = client_.gameServer.defaultPort = client_.gameServer.alternatePort = id + 43594;
     return true;
 }
 
 void WorldList::sort(int order, bool isReversed, int thenBy, bool isThenReversed) {
-    sortPart(0, (int)sorted.size() - 1, [=](const World& a, const World& b) {
-        const int first = compare(a, b, order, isReversed);
-        return (first != 0 || thenBy == -1 ? first : compare(a, b, thenBy, isThenReversed)) > 0;
+    sortPart(client_, 0, (int)sorted.size() - 1, [=](const World& a, const World& b) {
+        const int first = compare(client_, a, b, order, isReversed);
+        return (first != 0 || thenBy == -1 ? first : compare(client_, a, b, thenBy, isThenReversed)) > 0;
     });
 }
 

@@ -9,12 +9,15 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 class ParamTable;
 
 class Selection {
+    Client& client_;
+
 public:
-    Selection();
+    explicit Selection(Client& client);
     ~Selection();
 
     struct Hidden;

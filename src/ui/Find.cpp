@@ -62,21 +62,21 @@ template <typename NameOf> int find(Hidden& my, const Text& part, int from, int 
 
 } // namespace
 
-Find::Find() : hidden(new Hidden()) {}
+Find::Find(Client& client) : client_(client), hidden(new Hidden()) {}
 Find::~Find() = default;
 
 int Find::items(const Text& part, bool isForSale) {
-    return find(*hidden, part, 0, theClient().objTypes.capacity, 250, [isForSale](int id) {
-        const Ref<ObjType> type = theClient().objTypes.get(id);
+    return find(*hidden, part, 0, client_.objTypes.capacity, 250, [isForSale, this](int id) {
+        const Ref<ObjType> type = client_.objTypes.get(id);
         const bool isNormal = type->certtemplate == -1 && type->lentTemplate == -1 && type->dummyItem == 0;
         return isNormal && (!isForSale || type->stockMarket) ? type->name : Text();
     });
 }
 
 int Find::phrases(const Text& part, bool isOfSecondList) {
-    const int from = isOfSecondList ? 32768 : 0, count = isOfSecondList ? theClient().quickChatPhrases.archive2PhraseCount : theClient().quickChatPhrases.archive1PhraseCount;
-    return find(*hidden, part, from, from + count, 50, [](int id) {
-        const Ref<QuickChatPhraseType> phrase = theClient().quickChatPhrases.get(id);
+    const int from = isOfSecondList ? 32768 : 0, count = isOfSecondList ? client_.quickChatPhrases.archive2PhraseCount : client_.quickChatPhrases.archive1PhraseCount;
+    return find(*hidden, part, from, from + count, 50, [this](int id) {
+        const Ref<QuickChatPhraseType> phrase = client_.quickChatPhrases.get(id);
         return phrase->searchable ? phrase->getText() : Text();
     });
 }

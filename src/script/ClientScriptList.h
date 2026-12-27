@@ -6,10 +6,16 @@
 
 namespace rt4 {
 
+class Client;
 class ClientScript;
 
 class ClientScriptList {
+    Client& client_;
+
+
 public:
+    explicit ClientScriptList(Client& client);
+
     ObjectCache<Ref<ClientScript>> scripts{128};
 
     Ref<ClientScript> get(int id);

@@ -11,8 +11,8 @@ namespace rt4 {
 void Cross::show(Type newType) {
     type = newType;
     milliseconds = 0;
-    x = theClient().mouse.clickX;
-    y = theClient().mouse.clickY;
+    x = client_.mouse.clickX;
+    y = client_.mouse.clickY;
 }
 
 void Cross::update() {
@@ -22,7 +22,7 @@ void Cross::update() {
 }
 
 void Cross::draw() {
-    if (type == 1 || type == 2) theClient().sprites.crosses.at(milliseconds / 100 + (type - 1) * 4)->render(x - 8, y - 8);
+    if (type == 1 || type == 2) client_.sprites.crosses.at(milliseconds / 100 + (type - 1) * 4)->render(client_, x - 8, y - 8);
 }
 
 } // namespace rt4

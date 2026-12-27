@@ -40,7 +40,7 @@ void use(Hidden& my) {
 
 } // namespace
 
-PadSettings::PadSettings() : hidden(new Hidden()) {}
+PadSettings::PadSettings(Client& client) : client_(client), hidden(new Hidden()) {}
 PadSettings::~PadSettings() = default;
 
 PadSettings::Values::Values() : sky(false), queue(true), doors(true), cameraSpeed(100), deadZone(20), invertTilt(false), vibration(true) {
@@ -58,9 +58,9 @@ void PadSettings::stepButton(Values& v, int button, int by) {
 
 PadSettings::Values& PadSettings::now() { Hidden& my = *hidden; return my.now; }
 
-bool PadSettings::opensDoors() { Hidden& my = *hidden; return my.now.doors && !theClient().servers.isPublic(); }
+bool PadSettings::opensDoors() { Hidden& my = *hidden; return my.now.doors && !client_.servers.isPublic(); }
 
-bool PadSettings::queuesActions() { Hidden& my = *hidden; return my.now.queue && !theClient().servers.isPublic(); }
+bool PadSettings::queuesActions() { Hidden& my = *hidden; return my.now.queue && !client_.servers.isPublic(); }
 
 void PadSettings::load() {
     Hidden& my = *hidden;

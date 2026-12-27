@@ -5,6 +5,8 @@
 
 namespace rt4 {
 
+class Client;
+
 // Not in the original: the port's own settings menu, over the game. F10 opens and closes it, on any screen.
 // Its layout and controls follow slim_platform's menu.c (MIT).
 //
@@ -12,8 +14,10 @@ namespace rt4 {
 // depend on the server's cache and can hold settings the original game has no place for. It also works
 // when the client can't reach its server.
 class PortMenu {
+    Client& client_;
+
 public:
-    PortMenu();
+    explicit PortMenu(Client& client);
     ~PortMenu();
 
     struct Hidden;

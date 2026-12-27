@@ -35,22 +35,24 @@ static_assert(NoiseVolumes::SIZE == SIZE, "the noise's size");
 
 class UnlitMaterial : public Material {
 public:
-    void begin() override { setLit(false); }
-    void end() override { setLit(true); }
+    explicit UnlitMaterial(Client& client) : Material(client) {}
+
+    void begin() override { setLit(client_, false); }
+    void end() override { setLit(client_, true); }
 
 private:
-    static void setLit(bool lit) {
-        if (theClient().preferences.highDetailLighting) theClient().gl.setLightingEnabled(lit);
+    static void setLit(Client& client, bool lit) {
+        if (client.preferences.highDetailLighting) client.gl.setLightingEnabled(lit);
     }
 };
 
-NoiseTexture uploadNoise(const Array<int8_t>& noise) {
+NoiseTexture uploadNoise(Client& client, const Array<int8_t>& noise) {
     NoiseTexture made;
     const auto filter = [](GLenum target) {
         glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     };
-    if (theClient().materialState.hasNoiseDepth) {
+    if (client.materialState.hasNoiseDepth) {
         made.volume = platform::OpenGl::newTexture();
         glBindTexture(GL_TEXTURE_3D, made.volume);
         glTexImage3D(GL_TEXTURE_3D, 0, GL_LUMINANCE_ALPHA, SIZE, SIZE, SIZE, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, noise.data());
@@ -58,12 +60,12 @@ NoiseTexture uploadNoise(const Array<int8_t>& noise) {
     } else {
         for (int i = 0; i < SIZE; i++) {
             made.pictures.push_back(platform::OpenGl::newTexture());
-            theClient().gl.setTextureId(made.pictures.back());
+            client.gl.setTextureId(made.pictures.back());
             glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, SIZE, SIZE, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, noise.data() + i * SIZE * SIZE * 2);
             filter(GL_TEXTURE_2D);
         }
     }
-    theClient().glCleaner.onCardTexture += noise.length() * 2;
+    client.glCleaner.onCardTexture += noise.length() * 2;
     return made;
 }
 
@@ -90,7 +92,7 @@ void updateIf(Hidden& my, Materials::Type type) {
 
 } // namespace
 
-Materials::Materials() : hidden(new Hidden()) {}
+Materials::Materials(Client& client) : client_(client), hidden(new Hidden()) {}
 Materials::~Materials() = default;
 
 void Materials::prepareNoise() {
@@ -102,16 +104,16 @@ void Materials::prepareNoise() {
 void Materials::load() {
     Hidden& my = *hidden;
     prepareNoise();
-    theClient().materialState.hasNoiseDepth = theClient().gl.extTexture3dSupported;
-    theClient().materialState.ridges = uploadNoise(my.ridges);
-    theClient().materialState.streaks = uploadNoise(my.streaks);
-    my.depthOnUnit2 = theClient().gl.maxTextureUnits > 2 && theClient().materialState.hasNoiseDepth;
-    my.materials[SPECULAR] = makeSpecularMaterial();
-    my.materials[LIQUID] = makeLiquidMaterial();
-    my.materials[UNDERWATER] = makeUnderwaterMaterial();
-    my.materials[WATER] = makeWaterMaterial();
-    my.materials[WATERFALL] = makeWaterfallMaterial();
-    my.materials[UNLIT].reset(new UnlitMaterial());
+    client_.materialState.hasNoiseDepth = client_.gl.extTexture3dSupported;
+    client_.materialState.ridges = uploadNoise(client_, my.ridges);
+    client_.materialState.streaks = uploadNoise(client_, my.streaks);
+    my.depthOnUnit2 = client_.gl.maxTextureUnits > 2 && client_.materialState.hasNoiseDepth;
+    my.materials[SPECULAR] = makeSpecularMaterial(client_);
+    my.materials[LIQUID] = makeLiquidMaterial(client_);
+    my.materials[UNDERWATER] = makeUnderwaterMaterial(client_);
+    my.materials[WATER] = makeWaterMaterial(client_);
+    my.materials[WATERFALL] = makeWaterfallMaterial(client_);
+    my.materials[UNLIT].reset(new UnlitMaterial(client_));
 }
 
 // OpenGL's own go with the context.
@@ -124,7 +126,7 @@ void Materials::unload() {
 
 void Materials::set(Type type, int argument) {
     Hidden& my = *hidden;
-    if (type == WATER && !theClient().preferences.highWaterDetail) {
+    if (type == WATER && !client_.preferences.highWaterDetail) {
         type = LIQUID;
         argument = 2;
     }
@@ -167,55 +169,55 @@ void Materials::disableDepthCoordinates() {
 
 void Materials::darkenSurface() {
     glDisableClientState(GL_COLOR_ARRAY);
-    theClient().gl.setLightingEnabled(false);
+    client_.gl.setLightingEnabled(false);
     glDisable(GL_DEPTH_TEST);
     glPushAttrib(GL_FOG_BIT);
     glFogf(GL_FOG_START, (float)GlobalConfig::VIEW_DISTANCE - (GlobalConfig::VIEW_FADE_DISTANCE * 2.0f));
-    theClient().gl.disableDepthMask();
-    const float light = (theClient().atmosphere.ambient + theClient().atmosphere.sunlight) * 0.58823526f;
-    for (const Owned<GlTile>& tile : theClient().scene.surface.meshes[0]) {
-        if (tile->texture < 0 || theClient().rasteriser.textures->info(tile->texture).material != WATER) continue;
+    client_.gl.disableDepthMask();
+    const float light = (client_.atmosphere.ambient + client_.atmosphere.sunlight) * 0.58823526f;
+    for (const Owned<GlTile>& tile : client_.scene.surface.meshes[0]) {
+        if (tile->texture < 0 || client_.rasteriser.textures->info(tile->texture).material != WATER) continue;
         float color[4];
         for (int i = 0; i < 3; i++) {
             const int shift = 16 - i * 8;
-            color[i] = light * (tile->underwaterColor >> shift & 0xFF) / 255.0f * ((theClient().atmosphere.lightColor >> shift & 0xFF) / 255.0f);
+            color[i] = light * (tile->underwaterColor >> shift & 0xFF) / 255.0f * ((client_.atmosphere.lightColor >> shift & 0xFF) / 255.0f);
         }
         color[3] = 1.0f;
         glColor4fv(color);
-        tile->renderTiles(201.5f - (tile->blend ? 1.0f : 0.5f), true);
+        tile->renderTiles(client_, 201.5f - (tile->blend ? 1.0f : 0.5f), true);
     }
     glEnableClientState(GL_COLOR_ARRAY);
-    theClient().gl.restoreLighting();
+    client_.gl.restoreLighting();
     glEnable(GL_DEPTH_TEST);
     glPopAttrib();
-    theClient().gl.enableDepthMask();
+    client_.gl.enableDepthMask();
 }
 
 void Materials::setCamera(double pitch, double yaw, double x, double y, double height) {
-    theClient().materialState.cameraPitch = (float)pitch;
-    theClient().materialState.cameraYaw = (float)yaw;
-    theClient().materialState.cameraX = (float)x;
-    theClient().materialState.cameraY = (float)y;
-    theClient().materialState.cameraHeight = (float)height;
+    client_.materialState.cameraPitch = (float)pitch;
+    client_.materialState.cameraYaw = (float)yaw;
+    client_.materialState.cameraX = (float)x;
+    client_.materialState.cameraY = (float)y;
+    client_.materialState.cameraHeight = (float)height;
 }
 
 void Materials::setWaterColor(int rgb) {
     Hidden& my = *hidden;
-    for (int i = 0; i < 3; i++) theClient().materialState.waterColor[i] = (float)((rgb >> (16 - i * 8)) & 0xFF) / 255.0f;
+    for (int i = 0; i < 3; i++) client_.materialState.waterColor[i] = (float)((rgb >> (16 - i * 8)) & 0xFF) / 255.0f;
     updateIf(my, UNDERWATER);
     updateIf(my, WATER);
 }
 
 void Materials::setWaterDepth(int depth) {
     Hidden& my = *hidden;
-    theClient().materialState.waterDepth = depth;
+    client_.materialState.waterDepth = depth;
     updateIf(my, UNDERWATER);
     updateIf(my, WATER);
 }
 
 void Materials::getWaterFogColor(float rgba[4]) {
-    const float light = (theClient().atmosphere.ambient + theClient().atmosphere.sunlight) * 0.58823526f;
-    for (int i = 0; i < 3; i++) rgba[i] = theClient().materialState.waterColor[i] * ((theClient().atmosphere.lightColor >> (16 - i * 8) & 0xFF) / 255.0f) * light;
+    const float light = (client_.atmosphere.ambient + client_.atmosphere.sunlight) * 0.58823526f;
+    for (int i = 0; i < 3; i++) rgba[i] = client_.materialState.waterColor[i] * ((client_.atmosphere.lightColor >> (16 - i * 8) & 0xFF) / 255.0f) * light;
     rgba[3] = 1.0f;
 }
 

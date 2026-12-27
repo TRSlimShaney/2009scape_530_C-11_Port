@@ -19,12 +19,12 @@ namespace rt4 {
 
 namespace {
 
-void move(const Ref<Component>& inventory, int from, int to) {
+void move(Client& client, const Ref<Component>& inventory, int from, int to) {
     enum { BANK = 206 };
     UniqueArray<int>& types = inventory->objTypes;
     UniqueArray<int>& counts = inventory->objCounts;
-    const bool inserts = theClient().varps.inserting == 1 && inventory->clientCode == BANK && types.at(to) > 0;
-    if (theClient().interfaces.getServerActiveProperties(*inventory).isObjReplaceEnabled()) {
+    const bool inserts = client.varps.inserting == 1 && inventory->clientCode == BANK && types.at(to) > 0;
+    if (client.interfaces.getServerActiveProperties(*inventory).isObjReplaceEnabled()) {
         types.at(to) = types.at(from);
         counts[to] = counts[from];
         types.at(from) = -1;
@@ -38,7 +38,7 @@ void move(const Ref<Component>& inventory, int from, int to) {
     } else {
         inventory->swapObjs(to, from);
     }
-    Packet& out = theClient().protocol.outboundBuffer;
+    Packet& out = client.protocol.outboundBuffer;
     out.p1isaac(ClientProt::MOVE_ITEM);
     out.p2(from);
     out.ip4(inventory->id);
@@ -51,11 +51,11 @@ void move(const Ref<Component>& inventory, int from, int to) {
 void HeldItem::take(const Ref<Component>& from, int which) {
     inventory = from;
     slot = which;
-    grabX = theClient().mouse.clickX;
-    grabY = theClient().mouse.clickY;
+    grabX = client_.mouse.clickX;
+    grabY = client_.mouse.clickY;
     cycles = 0;
     isMoved = false;
-    theClient().interfaces.redraw(*inventory);
+    client_.interfaces.redraw(*inventory);
 }
 
 struct HeldItem::Hidden {
@@ -69,15 +69,15 @@ typedef HeldItem::Hidden Hidden;
 
 } // namespace
 
-HeldItem::HeldItem() : hidden(new Hidden()) {}
+HeldItem::HeldItem(Client& client) : client_(client), hidden(new Hidden()) {}
 HeldItem::~HeldItem() = default;
 
 void HeldItem::press(int inventoryId, int which) {
     Hidden& my = *hidden;
-    my.pressed = theClient().interfaces.getComponent(inventoryId);
+    my.pressed = client_.interfaces.getComponent(inventoryId);
     my.pressedSlot = which;
     my.pressedCycles = 0;
-    if (my.pressed != nullptr) theClient().interfaces.redraw(*my.pressed);
+    if (my.pressed != nullptr) client_.interfaces.redraw(*my.pressed);
 }
 
 bool HeldItem::isHeld(const Component& component, int which) { return inventory.get() == &component && slot == which; }
@@ -87,23 +87,23 @@ bool HeldItem::isPressed(const Component& component, int which) { Hidden& my = *
 void HeldItem::update() {
     Hidden& my = *hidden;
     if (my.pressed != nullptr && ++my.pressedCycles >= 15) {
-        theClient().interfaces.redraw(*my.pressed);
+        client_.interfaces.redraw(*my.pressed);
         my.pressed = nullptr;
     }
 
     const Ref<Component> held = inventory;
     if (held == nullptr) return;
-    theClient().interfaces.redraw(*held);
-    if (std::abs(theClient().mouse.lastMouseX - grabX) > 5 || std::abs(theClient().mouse.lastMouseY - grabY) > 5) isMoved = true;
+    client_.interfaces.redraw(*held);
+    if (std::abs(client_.mouse.lastMouseX - grabX) > 5 || std::abs(client_.mouse.lastMouseY - grabY) > 5) isMoved = true;
     cycles++;
-    if (theClient().mouse.pressedButton != 0) return;
+    if (client_.mouse.pressedButton != 0) return;
 
     if (isMoved && cycles >= 5) {
-        if (hovered == held && hoveredSlot != slot) move(held, slot, hoveredSlot);
+        if (hovered == held && hoveredSlot != slot) move(client_, held, slot, hoveredSlot);
     } else {
-        theClient().miniMenu.click();
+        client_.miniMenu.click();
     }
-    theClient().mouse.clickButton = 0;
+    client_.mouse.clickButton = 0;
     my.pressedCycles = 10;
     inventory = nullptr;
 }

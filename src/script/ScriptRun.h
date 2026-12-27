@@ -15,16 +15,19 @@
 
 namespace rt4 {
 
+class Client;
 class ClientScript;
 class Component;
 struct HookRequest;
 
 class ScriptRun {
-public:
+public:    Client& client;
+
+
     static constexpr int STACK_SIZE = 1000;
     static constexpr int MOST_CALLS = 50;  // of one script by another, at once
 
-    explicit ScriptRun(const Ref<ClientScript>& script);
+    ScriptRun(Client& client, const Ref<ClientScript>& script);
     ~ScriptRun();
     ScriptRun(const ScriptRun&) = delete;
     ScriptRun& operator=(const ScriptRun&) = delete;

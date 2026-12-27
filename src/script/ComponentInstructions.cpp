@@ -28,23 +28,23 @@ namespace {
 typedef const Ref<Component>& C;
 
 // The server's changes to the same thing wait a little. It only knows components of the cache.
-void tell(C c, DelayedStateChange::Kind kind) {
-    if (c->childId == -1) theClient().stateChanges.fromClient(kind, c->id);
+void tell(Client& client, C c, DelayedStateChange::Kind kind) {
+    if (c->childId == -1) client.stateChanges.fromClient(kind, c->id);
 }
 
-void redraw(C c, DelayedStateChange::Kind kind) {
-    theClient().interfaces.redraw(*c);
-    tell(c, kind);
+void redraw(Client& client, C c, DelayedStateChange::Kind kind) {
+    client.interfaces.redraw(*c);
+    tell(client, c, kind);
 }
 
 // Its place or size is another one.
-void moved(C c) {
-    theClient().interfaces.redraw(*c);
-    InterfaceLayout::fit(*c);
+void moved(Client& client, C c) {
+    client.interfaces.redraw(*c);
+    InterfaceLayout::fit(client, *c);
 }
-void resized(C c) {
-    moved(c);
-    if (c->type == Component::LAYER) InterfaceLayout::fitContents(*c, false);
+void resized(Client& client, C c) {
+    moved(client, c);
+    if (c->type == Component::LAYER) InterfaceLayout::fitContents(client, *c, false);
 }
 
 int clamp(int value, int least, int most) { return value < least ? least : value > most ? most : value; }
@@ -55,7 +55,7 @@ void create(ScriptRun& s) {
     const int* const n = s.numbers(3);
     const int parentId = n[0], type = n[1], index = n[2];
     if (type == 0 || index < 0 || index > 0xFFFF) throw Error();
-    Component& parent = theClient().interfaces.needComponent(parentId);
+    Component& parent = s.client.interfaces.needComponent(parentId);
     if (parent.children == nullptr) parent.children = Array<Ref<Component>>(index + 1);
     if (index >= parent.children.length()) {
         const Array<Ref<Component>> more(index + 1);
@@ -70,15 +70,15 @@ void create(ScriptRun& s) {
     created->type = type;
     parent.children.at(index) = created;
     s.active() = created;
-    theClient().interfaces.redraw(parent);
+    s.client.interfaces.redraw(parent);
 }
 
 void remove(ScriptRun& s) {
     const Component& c = need(s.active());
     if (c.childId == -1) throw Error("Tried to cc_delete static active-component!");
-    Component& parent = theClient().interfaces.needComponent(c.id);
+    Component& parent = s.client.interfaces.needComponent(c.id);
     parent.children.at(c.childId) = nullptr;
-    theClient().interfaces.redraw(parent);
+    s.client.interfaces.redraw(parent);
 }
 
 void choose(ScriptRun& s, C found) {
@@ -88,7 +88,7 @@ void choose(ScriptRun& s, C found) {
 
 void isOpenIn(ScriptRun& s) {  // that interface, in that component
     const int* const n = s.numbers(2);
-    const OpenInterface* const open = theClient().interfaces.openInterfaces.get(n[0]);
+    const OpenInterface* const open = s.client.interfaces.openInterfaces.get(n[0]);
     s.pushFlag(open != nullptr && open->interfaceId == n[1]);
 }
 
@@ -96,20 +96,20 @@ const ScriptInstruction FINDING[] = {
     {100, create},
     {101, remove},
     {102, [](ScriptRun& s) {  // remove all of them
-        Component& parent = theClient().interfaces.needComponent(s.number());
+        Component& parent = s.client.interfaces.needComponent(s.number());
         parent.children = nullptr;
-        theClient().interfaces.redraw(parent);
+        s.client.interfaces.redraw(parent);
     }},
     {200, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        const Ref<Component> found = theClient().interfaces.getComponent(n[0], n[1]);
+        const Ref<Component> found = s.client.interfaces.getComponent(n[0], n[1]);
         choose(s, n[1] == -1 ? Ref<Component>() : found);
     }},
-    {201, [](ScriptRun& s) { choose(s, theClient().interfaces.getComponent(s.number())); }},
+    {201, [](ScriptRun& s) { choose(s, s.client.interfaces.getComponent(s.number())); }},
     {1702, [](ScriptRun& s) { s.push(need(s.active()).childId); }},
-    {2702, [](ScriptRun& s) { s.pushFlag(theClient().interfaces.openInterfaces.get(s.number()) != nullptr); }},
+    {2702, [](ScriptRun& s) { s.pushFlag(s.client.interfaces.openInterfaces.get(s.number()) != nullptr); }},
     {2703, [](ScriptRun& s) {  // the first number free for a component that is made in it
-        Component& parent = theClient().interfaces.needComponent(s.number());
+        Component& parent = s.client.interfaces.needComponent(s.number());
         if (parent.children == nullptr) return s.push(0);
         const Array<Ref<Component>>& all = parent.children;
         s.push((int)(std::find(all.begin(), all.end(), nullptr) - all.begin()));
@@ -123,11 +123,11 @@ const ScriptInstruction FINDING[] = {
 // Sets a number or a flag of the component.
 template <int Component::* FIELD> void setNumber(ScriptRun& s, C c) {
     (*c).*FIELD = s.number();
-    theClient().interfaces.redraw(*c);
+    s.client.interfaces.redraw(*c);
 }
 template <bool Component::* FIELD> void setFlag(ScriptRun& s, C c) {
     (*c).*FIELD = s.flag();
-    theClient().interfaces.redraw(*c);
+    s.client.interfaces.redraw(*c);
 }
 
 void setPlace(ScriptRun& s, C c) {
@@ -136,8 +136,8 @@ void setPlace(ScriptRun& s, C c) {
     c->baseY = n[1];
     c->xMode = (int8_t)clamp(n[2], 0, 5);
     c->yMode = (int8_t)clamp(n[3], 0, 5);
-    moved(c);
-    tell(c, DelayedStateChange::POSITION);
+    moved(s.client, c);
+    tell(s.client, c, DelayedStateChange::POSITION);
 }
 
 void setSize(ScriptRun& s, C c) {
@@ -148,24 +148,24 @@ void setSize(ScriptRun& s, C c) {
     c->modelViewportHeight = 0;
     c->widthMode = (int8_t)clamp(n[2], 0, 4);
     c->heightMode = (int8_t)clamp(n[3], 0, 4);
-    resized(c);
+    resized(s.client, c);
 }
 
 int scrolledTo(int wanted, int most) { return std::max(std::min(wanted, most), 0); }
 
-void setModel(C c, int type, int id) {
+void setModel(Client& client, C c, int type, int id) {
     c->modelType = type;
     c->modelId = id;
-    redraw(c, DelayedStateChange::MODEL);
+    redraw(client, c, DelayedStateChange::MODEL);
 }
 
 void setItem(ScriptRun& s, C c) {
     const bool isWithoutNumber = s.opcode() == 1205;
     const int* const n = s.numbers(2);
-    theClient().interfaces.redraw(*c);
-    tell(c, DelayedStateChange::OBJECT);
-    tell(c, DelayedStateChange::VIEW);
-    tell(c, DelayedStateChange::MODEL_OFFSET);
+    s.client.interfaces.redraw(*c);
+    tell(s.client, c, DelayedStateChange::OBJECT);
+    tell(s.client, c, DelayedStateChange::VIEW);
+    tell(s.client, c, DelayedStateChange::MODEL_OFFSET);
     c->objId = n[0];
     if (n[0] == -1) {
         c->modelId = -1;
@@ -173,7 +173,7 @@ void setItem(ScriptRun& s, C c) {
         return;
     }
     c->objCount = n[1];
-    const Ref<ObjType> type = theClient().objTypes.get(n[0]);
+    const Ref<ObjType> type = s.client.objTypes.get(n[0]);
     c->modelXOffset = type->xOffset2D;
     c->modelZOffset = type->yOffset2D;
     c->modelXAngle = type->xAngle2D;
@@ -192,26 +192,26 @@ const ComponentInstruction LOOKS[] = {
         const bool isHidden = s.flag();
         if (isHidden != c->hidden) {
             c->hidden = isHidden;
-            theClient().interfaces.redraw(*c);
+            s.client.interfaces.redraw(*c);
         }
-        tell(c, DelayedStateChange::HIDDEN);
+        tell(s.client, c, DelayedStateChange::HIDDEN);
     }},
     {1004, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
         c->aspectWidth = n[0];
         c->aspectHeight = n[1];
-        resized(c);
+        resized(s.client, c);
     }},
     {1005, [](ScriptRun& s, C c) { c->blocksMouse = s.flag(); }},
     {1100, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
         c->scrollX = scrolledTo(n[0], c->contentWidth - c->width);
         c->scrollY = scrolledTo(n[1], c->contentHeight - c->height);
-        redraw(c, DelayedStateChange::SCROLL);
+        redraw(s.client, c, DelayedStateChange::SCROLL);
     }},
     {1101, [](ScriptRun& s, C c) {
         c->color = s.number();
-        redraw(c, DelayedStateChange::COLOR);
+        redraw(s.client, c, DelayedStateChange::COLOR);
     }},
     {1102, setFlag<&Component::filled>},
     {1103, setNumber<&Component::alpha>},
@@ -219,7 +219,7 @@ const ComponentInstruction LOOKS[] = {
     {1105, setNumber<&Component::spriteId>},
     {1106, setNumber<&Component::angle2d>},
     {1107, setFlag<&Component::isTiled>},
-    {1108, [](ScriptRun& s, C c) { setModel(c, 1, s.number()); }},
+    {1108, [](ScriptRun& s, C c) { setModel(s.client, c, 1, s.number()); }},
     {1109, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(6);
         c->modelXOffset = n[0];
@@ -228,8 +228,8 @@ const ComponentInstruction LOOKS[] = {
         c->modelYAngle = n[3];
         c->modelYOffset = n[4];
         c->modelZoom = n[5];
-        redraw(c, DelayedStateChange::VIEW);
-        tell(c, DelayedStateChange::MODEL_OFFSET);
+        redraw(s.client, c, DelayedStateChange::VIEW);
+        tell(s.client, c, DelayedStateChange::MODEL_OFFSET);
     }},
     {1110, [](ScriptRun& s, C c) {
         const int animation = s.number();
@@ -238,18 +238,18 @@ const ComponentInstruction LOOKS[] = {
             c->seqFrame = 0;
             c->seqCycle = 0;
             c->seqNextFrame = 1;
-            theClient().interfaces.redraw(*c);
+            s.client.interfaces.redraw(*c);
         }
-        tell(c, DelayedStateChange::ANIMATION);
+        tell(s.client, c, DelayedStateChange::ANIMATION);
     }},
     {1111, setFlag<&Component::modelOrtho>},
     {1112, [](ScriptRun& s, C c) {
         const Text text = s.text();
         if (text != c->text) {
             c->text = text;
-            theClient().interfaces.redraw(*c);
+            s.client.interfaces.redraw(*c);
         }
-        tell(c, DelayedStateChange::TEXT);
+        tell(s.client, c, DelayedStateChange::TEXT);
     }},
     {1113, setNumber<&Component::font>},
     {1114, [](ScriptRun& s, C c) {
@@ -257,7 +257,7 @@ const ComponentInstruction LOOKS[] = {
         c->halign = n[0];
         c->valign = n[1];
         c->vpadding = n[2];
-        theClient().interfaces.redraw(*c);
+        s.client.interfaces.redraw(*c);
     }},
     {1115, setFlag<&Component::shadowed>},
     {1116, setNumber<&Component::outlineThickness>},
@@ -268,24 +268,24 @@ const ComponentInstruction LOOKS[] = {
         const int* const n = s.numbers(2);
         c->contentWidth = n[0];
         c->contentHeight = n[1];
-        theClient().interfaces.redraw(*c);
-        if (c->type == Component::LAYER) InterfaceLayout::fitContents(*c, false);
+        s.client.interfaces.redraw(*c);
+        if (c->type == Component::LAYER) InterfaceLayout::fitContents(s.client, *c, false);
     }},
     {1121, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
         c->modelViewAngle = (int16_t)n[0];
         c->modelNearClip = (int16_t)n[1];
-        theClient().interfaces.redraw(*c);
+        s.client.interfaces.redraw(*c);
     }},
     {1122, setFlag<&Component::hasAlpha>},
     {1123, [](ScriptRun& s, C c) {
         c->modelZoom = s.number();
-        redraw(c, DelayedStateChange::VIEW);
+        redraw(s.client, c, DelayedStateChange::VIEW);
     }},
     {1200, setItem},
-    {1201, [](ScriptRun& s, C c) { setModel(c, 2, s.number()); }},  // an NPC's head
-    {1202, [](ScriptRun&, C c) { setModel(c, 3, theClient().players.self->appearance->getAppearanceHash()); }},  // the user's own
-    {1204, [](ScriptRun& s, C c) { setModel(c, 5, s.number()); }},  // a player
+    {1201, [](ScriptRun& s, C c) { setModel(s.client, c, 2, s.number()); }},  // an NPC's head
+    {1202, [](ScriptRun& s, C c) { setModel(s.client, c, 3, s.client.players.self->appearance->getAppearanceHash(s.client)); }},  // the user's own
+    {1204, [](ScriptRun& s, C c) { setModel(s.client, c, 5, s.number()); }},  // a player
     {1205, setItem},
 };
 
@@ -412,7 +412,7 @@ const ComponentInstruction QUESTIONS[] = {
     {1612, getNumber<&Component::spriteId>},
     {1700, getNumber<&Component::objId>},
     {1701, [](ScriptRun& s, C c) { s.push(c->objId == -1 ? 0 : c->objCount); }},
-    {1800, [](ScriptRun& s, C c) { s.push(theClient().interfaces.getServerActiveProperties(*c).getTargetMask()); }},
+    {1800, [](ScriptRun& s, C c) { s.push(s.client.interfaces.getServerActiveProperties(*c).getTargetMask()); }},
     {1801, [](ScriptRun& s, C c) {
         const int option = s.number() - 1;
         s.push(!c->ops.empty() && option < c->ops.length() && c->ops.at(option) != nullptr ? c->ops.at(option) : Text(""));

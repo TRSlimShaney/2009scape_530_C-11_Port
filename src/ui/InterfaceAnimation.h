@@ -4,10 +4,12 @@
 
 namespace rt4 {
 
+class Client;
+
 class InterfaceAnimation {
 public:
-    static void restart(int interfaceId);
-    static void update(int interfaceId);  // by the cycles since the last frame; also those opened in it
+    static void restart(Client& client, int interfaceId);
+    static void update(Client& client, int interfaceId);  // by the cycles since the last frame; also those opened in it
 };
 
 } // namespace rt4

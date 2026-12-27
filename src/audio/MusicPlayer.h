@@ -3,9 +3,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // The music of the place where the player is, and jingles in between.
 class MusicPlayer {
+    Client& client_;
+
+
 public:
+    explicit MusicPlayer(Client& client) : client_(client) {}
+
     int groupId = -1;    // of the song that the place has; -1: none
     int titleSong = 0;  // of the title screen
 

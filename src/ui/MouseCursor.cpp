@@ -12,10 +12,10 @@ namespace rt4 {
 
 
 void MouseCursor::show(int id) {
-    if (!theClient().preferences.cursorsEnabled) id = -1;
+    if (!client_.preferences.cursorsEnabled) id = -1;
     if (id == shown) return;
-    const Ref<CursorType> type = id == -1 ? Ref<CursorType>() : theClient().cursorTypes.get(id);
-    const Ref<SoftwareSprite> sprite = type == nullptr ? Ref<SoftwareSprite>() : type->getSprite();
+    const Ref<CursorType> type = id == -1 ? Ref<CursorType>() : client_.cursorTypes.get(id);
+    const Ref<SoftwareSprite> sprite = type == nullptr ? Ref<SoftwareSprite>() : type->getSprite(client_);
     if (sprite != nullptr) {
         platform::setCursor(sprite->toFullImage().data(), sprite->innerWidth, sprite->innerHeight, type->hotSpotX, type->hotSpotY);
         shown = id;

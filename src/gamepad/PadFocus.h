@@ -12,11 +12,14 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class PadFocus {
+    Client& client_;
+
 public:
-    PadFocus();
+    explicit PadFocus(Client& client);
     ~PadFocus();
 
     struct Hidden;

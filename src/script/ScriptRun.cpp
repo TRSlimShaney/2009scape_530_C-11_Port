@@ -79,20 +79,20 @@ ScriptStacks::~ScriptStacks() = default;
 
 namespace {
 
-SharedArray& sharedArray(int index) {
+SharedArray& sharedArray(Client& client, int index) {
     if (index < 0 || index >= ARRAYS) throwIndexOutOfBounds(index);
-    return theClient().scriptStacks.hidden->arrays[index];
+    return client.scriptStacks.hidden->arrays[index];
 }
 
 } // namespace
 
-ScriptRun::ScriptRun(const Ref<ClientScript>& script) : stacks_(theClient().scriptStacks.hidden->nextStacks()), numberCount_(0), textCount_(0), opcode_(-1) {
-    theClient().scriptStacks.hidden->depth++;
+ScriptRun::ScriptRun(Client& client, const Ref<ClientScript>& script) : client(client), stacks_(client.scriptStacks.hidden->nextStacks()), numberCount_(0), textCount_(0), opcode_(-1) {
+    client.scriptStacks.hidden->depth++;
     at_.script = script;
     at_.instruction = -1;
 }
 
-ScriptRun::~ScriptRun() { theClient().scriptStacks.hidden->depth--; }
+ScriptRun::~ScriptRun() { client.scriptStacks.hidden->depth--; }
 
 int ScriptRun::number() {
     if (numberCount_ < 1) throwIndexOutOfBounds(numberCount_ - 1);
@@ -128,7 +128,7 @@ void ScriptRun::push(const Text& text) {
 
 int ScriptRun::operand() const { return at_.script->intOperands.at(at_.instruction); }
 const Text& ScriptRun::textOperand() const { return at_.script->stringOperands.at(at_.instruction); }
-Ref<Component>& ScriptRun::active() const { return theClient().scriptStacks.hidden->activeComponents[operand() == 1 ? 0 : 1]; }
+Ref<Component>& ScriptRun::active() const { return client.scriptStacks.hidden->activeComponents[operand() == 1 ? 0 : 1]; }
 
 void ScriptRun::setArguments(const HookRequest& request) {
     // Some numbers stand for what happened.
@@ -172,7 +172,7 @@ void ScriptRun::step() {
         entry.onComponent(*this, component);
     } else {
         opcode_ -= 1000;
-        const Ref<Component> component = theClient().interfaces.getComponent(number());
+        const Ref<Component> component = client.interfaces.getComponent(number());
         if (component == nullptr) throw NullError("no such component");
         entry.onComponent(*this, component);
     }
@@ -192,7 +192,7 @@ void ScriptRun::run(const HookRequest& request, int mostInstructions) {
 
 void ScriptRun::call(int id) {
     Place callee;
-    callee.script = theClient().scripts.get(id);
+    callee.script = client.scripts.get(id);
     if (callee.script == nullptr) throw NullError("no script " + std::to_string(id));
     callee.instruction = -1;
     callee.numbers = UniqueArray<int>(callee.script->intLocals);
@@ -232,8 +232,8 @@ template <typename Test> void jumpIf(ScriptRun& s, Test test) {
 
 const ScriptInstruction FLOW[] = {
     {0, [](ScriptRun& s) { s.push(s.operand()); }},
-    {1, [](ScriptRun& s) { s.push(theClient().varps.activeVarps.at(s.operand())); }},
-    {2, [](ScriptRun& s) { theClient().varps.setVarp(s.operand(), s.number()); }},
+    {1, [](ScriptRun& s) { s.push(s.client.varps.activeVarps.at(s.operand())); }},
+    {2, [](ScriptRun& s) { s.client.varps.setVarp(s.operand(), s.number()); }},
     {3, [](ScriptRun& s) { s.push(s.textOperand()); }},
     {6, [](ScriptRun& s) { s.jump(s.operand()); }},
     {7, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a != b; }); }},
@@ -241,8 +241,8 @@ const ScriptInstruction FLOW[] = {
     {9, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a < b; }); }},
     {10, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a > b; }); }},
     {21, [](ScriptRun&) {}},  // return: ScriptRun::run sees to it
-    {25, [](ScriptRun& s) { s.push(theClient().varps.getVarbit(s.operand())); }},
-    {27, [](ScriptRun& s) { theClient().varps.setVarbitClient(s.operand(), s.number()); }},
+    {25, [](ScriptRun& s) { s.push(s.client.varps.getVarbit(s.operand())); }},
+    {27, [](ScriptRun& s) { s.client.varps.setVarbitClient(s.operand(), s.number()); }},
     {31, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a <= b; }); }},
     {32, [](ScriptRun& s) { jumpIf(s, [](int a, int b) { return a >= b; }); }},
     {33, [](ScriptRun& s) { s.push(s.numberVariable(s.operand())); }},
@@ -259,33 +259,33 @@ const ScriptInstruction FLOW[] = {
     {38, [](ScriptRun& s) { s.number(); }},
     {39, [](ScriptRun& s) { s.text(); }},
     {40, [](ScriptRun& s) { s.call(s.operand()); }},
-    {42, [](ScriptRun& s) { s.push(theClient().varcs.varcs.at(s.operand())); }},
+    {42, [](ScriptRun& s) { s.push(s.client.varcs.varcs.at(s.operand())); }},
     {43, [](ScriptRun& s) {
         const int id = s.operand();
-        theClient().varcs.varcs.at(id) = s.number();
-        theClient().stateChanges.fromClient(DelayedStateChange::VARC, id);
+        s.client.varcs.varcs.at(id) = s.number();
+        s.client.stateChanges.fromClient(DelayedStateChange::VARC, id);
     }},
     {44, [](ScriptRun& s) {  // starts a shared array anew
         const int length = s.number();
         const int type = s.operand() & 0xFFFF;
         if (length < 0 || length > ARRAY_SIZE) throw Error();
-        SharedArray& array = sharedArray(s.operand() >> 16);
+        SharedArray& array = sharedArray(s.client, s.operand() >> 16);
         array.length = length;
         std::fill(array.elements, array.elements + length, type == 'i' ? 0 : -1);
     }},
-    {45, [](ScriptRun& s) { s.push(sharedArray(s.operand()).at(s.number())); }},
+    {45, [](ScriptRun& s) { s.push(sharedArray(s.client, s.operand()).at(s.number())); }},
     {46, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        sharedArray(s.operand()).at(n[0]) = n[1];
+        sharedArray(s.client, s.operand()).at(n[0]) = n[1];
     }},
     {47, [](ScriptRun& s) {
-        const Text& value = theClient().varcs.varcstrs.at(s.operand());
+        const Text& value = s.client.varcs.varcstrs.at(s.operand());
         s.push(value == nullptr ? Text("null") : value);
     }},
     {48, [](ScriptRun& s) {
         const int id = s.operand();
-        theClient().varcs.varcstrs.at(id) = s.text();
-        theClient().stateChanges.fromClient(DelayedStateChange::VARC_STRING, id);
+        s.client.varcs.varcstrs.at(id) = s.text();
+        s.client.stateChanges.fromClient(DelayedStateChange::VARC_STRING, id);
     }},
     {51, [](ScriptRun& s) {  // jumps by a table
         const ClientScript::SwitchTable& table = s.script().switchTables.at(s.operand());

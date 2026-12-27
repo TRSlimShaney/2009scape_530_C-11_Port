@@ -29,7 +29,7 @@
 
 namespace rt4 {
 
-GlModel::CopyTarget::CopyTarget() : model(makeRef<GlModel>()), vertexBuffer(makeRef<GlBuffer>()), colorBuffer(makeRef<GlBuffer>()), normalBuffer(makeRef<GlBuffer>()) {}
+GlModel::CopyTarget::CopyTarget(Client& client) : model(makeRef<GlModel>(client)), vertexBuffer(makeRef<GlBuffer>()), colorBuffer(makeRef<GlBuffer>()), normalBuffer(makeRef<GlBuffer>()) {}
 
 namespace {
 
@@ -55,11 +55,11 @@ void putFloats(uint8_t* bytes, float a, float b, float c) {
 }
 
 // A colour of the game in this light, on a texture (or -1).
-void putColor(uint8_t* bytes, int hsl, int16_t texture, int light, int8_t alpha) {
-    const int rgb = theClient().rasteriser.palette[colors::shade(hsl, light)];
+void putColor(Client& client, uint8_t* bytes, int hsl, int16_t texture, int light, int8_t alpha) {
+    const int rgb = client.rasteriser.palette[colors::shade(hsl, light)];
     int channels[3] = {rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF};
     if (texture != -1) {
-        const TextureInfo& info = theClient().rasteriser.textures->info(texture & 0xFFFF);
+        const TextureInfo& info = client.rasteriser.textures->info(texture & 0xFFFF);
         const int gray = light < 0 ? 0 : light > 127 ? 255 : light * 2;
         for (int& channel : channels) {
             if (info.grayness != 0) channel = (gray * info.grayness + channel * (256 - info.grayness)) >> 8;
@@ -81,13 +81,15 @@ void GlModel::Normals::add(int corner, const Normals& other, int otherCorner) {
     faces[corner] += other.faces[otherCorner];
 }
 
-GlModel::GlModel() : Model(true) {}
+GlModel::GlModel(Client& client) : Model(true), arrays_(client) {}
 GlModel::~GlModel() = default;
 
-void GlModel::resetCopyTargets() {
-    theClient().glModelCopies.loc = CopyTarget();
-    theClient().glModelCopies.entity = CopyTarget();
-    theClient().glModelCopies.animation = CopyTarget();
+GlModelCopies::GlModelCopies(Client& client) : loc(client), entity(client), animation(client) {}
+
+void GlModel::resetCopyTargets(Client& client) {
+    client.glModelCopies.loc = CopyTarget(client);
+    client.glModelCopies.entity = CopyTarget(client);
+    client.glModelCopies.animation = CopyTarget(client);
 }
 
 template <typename Function>
@@ -96,7 +98,7 @@ void GlModel::forCorners(int vertex, Function function) const {
     for (int i = vertexStarts_[vertex]; i < end && vertexCorners_[i] != 0; i++) function(vertexCorners_[i] - 1);
 }
 
-GlModel::GlModel(RawModel& raw, int ambient, int contrast, bool sortsByPriority) : Model(true), ambient_((int16_t)ambient), contrast_((int16_t)contrast) {
+GlModel::GlModel(Client& client, RawModel& raw, int ambient, int contrast, bool sortsByPriority) : Model(true), ambient_((int16_t)ambient), contrast_((int16_t)contrast), arrays_(client) {
     const auto textureOf = [&raw](int triangle) -> int16_t { return raw.triangleTextures ? raw.triangleTextures[triangle] : (int16_t)-1; };
 
     // The triangles to draw, sorted so that the ones that can be drawn together are.
@@ -104,7 +106,7 @@ GlModel::GlModel(RawModel& raw, int ambient, int contrast, bool sortsByPriority)
     vertexStarts_ = Array<int>(raw.vertexCount + 1);
     for (int i = 0; i < raw.triangleCount; i++) {
         if (raw.triangleTypes && raw.triangleTypes[i] == RawModel::HIDDEN) continue;
-        if (textureOf(i) != -1 && theClient().rasteriser.textures->info(textureOf(i) & 0xFFFF).flipped) continue;
+        if (textureOf(i) != -1 && client.rasteriser.textures->info(textureOf(i) & 0xFFFF).flipped) continue;
         seen.push_back(i);
         for (const int vertex : {raw.triangleA[i], raw.triangleB[i], raw.triangleC[i]}) vertexStarts_[vertex]++;
     }
@@ -113,7 +115,7 @@ GlModel::GlModel(RawModel& raw, int ambient, int contrast, bool sortsByPriority)
     for (int i = 0; i < triangleCount; i++) {
         const int triangle = seen[i];
         const int16_t texture = textureOf(triangle);
-        const TextureInfo* const info = texture == -1 ? nullptr : &theClient().rasteriser.textures->info(texture & 0xFFFF);
+        const TextureInfo* const info = texture == -1 ? nullptr : &client.rasteriser.textures->info(texture & 0xFFFF);
         const bool transparent = (raw.triangleAlpha && raw.triangleAlpha[triangle] != 0) || (info && !info->opaque);
         int first = transparent ? 1 << 16 : 0;
         if ((sortsByPriority || transparent) && raw.trianglePriorities) first += raw.trianglePriorities[triangle] << 17;
@@ -150,7 +152,7 @@ GlModel::GlModel(RawModel& raw, int ambient, int contrast, bool sortsByPriority)
     colorBuffer_ = makeRef<GlBuffer>();
     textureBuffer_ = makeRef<GlBuffer>();
     indexBuffer_ = makeRef<GlBuffer>();
-    if (theClient().preferences.highDetailLighting) normalBuffer_ = makeRef<GlBuffer>();
+    if (client.preferences.highDetailLighting) normalBuffer_ = makeRef<GlBuffer>();
 
     raw.calculateNormals();
     const TextureCoordinates coordinates(raw, triangles);
@@ -218,9 +220,9 @@ int GlModel::addCorner(int vertex, int64_t kind, std::vector<int64_t>& kinds) {
     return cornerCount_ - 1;
 }
 
-Ref<GlModel> GlModel::copyWith(const Changes& changes) const {
-    const bool lit = theClient().preferences.highDetailLighting;
-    const Ref<GlModel> result = makeRef<GlModel>();
+Ref<GlModel> GlModel::copyWith(Client& client, const Changes& changes) const {
+    const bool lit = client.preferences.highDetailLighting;
+    const Ref<GlModel> result = makeRef<GlModel>(client);
     GlModel& copy = *result;
     copy.vertexCount = vertexCount;
     copy.triangleCount = triangleCount;
@@ -262,7 +264,7 @@ Ref<GlModel> GlModel::copyWith(const Changes& changes) const {
     return result;
 }
 
-Ref<Model> GlModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool shareNormals) const {
+Ref<Model> GlModel::copyTo(Client& client, CopyTarget& target, bool shareAlpha, bool shareColors, bool shareNormals) const {
     GlModel& copy = *target.model;
     copy.vertexCount = vertexCount;
     copy.triangleCount = triangleCount;
@@ -314,7 +316,7 @@ Ref<Model> GlModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors
         copyElements(normals_.z, 0, to.z, 0, cornerCount_);
         copyElements(normals_.faces, 0, to.faces, 0, cornerCount_);
         copy.normals_ = to;
-        copy.normalBuffer_ = theClient().preferences.highDetailLighting ? target.normalBuffer : nullptr;
+        copy.normalBuffer_ = client.preferences.highDetailLighting ? target.normalBuffer : nullptr;
         copy.normalsChanged();
     }
     copy.cornerU_ = cornerU_;
@@ -338,16 +340,16 @@ Ref<Model> GlModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors
     return target.model;
 }
 
-Ref<Model> GlModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyTo(theClient().glModelCopies.loc, shareAlpha, shareColors, shareNormals);
+Ref<Model> GlModel::copyForLoc(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyTo(client, client.glModelCopies.loc, shareAlpha, shareColors, shareNormals);
 }
 
-Ref<Model> GlModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyTo(theClient().glModelCopies.entity, shareAlpha, shareColors, shareNormals);
+Ref<Model> GlModel::copyForEntity(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyTo(client, client.glModelCopies.entity, shareAlpha, shareColors, shareNormals);
 }
 
-Ref<Model> GlModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
-    return copyTo(theClient().glModelCopies.animation, shareAlpha, shareColors, shareNormals);
+Ref<Model> GlModel::copyForAnimation(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyTo(client, client.glModelCopies.animation, shareAlpha, shareColors, shareNormals);
 }
 
 void GlModel::verticesChanged() {
@@ -410,11 +412,11 @@ void GlModel::recolor(int16_t from, int16_t to) {
     colorBuffer_->valid = false;
 }
 
-void GlModel::retexture(int16_t from, int16_t to) {
+void GlModel::retexture(Client& client, int16_t from, int16_t to) {
     std::replace(triangleTextures.begin(), triangleTextures.begin() + triangleCount, from, to);
     static const TextureInfo none = TextureInfo();
-    const TextureInfo& before = from == -1 ? none : theClient().rasteriser.textures->info(from & 0xFFFF);
-    const TextureInfo& after = to == -1 ? none : theClient().rasteriser.textures->info(to & 0xFFFF);
+    const TextureInfo& before = from == -1 ? none : client.rasteriser.textures->info(from & 0xFFFF);
+    const TextureInfo& after = to == -1 ? none : client.rasteriser.textures->info(to & 0xFFFF);
     if (before.grayness != after.grayness || before.light != after.light) colorBuffer_->valid = false;
 }
 
@@ -463,7 +465,7 @@ int GlModel::cornerWithNormal(int vertex) const {
 }
 
 // Where vertices of the two are at the same place, they are lit as if they were one model.
-void GlModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int offsetZ, bool) {
+void GlModel::mergeNormals(Client& client, Ref<Entity> entity, int offsetX, int offsetY, int offsetZ, bool) {
     const Ref<GlModel> kept = castRef<GlModel>(entity);
     GlModel& other = *kept;
     if (triangleCount == 0 || other.triangleCount == 0) return;
@@ -492,7 +494,7 @@ void GlModel::mergeNormals(Ref<Entity> entity, int offsetX, int offsetY, int off
     }
 }
 
-Ref<Entity> GlModel::createModel() {
+Ref<Entity> GlModel::createModel(Client& client) {
     isMergeable = false;
     if (mergedNormals_.x) {
         normals_ = mergedNormals_;
@@ -521,15 +523,15 @@ int GlModel::invalidParts() const {
            (textureBuffer_->valid ? 0 : TEXTURE_COORDINATES) | (indexBuffer_->valid ? 0 : TRIANGLES);
 }
 
-void GlModel::release(int parts, bool now) {
+void GlModel::release(Client& client, int parts, bool now) {
     if (cornerCount_ == 0) return;
-    const bool lit = theClient().preferences.highDetailLighting;
+    const bool lit = client.preferences.highDetailLighting;
     parts |= TEXTURE_COORDINATES;
     if (now) {
         // The colours need the normals, unless OpenGL does the lighting.
         const int needed = parts | (parts & NORMALS && !lit ? COLORS : 0);
-        pack(needed & invalidParts() & ~TRIANGLES, false);
-        if (needed & invalidParts() & TRIANGLES) packTriangles();
+        pack(client, needed & invalidParts() & ~TRIANGLES, false);
+        if (needed & invalidParts() & TRIANGLES) packTriangles(client);
     }
     if (!lit) parts &= ~NORMALS;
     int waiting = invalidParts();
@@ -561,8 +563,8 @@ GlModelWork::GlModelWork() : hidden(new Hidden()) {}
 GlModelWork::~GlModelWork() = default;
 
 // Puts these parts, one after the other, in a buffer; stream: one that is used again.
-void GlModel::pack(int parts, bool stream) {
-    GlModelWork::Hidden& my = *theClient().glModelWork.hidden;
+void GlModel::pack(Client& client, int parts, bool stream) {
+    GlModelWork::Hidden& my = *client.glModelWork.hidden;
     int size = 0;
     const auto place = [&](int part, const Ref<GlBuffer>& buffer, int stride) {
         if (!(parts & part)) return;
@@ -582,7 +584,7 @@ void GlModel::pack(int parts, bool stream) {
             forCorners(i, [&](int corner) { putFloats(bytes + corner * VERTEX_SIZE, x, y, z); });
         }
     }
-    if (parts & COLORS) packColors(&my.bytes[colorBuffer_->pointer]);
+    if (parts & COLORS) packColors(client, &my.bytes[colorBuffer_->pointer]);
     if (parts & NORMALS) {
         const float scale = 3.0f / (float)contrast_;
         const float flatScale = 3.0f / (float)(contrast_ + contrast_ / 2);
@@ -603,16 +605,16 @@ void GlModel::pack(int parts, bool stream) {
 
     Ref<GlVertexBufferObject> card;
     Array<int8_t> bytes;
-    if (stream && theClient().gl.streamsFromCard) {
-        if (!streamed_) streamed_ = makeRef<GlVertexBufferObject>(true);
+    if (stream && client.gl.streamsFromCard) {
+        if (!streamed_) streamed_ = makeRef<GlVertexBufferObject>(client, true);
         streamed_->update(my.bytes.data(), size);
         card = streamed_;
     } else if (stream) {
         if (!my.streamedBytes || my.streamedBytes.length() < size) my.streamedBytes = Array<int8_t>(size + 4000);
         std::memcpy(my.streamedBytes.data(), my.bytes.data(), size);
         bytes = my.streamedBytes;
-    } else if (theClient().gl.arbVboSupported) {
-        card = makeRef<GlVertexBufferObject>();
+    } else if (client.gl.arbVboSupported) {
+        card = makeRef<GlVertexBufferObject>(client);
         card->set(my.bytes.data(), size);
     } else {
         bytes = Array<int8_t>(size);
@@ -624,25 +626,25 @@ void GlModel::pack(int parts, bool stream) {
     if (parts & TEXTURE_COORDINATES) textureBuffer_->set(card, bytes, TEXTURE_COORDINATE_SIZE);
 }
 
-void GlModel::packColors(uint8_t* bytes) {
-    if (theClient().preferences.highDetailLighting) {
+void GlModel::packColors(Client& client, uint8_t* bytes) {
+    if (client.preferences.highDetailLighting) {
         for (int i = 0; i < triangleCount; i++) {
             uint8_t* const first = bytes + triangleA_[i] * COLOR_SIZE;
-            putColor(first, triangleColors[i], triangleTextures[i], ambient_, triangleAlpha[i]);
+            putColor(client, first, triangleColors[i], triangleTextures[i], ambient_, triangleAlpha[i]);
             for (const int corner : {triangleB_[i], triangleC_[i]}) std::memcpy(bytes + corner * COLOR_SIZE, first, COLOR_SIZE);
         }
         return;
     }
-    const int lightX = truncToInt(theClient().atmosphere.lightPosition[0]);
-    const int lightY = truncToInt(theClient().atmosphere.lightPosition[1]);
-    const int lightZ = truncToInt(theClient().atmosphere.lightPosition[2]);
+    const int lightX = truncToInt(client.atmosphere.lightPosition[0]);
+    const int lightY = truncToInt(client.atmosphere.lightPosition[1]);
+    const int lightZ = truncToInt(client.atmosphere.lightPosition[2]);
     const int length = truncToInt(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
     const int ambient = truncToInt((float)ambient_ * 1.3f);
     const int strength = contrast_ * length >> 8;
     for (int i = 0; i < triangleCount; i++) {
         for (const int corner : {triangleA_[i], triangleB_[i], triangleC_[i]}) {
             const int light = lightOn(corner, lightX, lightY, lightZ, ambient, strength);
-            putColor(bytes + corner * COLOR_SIZE, triangleColors[i], triangleTextures[i], light, triangleAlpha[i]);
+            putColor(client, bytes + corner * COLOR_SIZE, triangleColors[i], triangleTextures[i], light, triangleAlpha[i]);
         }
     }
     normals_.x = normals_.y = normals_.z = nullptr;
@@ -658,7 +660,7 @@ int GlModel::lightOn(int corner, int lightX, int lightY, int lightZ, int ambient
     return -1 - faces;
 }
 
-void GlModel::packTriangles() {
+void GlModel::packTriangles(Client& client) {
     const Array<int8_t> bytes(triangleCount * 12);
     int32_t* const numbers = reinterpret_cast<int32_t*>(bytes.data());
     for (int i = 0; i < triangleCount; i++) {
@@ -666,36 +668,36 @@ void GlModel::packTriangles() {
         numbers[i * 3 + 1] = triangleB_[i];
         numbers[i * 3 + 2] = triangleC_[i];
     }
-    indexBuffer_->upload(bytes, triangleCount * 12);
+    indexBuffer_->upload(client, bytes, triangleCount * 12);
 }
 
-void GlModel::drawBuffers() {
+void GlModel::drawBuffers(Client& client) {
     if (triangleCount == 0) return;
-    pack(invalidParts() & streamedParts_, true);
-    pack(invalidParts() & ~TRIANGLES, false);
-    if (!indexBuffer_->valid) packTriangles();
+    pack(client, invalidParts() & streamedParts_, true);
+    pack(client, invalidParts() & ~TRIANGLES, false);
+    if (!indexBuffer_->valid) packTriangles(client);
     forget(releasedParts_);
     releasedParts_ = 0;
 
-    const GlModelArrays::Buffers buffers = {*vertexBuffer_, *colorBuffer_, theClient().preferences.highDetailLighting ? normalBuffer_.get() : nullptr,
+    const GlModelArrays::Buffers buffers = {*vertexBuffer_, *colorBuffer_, client.preferences.highDetailLighting ? normalBuffer_.get() : nullptr,
                                             *textureBuffer_, *indexBuffer_, cornerCount_, triangleCount};
     arrays_.use(buffers);
     for (int i = 0; i + 1 < textureStarts_.length(); i++) {
         const int start = textureStarts_[i], end = textureStarts_[i + 1];
         const int16_t texture = triangleTextures[start];
         if (texture == -1) {
-            theClient().gl.setTextureId(-1);
-            theClient().materials.clear();
+            client.gl.setTextureId(-1);
+            client.materials.clear();
         } else {
-            theClient().rasteriser.textures->bind(texture & 0xFFFF);
+            client.rasteriser.textures->bind(texture & 0xFFFF);
         }
         arrays_.draw(buffers, start, end - start);
     }
 }
 
 // The key counts if the pointer is near a triangle; not if part of the model is behind the camera.
-void GlModel::pickTriangles(const View& view, int64_t key) const {
-    GlModelWork::Hidden& my = *theClient().glModelWork.hidden;
+void GlModel::pickTriangles(Client& client, const View& view, int64_t key) const {
+    GlModelWork::Hidden& my = *client.glModelWork.hidden;
     if (!vertexX || !vertexStarts_ || !triangleA_) return;
     if ((int)my.points.size() < cornerCount_) my.points.resize(cornerCount_ + 100);
     for (int i = 0; i < vertexCount; i++) {
@@ -709,44 +711,44 @@ void GlModel::pickTriangles(const View& view, int64_t key) const {
         const ScreenPoint& a = my.points[triangleA_[i]];
         const ScreenPoint& b = my.points[triangleB_[i]];
         const ScreenPoint& c = my.points[triangleC_[i]];
-        if (!isNearTriangle(theClient().picks.x, theClient().picks.y, a.x, a.y, b.x, b.y, c.x, c.y)) continue;
-        theClient().picks.keys.push_back(key);
+        if (!isNearTriangle(client.picks.x, client.picks.y, a.x, a.y, b.x, b.y, c.x, c.y)) continue;
+        client.picks.keys.push_back(key);
         return;
     }
 }
 
-void GlModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
+void GlModel::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
     if (cornerCount_ == 0) return;
     View view;
     bool mayPick;
-    if (!isVisible(view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, GlobalConfig::VIEW_DISTANCE, key > 0)) return;
+    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, GlobalConfig::VIEW_DISTANCE, key > 0)) return;
     if (mayPick) {
-        if (pickable) theClient().picks.keys.push_back(key);
-        else pickTriangles(view, key);
+        if (pickable) client.picks.keys.push_back(key);
+        else pickTriangles(client, view, key);
     }
     glPushMatrix();
     glTranslatef((float)x, (float)y, (float)z);
     if (yaw != 0) glRotatef((float)yaw * DEGREES, 0.0f, 1.0f, 0.0f);
-    drawBuffers();
+    drawBuffers(client);
     glPopMatrix();
 }
 
-void GlModel::draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t) {
+void GlModel::draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t) {
     if (cornerCount_ == 0) return;
     glPushMatrix();
     if (pitch != 0) glRotatef((float)pitch * DEGREES, 1.0f, 0.0f, 0.0f);
     glTranslatef((float)x, (float)y, (float)z);
     if (yaw != 0) glRotatef((float)yaw * DEGREES, 0.0f, 1.0f, 0.0f);
     if (roll != 0) glRotatef((float)-roll * DEGREES, 0.0f, 0.0f, 1.0f);
-    drawBuffers();
+    drawBuffers(client);
     glPopMatrix();
 }
 
-Ref<SoftwareIndexedSprite> GlModel::createShadow(const Ref<SoftwareIndexedSprite>& reusable) {
-    GlModelWork::Hidden& my = *theClient().glModelWork.hidden;
+Ref<SoftwareIndexedSprite> GlModel::createShadow(Client& client, const Ref<SoftwareIndexedSprite>& reusable) {
+    GlModelWork::Hidden& my = *client.glModelWork.hidden;
     if (cornerCount_ == 0) return nullptr;
     const Bounds& box = bounds();
-    const int lightX = theClient().atmosphere.lightX, lightZ = theClient().atmosphere.lightZ;
+    const int lightX = client.atmosphere.lightX, lightZ = client.atmosphere.lightZ;
     // The higher up (the lower y), the farther it falls.
     const auto edge = [](int at, int y, int light) { return (at - (y * light >> 8)) >> 3; };
     const int minX = edge(box.minX, lightX > 0 ? box.maxY : box.minY, lightX);

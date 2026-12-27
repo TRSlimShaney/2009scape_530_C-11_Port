@@ -31,14 +31,14 @@ int tinted(int hsl, int lightness, int hue) {
     return ((hsl + hue) & 0xFC00) + (hsl & 0x380) + ints::clamp((hsl & 0x7F) + lightness, 0, 127);
 }
 
-int overlayColor(const FloType& type) {
-    const int lightness = theClient().scene.lightnessJitter >> 1, hue = (theClient().scene.hueJitter >> 2) << 10;
+int overlayColor(Client& client, const FloType& type) {
+    const int lightness = client.scene.lightnessJitter >> 1, hue = (client.scene.hueJitter >> 2) << 10;
     int hsl;
     if (type.secondaryColor >= 0) hsl = tinted(type.secondaryColor, lightness, hue);
-    else if (type.texture >= 0 && theClient().rasteriser.textures->info(type.texture).repeating) hsl = theClient().rasteriser.textures->info(type.texture).averageColor;
+    else if (type.texture >= 0 && client.rasteriser.textures->info(type.texture).repeating) hsl = client.rasteriser.textures->info(type.texture).averageColor;
     else if (type.baseColor == -1) return -1;
     else hsl = tinted(type.baseColor, lightness, hue);
-    return theClient().rasteriser.palette.at(colors::shadeOverlay(hsl, 96));
+    return client.rasteriser.palette.at(colors::shadeOverlay(hsl, 96));
 }
 
 // The colors of several tiles
@@ -53,9 +53,9 @@ struct GroundSum {
         count += sign * other.count;
     }
 
-    void add(int underlay, int sign) {
+    void add(Client& client, int underlay, int sign) {
         if (underlay == 0) return;
-        const Ref<FluType> type = theClient().fluTypes.get(underlay - 1);
+        const Ref<FluType> type = client.fluTypes.get(underlay - 1);
         hue += sign * type->weightedHue;
         saturation += sign * type->saturation;
         lightness += sign * type->lightness;
@@ -73,17 +73,17 @@ template <typename T> T& at(std::vector<T>& tiles, int tile) {
 
 } // namespace
 
-WorldMapTiles::WorldMapTiles(int originX, int originY, int width, int length, int background)
-    : originX(originX), originY(originY), width(width), length(length), chunks_((width / CHUNK) * (length / CHUNK)), overlayColors_(256), background_(background) {
-    for (int i = 0; i < theClient().floTypes.capacity && i < 255; i++) {
-        const Ref<FloType> type = theClient().floTypes.get(i);
-        if (type != nullptr) overlayColors_[i + 1] = overlayColor(*type);
+WorldMapTiles::WorldMapTiles(Client& client, int originX, int originY, int width, int length, int background)
+    : client_(client), originX(originX), originY(originY), width(width), length(length), chunks_((width / CHUNK) * (length / CHUNK)), overlayColors_(256), background_(background) {
+    for (int i = 0; i < client_.floTypes.capacity && i < 255; i++) {
+        const Ref<FloType> type = client_.floTypes.get(i);
+        if (type != nullptr) overlayColors_[i + 1] = overlayColor(client_, *type);
     }
 }
 
-void WorldMapTiles::pickTint() {
-    theClient().worldMap.groundLightness = (truncToInt(randomDouble() * 33.0) - 16) >> 1;
-    theClient().worldMap.groundHue = ((truncToInt(randomDouble() * 17.0) - 8) >> 2) << 10;
+void WorldMapTiles::pickTint(Client& client) {
+    client.worldMap.groundLightness = (truncToInt(randomDouble() * 33.0) - 16) >> 1;
+    client.worldMap.groundHue = ((truncToInt(randomDouble() * 17.0) - 8) >> 2) << 10;
 }
 
 const WorldMapTiles::Chunk* WorldMapTiles::chunkAt(int x, int y) const {
@@ -92,7 +92,7 @@ const WorldMapTiles::Chunk* WorldMapTiles::chunkAt(int x, int y) const {
 
 int WorldMapTiles::backgroundAt(int x, int y) const {
     if (background_ != -1) return background_;
-    return (x & 4) == (y & 4) ? overlayColors_[theClient().floTypes.waterOverlayId + 1] : 0x4B5368;
+    return (x & 4) == (y & 4) ? overlayColors_[client_.floTypes.waterOverlayId + 1] : 0x4B5368;
 }
 
 int WorldMapTiles::colorOf(const Overlays& overlays, int tile) const {
@@ -128,8 +128,8 @@ void WorldMapTiles::readGround(Buffer& data) {
     std::vector<GroundSum> columns(length);  // of each row, over the tiles near x
     for (int x = -BLUR; x < width; x++) {
         for (int y = 0; y < length; y++) {
-            if (x + BLUR < width) columns[y].add(underlays[(x + BLUR) * length + y], 1);
-            if (x - BLUR >= 0) columns[y].add(underlays[(x - BLUR) * length + y], -1);
+            if (x + BLUR < width) columns[y].add(client_, underlays[(x + BLUR) * length + y], 1);
+            if (x - BLUR >= 0) columns[y].add(client_, underlays[(x - BLUR) * length + y], -1);
         }
         if (x < 0) continue;
         GroundSum sum;
@@ -138,7 +138,7 @@ void WorldMapTiles::readGround(Buffer& data) {
             if (y - BLUR >= 0) sum.add(columns[y - BLUR], -1);
             if (y < 0 || underlays[x * length + y] == 0) continue;
             Chunk& chunk = chunks_[x / CHUNK * (length / CHUNK) + y / CHUNK];
-            at(chunk.ground, y % CHUNK * CHUNK + x % CHUNK) = theClient().rasteriser.palette.at(colors::shadeUnderlay(tinted(sum.hsl(), theClient().worldMap.groundLightness, theClient().worldMap.groundHue), 96));
+            at(chunk.ground, y % CHUNK * CHUNK + x % CHUNK) = client_.rasteriser.palette.at(colors::shadeUnderlay(tinted(sum.hsl(), client_.worldMap.groundLightness, client_.worldMap.groundHue), 96));
         }
     }
 }
@@ -164,9 +164,9 @@ void WorldMapTiles::readLocs(Buffer& data) {
         if (wall != 0) at(chunk->walls, tile) = (uint8_t)wall;
         if (scenery != 0) at(chunk->scenery, tile) = scenery;
         if (!(flags & HAS_ICON)) return;
-        Ref<LocType> type = theClient().locTypes.get(loc - 1);
+        Ref<LocType> type = client_.locTypes.get(loc - 1);
         if (type->variants) {
-            type = type->getVariant();
+            type = type->getVariant(client_);
             if (type == nullptr || type->mapfunction == -1) return;
         }
         at(chunk->icons, tile) = type->mapfunction + 1;

@@ -5,10 +5,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // Puts the people and animals into the scene for one frame: of those standing on the same tiles only the last.
 class Crowd {
+    Client& client_;
+
 public:
-    Crowd();
+    explicit Crowd(Client& client);
     ~Crowd();
 
     struct Hidden;

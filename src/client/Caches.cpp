@@ -68,26 +68,26 @@ template <typename Do> void forEachList(Client& client, Do act) {
 
 } // namespace
 
-void Caches::age() {
-    forEachList(theClient(), Clean());
-    theClient().healthBars.hitBars.clean(5);
-    theClient().fontMetrics.fontMetrics.clean(5);
+void Caches::age(Client& client) {
+    forEachList(client, Clean());
+    client.healthBars.hitBars.clean(5);
+    client.fontMetrics.fontMetrics.clean(5);
 }
 
-void Caches::removeOld() {
-    forEachList(theClient(), RemoveOld());
-    theClient().healthBars.hitBars.removeOld();
-    theClient().fontMetrics.fontMetrics.removeOld();
+void Caches::removeOld(Client& client) {
+    forEachList(client, RemoveOld());
+    client.healthBars.hitBars.removeOld();
+    client.fontMetrics.fontMetrics.removeOld();
 }
 
-void Caches::clear() {
-    forEachList(theClient(), Clear());
-    theClient().healthBars.hitBars.clear();
-    theClient().fontMetrics.fontMetrics.clear();
-    if (!theClient().gl.enabled) theClient().rasteriser.textures->clear();
-    theClient().scripts.scripts.clear();
+void Caches::clear(Client& client) {
+    forEachList(client, Clear());
+    client.healthBars.hitBars.clear();
+    client.fontMetrics.fontMetrics.clear();
+    if (!client.gl.enabled) client.rasteriser.textures->clear();
+    client.scripts.scripts.clear();
     using A = Archives;
-    for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) theClient().archives.all[id]->discardUnpacked();
+    for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) client.archives.all[id]->discardUnpacked();
 }
 
 } // namespace rt4

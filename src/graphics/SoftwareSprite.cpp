@@ -61,7 +61,7 @@ void keepInside(int start, int step, int size, int& first, int& count) {
 }
 
 template <typename PutPixel>
-void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom, const PutPixel& put) {
+void drawAngled(Client& client, const SoftwareSprite& sprite, int x, int y, int angle, int zoom, const PutPixel& put) {
     if (zoom == 0) return;
     // In 16ths of a pixel: the middle of the box on the screen, and from the pixels' corner
     const int centerX = (x << 4) + ((sprite.innerWidth << 3) & 0xF);
@@ -81,10 +81,10 @@ void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom,
                             pivotX2 * sine + below * cosine, -(right - pivotX2) * sine + below * cosine};
     const auto low = [](const int* corners, int center) { return ((*std::min_element(corners, corners + 4) >> 12) + center) >> 4; };
     const auto high = [](const int* corners, int center) { return (((*std::max_element(corners, corners + 4) + 4095) >> 12) + center + 15) >> 4; };
-    const int minX = std::max(low(cornersX, centerX), theClient().raster.clipLeft);
-    const int maxX = std::min(high(cornersX, centerX), theClient().raster.clipRight);
-    const int minY = std::max(low(cornersY, centerY), theClient().raster.clipTop);
-    const int maxY = std::min(high(cornersY, centerY), theClient().raster.clipBottom);
+    const int minX = std::max(low(cornersX, centerX), client.raster.clipLeft);
+    const int maxX = std::min(high(cornersX, centerX), client.raster.clipRight);
+    const int minY = std::max(low(cornersY, centerY), client.raster.clipTop);
+    const int maxY = std::min(high(cornersY, centerY), client.raster.clipBottom);
     if (minX >= maxX || minY >= maxY) return;
 
     // From here on the place in the sprite, in 4096ths of a pixel
@@ -102,7 +102,7 @@ void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom,
         keepInside(startU, cosineStep, sprite.width << 12, first, count);
         keepInside(startV, sineStep, sprite.height << 12, first, count);
         Wrapping u = startU + Wrapping(cosineStep) * first, v = startV + Wrapping(sineStep) * first;
-        int* target = blit::targetRow(minX + first, row);
+        int* target = blit::targetRow(client, minX + first, row);
         for (; count > 0; count--, u += cosineStep, v += sineStep) put(*target++, pixels[(v >> 12) * width + (u >> 12)]);
     }
 }
@@ -110,18 +110,20 @@ void drawAngled(const SoftwareSprite& sprite, int x, int y, int angle, int zoom,
 // Walks through a sprite along the rows of a turned area. It stops for good at the first pixel outside
 // the sprite or the screen.
 class TurnedArea {
+    Client& client_;
+
 public:
     // around, middle: the point of the sprite that comes to that of the area
-    TurnedArea(const SoftwareSprite& sprite, int x, int y, Wrapping sine, Wrapping cosine, int aroundX, int aroundY, int middleX, int middleY)
-        : source_(sprite.pixels.data()), sourceLength_(sprite.pixels.length()), width_(sprite.width),
-          targetLength_(theClient().raster.pixels.length()), sine_(sine), cosine_(cosine),
+    TurnedArea(Client& client, const SoftwareSprite& sprite, int x, int y, Wrapping sine, Wrapping cosine, int aroundX, int aroundY, int middleX, int middleY)
+        : client_(client), source_(sprite.pixels.data()), sourceLength_(sprite.pixels.length()), width_(sprite.width),
+          targetLength_(client_.raster.pixels.length()), sine_(sine), cosine_(cosine),
           u_(aroundX - middleY * sine - middleX * cosine), v_(aroundY - (middleY * cosine - middleX * sine)),
-          target_(x + y * theClient().raster.width) {}
+          target_(x + y * client_.raster.width) {}
 
     void nextRow() {
         u_ += sine_;
         v_ += cosine_;
-        target_ += theClient().raster.width;
+        target_ += client_.raster.width;
     }
 
     // Both return false when they stopped.
@@ -160,7 +162,7 @@ private:
     bool walk(int start, int count, const Pixel& pixel) {
         Wrapping u = u_ + cosine_ * start, v = v_ - sine_ * start;
         for (int at = target_ + start; count > 0; count--, at++, u += cosine_, v -= sine_)
-            if ((uint32_t)at >= (uint32_t)targetLength_ || !pixel(u, v, theClient().raster.pixels.data()[at])) return false;
+            if ((uint32_t)at >= (uint32_t)targetLength_ || !pixel(u, v, client_.raster.pixels.data()[at])) return false;
         return true;
     }
 
@@ -180,84 +182,84 @@ SoftwareSprite::SoftwareSprite(int width, int height) : pixels(width * height) {
     this->height = innerHeight = height;
 }
 
-void SoftwareSprite::render(int x, int y) {
-    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, Put());
+void SoftwareSprite::render(Client& client, int x, int y) {
+    blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, Put());
 }
 
-void SoftwareSprite::renderAlpha(int x, int y, int alpha) {
-    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, PutBlended{alpha});
+void SoftwareSprite::renderAlpha(Client& client, int x, int y, int alpha) {
+    blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, PutBlended{alpha});
 }
 
-void SoftwareSprite::renderHorizontalFlip(int x, int y) {
-    blit::copyMirrored(pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, Put());
+void SoftwareSprite::renderHorizontalFlip(Client& client, int x, int y) {
+    blit::copyMirrored(client, pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, Put());
 }
 
-void SoftwareSprite::renderResized(int x, int y, int boxWidth, int boxHeight) {
-    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), Put());
+void SoftwareSprite::renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), Put());
 }
 
-void SoftwareSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) {
-    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutBlended{alpha});
+void SoftwareSprite::renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutBlended{alpha});
 }
 
-void SoftwareSprite::renderAngled(int x, int y, int angle, int zoom) { drawAngled(*this, x, y, angle, zoom, Put()); }
+void SoftwareSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, x, y, angle, zoom, Put()); }
 
-void SoftwareSprite::drawPixels(int x, int y) {
-    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, [](int& target, int pixel) { target = pixel; });
+void SoftwareSprite::drawPixels(Client& client, int x, int y) {
+    blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, [](int& target, int pixel) { target = pixel; });
 }
 
-void SoftwareAlphaSprite::render(int x, int y) {
-    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacity());
+void SoftwareAlphaSprite::render(Client& client, int x, int y) {
+    blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacity());
 }
 
-void SoftwareAlphaSprite::renderAlpha(int x, int y, int alpha) {
-    blit::copy(pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacityBlended{alpha});
+void SoftwareAlphaSprite::renderAlpha(Client& client, int x, int y, int alpha) {
+    blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacityBlended{alpha});
 }
 
-void SoftwareAlphaSprite::renderHorizontalFlip(int x, int y) {
-    blit::copyMirrored(pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, PutOpacity());
+void SoftwareAlphaSprite::renderHorizontalFlip(Client& client, int x, int y) {
+    blit::copyMirrored(client, pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, PutOpacity());
 }
 
-void SoftwareAlphaSprite::renderResized(int x, int y, int boxWidth, int boxHeight) {
-    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacity());
+void SoftwareAlphaSprite::renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacity());
 }
 
-void SoftwareAlphaSprite::renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) {
-    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacityBlended{alpha});
+void SoftwareAlphaSprite::renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) {
+    if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacityBlended{alpha});
 }
 
-void SoftwareAlphaSprite::renderAngled(int x, int y, int angle, int zoom) { drawAngled(*this, x, y, angle, zoom, PutOpacityBlended{256}); }
+void SoftwareAlphaSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, x, y, angle, zoom, PutOpacityBlended{256}); }
 
-void SoftwareSprite::drawClipped(int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
-    if (theClient().raster.clipBottom - theClient().raster.clipTop != maskStarts.length()) throw StateError();
-    blit::copyMasked(pixels.data(), width, height, x + xOffset, y + yOffset, maskStarts, maskWidths, Put());
+void SoftwareSprite::drawClipped(Client& client, int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
+    if (client.raster.clipBottom - client.raster.clipTop != maskStarts.length()) throw StateError();
+    blit::copyMasked(client, pixels.data(), width, height, x + xOffset, y + yOffset, maskStarts, maskWidths, Put());
 }
 
-void SoftwareSprite::drawRotatedFixed(int x, int y, double angle) {
+void SoftwareSprite::drawRotatedFixed(Client& client, int x, int y, double angle) {
     const int sine = truncToInt(std::sin(angle) * 65536.0);
     const int cosine = truncToInt(std::cos(angle) * 65536.0);
-    TurnedArea area(*this, x, y, sine, cosine, 15 << 16, 15 << 16, 10, 10);
+    TurnedArea area(client, *this, x, y, sine, cosine, 15 << 16, 15 << 16, 10, 10);
     for (int row = 0; row < 20; row++, area.nextRow())
         if (!area.nearest(0, 20)) return;
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
+void SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     const int sine = (truncToInt(std::sin((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     const int cosine = (truncToInt(std::cos((double)angle / 326.11) * 65536.0) * zoom) >> 8;
-    TurnedArea area(*this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
+    TurnedArea area(client, *this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
     for (int row = 0; row < std::min(height, maskStarts.length()); row++, area.nextRow())
         if (!area.smooth(maskStarts[row], maskWidths[row], true)) return;
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
+void SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     const int sine = truncToInt(std::sin((double)angle / 326.11) * 65536.0);
     const int cosine = truncToInt(std::cos((double)angle / 326.11) * 65536.0);
-    TurnedArea area(*this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
+    TurnedArea area(client, *this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
     for (int row = 0; row < std::min(height, maskStarts.length()); row++, area.nextRow())
         if (!area.smooth(maskStarts[row], maskWidths[row], false)) return;
 }
 
-void SoftwareSprite::makeTarget() { theClient().raster.setSize(pixels, width, height); }
+void SoftwareSprite::makeTarget(Client& client) { client.raster.setSize(pixels, width, height); }
 
 void SoftwareSprite::flipHorizontal() {
     const Array<int> flipped = pixels.clone();  // others may use the old ones

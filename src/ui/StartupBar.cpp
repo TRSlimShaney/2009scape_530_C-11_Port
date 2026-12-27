@@ -32,16 +32,16 @@ void write(platform::Window& window, const Text& text, int middle, int y) {
 
 } // namespace
 
-void StartupBar::draw(bool isEverything, const Text& title, const Text& text, int percent) {
-    platform::Window* const window = theClient().window();
+void StartupBar::draw(Client& client, bool isEverything, const Text& title, const Text& text, int percent) {
+    platform::Window* const window = client.window();
     if (window == nullptr) return;
-    if (isEverything) window->fillOnCanvas({0, 0, theClient().canvasWidth, theClient().canvasHeight}, BLACK);
-    const int middle = theClient().canvasWidth / 2, x = middle - 152, y = theClient().canvasHeight / 2 - 18;
+    if (isEverything) window->fillOnCanvas({0, 0, client.canvasWidth, client.canvasHeight}, BLACK);
+    const int middle = client.canvasWidth / 2, x = middle - 152, y = client.canvasHeight / 2 - 18;
     window->fillOnCanvas({x, y, 304, 34}, RED);
     window->fillOnCanvas({x + 1, y + 1, 302, 32}, BLACK);
     window->fillOnCanvas({x + 2, y + 2, percent * 3, 30}, RED);
     write(*window, text, x + 152, y + 22);
-    if (!title.isMissing()) write(*window, title, middle, theClient().canvasHeight / 2 - 26);
+    if (!title.isMissing()) write(*window, title, middle, client.canvasHeight / 2 - 26);
 }
 
 } // namespace rt4

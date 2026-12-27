@@ -56,12 +56,12 @@ void turnOff(Hidden& my, int slot) {
     my.isOn[slot] = false;
 }
 
-void turnOn(Hidden& my, int slot, uint8_t which) {
+void turnOn(Client& client, Hidden& my, int slot, uint8_t which) {
     my.lights[slot] = which;
     const GLenum name = FIRST_LIGHT + slot;
     if (!my.isOn[slot]) glEnable(name);
     my.isOn[slot] = true;
-    const Light& light = theClient().lights.all[which - 1];
+    const Light& light = client.lights.all[which - 1];
     const int range = light.radius * 128 + 64;
     const float position[] = {(float)(light.x - my.cameraX), (float)(light.z - my.cameraHeight), (float)(light.y - my.cameraY), 1.0f};
     glLightf(name, GL_QUADRATIC_ATTENUATION, 1.0f / (float)(range * range));
@@ -75,7 +75,7 @@ bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
 } // namespace
 
-Lights::Lights() : hidden(new Hidden()) {}
+Lights::Lights(Client& client) : client_(client), hidden(new Hidden()) {}
 Lights::~Lights() = default;
 
 void Lights::setup() {
@@ -134,7 +134,7 @@ void Lights::setCamera(int x, int y, int height) {
 void Lights::shineOn(int level, int fromX, int fromY, int toX, int toY) {
     Hidden& my = *hidden;
     const Area area = {level, fromX, fromY, toX, toY};
-    if (!theClient().preferences.highDetailLighting || area == my.area) return;
+    if (!client_.preferences.highDetailLighting || area == my.area) return;
     my.area = area;
     // Lights that are on already stay in their place.
     bool isKept[SLOTS] = {};
@@ -159,14 +159,14 @@ void Lights::shineOn(int level, int fromX, int fromY, int toX, int toY) {
     int next = 0;
     for (int slot = 0; slot < SLOTS; slot++) {
         if (isKept[slot]) continue;
-        if (next < addedCount) turnOn(my, slot, added[next++]);
+        if (next < addedCount) turnOn(client_, my, slot, added[next++]);
         else rt4::turnOff(my, slot);
     }
 }
 
 void Lights::keepThoseAt(int level, int x, int y, int otherX, int otherY) {
     Hidden& my = *hidden;
-    if (!theClient().preferences.highDetailLighting) return;
+    if (!client_.preferences.highDetailLighting) return;
     const Few none = {{}};
     const Few &here = isOnMap(x, y) ? my.reaching[level][x][y] : none, &there = isOnMap(otherX, otherY) ? my.reaching[level][otherX][otherY] : none;
     for (int slot = 0; slot < SLOTS; slot++) {
@@ -180,13 +180,13 @@ void Lights::turnOff() {
 }
 
 void Lights::drawOnGround() {
-    if (!theClient().preferences.highDetailLighting) return;
-    theClient().materials.clear();
-    theClient().gl.setColorCombine(GL_MODULATE);
-    theClient().gl.resetTextureMatrix();
-    theClient().gl.setTextureId(theClient().gl.defaultTextureId);
+    if (!client_.preferences.highDetailLighting) return;
+    client_.materials.clear();
+    client_.gl.setColorCombine(GL_MODULATE);
+    client_.gl.resetTextureMatrix();
+    client_.gl.setTextureId(client_.gl.defaultTextureId);
     glDepthMask(false);
-    theClient().gl.setLightingEnabled(false);
+    client_.gl.setLightingEnabled(false);
     glBlendFunc(GL_DST_COLOR, GL_ONE);
     const float noFog[4] = {};
     glFogfv(GL_FOG_COLOR, noFog);
@@ -195,23 +195,23 @@ void Lights::drawOnGround() {
     for (const Light& light : all) {
         if (light.mesh == nullptr) continue;
         const int level = light.onBridge ? light.level - 1 : light.level;
-        const bool isSeen = light.anyTile(theClient().sceneRenderer.fromX, theClient().sceneRenderer.toX, theClient().sceneRenderer.fromY, theClient().sceneRenderer.toY, [&](int x, int y) {
+        const bool isSeen = light.anyTile(client_.sceneRenderer.fromX, client_.sceneRenderer.toX, client_.sceneRenderer.fromY, client_.sceneRenderer.toY, [&](int x, int y) {
             if (level < 0) return true;
-            return theClient().sceneRenderer.isUntouched(SceneRenderer::indexOf(level, x, y));
+            return client_.sceneRenderer.isUntouched(SceneRenderer::indexOf(level, x, y));
         });
         if (!isSeen) continue;
-        theClient().gl.setDepthLayer(201.5f - (float)light.level * 50.0f - 1.5f);
+        client_.gl.setDepthLayer(201.5f - (float)light.level * 50.0f - 1.5f);
         const float brightness[] = {0.0f, 0.0f, 0.0f, light.brightness};
         glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, brightness);
-        light.mesh->draw();
+        light.mesh->draw(client_);
     }
     glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(true);
-    theClient().atmosphere.resetFogColor();
+    client_.atmosphere.resetFogColor();
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    theClient().gl.restoreLighting();
+    client_.gl.restoreLighting();
 }
 
 } // namespace rt4

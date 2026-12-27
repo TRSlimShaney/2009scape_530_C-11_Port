@@ -49,9 +49,10 @@ int main(int argc, char** argv) {
     });
 #endif
     if (!platform::init()) return 1;
+    rt4::Owned<rt4::Client> client;
     try {
-        rt4::Client::setUp();
-        rt4::theClient().start(rest);
+        client = rt4::makeOwned<rt4::Client>();
+        client->start(rest);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());
         return 1;

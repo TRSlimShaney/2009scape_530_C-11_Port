@@ -12,11 +12,17 @@
 
 namespace rt4 {
 
+class Client;
 class ClientScript;
 class EnumType;
 
 class SmaaMenu {
+    Client& client_;
+
+
 public:
+    explicit SmaaMenu(Client& client);
+
     // Script instructions of the control's own.
     static constexpr int OP_SET = 6090;        // (preset)
     static constexpr int OP_GET = 6190;        // -> preset

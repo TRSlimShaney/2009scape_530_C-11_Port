@@ -5,11 +5,15 @@
 
 namespace rt4 {
 
+class Client;
+
 // Not in the original: playing with a game controller (platform/Gamepad.h). GAMEPAD_PLAN.md has the whole design
 // and what is done of it.
 class PadControls {
+    Client& client_;
+
 public:
-    PadControls();
+    explicit PadControls(Client& client);
     ~PadControls();
 
     struct Hidden;

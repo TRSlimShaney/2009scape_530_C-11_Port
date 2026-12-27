@@ -10,11 +10,14 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class InterfaceInput {
+    Client& client_;
+
 public:
-    InterfaceInput();
+    explicit InterfaceInput(Client& client);
     ~InterfaceInput();
 
     struct Hidden;

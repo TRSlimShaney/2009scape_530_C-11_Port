@@ -39,24 +39,24 @@ const Notice NOTICES[] = {
 };
 enum { TRADE_REQUEST = 4, CLAN_NOTICE = 11 };
 
-void readMessage(Packet& in, int) {
+void readMessage(Client& client, Packet& in, int) {
     const Text message = in.gjstr();
     for (const Notice& notice : NOTICES) {
         const Text ending = notice.ending;
         if (!message.endsWith(ending)) continue;
-        if (theClient().user.inTutorialIsland != 0 && notice.type != CLAN_NOTICE) return;
+        if (client.user.inTutorialIsland != 0 && notice.type != CLAN_NOTICE) return;
         if (!notice.isPlayer) {
-            theClient().chat.add("", notice.type, message.substring(0, message.indexOf(ending)));
+            client.chat.add("", notice.type, message.substring(0, message.indexOf(ending)));
             return;
         }
         const int nameEnd = message.indexOf(":");
         const Text name = message.substring(0, nameEnd);
-        if (theClient().ignoreList.contains(name.toBase37())) return;
+        if (client.ignoreList.contains(name.toBase37())) return;
         const Text text = notice.hasText ? message.substring(nameEnd + 1, message.length() - ending.length()) : notice.type == TRADE_REQUEST ? LocalizedText::of(Phrase::TRADEREQ) : Text("");
-        theClient().chat.add(name, notice.type, text);
+        client.chat.add(name, notice.type, text);
         return;
     }
-    theClient().chat.add("", 0, message);
+    client.chat.add("", 0, message);
 }
 
 // Messages of others have a number, as they can come more than once.
@@ -66,69 +66,69 @@ int64_t readNumber(Packet& in) {
 }
 
 // Also remembers it
-bool isWanted(int64_t number, int64_t sender, int rank, bool isQuickChat) {
-    if (theClient().chat.isRepeated(number) || theClient().chat.isHidden(sender, rank, isQuickChat) || theClient().user.inTutorialIsland != 0) return false;
-    theClient().chat.remember(number);
+bool isWanted(Client& client, int64_t number, int64_t sender, int rank, bool isQuickChat) {
+    if (client.chat.isRepeated(number) || client.chat.isHidden(sender, rank, isQuickChat) || client.user.inTutorialIsland != 0) return false;
+    client.chat.remember(number);
     return true;
 }
 
-Text readText(Packet& in) { return Font::escape(theClient().chatCodec->read(in).toSentenceCase()); }
-Text readPhrase(int phrase) { return theClient().quickChatPhrases.get(phrase)->decodeMessage(theClient().protocol.inboundBuffer); }
+Text readText(Client& client, Packet& in) { return Font::escape(client.chatCodec->read(in).toSentenceCase()); }
+Text readPhrase(Client& client, int phrase) { return client.quickChatPhrases.get(phrase)->decodeMessage(client, client.protocol.inboundBuffer); }
 
-void readPrivate(Packet& in, int) {
+void readPrivate(Client& client, Packet& in, int) {
     const int64_t sender = in.g8(), number = readNumber(in);
     const int rank = in.g1();
-    if (isWanted(number, sender, rank, false)) theClient().chat.add(Chat::crownOf(rank) + nameOf(sender), rank >= 1 && rank <= 3 ? 7 : 3, readText(in));
+    if (isWanted(client, number, sender, rank, false)) client.chat.add(Chat::crownOf(rank) + nameOf(sender), rank >= 1 && rank <= 3 ? 7 : 3, readText(client, in));
 }
 
-void readPrivatePhrase(Packet& in, int) {
+void readPrivatePhrase(Client& client, Packet& in, int) {
     const int64_t sender = in.g8(), number = readNumber(in);
     const int rank = in.g1(), phrase = in.g2();
-    if (isWanted(number, sender, rank, true)) theClient().chat.add(phrase, 18, readPhrase(phrase), nullptr, (rank == 3 ? Text("") : Chat::crownOf(rank)) + nameOf(sender));
+    if (isWanted(client, number, sender, rank, true)) client.chat.add(phrase, 18, readPhrase(client, phrase), nullptr, (rank == 3 ? Text("") : Chat::crownOf(rank)) + nameOf(sender));
 }
 
 // What the user sent
-void readOwnPrivate(Packet& in, int) {
+void readOwnPrivate(Client& client, Packet& in, int) {
     const int64_t receiver = in.g8();
-    theClient().chat.add(nameOf(receiver), 6, readText(in));
+    client.chat.add(nameOf(receiver), 6, readText(client, in));
 }
 
-void readOwnPrivatePhrase(Packet& in, int) {
+void readOwnPrivatePhrase(Client& client, Packet& in, int) {
     const int64_t receiver = in.g8();
     const int phrase = in.g2();
-    theClient().chat.add(phrase, 19, readPhrase(phrase), nullptr, nameOf(receiver));
+    client.chat.add(phrase, 19, readPhrase(client, phrase), nullptr, nameOf(receiver));
 }
 
-void readClanMessage(Packet& in, int) {
+void readClanMessage(Client& client, Packet& in, int) {
     const int64_t sender = in.g8();
     in.g1b();
     const int64_t clan = in.g8(), number = readNumber(in);
     const int rank = in.g1();
-    if (isWanted(number, sender, rank, false)) theClient().chat.add(-1, 9, readText(in), nameOf(clan), Chat::crownOf(rank) + nameOf(sender));
+    if (isWanted(client, number, sender, rank, false)) client.chat.add(-1, 9, readText(client, in), nameOf(clan), Chat::crownOf(rank) + nameOf(sender));
 }
 
-void readClanPhrase(Packet& in, int) {
+void readClanPhrase(Client& client, Packet& in, int) {
     const int64_t sender = in.g8();
     in.g1b();
     const int64_t clan = in.g8(), number = readNumber(in);
     const int rank = in.g1(), phrase = in.g2();
-    if (isWanted(number, sender, rank, true)) theClient().chat.add(phrase, 20, readPhrase(phrase), nameOf(clan), Chat::crownOf(rank) + nameOf(sender));
+    if (isWanted(client, number, sender, rank, true)) client.chat.add(phrase, 20, readPhrase(client, phrase), nameOf(clan), Chat::crownOf(rank) + nameOf(sender));
 }
 
-void setFilters(Packet& in, int) {
-    theClient().chat.publicFilter = in.g1();
-    theClient().chat.privateFilter = in.g1();
-    theClient().chat.tradeFilter = in.g1();
+void setFilters(Client& client, Packet& in, int) {
+    client.chat.publicFilter = in.g1();
+    client.chat.privateFilter = in.g1();
+    client.chat.tradeFilter = in.g1();
 }
 
 // Friends and the clan
 
-void setFriendsState(Packet& in, int) {
-    theClient().friendsList.state = in.g1();
-    theClient().friendsList.transmitAt = theClient().interfaces.transmitTimer;
+void setFriendsState(Client& client, Packet& in, int) {
+    client.friendsList.state = in.g1();
+    client.friendsList.transmitAt = client.interfaces.transmitTimer;
 }
 
-void setFriend(Packet& in, int) {
+void setFriend(Client& client, Packet& in, int) {
     const int64_t packed = in.g8();
     FriendsList::Friend update;
     update.key = packed & INT64_MAX;
@@ -137,29 +137,29 @@ void setFriend(Packet& in, int) {
     update.rank = in.g1();
     update.worldName = update.world > 0 ? in.gjstr() : Text("");
     update.name = nameOf(update.key);
-    theClient().friendsList.update(update);
+    client.friendsList.update(update);
 }
 
-void setIgnored(Packet& in, int length) {
-    theClient().ignoreList.all.clear();
+void setIgnored(Client& client, Packet& in, int length) {
+    client.ignoreList.all.clear();
     for (int left = length / 8; left > 0; left--) {
         const int64_t key = in.g8();
-        theClient().ignoreList.all.push_back({key, Base37::decode37(key)});
+        client.ignoreList.all.push_back({key, Base37::decode37(key)});
     }
-    theClient().friendsList.transmitAt = theClient().interfaces.transmitTimer;
+    client.friendsList.transmitAt = client.interfaces.transmitTimer;
 }
 
-void setClan(Packet& in, int) {
-    theClient().clanChat.transmitAt = theClient().interfaces.transmitTimer;
+void setClan(Client& client, Packet& in, int) {
+    client.clanChat.transmitAt = client.interfaces.transmitTimer;
     const int64_t owner = in.g8();
     if (owner == 0) {
-        theClient().clanChat.owner = theClient().clanChat.name = nullptr;
-        theClient().clanChat.members.clear();
+        client.clanChat.owner = client.clanChat.name = nullptr;
+        client.clanChat.members.clear();
         return;
     }
-    theClient().clanChat.name = Base37::decode37(in.g8());
-    theClient().clanChat.owner = Base37::decode37(owner);
-    theClient().clanChat.minKick = in.g1b();
+    client.clanChat.name = Base37::decode37(in.g8());
+    client.clanChat.owner = Base37::decode37(owner);
+    client.clanChat.minKick = in.g1b();
     const int size = in.g1();
     if (size == 255) return;  // the members stay the same
     std::vector<ClanChat::Member> members(size);
@@ -170,10 +170,10 @@ void setClan(Packet& in, int) {
         member.rank = in.g1b();
         member.worldName = in.gjstr();
     }
-    theClient().clanChat.setMembers(members);
+    client.clanChat.setMembers(members);
 }
 
-void setClanMember(Packet& in, int) {
+void setClanMember(Client& client, Packet& in, int) {
     const int64_t packed = in.g8();
     ClanChat::Member member;
     member.key = packed & INT64_MAX;
@@ -181,10 +181,10 @@ void setClanMember(Packet& in, int) {
     member.world = in.g2();
     member.rank = in.g1b();
     if (packed < 0) {
-        theClient().clanChat.removeMember(member.key, member.world);
+        client.clanChat.removeMember(member.key, member.world);
     } else {
         member.worldName = in.gjstr();
-        theClient().clanChat.updateMember(member);
+        client.clanChat.updateMember(member);
     }
 }
 

@@ -59,53 +59,53 @@ struct Model::Frames {
     }
 };
 
-void Model::applyAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, bool turnNormals) {
-    applyMaskedAnimation(frameset1, frame1, frameset2, frame2, time, duration, ALL_PARTS, turnNormals, {});
+void Model::applyAnimation(Client& client, const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, bool turnNormals) {
+    applyMaskedAnimation(client, frameset1, frame1, frameset2, frame2, time, duration, ALL_PARTS, turnNormals, {});
 }
 
-void Model::applyMaskedAnimation(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix) {
-    if (frame1 == -1 || !startAnimation()) return;
-    applyFrames(Frames(frameset1, frame1, frameset2, frame2, time, duration), {}, false, turnNormals, partMask, matrix);
+void Model::applyMaskedAnimation(Client& client, const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix) {
+    if (frame1 == -1 || !startAnimation(client)) return;
+    applyFrames(client, Frames(frameset1, frame1, frameset2, frame2, time, duration), {}, false, turnNormals, partMask, matrix);
     finishAnimation();
 }
 
-void Model::applyDualAnimation(const Ref<AnimFrameset>& framesetA1, int frameA1, const Ref<AnimFrameset>& framesetA2, int frameA2, int timeA, int durationA,
+void Model::applyDualAnimation(Client& client, const Ref<AnimFrameset>& framesetA1, int frameA1, const Ref<AnimFrameset>& framesetA2, int frameA2, int timeA, int durationA,
                                const Ref<AnimFrameset>& framesetB1, int frameB1, const Ref<AnimFrameset>& framesetB2, int frameB2, int timeB, int durationB,
                                ArrayView<const bool> second, bool turnNormals) {
     if (frameA1 == -1) return;
     if (second.empty() || frameB1 == -1) {
-        applyAnimation(framesetA1, frameA1, framesetA2, frameA2, timeA, durationA, turnNormals);
+        applyAnimation(client, framesetA1, frameA1, framesetA2, frameA2, timeA, durationA, turnNormals);
         return;
     }
-    if (!startAnimation()) return;
+    if (!startAnimation(client)) return;
     const Frames framesA(framesetA1, frameA1, framesetA2, frameA2, timeA, durationA);
     const Frames framesB(framesetB1, frameB1, framesetB2, frameB2, timeB, durationB, framesA.base);
-    applyFrames(framesA, second, false, turnNormals, ALL_PARTS, {});
-    theClient().pivot.x = theClient().pivot.y = theClient().pivot.z = 0;
-    applyFrames(framesB, second, true, turnNormals, ALL_PARTS, {});
+    applyFrames(client, framesA, second, false, turnNormals, ALL_PARTS, {});
+    client.pivot.x = client.pivot.y = client.pivot.z = 0;
+    applyFrames(client, framesB, second, true, turnNormals, ALL_PARTS, {});
     finishAnimation();
 }
 
-void Model::applyShadowAnimation(const Ref<AnimFrameset>& frameset, int frameIndex) {
-    if (frameIndex == -1 || !startAnimation()) return;
+void Model::applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frameset, int frameIndex) {
+    if (frameIndex == -1 || !startAnimation(client)) return;
     const AnimFrame& frame = *frameset->frames[frameIndex];
     const AnimBase& base = *frame.base;
     for (const AnimFrame::Move& move : frame.moves) {
         const AnimBase::Group& group = base.groups[move.group];
         if (!group.movesShadow) continue;
-        if (move.origin != -1) transformAll(ORIGIN, 0, 0, 0);
-        transformAll(group.type, move.x, move.y, move.z);
+        if (move.origin != -1) transformAll(client, ORIGIN, 0, 0, 0);
+        transformAll(client, group.type, move.x, move.y, move.z);
     }
     finishAnimation();
 }
 
 // The filter, if there is one, leaves out the transformations for which it doesn't have filterValue.
-void Model::applyFrames(const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix) {
+void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix) {
     const AnimBase& base = *frames.base;
     const auto isWanted = [&](int index) { return filter.empty() || filter[index] == filterValue || base.groups[index].type == ORIGIN; };
     const auto apply = [&](int type, int index, int x, int y, int z) {
         const AnimBase::Group& group = base.groups[index];
-        transform(type, group.bones, x, y, z, turnNormals, partMask & group.parts, matrix);
+        transform(client, type, group.bones, x, y, z, turnNormals, partMask & group.parts, matrix);
     };
     const AnimFrame& first = *frames.first;
     if (!frames.second || frames.time == 0) {
@@ -134,7 +134,7 @@ void Model::applyFrames(const Frames& frames, ArrayView<const bool> filter, bool
             // stays until the next frame
         } else if (type == ROTATE) {
             int to[3] = {b.x, b.y, b.z};
-            if (!theClient().config.keepsMistakes) takeNearerAngles({x, y, z}, to);
+            if (!client.config.keepsMistakes) takeNearerAngles({x, y, z}, to);
             x = (x + partWay(shortWay(x, to[0], 2048))) & 2047;
             y = (y + partWay(shortWay(y, to[1], 2048))) & 2047;
             z = (z + partWay(shortWay(z, to[2], 2048))) & 2047;
@@ -155,7 +155,7 @@ void Model::turnQuarters(int clockwise, bool) {
     else if (clockwise == 3) rotateCounterClockwise();
 }
 
-bool Model::startAnimation() {
+bool Model::startAnimation(Client& client) {
     if (boneVertices == nullptr) return false;
     if (gl_) {
         for (int i = 0; i < vertexCount; i++) {
@@ -164,7 +164,7 @@ bool Model::startAnimation() {
             vertexZ[i] <<= SUBPIXEL_BITS;
         }
     }
-    theClient().pivot.x = theClient().pivot.y = theClient().pivot.z = 0;
+    client.pivot.x = client.pivot.y = client.pivot.z = 0;
     return true;
 }
 
@@ -200,7 +200,7 @@ Model::Rotation::Rotation(int angleX, int angleY, int angleZ)
       sinY_(MathUtils::sin.at(angleY)), cosY_(MathUtils::cos.at(angleY)),
       sinZ_(MathUtils::sin.at(angleZ)), cosZ_(MathUtils::cos.at(angleZ)) {}
 
-void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
+void Model::transform(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
     const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     int* const xs = vertexX.data();
@@ -215,14 +215,14 @@ void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z,
             sumZ += zs[i];
             count++;
         });
-        theClient().pivot.x = x << bits;
-        theClient().pivot.y = y << bits;
-        theClient().pivot.z = z << bits;
+        client.pivot.x = x << bits;
+        client.pivot.y = y << bits;
+        client.pivot.z = z << bits;
         if (count == 0) return;
-        theClient().pivot.x += sumX / count;
-        theClient().pivot.y += sumY / count;
-        theClient().pivot.z += sumZ / count;
-        if (mask != ALL_PARTS) theClient().pivot.isNew = true;
+        client.pivot.x += sumX / count;
+        client.pivot.y += sumY / count;
+        client.pivot.z += sumZ / count;
+        if (mask != ALL_PARTS) client.pivot.isNew = true;
     } else if (type == MOVE) {
         Point by = {x, y, z};
         if (matrix) by = multiply(matrix, by);
@@ -233,9 +233,9 @@ void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z,
             zs[i] += by.z;
         });
     } else if (type == ROTATE || type == SCALE) {
-        const int originX = theClient().pivot.x, originY = theClient().pivot.y, originZ = theClient().pivot.z;
+        const int originX = client.pivot.x, originY = client.pivot.y, originZ = client.pivot.z;
         if (matrix) {
-            transformByMatrix(type, bones, x, y, z, mask, matrix);
+            transformByMatrix(client, type, bones, x, y, z, mask, matrix);
         } else if (type == ROTATE) {
             const Rotation rotation(x, y, z);
             forVertices(bones, mask, [&](int i) {
@@ -271,17 +271,17 @@ void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z,
 // Turns or scales a part that was put on the model with a matrix, as if it hadn't been: it is taken off
 // with the matrix the other way around, transformed, and put back on. In the matrix are nine numbers
 // that turn it, three to add after that, and three to add after turning it back.
-void Model::transformByMatrix(int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix) {
+void Model::transformByMatrix(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix) {
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     const Point on = {matrix[9] << bits, matrix[10] << bits, matrix[11] << bits};
     const Point off = {matrix[12] << bits, matrix[13] << bits, matrix[14] << bits};
-    Point origin = {theClient().pivot.x, theClient().pivot.y, theClient().pivot.z};
-    if (theClient().pivot.isNew) {
+    Point origin = {client.pivot.x, client.pivot.y, client.pivot.z};
+    if (client.pivot.isNew) {
         origin = add(multiplyTransposed(matrix, origin), off);
-        theClient().pivot.x = origin.x;
-        theClient().pivot.y = origin.y;
-        theClient().pivot.z = origin.z;
-        theClient().pivot.isNew = false;
+        client.pivot.x = origin.x;
+        client.pivot.y = origin.y;
+        client.pivot.z = origin.z;
+        client.pivot.isNew = false;
     }
     int change[9] = {};
     if (type == ROTATE) {
@@ -330,11 +330,11 @@ void Model::transformByMatrix(int type, ArrayView<const int> bones, int x, int y
 }
 
 // The same for the whole model.
-void Model::transformAll(int type, int x, int y, int z) {
+void Model::transformAll(Client& client, int type, int x, int y, int z) {
     if (type == ORIGIN) {
-        theClient().pivot.x = x;
-        theClient().pivot.y = y;
-        theClient().pivot.z = z;
+        client.pivot.x = x;
+        client.pivot.y = y;
+        client.pivot.z = z;
         if (vertexCount == 0) return;
         int sumX = 0, sumY = 0, sumZ = 0;
         for (int i = 0; i < vertexCount; i++) {
@@ -342,9 +342,9 @@ void Model::transformAll(int type, int x, int y, int z) {
             sumY += vertexY[i];
             sumZ += vertexZ[i];
         }
-        theClient().pivot.x += sumX / vertexCount;
-        theClient().pivot.y += sumY / vertexCount;
-        theClient().pivot.z += sumZ / vertexCount;
+        client.pivot.x += sumX / vertexCount;
+        client.pivot.y += sumY / vertexCount;
+        client.pivot.z += sumZ / vertexCount;
     } else if (type == MOVE) {
         for (int i = 0; i < vertexCount; i++) {
             vertexX[i] += x;
@@ -354,17 +354,17 @@ void Model::transformAll(int type, int x, int y, int z) {
     } else if (type == ROTATE) {
         const Rotation rotation(x, y, z);
         for (int i = 0; i < vertexCount; i++) {
-            int atX = vertexX[i] - theClient().pivot.x, atY = vertexY[i] - theClient().pivot.y, atZ = vertexZ[i] - theClient().pivot.z;
+            int atX = vertexX[i] - client.pivot.x, atY = vertexY[i] - client.pivot.y, atZ = vertexZ[i] - client.pivot.z;
             rotation.apply(atX, atY, atZ);
-            vertexX[i] = atX + theClient().pivot.x;
-            vertexY[i] = atY + theClient().pivot.y;
-            vertexZ[i] = atZ + theClient().pivot.z;
+            vertexX[i] = atX + client.pivot.x;
+            vertexY[i] = atY + client.pivot.y;
+            vertexZ[i] = atZ + client.pivot.z;
         }
     } else if (type == SCALE) {
         for (int i = 0; i < vertexCount; i++) {
-            vertexX[i] = (vertexX[i] - theClient().pivot.x) * x / 128 + theClient().pivot.x;
-            vertexY[i] = (vertexY[i] - theClient().pivot.y) * y / 128 + theClient().pivot.y;
-            vertexZ[i] = (vertexZ[i] - theClient().pivot.z) * z / 128 + theClient().pivot.z;
+            vertexX[i] = (vertexX[i] - client.pivot.x) * x / 128 + client.pivot.x;
+            vertexY[i] = (vertexY[i] - client.pivot.y) * y / 128 + client.pivot.y;
+            vertexZ[i] = (vertexZ[i] - client.pivot.z) * z / 128 + client.pivot.z;
         }
     } else if (type == ALPHA) {
         if (triangleAlpha == nullptr) return;
@@ -410,7 +410,7 @@ Array<Array<int>> Model::groupByBone(ArrayView<const int> bones, int count) {
     return groups;
 }
 
-bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int maxDepth, bool wantsPick) {
+bool Model::isVisible(Client& client, View& view, bool& mayPick, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int maxDepth, bool wantsPick) {
     const Wrapping wideX = x, wideY = y, wideZ = z;
     const Bounds& box = bounds();
     mayPick = false;
@@ -423,13 +423,13 @@ bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitc
     if (view.nearest >= maxDepth) return false;
     const Wrapping middleX = (wideZ * cameraYawSin + wideX * cameraYawCos) >> 16;
     const int left = (middleX - radius) << 9, right = (middleX + radius) << 9;
-    const int margin = theClient().rasteriser.screenMargin;
-    if (right / view.farthest <= theClient().rasteriser.screenLowerX - margin || left / view.farthest >= theClient().rasteriser.screenUpperX + margin) return false;
+    const int margin = client.rasteriser.screenMargin;
+    if (right / view.farthest <= client.rasteriser.screenLowerX - margin || left / view.farthest >= client.rasteriser.screenUpperX + margin) return false;
     const Wrapping middleY = (wideY * pitchCos - ahead * pitchSin) >> 16;
     const int bottom = (middleY + ((Wrapping(radius) * pitchSin + Wrapping(box.maxY) * pitchCos) >> 16)) << 9;
-    if (bottom / view.farthest <= theClient().rasteriser.screenLowerY - margin) return false;
+    if (bottom / view.farthest <= client.rasteriser.screenLowerY - margin) return false;
     const int top = (middleY + ((Wrapping(-radius) * pitchSin + Wrapping(box.minY) * pitchCos) >> 16)) << 9;
-    if (top / view.farthest >= theClient().rasteriser.screenUpperY + margin) return false;
+    if (top / view.farthest >= client.rasteriser.screenUpperY + margin) return false;
 
     view.isTurned = yaw != 0;
     view.yawSin = MathUtils::sin.at(yaw);
@@ -442,12 +442,12 @@ bool Model::isVisible(View& view, bool& mayPick, int yaw, int pitchSin, int pitc
     view.y = y;
     view.z = z;
 
-    if (!wantsPick || !theClient().picks.isEnabled || view.nearest <= 0) return true;
+    if (!wantsPick || !client.picks.isEnabled || view.nearest <= 0) return true;
     int minX = left / (middleX > 0 ? view.farthest : view.nearest);
     int maxX = right / (middleX > 0 ? view.nearest : view.farthest);
     int minY = top / (middleY > 0 ? view.farthest : view.nearest);
     int maxY = bottom / (middleY > 0 ? view.nearest : view.farthest);
-    const auto isInside = [&] { return theClient().picks.x >= minX && theClient().picks.x <= maxX && theClient().picks.y >= minY && theClient().picks.y <= maxY; };
+    const auto isInside = [&] { return client.picks.x >= minX && client.picks.x <= maxX && client.picks.y >= minY && client.picks.y <= maxY; };
     if (!isInside()) return true;
     // That was a guess; now the box itself
     minX = minY = 999999;

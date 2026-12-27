@@ -58,40 +58,40 @@ bool isOlder(const Components& components) {
     return false;
 }
 
-void removeProperties(int interfaceId) {
-    auto& all = theClient().interfaces.properties;
+void removeProperties(Client& client, int interfaceId) {
+    auto& all = client.interfaces.properties;
     for (auto at = all.begin(); at != all.end();) {
         if ((at->first >> 48 & 0xFFFF) == interfaceId) at = all.erase(at);
         else ++at;
     }
 }
 
-void run(const Ref<Component>& component, const ScriptCall& script) {
-    if (script != nullptr) ScriptRunner::run(HookRequest(component, script));
+void run(Client& client, const Ref<Component>& component, const ScriptCall& script) {
+    if (script != nullptr) ScriptRunner::run(client, HookRequest(component, script));
 }
 
 // Whether it was made by a script, and was removed by one
-bool isRemoved(const Component& c) {
-    return c.childId >= 0 && theClient().interfaces.getComponent(c.id, c.childId).get() != &c;
+bool isRemoved(Client& client, const Component& c) {
+    return c.childId >= 0 && client.interfaces.getComponent(c.id, c.childId).get() != &c;
 }
 
 // The scripts may close the interface, so it needs a list of its own.
-void runScriptsOf(const Components components, InterfaceList::Event event) {
+void runScriptsOf(Client& client, const Components components, InterfaceList::Event event) {
     for (int i = 0; i < components.length(); i++) {
         const Ref<Component> component = components.at(i);
         if (component == nullptr) continue;
         if (component->type == Component::LAYER) {
-            if (component->children != nullptr) runScriptsOf(component->children, event);
-            const OpenInterface* const opened = theClient().interfaces.openInterfaces.get(component->id);
-            if (opened != nullptr) theClient().interfaces.runScripts(event, opened->interfaceId);
+            if (component->children != nullptr) runScriptsOf(client, component->children, event);
+            const OpenInterface* const opened = client.interfaces.openInterfaces.get(component->id);
+            if (opened != nullptr) client.interfaces.runScripts(event, opened->interfaceId);
         }
-        if (event == InterfaceList::DIALOG_ABORTED) run(component, component->onDialogAbort);
-        else if (component->onWidgetsOpenClose != nullptr && !isRemoved(*component)) run(component, component->onWidgetsOpenClose);
+        if (event == InterfaceList::DIALOG_ABORTED) run(client, component, component->onDialogAbort);
+        else if (component->onWidgetsOpenClose != nullptr && !isRemoved(client, *component)) run(client, component, component->onWidgetsOpenClose);
     }
 }
 
-void runOpenedOrClosed() {
-    if (theClient().interfaces.topLevelInterface != -1) theClient().interfaces.runScripts(InterfaceList::OPENED_OR_CLOSED, theClient().interfaces.topLevelInterface);
+void runOpenedOrClosed(Client& client) {
+    if (client.interfaces.topLevelInterface != -1) client.interfaces.runScripts(InterfaceList::OPENED_OR_CLOSED, client.interfaces.topLevelInterface);
 }
 
 } // namespace
@@ -114,7 +114,7 @@ typedef InterfaceList::Hidden Hidden;
 
 } // namespace
 
-InterfaceList::InterfaceList() : hidden(new Hidden()) {}
+InterfaceList::InterfaceList(Client& client) : client_(client), hidden(new Hidden()) {}
 InterfaceList::~InterfaceList() = default;
 
 void InterfaceList::reset() {
@@ -136,7 +136,7 @@ bool InterfaceList::load(int id) {
             if (data != nullptr) components.at(id)[i] = decode(id << 16 | i, data);
         }
         checkLayers(components.at(id));
-        theClient().smaaMenu.addComponents(id);  // not in the original
+        client_.smaaMenu.addComponents(id);  // not in the original
     }
     my.isLoaded.at(id) = true;
     return true;
@@ -191,12 +191,12 @@ Ref<Component> InterfaceList::getParent(const Component& component) {
 
 bool InterfaceList::isHidden(const Component& component) {
     // With a cheat, all that does something is to be seen.
-    if (theClient().cheats.qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component).events != 0)) return false;
+    if (client_.cheats.qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component).events != 0)) return false;
     return component.hidden;
 }
 
 void InterfaceList::redraw(const Component& component) {
-    if (component.areaCycle == theClient().screenAreas.cycle) theClient().screenAreas.all[component.area].isStale = true;
+    if (component.areaCycle == client_.screenAreas.cycle) client_.screenAreas.all[component.area].isStale = true;
 }
 
 void InterfaceList::redrawOlder() {
@@ -216,7 +216,7 @@ Text InterfaceList::getOp(const Component& component, int index) {
     if (!getServerActiveProperties(component).isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
     const bool isGiven = !component.ops.empty() && index < component.ops.length() && component.ops.at(index) != nullptr && component.ops.at(index).trim().length() > 0;
     if (isGiven) return component.ops.at(index);
-    return theClient().cheats.qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
+    return client_.cheats.qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
 }
 
 void InterfaceList::checkId(int id) {
@@ -226,25 +226,25 @@ void InterfaceList::checkId(int id) {
 void InterfaceList::open(int interfaceId, int parentId, int type) {
     checkId(interfaceId);
     openInterfaces.put(OpenInterface{parentId, interfaceId, type});
-    InterfaceAnimation::restart(interfaceId);
+    InterfaceAnimation::restart(client_, interfaceId);
     const Ref<Component> parent = getComponent(parentId);
     if (parent != nullptr) redraw(*parent);
     endPleaseWait();
-    theClient().miniMenu.removeInterfaces();
-    if (parent != nullptr) InterfaceLayout::fitContents(*parent, false);
+    client_.miniMenu.removeInterfaces();
+    if (parent != nullptr) InterfaceLayout::fitContents(client_, *parent, false);
     runOnLoadScripts(interfaceId);
-    runOpenedOrClosed();
+    runOpenedOrClosed(client_);
 }
 
 void InterfaceList::close(OpenInterface opened, bool unloads) {
     const int parentId = opened.parentId, id = opened.interfaceId;
     openInterfaces.remove(parentId);
     if (unloads) unload(id);
-    removeProperties(id);
+    removeProperties(client_, id);
     const Ref<Component> parent = getComponent(parentId);
     if (parent != nullptr) redraw(*parent);
-    theClient().miniMenu.removeInterfaces();
-    runOpenedOrClosed();
+    client_.miniMenu.removeInterfaces();
+    runOpenedOrClosed(client_);
 }
 
 void InterfaceList::closeAll() {
@@ -260,12 +260,12 @@ void InterfaceList::runOnLoadScripts(int id) {
     const Components all = components.at(id);
     for (int i = 0; i < all.length(); i++) {
         const Ref<Component> component = all[i];
-        if (component != nullptr && component->onLoad != nullptr) ScriptRunner::run(HookRequest(component, component->onLoad), 2000000);
+        if (component != nullptr && component->onLoad != nullptr) ScriptRunner::run(client_, HookRequest(component, component->onLoad), 2000000);
     }
 }
 
 void InterfaceList::runScripts(Event event, int id) {
-    if (load(id)) runScriptsOf(components.at(id), event);
+    if (load(id)) runScriptsOf(client_, components.at(id), event);
 }
 
 void InterfaceList::endPleaseWait() {

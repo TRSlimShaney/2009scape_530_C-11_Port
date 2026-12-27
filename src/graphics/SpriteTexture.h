@@ -3,14 +3,18 @@
 
 namespace rt4 {
 
+class Client;
+
 // The texture of a sprite, and a list of commands that draws it with its top left corner at 0, 0
 class SpriteTexture {
+    Client& client_;
+
 public:
     const int width, height;  // a power of two at least the sprite's
     const float right, bottom;  // where the sprite ends in it
 
     // argb: spriteWidth by spriteHeight pixels, 0xAARRGGBB
-    SpriteTexture(const int* argb, int spriteWidth, int spriteHeight);
+    SpriteTexture(Client& client, const int* argb, int spriteWidth, int spriteHeight);
     ~SpriteTexture();
     SpriteTexture(const SpriteTexture&) = delete;
     SpriteTexture& operator=(const SpriteTexture&) = delete;

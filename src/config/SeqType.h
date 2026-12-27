@@ -7,6 +7,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Model;
 
@@ -15,7 +16,7 @@ public:
     // Not in the original, which has applyTweening alone (on: every animation): GAME leaves the ones the cache marks,
     // OFF none.
     enum Tweening { ALL, GAME, OFF };
-    bool tweens() const;
+    bool tweens(Client& client) const;
 
     UniqueArray<int> frames;
     UniqueArray<bool> framegroup;
@@ -37,9 +38,9 @@ public:
 
     // A copy of the model, moved. nextFrame: to move smoothly to, or -1. time: since the frame began.
     // Each of these uses the memory of its last copy again.
-    Ref<Model> animateLoc(const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const;  // it was turned this much
-    Ref<Model> animateEntity(const Ref<Model>& model, int frame, int nextFrame, int time) const;
-    Ref<Model> animateSpotAnim(const Ref<Model>& model, int frame, int nextFrame, int time) const;
+    Ref<Model> animateLoc(Client& client, const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const;  // it was turned this much
+    Ref<Model> animateEntity(Client& client, const Ref<Model>& model, int frame, int nextFrame, int time) const;
+    Ref<Model> animateSpotAnim(Client& client, const Ref<Model>& model, int frame, int nextFrame, int time) const;
     void postDecode() override;
 
 protected:
@@ -48,7 +49,7 @@ protected:
 private:
     // Not in the original: what to move to from the last frame when it repeats (graphics/AnimLoop.h). Null for the
     // first of the repeat, as the original does.
-    Ref<AnimFrameset> afterLoop(const AnimBase* base) const;
+    Ref<AnimFrameset> afterLoop(Client& client, const AnimBase* base) const;
     mutable Ref<AnimFrameset> afterLoop_;
     mutable const AnimBase* afterLoopOf_ = nullptr;  // for which it was made: they are loaded again at times
 };

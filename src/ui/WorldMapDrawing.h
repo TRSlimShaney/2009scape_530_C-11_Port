@@ -9,13 +9,17 @@
 
 namespace rt4 {
 
+class Client;
+
 // Draws tiles of the world map in an area of the software renderer's picture.
 class WorldMapDrawing {
+    Client& client_;
+
 public:
     struct Area { int left, top, right, bottom; };
 
     // tiles: those to show, also ones outside of the map
-    WorldMapDrawing(const WorldMapTiles& map, const Area& tiles, const Area& screen);
+    WorldMapDrawing(Client& client, const WorldMapTiles& map, const Area& tiles, const Area& screen);
 
     void drawTiles() const;
     // Those of the icon highlighted get a light that strong behind them (0 to 50); -1 if none
@@ -35,9 +39,9 @@ private:
     template <typename Draw> void forTiles(const Area& tiles, const Draw& draw) const;
 
     void drawTile(const WorldMapTiles::Chunk* chunk, int x, int y, const Box& box) const;
-    static void drawShape(const Box& box, int shape, int turns, int color, bool fillsRest, int rest);
-    static void drawWall(const Box& box, int wall);
-    static void drawScenery(const Box& box, int scenery);
+    static void drawShape(Client& client, const Box& box, int shape, int turns, int color, bool fillsRest, int rest);
+    static void drawWall(Client& client, const Box& box, int wall);
+    static void drawScenery(Client& client, const Box& box, int scenery);
 };
 
 } // namespace rt4

@@ -6,9 +6,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class InterfaceDrawing {
+    Client& client_;
+
 public:
-    InterfaceDrawing();
+    explicit InterfaceDrawing(Client& client);
     ~InterfaceDrawing();
 
     struct Hidden;

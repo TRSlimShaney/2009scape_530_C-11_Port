@@ -17,11 +17,11 @@ namespace rt4 {
 namespace {
 
 template <typename T>
-Owned<GlBuffer> upload(const std::vector<T>& from) {
+Owned<GlBuffer> upload(Client& client, const std::vector<T>& from) {
     Array<int8_t> bytes((int)(from.size() * sizeof(T)));
     std::memcpy(bytes.data(), from.data(), bytes.length());
     Owned<GlBuffer> buffer = makeOwned<GlBuffer>();
-    buffer->upload(bytes, bytes.length());
+    buffer->upload(client, bytes, bytes.length());
     return buffer;
 }
 
@@ -52,20 +52,20 @@ void LightMesh::addFan(const std::vector<int>& polygon) {
     for (size_t i = 2; i < polygon.size(); i++) indices_.insert(indices_.end(), {polygon[0], polygon[i - 1], polygon[i]});
 }
 
-void LightMesh::upload() {
-    vertexBuffer_ = rt4::upload(vertices_);
-    indexBuffer_ = rt4::upload(indices_);
+void LightMesh::upload(Client& client) {
+    vertexBuffer_ = rt4::upload(client, vertices_);
+    indexBuffer_ = rt4::upload(client, indices_);
     indexCount_ = (int)indices_.size();
     vertices_ = std::vector<Vertex>();
     indices_ = std::vector<int>();
     shared_ = std::unordered_map<int, int>();
 }
 
-void LightMesh::draw() {
-    vertexBuffer_->bindArray();
+void LightMesh::draw(Client& client) {
+    vertexBuffer_->bindArray(client);
     glInterleavedArrays(GL_C4UB_V3F, sizeof(Vertex), vertexBuffer_->at(0));
-    theClient().gl.normalArrayChanged(false);
-    indexBuffer_->bindElementArray();
+    client.gl.normalArrayChanged(false);
+    indexBuffer_->bindElementArray(client);
     glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, indexBuffer_->at(0));
 }
 

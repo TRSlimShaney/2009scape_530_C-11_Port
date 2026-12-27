@@ -11,9 +11,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // Finds the way for the player, and tells the server
 class PathFinder {
+    Client& client_;
+
+
 public:
+    explicit PathFinder(Client& client);
+
     enum Reason { CLICK, MINIMAP_CLICK, USE };  // what the server is told
     struct Turn {
         int x, y;

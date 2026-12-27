@@ -16,17 +16,17 @@ namespace {
 // The noise stands still if the argument is even.
 class WaterMaterial : public Material {
 public:
-    WaterMaterial() : distance_(makeDistance()), lists_([this] { beginList(); }, endList) {}
+    explicit WaterMaterial(Client& client) : Material(client), distance_(makeDistance()), lists_([this] { beginList(); }, [this] { endList(client_); }) {}
 
     int replaced() const override { return Materials::TEXTURE | Materials::COLORS | Materials::ALPHA | Materials::MATRIX; }
 
     void begin() override {
-        theClient().gl.setColorCombine(GL_ADD);
-        theClient().gl.setAlphaCombine(GL_ADD);
-        theClient().gl.resetTextureMatrix();
+        client_.gl.setColorCombine(GL_ADD);
+        client_.gl.setAlphaCombine(GL_ADD);
+        client_.gl.resetTextureMatrix();
         lists_.begin();
         const float farthest = (float)GlobalConfig::VIEW_DISTANCE - GlobalConfig::VIEW_FADE_DISTANCE;
-        float nearest = 2662.4001f + (theClient().materialState.cameraPitch - 128.0f) * 0.5f;
+        float nearest = 2662.4001f + (client_.materialState.cameraPitch - 128.0f) * 0.5f;
         if (nearest >= farthest) nearest = farthest - 1.0f;
         texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 0.0f, 1.0f / (nearest - farthest), nearest / (nearest - farthest));
         glPopMatrix();
@@ -39,12 +39,12 @@ public:
 
     void setArgument(int argument) override {
         glActiveTexture(GL_TEXTURE1);
-        glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, theClient().materialState.waterColor);
+        glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, client_.materialState.waterColor);
         glActiveTexture(GL_TEXTURE0);
         const bool moving = (argument & 0x1) == 1;
-        const int time = theClient().gl.animationClock;
-        if (!theClient().materialState.hasNoiseDepth) {
-            theClient().gl.setTextureId(theClient().materialState.ridges.pictures[moving ? time * 64 / 100 % 64 : 0]);
+        const int time = client_.gl.animationClock;
+        if (!client_.materialState.hasNoiseDepth) {
+            client_.gl.setTextureId(client_.materialState.ridges.pictures[moving ? time * 64 / 100 % 64 : 0]);
         } else if (!moving) {
             texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, 0.0f);
         } else if (time_ != time) {
@@ -76,8 +76,8 @@ private:
         texGenPlane(GL_T, GL_OBJECT_PLANE, 0.0f, 0.0f, 9.765625E-4f, 0.0f);
         glEnable(GL_TEXTURE_GEN_S);
         glEnable(GL_TEXTURE_GEN_T);
-        if (theClient().materialState.hasNoiseDepth) {
-            glBindTexture(GL_TEXTURE_3D, theClient().materialState.ridges.volume);
+        if (client_.materialState.hasNoiseDepth) {
+            glBindTexture(GL_TEXTURE_3D, client_.materialState.ridges.volume);
             texGenMode(GL_R, GL_OBJECT_LINEAR);
             texGenMode(GL_Q, GL_OBJECT_LINEAR);
             texGenPlane(GL_Q, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -100,7 +100,7 @@ private:
         glLoadIdentity();
     }
 
-    static void endList() {
+    static void endList(Client& client) {
         glActiveTexture(GL_TEXTURE1);
         glDisable(GL_TEXTURE_1D);
         glDisable(GL_TEXTURE_GEN_S);
@@ -117,7 +117,7 @@ private:
         texEnv(GL_SOURCE1_ALPHA, GL_PREVIOUS);
         glDisable(GL_TEXTURE_GEN_S);
         glDisable(GL_TEXTURE_GEN_T);
-        if (theClient().materialState.hasNoiseDepth) {
+        if (client.materialState.hasNoiseDepth) {
             glDisable(GL_TEXTURE_GEN_R);
             glDisable(GL_TEXTURE_GEN_Q);
             glDisable(GL_TEXTURE_3D);
@@ -131,6 +131,6 @@ private:
 
 } // namespace
 
-std::unique_ptr<Material> makeWaterMaterial() { return std::unique_ptr<Material>(new WaterMaterial()); }
+std::unique_ptr<Material> makeWaterMaterial(Client& client) { return std::unique_ptr<Material>(new WaterMaterial(client)); }
 
 } // namespace rt4

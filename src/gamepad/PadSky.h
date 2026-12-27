@@ -8,9 +8,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class PadSky {
+    Client& client_;
+
 public:
-    PadSky();
+    explicit PadSky(Client& client);
     ~PadSky();
 
     struct Hidden;

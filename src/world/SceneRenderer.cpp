@@ -96,7 +96,7 @@ namespace {
 
 typedef SceneRenderer::Hidden Hidden;
 
-uint8_t& inView(Hidden& my, int x, int y) { return my.inView[(x + theClient().scene.visibility - my.cameraX) * my.viewSize + y + theClient().scene.visibility - my.cameraY]; }
+uint8_t& inView(Client& client, Hidden& my, int x, int y) { return my.inView[(x + client.scene.visibility - my.cameraX) * my.viewSize + y + client.scene.visibility - my.cameraY]; }
 
 uint8_t& cornerSidesOf(Hidden& my, const Tile& tile) { return my.cornerSides[SceneRenderer::indexOf(tile.drawLevel, tile.x, tile.y)]; }
 
@@ -114,10 +114,10 @@ int relationTo(Hidden& my, const Tile& tile) {
 int cornerOf(int side) { return side == NORTH_WEST ? 0 : side == NORTH_EAST ? 1 : side == SOUTH_EAST ? 2 : 3; }
 
 // Whether any of a corner of a tile, from the lowest ground to well above the highest, is on the screen
-bool isColumnInView(Hidden& my, int x, int y, int viewDistance) {
+bool isColumnInView(Client& client, Hidden& my, int x, int y, int viewDistance) {
     const Wrapping dx = x * 128 - my.camera.x, dy = y * 128 - my.camera.y;
-    const LevelGrids<int>& lowest = theClient().scene.hasUnderwater() ? theClient().scene.underwater.heights : theClient().scene.surface.heights;
-    const Wrapping heights[] = {theClient().scene.surface.heights.at(3, x, y) - my.camera.height - 1000, lowest.at(0, x, y) + 128 - my.camera.height};
+    const LevelGrids<int>& lowest = client.scene.hasUnderwater() ? client.scene.underwater.heights : client.scene.surface.heights;
+    const Wrapping heights[] = {client.scene.surface.heights.at(3, x, y) - my.camera.height - 1000, lowest.at(0, x, y) + 128 - my.camera.height};
     const Wrapping across = (dy * my.sinYaw + dx * my.cosYaw) >> 16, ahead = (dy * my.cosYaw - dx * my.sinYaw) >> 16;
     int distance[2], screenX[2], screenY[2];
     for (int i = 0; i < 2; i++) {
@@ -126,19 +126,19 @@ bool isColumnInView(Hidden& my, int x, int y, int viewDistance) {
         screenY[i] = divide(((heights[i] * my.cosPitch - ahead * my.sinPitch) >> 16) << 9, distance[i]);
     }
     const auto areOutside = [](const int* values, int min, int max) { return std::max(values[0], values[1]) < min || std::min(values[0], values[1]) > max; };
-    const int margin = theClient().rasteriser.screenMargin;
-    return !areOutside(distance, NEAREST, viewDistance) && !areOutside(screenX, theClient().rasteriser.screenLowerX - margin, theClient().rasteriser.screenUpperX + margin) &&
-           !areOutside(screenY, theClient().rasteriser.screenLowerY - margin, theClient().rasteriser.screenUpperY + margin);
+    const int margin = client.rasteriser.screenMargin;
+    return !areOutside(distance, NEAREST, viewDistance) && !areOutside(screenX, client.rasteriser.screenLowerX - margin, client.rasteriser.screenUpperX + margin) &&
+           !areOutside(screenY, client.rasteriser.screenLowerY - margin, client.rasteriser.screenUpperY + margin);
 }
 
-void findTilesInView(Hidden& my) {
-    const int visibility = theClient().scene.visibility, size = visibility * 2 + 1;
-    const int viewDistance = theClient().gl.enabled ? (int16_t)GlobalConfig::VIEW_DISTANCE : 3500;
+void findTilesInView(Client& client, Hidden& my) {
+    const int visibility = client.scene.visibility, size = visibility * 2 + 1;
+    const int viewDistance = client.gl.enabled ? (int16_t)GlobalConfig::VIEW_DISTANCE : 3500;
     std::vector<uint8_t> corners((size + 1) * (size + 1));
     for (int i = 0; i <= size; i++) {
         for (int j = 0; j <= size; j++) {
             const int x = my.cameraX + i - visibility, y = my.cameraY + j - visibility;
-            corners[i * (size + 1) + j] = x >= 0 && y >= 0 && x < SIZE && y < SIZE && isColumnInView(my, x, y, viewDistance);
+            corners[i * (size + 1) + j] = x >= 0 && y >= 0 && x < SIZE && y < SIZE && isColumnInView(client, my, x, y, viewDistance);
         }
     }
     my.viewSize = size;
@@ -151,20 +151,20 @@ void findTilesInView(Hidden& my) {
     }
 }
 
-void setWaterColor(Hidden& my, int color) {
+void setWaterColor(Client& client, Hidden& my, int color) {
     if (color == my.waterColor) return;
     my.waterColor = color;
-    theClient().materials.setWaterColor(color);
+    client.materials.setWaterColor(color);
     float fog[4];
-    theClient().materials.getWaterFogColor(fog);
-    theClient().atmosphere.setFogColor(fog);
+    client.materials.getWaterFogColor(fog);
+    client.atmosphere.setFogColor(fog);
 }
 
-void setWaterDepth(Hidden& my, int water) {
+void setWaterDepth(Client& client, Hidden& my, int water) {
     const int depth = ushr(water, 24) << 3;
     if (depth == my.waterDepth) return;
     my.waterDepth = depth;
-    theClient().materials.setWaterDepth(depth);
+    client.materials.setWaterDepth(depth);
 }
 
 bool hasEntities(const Tile& tile) {
@@ -173,44 +173,44 @@ bool hasEntities(const Tile& tile) {
 
 // Most tiles have nothing under water to draw. Not setting up the water for those halves the OpenGL calls
 // of a frame; what the last one has is set at the end, for what is drawn above it.
-void setWater(Hidden& my, const Tile& tile) {
-    const int water = theClient().scene.tileWaterData.at(tile.x, tile.y);
+void setWater(Client& client, Hidden& my, const Tile& tile) {
+    const int water = client.scene.tileWaterData.at(tile.x, tile.y);
     my.hasSkippedWater = !hasEntities(tile);
     if (my.hasSkippedWater) {
         my.skippedWater = water;
         return;
     }
-    setWaterColor(my, water & 0xFFFFFF);
-    setWaterDepth(my, water);
-    const Grid<int>& surface = theClient().scene.surface.heights[0];
+    setWaterColor(client, my, water & 0xFFFFFF);
+    setWaterDepth(client, my, water);
+    const Grid<int>& surface = client.scene.surface.heights[0];
     const int height = (surface.at(tile.x, tile.y) + surface.at(tile.x + 1, tile.y) + surface.at(tile.x, tile.y + 1) + surface.at(tile.x + 1, tile.y + 1)) >> 2;
-    theClient().materials.set(Materials::UNDERWATER, -height);
+    client.materials.set(Materials::UNDERWATER, -height);
 }
 
 float depthLayerOf(int level) { return 201.5f - (float)(level + 1) * 50.0f; }
 
 void setDepthLayer(Hidden& my, float layer) { my.depthLayer = layer; }
 
-void applyDepthLayer(Hidden& my) {
-    if (theClient().gl.enabled) theClient().gl.setDepthLayer(my.depthLayer);
+void applyDepthLayer(Client& client, Hidden& my) {
+    if (client.gl.enabled) client.gl.setDepthLayer(my.depthLayer);
 }
 
-void lightFrom(int level, int x, int y) {
-    if (theClient().gl.enabled) theClient().lights.shineOn(level, x, y);
+void lightFrom(Client& client, int level, int x, int y) {
+    if (client.gl.enabled) client.lights.shineOn(level, x, y);
 }
 
 // A wall before the scenery is lit from the next tile.
-void lightWall(const Tile& tile, int side) {
+void lightWall(Client& client, const Tile& tile, int side) {
     const bool isWest = side == WEST || side == NORTH_WEST || side == SOUTH_WEST, isEast = side == EAST || side == NORTH_EAST || side == SOUTH_EAST;
     const bool isSouth = side == SOUTH || side == SOUTH_WEST || side == SOUTH_EAST, isNorth = side == NORTH || side == NORTH_WEST || side == NORTH_EAST;
     const int x = tile.x + isEast - isWest, y = tile.y + isNorth - isSouth;
-    if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) lightFrom(tile.level, x, y);
+    if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) lightFrom(client, tile.level, x, y);
 }
 
 template <typename Thing>
-void drawEntity(Hidden& my, const Tile& tile, const Thing& thing, const Ref<Entity>& entity, int angle = 0, int offsetX = 0, int offsetY = 0, int above = 0) {
-    applyDepthLayer(my);
-    entity->render(angle, my.sinPitch, my.cosPitch, my.sinYaw, my.cosYaw, thing.xFine + offsetX - my.camera.x, thing.zFine - above - my.camera.height,
+void drawEntity(Client& client, Hidden& my, const Tile& tile, const Thing& thing, const Ref<Entity>& entity, int angle = 0, int offsetX = 0, int offsetY = 0, int above = 0) {
+    applyDepthLayer(client, my);
+    entity->render(client, angle, my.sinPitch, my.cosPitch, my.sinYaw, my.cosYaw, thing.xFine + offsetX - my.camera.x, thing.zFine - above - my.camera.height,
                    thing.yFine + offsetY - my.camera.y, thing.key, tile.drawLevel);
 }
 
@@ -221,9 +221,9 @@ struct Seen {
 };
 
 // Whether the point the user clicked is in a triangle
-bool isClicked(const Seen& a, const Seen& b, const Seen& c) {
-    if (!theClient().tilePick.isPending) return false;
-    const int x = theClient().tilePick.x + theClient().rasteriser.centerX, y = theClient().tilePick.y + theClient().rasteriser.centerY;
+bool isClicked(Client& client, const Seen& a, const Seen& b, const Seen& c) {
+    if (!client.tilePick.isPending) return false;
+    const int x = client.tilePick.x + client.rasteriser.centerX, y = client.tilePick.y + client.rasteriser.centerY;
     if (y < std::min({a.y, b.y, c.y}) || y > std::max({a.y, b.y, c.y}) || x < std::min({a.x, b.x, c.x}) || x > std::max({a.x, b.x, c.x})) return false;
     const auto side = [&](const Seen& from, const Seen& to) { return Wrapping(y - from.y) * (to.x - from.x) - Wrapping(x - from.x) * (to.y - from.y); };
     const Wrapping ab = side(a, b), bc = side(b, c), ca = side(c, a);
@@ -231,9 +231,9 @@ bool isClicked(const Seen& a, const Seen& b, const Seen& c) {
 }
 
 // In HD, and where it is hidden, this only looks for the click: GlTile draws the ground.
-void drawGround(Hidden& my, const GroundTile& ground, int x, int y, bool isHidden) {
-    const bool isDrawn = !theClient().gl.enabled && !isHidden;
-    if (!isDrawn && !theClient().tilePick.isPending) return;
+void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int y, bool isHidden) {
+    const bool isDrawn = !client.gl.enabled && !isHidden;
+    if (!isDrawn && !client.tilePick.isPending) return;
     Seen seen[6];
     for (int i = 0; i < ground.vertexCount; i++) {
         const GroundTile::Vertex& vertex = ground.vertices[i];
@@ -242,59 +242,59 @@ void drawGround(Hidden& my, const GroundTile& ground, int x, int y, bool isHidde
         const int distance = (down * my.sinPitch + ahead * my.cosPitch) >> 16;
         if (distance < NEAREST) return;
         const int below = (down * my.cosPitch - ahead * my.sinPitch) >> 16;
-        seen[i] = {theClient().rasteriser.centerX + divide(across << 9, distance), theClient().rasteriser.centerY + divide(below << 9, distance), {across, below, distance}};
+        seen[i] = {client.rasteriser.centerX + divide(across << 9, distance), client.rasteriser.centerY + divide(below << 9, distance), {across, below, distance}};
     }
-    theClient().rasteriser.alpha = 0;
+    client.rasteriser.alpha = 0;
     for (int i = 0; i < ground.triangleCount; i++) {
         const GroundTile::Triangle& triangle = ground.triangles[i];
         const Seen &a = seen[triangle.vertex[0]], &b = seen[triangle.vertex[1]], &c = seen[triangle.vertex[2]];
         if (Wrapping(a.x - b.x) * (c.y - b.y) - Wrapping(a.y - b.y) * (c.x - b.x) <= 0) continue;  // seen from below
-        if (isClicked(a, b, c)) {
-            theClient().tilePick.found(x, y);
+        if (isClicked(client, a, b, c)) {
+            client.tilePick.found(x, y);
         }
         if (!isDrawn) continue;
         int color[3] = {triangle.color[0], triangle.color[1], triangle.color[2]};
         if (triangle.texture == -1) {
             if (color[0] == colors::NO_COLOR) continue;
-        } else if (theClient().preferences.manyGroundTextures) {
+        } else if (client.preferences.manyGroundTextures) {
             const Seen &p = ground.flat ? seen[0] : a, &m = ground.flat ? seen[1] : b, &n = ground.flat ? seen[3] : c;
-            theClient().rasteriser.fillGroundTexture({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]}, p.place, m.place, n.place, triangle.texture);
+            client.rasteriser.fillGroundTexture({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]}, p.place, m.place, n.place, triangle.texture);
             continue;
         } else {
-            const int average = theClient().rasteriser.textures->info(triangle.texture).averageColor;
+            const int average = client.rasteriser.textures->info(triangle.texture).averageColor;
             for (int& corner : color) corner = colors::shade(average, corner);
         }
-        theClient().rasteriser.fillGouraudTriangle({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]});
+        client.rasteriser.fillGouraudTriangle({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]});
     }
 }
 
 // On a bridge, what is below it is drawn first.
-void drawUnderBridge(Hidden& my, const Tile& tile) {
+void drawUnderBridge(Client& client, Hidden& my, const Tile& tile) {
     const Tile& below = *tile.underBridge;
     setDepthLayer(my, depthLayerOf(below.level));
-    if (below.ground != nullptr) drawGround(my, *below.ground, tile.x, tile.y, theClient().occlusion.isGroundHidden(0, tile.x, tile.y));
+    if (below.ground != nullptr) drawGround(client, my, *below.ground, tile.x, tile.y, client.occlusion.isGroundHidden(0, tile.x, tile.y));
     if (const Wall* const wall = below.wall.get()) {
-        if ((wall->primaryFlags & tile.lateSides) == 0) lightFrom(tile.drawLevel, tile.x, tile.y);
-        else lightWall(tile, wall->primaryFlags);
-        drawEntity(my, tile, *wall, wall->primary);
+        if ((wall->primaryFlags & tile.lateSides) == 0) lightFrom(client, tile.drawLevel, tile.x, tile.y);
+        else lightWall(client, tile, wall->primaryFlags);
+        drawEntity(client, my, tile, *wall, wall->primary);
     }
     for (int i = 0; i < below.sceneryLen; i++) {
-        lightFrom(tile.drawLevel, tile.x, tile.y);
-        drawEntity(my, tile, *below.scenery[i], below.scenery[i]->entity, below.scenery[i]->orientation);
+        lightFrom(client, tile.drawLevel, tile.x, tile.y);
+        drawEntity(client, my, tile, *below.scenery[i], below.scenery[i]->entity, below.scenery[i]->orientation);
     }
 }
 
-void drawGroundDecor(Hidden& my, const Tile& tile, bool isInteractive, float depthLayer) {
+void drawGroundDecor(Client& client, Hidden& my, const Tile& tile, bool isInteractive, float depthLayer) {
     const GroundDecor* const decor = tile.groundDecor.get();
     if (decor == nullptr || ((decor->key >> 31 & 1) != 0) != isInteractive) return;
     if (decor->flat) setDepthLayer(my, depthLayer + 50.0f - 1.5f);
-    lightFrom(tile.drawLevel, tile.x, tile.y);
-    drawEntity(my, tile, *decor, decor->entity);
+    lightFrom(client, tile.drawLevel, tile.x, tile.y);
+    drawEntity(client, my, tile, *decor, decor->entity);
     if (decor->flat) setDepthLayer(my, depthLayer);
 }
 
 // isLate: after the scenery of the tile. sides: on which it is drawn now
-void drawWallDecor(Hidden& my, const Tile& tile, int sides, bool isLate) {
+void drawWallDecor(Client& client, Hidden& my, const Tile& tile, int sides, bool isLate) {
     const WallDecor& decor = *tile.wallDecor;
     bool isFront = true;
     if ((decor.flags & sides) == 0) {
@@ -304,20 +304,20 @@ void drawWallDecor(Hidden& my, const Tile& tile, int sides, bool isLate) {
         isFront = (turnedY < turnedX) != isLate;
         if (!isFront && decor.secondary == nullptr) return;
     }
-    lightFrom(tile.drawLevel, tile.x, tile.y);
-    if (isFront) drawEntity(my, tile, decor, decor.primary, 0, decor.xOffset, decor.yOffset);
-    else drawEntity(my, tile, decor, decor.secondary);
+    lightFrom(client, tile.drawLevel, tile.x, tile.y);
+    if (isFront) drawEntity(client, my, tile, decor, decor.primary, 0, decor.xOffset, decor.yOffset);
+    else drawEntity(client, my, tile, decor, decor.secondary);
 }
 
-void drawItems(Hidden& my, const Tile& tile) {
+void drawItems(Client& client, Hidden& my, const Tile& tile) {
     const ObjStackEntity& items = *tile.objStack;
-    lightFrom(tile.drawLevel, tile.x, tile.y);
+    lightFrom(client, tile.drawLevel, tile.x, tile.y);
     for (const Ref<Entity>* item : {&items.secondary, &items.tertiary, &items.primary}) {
-        if (*item != nullptr) drawEntity(my, tile, items, *item, 0, 0, 0, items.heightOffset);
+        if (*item != nullptr) drawEntity(client, my, tile, items, *item, 0, 0, 0, items.heightOffset);
     }
 }
 
-void drawWallsAtTheBack(Hidden& my, Tile& tile, int relation) {
+void drawWallsAtTheBack(Client& client, Hidden& my, Tile& tile, int relation) {
     const Wall& wall = *tile.wall;
     uint8_t& cornerSides = cornerSidesOf(my, tile);
     cornerSides = 0;
@@ -328,51 +328,51 @@ void drawWallsAtTheBack(Hidden& my, Tile& tile, int relation) {
         tile.sidesBefore = cornerSides - tile.sidesBehind;
     }
     const auto drawIfSeen = [&](int side, const Ref<Entity>& entity) {
-        if ((side & EARLY_SIDES[relation]) == 0 || theClient().occlusion.isWallHidden(tile.level, tile.x, tile.y, side)) return;
-        lightFrom(tile.drawLevel, tile.x, tile.y);
-        drawEntity(my, tile, wall, entity);
+        if ((side & EARLY_SIDES[relation]) == 0 || client.occlusion.isWallHidden(tile.level, tile.x, tile.y, side)) return;
+        lightFrom(client, tile.drawLevel, tile.x, tile.y);
+        drawEntity(client, my, tile, wall, entity);
     };
     drawIfSeen(wall.primaryFlags, wall.primary);
     drawIfSeen(wall.secondaryFlags, wall.secondary);
 }
 
 // The ground, and what is behind the scenery
-void drawFirstPart(Hidden& my, Tile& tile, float depthLayer) {
+void drawFirstPart(Client& client, Hidden& my, Tile& tile, float depthLayer) {
     if (tile.underBridge != nullptr) {
-        drawUnderBridge(my, tile);
+        drawUnderBridge(client, my, tile);
         setDepthLayer(my, depthLayer);
     }
     bool isGroundSeen = false;
     if (tile.ground != nullptr) {
         const GroundTile& ground = *tile.ground;
-        isGroundSeen = !theClient().occlusion.isGroundHidden(tile.level, tile.x, tile.y);
+        isGroundSeen = !client.occlusion.isGroundHidden(tile.level, tile.x, tile.y);
         const bool isEmpty = ground.shape == GroundTile::PLAIN && ground.triangles[0].color[0] == colors::NO_COLOR;
         // Ground without a color is only there to click on, and not on a higher level than that of the click.
-        if (!isGroundSeen || !isEmpty || (theClient().tilePick.isPending && tile.drawLevel <= theClient().tilePick.plane)) drawGround(my, ground, tile.x, tile.y, !isGroundSeen);
+        if (!isGroundSeen || !isEmpty || (client.tilePick.isPending && tile.drawLevel <= client.tilePick.plane)) drawGround(client, my, ground, tile.x, tile.y, !isGroundSeen);
     }
-    if (isGroundSeen) drawGroundDecor(my, tile, true, depthLayer);
+    if (isGroundSeen) drawGroundDecor(client, my, tile, true, depthLayer);
 
     int earlySides = 0;
     if (tile.wall != nullptr || tile.wallDecor != nullptr) {
         const int relation = relationTo(my, tile);
         earlySides = EARLY_SIDES[relation];
         tile.lateSides = LATE_SIDES[relation];
-        if (tile.wall != nullptr) drawWallsAtTheBack(my, tile, relation);
+        if (tile.wall != nullptr) drawWallsAtTheBack(client, my, tile, relation);
     }
-    if (tile.wallDecor != nullptr && !theClient().occlusion.isHiddenAbove(tile.level, tile.x, tile.y, tile.wallDecor->primary->getMinY())) {
+    if (tile.wallDecor != nullptr && !client.occlusion.isHiddenAbove(tile.level, tile.x, tile.y, tile.wallDecor->primary->getMinY())) {
         setDepthLayer(my, depthLayer - 0.5f);
-        drawWallDecor(my, tile, earlySides, false);
+        drawWallDecor(client, my, tile, earlySides, false);
         setDepthLayer(my, depthLayer);
     }
     if (isGroundSeen) {
-        drawGroundDecor(my, tile, false, depthLayer);
-        if (tile.objStack != nullptr && tile.objStack->heightOffset == 0) drawItems(my, tile);
+        drawGroundDecor(client, my, tile, false, depthLayer);
+        if (tile.objStack != nullptr && tile.objStack->heightOffset == 0) drawItems(client, my, tile);
     }
 }
 
 // A wall across a corner is lit from the side the camera sees.
-void lightCornerWall(Hidden& my, const Tile& tile, const Wall& wall) {
-    if (!theClient().gl.enabled) return;
+void lightCornerWall(Client& client, Hidden& my, const Tile& tile, const Wall& wall) {
+    if (!client.gl.enabled) return;
     int x = tile.x, y = tile.y;
     if ((wall.key >> 14 & 63) == 1) {
         const int rotation = (int)(wall.key >> 20 & 3);
@@ -384,48 +384,48 @@ void lightCornerWall(Hidden& my, const Tile& tile, const Wall& wall) {
             y = nextY;
         }
     }
-    lightFrom(tile.drawLevel, x, y);
+    lightFrom(client, tile.drawLevel, x, y);
 }
 
 // Draws the wall across a corner once the scenery behind it is there.
-void drawCornerWall(Hidden& my, const Tile& tile) {
+void drawCornerWall(Client& client, Hidden& my, const Tile& tile) {
     uint8_t& cornerSides = cornerSidesOf(my, tile);
     for (int i = 0; i < tile.sceneryLen; i++) {
         if (tile.scenery[i]->drawCycle != my.drawing && (tile.scenerySides[i] & cornerSides) == tile.sidesBehind) return;
     }
     const Wall& wall = *tile.wall;
-    if (!theClient().occlusion.isWallHidden(tile.level, tile.x, tile.y, wall.primaryFlags)) {
-        lightCornerWall(my, tile, wall);
-        drawEntity(my, tile, wall, wall.primary);
+    if (!client.occlusion.isWallHidden(tile.level, tile.x, tile.y, wall.primaryFlags)) {
+        lightCornerWall(client, my, tile, wall);
+        drawEntity(client, my, tile, wall, wall.primary);
     }
     cornerSides = 0;
 }
 
-void lightScenery(Hidden& my, const Tile& tile, const Scenery& scenery) {
-    if (!theClient().gl.enabled) return;
+void lightScenery(Client& client, Hidden& my, const Tile& tile, const Scenery& scenery) {
+    if (!client.gl.enabled) return;
     const int level = tile.drawLevel, x = tile.x, y = tile.y;
     if ((scenery.key >> 14 & 63) != 9) {
-        theClient().lights.shineOn(level, scenery.xMin, scenery.yMin, scenery.xMax, scenery.yMax);
+        client.lights.shineOn(level, scenery.xMin, scenery.yMin, scenery.xMax, scenery.yMax);
         return;
     }
     // A diagonal wall: not by lights that are only behind it
-    lightFrom(level, x, y);
+    lightFrom(client, level, x, y);
     const int dx = scenery.xFine - my.camera.x, dy = scenery.yFine - my.camera.y;
     const bool isTurned = (scenery.key >> 20 & 1) != 0;
     const int nextY = dy > (isTurned ? -dx : dx) ? y - 1 : y + 1;
     const int nextX = (nextY < y) == isTurned ? x - 1 : x + 1;
-    theClient().lights.keepThoseAt(level, x, nextY, nextX, y);
+    client.lights.keepThoseAt(level, x, nextY, nextX, y);
 }
 
 // Whether something behind it has yet to be drawn. Throws for a tile that isn't there, which the end of a
 // bridge can have.
-bool mustWait(Hidden& my, const Tile& tile, const Scenery& scenery) {
-    const Grid<Owned<Tile>>& tiles = theClient().scene.tiles()[tile.drawLevel];
+bool mustWait(Client& client, Hidden& my, const Tile& tile, const Scenery& scenery) {
+    const Grid<Owned<Tile>>& tiles = client.scene.tiles()[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
             if (tiles.at(x, y) == nullptr) throw NullError();
             const int part = SceneRenderer::indexOf(tile.drawLevel, x, y);
-            if (theClient().sceneRenderer.isUntouched(part)) return true;
+            if (client.sceneRenderer.isUntouched(part)) return true;
             if (my.cornerSides[part] == 0) continue;
             const int sides = (x > scenery.xMin ? WEST : 0) | (x < scenery.xMax ? EAST : 0) | (y > scenery.yMin ? SOUTH : 0) | (y < scenery.yMax ? NORTH : 0);
             if ((sides & my.cornerSides[part]) == tile.sidesBefore) return true;
@@ -434,25 +434,25 @@ bool mustWait(Hidden& my, const Tile& tile, const Scenery& scenery) {
     return false;
 }
 
-void drawScenery(Hidden& my, const Tile& tile, Scenery& scenery) {
+void drawScenery(Client& client, Hidden& my, const Tile& tile, Scenery& scenery) {
     scenery.drawCycle = my.drawing;
-    if (!theClient().occlusion.isAreaHidden(tile.level, scenery.xMin, scenery.xMax, scenery.yMin, scenery.yMax, scenery.entity->getMinY())) {
-        lightScenery(my, tile, scenery);
-        drawEntity(my, tile, scenery, scenery.entity, scenery.orientation);
+    if (!client.occlusion.isAreaHidden(tile.level, scenery.xMin, scenery.xMax, scenery.yMin, scenery.yMax, scenery.entity->getMinY())) {
+        lightScenery(client, my, tile, scenery);
+        drawEntity(client, my, tile, scenery, scenery.entity, scenery.orientation);
     }
     // The other tiles may have waited for it.
-    const Grid<Owned<Tile>>& tiles = theClient().scene.tiles()[tile.drawLevel];
+    const Grid<Owned<Tile>>& tiles = client.scene.tiles()[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
             Tile* const part = tiles.at(x, y).get();
             const int index = SceneRenderer::indexOf(tile.drawLevel, x, y);
-            if (my.cornerSides[index] != 0 || (part != &tile && theClient().sceneRenderer.isPending(index))) my.queue.add(part);
+            if (my.cornerSides[index] != 0 || (part != &tile && client.sceneRenderer.isPending(index))) my.queue.add(part);
         }
     }
 }
 
 // Draws the scenery that needn't wait, the farthest first.
-void drawReadyScenery(Hidden& my, Tile& tile) {
+void drawReadyScenery(Client& client, Hidden& my, Tile& tile) {
     struct Ready {
         Scenery* scenery;
         int tiles;     // how far it is
@@ -463,7 +463,7 @@ void drawReadyScenery(Hidden& my, Tile& tile) {
     for (int i = 0; i < tile.sceneryLen; i++) {
         Scenery& scenery = *tile.scenery[i];
         if (scenery.drawCycle == my.drawing) continue;
-        if (mustWait(my, tile, scenery)) {
+        if (mustWait(client, my, tile, scenery)) {
             tile.sceneryPending = true;
             continue;
         }
@@ -471,20 +471,20 @@ void drawReadyScenery(Hidden& my, Tile& tile) {
         ready[count++] = {&scenery, std::max(my.cameraX - scenery.xMin, scenery.xMax - my.cameraX) + std::max(my.cameraY - scenery.yMin, scenery.yMax - my.cameraY), dx * dx + dy * dy};
     }
     std::stable_sort(ready, ready + count, [](const Ready& a, const Ready& b) { return a.tiles != b.tiles ? a.tiles > b.tiles : a.distance > b.distance; });
-    for (int i = 0; i < count; i++) drawScenery(my, tile, *ready[i].scenery);
+    for (int i = 0; i < count; i++) drawScenery(client, my, tile, *ready[i].scenery);
 }
 
 // What is before the scenery
-void drawLastPart(Hidden& my, const Tile& tile) {
-    if (tile.objStack != nullptr && tile.objStack->heightOffset != 0) drawItems(my, tile);
+void drawLastPart(Client& client, Hidden& my, const Tile& tile) {
+    if (tile.objStack != nullptr && tile.objStack->heightOffset != 0) drawItems(client, my, tile);
     if (tile.lateSides == 0) return;
-    if (tile.wallDecor != nullptr && !theClient().occlusion.isHiddenAbove(tile.level, tile.x, tile.y, tile.wallDecor->primary->getMinY())) drawWallDecor(my, tile, tile.lateSides, true);
+    if (tile.wallDecor != nullptr && !client.occlusion.isHiddenAbove(tile.level, tile.x, tile.y, tile.wallDecor->primary->getMinY())) drawWallDecor(client, my, tile, tile.lateSides, true);
     if (tile.wall == nullptr) return;
     const Wall& wall = *tile.wall;
     const auto drawIfSeen = [&](int side, const Ref<Entity>& entity) {
-        if ((side & tile.lateSides) == 0 || theClient().occlusion.isWallHidden(tile.level, tile.x, tile.y, side)) return;
-        lightWall(tile, side);
-        drawEntity(my, tile, wall, entity);
+        if ((side & tile.lateSides) == 0 || client.occlusion.isWallHidden(tile.level, tile.x, tile.y, side)) return;
+        lightWall(client, tile, side);
+        drawEntity(client, my, tile, wall, entity);
     };
     drawIfSeen(wall.secondaryFlags, wall.secondary);
     drawIfSeen(wall.primaryFlags, wall.primary);
@@ -497,11 +497,11 @@ struct Neighbor {
 
     int step() const { return dx * STEP_X + dy; }
     // Whether it is away from the camera, or on the same row or column, and may be drawn
-    bool isBehind(const Hidden& my, const Tile& tile) const {
-        if (dx < 0) return tile.x <= my.cameraX && tile.x > theClient().sceneRenderer.fromX;
-        if (dx > 0) return tile.x >= my.cameraX && tile.x < theClient().sceneRenderer.toX - 1;
-        if (dy < 0) return tile.y <= my.cameraY && tile.y > theClient().sceneRenderer.fromY;
-        return tile.y >= my.cameraY && tile.y < theClient().sceneRenderer.toY - 1;
+    bool isBehind(Client& client, const Hidden& my, const Tile& tile) const {
+        if (dx < 0) return tile.x <= my.cameraX && tile.x > client.sceneRenderer.fromX;
+        if (dx > 0) return tile.x >= my.cameraX && tile.x < client.sceneRenderer.toX - 1;
+        if (dy < 0) return tile.y <= my.cameraY && tile.y > client.sceneRenderer.fromY;
+        return tile.y >= my.cameraY && tile.y < client.sceneRenderer.toY - 1;
     }
     bool isBefore(const Hidden& my, const Tile& tile) const {
         return dx > 0 ? tile.x < my.cameraX : dx < 0 ? tile.x > my.cameraX : dy > 0 ? tile.y < my.cameraY : tile.y > my.cameraY;
@@ -509,32 +509,32 @@ struct Neighbor {
 };
 const Neighbor NEIGHBORS[] = {{-1, 0, WEST}, {1, 0, EAST}, {0, -1, SOUTH}, {0, 1, NORTH}};
 
-void queueIfPending(Hidden& my, int level, int x, int y) {
-    if (theClient().sceneRenderer.isPending(SceneRenderer::indexOf(level, x, y))) my.queue.add(theClient().scene.tiles().at(level, x, y).get());
+void queueIfPending(Client& client, Hidden& my, int level, int x, int y) {
+    if (client.sceneRenderer.isPending(SceneRenderer::indexOf(level, x, y))) my.queue.add(client.scene.tiles().at(level, x, y).get());
 }
 
 // Whether everything behind and below a tile is there, but for scenery it has a part of
-bool canStart(Hidden& my, const Tile& tile, int index) {
-    if (tile.drawLevel > 0 && theClient().sceneRenderer.isPending(index - STEP_LEVEL)) return false;
+bool canStart(Client& client, Hidden& my, const Tile& tile, int index) {
+    if (tile.drawLevel > 0 && client.sceneRenderer.isPending(index - STEP_LEVEL)) return false;
     for (const Neighbor& neighbor : NEIGHBORS) {
-        if (!neighbor.isBehind(my, tile)) continue;
+        if (!neighbor.isBehind(client, my, tile)) continue;
         const int next = index + neighbor.step();
-        if (theClient().sceneRenderer.isPending(next) && (theClient().sceneRenderer.isUntouched(next) || (tile.allScenerySides & neighbor.side) == 0)) return false;
+        if (client.sceneRenderer.isPending(next) && (client.sceneRenderer.isUntouched(next) || (tile.allScenerySides & neighbor.side) == 0)) return false;
     }
     return true;
 }
 
-bool canFinish(Hidden& my, const Tile& tile, int index) {
-    if (!theClient().sceneRenderer.isPending(index) || my.cornerSides[index] != 0) return false;
+bool canFinish(Client& client, Hidden& my, const Tile& tile, int index) {
+    if (!client.sceneRenderer.isPending(index) || my.cornerSides[index] != 0) return false;
     for (const Neighbor& neighbor : NEIGHBORS) {
-        if (neighbor.isBehind(my, tile) && theClient().sceneRenderer.isPending(index + neighbor.step())) return false;
+        if (neighbor.isBehind(client, my, tile) && client.sceneRenderer.isPending(index + neighbor.step())) return false;
     }
     return true;
 }
 
 } // namespace
 
-SceneRenderer::SceneRenderer() : hidden(new Hidden()) {}
+SceneRenderer::SceneRenderer(Client& client) : client_(client), hidden(new Hidden()) {}
 SceneRenderer::~SceneRenderer() = default;
 
 // Draws a tile as far as it can be, and then those that waited for it. isForced: even if there are tiles
@@ -550,25 +550,25 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
         const int index = indexOf(tile.drawLevel, tile.x, tile.y);
         if (!isPending(index)) continue;
         float depthLayer = 0.0f;
-        if (theClient().gl.enabled) {
-            if (my.underwater) setWater(my, tile);
+        if (client_.gl.enabled) {
+            if (my.underwater) setWater(client_, my, tile);
             depthLayer = my.underwater ? 201.5f : depthLayerOf(tile.level);
             setDepthLayer(my, depthLayer);
         }
         if (isUntouched(index)) {
-            if (!isForced && !canStart(my, tile, index)) continue;
+            if (!isForced && !canStart(client_, my, tile, index)) continue;
             isForced = false;
-            s_states[index] = PENDING;
+            states_[index] = PENDING;
             tile.sceneryPending = tile.sceneryLen > 0;
-            drawFirstPart(my, tile, depthLayer);
+            drawFirstPart(client_, my, tile, depthLayer);
             for (const Neighbor& neighbor : FROM_FIRST) {
-                if ((tile.allScenerySides & neighbor.side) != 0 && neighbor.isBefore(my, tile)) queueIfPending(my, tile.drawLevel, tile.x + neighbor.dx, tile.y + neighbor.dy);
+                if ((tile.allScenerySides & neighbor.side) != 0 && neighbor.isBefore(my, tile)) queueIfPending(client_, my, tile.drawLevel, tile.x + neighbor.dx, tile.y + neighbor.dy);
             }
         }
-        if (my.cornerSides[index] != 0) drawCornerWall(my, tile);
+        if (my.cornerSides[index] != 0) drawCornerWall(client_, my, tile);
         if (tile.sceneryPending) {
             try {
-                drawReadyScenery(my, tile);
+                drawReadyScenery(client_, my, tile);
             } catch (const CannotDraw&) {
                 tile.sceneryPending = false;
             } catch (const Error&) {
@@ -576,13 +576,13 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
             }
             if (tile.sceneryPending) continue;
         }
-        if (!canFinish(my, tile, index)) continue;
-        s_states[index] = 0;
+        if (!canFinish(client_, my, tile, index)) continue;
+        states_[index] = 0;
         my.pendingCount--;
-        drawLastPart(my, tile);
-        if (tile.drawLevel < theClient().scene.levels() - 1) queueIfPending(my, tile.drawLevel + 1, tile.x, tile.y);
+        drawLastPart(client_, my, tile);
+        if (tile.drawLevel < client_.scene.levels() - 1) queueIfPending(client_, my, tile.drawLevel + 1, tile.x, tile.y);
         for (const Neighbor& neighbor : FROM_FIRST) {
-            if (neighbor.isBefore(my, tile)) queueIfPending(my, tile.drawLevel, tile.x + neighbor.dx, tile.y + neighbor.dy);
+            if (neighbor.isBefore(my, tile)) queueIfPending(client_, my, tile.drawLevel, tile.x + neighbor.dx, tile.y + neighbor.dy);
         }
     }
 }
@@ -590,9 +590,9 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
 // All tiles, from the farthest to the one the camera is on. False if every tile was done before the end.
 bool SceneRenderer::drawTiles(bool isForced) {
     Hidden& my = *hidden;
-    const int visibility = theClient().scene.visibility;
-    for (int level = theClient().scene.startLevel; level < theClient().scene.levels(); level++) {
-        const Grid<Owned<Tile>>& tiles = theClient().scene.tiles()[level];
+    const int visibility = client_.scene.visibility;
+    for (int level = client_.scene.startLevel; level < client_.scene.levels(); level++) {
+        const Grid<Owned<Tile>>& tiles = client_.scene.tiles()[level];
         const auto drawAt = [&](int x, int y) {
             if (x < fromX || x >= toX || y < fromY || y >= toY) return;
             if (isUntouched(indexOf(level, x, y))) drawTile(tiles.at(x, y).get(), isForced);
@@ -614,9 +614,9 @@ bool SceneRenderer::drawTiles(bool isForced) {
 namespace {
 
 // Lets the things on a tile move that isn't drawn.
-void updateEntities(const Tile& tile, int level) {
+void updateEntities(Client& client, const Tile& tile, int level) {
     const auto update = [&](const Ref<Entity>& entity, int angle, int xFine, int yFine, int zFine) {
-        if (entity != nullptr) entity->updateModel(angle, level, zFine, xFine, yFine);
+        if (entity != nullptr) entity->updateModel(client, angle, level, zFine, xFine, yFine);
     };
     if (const Wall* const wall = tile.wall.get()) {
         update(wall->primary, 0, wall->xFine, wall->yFine, wall->zFine);
@@ -638,19 +638,19 @@ void updateEntities(const Tile& tile, int level) {
 void SceneRenderer::prepareTiles(int playerX, int playerY) {
     Hidden& my = *hidden;
     my.pendingCount = 0;
-    std::fill(std::begin(s_states), std::end(s_states), 0);
+    std::fill(std::begin(states_), std::end(states_), 0);
     std::fill(std::begin(my.cornerSides), std::end(my.cornerSides), 0);
-    for (int level = theClient().scene.startLevel; level < theClient().scene.levels(); level++) {
-        const Grid<Owned<Tile>>& tiles = theClient().scene.tiles()[level];
+    for (int level = client_.scene.startLevel; level < client_.scene.levels(); level++) {
+        const Grid<Owned<Tile>>& tiles = client_.scene.tiles()[level];
         for (int x = fromX; x < toX; x++) {
             for (int y = fromY; y < toY; y++) {
                 const Tile* const tile = tiles.at(x, y).get();
                 if (tile == nullptr) continue;
-                if (inView(my, x, y) && (my.underwater || !theClient().roofs.isLeftOut(level, x, y))) {
-                    s_states[indexOf(level, x, y)] = UNTOUCHED | PENDING;
+                if (inView(client_, my, x, y) && (my.underwater || !client_.roofs.isLeftOut(level, x, y))) {
+                    states_[indexOf(level, x, y)] = UNTOUCHED | PENDING;
                     my.pendingCount++;
                 } else if (std::abs(x - playerX) <= 16 && std::abs(y - playerY) <= 16) {
-                    updateEntities(*tile, level);
+                    updateEntities(client_, *tile, level);
                 }
             }
         }
@@ -659,31 +659,31 @@ void SceneRenderer::prepareTiles(int playerX, int playerY) {
 
 namespace {
 
-void drawBottomMeshes(Hidden& my) {
-    theClient().materials.darkenSurface();
-    theClient().materials.beginBottom();
+void drawBottomMeshes(Client& client, Hidden& my) {
+    client.materials.darkenSurface();
+    client.materials.beginBottom();
     my.waterColor = my.waterDepth = -1;
-    for (const Owned<GlTile>& mesh : theClient().scene.meshes()[0]) {
-        setWaterColor(my, mesh->underwaterColor);
-        mesh->renderTiles(251.5f - (mesh->blend ? 1.0f : 0.5f), false);
+    for (const Owned<GlTile>& mesh : client.scene.meshes()[0]) {
+        setWaterColor(client, my, mesh->underwaterColor);
+        mesh->renderTiles(client, 251.5f - (mesh->blend ? 1.0f : 0.5f), false);
     }
-    theClient().materials.disableDepthCoordinates();
+    client.materials.disableDepthCoordinates();
 }
 
-void drawGroundMeshes() {
-    for (int level = theClient().scene.startLevel; level < theClient().scene.levels(); level++) {
-        for (const Owned<GlTile>& mesh : theClient().scene.meshes()[level]) {
-            if (mesh->texture != -1 && theClient().preferences.highWaterDetail && theClient().rasteriser.textures->info(mesh->texture).material == Materials::WATER) {
-                theClient().materials.setWaterColor(mesh->underwaterColor);
+void drawGroundMeshes(Client& client) {
+    for (int level = client.scene.startLevel; level < client.scene.levels(); level++) {
+        for (const Owned<GlTile>& mesh : client.scene.meshes()[level]) {
+            if (mesh->texture != -1 && client.preferences.highWaterDetail && client.rasteriser.textures->info(mesh->texture).material == Materials::WATER) {
+                client.materials.setWaterColor(mesh->underwaterColor);
             }
-            mesh->renderTiles(201.5f - (float)level * 50.0f - (mesh->blend ? 1.0f : 0.5f), false);
+            mesh->renderTiles(client, 201.5f - (float)level * 50.0f - (mesh->blend ? 1.0f : 0.5f), false);
         }
-        if (level == 0 && theClient().preferences.sceneryShadowsType > 0) {
-            theClient().gl.setDepthLayer(101.5f);
-            theClient().shadowMap.draw();
+        if (level == 0 && client.preferences.sceneryShadowsType > 0) {
+            client.gl.setDepthLayer(101.5f);
+            client.shadowMap.draw();
         }
     }
-    theClient().lights.drawOnGround();
+    client.lights.drawOnGround();
 }
 
 } // namespace
@@ -692,31 +692,31 @@ void drawGroundMeshes() {
 void SceneRenderer::drawAll(int playerX, int playerY) {
     Hidden& my = *hidden;
     my.drawing++;
-    theClient().occlusion.startDrawing();
+    client_.occlusion.startDrawing();
     prepareTiles(playerX, playerY);
-    if (theClient().gl.enabled) {
+    if (client_.gl.enabled) {
         glPushMatrix();
         glTranslatef((float)-my.camera.x, (float)-my.camera.height, (float)-my.camera.y);
-        if (my.underwater) drawBottomMeshes(my);
-        else drawGroundMeshes();
+        if (my.underwater) drawBottomMeshes(client_, my);
+        else drawGroundMeshes(client_);
         glPopMatrix();
     }
     bool isLeftOver;
     {
-        const GlModelArrays::Scope scope;
+        const GlModelArrays::Scope scope(client_);
         isLeftOver = drawTiles(false) && drawTiles(true);
     }
-    if (isLeftOver || !my.underwater) theClient().tilePick.stop();
+    if (isLeftOver || !my.underwater) client_.tilePick.stop();
 }
 
 bool SceneRenderer::isAnyInView(int minX, int maxX, int minY, int maxY) {
     Hidden& my = *hidden;
-    const int visibility = theClient().scene.visibility;
+    const int visibility = client_.scene.visibility;
     minY = std::max(minY, my.cameraY - visibility);
     maxY = std::min(maxY, my.cameraY + visibility);
     for (int x = std::max(minX, my.cameraX - visibility); x <= std::min(maxX, my.cameraX + visibility); x++) {
         for (int y = minY; y <= maxY; y++) {
-            if (inView(my, x, y)) return true;
+            if (inView(client_, my, x, y)) return true;
         }
     }
     return false;
@@ -733,28 +733,28 @@ void SceneRenderer::draw(const Camera& camera, int playerX, int playerY) {
     my.cosPitch = MathUtils::cos.at(camera.pitch);
     my.sinYaw = MathUtils::sin.at(camera.yaw);
     my.cosYaw = MathUtils::cos.at(camera.yaw);
-    fromX = std::max(my.cameraX - theClient().scene.visibility, 0);
-    fromY = std::max(my.cameraY - theClient().scene.visibility, 0);
-    toX = std::min(my.cameraX + theClient().scene.visibility, SIZE);
-    toY = std::min(my.cameraY + theClient().scene.visibility, SIZE);
-    findTilesInView(my);
-    theClient().lights.setCamera(my.camera.x, my.camera.y, my.camera.height);
-    theClient().occlusion.setCamera(my.camera.x, my.camera.y, my.camera.height);
-    if (theClient().scene.hasUnderwater()) {
+    fromX = std::max(my.cameraX - client_.scene.visibility, 0);
+    fromY = std::max(my.cameraY - client_.scene.visibility, 0);
+    toX = std::min(my.cameraX + client_.scene.visibility, SIZE);
+    toY = std::min(my.cameraY + client_.scene.visibility, SIZE);
+    findTilesInView(client_, my);
+    client_.lights.setCamera(my.camera.x, my.camera.y, my.camera.height);
+    client_.occlusion.setCamera(my.camera.x, my.camera.y, my.camera.height);
+    if (client_.scene.hasUnderwater()) {
         my.underwater = true;
-        theClient().scene.setUnderwater(true);
+        client_.scene.setUnderwater(true);
         drawAll(playerX, playerY);
-        if (theClient().gl.enabled) {
-            theClient().materials.endBottom();
-            theClient().atmosphere.resetFogColor();
+        if (client_.gl.enabled) {
+            client_.materials.endBottom();
+            client_.atmosphere.resetFogColor();
             if (my.hasSkippedWater) {
-                theClient().materials.setWaterColor(my.skippedWater & 0xFFFFFF);
-                theClient().materials.setWaterDepth(ushr(my.skippedWater, 24) << 3);
+                client_.materials.setWaterColor(my.skippedWater & 0xFFFFFF);
+                client_.materials.setWaterDepth(ushr(my.skippedWater, 24) << 3);
                 my.hasSkippedWater = false;
             }
-            theClient().lights.turnOff();
+            client_.lights.turnOff();
         }
-        theClient().scene.setUnderwater(false);
+        client_.scene.setUnderwater(false);
     }
     my.underwater = false;
     drawAll(playerX, playerY);

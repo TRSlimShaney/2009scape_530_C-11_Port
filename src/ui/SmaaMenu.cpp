@@ -100,8 +100,8 @@ int retarget(const Menu& m, ClientScript& s) {
     return changed;
 }
 
-Ref<ClientScript> refreshScript(const Menu& m) {
-    Ref<ClientScript> s = theClient().scripts.decode(m.refresh);
+Ref<ClientScript> refreshScript(Client& client, const Menu& m) {
+    Ref<ClientScript> s = client.scripts.decode(m.refresh);
     if (s == nullptr || s->opcodes.length() != m.refreshLength || s->intArgs != 0 || s->stringArgs != 0) return nullptr;
     int changed = 0;
     for (int i = 0; i < s->opcodes.length(); i++) {
@@ -148,16 +148,16 @@ bool closesOthers(const Menu& m, const ClientScript& s) {
 
 // Whether the cache's screen is the one described by m. Kept once it is: until the archives are
 // here the answer is no.
-bool known(const Menu& m) {
-    bool& y = theClient().smaaMenu.isKnown[&m - MENUS];
+bool known(Client& client, const Menu& m) {
+    bool& y = client.smaaMenu.isKnown[&m - MENUS];
     if (y) return true;
-    if (!theClient().interfaces.interfaceProvider->isGroupReady(m.interfaceId) || theClient().interfaces.interfaceProvider->getGroupCapacity(m.interfaceId) != m.fileCount) return false;
-    Ref<ClientScript> all = theClient().scripts.decode(m.refreshAll);
-    if (all == nullptr || callSite(*all, m.refresh) == -1 || refreshScript(m) == nullptr) return false;
-    Ref<ClientScript> row = theClient().scripts.decode(ROW_AT_MOUSE);
+    if (!client.interfaces.interfaceProvider->isGroupReady(m.interfaceId) || client.interfaces.interfaceProvider->getGroupCapacity(m.interfaceId) != m.fileCount) return false;
+    Ref<ClientScript> all = client.scripts.decode(m.refreshAll);
+    if (all == nullptr || callSite(*all, m.refresh) == -1 || refreshScript(client, m) == nullptr) return false;
+    Ref<ClientScript> row = client.scripts.decode(ROW_AT_MOUSE);
     if (row == nullptr || row->intArgs != 2 || row->stringArgs != 0) return false;
     if (m.interfaceId == 742) {
-        Ref<ClientScript> close = theClient().scripts.decode(CLOSE_OTHERS);
+        Ref<ClientScript> close = client.scripts.decode(CLOSE_OTHERS);
         if (close == nullptr || !closesOthers(m, *close)) return false;
     }
     return y = true;
@@ -165,21 +165,23 @@ bool known(const Menu& m) {
 
 } // namespace
 
+SmaaMenu::SmaaMenu(Client& client) : client_(client) {}
+
 void SmaaMenu::set(platform::Smaa::Preset preset) {
     platform::Smaa::setPreset(preset);
-    theClient().preferences.smaa = (int)preset;
-    theClient().preferences.write();
+    client_.preferences.smaa = (int)preset;
+    client_.preferences.write();
 }
 
-bool SmaaMenu::supported() { return theClient().gl.enabled && platform::Smaa::supported(); }
+bool SmaaMenu::supported() { return client_.gl.enabled && platform::Smaa::supported(); }
 
 void SmaaMenu::addComponents(int interfaceId) {
     if (!enabled) return;
     for (const Menu& m : MENUS) {
-        if (m.interfaceId != interfaceId || !known(m)) continue;
+        if (m.interfaceId != interfaceId || !known(client_, m)) continue;
         std::vector<Ref<Component>> copies;
         for (int file : m.copied) {
-            Array<int8_t> data = theClient().interfaces.interfaceProvider->fetchFile(interfaceId, file);
+            Array<int8_t> data = client_.interfaces.interfaceProvider->fetchFile(interfaceId, file);
             if (data == nullptr || data[0] != -1) return;
             Ref<Component> c = makeRef<Component>();
             c->id = (interfaceId << 16) + copyOf(m, file);
@@ -225,11 +227,11 @@ void SmaaMenu::addComponents(int interfaceId) {
         list.baseHeight = LIST;
         list.baseY = copy(m.frame).baseY + 1;
 
-        Array<Ref<Component>> own = theClient().interfaces.components.at(interfaceId);
+        Array<Ref<Component>> own = client_.interfaces.components.at(interfaceId);
         Array<Ref<Component>> all(m.fileCount + (int)copies.size());
         for (int i = 0; i < m.fileCount; i++) all[i] = own.at(i);
         for (size_t i = 0; i < copies.size(); i++) all[m.fileCount + (int)i] = copies[i];
-        theClient().interfaces.components.at(interfaceId) = all;
+        client_.interfaces.components.at(interfaceId) = all;
         return;
     }
 }
@@ -237,7 +239,7 @@ void SmaaMenu::addComponents(int interfaceId) {
 Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
     if (!enabled) return cached;
     for (const Menu& m : MENUS) {
-        if (id == ownScript(m, REFRESH)) return refreshScript(m);
+        if (id == ownScript(m, REFRESH)) return refreshScript(client_, m);
         if (id == ownScript(m, REFRESH_BOTH)) return assemble(0, 0, {{OP_GOSUB, m.refresh}, {OP_GOSUB, ownScript(m, REFRESH)}, {OP_RETURN, 0}});
         if (id == ownScript(m, SELECT)) {
             // (list, mouse y)
@@ -247,10 +249,10 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
             return assemble(3, 2, code);
         }
         if (cached == nullptr) continue;
-        if (id == m.refreshAll && known(m)) {
+        if (id == m.refreshAll && known(client_, m)) {
             int at = callSite(*cached, m.refresh);
             if (at != -1) cached->intOperands.at(at) = ownScript(m, REFRESH_BOTH);
-        } else if (id == CLOSE_OTHERS && m.interfaceId == 742 && known(m) && closesOthers(m, *cached)) {
+        } else if (id == CLOSE_OTHERS && m.interfaceId == 742 && known(client_, m) && closesOthers(m, *cached)) {
             // jumps are relative, so our list's turn can go in front
             Code code;
             for (int i = 0; i < TURN; i++) code.push_back({cached->opcodes.at(i), cached->intOperands.at(i)});

@@ -13,13 +13,15 @@ namespace rt4 {
 template class ConfigList<LocTypeList, LocType>;
 
 
+LocTypeList::LocTypeList(Client& client) : client_(client) {}
+
 void LocTypeList::init(Js5& locsJs5, Js5& modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     archive = locsJs5;
 }
 
-void LocTypeList::prepare(LocType& loc) { loc.takesLastModels = theClient().scene.levelsHidden; }
+void LocTypeList::prepare(LocType& loc) { loc.takesLastModels = client_.scene.levelsHidden; }
 
 Ref<LocType> LocTypeList::create(int id) {
     Ref<LocType> loc = ConfigList::create(id);
@@ -40,17 +42,17 @@ void LocTypeList::setAllowMembers(bool allow) {
 
 void LocTypeList::clear() {
     ConfigList::clear();
-    theClient().locModels.clear();
+    client_.locModels.clear();
 }
 
 void LocTypeList::clean() {
     ConfigList::clean();
-    theClient().locModels.clean(MAX_AGE);
+    client_.locModels.clean(MAX_AGE);
 }
 
 void LocTypeList::removeOld() {
     ConfigList::removeOld();
-    theClient().locModels.removeOld();
+    client_.locModels.removeOld();
 }
 
 } // namespace rt4

@@ -8,10 +8,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // The lamps of the map, in HD. OpenGL shines with up to four of them on what is being drawn.
 class Lights {
+    Client& client_;
+
 public:
-    Lights();
+    explicit Lights(Client& client);
     ~Lights();
 
     struct Hidden;

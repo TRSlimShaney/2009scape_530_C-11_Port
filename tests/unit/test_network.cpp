@@ -11,10 +11,10 @@
 #include <thread>
 #include <vector>
 
+#include "../support/TheClient.h"
 #include "core/Object.h"
 #include "core/QuickExit.h"
 #include "core/Errors.h"
-#include "client/Client.h"
 #include "core/Base37.h"
 #include "core/MonotonicClock.h"
 #include "core/Packet.h"
@@ -80,8 +80,8 @@ Network network;
 
 void connections() {
     network.refusedPorts = {1};
-    expect(Connection::open("host", 1)->state() == Connection::FAILED, "a refused connection has failed");
-    const Owned<Connection> connection = Connection::open("host", 2);
+    expect(Connection::open(theClient(), "host", 1)->state() == Connection::FAILED, "a refused connection has failed");
+    const Owned<Connection> connection = Connection::open(theClient(), "host", 2);
     expect(connection->state() == Connection::OPEN, "another is open");
     const int8_t bytes[] = {1, 2, 3};
     for (int i = 0; i < 1000; i++) connection->write(bytes, 3);  // its other thread sends them
@@ -92,7 +92,7 @@ void connections() {
     expect(connection->available() == 0 && connection->read() == 0, "a closed one has nothing");
 
     network.isBroken = true;
-    const Owned<Connection> broken = Connection::open("host", 2);
+    const Owned<Connection> broken = Connection::open(theClient(), "host", 2);
     bool hasThrown = false;
     for (int i = 0; i < 5000 && !hasThrown; i++) {
         try {
@@ -105,10 +105,10 @@ void connections() {
     expect(hasThrown, "a failure to send shows at a later write");
     network.isBroken = false;
 
-    Connection::refuseNew();
-    expect(Connection::open("host", 2)->state() == Connection::FAILED, "::breakcon refuses new ones");
+    Connection::refuseNew(theClient());
+    expect(Connection::open(theClient(), "host", 2)->state() == Connection::FAILED, "::breakcon refuses new ones");
     MonotonicClock::leapMillis += 6000;
-    expect(Connection::open("host", 2)->state() == Connection::OPEN, "for a while");
+    expect(Connection::open(theClient(), "host", 2)->state() == Connection::OPEN, "for a while");
     expect(HostName::find(0x7F000001)->text() == "a.name", "an address has a name");
     WebPage::open("http://a.b/c?d=1");
     expect(network.opened == "http://a.b/c?d=1", "a web page is opened");
@@ -257,7 +257,7 @@ void worlds() {
 } // namespace
 
 int main() {
-    Client::setUp();
+    setUpClient();
     platform::network = &network;
     try {
         connections();

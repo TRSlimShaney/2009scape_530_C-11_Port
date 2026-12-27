@@ -31,7 +31,7 @@ typedef Fonts::Hidden Hidden;
 
 } // namespace
 
-Fonts::Fonts() : hidden(new Hidden()) {}
+Fonts::Fonts(Client& client) : client_(client), hidden(new Hidden()) {}
 Fonts::~Fonts() = default;
 
 void Fonts::init(Js5& sprites) {
@@ -50,23 +50,23 @@ int Fonts::getReady(Js5& sprites, Js5& metrics) {
 
 void Fonts::load(Js5& sprites, Js5& metrics) {
     Hidden& my = *hidden;
-    p11Full = Font::load(my.ids[PLAIN_11], sprites, metrics);
-    p11FullSoftware = theClient().gl.enabled ? SoftwareFont::load(my.ids[PLAIN_11], sprites, metrics) : castRef<SoftwareFont>(p11Full);
-    p12Full = Font::load(my.ids[PLAIN_12], sprites, metrics);
-    b12Full = Font::load(my.ids[BOLD_12], sprites, metrics);
+    p11Full = Font::load(client_, my.ids[PLAIN_11], sprites, metrics);
+    p11FullSoftware = client_.gl.enabled ? SoftwareFont::load(my.ids[PLAIN_11], sprites, metrics) : castRef<SoftwareFont>(p11Full);
+    p12Full = Font::load(client_, my.ids[PLAIN_12], sprites, metrics);
+    b12Full = Font::load(client_, my.ids[BOLD_12], sprites, metrics);
 }
 
 void Fonts::drawTextOnScreen(bool isShown, const Text& text) {
     const int WHITE = 0xFFFFFF, BORDER = 4, LEFT = 10, TOP = 10, LINE = 13, MAX_WIDTH = 250;
     const int width = p12Full->getMaxLineWidth(text, MAX_WIDTH), height = p12Full->getParagraphLineCount(text, MAX_WIDTH) * LINE;
     const int boxWidth = width + 2 * BORDER, boxHeight = height + 2 * BORDER;
-    Raster::fillRect(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight, 0);
-    Raster::drawRect(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight, WHITE);
-    p12Full->renderParagraph(text, LEFT, TOP, width, height, WHITE, -1, 1, 1, 0);
-    theClient().screenAreas.redraw(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight);
-    if (!isShown) theClient().screenAreas.change(LEFT, TOP, width, height);
-    else if (theClient().gl.enabled) theClient().gl.swapBuffers();
-    else theClient().raster.frameBuffer->show();
+    Raster::fillRect(client_, LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight, 0);
+    Raster::drawRect(client_, LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight, WHITE);
+    p12Full->renderParagraph(client_, text, LEFT, TOP, width, height, WHITE, -1, 1, 1, 0);
+    client_.screenAreas.redraw(LEFT - BORDER, TOP - BORDER, boxWidth, boxHeight);
+    if (!isShown) client_.screenAreas.change(LEFT, TOP, width, height);
+    else if (client_.gl.enabled) client_.gl.swapBuffers();
+    else client_.raster.frameBuffer->show();
 }
 
 } // namespace rt4

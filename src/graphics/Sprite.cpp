@@ -26,9 +26,9 @@ SpriteSize::Stretched SpriteSize::stretch(int x, int y, int boxWidth, int boxHei
     return to;
 }
 
-Ref<Sprite> Sprite::forRenderer(const Ref<SoftwareSprite>& sprite) {
-    if (sprite == nullptr || !theClient().gl.enabled) return sprite;
-    return makeRef<GlSprite>(*sprite);
+Ref<Sprite> Sprite::forRenderer(Client& client, const Ref<SoftwareSprite>& sprite) {
+    if (sprite == nullptr || !client.gl.enabled) return sprite;
+    return makeRef<GlSprite>(client, *sprite);
 }
 
 } // namespace rt4

@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <vector>
 
-#include "client/Client.h"
+#include "../support/TheClient.h"
 #include "cache/Js5.h"
 #include "core/Array.h"
 #include "core/Buffer.h"
@@ -163,7 +163,7 @@ int tiledSprite(uint64_t expected) {
 } // namespace
 
 int main() {
-    Client::setUp();
+    setUpClient();
     const Case cases[] = {
         {"ColorMultiply", 11, 1, {2, 2, 2}, 0x2905d05d6ef98d03ULL},
         {"Kaleidoscope", 23, 1, {1}, 0x7030d91a397a7183ULL},

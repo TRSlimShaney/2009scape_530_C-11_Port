@@ -3,9 +3,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // Shown for a moment where the user clicked
 class Cross {
+    Client& client_;
+
+
 public:
+    explicit Cross(Client& client) : client_(client) {}
+
     enum Type { NONE, WALK, ACT };  // yellow, and red
     int type = 0;
     int milliseconds = 0;

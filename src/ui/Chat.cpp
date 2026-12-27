@@ -3,6 +3,7 @@
 #include "client/Client.h"
 #include <algorithm>
 
+#include "config/QuickChatPhraseType.h"
 #include "net/LoginManager.h"
 #include "ui/IgnoreList.h"
 #include "ui/InterfaceList.h"
@@ -26,7 +27,7 @@ void Chat::add(int phraseId, int type, const Text& message, const Text& clan, co
     push(clans, clan);
     push(phraseIds, phraseId);
     size++;
-    transmitAt = theClient().interfaces.transmitTimer;
+    transmitAt = client_.interfaces.transmitTimer;
 }
 
 void Chat::add(const Text& name, int type, const Text& message) { add(-1, type, message, nullptr, name); }
@@ -42,7 +43,7 @@ typedef Chat::Hidden Hidden;
 
 } // namespace
 
-Chat::Chat() : hidden(new Hidden()) {}
+Chat::Chat(Client& client) : client_(client), hidden(new Hidden()) {}
 Chat::~Chat() = default;
 
 bool Chat::isRepeated(int64_t number) { Hidden& my = *hidden; return std::find(std::begin(my.numbers), std::end(my.numbers), number) != std::end(my.numbers); }
@@ -55,8 +56,8 @@ void Chat::remember(int64_t number) {
 
 bool Chat::isHidden(int64_t key, int rank, bool isQuickChat) {
     if (rank > 1) return false;
-    const bool mayOnlyQuickChat = (theClient().login.playerUnderage && !theClient().login.parentalChatConsent) || theClient().login.mapQuickChat;
-    return (!isQuickChat && mayOnlyQuickChat) || theClient().ignoreList.contains(key);
+    const bool mayOnlyQuickChat = (client_.login.playerUnderage && !client_.login.parentalChatConsent) || client_.login.mapQuickChat;
+    return (!isQuickChat && mayOnlyQuickChat) || client_.ignoreList.contains(key);
 }
 
 Text Chat::crownOf(int rank) { return rank == 2 || rank == 3 ? "<img=1>" : rank == 1 ? "<img=0>" : ""; }

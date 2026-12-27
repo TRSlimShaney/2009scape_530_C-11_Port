@@ -8,11 +8,17 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Player;
 
 class PlayerList {
+    Client& client_;
+
+
 public:
+    explicit PlayerList(Client& client);
+
     UniqueArray<Owned<Buffer>> appearanceCache = UniqueArray<Owned<Buffer>>(2048);  // what the server told of each last
     UniqueArray<Ref<Player>> players = UniqueArray<Ref<Player>>(2048);          // the user is at 2047
     UniqueArray<int> ids = UniqueArray<int>(2048);                      // of the others around; the first "size"

@@ -11,6 +11,7 @@
 
 namespace rt4 {
 
+class Client;
 class RawModel;
 
 // What a player looks like
@@ -31,17 +32,17 @@ public:
     Colors colors{{}};
     bool gender = false;  // true for a woman
 
-    static Parts usualParts(bool female);
-    void set(const Colors& newColors, int newNpcId, bool female, const Parts& newParts, int newBasId);
-    void setGender(bool female);
-    void setColor(int part, int color);
-    void setKit(int feature, int kit);
+    static Parts usualParts(Client& client, bool female);
+    void set(Client& client, const Colors& newColors, int newNpcId, bool female, const Parts& newParts, int newBasId);
+    void setGender(Client& client, bool female);
+    void setColor(Client& client, int part, int color);
+    void setKit(Client& client, int feature, int kit);
 
     // Null as long as something isn't loaded
-    Ref<Model> getBodyModel(const BodyPose& pose);
-    Ref<Model> getHeadModel(const AnimationFrame& at);
-    Ref<Model> getHeadModel(int jaw, int beard, int hair, const AnimationFrame& at) const;  // of these kits
-    int getAppearanceHash() const;
+    Ref<Model> getBodyModel(Client& client, const BodyPose& pose);
+    Ref<Model> getHeadModel(Client& client, const AnimationFrame& at);
+    Ref<Model> getHeadModel(Client& client, int jaw, int beard, int hair, const AnimationFrame& at) const;  // of these kits
+    int getAppearanceHash(Client& client) const;
 
 
 private:
@@ -49,9 +50,9 @@ private:
     int basId_ = 0;
     int64_t lastKey_ = 0;  // of the last body model made
 
-    void updateChecksum();
-    void recolor(RawModel& model) const;
-    Ref<Model> makeBody(const Parts& parts) const;
+    void updateChecksum(Client& client);
+    void recolor(Client& client, RawModel& model) const;
+    Ref<Model> makeBody(Client& client, const Parts& parts) const;
 };
 
 // The bodies and heads that were made last, and the colors that there are

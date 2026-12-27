@@ -7,12 +7,15 @@
 
 namespace rt4 {
 
+class Client;
 class Model;
 
 // The arrows on the ground around the player, towards marked places
 class HintArrows {
+    Client& client_;
+
 public:
-    HintArrows();
+    explicit HintArrows(Client& client);
     ~HintArrows();
 
     struct Hidden;

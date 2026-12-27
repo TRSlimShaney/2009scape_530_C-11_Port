@@ -8,9 +8,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // The channel the user is in. Keys are names, too: see Text::toBase37.
 class ClanChat {
+    Client& client_;
+
+
 public:
+    explicit ClanChat(Client& client) : client_(client) {}
+
     struct Member {
         int64_t key = 0;
         Text name, worldName;

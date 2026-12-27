@@ -12,11 +12,15 @@
 
 namespace rt4 {
 
+class Client;
+
 // The program around the game: its windows, the canvas in them, and the loop that runs it all on a thread of
 // its own.
 class GameShell : public platform::WindowListener {
+    Client& client_;
+
 public:
-    GameShell();
+    explicit GameShell(Client& client);
     virtual ~GameShell();
 
     struct Hidden;

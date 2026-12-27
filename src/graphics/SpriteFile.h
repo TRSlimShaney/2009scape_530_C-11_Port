@@ -10,6 +10,7 @@
 
 namespace rt4 {
 
+class Client;
 class IndexedSprite;
 class Js5;
 class SoftwareIndexedSprite;
@@ -35,11 +36,11 @@ public:
     bool isLoaded() const { return !frames.empty(); }
 
     // The ones for the current renderer. sprite and sprites leave out the opacities.
-    Ref<Sprite> sprite() const;
-    UniqueArray<Ref<Sprite>> sprites() const;
-    UniqueArray<Ref<Sprite>> alphaSprites() const;
-    Ref<IndexedSprite> indexedSprite() const;
-    UniqueArray<Ref<IndexedSprite>> indexedSprites() const;
+    Ref<Sprite> sprite(Client& client) const;
+    UniqueArray<Ref<Sprite>> sprites(Client& client) const;
+    UniqueArray<Ref<Sprite>> alphaSprites(Client& client) const;
+    Ref<IndexedSprite> indexedSprite(Client& client) const;
+    UniqueArray<Ref<IndexedSprite>> indexedSprites(Client& client) const;
 
     Ref<SoftwareSprite> softwareSprite() const;
     UniqueArray<Ref<SoftwareSprite>> softwareSprites() const;

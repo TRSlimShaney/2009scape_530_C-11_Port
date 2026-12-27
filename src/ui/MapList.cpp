@@ -37,9 +37,11 @@ bool MapInfo::contains(int x, int y) const {
     return std::any_of(areas.begin(), areas.end(), [x, y](const Area& area) { return area.contains(x, y); });
 }
 
+MapList::MapList(Client& client) : client_(client) {}
+
 void MapList::init(ArrayView<const Ref<SoftwareSprite>> icons, Js5& archive) {
-    theClient().maps.archive = archive;
-    theClient().maps.icons = icons.clone();
+    client_.maps.archive = archive;
+    client_.maps.icons = icons.clone();
     hiddenIcons.assign(icons.length(), false);
     maps.clear();
     const int group = archive.getGroupId("details");

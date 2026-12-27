@@ -10,6 +10,8 @@
 
 namespace rt4 {
 
+class Client;
+
 class GroundItem : public Entity {
 public:
     GroundItem(int obj, int amount) : obj(obj), amount(amount) {}
@@ -17,8 +19,8 @@ public:
     int obj, amount;
 
     int getMinY() override { return minY_; }
-    void updateModel(int, int, int, int, int) override {}
-    void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
+    void updateModel(Client& client, int, int, int, int, int) override {}
+    void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) override;
 
 private:
     int minY_ = -32768;
@@ -26,8 +28,10 @@ private:
 
 // The items that lie on each tile. Changes are on the player's level.
 class GroundItems {
+    Client& client_;
+
 public:
-    GroundItems();
+    explicit GroundItems(Client& client);
     ~GroundItems();
 
     struct Hidden;

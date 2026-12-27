@@ -7,10 +7,16 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class MiniMap {
+    Client& client_;
+
+
 public:
+    explicit MiniMap(Client& client) : client_(client) {}
+
     int state = 0;          // what the server lets of it be seen and used: see hidesMap and so on
     int flagX = 0, flagY = 0;   // the tile the player walks to; none if flagX is 0
     int clickX = 0, clickY = 0;  // where on it the user clicked

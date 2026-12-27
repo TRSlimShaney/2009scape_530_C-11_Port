@@ -8,8 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
-#include "client/Client.h"
 #include "cache/Cache.h"
 #include "cache/Js5Compression.h"
 #include "config/GlobalConfig.h"
@@ -383,7 +383,7 @@ static void compression(const std::string& gzipHex) {
 }
 
 int main(int argc, char** argv) {
-    rt4::Client::setUp();
+    rt4::setUpClient();
     if (argc < 2) {
         std::fprintf(stderr, "usage: %s <golden/phase1.txt>\n", argv[0]);
         return 2;

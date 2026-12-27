@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/TheClient.h"
 #include "../support/Damage.h"
 #include "DiskCache.h"
 #include "audio/MidiInstrument.h"
@@ -19,10 +20,10 @@
 #include "audio/Song.h"
 #include "audio/SoundBank.h"
 #include "audio/SynthSound.h"
+#include "audio/VorbisSetup.h"
 #include "audio/VorbisSound.h"
 #include "cache/Js5.h"
 #include "client/Archives.h"
-#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
 #include "config/CursorType.h"
@@ -183,7 +184,7 @@ void damagedCache(int64_t seed) {
     some("sprite", 60, a[8]->capacity(), random, [&](int id) { SpriteFile(a[8], id).softwareSprites(); });
     some("indexed", 60, a[8]->capacity(), random, [&](int id) { SpriteFile::byId(a[8], id).softwareIndexedSprites(); });
     attempt("textures", [&] {
-        const Owned<Textures> textures = makeOwned<Textures>(a[9], a[26], a[8], 20, random.nextInt(2) == 0);
+        const Owned<Textures> textures = makeOwned<Textures>(theClient(), a[9], a[26], a[8], 20, random.nextInt(2) == 0);
         some("texture", 15, a[9]->capacity(), random, [&](int id) { textures->getPixels(id); });
     });
     attempt("fonts", [&] {
@@ -198,12 +199,13 @@ void damagedCache(int64_t seed) {
     some("interface", 30, a[3]->capacity(), random, [](int id) {
         theClient().interfaces.load(id);
         theClient().interfaces.topLevelInterface = id;
-        InterfaceLayout::fitAll(false);
+        InterfaceLayout::fitAll(theClient(), false);
     });
     theClient().interfaces.topLevelInterface = -1;
 
+    Owned<VorbisSetup> vorbisSetup;
     some("vorbis", 8, a[14]->capacity(), random, [&](int id) {
-        if (const Owned<VorbisSound> sound = VorbisSound::create(a[14], id, 0)) sound->toPcmSound();
+        if (const Owned<VorbisSound> sound = VorbisSound::create(a[14], vorbisSetup, id, 0)) sound->toPcmSound();
     });
     some("synth", 40, a[4]->capacity(), random, [&](int id) {
         if (const Owned<SynthSound> sound = SynthSound::create(a[4], id, 0)) sound->toPcmSound();
@@ -213,7 +215,7 @@ void damagedCache(int64_t seed) {
         const Owned<Song> song = Song::create(a[6], id, 0);
         if (song == nullptr) return;
         const Ref<MidiPcmStream> stream = makeRef<MidiPcmStream>();
-        SoundBank bank(a[4], a[14]);
+        SoundBank bank(a[4], a[14], vorbisSetup);
         for (int tries = 0; !stream->loadInstruments(*song, a[15], bank); tries++) if (tries > 100) return;
         stream->setVolume(255);
         stream->playSong(*song);
@@ -231,7 +233,7 @@ int main(int argc, char** argv) {
     }
     beginDamageTest();
     LocalizedText::setLanguage(0);
-    Client::setUp();
+    setUpClient();
     diskCache.open(argv[1]);
     const int seed = std::atoi(argv[2]), rounds = std::atoi(argv[3]);
     for (int i = 0; i < rounds; i++) {

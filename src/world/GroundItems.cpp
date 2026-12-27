@@ -15,10 +15,10 @@
 
 namespace rt4 {
 
-void GroundItem::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
-    const Ref<Model> model = theClient().objTypes.get(obj)->getModel(-1, 0, nullptr, amount, 0);
+void GroundItem::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
+    const Ref<Model> model = client.objTypes.get(obj)->getModel(client, -1, 0, nullptr, amount, 0);
     if (model == nullptr) return;
-    model->render(yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
+    model->render(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
     minY_ = model->getMinY();
 }
 
@@ -36,13 +36,13 @@ namespace {
 
 typedef GroundItems::Hidden Hidden;
 
-GroundItems::Items& here(Hidden& my, int x, int y) { return my.items[theClient().user.plane][x][y]; }
+GroundItems::Items& here(Client& client, Hidden& my, int x, int y) { return my.items[client.user.plane][x][y]; }
 
 bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
 } // namespace
 
-GroundItems::GroundItems() : hidden(new Hidden()) {}
+GroundItems::GroundItems(Client& client) : client_(client), hidden(new Hidden()) {}
 GroundItems::~GroundItems() = default;
 
 const GroundItems::Items& GroundItems::at(int level, int x, int y) { Hidden& my = *hidden; return my.items[level][x][y]; }
@@ -50,14 +50,14 @@ const GroundItems::Items& GroundItems::at(int level, int x, int y) { Hidden& my 
 void GroundItems::add(int x, int y, int obj, int amount) {
     Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    here(my, x, y).push_back(makeRef<GroundItem>(obj, amount));
+    here(client_, my, x, y).push_back(makeRef<GroundItem>(obj, amount));
     show(x, y);
 }
 
 void GroundItems::setAmount(int x, int y, int obj, int from, int to) {
     Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    for (const Ref<GroundItem>& item : here(my, x, y)) {
+    for (const Ref<GroundItem>& item : here(client_, my, x, y)) {
         if (item->obj != obj || item->amount != from) continue;
         item->amount = to;
         break;
@@ -68,7 +68,7 @@ void GroundItems::setAmount(int x, int y, int obj, int from, int to) {
 void GroundItems::remove(int x, int y, int obj) {
     Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    Items& items = here(my, x, y);
+    Items& items = here(client_, my, x, y);
     const auto found = std::find_if(items.begin(), items.end(), [obj](const Ref<GroundItem>& item) { return item->obj == obj; });
     if (found != items.end()) items.erase(found);
     show(x, y);
@@ -76,8 +76,8 @@ void GroundItems::remove(int x, int y, int obj) {
 
 void GroundItems::clear(int x, int y) {
     Hidden& my = *hidden;
-    if (!isOnMap(x, y) || here(my, x, y).empty()) return;
-    here(my, x, y).clear();
+    if (!isOnMap(x, y) || here(client_, my, x, y).empty()) return;
+    here(client_, my, x, y).clear();
     show(x, y);
 }
 
@@ -108,18 +108,18 @@ void GroundItems::shift(int x, int y) {
 
 void GroundItems::show(int x, int y) {
     Hidden& my = *hidden;
-    Items& items = here(my, x, y);
+    Items& items = here(client_, my, x, y);
     auto best = items.end();
     int bestValue = -99999999;
     for (auto item = items.begin(); item != items.end(); ++item) {
-        const Ref<ObjType> type = theClient().objTypes.get((*item)->obj);
+        const Ref<ObjType> type = client_.objTypes.get((*item)->obj);
         const int value = type->cost * (type->stackable == 1 ? (*item)->amount + 1 : 1);
         if (value <= bestValue) continue;
         bestValue = value;
         best = item;
     }
     if (best == items.end()) {
-        theClient().scene.removeObjStack(theClient().user.plane, x, y);
+        client_.scene.removeObjStack(client_.user.plane, x, y);
         return;
     }
     std::rotate(items.begin(), best, best + 1);
@@ -131,8 +131,8 @@ void GroundItems::show(int x, int y) {
         if (second == nullptr) second = item;
         else if (third == nullptr && item->obj != second->obj) third = item;
     }
-    const int height = theClient().scene.getTileHeight(theClient().user.plane, x * 128 + 64, y * 128 + 64);
-    theClient().scene.setObjStack(theClient().user.plane, x, y, height, first, 3 << 29 | y << 7 | x, second, third);
+    const int height = client_.scene.getTileHeight(client_.user.plane, x * 128 + 64, y * 128 + 64);
+    client_.scene.setObjStack(client_.user.plane, x, y, height, first, 3 << 29 | y << 7 | x, second, third);
 }
 
 } // namespace rt4

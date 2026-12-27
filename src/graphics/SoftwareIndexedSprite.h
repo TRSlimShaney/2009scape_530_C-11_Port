@@ -8,6 +8,8 @@
 
 namespace rt4 {
 
+class Client;
+
 // One in memory, drawn by the software renderer
 class SoftwareIndexedSprite : public IndexedSprite {
 public:
@@ -18,10 +20,10 @@ public:
         : IndexedSprite(size), pixels(pixels), palette(palette) {}
     SoftwareIndexedSprite(int width, int height);  // empty and without colors, for shadows
 
-    virtual void renderTransparent(int x, int y) override;
-    virtual void renderAlpha(int x, int y, int alpha) override;
-    void renderScaled(int x, int y, int boxWidth, int boxHeight);
-    void renderScaledTinted(int x, int y, int boxWidth, int boxHeight, int tint);
+    virtual void renderTransparent(Client& client, int x, int y) override;
+    virtual void renderAlpha(Client& client, int x, int y, int alpha) override;
+    void renderScaled(Client& client, int x, int y, int boxWidth, int boxHeight);
+    void renderScaledTinted(Client& client, int x, int y, int boxWidth, int boxHeight, int tint);
 
     void adjustPalette(int red, int green, int blue);
     void rotate();   // a quarter turn to the right

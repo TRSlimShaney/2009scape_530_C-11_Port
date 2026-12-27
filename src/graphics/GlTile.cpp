@@ -47,7 +47,7 @@ void GlTile::addFace(int level, int tileX, int tileY, ArrayView<const int> polyg
     faces_.push_back(Face{SceneRenderer::indexOf(level, tileX, tileY), (int)triangles_.size(), (int)overlays_.size(), blend && seeThrough});
 }
 
-void GlTile::upload() {
+void GlTile::upload(Client& client) {
     const int stride = underwater ? sizeof(Vertex) : offsetof(Vertex, depth);
     Array<int8_t> data((int)vertices_.size() * stride);
     int8_t* to = data.data();
@@ -56,19 +56,19 @@ void GlTile::upload() {
         to += stride;
     }
     buffer_ = makeOwned<GlBuffer>();
-    buffer_->upload(data, data.length());
+    buffer_->upload(client, data, data.length());
     vertices_ = std::vector<Vertex>();
     shared_ = std::unordered_map<int64_t, int>();
 }
 
-void GlTile::renderTiles(float depthLayer, bool depthOnly) {
-    std::vector<int>& solid = theClient().gl.solidIndices;
-    std::vector<int>& seeThrough = theClient().gl.seeThroughIndices;
+void GlTile::renderTiles(Client& client, float depthLayer, bool depthOnly) {
+    std::vector<int>& solid = client.gl.solidIndices;
+    std::vector<int>& seeThrough = client.gl.seeThroughIndices;
     solid.clear();
     seeThrough.clear();
     int triangle = 0, overlay = 0;
     for (const Face& face : faces_) {
-        if (theClient().sceneRenderer.isUntouched(face.tile)) {
+        if (client.sceneRenderer.isUntouched(face.tile)) {
             if (overlay != face.overlayEnd) seeThrough.insert(seeThrough.end(), overlays_.begin() + overlay, overlays_.begin() + face.overlayEnd);
             std::vector<int>& indices = face.seeThrough ? seeThrough : solid;
             for (int i = triangle; i < face.triangleEnd; i++) indices.push_back(triangles_[i]);
@@ -78,32 +78,32 @@ void GlTile::renderTiles(float depthLayer, bool depthOnly) {
     }
     if (solid.empty() && seeThrough.empty()) return;
     if (texture == -1 || depthOnly) {
-        theClient().gl.setTextureId(-1);
-        theClient().materials.clear();
+        client.gl.setTextureId(-1);
+        client.materials.clear();
     } else {
-        theClient().rasteriser.textures->bind(texture);
+        client.rasteriser.textures->bind(texture);
     }
     const int stride = underwater ? sizeof(Vertex) : offsetof(Vertex, depth);
-    buffer_->bindArray();
+    buffer_->bindArray(client);
     glVertexPointer(3, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, x)));
     glColorPointer(4, GL_UNSIGNED_BYTE, stride, buffer_->at(offsetof(Vertex, color)));
-    if (theClient().preferences.highDetailLighting) glNormalPointer(GL_FLOAT, stride, buffer_->at(offsetof(Vertex, normalX)));
+    if (client.preferences.highDetailLighting) glNormalPointer(GL_FLOAT, stride, buffer_->at(offsetof(Vertex, normalX)));
     glTexCoordPointer(2, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, u)));
     if (underwater) {
-        glClientActiveTexture(theClient().materials.depthTextureUnit());
+        glClientActiveTexture(client.materials.depthTextureUnit());
         glTexCoordPointer(1, GL_FLOAT, stride, buffer_->at(offsetof(Vertex, depth)));
         glClientActiveTexture(GL_TEXTURE0);
     }
-    if (theClient().gl.arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    if (client.gl.arbVboSupported) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     if (!solid.empty()) {
-        theClient().gl.setDepthLayer(depthLayer);
+        client.gl.setDepthLayer(depthLayer);
         glDrawElements(GL_TRIANGLES, (GLsizei)solid.size(), GL_UNSIGNED_INT, solid.data());
     }
     if (!seeThrough.empty()) {
-        theClient().gl.setDepthLayer(depthLayer - 100.0f);
-        theClient().gl.disableDepthMask();
+        client.gl.setDepthLayer(depthLayer - 100.0f);
+        client.gl.disableDepthMask();
         glDrawElements(GL_TRIANGLES, (GLsizei)seeThrough.size(), GL_UNSIGNED_INT, seeThrough.data());
-        theClient().gl.enableDepthMask();
+        client.gl.enableDepthMask();
     }
 }
 

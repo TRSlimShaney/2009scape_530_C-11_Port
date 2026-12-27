@@ -4,10 +4,12 @@
 
 namespace rt4 {
 
+class Client;
+
 class Overheads {
 public:
-    static void draw();    // on GameView
-    static void update();  // every cycle; what they say goes away
+    static void draw(Client& client);    // on GameView
+    static void update(Client& client);  // every cycle; what they say goes away
 };
 
 } // namespace rt4

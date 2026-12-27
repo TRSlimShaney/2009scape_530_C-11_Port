@@ -11,12 +11,18 @@
 
 namespace rt4 {
 
+class Client;
 class Textures;
 
 // Fills triangles on the picture of SoftwareRaster, inside the clip it had at the last "prepare".
 // Their coordinates are from the corner of that clip.
 class Rasteriser {
+    Client& client_;
+
+
 public:
+    explicit Rasteriser(Client& client);
+
     Owned<Textures> textures;
     // 0xRRGGBB of the game's own colors: hue (6 bits), saturation (3), lightness (7)
     UniqueArray<int> palette = UniqueArray<int>(65536);

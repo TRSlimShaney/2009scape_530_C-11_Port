@@ -5,8 +5,15 @@
 
 namespace rt4 {
 
+class Client;
+
 class ScreenAreas {
+    Client& client_;
+
+
 public:
+    explicit ScreenAreas(Client& client) : client_(client) {}
+
     struct Area {
         int x, y, width, height;
         bool isStale;    // it is to be drawn in the next frame
@@ -14,7 +21,7 @@ public:
         bool isChanged;  // since it was last copied to the window
     };
     static const int MOST = 100;
-    Area all[MOST];
+    Area all[MOST] = {};
     int count = 0;
 
     int cycle = -2;  // of the frame that they are for, or -2

@@ -157,16 +157,16 @@ uint32_t colorAt(const CornerColors& colors, Point at) {
 }
 
 // The colour of a floor, 0xRRGGBB, where some textures have their own light and dark
-int rgbOf(int texture, int hsl, int light) {
-    uint32_t rgb = (uint32_t)theClient().rasteriser.palette[colors::shade(hsl, light)];
+int rgbOf(Client& client, int texture, int hsl, int light) {
+    uint32_t rgb = (uint32_t)client.rasteriser.palette[colors::shade(hsl, light)];
     if (texture <= 0) return (int)rgb;
-    const uint32_t grayness = (uint32_t)theClient().rasteriser.textures->info(texture & 0xFFFF).grayness;
+    const uint32_t grayness = (uint32_t)client.rasteriser.textures->info(texture & 0xFFFF).grayness;
     if (grayness != 0) {
         const uint32_t gray = (uint32_t)ints::clamp(light, 0, 127) * 0x20202 + (light > 127 ? 0x10101 : 0), rest = 256 - grayness;
         rgb = grayness == 256 ? gray
                               : ((((gray & 0xFF00) * grayness + (rgb & 0xFF00) * rest) & 0xFF0000) + (((gray & 0xFF00FF) * grayness + (rgb & 0xFF00FF) * rest) & 0xFF00FF00)) >> 8;
     }
-    if (const int extra = theClient().rasteriser.textures->info(texture & 0xFFFF).light) {
+    if (const int extra = client.rasteriser.textures->info(texture & 0xFFFF).light) {
         const auto lit = [&](int shift) { return (uint32_t)std::min((int)(rgb >> shift & 0xFF) * (extra + 256), 0xFFFF) >> 8; };
         rgb = lit(16) << 16 | lit(8) << 8 | lit(0);
     }
@@ -174,9 +174,11 @@ int rgbOf(int texture, int hsl, int light) {
 }
 
 class Builder {
+    Client& client_;
+
 public:
-    Builder(GroundLevel& ground, const GroundColors& colors, int level, bool underwater)
-        : ground(ground), colors(colors), level(level), underwater(underwater), heights(theClient().scene.tileHeights()[level]) {
+    Builder(Client& client, GroundLevel& ground, const GroundColors& colors, int level, bool underwater)
+        : client_(client), ground(ground), colors(colors), level(level), underwater(underwater), heights(client_.scene.tileHeights()[level]) {
         for (int x = 1; x < SIZE; x++) {
             for (int y = 1; y < SIZE; y++) {
                 const int slopeX = heights.at(x + 1, y) - heights.at(x - 1, y), slopeZ = heights.at(x, y + 1) - heights.at(x, y - 1);
@@ -208,7 +210,7 @@ private:
         return between(between(normals[x][y], normals[x + 1][y], partX), between(normals[x][y + 1], normals[x + 1][y + 1], partX), partY);
     }
     CornerColors colorsOf(const FloType& type, int x, int y) const {
-        const auto at = [&](int cornerX, int cornerY) { return (uint32_t)rgbOf(type.texture, type.baseColor, colors.light[cornerX][cornerY]) << 8 | 0xFF; };
+        const auto at = [&](int cornerX, int cornerY) { return (uint32_t)rgbOf(client_, type.texture, type.baseColor, colors.light[cornerX][cornerY]) << 8 | 0xFF; };
         return {at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1)};
     }
     GlTile& meshOf(const FloType& type) {
@@ -246,7 +248,7 @@ void Builder::addUnderlays() {
         for (int y = 1; y < SIZE; y++) {
             for (const uint8_t id : {ground.underlay[x][y], ground.underlay[x - 1][y], ground.underlay[x][y - 1], ground.underlay[x - 1][y - 1]}) {
                 if (id == 0) continue;
-                const Ref<FluType> type = theClient().fluTypes.get(id - 1);
+                const Ref<FluType> type = client_.fluTypes.get(id - 1);
                 materials[x][y] = ((type->texture + 1) << 16) + type->textureScale;
                 break;
             }
@@ -265,7 +267,7 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
     const Polygon& polygon = isWhole ? OVERLAY[0] : UNDERLAY[shape];
     if (polygon.empty()) return;
     if (isWhole) splitUnderlay(x, y);
-    const int water = underwater ? theClient().scene.tileWaterData.at(x, y) : 0;
+    const int water = underwater ? client_.scene.tileWaterData.at(x, y) : 0;
     const float clearDepth = (float)(underwater ? ushr(water, 24) << 3 : 128);  // how deep one can see
 
     // Each texture is drawn over all of the tile, but only seen at its own corners, and at those after it.
@@ -278,7 +280,7 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
         if (mesh == nullptr) mesh = makeOwned<GlTile>(texture, (float)(material[i] & 0xFFFF), false, underwater, water & 0xFFFFFF);
         uint32_t corner[4];
         for (int j = 0; j < 4; j++) {
-            const int rgb = rgbOf(texture, colors.underlay[cornerX[j]][cornerY[j]], colors.light[cornerX[j]][cornerY[j]]);
+            const int rgb = rgbOf(client_, texture, colors.underlay[cornerX[j]][cornerY[j]], colors.light[cornerX[j]][cornerY[j]]);
             corner[j] = (uint32_t)rgb << 8 | (material[i] <= material[j] ? 0xFF : 0);
         }
         const CornerColors corners = {corner[0], corner[1], corner[2], corner[3]};
@@ -286,13 +288,13 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
         for (int j = 0; j < indices.length(); j++) {
             const Point at = turned(polygon[j], ground.rotation[x][y]);
             const bool isOnShore = underwater && !isWhole && UNDERLAY_TOUCHES[shape][j];
-            const int surface = underwater ? heightAt(theClient().scene.surface.heights[0], x, y, at) : 0;
+            const int surface = underwater ? heightAt(client_.scene.surface.heights[0], x, y, at) : 0;
             const int height = isOnShore ? surface : heightAt(heights, x, y, at);
             const Normal normal = normalAt(x, y, at);
             indices[j] = mesh->addVertex((x << 7) + at.x, height, (y << 7) + at.y, normal.x, normal.y, normal.z, (int)colorAt(corners, at),
                                          underwater ? (float)(height - surface) / clearDepth : 0.0f);
         }
-        mesh->addFace(theClient().scene.getRenderLevel(y, x, level), x, y, indices, {}, false);
+        mesh->addFace(client_.scene.getRenderLevel(y, x, level), x, y, indices, {}, false);
     }
 }
 
@@ -301,7 +303,7 @@ void Builder::addOverlays() {
         for (int y = 1; y < SIZE - 1; y++) {
             const int overlay = ground.overlay[x][y];
             if (overlay != 0) {
-                if (theClient().floTypes.get(overlay - 1)->baseColor == -1) continue;
+                if (client_.floTypes.get(overlay - 1)->baseColor == -1) continue;
                 addOverlay(x, y);
             }
             if (ground.underlay[x][y] != 0 || (overlay != 0 && ground.shape[x][y] == 0)) addFadingNeighbors(x, y);
@@ -310,7 +312,7 @@ void Builder::addOverlays() {
 }
 
 void Builder::addOverlay(int x, int y) {
-    const Ref<FloType> type = theClient().floTypes.get(ground.overlay[x][y] - 1);
+    const Ref<FloType> type = client_.floTypes.get(ground.overlay[x][y] - 1);
     const int shape = ground.shape[x][y], rotation = ground.rotation[x][y];
     GlTile& mesh = meshOf(*type);
     const CornerColors corners = colorsOf(*type, x, y);
@@ -327,7 +329,7 @@ void Builder::addOverlay(int x, int y) {
             fading[i] = at >= 'A' ? points[at - 'A'] : indices[at - '0'];
         }
     }
-    mesh.addFace(theClient().scene.getRenderLevel(y, x, level), x, y, indices, fading, false);
+    mesh.addFace(client_.scene.getRenderLevel(y, x, level), x, y, indices, fading, false);
 }
 
 // Some overlays go on a little over the tiles next to them.
@@ -338,7 +340,7 @@ void Builder::addFadingNeighbors(int x, int y) {
     const auto fadingAt = [&](int atX, int atY) {
         const int id = ground.overlay[atX][atY];
         if (id == 0 || id == own) return 0;
-        const Ref<FloType> type = theClient().floTypes.get(id - 1);
+        const Ref<FloType> type = client_.floTypes.get(id - 1);
         return type->blendTexture && type->baseColor != -1 ? id : 0;
     };
     const auto add = [&](int id) {
@@ -367,7 +369,7 @@ void Builder::addFadingNeighbors(int x, int y) {
     const Next north = next(x, y + 1, ITS_SOUTH), west = next(x - 1, y, ITS_EAST), south = next(x, y - 1, ITS_NORTH), east = next(x + 1, y, ITS_WEST);
 
     for (const int id : found) {
-        const Ref<FloType> type = theClient().floTypes.get(id - 1);
+        const Ref<FloType> type = client_.floTypes.get(id - 1);
         GlTile& mesh = meshOf(*type);
         const CornerColors corners = colorsOf(*type, x, y);
         const auto point = [&](int atX, int atY, bool clear) { return addPoint(mesh, x, y, {atX, atY}, corners, clear); };
@@ -393,14 +395,14 @@ void Builder::addFadingNeighbors(int x, int y) {
         fan.push_back(atNorthEast);
         UniqueArray<int> indices((int)fan.size());
         std::copy(fan.begin(), fan.end(), indices.begin());
-        mesh.addFace(theClient().scene.getRenderLevel(y, x, level), x, y, indices, {}, true);
+        mesh.addFace(client_.scene.getRenderLevel(y, x, level), x, y, indices, {}, true);
     }
 }
 
 std::vector<Owned<GlTile>> Builder::takeMeshes() {
     std::vector<Owned<GlTile>> result;
     for (Meshes::value_type& mesh : meshes) {
-        mesh.second->upload();
+        mesh.second->upload(client_);
         result.push_back(std::move(mesh.second));
     }
     meshes.clear();
@@ -412,7 +414,7 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
     const int underlay = ground.underlay[x][y], overlay = ground.overlay[x][y], shape = ground.shape[x][y];
     rotation = ground.rotation[x][y];
     if (underlay == 0 && overlay == 0) return 0;
-    const bool isOverlayDrawn = overlay != 0 && theClient().floTypes.get(overlay - 1)->baseColor != -1;
+    const bool isOverlayDrawn = overlay != 0 && client_.floTypes.get(overlay - 1)->baseColor != -1;
     if (underlay == 0) {
         if (!isOverlayDrawn) return 0;
         if (shape != 0) {
@@ -423,7 +425,7 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
         polygons[0] = &UNDERLAY[shape];
         return 1;
     }
-    const int64_t scenery = theClient().scene.getKey(level, MapLocs::SCENERY, x, y);
+    const int64_t scenery = client_.scene.getKey(level, MapLocs::SCENERY, x, y);
     if (scenery != 0 && ((int)(scenery >> 14) & 63) == LocType::WALL_DIAGONAL) {
         // Only the side of the wall that the light gets to
         const auto isLit = [&](int atX, int atY) {
@@ -466,14 +468,14 @@ void Builder::lightUp(Light& light) const {
         return false;
     });
     if (mesh->isEmpty()) return;
-    mesh->upload();
+    mesh->upload(client_);
     light.mesh = std::move(mesh);
 }
 
 } // namespace
 
-void buildGroundMeshes(GroundLevel& ground, const GroundColors& colors, int level, bool underwater) {
-    const std::unique_ptr<Builder> builder(new Builder(ground, colors, level, underwater));
+void buildGroundMeshes(Client& client, GroundLevel& ground, const GroundColors& colors, int level, bool underwater) {
+    const std::unique_ptr<Builder> builder(new Builder(client, ground, colors, level, underwater));
     builder->addUnderlays();
     std::vector<Owned<GlTile>> meshes = builder->takeMeshes();
     if (!underwater) {
@@ -481,9 +483,9 @@ void buildGroundMeshes(GroundLevel& ground, const GroundColors& colors, int leve
         std::vector<Owned<GlTile>> overlays = builder->takeMeshes();
         std::move(overlays.begin(), overlays.end(), std::back_inserter(meshes));
     }
-    theClient().scene.meshes()[level] = std::move(meshes);
+    client.scene.meshes()[level] = std::move(meshes);
     if (underwater) return;
-    for (Light& light : theClient().lights.all) {
+    for (Light& light : client.lights.all) {
         if (light.level == level) builder->lightUp(light);
     }
 }

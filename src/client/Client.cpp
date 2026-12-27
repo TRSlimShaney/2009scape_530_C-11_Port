@@ -84,6 +84,7 @@
 #include "graphics/SoftwareSprite.h"
 #include "script/ClientScript.h"
 #include "audio/SoundBank.h"
+#include "audio/VorbisSetup.h"
 #include "audio/Song.h"
 #include "world/Tile.h"
 #include "world/Camera.h"
@@ -195,8 +196,6 @@
 
 namespace rt4 {
 
-
-Client* Client::instance = nullptr;
 
 struct Client::Parts {
     // The last to go: others give back to them what they have of the graphics card.
@@ -328,12 +327,101 @@ struct Client::Parts {
     SoftwareModelWork softwareModelWork;
     PlayerModels playerModels;
     ScriptStacks scriptStacks;
-    // @parts@
+
+    explicit Parts(Client& client)
+        : camera(client),
+          players(client),
+          npcs(client),
+          scene(client),
+          pathFinder(client),
+          mapLoader(client),
+          lights(client),
+          tilePick(client),
+          roofs(client),
+          locChanges(client),
+          effects(client),
+          equipment(client),
+          sceneRenderer(client),
+          interfaces(client),
+          miniMenu(client),
+          selection(client),
+          gameView(client),
+          worldMap(client),
+          chat(client),
+          interfaceInput(client),
+          screenAreas(client),
+          clanChat(client),
+          friendsList(client),
+          miniMap(client),
+          displayMode(client),
+          dragging(client),
+          cheats(client),
+          cross(client),
+          heldItem(client),
+          maps(client),
+          smaaMenu(client),
+          ignoreList(client),
+          miniMapPicture(client),
+          mouseCursor(client),
+          mouseRecorder(client),
+          portMenuPages(client),
+          protocol(client),
+          login(client),
+          worlds(client),
+          accountCreation(client),
+          scripts(client),
+          archives(client),
+          gameLoop(client),
+          loading(client),
+          midiPlayer(client),
+          musicPlayer(client),
+          locTypes(client),
+          preferences(client),
+          varps(client),
+          inventories(client),
+          gl(client),
+          rasteriser(client),
+          raster(client),
+          glRaster(client),
+          fonts(client),
+          sprites(client),
+          atmosphere(client),
+          fontMetrics(client),
+          user(client),
+          glModelCopies(client),
+          padControls(client),
+          padFocus(client),
+          padKeys(client),
+          padQueue(client),
+          padSettings(client),
+          padSky(client),
+          padTargets(client),
+          padWalk(client),
+          padWheel(client),
+          flames(client),
+          textureDetail(client),
+          servers(client),
+          stateChanges(client),
+          find(client),
+          interfaceDrawing(client),
+          portMenu(client),
+          titleScreen(client),
+          groundItems(client),
+          hintArrows(client),
+          shadowMap(client),
+          occlusion(client),
+          smoothMotion(client),
+          crowd(client),
+          characterShadow(client),
+          locModels(client),
+          materials(client),
+          areaSounds(client),
+          soundPlayer(client) {}
 };
 
-// (With the brackets, what has no value of its own is zero.)
 Client::Client()
-    : parts_(new Parts())
+    : GameShell(*this)
+    , parts_(new Parts(*this))
     , camera(parts_->camera)
     , players(parts_->players)
     , npcs(parts_->npcs)
@@ -461,15 +549,15 @@ Client::Client()
     , softwareModelWork(parts_->softwareModelWork)
     , playerModels(parts_->playerModels)
     , scriptStacks(parts_->scriptStacks)
-      // @refs@
 {
-    instance = this;
+    LocalizedText::setLanguage(0);
+    scene.pickTint();
+    WorldMapTiles::pickTint(*this);
 }
 
 // Its parts can still use it, and each other, while they go.
 Client::~Client() {
     parts_.reset();
-    instance = nullptr;
 }
 
 namespace {
@@ -489,7 +577,7 @@ const char* const HELP =
     "\n"
     "These arguments are kept for authentic purposes, reflecting original application parameters.";
 
-void configure(const std::vector<std::string>& arguments) {
+void configure(Client& client, const std::vector<std::string>& arguments) {
     std::string path = GlobalConfig::EXTENDED_CONFIG_PATH;
     for (size_t i = 0; i < arguments.size(); i++) {
         if (arguments[i] == "--config" && i + 1 < arguments.size()) {
@@ -500,14 +588,14 @@ void configure(const std::vector<std::string>& arguments) {
         }
     }
     printLine("Loading config path " + path);
-    GlobalJsonConfig::load(path);
+    GlobalJsonConfig::load(client, path);
     // This port's own: "smaa" in config.json, or -Drt4.smaa=<preset> over it.
     std::string smaa = options::get("rt4.smaa");
-    if (smaa.empty() && theClient().jsonConfig != nullptr) smaa = theClient().jsonConfig->smaa;
+    if (smaa.empty() && client.jsonConfig != nullptr) smaa = client.jsonConfig->smaa;
     platform::Smaa::Preset preset = platform::Smaa::OFF;
     if (!smaa.empty() && !platform::Smaa::parse(smaa, preset)) std::fprintf(stderr, "smaa: expected off, low, medium, high or ultra, not %s\n", smaa.c_str());
     platform::Smaa::setPreset(preset);  // until Preferences.read finds a saved choice
-    theClient().smaaMenu.enabled = true;
+    client.smaaMenu.enabled = true;
 }
 
 // The place of an argument's value among those it can have; leaves the program if it isn't there.
@@ -520,88 +608,88 @@ int choice(const std::string& value, const char* name, const std::vector<std::st
 
 bool isTitle(Client::State state) { return state == Client::LOADING || state == Client::TITLE || state == Client::LOADING_TITLE_MAP; }
 
-void updateTitle() {
-    theClient().interfaceInput.begin();
-    theClient().gameLoop.undrawnCycles++;
-    theClient().interfaceInput.update();
-    if (!theClient().gl.enabled) {
-        theClient().flames.update();
+void updateTitle(Client& client) {
+    client.interfaceInput.begin();
+    client.gameLoop.undrawnCycles++;
+    client.interfaceInput.update();
+    if (!client.gl.enabled) {
+        client.flames.update();
     } else {
-        theClient().npcs.updateLoginScreen();
-        if (theClient().login.step == 0 && theClient().accountCreation.step == 0) {
-            theClient().camera.updateForLogin();
-            const int x = theClient().camera.view.x >> 7, y = theClient().camera.view.y >> 7;
-            if (x < 14 || x >= 90 || y < 14 || y >= 90) theClient().mapLoader.loadLoginScreen();
+        client.npcs.updateLoginScreen();
+        if (client.login.step == 0 && client.accountCreation.step == 0) {
+            client.camera.updateForLogin();
+            const int x = client.camera.view.x >> 7, y = client.camera.view.y >> 7;
+            if (x < 14 || x >= 90 || y < 14 || y >= 90) client.mapLoader.loadLoginScreen();
         }
     }
-    theClient().interfaceInput.runScripts();
-    theClient().dragging.update();
-    theClient().accountCreation.loop();
-    theClient().login.loopAuto();
-    theClient().login.loop();
+    client.interfaceInput.runScripts();
+    client.dragging.update();
+    client.accountCreation.loop();
+    client.login.loopAuto();
+    client.login.loop();
 }
 
-void updateReconnecting() {
-    theClient().login.loop();
-    const int reply = theClient().login.reply;
-    if (reply == 15) theClient().login.reconnect();
-    else if (reply != -3 && reply != 2) theClient().login.processLogout();
+void updateReconnecting(Client& client) {
+    client.login.loop();
+    const int reply = client.login.reply;
+    if (reply == 15) client.login.reconnect();
+    else if (reply != -3 && reply != 2) client.login.processLogout();
 }
 
-void seedTooltips() {
+void seedTooltips(Client& client) {
     const std::time_t now = std::time(nullptr);
     const std::tm at = *std::localtime(&now);
-    theClient().miniMenu.tooltipSeed = at.tm_hour * 600 + at.tm_min * 10 + at.tm_sec / 6;
-    theClient().miniMenu.random.setSeed((int64_t)theClient().miniMenu.tooltipSeed);
+    client.miniMenu.tooltipSeed = at.tm_hour * 600 + at.tm_min * 10 + at.tm_sec / 6;
+    client.miniMenu.random.setSeed((int64_t)client.miniMenu.tooltipSeed);
 }
 
 // The canvas after a change of the window, once that is over
-void followWindow() {
-    const bool isShown = theClient().state == Client::PLAYING || theClient().state == Client::TITLE;
-    const bool isDue = theClient().displayMode.canvasReplaceTime != 0 && theClient().displayMode.canvasReplaceTime < MonotonicClock::currentTimeMillis();
-    if (isShown && (theClient().replaceCanvas || isDue))
-        theClient().displayMode.setWindowMode(theClient().replaceCanvas, theClient().displayMode.getWindowMode(), theClient().preferences.fullScreenWidth, theClient().preferences.fullScreenHeight);
-    if (theClient().fullScreenWindow == nullptr) {
-        const platform::Window::Size size = theClient().mainWindow->size();
-        if (size.width == theClient().frameWidth && size.height == theClient().frameHeight) return;
-        theClient().updateCanvasSize();
-        theClient().displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;
-    } else if (!theClient().focus && isShown) {
-        theClient().displayMode.setWindowMode(false, theClient().preferences.windowMode, -1, -1);
+void followWindow(Client& client) {
+    const bool isShown = client.state == Client::PLAYING || client.state == Client::TITLE;
+    const bool isDue = client.displayMode.canvasReplaceTime != 0 && client.displayMode.canvasReplaceTime < MonotonicClock::currentTimeMillis();
+    if (isShown && (client.replaceCanvas || isDue))
+        client.displayMode.setWindowMode(client.replaceCanvas, client.displayMode.getWindowMode(), client.preferences.fullScreenWidth, client.preferences.fullScreenHeight);
+    if (client.fullScreenWindow == nullptr) {
+        const platform::Window::Size size = client.mainWindow->size();
+        if (size.width == client.frameWidth && size.height == client.frameHeight) return;
+        client.updateCanvasSize();
+        client.displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;
+    } else if (!client.focus && isShown) {
+        client.displayMode.setWindowMode(false, client.preferences.windowMode, -1, -1);
     }
 }
 
-void draw(bool isEverything) {
-    switch (theClient().state) {
-        case Client::STARTING: StartupBar::draw(isEverything, LocalizedText::of(Phrase::GAME0_LOADING), theClient().loading.text, theClient().loading.percentage); break;
-        case Client::LOADING: LoadingBar::render(false, theClient().fonts.b12Full); break;
-        case Client::TITLE: theClient().titleScreen.draw(); break;
+void draw(Client& client, bool isEverything) {
+    switch (client.state) {
+        case Client::STARTING: StartupBar::draw(client, isEverything, LocalizedText::of(Phrase::GAME0_LOADING), client.loading.text, client.loading.percentage); break;
+        case Client::LOADING: LoadingBar::render(client, false, client.fonts.b12Full); break;
+        case Client::TITLE: client.titleScreen.draw(); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
-            const int percent = theClient().mapLoader.getPercent();
-            theClient().fonts.drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
+            const int percent = client.mapLoader.getPercent();
+            client.fonts.drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
             break;
         }
-        case Client::PLAYING: theClient().gameLoop.draw(); break;
-        case Client::RECONNECTING: theClient().fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::CONLOST) + "<br>" + LocalizedText::of(Phrase::ATTEMPT_TO_REESTABLISH)); break;
+        case Client::PLAYING: client.gameLoop.draw(); break;
+        case Client::RECONNECTING: client.fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::CONLOST) + "<br>" + LocalizedText::of(Phrase::ATTEMPT_TO_REESTABLISH)); break;
         case Client::FAILED: break;
     }
 }
 
 // Puts what was drawn into the window
-void show(bool isEverything) {
-    if (theClient().gl.enabled) {
-        theClient().gl.swapBuffers();
-        theClient().screenAreas.showAll();
-    } else if ((theClient().state == Client::PLAYING || theClient().state == Client::TITLE) && theClient().cheats.rectDebug == 0 && !isEverything) {
-        for (int i = 0; i < theClient().screenAreas.count; i++) {
-            ScreenAreas::Area& area = theClient().screenAreas.all[i];
-            if (area.isChanged) theClient().raster.frameBuffer->show(area.x, area.y, area.width, area.height);
+void show(Client& client, bool isEverything) {
+    if (client.gl.enabled) {
+        client.gl.swapBuffers();
+        client.screenAreas.showAll();
+    } else if ((client.state == Client::PLAYING || client.state == Client::TITLE) && client.cheats.rectDebug == 0 && !isEverything) {
+        for (int i = 0; i < client.screenAreas.count; i++) {
+            ScreenAreas::Area& area = client.screenAreas.all[i];
+            if (area.isChanged) client.raster.frameBuffer->show(area.x, area.y, area.width, area.height);
             area.isChanged = false;
         }
     } else {
-        theClient().raster.frameBuffer->show();
-        theClient().screenAreas.showAll();
+        client.raster.frameBuffer->show();
+        client.screenAreas.showAll();
     }
 }
 
@@ -609,25 +697,16 @@ void show(bool isEverything) {
 
 // ---- the start ---------------------------------------------------------------------------------
 
-void Client::setUp() {
-    static Owned<Client> s_client;
-    s_client = nullptr;
-    s_client = makeOwned<Client>();
-    LocalizedText::setLanguage(0);
-    theClient().scene.pickTint();
-    WorldMapTiles::pickTint();
-}
-
 void Client::start(std::vector<std::string> arguments) {
     try {
-        configure(arguments);
+        configure(*this, arguments);
     } catch (const Error& error) {
         reportError(error);
     }
     try {
         if (arguments.size() != 4) arguments = {"1", "live", "english", "game0"};
         worldListId = Text(arguments[0]).toNumber();
-        if (theClient().jsonConfig != nullptr) worldListId = theClient().jsonConfig->world;
+        if (jsonConfig != nullptr) worldListId = jsonConfig->world;
         modeWhere = 2;
         modeWhat = choice(arguments[1], "modewhat", {"live", "rc", "wip"});
         const int code = LocalizedText::languageId(Text(arguments[2]));
@@ -643,25 +722,25 @@ void Client::start(std::vector<std::string> arguments) {
 
 void Client::mainInit() {
     updateCanvasSize();
-    theClient().preferences.read();
-    theClient().portMenu.applySaved();  // not in the original
-    theClient().padSettings.load();
-    theClient().servers.apply();
+    preferences.read();
+    portMenu.applySaved();  // not in the original
+    padSettings.load();
+    servers.apply();
 
-    const Borrowed<GlobalJsonConfig> config = theClient().jsonConfig;
+    const Borrowed<GlobalJsonConfig> config = jsonConfig;
     const std::string host = config != nullptr ? config->ip_address : GlobalConfig::DEFAULT_HOSTNAME;
     const int port = config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT + worldListId;
     const int alternatePort = (config != nullptr ? config->server_port : GlobalConfig::ALTERNATE_PORT) + worldListId;
     gameServer = worldListServer = {host, port, port, alternatePort};
-    theClient().user.worldId = worldListId;
+    user.worldId = worldListId;
 
     if (game == 1) {
-        theClient().cheats.shiftClick = true;
+        cheats.shiftClick = true;
         atmosphere.ordinary.lightColor = 0xFFFFFF;
         atmosphere.ordinary.fogColor = 0;
     }
-    theClient().playerModels.useColorsOf(game);
-    theClient().archives.openFiles(modeWhat + 32);
+    playerModels.useColorsOf(game);
+    archives.openFiles(modeWhat + 32);
 }
 
 // ---- what it is doing --------------------------------------------------------------------------
@@ -669,28 +748,28 @@ void Client::mainInit() {
 void Client::setState(State next) {
     if (state == next) return;
     if (next == RECONNECTING) {
-        theClient().login.clear();
-    } else if (theClient().protocol.previousSocket != nullptr) {
-        theClient().protocol.previousSocket->close();
-        theClient().protocol.previousSocket = nullptr;
+        login.clear();
+    } else if (protocol.previousSocket != nullptr) {
+        protocol.previousSocket->close();
+        protocol.previousSocket = nullptr;
     }
     if (next == LOADING_MAP || next == LOADING_TITLE_MAP) {
-        theClient().mapLoader.begin();
-        theClient().worldMap.clear(true);
+        mapLoader.begin();
+        worldMap.clear(true);
     }
-    if (next == LOADING) theClient().titleScreen.load(theClient().archives.all[Archives::SPRITES]);
-    else theClient().titleScreen.clear();
+    if (next == LOADING) titleScreen.load(archives.all[Archives::SPRITES]);
+    else titleScreen.clear();
     if (isTitle(state) != isTitle(next)) {
         if (isTitle(next)) {
-            theClient().musicPlayer.groupId = theClient().musicPlayer.titleSong;
-            if (theClient().preferences.musicVolume == 0) theClient().midiPlayer.fadeOut();
-            else theClient().midiPlayer.fadeTo(theClient().archives.all[Archives::MUSIC], theClient().musicPlayer.titleSong, theClient().preferences.musicVolume);
+            musicPlayer.groupId = musicPlayer.titleSong;
+            if (preferences.musicVolume == 0) midiPlayer.fadeOut();
+            else midiPlayer.fadeTo(archives.all[Archives::MUSIC], musicPlayer.titleSong, preferences.musicVolume);
         } else {
-            theClient().midiPlayer.fadeOut();
+            midiPlayer.fadeOut();
         }
-        theClient().archives.netQueue->writeLoggedIn(!isTitle(next));
+        archives.netQueue->writeLoggedIn(!isTitle(next));
     }
-    if (theClient().gl.enabled && (next == LOADING_MAP || next == LOADING_TITLE_MAP || next == RECONNECTING)) theClient().gl.copyFrontToBack();
+    if (gl.enabled && (next == LOADING_MAP || next == LOADING_TITLE_MAP || next == RECONNECTING)) gl.copyFrontToBack();
     state = next;
 }
 
@@ -700,142 +779,142 @@ void Client::fail(const std::string& name) {
 }
 
 void Client::startSession() {
-    theClient().gameLoop.reset();
-    theClient().focus = true;
-    theClient().mouse.prevClickTime = 0;
-    theClient().mouse.idleLoops = 0;
-    theClient().mouseRecorder.reset();
+    gameLoop.reset();
+    focus = true;
+    mouse.prevClickTime = 0;
+    mouse.idleLoops = 0;
+    mouseRecorder.reset();
 
-    theClient().protocol.opcode = theClient().protocol.opcode2 = theClient().protocol.opcode3 = theClient().protocol.opcode4 = -1;
-    theClient().protocol.logoutTimer = 0;
-    theClient().protocol.verifyId = 0;
-    theClient().protocol.outboundBuffer.offset = 0;
-    theClient().protocol.inboundBuffer.offset = 0;
-    theClient().login.ticksSinceLastPacket = 0;
-    theClient().reflectionCheck.all.clear();
-    theClient().user.rebootTimer = 0;
+    protocol.opcode = protocol.opcode2 = protocol.opcode3 = protocol.opcode4 = -1;
+    protocol.logoutTimer = 0;
+    protocol.verifyId = 0;
+    protocol.outboundBuffer.offset = 0;
+    protocol.inboundBuffer.offset = 0;
+    login.ticksSinceLastPacket = 0;
+    reflectionCheck.all.clear();
+    user.rebootTimer = 0;
 
-    std::fill(theClient().players.players.begin(), theClient().players.players.end(), nullptr);
-    std::fill(theClient().players.appearanceCache.begin(), theClient().players.appearanceCache.end(), nullptr);
-    theClient().players.size = 0;
-    theClient().players.self = theClient().players.players[2047] = makeRef<Player>();
-    std::fill(theClient().npcs.npcs.begin(), theClient().npcs.npcs.end(), nullptr);
-    theClient().npcs.size = 0;
-    theClient().effects.clear();
-    theClient().groundItems.clear();
-    theClient().locChanges.clear();
-    theClient().soundPlayer.clear();
-    theClient().camera.reset();  // and the map
-    theClient().miniMap.arrows.fill(HintArrow());
-    theClient().roofs.neverRemove = false;
-    if (theClient().gl.enabled) theClient().atmosphere.finishFade();
+    std::fill(players.players.begin(), players.players.end(), nullptr);
+    std::fill(players.appearanceCache.begin(), players.appearanceCache.end(), nullptr);
+    players.size = 0;
+    players.self = players.players[2047] = makeRef<Player>();
+    std::fill(npcs.npcs.begin(), npcs.npcs.end(), nullptr);
+    npcs.size = 0;
+    effects.clear();
+    groundItems.clear();
+    locChanges.clear();
+    soundPlayer.clear();
+    camera.reset();  // and the map
+    miniMap.arrows.fill(HintArrow());
+    roofs.neverRemove = false;
+    if (gl.enabled) atmosphere.finishFade();
 
-    std::fill(theClient().chat.messages.begin(), theClient().chat.messages.end(), nullptr);
-    theClient().chat.size = 0;
-    theClient().friendsList.state = 0;
-    theClient().friendsList.all.clear();
-    theClient().clanChat.clear();
-    for (Owned<StockMarketOffer>& offer : theClient().stockMarket.offers) offer = makeOwned<StockMarketOffer>();
-    theClient().inventories.clear();
-    theClient().varps.reset();
-    theClient().stateChanges.clear();
-    std::fill(theClient().varcs.varcs.begin(), theClient().varcs.varcs.end(), -1);
-    for (int i = 0; i < 25; i++) theClient().skills.boostedLevels.at(i) = theClient().skills.baseLevels.at(i) = theClient().skills.experience.at(i) = 0;
-    theClient().user.defaultAppearance->set(PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(false), -1);
+    std::fill(chat.messages.begin(), chat.messages.end(), nullptr);
+    chat.size = 0;
+    friendsList.state = 0;
+    friendsList.all.clear();
+    clanChat.clear();
+    for (Owned<StockMarketOffer>& offer : stockMarket.offers) offer = makeOwned<StockMarketOffer>();
+    inventories.clear();
+    varps.reset();
+    stateChanges.clear();
+    std::fill(varcs.varcs.begin(), varcs.varcs.end(), -1);
+    for (int i = 0; i < 25; i++) skills.boostedLevels.at(i) = skills.baseLevels.at(i) = skills.experience.at(i) = 0;
+    user.defaultAppearance->set(*this, PlayerAppearance::Colors{{}}, -1, false, PlayerAppearance::usualParts(*this, false), -1);
     for (int i = 0; i < 8; i++) {
-        theClient().user.options.at(i) = nullptr;
-        theClient().user.secondaryOptions.at(i) = false;
-        theClient().user.cursors.at(i) = -1;
+        user.options.at(i) = nullptr;
+        user.secondaryOptions.at(i) = false;
+        user.cursors.at(i) = -1;
     }
 
-    theClient().selection.clear();
-    theClient().interfaces.closeAll();
-    theClient().interfaces.waitingComponent = nullptr;
-    theClient().miniMenu.isOpen = false;
-    theClient().miniMenu.truncate(0);
-    theClient().miniMenu.walkText = LocalizedText::of(Phrase::WALKHERE);
-    theClient().miniMenu.clearSprites();
-    theClient().miniMenu.isStyled = false;
+    selection.clear();
+    interfaces.closeAll();
+    interfaces.waitingComponent = nullptr;
+    miniMenu.isOpen = false;
+    miniMenu.truncate(0);
+    miniMenu.walkText = LocalizedText::of(Phrase::WALKHERE);
+    miniMenu.clearSprites();
+    miniMenu.isStyled = false;
     recolorPalette = UniqueArray<int16_t>(256);
-    theClient().gameView.isLoading = true;
-    theClient().screenAreas.redrawAll();
-    ClientProt::sendWindowDetails();
+    gameView.isLoading = true;
+    screenAreas.redrawAll();
+    ClientProt::sendWindowDetails(*this);
 }
 
 void Client::clearScene() {
-    theClient().scene.clear();
-    for (const Owned<CollisionMap>& map : theClient().pathFinder.collisionMaps) map->clear();
+    scene.clear();
+    for (const Owned<CollisionMap>& map : pathFinder.collisionMaps) map->clear();
 }
 
 void Client::reloadForRenderer() {
-    theClient().scene.clear();
-    theClient().miniMapPicture.clear();
-    Caches::clear();
-    theClient().rasteriser.textures->clear();
-    theClient().lights.clear();
-    GlModel::resetCopyTargets();
-    theClient().shadowMap.destroy();
-    theClient().sprites.clear();
-    theClient().worldMap.clear(false);
-    theClient().titleScreen.clear();
-    for (const Ref<Player>& player : theClient().players.players) if (player != nullptr) player->attachment.entity = nullptr;
-    if (theClient().gl.enabled) theClient().shadowMap.setup();
-    const Borrowed<Js5>& sprites = theClient().archives.all[Archives::SPRITES];
-    theClient().fonts.load(sprites, theClient().archives.all[Archives::FONTS]);
-    theClient().sprites.load(sprites);
-    theClient().miniMenu.clearSprites();
-    if (state == LOADING) theClient().titleScreen.load(sprites);
-    if (state == TITLE) TitleScreen::start();
+    scene.clear();
+    miniMapPicture.clear();
+    Caches::clear(*this);
+    rasteriser.textures->clear();
+    lights.clear();
+    GlModel::resetCopyTargets(*this);
+    shadowMap.destroy();
+    this->sprites.clear();
+    worldMap.clear(false);
+    titleScreen.clear();
+    for (const Ref<Player>& player : players.players) if (player != nullptr) player->attachment.entity = nullptr;
+    if (gl.enabled) shadowMap.setup();
+    const Borrowed<Js5>& sprites = archives.all[Archives::SPRITES];
+    fonts.load(sprites, archives.all[Archives::FONTS]);
+    this->sprites.load(sprites);
+    miniMenu.clearSprites();
+    if (state == LOADING) titleScreen.load(sprites);
+    if (state == TITLE) TitleScreen::start(*this);
     if (state == PLAYING) setState(LOADING_MAP);
 }
 
 void Client::mainLoop() {
-    platform::allowPlayedInput(!theClient().servers.isPublic());  // not in the original
+    platform::allowPlayedInput(!servers.isPublic());  // not in the original
     if (state == FAILED) return;
-    if (++cycle % 1000 == 1) seedTooltips();
-    const char* const problem = theClient().archives.update();
+    if (++cycle % 1000 == 1) seedTooltips(*this);
+    const char* const problem = archives.update();
     if (problem != nullptr) fail(problem);
-    theClient().midiPlayer.update();
-    theClient().keyboard.loop();
-    theClient().mouse.loop();
-    theClient().mouse.wheelRotation += theClient().padFocus.takeWheel();  // not in the original: the controller's
-    if (theClient().gl.enabled) theClient().glCleaner.process();
+    midiPlayer.update();
+    keyboard.loop();
+    mouse.loop();
+    mouse.wheelRotation += padFocus.takeWheel();  // not in the original: the controller's
+    if (gl.enabled) glCleaner.process();
 
     if (state == STARTING || state == LOADING) {
-        theClient().loading.update();
+        loading.update();
         resetTimer();
     } else if (state == LOADING_MAP || state == LOADING_TITLE_MAP) {
-        theClient().mapLoader.update();
+        mapLoader.update();
     }
-    if (state == TITLE) updateTitle();
-    else if (state == PLAYING) theClient().gameLoop.update();
-    else if (state == RECONNECTING) updateReconnecting();
+    if (state == TITLE) updateTitle(*this);
+    else if (state == PLAYING) gameLoop.update();
+    else if (state == RECONNECTING) updateReconnecting(*this);
 }
 
 void Client::mainRedraw() {
     if (state == FAILED) return;
-    if (theClient().midiPlayer.startIfLoaded() && theClient().midiPlayer.jingle && musicChannel_ != nullptr) musicChannel_->discardQueued();
-    followWindow();
+    if (midiPlayer.startIfLoaded() && midiPlayer.jingle && musicChannel_ != nullptr) musicChannel_->discardQueued();
+    followWindow(*this);
     const bool isEverything = fullRedraw.exchange(false);
     if (isEverything) paintFrameLetterbox();
-    if (theClient().gl.enabled) theClient().screenAreas.redrawAll();
-    draw(isEverything);
-    if (state != STARTING) show(isEverything);
-    if (theClient().loading.isDone) Caches::age();
-    if (theClient().preferences.safeMode && state == TITLE && theClient().interfaces.topLevelInterface != -1) {
-        theClient().preferences.safeMode = false;
-        theClient().preferences.write();
+    if (gl.enabled) screenAreas.redrawAll();
+    draw(*this, isEverything);
+    if (state != STARTING) show(*this, isEverything);
+    if (loading.isDone) Caches::age(*this);
+    if (preferences.safeMode && state == TITLE && interfaces.topLevelInterface != -1) {
+        preferences.safeMode = false;
+        preferences.write();
     }
 }
 
 void Client::mainQuit() {
-    if (theClient().gl.enabled) theClient().gl.quit();
-    if (fullScreenWindow != nullptr) theClient().fullScreen.leave(fullScreenWindow);
-    theClient().mouseRecorder.stop();
-    if (theClient().protocol.socket != nullptr) theClient().protocol.socket->close();
-    theClient().protocol.socket = nullptr;
+    if (gl.enabled) gl.quit();
+    if (fullScreenWindow != nullptr) fullScreen.leave(fullScreenWindow);
+    mouseRecorder.stop();
+    if (protocol.socket != nullptr) protocol.socket->close();
+    protocol.socket = nullptr;
     closeAudio();
-    theClient().archives.close();
+    archives.close();
 }
 
 // ---- sound -------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "client/Client.h"
+#include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
 #include "DiskCache.h"
 #include "core/Array.h"
@@ -26,6 +26,7 @@
 #include "audio/SoundBank.h"
 #include "audio/PcmSound.h"
 #include "audio/SynthSound.h"
+#include "audio/VorbisSetup.h"
 #include "audio/VorbisSound.h"
 
 using namespace rt4;
@@ -109,13 +110,15 @@ std::string threw(const std::exception& t) { return std::string("threw ") + orig
 
 const int SONG_SECONDS = 2, SONG_SECONDS_TITLE = 30, SONG_STEP = 1;
 
+Owned<VorbisSetup> vorbisSetup;  // of all sounds
+
 std::string song(Js5& songs, Js5& instruments, Js5& vorbis, Js5& synth, int group, int seconds) {
     std::string b;
     try {
         Owned<Song> song = Song::create(songs, group, 0);
         if (song == nullptr) return "null";
         Ref<MidiPcmStream> stream = makeRef<MidiPcmStream>();
-        Owned<SoundBank> bank = makeOwned<SoundBank>(synth, vorbis);
+        Owned<SoundBank> bank = makeOwned<SoundBank>(synth, vorbis, vorbisSetup);
         int tries = 0;
         while (!stream->loadInstruments(*song, instruments, *bank)) {
             if (++tries > 100) return "notready";
@@ -157,7 +160,7 @@ int main(int argc, char** argv) {
         return true;
     };
     try {
-        rt4::Client::setUp();
+        rt4::setUpClient();
         diskCache.open(argv[1]);
         Borrowed<Js5> vorbis = js5(14);
         vorbis->fetchAll();
@@ -170,7 +173,7 @@ int main(int argc, char** argv) {
                 if (skip()) continue;
                 std::string r;
                 try {
-                    Owned<VorbisSound> v = VorbisSound::create(vorbis, g, f);
+                    Owned<VorbisSound> v = VorbisSound::create(vorbis, vorbisSetup, g, f);
                     r = v == nullptr ? "null" : pcm(v->toPcmSound());
                 } catch (const std::exception& t) {
                     r = threw(t);

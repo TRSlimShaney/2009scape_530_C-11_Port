@@ -13,13 +13,13 @@ namespace {
 // change, 0x40 smaller ones, 0x80 along the other side.
 class WaterfallMaterial : public Material {
 public:
-    WaterfallMaterial() : lists_(beginList, endList) {}
+    explicit WaterfallMaterial(Client& client) : Material(client), lists_([this] { beginList(client_); }, [this] { endList(client_); }) {}
 
     void begin() override { lists_.begin(); }
     void end() override { lists_.end(); }
 
     void setArgument(int argument) override {
-        const float time = (float)theClient().gl.animationClock;
+        const float time = (float)client_.gl.animationClock;
         const float change = (float)(((argument >> 3) & 0x3) + 1) * 0.01f;
         const float fall = -0.01f * (float)((argument & 0x3) + 1);
         const float scale = (argument & 0x40) == 0 ? 4.8828125E-4f : 9.765625E-4f;
@@ -28,20 +28,20 @@ public:
         glMatrixMode(GL_MODELVIEW);
         glPushMatrix();
         glLoadIdentity();
-        theClient().materialState.applyCamera();
+        client_.materialState.applyCamera();
         texGenPlane(GL_S, GL_EYE_PLANE, alongX ? scale : 0.0f, 0.0f, alongX ? 0.0f : scale, 0.0f);
         texGenPlane(GL_T, GL_EYE_PLANE, 0.0f, scale, 0.0f, fall * time);
         glPopMatrix();
-        if (theClient().materialState.hasNoiseDepth) texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, time * change);
-        else glBindTexture(GL_TEXTURE_2D, theClient().materialState.streaks.pictures[truncToInt(time * change * 64.0f) % 64]);
+        if (client_.materialState.hasNoiseDepth) texGenPlane(GL_R, GL_OBJECT_PLANE, 0.0f, 0.0f, 0.0f, time * change);
+        else glBindTexture(GL_TEXTURE_2D, client_.materialState.streaks.pictures[truncToInt(time * change * 64.0f) % 64]);
         glActiveTexture(GL_TEXTURE0);
     }
 
 private:
-    static void beginList() {
+    static void beginList(Client& client) {
         glActiveTexture(GL_TEXTURE1);
-        if (theClient().materialState.hasNoiseDepth) {
-            glBindTexture(GL_TEXTURE_3D, theClient().materialState.streaks.volume);
+        if (client.materialState.hasNoiseDepth) {
+            glBindTexture(GL_TEXTURE_3D, client.materialState.streaks.volume);
             texGenMode(GL_R, GL_OBJECT_LINEAR);
             glEnable(GL_TEXTURE_GEN_R);
             glEnable(GL_TEXTURE_3D);
@@ -55,9 +55,9 @@ private:
         glActiveTexture(GL_TEXTURE0);
     }
 
-    static void endList() {
+    static void endList(Client& client) {
         glActiveTexture(GL_TEXTURE1);
-        if (theClient().materialState.hasNoiseDepth) {
+        if (client.materialState.hasNoiseDepth) {
             glDisable(GL_TEXTURE_3D);
             glDisable(GL_TEXTURE_GEN_R);
         } else {
@@ -73,6 +73,6 @@ private:
 
 } // namespace
 
-std::unique_ptr<Material> makeWaterfallMaterial() { return std::unique_ptr<Material>(new WaterfallMaterial()); }
+std::unique_ptr<Material> makeWaterfallMaterial(Client& client) { return std::unique_ptr<Material>(new WaterfallMaterial(client)); }
 
 } // namespace rt4

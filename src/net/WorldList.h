@@ -8,6 +8,8 @@
 
 namespace rt4 {
 
+class Client;
+
 struct World {
     enum Flag { MEMBERS = 1, QUICK_CHAT = 2, PVP = 4, LOOT_SHARE = 8 };
 
@@ -22,8 +24,10 @@ struct World {
 
 // The worlds to play in, which a server of its own has a list of
 class WorldList {
+    Client& client_;
+
 public:
-    WorldList();
+    explicit WorldList(Client& client);
     ~WorldList();
 
     struct Hidden;

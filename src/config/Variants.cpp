@@ -16,8 +16,8 @@ void Variants::decode(Buffer& buffer, bool hasOther) {
     ids[count] = other;
 }
 
-int Variants::current() const {
-    const int value = varbit != -1 ? theClient().varps.getVarbit(varbit) : varp != -1 ? theClient().varps.activeVarps.at(varp) : -1;
+int Variants::current(Client& client) const {
+    const int value = varbit != -1 ? client.varps.getVarbit(varbit) : varp != -1 ? client.varps.activeVarps.at(varp) : -1;
     const int other = ids.length() - 1;
     return ids[value < 0 || value >= other || ids[value] == -1 ? other : value];
 }

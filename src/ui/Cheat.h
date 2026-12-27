@@ -6,9 +6,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // The commands that are typed in the chat, after ::
 class Cheat {
+    Client& client_;
+
+
 public:
+    explicit Cheat(Client& client) : client_(client) {}
+
     bool displayFps = false;
     bool shiftClick = GlobalConfig::USE_SHIFT_CLICK;  // with Shift a click does the second option
     int rectDebug = 0;

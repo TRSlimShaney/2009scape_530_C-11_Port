@@ -20,73 +20,73 @@ namespace rt4 {
 namespace {
 
 // Also starts to load what is missing.
-bool areReady(ArrayView<const int> models) {
+bool areReady(Client& client, ArrayView<const int> models) {
     bool isReady = true;
-    for (const int model : models) isReady &= model == -1 || theClient().npcTypes.modelsArchive->isFileReady(model, 0);
+    for (const int model : models) isReady &= model == -1 || client.npcTypes.modelsArchive->isFileReady(model, 0);
     return isReady;
 }
 
 } // namespace
 
-Ref<NpcType> NpcType::getVariant() const {
-    const int variant = variants.current();
-    return variant == -1 ? Ref<NpcType>() : theClient().npcTypes.get(variant);
+Ref<NpcType> NpcType::getVariant(Client& client) const {
+    const int variant = variants.current(client);
+    return variant == -1 ? Ref<NpcType>() : client.npcTypes.get(variant);
 }
 
-bool NpcType::hasAreaSound() const {
+bool NpcType::hasAreaSound(Client& client) const {
     const auto hasSound = [](const NpcType& type) { return type.idleSound != -1 || type.walkSound != -1 || type.runSound != -1; };
     if (!variants) return hasSound(*this);
-    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*theClient().npcTypes.get(id)); });
+    return std::any_of(variants.ids.begin(), variants.ids.end(), [&](int id) { return id != -1 && hasSound(*client.npcTypes.get(id)); });
 }
 
-Ref<Model> NpcType::getBodyModel(const BodyPose& pose) {
+Ref<Model> NpcType::getBodyModel(Client& client, const BodyPose& pose) {
     if (variants) {
-        const Ref<NpcType> now = getVariant();
-        return now == nullptr ? Ref<Model>() : now->getBodyModel(pose);
+        const Ref<NpcType> now = getVariant(client);
+        return now == nullptr ? Ref<Model>() : now->getBodyModel(client, pose);
     }
-    const Ref<BasType> bas = bastypeid == -1 ? Ref<BasType>() : theClient().basTypes.get(bastypeid);
-    Ref<Model> model = theClient().npcTypes.models.get(id);
+    const Ref<BasType> bas = bastypeid == -1 ? Ref<BasType>() : client.basTypes.get(bastypeid);
+    Ref<Model> model = client.npcTypes.models.get(id);
     if (model == nullptr) {
-        if (!areReady(models)) return nullptr;
+        if (!areReady(client, models)) return nullptr;
         const int count = models.length();
         UniqueArray<Ref<RawModel>> parts(count);
         for (int i = 0; i < count; i++) {
             if (models.at(i) == -1) continue;
-            parts[i] = RawModel::create(theClient().npcTypes.modelsArchive, models.at(i));
+            parts[i] = RawModel::create(client.npcTypes.modelsArchive, models.at(i));
             if (parts[i] == nullptr) continue;
             if (!modelOffsets.empty() && !modelOffsets.at(i).empty()) parts[i]->translate(modelOffsets.at(i)[0], modelOffsets.at(i)[1], modelOffsets.at(i)[2]);
             if (bas != nullptr && i < BodyPose::PARTS) bas->parts[i].place(*parts[i]);
         }
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
-        colors.apply(*whole);
-        model = whole->createModel(ambient + 64, contrast + 850, -30, -50, -30);
-        if (theClient().gl.enabled) castRef<GlModel>(model)->release(0, true);
-        theClient().npcTypes.models.put(model, id);
+        colors.apply(client, *whole);
+        model = whole->createModel(client, ambient + 64, contrast + 850, -30, -50, -30);
+        if (client.gl.enabled) castRef<GlModel>(model)->release(client, 0, true);
+        client.npcTypes.models.put(model, id);
     }
-    Ref<Model> body = animateBody(model, pose, bas.get(), theClient().npcTypes.hasAnimationFailed);
-    if (body == nullptr) body = model->copyForEntity(true, true, true);
+    Ref<Model> body = animateBody(client, model, pose, bas.get(), client.npcTypes.hasAnimationFailed);
+    if (body == nullptr) body = model->copyForEntity(client, true, true, true);
     if (resizeX != 128 || resizeY != 128) body->resize(resizeX, resizeY, resizeX);
     return body;
 }
 
-Ref<Model> NpcType::getHeadModel(const AnimationFrame& at) {
+Ref<Model> NpcType::getHeadModel(Client& client, const AnimationFrame& at) {
     if (variants) {
-        const Ref<NpcType> now = getVariant();
-        return now == nullptr ? Ref<Model>() : now->getHeadModel(at);
+        const Ref<NpcType> now = getVariant(client);
+        return now == nullptr ? Ref<Model>() : now->getHeadModel(client, at);
     }
     if (headModels.empty()) return nullptr;
-    Ref<Model> model = theClient().npcTypes.headModels.get(id);
+    Ref<Model> model = client.npcTypes.headModels.get(id);
     if (model == nullptr) {
-        if (!areReady(headModels)) return nullptr;
+        if (!areReady(client, headModels)) return nullptr;
         const int count = headModels.length();
         UniqueArray<Ref<RawModel>> parts(count);
-        for (int i = 0; i < count; i++) parts[i] = RawModel::create(theClient().npcTypes.modelsArchive, headModels.at(i));
+        for (int i = 0; i < count; i++) parts[i] = RawModel::create(client.npcTypes.modelsArchive, headModels.at(i));
         const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
-        colors.apply(*whole);
-        model = whole->createModel(64, 768, -50, -10, -50);
-        theClient().npcTypes.headModels.put(model, id);
+        colors.apply(client, *whole);
+        model = whole->createModel(client, 64, 768, -50, -10, -50);
+        client.npcTypes.headModels.put(model, id);
     }
-    return at.seq == nullptr ? model : at.seq->animateEntity(model, at.frame, at.nextFrame, at.time);
+    return at.seq == nullptr ? model : at.seq->animateEntity(client, model, at.frame, at.nextFrame, at.time);
 }
 
 void NpcType::decodeField(int field, Buffer& buffer) {

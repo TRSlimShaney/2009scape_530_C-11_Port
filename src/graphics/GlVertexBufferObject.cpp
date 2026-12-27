@@ -10,15 +10,15 @@ namespace rt4 {
 namespace {
 }
 
-GlVertexBufferObject::GlVertexBufferObject(bool stream)
-    : number(++theClient().gl.buffersMade), id_(platform::OpenGl::newBuffer()), contextId_(theClient().glCleaner.contextId), stream_(stream) {}
+GlVertexBufferObject::GlVertexBufferObject(Client& client, bool stream)
+    : client_(client), number(++client_.gl.buffersMade), id_(platform::OpenGl::newBuffer()), contextId_(client_.glCleaner.contextId), stream_(stream) {}
 
-GlVertexBufferObject::~GlVertexBufferObject() { theClient().glCleaner.deleteBuffer(id_, size_, contextId_); }
+GlVertexBufferObject::~GlVertexBufferObject() { client_.glCleaner.deleteBuffer(id_, size_, contextId_); }
 
 void GlVertexBufferObject::set(const void* data, int size) {
     glBindBuffer(GL_ARRAY_BUFFER, id_);
     glBufferData(GL_ARRAY_BUFFER, size, data, stream_ ? GL_STREAM_DRAW : GL_STATIC_DRAW);
-    theClient().glCleaner.onCardGeometry += size - size_;
+    client_.glCleaner.onCardGeometry += size - size_;
     size_ = size;
 }
 

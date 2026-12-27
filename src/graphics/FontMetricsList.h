@@ -6,10 +6,16 @@
 
 namespace rt4 {
 
+class Client;
 class FontMetrics;
 
 class FontMetricsList {
+    Client& client_;
+
+
 public:
+    explicit FontMetricsList(Client& client);
+
     ObjectCache<Ref<FontMetrics>> fontMetrics{4};
 
     Ref<FontMetrics> get(int id);

@@ -15,12 +15,15 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 class Js5;
 
 class InterfaceList {
+    Client& client_;
+
 public:
-    InterfaceList();
+    explicit InterfaceList(Client& client);
     ~InterfaceList();
 
     struct Hidden;

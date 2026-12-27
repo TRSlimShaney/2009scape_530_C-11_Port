@@ -10,6 +10,7 @@
 
 namespace rt4 {
 
+class Client;
 class BasType;
 class Model;
 
@@ -88,28 +89,28 @@ public:
     };
     Attachment attachment;
 
-    virtual int getBasId() const = 0;
-    virtual int getSize() const { return size; }
+    virtual int getBasId(Client& client) const = 0;
+    virtual int getSize(Client& client) const { return size; }
     virtual bool isVisible() const = 0;
-    Ref<BasType> getBasType() const;
+    Ref<BasType> getBasType(Client& client) const;
     int getModelHeight() const;
     int getMinY() override { return minY; }
-    void updateModel(int, int, int, int, int) override {}
+    void updateModel(Client& client, int, int, int, int, int) override {}
 
-    void step(int speed, int direction);
-    void teleport(int x, int y, bool isJump);  // walks there instead if it's near, unless isJump
+    void step(Client& client, int speed, int direction);
+    void teleport(Client& client, int x, int y, bool isJump);  // walks there instead if it's near, unless isJump
     void shift(int x, int y);                  // when the map begins somewhere else
-    void stop();
-    void act(int seq, int delay);  // -1 stops it
-    void act(int partMask, int seq, int delay);
-    void showSpot(int id, int height, int delay);
-    void addHit(int type, int damage);
+    void stop(Client& client);
+    void act(Client& client, int seq, int delay);  // -1 stops it
+    void act(Client& client, int partMask, int seq, int delay);
+    void showSpot(Client& client, int id, int height, int delay);
+    void addHit(Client& client, int type, int damage);
 
     // For one cycle
-    void update();
-    void walk();
-    void turn();
-    void animate();
+    void update(Client& client);
+    void walk(Client& client);
+    void turn(Client& client);
+    void animate(Client& client);
 
 protected:
     int minY = -32768;  // of the model last drawn
@@ -117,15 +118,15 @@ protected:
     virtual bool turnsAsItWalks() const { return true; }
 
     // For drawing it
-    BodyPose getPose(bool isSimple) const;
-    void lean(Model& model);
+    BodyPose getPose(Client& client, bool isSimple) const;
+    void lean(Client& client, Model& model);
     struct Slope {
         int pitch = 0, roll = 0, height = 0;
         void apply(Model& model) const;
     };
-    Slope slopeAt(int yaw) const;
-    Ref<Model> getSpotModel(const Slope& slope) const;
-    static void drawFlat(Model& model, int pitchSin, int pitchCos, int yawSin, int yawCos, int x, int height, int y, int level);
+    Slope slopeAt(Client& client, int yaw) const;
+    Ref<Model> getSpotModel(Client& client, const Slope& slope) const;
+    static void drawFlat(Client& client, Model& model, int pitchSin, int pitchCos, int yawSin, int yawCos, int x, int height, int y, int level);
 
 private:
     // Goes from one angle to another ever faster, and slows down in time
@@ -146,14 +147,14 @@ private:
     int yawTurned_ = 0, yawMiddle_ = 0;
     bool yawSpeedsUp_ = false;
 
-    bool isSelf() const;
-    void playSound(const Ref<SeqType>& seq, int frame) const;
-    void moveForced();
+    bool isSelf(Client& client) const;
+    void playSound(Client& client, const Ref<SeqType>& seq, int frame) const;
+    void moveForced(Client& client);
     void lookAt(int x, int y);
     void face();
     void turnSmoothly(const BasType& bas);
-    void animateMovement();
-    void animateSpot();
+    void animateMovement(Client& client);
+    void animateSpot(Client& client);
 };
 
 } // namespace rt4

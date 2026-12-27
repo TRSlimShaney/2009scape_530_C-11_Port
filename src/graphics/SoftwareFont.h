@@ -8,6 +8,8 @@
 
 namespace rt4 {
 
+class Client;
+
 // One drawn by the software renderer
 class SoftwareFont : public Font {
 public:
@@ -16,7 +18,7 @@ public:
     SoftwareFont(const Array<int8_t>& data, const SpriteFile& sprites);
 
 protected:
-    virtual void drawGlyph(int character, int x, int y, int color, int alpha) override;
+    virtual void drawGlyph(Client& client, int character, int x, int y, int color, int alpha) override;
 
 private:
     Array<int8_t> pixels_[256];  // not 0 where a character is

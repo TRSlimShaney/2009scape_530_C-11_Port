@@ -38,11 +38,11 @@ namespace {
 
 typedef MouseRecorder::Hidden Hidden;
 
-void record(Hidden& my) {
+void record(Client& client, Hidden& my) {
     while (my.isRunning) {
         {
             std::lock_guard<std::mutex> lock(my.lock);
-            if (my.places.size() < MAX_PLACES) my.places.push_back({theClient().mouse.lastMouseX, theClient().mouse.lastMouseY});
+            if (my.places.size() < MAX_PLACES) my.places.push_back({client.mouse.lastMouseX, client.mouse.lastMouseY});
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
@@ -74,7 +74,7 @@ void send(Hidden& my, Packet& out, const Place& place) {
 
 } // namespace
 
-MouseRecorder::MouseRecorder() : hidden(new Hidden()) {}
+MouseRecorder::MouseRecorder(Client& client) : client_(client), hidden(new Hidden()) {}
 MouseRecorder::~MouseRecorder() {
     stop();
     if (hidden->thread.joinable()) hidden->thread.join();
@@ -84,7 +84,7 @@ void MouseRecorder::start() {
     Hidden& my = *hidden;
     if (my.isRunning.exchange(true)) return;
     if (my.thread.joinable()) my.thread.join();  // it was told to end before
-    my.thread = std::thread([&my] { record(my); });
+    my.thread = std::thread([&my, this] { record(client_, my); });
 }
 
 void MouseRecorder::stop() { Hidden& my = *hidden; my.isRunning = false; }
@@ -100,7 +100,7 @@ void MouseRecorder::send(Packet& out) {
     Hidden& my = *hidden;
     std::lock_guard<std::mutex> lock(my.lock);
     if (!isWanted) my.places.clear();
-    if (!isWanted || (theClient().mouse.clickButton == 0 && my.places.size() < PLACES_TO_SEND)) return;
+    if (!isWanted || (client_.mouse.clickButton == 0 && my.places.size() < PLACES_TO_SEND)) return;
     out.p1isaac(ClientProt::EVENT_MOUSE_MOVE);
     out.p1(0);
     const int start = out.offset;

@@ -11,12 +11,15 @@
 
 namespace rt4 {
 
+class Client;
 class GlTexture;
 class Textures;
 
 class TextureDetail {
+    Client& client_;
+
 public:
-    TextureDetail();
+    explicit TextureDetail(Client& client);
     ~TextureDetail();
 
     struct Hidden;

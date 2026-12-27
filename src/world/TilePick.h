@@ -6,9 +6,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class TilePick {
+    Client& client_;
+
 public:
-    TilePick();
+    explicit TilePick(Client& client);
     ~TilePick();
 
     struct Hidden;

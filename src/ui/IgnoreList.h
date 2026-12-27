@@ -8,9 +8,16 @@
 
 namespace rt4 {
 
+class Client;
+
 // Players whose messages the user doesn't want. Keys are names, too: see Text::toBase37.
 class IgnoreList {
+    Client& client_;
+
+
 public:
+    explicit IgnoreList(Client& client) : client_(client) {}
+
     struct Ignored {
         int64_t key;
         Text name;

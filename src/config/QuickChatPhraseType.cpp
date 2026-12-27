@@ -32,10 +32,10 @@ const Command& commandOf(int type) {
     return COMMANDS[type];
 }
 
-Text textOf(int command, ArrayView<const int> params, int64_t value) {
+Text textOf(Client& client, int command, ArrayView<const int> params, int64_t value) {
     switch (command) {
-        case 0: case 6: case 7: case 11: return theClient().enumTypes.get(params[0])->getString((int)value);
-        case 1: case 10: return theClient().objTypes.get((int)value)->name;
+        case 0: case 6: case 7: case 11: return client.enumTypes.get(params[0])->getString((int)value);
+        case 1: case 10: return client.objTypes.get((int)value)->name;
         default: return Text();
     }
 }
@@ -86,12 +86,12 @@ void QuickChatPhraseType::encodeMessage(Buffer& to, ArrayView<const int> values)
     }
 }
 
-Text QuickChatPhraseType::decodeMessage(Buffer& from) const {
+Text QuickChatPhraseType::decodeMessage(Client& client, Buffer& from) const {
     Text message = "";
     for (int i = 0; i < getDynamicCommandCount(); i++) {
         const int command = dynamicCommandTypes.at(i);
         const int64_t value = from.gVarLong(commandOf(command).bytesRead);
-        const Text text = textOf(command, dynamicCommandParams.at(i), value);
+        const Text text = textOf(client, command, dynamicCommandParams.at(i), value);
         message += textSegments.at(i);
         message += text == nullptr ? Text::number(value) : text;
     }

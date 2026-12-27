@@ -34,19 +34,19 @@ namespace {
 const double FINISHED = 1.2, NEVER_BEGAN = 1.8;
 const double NOTE_TIME = 2.5;
 
-bool acting() { return theClient().players.self->stepCount > 0 || theClient().players.self->action.id != -1; }
+bool acting(Client& client) { return client.players.self->stepCount > 0 || client.players.self->action.id != -1; }
 
 // Between two blows the player only faces the other.
-bool fighting() {
-    const int who = theClient().players.self->faceEntity;
+bool fighting(Client& client) {
+    const int who = client.players.self->faceEntity;
     if (who == -1) return false;
-    if (who < 32768) return who < theClient().npcs.npcs.length() && theClient().npcs.npcs.at(who) != nullptr;
-    return who - 32768 < theClient().players.players.length() && theClient().players.players.at(who - 32768) != nullptr;
+    if (who < 32768) return who < client.npcs.npcs.length() && client.npcs.npcs.at(who) != nullptr;
+    return who - 32768 < client.players.players.length() && client.players.players.at(who - 32768) != nullptr;
 }
 
 // A dialogue, a bank and so on: what the client closes as one.
-bool windowOpen() {
-    return theClient().interfaces.openInterfaces.find([](const OpenInterface& each) { return each.type == 0; }) != nullptr;
+bool windowOpen(Client& client) {
+    return client.interfaces.openInterfaces.find([](const OpenInterface& each) { return each.type == 0; }) != nullptr;
 }
 
 } // namespace
@@ -70,11 +70,11 @@ void note(Hidden& my, const Text& op, const char* what) {
     my.noteFor = NOTE_TIME;
 }
 
-bool perform(const PadQueue::Entry& e) { return e.walk ? theClient().padControls.walkTowards(e.x0, e.y0) : theClient().padTargets.perform(e); }
+bool perform(Client& client, const PadQueue::Entry& e) { return e.walk ? client.padControls.walkTowards(e.x0, e.y0) : client.padTargets.perform(e); }
 
 } // namespace
 
-PadQueue::PadQueue() : hidden(new Hidden()) {}
+PadQueue::PadQueue(Client& client) : client_(client), hidden(new Hidden()) {}
 PadQueue::~PadQueue() = default;
 
 bool PadQueue::Judge::done(bool busy, double seconds) {
@@ -102,9 +102,9 @@ bool PadQueue::Entry::rebase(int toX, int toY) {
     return true;
 }
 
-bool PadQueue::on() { return theClient().padSettings.now().sky && theClient().padSettings.queuesActions() && theClient().padControls.playing(); }
+bool PadQueue::on() { return client_.padSettings.now().sky && client_.padSettings.queuesActions() && client_.padControls.playing(); }
 
-bool PadQueue::busy() { Hidden& my = *hidden; return on() && (my.isDoing || !my.waiting.empty() || acting()); }
+bool PadQueue::busy() { Hidden& my = *hidden; return on() && (my.isDoing || !my.waiting.empty() || acting(client_)); }
 
 bool PadQueue::any() { Hidden& my = *hidden; return on() && !my.waiting.empty(); }
 
@@ -148,14 +148,14 @@ void PadQueue::frame(double seconds) {
     }
     my.noteFor = std::max(0.0, my.noteFor - seconds);
     // died, or taken elsewhere: what was planned here is over
-    const int x = theClient().camera.originX + theClient().players.self->steps[0].x, y = theClient().camera.originY + theClient().players.self->steps[0].y;
-    if (std::max(std::abs(x - my.playerX), std::abs(y - my.playerY)) > 8 || theClient().user.plane != my.plane) clear();
+    const int x = client_.camera.originX + client_.players.self->steps[0].x, y = client_.camera.originY + client_.players.self->steps[0].y;
+    if (std::max(std::abs(x - my.playerX), std::abs(y - my.playerY)) > 8 || client_.user.plane != my.plane) clear();
     my.playerX = x;
     my.playerY = y;
-    my.plane = theClient().user.plane;
-    if (my.isDoing && my.judge.done(acting() || (my.doing.fight && fighting()), seconds)) my.isDoing = false;
+    my.plane = client_.user.plane;
+    if (my.isDoing && my.judge.done(acting(client_) || (my.doing.fight && fighting(client_)), seconds)) my.isDoing = false;
     for (size_t i = 0; i < my.waiting.size();) {
-        if (my.waiting[i].rebase(theClient().camera.originX, theClient().camera.originY)) i++;
+        if (my.waiting[i].rebase(client_.camera.originX, client_.camera.originY)) i++;
         else my.waiting.erase(my.waiting.begin() + (std::ptrdiff_t)i);
     }
 }
@@ -163,12 +163,12 @@ void PadQueue::frame(double seconds) {
 void PadQueue::run() {
     Hidden& my = *hidden;
     if (!on() || my.waiting.empty()) return;
-    if (!my.now && (my.isDoing || windowOpen())) return;
-    if (theClient().selection.kind != Selection::NONE) return;  // its options would be other ones
+    if (!my.now && (my.isDoing || windowOpen(client_))) return;
+    if (client_.selection.kind != Selection::NONE) return;  // its options would be other ones
     const Entry e = my.waiting.front();
     my.waiting.erase(my.waiting.begin());
     my.now = false;
-    if (perform(e)) begun(e);
+    if (perform(client_, e)) begun(e);
     else note(my, e.op, e.walk ? ": no way there" : ": not there any more");
 }
 
@@ -179,9 +179,9 @@ void PadQueue::draw(int left, int top) {
     int y = top + 26;
     auto row = [&](const Text& number, const Text& op, int colour, int alpha) {
         const int indent = number != nullptr ? 14 : 0;
-        PadDraw::fill(x - 3, y - 1, indent + PadDraw::textWidth(op) + 7, PadDraw::HEIGHT + 2, 0, alpha);
-        if (number != nullptr) PadDraw::text(number, x, y, 0xFFC83C);
-        PadDraw::text(op, x + indent, y, colour);
+        PadDraw::fill(client_, x - 3, y - 1, indent + PadDraw::textWidth(client_, op) + 7, PadDraw::HEIGHT + 2, 0, alpha);
+        if (number != nullptr) PadDraw::text(client_, number, x, y, 0xFFC83C);
+        PadDraw::text(client_, op, x + indent, y, colour);
         y += step;
     };
     static const Text NOW = ">";
@@ -189,7 +189,7 @@ void PadQueue::draw(int left, int top) {
     for (size_t i = 0; i < my.waiting.size(); i++) {
         const Text number = Text(std::to_string(i + 1));
         row(number, my.waiting[i].op, 0xC8C8C8, 110);
-        theClient().padTargets.markWaiting(my.waiting[i], number);
+        client_.padTargets.markWaiting(my.waiting[i], number);
     }
     if (my.noteFor > 0.0) row(nullptr, my.note, 0xFF9070, 140);
 }

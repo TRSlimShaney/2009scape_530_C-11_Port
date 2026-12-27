@@ -17,16 +17,16 @@ namespace rt4 {
 void GlTextureHandle::create() {
     reset();
     id_ = platform::OpenGl::newTexture();
-    context_ = theClient().glCleaner.contextId;
+    context_ = client_.glCleaner.contextId;
 }
 
 void GlTextureHandle::setBytes(int bytes) {
-    theClient().glCleaner.onCardTexture += bytes - bytes_;
+    client_.glCleaner.onCardTexture += bytes - bytes_;
     bytes_ = bytes;
 }
 
 void GlTextureHandle::reset() {
-    if (id_ != -1) theClient().glCleaner.deleteTexture(id_, bytes_, context_);
+    if (id_ != -1) client_.glCleaner.deleteTexture(id_, bytes_, context_);
     id_ = -1;
     bytes_ = 0;
 }
@@ -62,7 +62,7 @@ Array<int> blur(const Array<int>& pixels, int size) {
 
 } // namespace
 
-GlTexture::GlTexture(int id, const Array<int8_t>& data) : id(id) {
+GlTexture::GlTexture(Client& client, int id, const Array<int8_t>& data) : id(id), handle_(client) {
     Buffer buffer(data);
     texture_.reset(new Texture(buffer));
     blurred_ = buffer.g1() == 1;
@@ -96,28 +96,28 @@ ArrayView<const int> GlTexture::getMovingPixels(Textures& textures, int size, fl
     return moving_;
 }
 
-void GlTexture::scroll(int time) {
+void GlTexture::scroll(Client& client, int time) {
     if (!drawn_) return;
     drawn_ = false;
     if (moving_ == nullptr || (scrollX_ == 0 && scrollY_ == 0)) return;
     const int count = moving_.length();
-    if (theClient().gl.scrolledPixels == nullptr || theClient().gl.scrolledPixels.length() < count) theClient().gl.scrolledPixels = Array<int>(count);
+    if (client.gl.scrolledPixels == nullptr || client.gl.scrolledPixels.length() < count) client.gl.scrolledPixels = Array<int>(count);
     const int size = count == 64 * 64 ? 64 : 128;
     const int offsetX = time * scrollX_, offsetY = time * scrollY_;
     for (int y = 0; y < size; y++) {
         const int* const from = &moving_[((y + offsetY) & (size - 1)) * size];
-        int* const to = &theClient().gl.scrolledPixels[y * size];
+        int* const to = &client.gl.scrolledPixels[y * size];
         for (int x = 0; x < size; x++) to[x] = from[(x + offsetX) & (size - 1)];
     }
-    std::swap(moving_, theClient().gl.scrolledPixels);  // as in the original, a small one may get the array of a large one here
+    std::swap(moving_, client.gl.scrolledPixels);  // as in the original, a small one may get the array of a large one here
 }
 
-void GlTexture::upload(Textures& textures, int size) {
+void GlTexture::upload(Client& client, Textures& textures, int size) {
     handle_.create();
-    theClient().gl.setTextureId(handle_.id());
+    client.gl.setTextureId(handle_.id());
     // Not in the original: the texture detail setting, which makes the image larger
     Array<int8_t> rgba;
-    const int scale = mipmaps_ == GENERATED ? theClient().textureDetail.create(*this, size, textures, rgba) : 1;
+    const int scale = mipmaps_ == GENERATED ? client.textureDetail.create(*this, size, textures, rgba) : 1;
     if (scale == 1 && rgba == nullptr) rgba = drawRgba(textures, size);
     int bytes = size * size * 4 * scale * scale;
     if (mipmaps_ == GENERATED) {
@@ -145,39 +145,39 @@ void GlTexture::upload(Textures& textures, int size) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, repeatsY_ ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 }
 
-bool GlTexture::bind(Textures& textures, int size) {
+bool GlTexture::bind(Client& client, Textures& textures, int size) {
     if (!wasReady_ && !isReady(textures)) return false;
     wasReady_ = true;
-    const int replaced = theClient().materials.replaced();
+    const int replaced = client.materials.replaced();
     if ((replaced & Materials::TEXTURE) == 0) {
-        if (!handle_.exists() || TextureDetail::finished(*this)) upload(textures, size);
-        else theClient().gl.setTextureId(handle_.id());
+        if (!handle_.exists() || TextureDetail::finished(*this)) upload(client, textures, size);
+        else client.gl.setTextureId(handle_.id());
     }
-    if ((replaced & Materials::COLORS) == 0) theClient().gl.setColorCombine(colorCombine_);
-    if ((replaced & Materials::ALPHA) == 0) theClient().gl.setAlphaCombine(GL_MODULATE);
+    if ((replaced & Materials::COLORS) == 0) client.gl.setColorCombine(colorCombine_);
+    if ((replaced & Materials::ALPHA) == 0) client.gl.setAlphaCombine(GL_MODULATE);
     if ((replaced & Materials::MATRIX) == 0) {
-        const auto moved = [size](int speed) { return (float)(speed * theClient().gl.animationClock) / (float)size; };
-        if (scrollX_ == 0 && scrollY_ == 0) theClient().gl.resetTextureMatrix();
-        else theClient().gl.translateTextureMatrix(moved(scrollX_), moved(scrollY_), 0.0f);
+        const auto moved = [size, &client](int speed) { return (float)(speed * client.gl.animationClock) / (float)size; };
+        if (scrollX_ == 0 && scrollY_ == 0) client.gl.resetTextureMatrix();
+        else client.gl.translateTextureMatrix(moved(scrollX_), moved(scrollY_), 0.0f);
     }
     return true;
 }
 
-SolidColorTexture::SolidColorTexture(int hsl) {
+SolidColorTexture::SolidColorTexture(Client& client, int hsl) : handle_(client) {
     handle_.create();
-    theClient().gl.setTextureId(handle_.id());
-    const int rgb = theClient().rasteriser.palette[hsl];
+    client.gl.setTextureId(handle_.id());
+    const int rgb = client.rasteriser.palette[hsl];
     const uint8_t rgba[4] = {(uint8_t)(rgb >> 16), (uint8_t)(rgb >> 8), (uint8_t)rgb, 255};
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     setFilters(GL_LINEAR);
     handle_.setBytes((int)sizeof rgba);
 }
 
-void SolidColorTexture::bind() const {
-    const int replaced = theClient().materials.replaced();
-    if ((replaced & Materials::TEXTURE) == 0) theClient().gl.setTextureId(handle_.id());
-    if ((replaced & Materials::COLORS) == 0) theClient().gl.setColorCombine(GL_MODULATE);
-    if ((replaced & Materials::ALPHA) == 0) theClient().gl.setAlphaCombine(GL_MODULATE);
+void SolidColorTexture::bind(Client& client) const {
+    const int replaced = client.materials.replaced();
+    if ((replaced & Materials::TEXTURE) == 0) client.gl.setTextureId(handle_.id());
+    if ((replaced & Materials::COLORS) == 0) client.gl.setColorCombine(GL_MODULATE);
+    if ((replaced & Materials::ALPHA) == 0) client.gl.setAlphaCombine(GL_MODULATE);
 }
 
 } // namespace rt4

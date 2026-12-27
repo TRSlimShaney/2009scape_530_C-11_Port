@@ -146,7 +146,7 @@ int numberOf(const Members& members, const char* name) {
 
 } // namespace
 
-void GlobalJsonConfig::load(const std::string& path) {
+void GlobalJsonConfig::load(Client& client, const std::string& path) {
     std::ifstream file(path.c_str(), std::ios::binary);
     if (!file) {
         std::fprintf(stderr, "No config.json file, using defaults\n");
@@ -162,7 +162,7 @@ void GlobalJsonConfig::load(const std::string& path) {
         config->server_port = numberOf(members, "server_port");
         config->wl_port = numberOf(members, "wl_port");
         config->smaa = textOf(members, "smaa");
-        theClient().jsonConfig = std::move(config);
+        client.jsonConfig = std::move(config);
     } catch (const Error& error) {
         std::fprintf(stderr, "config.json is wrong, using defaults: %s\n", error.what());
     }

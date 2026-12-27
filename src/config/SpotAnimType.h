@@ -6,6 +6,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Model;
 
@@ -22,7 +23,7 @@ public:
     int contrast = 0;
     bool alignToTerrain = false;
 
-    Ref<Model> getModel(int nextFrame, int frame, int time) const;  // null as long as it isn't loaded
+    Ref<Model> getModel(Client& client, int nextFrame, int frame, int time) const;  // null as long as it isn't loaded
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

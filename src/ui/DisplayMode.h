@@ -9,9 +9,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class DisplayMode {
+    Client& client_;
+
 public:
-    DisplayMode();
+    explicit DisplayMode(Client& client);
     ~DisplayMode();
 
     struct Hidden;

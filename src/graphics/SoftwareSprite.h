@@ -7,6 +7,8 @@
 
 namespace rt4 {
 
+class Client;
+
 // A sprite in memory, drawn by the software renderer. Its pixels are 0x00RRGGBB, with 0 for nothing.
 class SoftwareSprite : public Sprite {
 public:
@@ -17,25 +19,25 @@ public:
 
     virtual bool hasOpacity() const { return false; }  // true: its pixels' top byte is their opacity
 
-    virtual void render(int x, int y) override;
-    virtual void renderAlpha(int x, int y, int alpha) override;
-    virtual void renderHorizontalFlip(int x, int y) override;
-    virtual void renderResized(int x, int y, int boxWidth, int boxHeight) override;
-    virtual void renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) override;
-    virtual void renderAngled(int x, int y, int angle, int zoom) override;
-    virtual void drawPixels(int x, int y) override;
+    virtual void render(Client& client, int x, int y) override;
+    virtual void renderAlpha(Client& client, int x, int y, int alpha) override;
+    virtual void renderHorizontalFlip(Client& client, int x, int y) override;
+    virtual void renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) override;
+    virtual void renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) override;
+    virtual void renderAngled(Client& client, int x, int y, int angle, int zoom) override;
+    virtual void drawPixels(Client& client, int x, int y) override;
 
     // The next ones draw the pixels as they are, also with an opacity of their own.
-    void drawClipped(int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
+    void drawClipped(Client& client, int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
     // Its middle 20 by 20 pixels, turned by angle (in radians)
-    void drawRotatedFixed(int x, int y, double angle);
+    void drawRotatedFixed(Client& client, int x, int y, double angle);
     // Turned by angle (2048 is a full turn) around anchorX, anchorY, which comes to the middle of the
     // area x, y, width, height, and smoothed. zoom: 256 is its own size, more is smaller. The first
     // draws the empty pixels too.
-    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
-    void renderRotated(int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
+    void renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
+    void renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
 
-    void makeTarget();  // the software renderer draws on it from now on
+    void makeTarget(Client& client);  // the software renderer draws on it from now on
 
     void flipHorizontal();
     void flipVertical();
@@ -57,13 +59,13 @@ public:
 
     virtual bool hasOpacity() const override { return true; }
 
-    virtual void render(int x, int y) override;
-    virtual void renderAlpha(int x, int y, int alpha) override;
-    virtual void renderHorizontalFlip(int x, int y) override;
-    virtual void renderResized(int x, int y, int boxWidth, int boxHeight) override;
-    virtual void renderAlpha(int x, int y, int boxWidth, int boxHeight, int alpha) override;
-    virtual void renderAngled(int x, int y, int angle, int zoom) override;
-    virtual void drawPixels(int x, int y) override { render(x, y); }
+    virtual void render(Client& client, int x, int y) override;
+    virtual void renderAlpha(Client& client, int x, int y, int alpha) override;
+    virtual void renderHorizontalFlip(Client& client, int x, int y) override;
+    virtual void renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) override;
+    virtual void renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) override;
+    virtual void renderAngled(Client& client, int x, int y, int angle, int zoom) override;
+    virtual void drawPixels(Client& client, int x, int y) override { render(client, x, y); }
 };
 
 } // namespace rt4

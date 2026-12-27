@@ -12,8 +12,8 @@ namespace rt4 {
 
 void Equipment::init() {
     std::vector<int> ids;
-    for (int id = 0; id < theClient().objTypes.capacity; id++) {
-        const Ref<ObjType> type = theClient().objTypes.get(id);
+    for (int id = 0; id < client_.objTypes.capacity; id++) {
+        const Ref<ObjType> type = client_.objTypes.get(id);
         if (type->man.body[0] >= 0 || type->woman.body[0] >= 0) ids.push_back(id);
     }
     objIds = UniqueArray<int>((int)ids.size());

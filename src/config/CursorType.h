@@ -6,6 +6,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class SoftwareSprite;
 
@@ -15,7 +16,7 @@ public:
     int hotSpotX{};
     int spriteId{};
 
-    Ref<SoftwareSprite> getSprite();
+    Ref<SoftwareSprite> getSprite(Client& client);
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

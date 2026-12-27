@@ -8,11 +8,14 @@
 
 namespace rt4 {
 
+class Client;
 class Component;
 
 class Dragging {
+    Client& client_;
+
 public:
-    Dragging();
+    explicit Dragging(Client& client);
     ~Dragging();
 
     struct Hidden;

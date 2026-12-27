@@ -10,11 +10,12 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 
 // A lamp on the map
 struct Light {
-    explicit Light(Buffer& buffer);
+    Light(Client& client, Buffer& buffer);
 
     int level;
     bool extendsDown, extendsUp;  // to the other levels

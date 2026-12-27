@@ -152,8 +152,7 @@ class MixerPcmStream;
 // The game in its window: what it is doing, and what it was started with.
 class Client : public GameShell {
 public:
-    static Client* instance;  // the one there is, or null
-    Client();
+    Client();  // with what has to be there before anything else of the game
     ~Client() override;
 
 private:
@@ -291,11 +290,9 @@ public:
     SoftwareModelWork& softwareModelWork;
     PlayerModels& playerModels;
     ScriptStacks& scriptStacks;
-    // @parts@
 
 
     // ---- the start ----
-    static void setUp();  // what has to be there before anything else of the game
     void start(std::vector<std::string> arguments);
     int worldListId = 1;  // the world, until another is chosen
     ServerAddress gameServer = {"", 0, 0, 0}, worldListServer = {"", 0, 0, 0};
@@ -340,9 +337,6 @@ private:
     void openAudio();
     void closeAudio();
 };
-
-// The client there is, for what isn't handed it yet
-inline Client& theClient() { return *Client::instance; }
 
 } // namespace rt4
 

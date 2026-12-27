@@ -22,18 +22,18 @@ void Npc::setType(const Ref<NpcType>& newType) {
     basTypeId = type->bastypeid;
 }
 
-int Npc::getSound() const {
-    const Ref<NpcType> now = type->variants ? type->getVariant() : type;
+int Npc::getSound(Client& client) const {
+    const Ref<NpcType> now = type->variants ? type->getVariant(client) : type;
     if (now == nullptr) return -1;
-    const Ref<BasType> bas = getBasType();
+    const Ref<BasType> bas = getBasType(client);
     if (movement.id == bas->idle) return now->idleSound;
     if (bas->run.has(movement.id)) return now->runSound;
     return bas->crawl.has(movement.id) ? now->crawlSound : now->walkSound;
 }
 
-int Npc::getBasId() const {
-    if (theClient().game != 0 && type->variants) {
-        const Ref<NpcType> now = type->getVariant();
+int Npc::getBasId(Client& client) const {
+    if (client.game != 0 && type->variants) {
+        const Ref<NpcType> now = type->getVariant(client);
         if (now != nullptr && now->bastypeid != -1) return now->bastypeid;
     }
     return basTypeId;
@@ -41,30 +41,30 @@ int Npc::getBasId() const {
 
 bool Npc::turnsAsItWalks() const { return type->rotationflag; }
 
-void Npc::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
+void Npc::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
     if (type == nullptr) return;
-    const BodyPose pose = getPose(false);
-    Ref<Model> body = type->getBodyModel(pose);
+    const BodyPose pose = getPose(client, false);
+    Ref<Model> body = type->getBodyModel(client, pose);
     if (body == nullptr) return;
     minY = body->getMinY();
-    const Ref<NpcType> now = type->variants ? type->getVariant() : type;
-    if (theClient().preferences.characterShadowsOn && now->hasshadow) {
+    const Ref<NpcType> now = type->variants ? type->getVariant(client) : type;
+    if (client.preferences.characterShadowsOn && now->hasshadow) {
         const CharacterShadow::Look look = {type->shadowcolor1, type->shadowcolor2, type->shadowcolormodifier1, type->shadowcolormodifier2, type->size};
-        const Ref<Model> shadow = theClient().characterShadow.make(look, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight});
-        drawFlat(*shadow, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level);
+        const Ref<Model> shadow = client.characterShadow.make(look, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight});
+        drawFlat(client, *shadow, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level);
     }
-    lean(*body);
-    const Slope slope = slopeAt(yaw);
+    lean(client, *body);
+    const Slope slope = slopeAt(client, yaw);
     slope.apply(*body);
-    Ref<Model> spotModel = getSpotModel(slope);
-    if (!theClient().gl.enabled && spotModel != nullptr) {
+    Ref<Model> spotModel = getSpotModel(client, slope);
+    if (!client.gl.enabled && spotModel != nullptr) {
         body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
         spotModel = nullptr;
     }
     for (const Ref<Model>& model : {body, spotModel}) {
         if (model == nullptr) continue;
         if (type->size == 1) model->pickable = true;
-        model->render(yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
+        model->render(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
     }
 }
 

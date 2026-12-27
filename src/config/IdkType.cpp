@@ -10,9 +10,9 @@ namespace rt4 {
 
 namespace {
 
-bool areReady(ArrayView<const int> models) {
+bool areReady(Client& client, ArrayView<const int> models) {
     bool isReady = true;
-    for (const int model : models) isReady &= model == -1 || theClient().idkTypes.modelsArchive->isFileReady(model, 0);
+    for (const int model : models) isReady &= model == -1 || client.idkTypes.modelsArchive->isFileReady(model, 0);
     return isReady;
 }
 
@@ -26,27 +26,27 @@ void IdkType::decodeField(int field, Buffer& buffer) {
     else colors.decodeField(field, buffer);
 }
 
-bool IdkType::isBodyModelReady() const { return models.empty() || areReady(models); }
-bool IdkType::isHeadModelReady() const { return areReady(headModels); }
+bool IdkType::isBodyModelReady(Client& client) const { return models.empty() || areReady(client, models); }
+bool IdkType::isHeadModelReady(Client& client) const { return areReady(client, headModels); }
 
-Ref<RawModel> IdkType::getBodyModel() const {
+Ref<RawModel> IdkType::getBodyModel(Client& client) const {
     if (models.empty()) return nullptr;
     const int count = models.length();
     UniqueArray<Ref<RawModel>> parts(count);
-    for (int i = 0; i < count; i++) parts[i] = RawModel::create(theClient().idkTypes.modelsArchive, models.at(i));
+    for (int i = 0; i < count; i++) parts[i] = RawModel::create(client.idkTypes.modelsArchive, models.at(i));
     const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
-    colors.applyWithoutPalette(*whole);
+    colors.applyWithoutPalette(client, *whole);
     return whole;
 }
 
-Ref<RawModel> IdkType::getHeadModel() const {
+Ref<RawModel> IdkType::getHeadModel(Client& client) const {
     int count = 0;
     UniqueArray<Ref<RawModel>> parts(headModels.length());
     for (const int model : headModels) {
-        if (model != -1) parts[count++] = RawModel::create(theClient().idkTypes.modelsArchive, model);
+        if (model != -1) parts[count++] = RawModel::create(client.idkTypes.modelsArchive, model);
     }
     const Ref<RawModel> whole = makeRef<RawModel>(parts, count);
-    colors.applyWithoutPalette(*whole);
+    colors.applyWithoutPalette(client, *whole);
     return whole;
 }
 

@@ -5,14 +5,20 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/Object.h"
 #include "core/UniqueArray.h"
 #include "core/Text.h"
 
 namespace rt4 {
 
+class Client;
+class QuickChatPhraseType;
+
 class Chat {
+    Client& client_;
+
 public:
-    Chat();
+    explicit Chat(Client& client);
     ~Chat();
 
     struct Hidden;
@@ -29,6 +35,14 @@ public:
     int size = 0;  // of all there ever were
     int transmitAt = 0;
     int publicFilter = 0, privateFilter = 0, tradeFilter = 0;
+
+    // The quick chat phrase that the user puts together
+    struct Phrase {
+        int id = 0;
+        Ref<QuickChatPhraseType> type;
+        UniqueArray<int> values;
+    };
+    Phrase phrase;
 
     void add(int phraseId, int type, const Text& message, const Text& clan, const Text& name);
     void add(const Text& name, int type, const Text& message);

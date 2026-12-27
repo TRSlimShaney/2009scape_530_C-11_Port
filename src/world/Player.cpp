@@ -37,30 +37,30 @@ namespace rt4 {
 Player::Player() = default;
 Player::~Player() = default;
 
-int Player::getSound() const {
-    const Ref<BasType> bas = getBasType();
+int Player::getSound(Client& client) const {
+    const Ref<BasType> bas = getBasType(client);
     if (movement.id == bas->idle) return idleSound;
     if (bas->run.has(movement.id)) return runSound;
     return bas->crawl.has(movement.id) ? crawlSound : walkSound;
 }
 
-int Player::getSize() const { return appearance == nullptr || appearance->npcId == -1 ? size : theClient().npcTypes.get(appearance->npcId)->size; }
+int Player::getSize(Client& client) const { return appearance == nullptr || appearance->npcId == -1 ? size : client.npcTypes.get(appearance->npcId)->size; }
 
-Text Player::getName() const {
+Text Player::getName(Client& client) const {
     Text name = username;
-    if (!theClient().players.titlesBefore.empty()) name = theClient().players.titlesBefore.at(titleIndex) + name;
-    if (!theClient().players.titlesAfter.empty()) name = name + theClient().players.titlesAfter.at(titleIndex);
+    if (!client.players.titlesBefore.empty()) name = client.players.titlesBefore.at(titleIndex) + name;
+    if (!client.players.titlesAfter.empty()) name = name + client.players.titlesAfter.at(titleIndex);
     return name;
 }
 
-void Player::decodeAppearance(Buffer& buffer) {
+void Player::decodeAppearance(Client& client, Buffer& buffer) {
     buffer.offset = 0;
     const int flags = buffer.g1();
     const bool showsSkill = (flags & 4) != 0;
     const int moved = -size;
     size = (flags >> 3 & 7) + 1;
-    xFine += (moved + getSize()) * 64;
-    yFine += (moved + getSize()) * 64;
+    xFine += (moved + getSize(client)) * 64;
+    yFine += (moved + getSize(client)) * 64;
     titleIndex = flags >> 6 & 3;
     skullHeadIcon = buffer.g1b();
     prayerHeadIcon = buffer.g1b();
@@ -81,15 +81,15 @@ void Player::decodeAppearance(Buffer& buffer) {
             parts[i] = (part - 256) | PlayerAppearance::KIT;
             continue;
         }
-        const int obj = theClient().equipment.objIds.at(part - 32768);
+        const int obj = client.equipment.objIds.at(part - 32768);
         parts[i] = obj | PlayerAppearance::OBJ;
-        const int objTeam = theClient().objTypes.get(obj)->team;
+        const int objTeam = client.objTypes.get(obj)->team;
         if (objTeam != 0) team = objTeam;
     }
     PlayerAppearance::Colors colors;
     for (size_t i = 0; i < colors.size(); i++) {
         const int color = buffer.g1();
-        colors[i] = color < theClient().playerModels.colorCount((int)i) ? color : 0;
+        colors[i] = color < client.playerModels.colorCount((int)i) ? color : 0;
     }
     basTypeId = buffer.g2();
     username = Base37::decode37(buffer.g8()).toTitleCase();
@@ -101,7 +101,7 @@ void Player::decodeAppearance(Buffer& buffer) {
 
     const int newRadius = buffer.g1();
     if (newRadius == 0) {
-        theClient().areaSounds.remove(Ref<Player>(this));
+        client.areaSounds.remove(Ref<Player>(this));
     } else {
         bool isNew = newRadius != soundRadius;
         for (int* const sound : {&idleSound, &crawlSound, &walkSound, &runSound}) {
@@ -110,67 +110,67 @@ void Player::decodeAppearance(Buffer& buffer) {
             *sound = id;
         }
         soundRadius = newRadius;
-        if (isNew) theClient().areaSounds.addOrUpdate(Ref<Player>(this), theClient().user.plane);
+        if (isNew) client.areaSounds.addOrUpdate(Ref<Player>(this), client.user.plane);
     }
     soundRadius = newRadius;
 
     if (appearance == nullptr) appearance = makeOwned<PlayerAppearance>();
     const bool changesShape = appearance->npcId != npcId;
-    appearance->set(colors, npcId, (flags & 1) != 0, parts, basTypeId);
+    appearance->set(client, colors, npcId, (flags & 1) != 0, parts, basTypeId);
     if (changesShape) {
-        xFine = steps[0].x * 128 + getSize() * 64;
-        yFine = steps[0].y * 128 + getSize() * 64;
+        xFine = steps[0].x * 128 + getSize(client) * 64;
+        yFine = steps[0].y * 128 + getSize(client) * 64;
     }
 }
 
 // Only while it is time for it. In place, but not turned: that comes with the body.
-Ref<Model> Player::getAttachedModel() {
+Ref<Model> Player::getAttachedModel(Client& client) {
     if (lowDetail || attachment.entity == nullptr) return nullptr;
-    if (theClient().cycle >= attachment.end) {
+    if (client.cycle >= attachment.end) {
         attachment.entity = nullptr;
         return nullptr;
     }
-    if (theClient().cycle < attachment.start) return nullptr;
-    const Ref<Model> model = castRef<Model>(instanceOf<Loc>(attachment.entity) ? castRef<Loc>(attachment.entity)->getEntity() : attachment.entity);
+    if (client.cycle < attachment.start) return nullptr;
+    const Ref<Model> model = castRef<Model>(instanceOf<Loc>(attachment.entity) ? castRef<Loc>(attachment.entity)->getEntity(client) : attachment.entity);
     return model;
 }
 
-void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
+void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
     if (appearance == nullptr) return;
-    const BodyPose pose = getPose(lowDetail);
-    Ref<Model> body = appearance->getBodyModel(pose);
+    const BodyPose pose = getPose(client, lowDetail);
+    Ref<Model> body = appearance->getBodyModel(client, pose);
     if (body == nullptr) return;
     minY = body->getMinY();
-    const auto drawBelow = [&](Model& model) { drawFlat(model, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level); };
-    if (theClient().preferences.characterShadowsOn && (appearance->npcId == -1 || theClient().npcTypes.get(appearance->npcId)->hasshadow)) {
-        drawBelow(*theClient().characterShadow.make({0, 0, 160, 240, 1}, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight}));
+    const auto drawBelow = [&](Model& model) { drawFlat(client, model, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, level); };
+    if (client.preferences.characterShadowsOn && (appearance->npcId == -1 || client.npcTypes.get(appearance->npcId)->hasshadow)) {
+        drawBelow(*client.characterShadow.make({0, 0, 160, 240, 1}, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight}));
     }
-    if (static_cast<const Object*>(theClient().players.self.get()) == static_cast<const Object*>(this)) {
+    if (static_cast<const Object*>(client.players.self.get()) == static_cast<const Object*>(this)) {
         // Arrows around the user, towards the places that are marked
         const auto drawArrow = [&](const HintArrow& hint, int dx, int dy) {
             const int distance = Wrapping(dx) * dx + Wrapping(dy) * dy;  // in quarters of a tile, squared
             if (distance < 16 || distance > 360000) return;
             const int angle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
-            const Ref<Model> arrow = theClient().hintArrows.make(hint.model, angle, xFine, yFine, tileHeight, *body);
+            const Ref<Model> arrow = client.hintArrows.make(hint.model, angle, xFine, yFine, tileHeight, *body);
             if (arrow != nullptr) drawBelow(*arrow);
         };
-        for (int i = (int)theClient().miniMap.arrows.size() - 1; i >= 0; i--) {
-            const HintArrow& arrow = theClient().miniMap.arrows[i];
+        for (int i = (int)client.miniMap.arrows.size() - 1; i >= 0; i--) {
+            const HintArrow& arrow = client.miniMap.arrows[i];
             if (arrow.model == -1) continue;
             const int target = arrow.target;
             Ref<PathingEntity> entity;
-            if (arrow.kind == HintArrow::NPC && target >= 0 && target < theClient().npcs.npcs.length()) entity = theClient().npcs.npcs.at(target);
-            if (arrow.kind == HintArrow::PLAYER && target >= 0 && target < theClient().players.players.length()) entity = theClient().players.players.at(target);
+            if (arrow.kind == HintArrow::NPC && target >= 0 && target < client.npcs.npcs.length()) entity = client.npcs.npcs.at(target);
+            if (arrow.kind == HintArrow::PLAYER && target >= 0 && target < client.players.players.length()) entity = client.players.players.at(target);
             if (entity != nullptr) drawArrow(arrow, entity->xFine / 32 - xFine / 32, entity->yFine / 32 - yFine / 32);
-            if (arrow.kind == HintArrow::TILE) drawArrow(arrow, (arrow.x - theClient().camera.originX) * 4 + 2 - xFine / 32, (arrow.y - theClient().camera.originY) * 4 + 2 - yFine / 32);
+            if (arrow.kind == HintArrow::TILE) drawArrow(arrow, (arrow.x - client.camera.originX) * 4 + 2 - xFine / 32, (arrow.y - client.camera.originY) * 4 + 2 - yFine / 32);
         }
     }
-    lean(*body);
-    const Slope slope = slopeAt(yaw);
+    lean(client, *body);
+    const Slope slope = slopeAt(client, yaw);
     slope.apply(*body);
-    Ref<Model> spotModel = lowDetail ? Ref<Model>() : getSpotModel(slope);
-    const Ref<Model> attached = getAttachedModel();
-    if (!theClient().gl.enabled) {
+    Ref<Model> spotModel = lowDetail ? Ref<Model>() : getSpotModel(client, slope);
+    const Ref<Model> attached = getAttachedModel(client);
+    if (!client.gl.enabled) {
         if (spotModel != nullptr) body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
         spotModel = nullptr;
         if (attached != nullptr) {  // which HD never draws
@@ -191,7 +191,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
     for (const Ref<Model>& model : {body, spotModel}) {
         if (model == nullptr) continue;
         model->pickable = true;
-        model->render(yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
+        model->render(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
     }
 }
 

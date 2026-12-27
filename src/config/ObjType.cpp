@@ -18,8 +18,8 @@ namespace rt4 {
 
 namespace {
 
-bool isReady(int model) { return theClient().objTypes.modelsArchive->isFileReady(model, 0); }
-Ref<RawModel> load(int model) { return RawModel::create(theClient().objTypes.modelsArchive, model); }
+bool isReady(Client& client, int model) { return client.objTypes.modelsArchive->isFileReady(model, 0); }
+Ref<RawModel> load(Client& client, int model) { return RawModel::create(client.objTypes.modelsArchive, model); }
 
 } // namespace
 
@@ -99,12 +99,12 @@ void ObjType::decodeField(int field, Buffer& buffer) {
     }
 }
 
-Ref<ObjType> ObjType::getCountVariant(int count) {
+Ref<ObjType> ObjType::getCountVariant(Client& client, int count) {
     int variant = -1;
     for (int i = 0; count > 1 && !countobj.empty() && i < countobj.length(); i++) {
         if (countco.at(i) != 0 && count >= countco.at(i)) variant = countobj.at(i);
     }
-    return variant == -1 ? Ref<ObjType>(this) : theClient().objTypes.get(variant);
+    return variant == -1 ? Ref<ObjType>(this) : client.objTypes.get(variant);
 }
 
 void ObjType::copyPicture(const ObjType& looks) {
@@ -142,70 +142,70 @@ void ObjType::makeLent(const ObjType& link, const ObjType& looks) {
     iops[4] = LocalizedText::of(Phrase::LENT_ITEM_RETURN);
 }
 
-Ref<Model> ObjType::getModel(int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame) {
-    const Ref<ObjType> shown = getCountVariant(count);
-    if (shown.get() != this) return shown->getModel(nextFrame, time, seq, 1, frame);
-    Ref<Model> made = theClient().objTypes.models.get(id);
+Ref<Model> ObjType::getModel(Client& client, int nextFrame, int time, const Ref<SeqType>& seq, int count, int frame) {
+    const Ref<ObjType> shown = getCountVariant(client, count);
+    if (shown.get() != this) return shown->getModel(client, nextFrame, time, seq, 1, frame);
+    Ref<Model> made = client.objTypes.models.get(id);
     if (made == nullptr) {
-        const Ref<RawModel> raw = load(model);
+        const Ref<RawModel> raw = load(client, model);
         if (raw == nullptr) return nullptr;
-        colors.apply(*raw);
-        made = raw->createModel(ambient + 64, contrast + 768, -50, -10, -50);
+        colors.apply(client, *raw);
+        made = raw->createModel(client, ambient + 64, contrast + 768, -50, -10, -50);
         if (isResized()) made->resize(resizeX, resizeY, resizeZ);
         made->pickable = true;
-        if (theClient().gl.enabled) castRef<GlModel>(made)->release(0, true);
-        theClient().objTypes.models.put(made, id);
+        if (client.gl.enabled) castRef<GlModel>(made)->release(client, 0, true);
+        client.objTypes.models.put(made, id);
     }
-    return seq == nullptr ? made : seq->animateEntity(made, frame, nextFrame, time);
+    return seq == nullptr ? made : seq->animateEntity(client, made, frame, nextFrame, time);
 }
 
-Ref<SoftwareModel> ObjType::getInvModel() const {
-    const Ref<RawModel> raw = load(model);
+Ref<SoftwareModel> ObjType::getInvModel(Client& client) const {
+    const Ref<RawModel> raw = load(client, model);
     if (raw == nullptr) return nullptr;
-    colors.apply(*raw);
-    const Ref<SoftwareModel> made = raw->createSoftwareModel(ambient + 64, contrast + 768);
+    colors.apply(client, *raw);
+    const Ref<SoftwareModel> made = raw->createSoftwareModel(client, ambient + 64, contrast + 768);
     if (isResized()) made->resize(resizeX, resizeY, resizeZ);
     return made;
 }
 
-bool ObjType::isHeadModelReady(bool female) const {
+bool ObjType::isHeadModelReady(Client& client, bool female) const {
     const int* const head = wornBy(female).head;
     if (head[0] == -1) return true;
-    bool ready = isReady(head[0]);
-    if (head[1] != -1) ready &= isReady(head[1]);
+    bool ready = isReady(client, head[0]);
+    if (head[1] != -1) ready &= isReady(client, head[1]);
     return ready;
 }
 
-bool ObjType::isWearModelReady(bool female) const {
+bool ObjType::isWearModelReady(Client& client, bool female) const {
     const int* const body = wornBy(female).body;
     if (body[0] == -1) return true;
-    bool ready = isReady(body[0]);
+    bool ready = isReady(client, body[0]);
     for (int i = 1; i < 3; i++) {
-        if (body[i] != -1) ready &= isReady(body[i]);
+        if (body[i] != -1) ready &= isReady(client, body[i]);
     }
     return ready;
 }
 
-Ref<RawModel> ObjType::getHeadModel(bool female) const {
+Ref<RawModel> ObjType::getHeadModel(Client& client, bool female) const {
     const int* const head = wornBy(female).head;
     if (head[0] == -1) return nullptr;
-    Ref<RawModel> whole = load(head[0]);
-    if (head[1] != -1) whole = makeRef<RawModel>(UniqueArray<Ref<RawModel>>{whole, load(head[1])}, 2);
-    colors.applyWithoutPalette(*whole);
+    Ref<RawModel> whole = load(client, head[0]);
+    if (head[1] != -1) whole = makeRef<RawModel>(UniqueArray<Ref<RawModel>>{whole, load(client, head[1])}, 2);
+    colors.applyWithoutPalette(client, *whole);
     return whole;
 }
 
-Ref<RawModel> ObjType::getBodyModel(bool female) const {
+Ref<RawModel> ObjType::getBodyModel(Client& client, bool female) const {
     const Worn& worn = wornBy(female);
     if (worn.body[0] == -1) return nullptr;
-    Ref<RawModel> whole = load(worn.body[0]);
+    Ref<RawModel> whole = load(client, worn.body[0]);
     if (worn.body[1] != -1) {  // the third is only for things that have a second
         const bool hasThird = worn.body[2] != -1;
-        const UniqueArray<Ref<RawModel>> parts{whole, load(worn.body[1]), hasThird ? load(worn.body[2]) : Ref<RawModel>()};
+        const UniqueArray<Ref<RawModel>> parts{whole, load(client, worn.body[1]), hasThird ? load(client, worn.body[2]) : Ref<RawModel>()};
         whole = makeRef<RawModel>(parts, hasThird ? 3 : 2);
     }
     if (worn.x != 0 || worn.y != 0 || worn.z != 0) whole->translate(worn.x, worn.y, worn.z);
-    colors.applyWithoutPalette(*whole);
+    colors.applyWithoutPalette(client, *whole);
     return whole;
 }
 

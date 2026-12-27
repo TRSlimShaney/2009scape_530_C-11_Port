@@ -7,11 +7,17 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 
 // The player's settings, kept in a file.
 class Preferences {
+    Client& client_;
+
+
 public:
+    explicit Preferences(Client& client) : client_(client) {}
+
     // The picture
     int brightness = 3;  // 1 to 4
     bool allLevelsVisible = true;

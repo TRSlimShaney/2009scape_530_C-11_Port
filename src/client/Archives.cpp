@@ -36,7 +36,7 @@ const int REVISION = 530;
 // What the server answers, or what went wrong
 enum Response { NONE = -1, OUT_OF_DATE = 6, FULL = 7, FULL_TOO = 9, CANT_CONNECT = 1000, NO_ANSWER = 1001, BROKEN = 1002 };
 
-bool isPlaying() { return theClient().state != Client::LOADING && theClient().state != Client::TITLE && theClient().state != Client::LOADING_TITLE_MAP; }
+bool isPlaying(Client& client) { return client.state != Client::LOADING && client.state != Client::TITLE && client.state != Client::LOADING_TITLE_MAP; }
 
 enum Step { CONNECT, CONNECTING, GREET, WAIT, HAND_OVER };
 } // namespace
@@ -59,26 +59,26 @@ namespace {
 
 typedef Archives::Hidden Hidden;
 
-void fail(Hidden& my, int response) {
-    theClient().archives.netQueue->errors++;
-    theClient().archives.netQueue->response = response;
+void fail(Client& client, Hidden& my, int response) {
+    client.archives.netQueue->errors++;
+    client.archives.netQueue->response = response;
     my.connection = nullptr;
     my.step = CONNECT;
 }
 
-void connect(Hidden& my) {
-    const bool isLoading = theClient().state == Client::STARTING || theClient().state == Client::LOADING;
+void connect(Client& client, Hidden& my) {
+    const bool isLoading = client.state == Client::STARTING || client.state == Client::LOADING;
     try {
         if (my.step == CONNECT) {
-            if (theClient().jsonConfig != nullptr) {
-                theClient().gameServer.host = theClient().jsonConfig->ip_management;
-                theClient().gameServer.port = theClient().jsonConfig->server_port + theClient().worldListId;
+            if (client.jsonConfig != nullptr) {
+                client.gameServer.host = client.jsonConfig->ip_management;
+                client.gameServer.port = client.jsonConfig->server_port + client.worldListId;
             }
-            my.connection = Connection::open(theClient().gameServer.host, theClient().gameServer.port);
+            my.connection = Connection::open(client, client.gameServer.host, client.gameServer.port);
             my.step = CONNECTING;
         }
         if (my.step == CONNECTING) {
-            if (my.connection->state() == Connection::FAILED) return fail(my, CANT_CONNECT);
+            if (my.connection->state() == Connection::FAILED) return fail(client, my, CANT_CONNECT);
             if (my.connection->state() == Connection::OPEN) my.step = GREET;
         }
         if (my.step == GREET) {
@@ -92,30 +92,30 @@ void connect(Hidden& my) {
         if (my.step == WAIT) {
             if (isLoading || my.connection->available() > 0) {
                 const int response = my.connection->read();
-                if (response != 0) return fail(my, response);
+                if (response != 0) return fail(client, my, response);
                 my.step = HAND_OVER;
             } else if (MonotonicClock::currentTimeMillis() - my.greetTime > 30000) {
-                return fail(my, NO_ANSWER);
+                return fail(client, my, NO_ANSWER);
             }
         }
         if (my.step == HAND_OVER) {
-            theClient().archives.netQueue->start(isPlaying(), std::move(my.connection));
+            client.archives.netQueue->start(isPlaying(client), std::move(my.connection));
             my.step = CONNECT;
         }
     } catch (const IoError&) {
-        fail(my, BROKEN);
+        fail(client, my, BROKEN);
     }
 }
 
 // After failures there is a pause before the next try, on the other port. After too many it is given up.
-const char* checkErrors(Hidden& my) {
-    const int errors = theClient().archives.netQueue->errors, response = theClient().archives.netQueue->response;
+const char* checkErrors(Client& client, Hidden& my) {
+    const int errors = client.archives.netQueue->errors, response = client.archives.netQueue->response;
     if (my.previousErrors < errors) {
         my.delay = std::min(250 * (errors - 1), 3000);
-        theClient().gameServer.switchPort();
+        client.gameServer.switchPort();
         if (errors >= 2 && response == OUT_OF_DATE) return "js5connect_outofdate";
         if (errors >= 4 && response == NONE) return "js5crc";
-        if (errors >= 4 && (theClient().state == Client::STARTING || theClient().state == Client::LOADING)) {
+        if (errors >= 4 && (client.state == Client::STARTING || client.state == Client::LOADING)) {
             if (response == FULL || response == FULL_TOO) return "js5connect_full";
             return response > 0 ? "js5connect" : "js5io";
         }
@@ -126,7 +126,7 @@ const char* checkErrors(Hidden& my) {
 
 } // namespace
 
-Archives::Archives() : hidden(new Hidden()) {}
+Archives::Archives(Client& client) : client_(client), hidden(new Hidden()) {}
 Archives::~Archives() = default;
 
 void Archives::openFiles(int cacheId) {
@@ -164,10 +164,10 @@ int Archives::indexPercentage() {
 const char* Archives::update() {
     Hidden& my = *hidden;
     if (!netQueue->loop()) {
-        const char* const problem = checkErrors(my);
+        const char* const problem = checkErrors(client_, my);
         if (problem != nullptr) return problem;
         if (my.delay > 0) my.delay--;
-        else connect(my);
+        else connect(client_, my);
     }
     if (my.masterIndex != nullptr) my.masterIndex->processResourceProviders();
     return nullptr;

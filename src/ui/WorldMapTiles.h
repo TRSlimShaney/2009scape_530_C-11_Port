@@ -6,10 +6,13 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 
 // What is on each tile of the map that the world map shows. Its tiles count from the top left.
 class WorldMapTiles {
+    Client& client_;
+
 public:
     struct Overlays {
         std::vector<uint8_t> ids;     // of FloTypes, + 1
@@ -30,7 +33,7 @@ public:
     std::vector<Icon> icons;
 
     // background: the color where the map is empty, or -1 for the sea
-    WorldMapTiles(int originX, int originY, int width, int length, int background);
+    WorldMapTiles(Client& client, int originX, int originY, int width, int length, int background);
 
     void readGround(Buffer& data);
     void readOverlays(Buffer& data, bool isUpper);
@@ -40,7 +43,7 @@ public:
     int backgroundAt(int x, int y) const;
     int colorOf(const Overlays& overlays, int tile) const;  // of a chunk; 0 for none and -1 for one that is not seen
 
-    static void pickTint();  // the ground is a little different every time
+    static void pickTint(Client& client);  // the ground is a little different every time
 
 private:
     std::vector<Chunk> chunks_;

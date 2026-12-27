@@ -30,42 +30,42 @@
 namespace rt4 {
 
 void TitleScreen::open() {
-    theClient().interfaces.closeAll();
-    theClient().interfaces.topLevelInterface = theClient().login.loginScreenId;
-    InterfaceLayout::fitAll(false);
-    theClient().screenAreas.redrawAll();
-    theClient().interfaces.runOnLoadScripts(theClient().interfaces.topLevelInterface);
-    start();
+    client_.interfaces.closeAll();
+    client_.interfaces.topLevelInterface = client_.login.loginScreenId;
+    InterfaceLayout::fitAll(client_, false);
+    client_.screenAreas.redrawAll();
+    client_.interfaces.runOnLoadScripts(client_.interfaces.topLevelInterface);
+    start(client_);
 }
 
 // In HD a part of the world, which the camera flies over; in SD a picture with flames
-void TitleScreen::start() {
-    theClient().miniMenu.defaultCursor = -1;
-    theClient().mouseCursor.show(theClient().mouseCursor.ofScripts);
-    theClient().players.self = makeRef<Player>();
-    theClient().players.self->xFine = theClient().players.self->yFine = 3000;
-    if (!theClient().gl.enabled) {
-        theClient().flames.load(theClient().archives.all[Archives::SPRITES]);
-        theClient().setState(Client::TITLE);
+void TitleScreen::start(Client& client) {
+    client.miniMenu.defaultCursor = -1;
+    client.mouseCursor.show(client.mouseCursor.ofScripts);
+    client.players.self = makeRef<Player>();
+    client.players.self->xFine = client.players.self->yFine = 3000;
+    if (!client.gl.enabled) {
+        client.flames.load(client.archives.all[Archives::SPRITES]);
+        client.setState(Client::TITLE);
         return;
     }
-    if (theClient().camera.mode == Camera::LOCKED) {
-        theClient().camera.view.x = theClient().camera.place.x << 7;
-        theClient().camera.view.y = theClient().camera.place.y << 7;
+    if (client.camera.mode == Camera::LOCKED) {
+        client.camera.view.x = client.camera.place.x << 7;
+        client.camera.view.y = client.camera.place.y << 7;
     } else {
-        theClient().camera.updateForLogin();
+        client.camera.updateForLogin();
     }
-    theClient().atmosphere.finishFade();
-    theClient().mapLoader.loadLoginScreen();
-    theClient().setState(Client::LOADING_TITLE_MAP);
+    client.atmosphere.finishFade();
+    client.mapLoader.loadLoginScreen();
+    client.setState(Client::LOADING_TITLE_MAP);
 }
 
 void TitleScreen::draw() {
-    if (theClient().interfaces.topLevelInterface != -1) InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
-    theClient().interfaceDrawing.draw();
-    Raster::resetClip();
-    theClient().padFocus.draw();  // not in the original
-    theClient().gameLoop.undrawnCycles = 0;
+    if (client_.interfaces.topLevelInterface != -1) InterfaceAnimation::update(client_, client_.interfaces.topLevelInterface);
+    client_.interfaceDrawing.draw();
+    Raster::resetClip(client_);
+    client_.padFocus.draw();  // not in the original
+    client_.gameLoop.undrawnCycles = 0;
 }
 
 struct TitleScreen::Hidden {
@@ -80,22 +80,22 @@ typedef TitleScreen::Hidden Hidden;
 
 } // namespace
 
-TitleScreen::TitleScreen() : hidden(new Hidden()) {}
+TitleScreen::TitleScreen(Client& client) : client_(client), hidden(new Hidden()) {}
 TitleScreen::~TitleScreen() = default;
 
 void TitleScreen::drawBackground() {
     Hidden& my = *hidden;
-    const int height = theClient().canvasHeight, width = height * 956 / 503;
-    my.background->renderResized((theClient().canvasWidth - width) / 2, 0, width, height);
-    my.logo->renderTransparent(theClient().canvasWidth / 2 - my.logo->width / 2, 18);
+    const int height = client_.canvasHeight, width = height * 956 / 503;
+    my.background->renderResized(client_, (client_.canvasWidth - width) / 2, 0, width, height);
+    my.logo->renderTransparent(client_, client_.canvasWidth / 2 - my.logo->width / 2, 18);
 }
 
 void TitleScreen::load(Js5& archive) {
     Hidden& my = *hidden;
     if (my.background != nullptr) return;
-    Raster::clear();
-    my.background = SpriteFile::byId(archive, my.backgroundId).sprite();
-    my.logo = SpriteFile::byId(archive, my.logoId).indexedSprite();
+    Raster::clear(client_);
+    my.background = SpriteFile::byId(archive, my.backgroundId).sprite(client_);
+    my.logo = SpriteFile::byId(archive, my.logoId).indexedSprite(client_);
     drawBackground();
 }
 

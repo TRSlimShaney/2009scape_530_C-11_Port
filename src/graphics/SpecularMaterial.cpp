@@ -18,25 +18,25 @@ namespace {
 // 1, a small bright spot, to 3, a wide one. Without cube maps they only get their color's alpha.
 class SpecularMaterial : public Material {
 public:
-    SpecularMaterial()
-        : cubes_(theClient().gl.arbTextureCubeMapSupported), thirdUnit_(theClient().gl.maxTextureUnits >= 3),
+    SpecularMaterial(Client& client)
+        : Material(client), cubes_(client_.gl.arbTextureCubeMapSupported), thirdUnit_(client_.gl.maxTextureUnits >= 3),
           made_(cubes_ && makeCubes()), lists_([this] { beginList(); }, [this] { endList(); }) {}
 
     int replaced() const override { return Materials::ALPHA; }
 
     void begin() override {
-        theClient().gl.setAlphaCombine(GL_REPLACE);
-        if (theClient().preferences.highDetailLighting) lists_.begin();
+        client_.gl.setAlphaCombine(GL_REPLACE);
+        if (client_.preferences.highDetailLighting) lists_.begin();
         else texEnv(GL_SOURCE0_ALPHA, GL_PRIMARY_COLOR);
     }
 
     void end() override {
-        if (theClient().preferences.highDetailLighting) lists_.end();
+        if (client_.preferences.highDetailLighting) lists_.end();
         else texEnv(GL_SOURCE0_ALPHA, GL_TEXTURE);
     }
 
     void setArgument(int shine) override {
-        if (!theClient().preferences.highDetailLighting || !cubes_) return;
+        if (!client_.preferences.highDetailLighting || !cubes_) return;
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_CUBE_MAP, textures_[shine - 1]);
         glActiveTexture(GL_TEXTURE0);
@@ -73,7 +73,7 @@ private:
                 glBindTexture(GL_TEXTURE_CUBE_MAP, textures_[i]);
                 glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_ALPHA, SIZE, SIZE, 0, GL_ALPHA, GL_UNSIGNED_BYTE, alpha[i]);
             }
-            theClient().glCleaner.onCardTexture += (int)sizeof alpha;
+            client_.glCleaner.onCardTexture += (int)sizeof alpha;
         }
         return true;
     }
@@ -101,7 +101,7 @@ private:
             texEnv(GL_SOURCE0_RGB, GL_PREVIOUS);
             texEnv(GL_SOURCE1_RGB, GL_PREVIOUS);
             texEnv(GL_OPERAND1_RGB, GL_SRC_ALPHA);
-            glBindTexture(GL_TEXTURE_2D, theClient().gl.defaultTextureId);
+            glBindTexture(GL_TEXTURE_2D, client_.gl.defaultTextureId);
             glEnable(GL_TEXTURE_2D);
         } else {
             texEnv(GL_COMBINE_RGB, GL_ADD);
@@ -148,6 +148,6 @@ private:
 
 } // namespace
 
-std::unique_ptr<Material> makeSpecularMaterial() { return std::unique_ptr<Material>(new SpecularMaterial()); }
+std::unique_ptr<Material> makeSpecularMaterial(Client& client) { return std::unique_ptr<Material>(new SpecularMaterial(client)); }
 
 } // namespace rt4

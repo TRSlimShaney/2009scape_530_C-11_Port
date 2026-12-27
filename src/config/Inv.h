@@ -7,11 +7,15 @@
 
 namespace rt4 {
 
+class Client;
+
 // What is in the containers that the server has told about, by their number: the items carried, those worn, the
 // bank... A place of one has an item's number, or -1, and how many of them there are.
 class Inv {
+    Client& client_;
+
 public:
-    Inv();
+    explicit Inv(Client& client);
     ~Inv();
 
     struct Hidden;

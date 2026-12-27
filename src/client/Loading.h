@@ -7,10 +7,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // What happens between the start of the program and the title screen.
 class Loading {
+    Client& client_;
+
 public:
-    Loading();
+    explicit Loading(Client& client);
     ~Loading();
 
     struct Hidden;

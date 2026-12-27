@@ -18,9 +18,6 @@ namespace {
 
 const int LONGEST = 1 << 22;  // samples: 256 steps for each, and twice that, are an int
 
-// Shared by all sounds. The packets give the modes, and these how they were packed.
-const VorbisSetup* setup;
-
 // The slope of a window that goes up over the given number of samples
 float windowAt(int sample, int length, double from) {
     const float sine = (float)std::sin(((double)sample + 0.5) / (double)length * 0.5 * 3.141592653589793 + from);
@@ -29,7 +26,7 @@ float windowAt(int sample, int length, double from) {
 
 } // namespace
 
-VorbisSound::VorbisSound(const Array<int8_t>& data) {
+VorbisSound::VorbisSound(const VorbisSetup& setup, const Array<int8_t>& data) : setup_(setup) {
     Buffer buffer(data);
     rate_ = buffer.g4();
     const int length = buffer.g4();
@@ -54,17 +51,17 @@ VorbisSound::VorbisSound(const Array<int8_t>& data) {
     }
 }
 
-Owned<VorbisSound> VorbisSound::create(Js5& archive, int group, int file) {
+Owned<VorbisSound> VorbisSound::create(Js5& archive, Owned<VorbisSetup>& setup, int group, int file) {
     if (setup == nullptr) {
         const Array<int8_t> header = archive.fetchFile(0, 0);
         if (header == nullptr) {
             archive.isFileReady(group, file);
             return nullptr;
         }
-        setup = new VorbisSetup(header);
+        setup = makeOwned<VorbisSetup>(header);
     }
     const Array<int8_t> data = archive.fetchFile(group, file);
-    return data == nullptr ? nullptr : makeOwned<VorbisSound>(data);
+    return data == nullptr ? nullptr : makeOwned<VorbisSound>(*setup, data);
 }
 
 Ref<PcmSound> VorbisSound::toPcmSound(int* budget) {
@@ -85,11 +82,11 @@ Ref<PcmSound> VorbisSound::toPcmSound(int* budget) {
 std::vector<float> VorbisSound::decodePacket(const Array<int8_t>& packet) {
     VorbisBits bits(packet);
     bits.readBit();
-    const size_t number = (size_t)bits.read(ints::bitLength((int)setup->modes.size() - 1));
-    if (number >= setup->modes.size()) throw Error("Bad mode of a packet");
-    const VorbisSetup::Mode& mode = setup->modes[number];
-    const int size = setup->transforms[mode.isLong].size();
-    const int shortSize = setup->transforms[0].size();
+    const size_t number = (size_t)bits.read(ints::bitLength((int)setup_.modes.size() - 1));
+    if (number >= setup_.modes.size()) throw Error("Bad mode of a packet");
+    const VorbisSetup::Mode& mode = setup_.modes[number];
+    const int size = setup_.transforms[mode.isLong].size();
+    const int shortSize = setup_.transforms[0].size();
     const bool isPreviousLong = mode.isLong && bits.readBit();
     const bool isNextLong = mode.isLong && bits.readBit();
 
@@ -99,17 +96,17 @@ std::vector<float> VorbisSound::decodePacket(const Array<int8_t>& packet) {
     const int leftStart = size / 4 - leftLength / 2;
     const int rightStart = size - size / 4 - rightLength / 2, rightEnd = rightStart + rightLength;
 
-    const VorbisMapping& mapping = setup->mappings[mode.mapping];
-    const VorbisFloor& floor = setup->floors[mapping.floors[mapping.channel]];
+    const VorbisMapping& mapping = setup_.mappings[mode.mapping];
+    const VorbisFloor& floor = setup_.floors[mapping.floors[mapping.channel]];
     VorbisFloor::Curve curve;
     Block block;
     block.size = size;
     block.windowEnd = rightEnd;
-    if (floor.decode(bits, setup->codebooks, curve)) {
+    if (floor.decode(bits, setup_.codebooks, curve)) {
         block.samples.resize(size);
-        for (int residue : mapping.residues) setup->residues[residue].decode(bits, setup->codebooks, block.samples, size / 2);
+        for (int residue : mapping.residues) setup_.residues[residue].decode(bits, setup_.codebooks, block.samples, size / 2);
         floor.apply(curve, block.samples, size / 2);
-        setup->transforms[mode.isLong].run(block.samples);
+        setup_.transforms[mode.isLong].run(block.samples);
         for (int i = 0; i < leftLength; i++) block.samples[leftStart + i] *= windowAt(i, leftLength, 0.0);
         for (int i = 0; i < rightLength; i++) block.samples[rightStart + i] *= windowAt(i, rightLength, 1.5707963267948966);
     }

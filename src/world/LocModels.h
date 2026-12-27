@@ -9,6 +9,7 @@
 
 namespace rt4 {
 
+class Client;
 struct AnimationFrame;
 class Entity;
 class LocType;
@@ -22,8 +23,10 @@ struct LocModel {
 
 // What objects look like
 class LocModels {
+    Client& client_;
+
 public:
-    LocModels();
+    explicit LocModels(Client& client);
     ~LocModels();
 
     struct Hidden;

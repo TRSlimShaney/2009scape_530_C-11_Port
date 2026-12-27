@@ -11,6 +11,8 @@
 
 namespace rt4 {
 
+class Client;
+
 // Letters of the system's font, for the world map's labels
 class WorldMapFont {
 public:
@@ -31,12 +33,12 @@ public:
     int lineHeight() const { return lineHeight_; }
     int ascent() const { return glyphs[0].top; }  // of capitals
     int widthOf(const Text& text) const;
-    void drawCentered(const Text& text, int x, int y, int color) const;  // y: the line it stands on. With a shadow.
+    void drawCentered(Client& client, const Text& text, int x, int y, int color) const;  // y: the line it stands on. With a shadow.
 
 private:
     int lineHeight_;
 
-    static void drawGlyph(const Glyph& glyph, int x, int y, int color);
+    static void drawGlyph(Client& client, const Glyph& glyph, int x, int y, int color);
 };
 
 // In all the sizes for the labels at the map's zooms

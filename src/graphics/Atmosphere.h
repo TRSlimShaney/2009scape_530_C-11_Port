@@ -7,11 +7,15 @@
 
 namespace rt4 {
 
+class Client;
+
 // The sun, the light from everywhere and the fog as OpenGL has them. They fade from one part of the
 // map's environment to the next one's.
 class Atmosphere {
+    Client& client_;
+
 public:
-    Atmosphere();
+    explicit Atmosphere(Client& client);
     ~Atmosphere();
 
     struct Hidden;

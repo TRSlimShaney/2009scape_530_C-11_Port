@@ -10,9 +10,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class PadTargets {
+    Client& client_;
+
 public:
-    PadTargets();
+    explicit PadTargets(Client& client);
     ~PadTargets();
 
     struct Hidden;

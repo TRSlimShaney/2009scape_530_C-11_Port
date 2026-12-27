@@ -23,8 +23,8 @@ namespace {
 using platform::Fsr;
 using platform::TextureCache;
 
-TextureCache::Key key(const Textures& from, int id, int size) {
-    return TextureCache::Key{id, size, theClient().preferences.textureDetail, from.definitions().getChecksum(), from.sprites().getChecksum()};
+TextureCache::Key key(Client& client, const Textures& from, int id, int size) {
+    return TextureCache::Key{id, size, client.preferences.textureDetail, from.definitions().getChecksum(), from.sprites().getChecksum()};
 }
 
 } // namespace
@@ -42,9 +42,9 @@ namespace {
 
 typedef TextureDetail::Hidden Hidden;
 
-void restart(Hidden& my, const Textures& from) {
+void restart(Client& client, Hidden& my, const Textures& from) {
     my.textures = &from;
-    my.scale = theClient().preferences.textureDetail;
+    my.scale = client.preferences.textureDetail;
     my.lowDetail = from.isLowDetail();
     my.left.clear();
     my.absent.clear();
@@ -54,14 +54,14 @@ void restart(Hidden& my, const Textures& from) {
 }
 
 // False if the texture's files aren't there yet.
-bool prepareOne(Textures& from, int id) {
+bool prepareOne(Client& client, Textures& from, int id) {
     const int size = from.getSize(id);
-    const TextureCache::Key k = key(from, id, size);
+    const TextureCache::Key k = key(client, from, id, size);
     if (TextureCache::has(k)) return true;
     const Array<int8_t> data = from.definitions().fetchFile(id, 0);
     if (data == nullptr) return false;
     // one of its own: Textures keeps few, and those are the ones being drawn
-    const Ref<GlTexture> texture = makeRef<GlTexture>(id, data);
+    const Ref<GlTexture> texture = makeRef<GlTexture>(client, id, data);
     if (texture->mipmaps() != GlTexture::GENERATED) return true;
     if (!texture->isReady(from)) return false;
     TextureCache::make(k, texture->drawRgba(from, size), texture->repeatsX(), texture->repeatsY(), false);
@@ -70,22 +70,22 @@ bool prepareOne(Textures& from, int id) {
 
 } // namespace
 
-TextureDetail::TextureDetail() : hidden(new Hidden()) {}
+TextureDetail::TextureDetail(Client& client) : client_(client), hidden(new Hidden()) {}
 TextureDetail::~TextureDetail() = default;
 
 void TextureDetail::apply() {
-    if (theClient().preferences.textureDetail != 1) TextureCache::setFolder(UserFolder::path.empty() ? std::string() : UserFolder::path + "textures/");
-    if (theClient().rasteriser.textures != nullptr) theClient().rasteriser.textures->clear();  // they are made again as they are next drawn
+    if (client_.preferences.textureDetail != 1) TextureCache::setFolder(UserFolder::path.empty() ? std::string() : UserFolder::path + "textures/");
+    if (client_.rasteriser.textures != nullptr) client_.rasteriser.textures->clear();  // they are made again as they are next drawn
 }
 
 int TextureDetail::create(GlTexture& texture, int size, Textures& textures, Array<int8_t>& rgba) {
-    const int scale = theClient().preferences.textureDetail;
+    const int scale = client_.preferences.textureDetail;
     if (scale == 1) return 1;
     const int levels = 4;
     std::shared_ptr<TextureCache::Job> job = texture.enlarging;
     texture.enlarging.reset();
     TextureCache::Images images;
-    const TextureCache::Key k = key(textures, texture.id, size);
+    const TextureCache::Key k = key(client_, textures, texture.id, size);
     if (job && job->done && job->key.scale == scale && job->key.size == size) {
         images = job->images;
     } else if (!TextureCache::load(k, images)) {
@@ -102,16 +102,16 @@ bool TextureDetail::finished(const GlTexture& texture) { return texture.enlargin
 
 bool TextureDetail::prepare(int milliseconds) {
     Hidden& my = *hidden;
-    if (theClient().preferences.textureDetail == 1 || theClient().rasteriser.textures == nullptr) return false;
-    Textures& from = *theClient().rasteriser.textures;
+    if (client_.preferences.textureDetail == 1 || client_.rasteriser.textures == nullptr) return false;
+    Textures& from = *client_.rasteriser.textures;
     if (!from.definitions().isIndexReady() || !from.sprites().isIndexReady()) return false;
-    if (my.textures != &from || my.scale != theClient().preferences.textureDetail || my.lowDetail != from.isLowDetail()) restart(my, from);
+    if (my.textures != &from || my.scale != client_.preferences.textureDetail || my.lowDetail != from.isLowDetail()) restart(client_, my, from);
     const int64_t end = MonotonicClock::currentTimeMillis() + milliseconds;
     // enough to keep the threads busy, and no more in memory than that
     while (!my.left.empty() && TextureCache::unfinished() < TextureCache::threads() * 3) {
         const int id = my.left.front();
         my.left.pop_front();
-        if (!prepareOne(from, id)) my.absent.push_back(id);
+        if (!prepareOne(client_, from, id)) my.absent.push_back(id);
         if (MonotonicClock::currentTimeMillis() >= end) break;
     }
     return !my.left.empty() || TextureCache::unfinished() > 0;
@@ -126,7 +126,7 @@ int TextureDetail::percentage() {
 
 void TextureDetail::frame() {
     Hidden& my = *hidden;
-    if (!theClient().gl.enabled || theClient().preferences.textureDetail == 1) return;
+    if (!client_.gl.enabled || client_.preferences.textureDetail == 1) return;
     prepare(3);
     // asking for one that isn't there downloads it
     if (my.left.empty() && !my.absent.empty()) {

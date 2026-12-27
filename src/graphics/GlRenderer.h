@@ -13,13 +13,17 @@ namespace platform { class Window; }
 
 namespace rt4 {
 
+class Client;
+
 // The HD renderer: its window's OpenGL context, and the state of OpenGL that the rest shares. What is set
 // here is only sent to OpenGL when it changes.
 class GlSprite;
 
 class GlRenderer {
+    Client& client_;
+
 public:
-    GlRenderer();
+    explicit GlRenderer(Client& client);
     ~GlRenderer();
 
     struct Hidden;
@@ -100,7 +104,7 @@ private:
     bool lighting_ = true, fog_ = true, depthTest_ = true, normalArray_ = true, textureMoved_ = false, flat_ = false;
     int textureId_ = -1;
     GLenum colorCombine_ = GL_MODULATE, alphaCombine_ = GL_MODULATE;
-    WindowArea viewport_;  // in the canvas's pixels
+    WindowArea viewport_ = {};  // in the canvas's pixels
     float biasDistance_ = 0.0f, depthBias_ = 0.0f;
 };
 

@@ -9,8 +9,8 @@
 
 namespace rt4 {
 
-Textures::Textures(Js5& definitions, Js5& infos, Js5& sprites, int capacity, bool lowDetail)
-    : definitions_(definitions), sprites_(sprites), lowDetail_(lowDetail) {
+Textures::Textures(Client& client, Js5& definitions, Js5& infos, Js5& sprites, int capacity, bool lowDetail)
+    : client_(client), definitions_(definitions), sprites_(sprites), lowDetail_(lowDetail) {
     setCapacity(capacity);
     Buffer data(infos.fetchFile(0, 0));
     infos_ = UniqueArray<TextureInfo>(data.g2());
@@ -58,7 +58,7 @@ Ref<GlTexture> Textures::find(int id) {
     if (texture != nullptr) return texture;
     const Array<int8_t> data = definitions_.fetchFile(id, 0);
     if (data == nullptr) return nullptr;
-    texture = makeRef<GlTexture>(id, data);
+    texture = makeRef<GlTexture>(client_, id, data);
     textures_->put(texture, id);
     return texture;
 }
@@ -79,19 +79,19 @@ ArrayView<const int> Textures::getMovingPixels(int id, float brightness) {
 }
 
 void Textures::scroll(int time) {
-    textures_->forEach([time](const Ref<GlTexture>& texture) { texture->scroll(time); });
+    textures_->forEach([time, this](const Ref<GlTexture>& texture) { texture->scroll(client_, time); });
 }
 
 void Textures::bind(int id) {
-    theClient().materials.set(info(id).material, info(id).materialArgument);
+    client_.materials.set(info(id).material, info(id).materialArgument);
     const Ref<GlTexture> texture = find(id);
-    if (texture != nullptr && texture->bind(*this, getSize(id))) return;
+    if (texture != nullptr && texture->bind(client_, *this, getSize(id))) return;
     Ref<SolidColorTexture> color = solidColors_->get(id);
     if (color == nullptr) {
-        color = makeRef<SolidColorTexture>(info(id).averageColor);
+        color = makeRef<SolidColorTexture>(client_, info(id).averageColor);
         solidColors_->put(color, id);
     }
-    color->bind();
+    color->bind(client_);
 }
 
 } // namespace rt4

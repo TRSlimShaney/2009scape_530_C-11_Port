@@ -47,13 +47,13 @@ typedef VarpDomain::Hidden Hidden;
 
 } // namespace
 
-VarpDomain::VarpDomain() : hidden(new Hidden()) {}
+VarpDomain::VarpDomain(Client& client) : client_(client), hidden(new Hidden()) {}
 VarpDomain::~VarpDomain() = default;
 
 void VarpDomain::reset() {
     Hidden& my = *hidden;
-    for (int i = 0; i < theClient().varpTypes.count; i++) {
-        if (theClient().varpTypes.get(i)->clientCode == 0) {
+    for (int i = 0; i < client_.varpTypes.count; i++) {
+        if (client_.varpTypes.get(i)->clientCode == 0) {
             varp.at(i) = 0;
             activeVarps.at(i) = 0;
         }
@@ -80,17 +80,17 @@ void VarpDomain::setVarp(int id, int value) {
 }
 
 int VarpDomain::getVarbit(int id) {
-    const Ref<VarbitType> type = theClient().varbitTypes.get(id);
+    const Ref<VarbitType> type = client_.varbitTypes.get(id);
     return (activeVarps.at(type->baseVar) >> type->startBit) & maskOf(*type);
 }
 
 void VarpDomain::setVarbitClient(int id, int value) {
-    const Ref<VarbitType> type = theClient().varbitTypes.get(id);
+    const Ref<VarbitType> type = client_.varbitTypes.get(id);
     setVarp(type->baseVar, withVarbit(activeVarps.at(type->baseVar), *type, value));
 }
 
 void VarpDomain::setVarbit(int value, int id) {
-    const Ref<VarbitType> type = theClient().varbitTypes.get(id);
+    const Ref<VarbitType> type = client_.varbitTypes.get(id);
     set(withVarbit(varp.at(type->baseVar), *type, value), type->baseVar);
 }
 
@@ -123,10 +123,10 @@ void VarpDomain::restoreAll() {
 }
 
 void VarpDomain::refreshMagicVarp(int id) {
-    theClient().interfaces.redrawOlder();
-    theClient().areaSounds.updateMulti();
+    client_.interfaces.redrawOlder();
+    client_.areaSounds.updateMulti();
     const int value = activeVarps.at(id);
-    switch (theClient().varpTypes.get(id)->clientCode) {
+    switch (client_.varpTypes.get(id)->clientCode) {
         case 5: mouseButtons = value; break;
         case 6: chatEffectsDisabled = value; break;
         case 9: inserting = value; break;

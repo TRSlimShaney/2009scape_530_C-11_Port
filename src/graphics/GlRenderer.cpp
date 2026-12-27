@@ -66,7 +66,7 @@ void setPerspective(Hidden& my, float left, float right, float bottom, float top
 
 } // namespace
 
-GlRenderer::GlRenderer() : hidden(new Hidden()) {}
+GlRenderer::GlRenderer(Client& client) : client_(client), hidden(new Hidden()) {}
 GlRenderer::~GlRenderer() = default;
 
 // ---- the window ----------------------------------------------------------------------------
@@ -80,10 +80,10 @@ void GlRenderer::init(platform::Window& window, int samples) {
             if (attempt > 5) return;
             platform::sleep(1000);
         }
-        glLineWidth((float)theClient().canvasScale);
+        glLineWidth((float)client_.canvasScale);
         enabled = true;
-        canvasWidth = theClient().canvasWidth;
-        canvasHeight = theClient().canvasHeight;
+        canvasWidth = client_.canvasWidth;
+        canvasHeight = client_.canvasHeight;
         if (!checkContext()) {
             quit();
             return;
@@ -141,7 +141,7 @@ bool GlRenderer::checkContext() {
         }
         if (model >= 7000 && model <= 7999) arbVboSupported = false;
         if (model >= 7000 && model <= 9250) extTexture3dSupported = false;
-        theClient().gl.streamsFromCard = arbVboSupported;  // on others it stays false, as in the original
+        client_.gl.streamsFromCard = arbVboSupported;  // on others it stays false, as in the original
     }
     return true;
 }
@@ -151,7 +151,7 @@ void GlRenderer::createTextures() {
     const uint32_t white = 0xFFFFFFFF;
     glBindTexture(GL_TEXTURE_2D, defaultTextureId);
     glTexImage2D(GL_TEXTURE_2D, 0, 4, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &white);
-    theClient().materials.load();
+    client_.materials.load();
 }
 
 void GlRenderer::initState() {
@@ -162,7 +162,7 @@ void GlRenderer::initState() {
     glEnable(GL_FOG);
     glEnable(GL_DEPTH_TEST);
     lighting_ = depthTest_ = fog_ = true;
-    theClient().materials.clear();
+    client_.materials.clear();
     for (GLenum unit : {GL_TEXTURE1, GL_TEXTURE0}) {
         glActiveTexture(unit);
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
@@ -199,18 +199,18 @@ void GlRenderer::initState() {
         glPointParameterf(GL_POINT_SIZE_MIN, 1.0f);
         glPointParameterf(GL_POINT_SIZE_MAX, std::min(largest, 1024.0f));
     }
-    theClient().atmosphere.setup();
-    theClient().lights.setup();
+    client_.atmosphere.setup();
+    client_.lights.setup();
 }
 
 void GlRenderer::quit() {
     Hidden& my = *hidden;
-    theClient().materials.unload();
+    client_.materials.unload();
     if (my.window) {
-        theClient().glCleaner.clear();
+        client_.glCleaner.clear();
         my.window.reset();
     }
-    theClient().lights.clear();
+    client_.lights.clear();
     enabled = false;
 }
 
@@ -218,14 +218,14 @@ void GlRenderer::setCanvasSize(int width, int height) {
     canvasWidth = width;
     canvasHeight = height;
     flat_ = false;
-    if (platform::OpenGl::isLoaded()) glLineWidth((float)theClient().canvasScale);  // not in the original: it can change
+    if (platform::OpenGl::isLoaded()) glLineWidth((float)client_.canvasScale);  // not in the original: it can change
 }
 
 GlRenderer::WindowArea GlRenderer::windowArea(int x, int y, int width, int height) {
     Hidden& my = *hidden;
     int left = 0, bottom = 0;
     if (my.window) my.window->getCanvasOrigin(left, bottom);
-    return {left + theClient().windowX(x), bottom + theClient().windowY(y), theClient().windowWidth(x, width), theClient().windowHeight(y, height)};
+    return {left + client_.windowX(x), bottom + client_.windowY(y), client_.windowWidth(x, width), client_.windowHeight(y, height)};
 }
 
 void GlRenderer::swapBuffers() {
@@ -248,7 +248,7 @@ void GlRenderer::copyFrontToBack() {
     for (GLenum capability : {GL_FOG, GL_BLEND, GL_DEPTH_TEST, GL_ALPHA_TEST}) glDisable(capability);
     glRasterPos2i(0, 0);
     const WindowArea canvas = windowArea(0, 0, canvasWidth, canvasHeight);
-    glCopyPixels(canvas.x, canvas.y, theClient().windowX(canvasWidth), theClient().windowY(canvasHeight), GL_COLOR);
+    glCopyPixels(canvas.x, canvas.y, client_.windowX(canvasWidth), client_.windowY(canvasHeight), GL_COLOR);
     glPopAttrib();
     glDrawBuffer(drawBuffer);
     glReadBuffer(readBuffer);
@@ -276,7 +276,7 @@ void GlRenderer::setViewport(int x, int y, int width, int height) {
 }
 
 void GlRenderer::begin2D() {
-    theClient().materials.clear();
+    client_.materials.clear();
     if (!flat_) {
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
@@ -321,10 +321,10 @@ void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int c
     if (pitch != 0.0f) glRotatef(pitch, 1.0f, 0.0f, 0.0f);
     if (yaw != 0.0f) glRotatef(yaw, 0.0f, 1.0f, 0.0f);
     flat_ = false;
-    theClient().rasteriser.screenLowerX = left;
-    theClient().rasteriser.screenUpperX = right;
-    theClient().rasteriser.screenLowerY = top;
-    theClient().rasteriser.screenUpperY = bottom;
+    client_.rasteriser.screenLowerX = left;
+    client_.rasteriser.screenUpperX = right;
+    client_.rasteriser.screenLowerY = top;
+    client_.rasteriser.screenUpperY = bottom;
 }
 
 void GlRenderer::setFullscreenCamera(int centerX, int centerY, int scaleX, int scaleY) {
@@ -384,8 +384,8 @@ void GlRenderer::setNormalArrayEnabled(bool enabled) {
 }
 
 void GlRenderer::restoreLighting() {
-    setLightingEnabled(theClient().preferences.highDetailLighting);
-    setNormalArrayEnabled(theClient().preferences.highDetailLighting);
+    setLightingEnabled(client_.preferences.highDetailLighting);
+    setNormalArrayEnabled(client_.preferences.highDetailLighting);
 }
 
 void GlRenderer::setTextureId(int id) {

@@ -66,12 +66,12 @@ typedef GameShell::Hidden Hidden;
 
 } // namespace
 
-GameShell::GameShell() : hidden(new Hidden()) {}
+GameShell::GameShell(Client& client) : client_(client), hidden(new Hidden()) {}
 GameShell::~GameShell() = default;
 
 void GameShell::fitCanvas(int mode) {
     Hidden& my = *hidden;
-    const double scale = mode >= 2 ? std::min(theClient().preferences.hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
+    const double scale = mode >= 2 ? std::min(client_.preferences.hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
     canvasScale = my.scaleX = my.scaleY = 1.0;
     if (scale > 1.0) {
         canvasWidth = std::max((int)(frameWidth / scale + 0.5), 765);
@@ -102,13 +102,13 @@ void GameShell::placeCanvas(int mode) {
     leftMargin = isFixed ? (frameWidth - 765) / 2 : 0;
     topMargin = 0;
     fitCanvas(mode);
-    if (theClient().gl.enabled) theClient().gl.setCanvasSize(canvasWidth, canvasHeight);
+    if (client_.gl.enabled) client_.gl.setCanvasSize(canvasWidth, canvasHeight);
     window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
 }
 
 void GameShell::updateCanvasSize() {
-    placeCanvas(theClient().displayMode.getWindowMode());
-    if (theClient().interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(true);
+    placeCanvas(client_.displayMode.getWindowMode());
+    if (client_.interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(client_, true);
     paintFrameLetterbox();
 }
 
@@ -116,8 +116,8 @@ void GameShell::renewCanvas() {
     Hidden& my = *hidden;
     if (mainWindow != nullptr) mainWindow->removeCanvas();
     window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
-    theClient().keyboard.releaseAll();
-    theClient().mouse.letGo();
+    client_.keyboard.releaseAll();
+    client_.mouse.letGo();
     my.hasFocus = true;
     focus = true;
     fullRedraw = true;
@@ -136,12 +136,12 @@ void GameShell::paintFrameLetterbox() {
 
 void GameShell::setWindowTitle() {
     std::string title = "2009Scape [Test]";
-    if (theClient().jsonConfig != nullptr) {
-        const std::string& address = theClient().jsonConfig->ip_management;
+    if (client_.jsonConfig != nullptr) {
+        const std::string& address = client_.jsonConfig->ip_management;
         if (address == "play.2009scape.org") title = "2009Scape [Live]";
         else if (address != "test.2009scape.org") title = "2009Scape [Local]";
     }
-    if (theClient().players.self != nullptr) title += theClient().players.self->username.isMissing() ? " - At Login" : " - " + theClient().players.self->username.toUtf8();
+    if (client_.players.self != nullptr) title += client_.players.self->username.isMissing() ? " - At Login" : " - " + client_.players.self->username.toUtf8();
     if (mainWindow != nullptr) mainWindow->setTitle(title);
 }
 
@@ -165,40 +165,40 @@ void GameShell::focusChanged(bool hasFocus) {
     if (hasFocus) {
         fullRedraw = true;
     } else {
-        theClient().keyboard.releaseAll();
-        theClient().mouse.letGo();
+        client_.keyboard.releaseAll();
+        client_.mouse.letGo();
     }
 }
 
 void GameShell::uncovered() {
     Hidden& my = *hidden;
     fullRedraw = true;
-    if (!theClient().gl.enabled && MonotonicClock::currentTimeMillis() - my.canvasTime > 1000) replaceCanvas = true;
+    if (!client_.gl.enabled && MonotonicClock::currentTimeMillis() - my.canvasTime > 1000) replaceCanvas = true;
 }
 
-void GameShell::keyPressed(int key) { theClient().keyboard.press(key); }
-void GameShell::keyReleased(int key) { theClient().keyboard.release(key); }
-void GameShell::typed(int c) { theClient().keyboard.typeLetter(c); }
+void GameShell::keyPressed(int key) { client_.keyboard.press(key); }
+void GameShell::keyReleased(int key) { client_.keyboard.release(key); }
+void GameShell::typed(int c) { client_.keyboard.typeLetter(c); }
 
 void GameShell::mouseMoved(int x, int y) {
-    theClient().mouse.idleLoops = 0;
-    theClient().mouse.moveTo(x, y);
+    client_.mouse.idleLoops = 0;
+    client_.mouse.moveTo(x, y);
 }
 
 void GameShell::mouseLeft() { mouseMoved(-1, -1); }
 
 void GameShell::mousePressed(int x, int y, bool isRight) {
     mouseMoved(x, y);
-    theClient().mouse.click(isRight ? 2 : 1);
-    theClient().mouse.hold(isRight ? 2 : 1);
+    client_.mouse.click(isRight ? 2 : 1);
+    client_.mouse.hold(isRight ? 2 : 1);
 }
 
 void GameShell::mouseReleased() {
-    theClient().mouse.idleLoops = 0;
-    theClient().mouse.letGo();
+    client_.mouse.idleLoops = 0;
+    client_.mouse.letGo();
 }
 
-void GameShell::wheelTurned(int by) { theClient().mouse.turnWheel(by); }
+void GameShell::wheelTurned(int by) { client_.mouse.turnWheel(by); }
 
 // ---- the loop ----------------------------------------------------------------------------------
 
@@ -208,7 +208,7 @@ void GameShell::configureTargetFPS() {
     int fps = 0;
     std::string option;
     if (options::get("clientFps", option)) fps = Text(option).toNumber();
-    if (fps == 0) fps = theClient().preferences.frameLimit;  // not in the original: the port menu's
+    if (fps == 0) fps = client_.preferences.frameLimit;  // not in the original: the port menu's
     setFpsTarget(fps == 0 ? displayFps() : fps);
 }
 
@@ -245,7 +245,7 @@ void GameShell::startApplication() {
 void GameShell::run() {
     try {
         renewCanvas();
-        theClient().raster.frameBuffer = FrameBuffer::create(canvasWidth, canvasHeight);
+        client_.raster.frameBuffer = FrameBuffer::create(client_, canvasWidth, canvasHeight);
         mainInit();
         timer.reset();
         loop();
@@ -266,16 +266,16 @@ void GameShell::loop() {
         // The original counted from when it last looked, which was late by some of a frame: in one of eight frames
         // two steps came at once.
         for (int steps = timer.count(STEP); steps > 0; steps--) {
-            theClient().smoothMotion.beforeStep();
+            client_.smoothMotion.beforeStep();
             updateGame();
         }
         if (sinceDraw < my.frameTime) continue;
         const int64_t due = my.frameTime;  // it can change on the way
         renderDelta = now - lastFrame;
         lastFrame = now;
-        theClient().padControls.frame((double)renderDelta / SECOND);  // not in the original
+        client_.padControls.frame((double)renderDelta / SECOND);  // not in the original
         turnCamera();
-        theClient().smoothMotion.setPart(1.0 - (double)timer.untilNext() / (STEP * 1000000));
+        client_.smoothMotion.setPart(1.0 - (double)timer.untilNext() / (STEP * 1000000));
         redraw();
         platform::noteFrame();
         // The original waited a whole frame from however late the last one was, so the rate fell short of the limit and
@@ -295,8 +295,8 @@ void GameShell::updateGame() {
 
 void GameShell::redraw() {
     Hidden& my = *hidden;
-    theClient().portMenu.frame();  // not in the original
-    theClient().textureDetail.frame();
+    client_.portMenu.frame();  // not in the original
+    client_.textureDetail.frame();
 
     // The rate, as an average of what it was at five moments
     const int64_t now = MonotonicClock::nanoseconds();
@@ -317,12 +317,12 @@ void GameShell::redraw() {
 }
 
 void GameShell::turnCamera() {
-    const auto isDown = [](Keyboard::Key key) { return (bool)theClient().keyboard.pressedKeys.at(key); };
+    const auto isDown = [this](Keyboard::Key key) { return (bool)client_.keyboard.pressedKeys.at(key); };
     const bool up = isDown(Keyboard::KEY_UP), down = isDown(Keyboard::KEY_DOWN), left = isDown(Keyboard::KEY_LEFT), right = isDown(Keyboard::KEY_RIGHT);
     if (!up && !down && !left && !right) return;
-    if (up || down) theClient().camera.pitch += up ? calcRenderDelta(18.0) : -calcRenderDelta(18.0);
-    if (left || right) theClient().camera.yaw += left ? -calcRenderDelta(24.0) : calcRenderDelta(24.0);
-    theClient().camera.limitAngles();
+    if (up || down) client_.camera.pitch += up ? calcRenderDelta(18.0) : -calcRenderDelta(18.0);
+    if (left || right) client_.camera.yaw += left ? -calcRenderDelta(24.0) : calcRenderDelta(24.0);
+    client_.camera.limitAngles();
 }
 
 void GameShell::shutdown() {

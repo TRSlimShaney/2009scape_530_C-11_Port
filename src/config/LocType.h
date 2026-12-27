@@ -12,6 +12,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 
 // "Location": a thing of the scenery, such as a wall, a tree or a door.
@@ -98,11 +99,11 @@ public:
     UniqueArray<int> bgsounds;  // now and then one of these, from min to max apart
     int bgsoundmin = 0, bgsoundmax = 0;
 
-    Ref<LocType> getVariant() const;  // null when it isn't there now
-    bool hasAreaSound() const;
+    Ref<LocType> getVariant(Client& client) const;  // null when it isn't there now
+    bool hasAreaSound(Client& client) const;
     // Both also start to load what is missing.
-    bool isReady() const;
-    bool isReady(int shape) const;
+    bool isReady(Client& client) const;
+    bool isReady(Client& client, int shape) const;
     void postDecode() override;
 
 protected:

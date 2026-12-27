@@ -45,25 +45,25 @@ void choose(const Row& row) {
 }
 
 // To the next row that can be used
-void move(int by) {
-    const std::vector<Row> rows = theClient().portMenuPages.rows();
+void move(Client& client, int by) {
+    const std::vector<Row> rows = client.portMenuPages.rows();
     const int count = (int)rows.size();
-    int to = theClient().portMenuPages.row;
+    int to = client.portMenuPages.row;
     do to = (to + by + count) % count;
-    while (!rows[to].isUsable && to != theClient().portMenuPages.row);
-    theClient().portMenuPages.row = to;
+    while (!rows[to].isUsable && to != client.portMenuPages.row);
+    client.portMenuPages.row = to;
 }
 
-void press(int key) {
-    const Row row = theClient().portMenuPages.rows()[theClient().portMenuPages.row];
+void press(Client& client, int key) {
+    const Row row = client.portMenuPages.rows()[client.portMenuPages.row];
     switch (key) {
-    case Overlay::UP: move(-1); break;
-    case Overlay::DOWN: move(1); break;
+    case Overlay::UP: move(client, -1); break;
+    case Overlay::DOWN: move(client, 1); break;
     case Overlay::ENTER: choose(row); break;
-    case Overlay::BACK: theClient().portMenuPages.back(); break;
+    case Overlay::BACK: client.portMenuPages.back(); break;
     case Overlay::ERASE:
         if (row.field == nullptr) {
-            if (theClient().portMenuPages.page != Pages::EDIT_SERVER) theClient().portMenuPages.back();
+            if (client.portMenuPages.page != Pages::EDIT_SERVER) client.portMenuPages.back();
         } else if (!row.field->text.empty()) {
             row.field->text.pop_back();
         }
@@ -76,8 +76,8 @@ void press(int key) {
     }
 }
 
-void type(char c) {
-    Pages::Field* const field = theClient().portMenuPages.rows()[theClient().portMenuPages.row].field;
+void type(Client& client, char c) {
+    Pages::Field* const field = client.portMenuPages.rows()[client.portMenuPages.row].field;
     if (field != nullptr && field->text.size() < field->most && field->takes(c)) field->text += c;
 }
 
@@ -93,13 +93,13 @@ namespace {
 
 typedef PortMenu::Hidden Hidden;
 
-void useMouse(Hidden& my, Overlay::Input::Kind kind, int x, int y) {
+void useMouse(Client& client, Hidden& my, Overlay::Input::Kind kind, int x, int y) {
     const Layout& l = my.layout;
     if (l.rowHeight == 0 || x < l.left || x >= l.right || y < l.top) return;
-    const std::vector<Row> rows = theClient().portMenuPages.rows();
+    const std::vector<Row> rows = client.portMenuPages.rows();
     const int at = (y - l.top) / l.rowHeight;
     if (at >= (int)rows.size() || !rows[at].isUsable) return;
-    theClient().portMenuPages.row = at;
+    client.portMenuPages.row = at;
     if (kind == Overlay::Input::MOVE) return;
     const Row& row = rows[at];
     const bool isRight = kind == Overlay::Input::RIGHT_CLICK;
@@ -108,12 +108,12 @@ void useMouse(Hidden& my, Overlay::Input::Kind kind, int x, int y) {
     else if (!isRight && row.field == nullptr) choose(row);
 }
 
-void take(Hidden& my, const Overlay::Input& in) {
+void take(Client& client, Hidden& my, const Overlay::Input& in) {
     switch (in.kind) {
-    case Overlay::Input::KEY: press(in.x); break;
-    case Overlay::Input::TEXT: type((char)in.x); break;
-    case Overlay::Input::WHEEL: if (in.y != 0) move(in.y > 0 ? -1 : 1); break;
-    default: useMouse(my, in.kind, in.x, in.y); break;
+    case Overlay::Input::KEY: press(client, in.x); break;
+    case Overlay::Input::TEXT: type(client, (char)in.x); break;
+    case Overlay::Input::WHEEL: if (in.y != 0) move(client, in.y > 0 ? -1 : 1); break;
+    default: useMouse(client, my, in.kind, in.x, in.y); break;
     }
 }
 
@@ -170,10 +170,10 @@ void drawRow(Overlay::Picture& p, const Row& row, bool isPicked, int y, int rowH
     if (showsChange || row.follow) write(p, ">", BOLD, size, p.width - margin - size, textY, color);
 }
 
-void draw(Hidden& my) {
-    const std::vector<Row> rows = theClient().portMenuPages.rows();
-    const Pages::Size window = theClient().portMenuPages.windowSize();
-    std::string state = theClient().portMenuPages.title() + std::to_string(window.width) + " x " + std::to_string(window.height) + "/" + std::to_string(theClient().portMenuPages.row) + (Gamepad::inUse() ? "pad" : "");
+void draw(Client& client, Hidden& my) {
+    const std::vector<Row> rows = client.portMenuPages.rows();
+    const Pages::Size window = client.portMenuPages.windowSize();
+    std::string state = client.portMenuPages.title() + std::to_string(window.width) + " x " + std::to_string(window.height) + "/" + std::to_string(client.portMenuPages.row) + (Gamepad::inUse() ? "pad" : "");
     for (const Row& row : rows) state += "/" + row.label + "=" + row.value + (row.isUsable ? "" : "!");
     if (state == my.drawn) return;
     my.drawn = state;
@@ -191,47 +191,47 @@ void draw(Hidden& my) {
     my.layout = Layout{p.x, p.x + p.width, p.x + valueX, p.y + head, rowHeight};
 
     fill(p, 0, 0, p.width, std::max(2, size / 6), LINE);
-    write(p, theClient().portMenuPages.title(), BOLD, size * 4 / 3, size, size * 3 / 4, LINE);
-    for (int i = 0; i < (int)rows.size(); i++) drawRow(p, rows[i], i == theClient().portMenuPages.row, head + i * rowHeight, rowHeight, size, valueX);
-    write(p, hintOf(rows[theClient().portMenuPages.row]), PLAIN, std::max(11, size * 4 / 5), size, p.height - foot + size * 3 / 4, GREY);
+    write(p, client.portMenuPages.title(), BOLD, size * 4 / 3, size, size * 3 / 4, LINE);
+    for (int i = 0; i < (int)rows.size(); i++) drawRow(p, rows[i], i == client.portMenuPages.row, head + i * rowHeight, rowHeight, size, valueX);
+    write(p, hintOf(rows[client.portMenuPages.row]), PLAIN, std::max(11, size * 4 / 5), size, p.height - foot + size * 3 / 4, GREY);
     Overlay::show(p);
 }
 
 } // namespace
 
-PortMenu::PortMenu() : hidden(new Hidden()) {}
+PortMenu::PortMenu(Client& client) : client_(client), hidden(new Hidden()) {}
 PortMenu::~PortMenu() = default;
 
 void PortMenu::frame() {
     Hidden& my = *hidden;
-    if (theClient().mainWindow == nullptr) return;
+    if (client_.mainWindow == nullptr) return;
     const bool isOpen = Overlay::isOpen();
     if (isOpen && !my.wasOpen) {
-        theClient().portMenuPages.open(Pages::SETTINGS);
-        while (!theClient().portMenuPages.rows()[theClient().portMenuPages.row].isUsable) theClient().portMenuPages.row++;  // Close always is
+        client_.portMenuPages.open(Pages::SETTINGS);
+        while (!client_.portMenuPages.rows()[client_.portMenuPages.row].isUsable) client_.portMenuPages.row++;  // Close always is
         my.drawn.clear();
         my.layout.rowHeight = 0;
     }
     my.wasOpen = isOpen;
     if (!isOpen) return;
     Overlay::Input in;
-    while (Overlay::isOpen() && Overlay::next(in)) take(my, in);
+    while (Overlay::isOpen() && Overlay::next(in)) take(client_, my, in);
     if (!Overlay::isOpen()) return;
     // the mode can change under the menu (full screen losing focus)
-    if (theClient().portMenuPages.page == Pages::WINDOW_SIZE && theClient().portMenuPages.isFullScreen()) theClient().portMenuPages.open(Pages::SETTINGS);
-    theClient().portMenuPages.row = std::min(theClient().portMenuPages.row, (int)theClient().portMenuPages.rows().size() - 1);
-    draw(my);
+    if (client_.portMenuPages.page == Pages::WINDOW_SIZE && client_.portMenuPages.isFullScreen()) client_.portMenuPages.open(Pages::SETTINGS);
+    client_.portMenuPages.row = std::min(client_.portMenuPages.row, (int)client_.portMenuPages.rows().size() - 1);
+    draw(client_, my);
 }
 
 void PortMenu::applySaved() {
-    theClient().textureDetail.apply();
-    platform::Scaling::enable(theClient().preferences.sdScaling);
-    if (theClient().preferences.tweening != 0) theClient().seqTypes.setTweening(theClient().preferences.tweening);
-    if (theClient().preferences.frameLimit != 0) theClient().configureTargetFPS();
-    if (theClient().preferences.windowWidth == 0 || theClient().mainWindow == nullptr) return;
+    client_.textureDetail.apply();
+    platform::Scaling::enable(client_.preferences.sdScaling);
+    if (client_.preferences.tweening != 0) client_.seqTypes.setTweening(client_.preferences.tweening);
+    if (client_.preferences.frameLimit != 0) client_.configureTargetFPS();
+    if (client_.preferences.windowWidth == 0 || client_.mainWindow == nullptr) return;
     int width = 0, height = 0;
     platform::displayArea(width, height);
-    if (theClient().preferences.windowWidth <= width && theClient().preferences.windowHeight <= height) theClient().mainWindow->setSize(theClient().preferences.windowWidth, theClient().preferences.windowHeight);
+    if (client_.preferences.windowWidth <= width && client_.preferences.windowHeight <= height) client_.mainWindow->setSize(client_.preferences.windowWidth, client_.preferences.windowHeight);
 }
 
 } // namespace rt4

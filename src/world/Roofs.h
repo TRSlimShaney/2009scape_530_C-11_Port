@@ -8,10 +8,17 @@
 
 namespace rt4 {
 
+class Client;
+
 // Finds the roofs that are in the way, which aren't drawn: every roof above the player's level, or,
 // with "remove roofs selectively", those over the player and between them and the camera.
 class Roofs {
+    Client& client_;
+
+
 public:
+    explicit Roofs(Client& client) : client_(client) {}
+
     static const int NONE = -1000000;
 
     // Roofs left out: walls and floors in there hide nothing.

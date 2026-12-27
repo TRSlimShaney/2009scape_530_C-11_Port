@@ -69,8 +69,15 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
   than the call, except for what lives as long as the client.
 - **`Ref` and `Array` count their references** (`core/Object.h`, `core/Array.h`), for what is really shared. Take
   them as const references.
-- **`RT4_CHECKED`** (off by default, on in the builds for tests) makes a null reference or an index outside an array throw an `Error`. Bad
-  data must not get that far: what reads it turns it down, with `at()`, `need()` or an `Error` of its own.
+- **`RT4_CHECKED`** (off by default, on in the builds for tests) makes a null reference or an index outside an
+  array throw an `Error`. Bad data must not get that far: what reads it turns it down, with `at()`, `need()` or
+  an `Error` of its own.
+- **There are no global values** outside `core` and `platform`. `Client` (`client/Client.h`) owns one object of
+  each kind (`client.scene`, `client.chat`, ...), and `main` owns the client. A function that needs any of them
+  takes a `Client& client` first; an object that needs them all the time keeps it as `client_`; scripts have
+  `s.client`. Take what you need out of it before a loop over triangles or pixels.
+- **`Hidden`** is what only one source file knows of a class: declared in the header, defined in the `.cpp`. There
+  a method starts with `Hidden& my = *hidden;`.
 - **Text is `Text`**, in the game's character set. It is converted only where it enters or leaves: files,
   the network, the clipboard.
 - **Archives are asked by group, then file**, and answer with nothing while a download is under way. Code that
@@ -80,6 +87,7 @@ HD waits for the graphics driver's own thread, not for the graphics card. What w
 
 | Thing | Owner |
 |---|---|
+| All that follows here | `Client`, which makes it in the order of `Client::Parts` and removes it the other way round |
 | Archives, the files and queues behind them | `Archives`, for as long as the client runs; everyone else borrows them |
 | The connection to the server | `Protocol`; the one for downloads goes to `Js5NetQueue` |
 | Tiles, the ground, walls, decorations | `SceneGraph`'s grids, and the `Tile` in them |

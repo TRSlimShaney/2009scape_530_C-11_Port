@@ -7,11 +7,17 @@
 
 namespace rt4 {
 
+class Client;
 class FrameBuffer;
 
 // The picture the software renderer draws on, and Raster's shapes on it
 class SoftwareRaster {
+    Client& client_;
+
+
 public:
+    explicit SoftwareRaster(Client& client);
+
     Array<int> pixels;  // 0x00RRGGBB
     int width = 0, height = 0;
     Owned<FrameBuffer> frameBuffer;  // the game's own picture, for the window
@@ -49,10 +55,10 @@ public:
     void drawLine(int x1, int y1, int x2, int y2, int color);
     void drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness);
     void drawRect(int x, int y, int width, int height, int color);
-    static void drawRectAlpha(int x, int y, int width, int height, int color, int alpha);
+    static void drawRectAlpha(Client& client, int x, int y, int width, int height, int color, int alpha);
     void fillRect(int x, int y, int width, int height, int color);
-    static void fillRectAlpha(int x, int y, int width, int height, int color, int alpha);
-    static void fillCircleAlpha(int x, int y, int radius, int color, int alpha);
+    static void fillRectAlpha(Client& client, int x, int y, int width, int height, int color, int alpha);
+    static void fillCircleAlpha(Client& client, int x, int y, int radius, int color, int alpha);
     void clearMasked(int x, int y, ArrayView<const int> starts, ArrayView<const int> widths);  // to black, for each row from y on
 };
 

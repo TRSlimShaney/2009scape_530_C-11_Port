@@ -9,6 +9,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Js5;
 class SoftwareSprite;
@@ -36,7 +37,12 @@ struct MapInfo {
 };
 
 class MapList {
+    Client& client_;
+
+
 public:
+    explicit MapList(Client& client);
+
     std::vector<MapInfo> maps;  // they stay where they are, once read
     Borrowed<Js5> archive;
     UniqueArray<Ref<SoftwareSprite>> icons;

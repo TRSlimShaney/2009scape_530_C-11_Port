@@ -16,12 +16,12 @@
 #include "client/Archives.h"
 #include "core/Array.h"
 #include "core/QuickExit.h"
+#include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
 #include "core/Errors.h"
 #include "DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
-#include "client/Client.h"
 #include "client/GameShell.h"
 #include "config/BasTypeList.h"
 #include "config/CursorTypeList.h"
@@ -239,7 +239,7 @@ int run(int argc, char** argv) {
         else images = argv[i];
     }
 
-    rt4::Client::setUp();
+    rt4::setUpClient();
     diskCache.open(argv[1]);
     Borrowed<Js5> a[29];
     for (int i = 0; i <= 28; i++) a[i] = js5(i);
@@ -273,7 +273,7 @@ int run(int argc, char** argv) {
     theClient().msiTypes.init(a[2], a[8]);
     theClient().equipment.init();
     theClient().sprites.load(a[8]);
-    theClient().rasteriser.textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
+    theClient().rasteriser.textures = makeOwned<Textures>(theClient(), a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
     if (hd) theClient().rasteriser.textures->setCapacity(200);
     rt4::seedRandomDouble(530LL);
     theClient().rasteriser.setBrightness(0.7f);
@@ -295,7 +295,7 @@ int run(int argc, char** argv) {
         theClient().interfaces.topLevelInterface = id;
         std::string result = "ok";
         try {
-            InterfaceLayout::fitAll(false);
+            InterfaceLayout::fitAll(theClient(), false);
             theClient().screenAreas.redrawAll();
             theClient().interfaces.runOnLoadScripts(id);
         } catch (const std::exception& t) {
@@ -308,7 +308,7 @@ int run(int argc, char** argv) {
             try {
                 for (int c = 0; c < (f == 0 ? 0 : CYCLES_PER_FRAME); c++) {
                     theClient().cycle++;
-                    InterfaceAnimation::update(id);
+                    InterfaceAnimation::update(theClient(), id);
                 }
                 renderFrame();
             } catch (const std::exception& t) {

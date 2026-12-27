@@ -9,9 +9,13 @@
 
 namespace rt4 {
 
+class Client;
+
 class PadKeys {
+    Client& client_;
+
 public:
-    PadKeys();
+    explicit PadKeys(Client& client);
     ~PadKeys();
 
     struct Hidden;

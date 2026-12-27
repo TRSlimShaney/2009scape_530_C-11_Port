@@ -8,6 +8,7 @@
 
 namespace rt4 {
 
+class Client;
 class Buffer;
 class Component;
 class Connection;
@@ -15,7 +16,12 @@ class Npc;
 class Player;
 
 class Protocol {
+    Client& client_;
+
+
 public:
+    explicit Protocol(Client& client);
+
     Packet inboundBuffer = Packet(65536);
     Packet outboundBuffer = Packet(5000);
     Owned<Connection> socket;  // null if there is none

@@ -22,11 +22,11 @@ const int SIZE = SceneGraph::SIZE;
 
 bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
-Tile* tileAt(int level, int x, int y) { return theClient().scene.tiles().at(level, x, y).get(); }
+Tile* tileAt(Client& client, int level, int x, int y) { return client.scene.tiles().at(level, x, y).get(); }
 
 // The object of the scenery layer that starts on a tile
-Ref<Scenery> locAt(int level, int x, int y) {
-    if (const Tile* const tile = tileAt(level, x, y)) {
+Ref<Scenery> locAt(Client& client, int level, int x, int y) {
+    if (const Tile* const tile = tileAt(client, level, x, y)) {
         for (int i = 0; i < tile->sceneryLen; i++) {
             const Ref<Scenery>& scenery = tile->scenery[i];
             if (scenery->isLoc() && scenery->xMin == x && scenery->yMin == y) return scenery;
@@ -50,50 +50,50 @@ void takeOff(Tile& tile, const Scenery& scenery) {
     for (int i = 0; i < tile.sceneryLen; i++) tile.allScenerySides |= tile.scenerySides[i];
 }
 
-void takeOff(const Ref<Scenery>& scenery) {
+void takeOff(Client& client, const Ref<Scenery>& scenery) {
     for (int x = scenery->xMin; x <= scenery->xMax; x++) {
         for (int y = scenery->yMin; y <= scenery->yMax; y++) {
-            if (Tile* const tile = tileAt(scenery->level, x, y)) takeOff(*tile, *scenery);
+            if (Tile* const tile = tileAt(client, scenery->level, x, y)) takeOff(*tile, *scenery);
         }
     }
 }
 
 // Under water, scenery makes the water of its tiles the same.
-void spreadWater(const Scenery& scenery) {
+void spreadWater(Client& client, const Scenery& scenery) {
     int water = 0;
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            if (const int here = theClient().scene.tileWaterData.at(x, y)) water = here;
+            if (const int here = client.scene.tileWaterData.at(x, y)) water = here;
         }
     }
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            int& here = theClient().scene.tileWaterData.at(x, y);
+            int& here = client.scene.tileWaterData.at(x, y);
             if (here == 0) here = water;
         }
     }
 }
 
 // Puts it on its tiles. False if they aren't all on the map, or one is full.
-bool putOn(const Ref<Scenery>& scenery) {
+bool putOn(Client& client, const Ref<Scenery>& scenery) {
     const Scenery& it = *scenery;
     for (int x = it.xMin; x <= it.xMax; x++) {
         for (int y = it.yMin; y <= it.yMax; y++) {
             if (!isOnMap(x, y)) return false;
-            const Tile* const tile = tileAt(it.level, x, y);
+            const Tile* const tile = tileAt(client, it.level, x, y);
             if (tile != nullptr && tile->sceneryLen >= Tile::MAX_SCENERY) return false;
         }
     }
     for (int x = it.xMin; x <= it.xMax; x++) {
         for (int y = it.yMin; y <= it.yMax; y++) {
             const int sides = (x > it.xMin ? WEST : 0) | (x < it.xMax ? EAST : 0) | (y > it.yMin ? SOUTH : 0) | (y < it.yMax ? NORTH : 0);
-            Tile& tile = theClient().scene.makeTile(it.level, x, y);
+            Tile& tile = client.scene.makeTile(it.level, x, y);
             tile.scenery[tile.sceneryLen] = scenery;
             tile.scenerySides[tile.sceneryLen++] = sides;
             tile.allScenerySides |= sides;
         }
     }
-    if (theClient().scene.isUnderwater()) spreadWater(it);
+    if (client.scene.isUnderwater()) spreadWater(client, it);
     return true;
 }
 
@@ -118,8 +118,8 @@ Owned<Thing> makeInMiddle(int x, int y, int zFine, int64_t key) {
     return thing;
 }
 
-int middleHeight(int level, int x, int y) {
-    const Grid<int>& heights = theClient().scene.tileHeights()[level];
+int middleHeight(Client& client, int level, int x, int y) {
+    const Grid<int>& heights = client.scene.tileHeights()[level];
     return (heights.at(x, y) + heights.at(x + 1, y) + heights.at(x, y + 1) + heights.at(x + 1, y + 1)) / 4;
 }
 
@@ -127,18 +127,18 @@ bool canMerge(const Ref<Entity>& entity) { return entity != nullptr && entity->c
 
 // Smooths the light where an object touches those on the next tiles and on the level above. Those
 // before it have been done with the others.
-void mergeNormals(const Ref<Entity>& entity, int level, int x, int y, int width, int length) {
-    for (int above = 0; above < 2 && level + above < theClient().scene.levels(); above++) {
+void mergeNormals(Client& client, const Ref<Entity>& entity, int level, int x, int y, int width, int length) {
+    for (int above = 0; above < 2 && level + above < client.scene.levels(); above++) {
         const bool isSameLevel = above == 0;
         const int fromX = x - above, toX = x + width, fromY = y - 1, toY = y + length;
         for (int atX = std::max(fromX, 0); atX <= std::min(toX, SIZE - 1); atX++) {
             for (int atY = std::max(fromY, 0); atY <= std::min(toY, SIZE - 1); atY++) {
                 if (isSameLevel && atX < toX && atY < toY && (atY >= y || atX == x)) continue;
-                const Tile* const tile = tileAt(level + above, atX, atY);
+                const Tile* const tile = tileAt(client, level + above, atX, atY);
                 if (tile == nullptr) continue;
-                const int down = middleHeight(level + above, atX, atY) - middleHeight(level, x, y);
+                const int down = middleHeight(client, level + above, atX, atY) - middleHeight(client, level, x, y);
                 const auto merge = [&](const Ref<Entity>& other, int otherX, int otherY, int otherWidth, int otherLength) {
-                    if (canMerge(other)) entity->mergeNormals(other, (otherX - x) * 128 + (otherWidth - width) * 64, down, (otherY - y) * 128 + (otherLength - length) * 64, isSameLevel);
+                    if (canMerge(other)) entity->mergeNormals(client, other, (otherX - x) * 128 + (otherWidth - width) * 64, down, (otherY - y) * 128 + (otherLength - length) * 64, isSameLevel);
                 };
                 if (tile->wall != nullptr) {
                     merge(tile->wall->primary, atX, atY, 1, 1);
@@ -154,13 +154,13 @@ void mergeNormals(const Ref<Entity>& entity, int level, int x, int y, int width,
     }
 }
 
-void mergeDecorNormals(const Ref<Entity>& entity, int level, int x, int y) {
+void mergeDecorNormals(Client& client, const Ref<Entity>& entity, int level, int x, int y) {
     static const int STEPS[][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
     for (const auto& step : STEPS) {
         if (!isOnMap(x + step[0], y + step[1])) continue;
-        const Tile* const tile = tileAt(level, x + step[0], y + step[1]);
+        const Tile* const tile = tileAt(client, level, x + step[0], y + step[1]);
         if (tile != nullptr && tile->groundDecor != nullptr && canMerge(tile->groundDecor->entity)) {
-            entity->mergeNormals(tile->groundDecor->entity, step[0] * 128, 0, step[1] * 128, true);
+            entity->mergeNormals(client, tile->groundDecor->entity, step[0] * 128, 0, step[1] * 128, true);
         }
     }
 }
@@ -177,7 +177,7 @@ typedef SceneGraph::Hidden Hidden;
 
 } // namespace
 
-SceneGraph::SceneGraph() : hidden(new Hidden()) {}
+SceneGraph::SceneGraph(Client& client) : client_(client), hidden(new Hidden()) {}
 SceneGraph::~SceneGraph() = default;
 
 void SceneGraph::clear() {
@@ -187,7 +187,7 @@ void SceneGraph::clear() {
         for (std::vector<Owned<GlTile>>& level : map->meshes) level.clear();
     }
     my.moving.clear();
-    theClient().occlusion.clear();
+    client_.occlusion.clear();
 }
 
 void SceneGraph::init(int tileVisibility, bool withUnderwater) {
@@ -220,7 +220,7 @@ void SceneGraph::setBaseLevel(int level) {
     }
 }
 
-bool SceneGraph::allLevelsAreVisible() { return theClient().gl.enabled || theClient().preferences.allLevelsVisible; }
+bool SceneGraph::allLevelsAreVisible() { return client_.gl.enabled || client_.preferences.allLevelsVisible; }
 
 int SceneGraph::getRenderLevel(int y, int x, int plane) {
     if ((renderFlags.at(plane, x, y) & 8) != 0) return 0;
@@ -254,7 +254,7 @@ void SceneGraph::bridgeTile(int x, int y) {
     Owned<Tile> below = std::move(tiles().at(0, x, y));
     for (int level = 0; level < 3; level++) {
         tiles().at(level, x, y) = std::move(tiles().at(level + 1, x, y));
-        Tile* const tile = tileAt(level, x, y);
+        Tile* const tile = tileAt(client_, level, x, y);
         if (tile == nullptr) continue;
         tile->drawLevel--;
         for (int i = 0; i < tile->sceneryLen; i++) {
@@ -270,29 +270,29 @@ void SceneGraph::mergeNormals() {
     for (int level = 0; level < levels(); level++) {
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
-                Tile* const tile = tileAt(level, x, y);
+                Tile* const tile = tileAt(client_, level, x, y);
                 if (tile == nullptr) continue;
                 if (Wall* const wall = tile->wall.get()) {
                     if (canMerge(wall->primary)) {
-                        rt4::mergeNormals(wall->primary, level, x, y, 1, 1);
+                        rt4::mergeNormals(client_, wall->primary, level, x, y, 1, 1);
                         if (canMerge(wall->secondary)) {
-                            rt4::mergeNormals(wall->secondary, level, x, y, 1, 1);
-                            wall->primary->mergeNormals(wall->secondary, 0, 0, 0, false);
-                            wall->secondary = wall->secondary->createModel();
+                            rt4::mergeNormals(client_, wall->secondary, level, x, y, 1, 1);
+                            wall->primary->mergeNormals(client_, wall->secondary, 0, 0, 0, false);
+                            wall->secondary = wall->secondary->createModel(client_);
                         }
-                        wall->primary = wall->primary->createModel();
+                        wall->primary = wall->primary->createModel(client_);
                     }
                 }
                 for (int i = 0; i < tile->sceneryLen; i++) {
                     Scenery& scenery = *tile->scenery[i];
                     if (!canMerge(scenery.entity)) continue;
-                    rt4::mergeNormals(scenery.entity, level, x, y, scenery.xMax + 1 - scenery.xMin, scenery.yMax + 1 - scenery.yMin);
-                    scenery.entity = scenery.entity->createModel();
+                    rt4::mergeNormals(client_, scenery.entity, level, x, y, scenery.xMax + 1 - scenery.xMin, scenery.yMax + 1 - scenery.yMin);
+                    scenery.entity = scenery.entity->createModel(client_);
                 }
                 if (GroundDecor* const decor = tile->groundDecor.get()) {
                     if (!canMerge(decor->entity)) continue;
-                    mergeDecorNormals(decor->entity, level, x, y);
-                    decor->entity = decor->entity->createModel();
+                    mergeDecorNormals(client_, decor->entity, level, x, y);
+                    decor->entity = decor->entity->createModel(client_);
                 }
             }
         }
@@ -300,14 +300,14 @@ void SceneGraph::mergeNormals() {
 }
 
 int64_t SceneGraph::getKey(int level, int layer, int x, int y) {
-    const Tile* const tile = tileAt(level, x, y);
+    const Tile* const tile = tileAt(client_, level, x, y);
     if (tile == nullptr) return 0;
     switch (layer) {
         case MapLocs::WALL: return tile->wall == nullptr ? 0 : tile->wall->key;
         case MapLocs::WALL_DECOR: return tile->wallDecor == nullptr ? 0 : tile->wallDecor->key;
         case MapLocs::GROUND_DECOR: return tile->groundDecor == nullptr ? 0 : tile->groundDecor->key;
         case MapLocs::SCENERY: {
-            const Ref<Scenery> scenery = locAt(level, x, y);
+            const Ref<Scenery> scenery = locAt(client_, level, x, y);
             return scenery == nullptr ? 0 : scenery->key;
         }
         default: return 0;
@@ -315,14 +315,14 @@ int64_t SceneGraph::getKey(int level, int layer, int x, int y) {
 }
 
 Ref<Entity>* SceneGraph::getEntity(int level, int layer, int x, int y, bool second) {
-    Tile* const tile = tileAt(level, x, y);
+    Tile* const tile = tileAt(client_, level, x, y);
     if (tile == nullptr) return nullptr;
     switch (layer) {
         case MapLocs::WALL: return tile->wall == nullptr ? nullptr : second ? &tile->wall->secondary : &tile->wall->primary;
         case MapLocs::WALL_DECOR: return tile->wallDecor == nullptr ? nullptr : second ? &tile->wallDecor->secondary : &tile->wallDecor->primary;
         case MapLocs::GROUND_DECOR: return tile->groundDecor == nullptr ? nullptr : &tile->groundDecor->entity;
         case MapLocs::SCENERY: {
-            Scenery* const scenery = locAt(level, x, y).get();
+            Scenery* const scenery = locAt(client_, level, x, y).get();
             return scenery == nullptr ? nullptr : &scenery->entity;
         }
         default: return nullptr;
@@ -330,7 +330,7 @@ Ref<Entity>* SceneGraph::getEntity(int level, int layer, int x, int y, bool seco
 }
 
 bool SceneGraph::hasKey(int level, int x, int y, int64_t key) {
-    const Tile* const tile = tileAt(level, x, y);
+    const Tile* const tile = tileAt(client_, level, x, y);
     if (tile == nullptr) return false;
     if (tile->wall != nullptr && tile->wall->key == key) return true;
     if (tile->wallDecor != nullptr && tile->wallDecor->key == key) return true;
@@ -361,7 +361,7 @@ void SceneGraph::setWallDecor(int level, int x, int y, int zFine, const Ref<Enti
 }
 
 void SceneGraph::moveWallDecor(int level, int x, int y, int wallThickness) {
-    const Tile* const tile = tileAt(level, x, y);
+    const Tile* const tile = tileAt(client_, level, x, y);
     if (tile == nullptr || tile->wallDecor == nullptr) return;
     tile->wallDecor->xOffset = tile->wallDecor->xOffset * wallThickness / 16;
     tile->wallDecor->yOffset = tile->wallDecor->yOffset * wallThickness / 16;
@@ -383,27 +383,27 @@ bool SceneGraph::addScenery(int level, int x, int y, int zFine, int width, int l
     scenery->yMin = y;
     scenery->xMax = x + width - 1;
     scenery->yMax = y + length - 1;
-    return putOn(scenery);
+    return putOn(client_, scenery);
 }
 
 Owned<Wall> SceneGraph::removeWall(int level, int x, int y) {
-    Tile* const tile = tileAt(level, x, y);
+    Tile* const tile = tileAt(client_, level, x, y);
     return tile == nullptr ? Owned<Wall>() : std::move(tile->wall);
 }
 
 Owned<WallDecor> SceneGraph::removeWallDecor(int level, int x, int y) {
-    Tile* const tile = tileAt(level, x, y);
+    Tile* const tile = tileAt(client_, level, x, y);
     return tile == nullptr ? Owned<WallDecor>() : std::move(tile->wallDecor);
 }
 
 Owned<GroundDecor> SceneGraph::removeGroundDecor(int level, int x, int y) {
-    Tile* const tile = tileAt(level, x, y);
+    Tile* const tile = tileAt(client_, level, x, y);
     return tile == nullptr ? Owned<GroundDecor>() : std::move(tile->groundDecor);
 }
 
 Ref<Scenery> SceneGraph::removeScenery(int level, int x, int y) {
-    const Ref<Scenery> scenery = locAt(level, x, y);
-    if (scenery != nullptr) takeOff(scenery);
+    const Ref<Scenery> scenery = locAt(client_, level, x, y);
+    if (scenery != nullptr) takeOff(client_, scenery);
     return scenery;
 }
 
@@ -425,7 +425,7 @@ void SceneGraph::setObjStack(int level, int x, int y, int zFine, const Ref<Entit
 }
 
 void SceneGraph::removeObjStack(int level, int x, int y) {
-    if (Tile* const tile = tileAt(level, x, y)) tile->objStack = nullptr;
+    if (Tile* const tile = tileAt(client_, level, x, y)) tile->objStack = nullptr;
 }
 
 void SceneGraph::addMoving(int level, int xFine, int yFine, int zFine, int radius, const Ref<Entity>& entity, int angle, int64_t key, bool isLong) {
@@ -449,12 +449,12 @@ void SceneGraph::addMovingOn(int level, int xFine, int yFine, int zFine, const R
     scenery->yMin = yMin;
     scenery->xMax = xMax;
     scenery->yMax = yMax;
-    if (putOn(scenery)) my.moving.push_back(scenery);
+    if (putOn(client_, scenery)) my.moving.push_back(scenery);
 }
 
 void SceneGraph::removeMoving() {
     Hidden& my = *hidden;
-    for (const Ref<Scenery>& scenery : my.moving) takeOff(scenery);
+    for (const Ref<Scenery>& scenery : my.moving) takeOff(client_, scenery);
     my.moving.clear();
 }
 

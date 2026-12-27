@@ -5,10 +5,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // What happens while the player is in the world
 class GameLoop {
+    Client& client_;
+
 public:
-    GameLoop();
+    explicit GameLoop(Client& client);
     ~GameLoop();
 
     struct Hidden;

@@ -21,20 +21,20 @@ std::vector<int> argb(const Array<int8_t>& pixels, const Array<int>& palette) {
 
 } // namespace
 
-GlIndexedSprite::GlIndexedSprite(const SpriteSize& size, const Array<int8_t>& pixels, const Array<int>& palette)
-    : IndexedSprite(size), texture_(argb(pixels, palette).data(), size.width, size.height) {}
+GlIndexedSprite::GlIndexedSprite(Client& client, const SpriteSize& size, const Array<int8_t>& pixels, const Array<int>& palette)
+    : IndexedSprite(size), texture_(client, argb(pixels, palette).data(), size.width, size.height) {}
 
-void GlIndexedSprite::renderTransparent(int x, int y) {
-    theClient().gl.begin2DReplace();
+void GlIndexedSprite::renderTransparent(Client& client, int x, int y) {
+    client.gl.begin2DReplace();
     texture_.choose();
-    const HudFilter filter(0, 0, width, height, 0);
+    const HudFilter filter(client, 0, 0, width, height, 0);
     texture_.draw(x + xOffset, y + yOffset);
 }
 
-void GlIndexedSprite::renderAlpha(int x, int y, int alpha) {
-    theClient().gl.begin2DModulate();
+void GlIndexedSprite::renderAlpha(Client& client, int x, int y, int alpha) {
+    client.gl.begin2DModulate();
     texture_.choose();
-    const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
+    const HudFilter filter(client, 0, 0, width, height, HudFilter::Sharp::TINT);
     glColor4f(1.0f, 1.0f, 1.0f, (float)alpha / 256.0f);
     texture_.draw(x + xOffset, y + yOffset);
 }

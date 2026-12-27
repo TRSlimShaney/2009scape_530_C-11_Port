@@ -11,6 +11,7 @@
 
 namespace rt4 {
 
+class Client;
 class GlBuffer;
 class GlVertexBufferObject;
 class RawModel;
@@ -23,10 +24,10 @@ class SoftwareIndexedSprite;
 // marked as no longer valid. A model that doesn't change any more can do without the arrays then.
 class GlModel : public Model {
 public:
-    static void resetCopyTargets();  // for a new OpenGL context
+    static void resetCopyTargets(Client& client);  // for a new OpenGL context
 
-    GlModel();
-    GlModel(RawModel& model, int ambient, int contrast, bool sortsByPriority);
+    explicit GlModel(Client& client);
+    GlModel(Client& client, RawModel& model, int ambient, int contrast, bool sortsByPriority);
     virtual ~GlModel();
 
     bool isMergeable = false;  // see mergeNormals
@@ -43,17 +44,17 @@ public:
         bool ambient = false;
         bool contrast = false;
     };
-    Ref<GlModel> copyWith(const Changes& changes) const;
-    virtual Ref<Model> copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) override;
-    virtual Ref<Model> copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) override;
-    virtual Ref<Model> copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) override;
+    Ref<GlModel> copyWith(Client& client, const Changes& changes) const;
+    virtual Ref<Model> copyForLoc(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) override;
+    virtual Ref<Model> copyForEntity(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) override;
+    virtual Ref<Model> copyForAnimation(Client& client, bool shareAlpha, bool shareColors, bool shareNormals) override;
 
     virtual void turnQuarters(int clockwise, bool turnNormals) override;
     void rotateEighth();  // with the normals
     void mirrorZ();
     virtual void resize(int scaleX, int scaleY, int scaleZ) override;
     void recolor(int16_t from, int16_t to);
-    void retexture(int16_t from, int16_t to);
+    void retexture(Client& client, int16_t from, int16_t to);
     int ambient() const { return ambient_; }
     int contrast() const { return contrast_; }
     void setAmbient(int ambient);
@@ -64,19 +65,19 @@ public:
     virtual void verticesChanged() override;
 
     virtual bool canMerge() override;
-    virtual void mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool hideShared) override;
-    virtual Ref<Entity> createModel() override;  // when merging is done
+    virtual void mergeNormals(Client& client, Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool hideShared) override;
+    virtual Ref<Entity> createModel(Client& client) override;  // when merging is done
 
     enum Part : int { VERTICES = 1, COLORS = 2, NORMALS = 4, TEXTURE_COORDINATES = 8, TRIANGLES = 16, BONES = 32 };
     // Lets go of these arrays, and of the texture coordinates in any case, once they are in buffers.
     // now: without waiting for it to be drawn. What is let go can't be changed any more.
-    void release(int parts, bool now);
+    void release(Client& client, int parts, bool now);
 
     // Its shadow on the ground, from the light of the area, in eighths; in this sprite if it is large
     // enough.
-    Ref<SoftwareIndexedSprite> createShadow(const Ref<SoftwareIndexedSprite>& reusable);
-    virtual void render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane) override;
-    virtual void draw(int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
+    Ref<SoftwareIndexedSprite> createShadow(Client& client, const Ref<SoftwareIndexedSprite>& reusable);
+    virtual void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane) override;
+    virtual void draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
 
 private:
     struct Normals {
@@ -110,7 +111,7 @@ private:
     int releasedParts_ = 0;  // after it is next drawn
 
     struct CopyTarget {
-        CopyTarget();
+        explicit CopyTarget(Client& client);
         Ref<GlModel> model;
         Array<int8_t> alpha;
         Array<int16_t> colors;
@@ -120,7 +121,7 @@ private:
         Ref<GlBuffer> normalBuffer;
     };
     friend struct GlModelCopies;
-    Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool shareNormals) const;
+    Ref<Model> copyTo(Client& client, CopyTarget& target, bool shareAlpha, bool shareColors, bool shareNormals) const;
 
     virtual void alphaChanged() override;
     virtual void colorsChanged() override;
@@ -132,16 +133,18 @@ private:
     int addCorner(int vertex, int64_t kind, std::vector<int64_t>& kinds);
     int invalidParts() const;
     void forget(int parts);
-    void pack(int parts, bool stream);
-    void packColors(uint8_t* bytes);
+    void pack(Client& client, int parts, bool stream);
+    void packColors(Client& client, uint8_t* bytes);
     int lightOn(int corner, int lightX, int lightY, int lightZ, int ambient, int strength);
-    void packTriangles();
-    void pickTriangles(const View& view, int64_t key) const;
-    void drawBuffers();
+    void packTriangles(Client& client);
+    void pickTriangles(Client& client, const View& view, int64_t key) const;
+    void drawBuffers(Client& client);
 };
 
 // What the models that change in every frame are copied to
 struct GlModelCopies {
+    explicit GlModelCopies(Client& client);
+
     GlModel::CopyTarget loc, entity, animation;
 };
 

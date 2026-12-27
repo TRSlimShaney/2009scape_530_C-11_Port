@@ -9,10 +9,14 @@
 
 namespace rt4 {
 
+class Client;
+
 // Not in the original: walking with the left stick, which also opens the doors in the way if it is to (PadSettings::opensDoors).
 class PadWalk {
+    Client& client_;
+
 public:
-    PadWalk();
+    explicit PadWalk(Client& client);
     ~PadWalk();
 
     struct Hidden;

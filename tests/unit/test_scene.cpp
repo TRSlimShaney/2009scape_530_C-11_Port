@@ -29,6 +29,7 @@
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/QuickExit.h"
+#include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
 #include "core/Errors.h"
 #include "client/GameLoop.h"
@@ -106,7 +107,6 @@
 #include "audio/MixerPcmStream.h"
 #include "audio/MusicPlayer.h"
 #include "cache/Js5NetQueue.h"
-#include "client/Client.h"
 #include "client/GameShell.h"
 #include "config/BasType.h"
 #include "graphics/Model.h"
@@ -255,7 +255,7 @@ void setOverheads() {
         e->chatColor = spec[1];
         e->chatEffect = spec[2];
         e->chatLoops = spec[3];
-        if (spec[4] != -1) e->addHit(spec[4], spec[5]);
+        if (spec[4] != -1) e->addHit(theClient(), spec[4], spec[5]);
         if (spec[6] != -1) {
             e->hitpointsBarVisibleUntil = theClient().cycle + 300;
             e->hitpointsBar = spec[6];
@@ -549,7 +549,7 @@ void setUpFrame(int iface) {
     theClient().interfaces.openInterfaces.clear();
     theClient().interfaces.reset();
     theClient().interfaces.topLevelInterface = iface;
-    InterfaceLayout::fitAll(false);
+    InterfaceLayout::fitAll(theClient(), false);
     theClient().screenAreas.redrawAll();
     theClient().interfaces.runOnLoadScripts(iface);
     const int* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
@@ -579,7 +579,7 @@ void updateFrame(int iface, int yaw, int pitch) {
 
 // GameLoop.draw's draw, up to the menu
 void renderFrame(bool hd) {
-    InterfaceAnimation::update(theClient().interfaces.topLevelInterface);
+    InterfaceAnimation::update(theClient(), theClient().interfaces.topLevelInterface);
     theClient().screenAreas.redrawAll();
     theClient().screenAreas.changeAll();
     if (hd) theClient().glRaster.clear();
@@ -788,7 +788,7 @@ void printProtocolState() {
     for (int i = -1; i < theClient().players.size; i++) {
         int id = i < 0 ? 2047 : theClient().players.ids[i];
         Ref<Player> p = i < 0 ? theClient().players.self : theClient().players.players[id];
-        players += " " + std::to_string(id) + ":" + jstr(p->username) + "," + std::to_string(p->appearance == nullptr ? 0 : p->appearance->getAppearanceHash())
+        players += " " + std::to_string(id) + ":" + jstr(p->username) + "," + std::to_string(p->appearance == nullptr ? 0 : p->appearance->getAppearanceHash(theClient()))
                    + "," + entity(p);
     }
     check(players);
@@ -1214,7 +1214,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     rt4::seedRandomDouble(WORLD_MAP);
     // WorldMap's static initializer tints the map by two random amounts, drawn before any seed
     // (Client::setUp): draw them again as it does, from the seeded random (SceneOracle stores them too)
-    rt4::WorldMapTiles::pickTint();
+    rt4::WorldMapTiles::pickTint(theClient());
     // (then WorldMap.load starts the view near the player, give or take 5)
     // let go of the keys the protocol's last cycles held: a ctrl-click on the map is a staff teleport
     theClient().keyboard.pressedKeys[Keyboard::KEY_CTRL] = false;
@@ -1223,7 +1223,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     theClient().interfaces.openInterfaces.clear();
     theClient().interfaces.reset();
     theClient().interfaces.topLevelInterface = WORLD_MAP;
-    InterfaceLayout::fitAll(false);
+    InterfaceLayout::fitAll(theClient(), false);
     theClient().screenAreas.redrawAll();
     theClient().interfaces.runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
@@ -1295,7 +1295,7 @@ void receive(int opcode, const std::vector<int8_t>& bytes) {
     in.offset = 0;
     theClient().protocol.opcode = opcode;
     theClient().protocol.length = (int)bytes.size();
-    ServerPackets::find(opcode)->read(in, theClient().protocol.length);
+    ServerPackets::find(opcode)->read(theClient(), in, theClient().protocol.length);
     theClient().protocol.opcode = -1;
 }
 
@@ -1336,7 +1336,7 @@ void damageCache(int64_t seed) {
     theClient().msiTypes.clear();
     theClient().quickChatPhrases.clear();
     theClient().quickChatCategories.clear();
-    theClient().rasteriser.textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
+    theClient().rasteriser.textures = makeOwned<Textures>(theClient(), a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
     initLists(a);
 }
 
@@ -1386,7 +1386,7 @@ int runDamage(int64_t seed, int sessions, bool hd) {
                 if (spec[0] == 2047) theClient().players.self = player;
                 else theClient().players.ids[theClient().players.size++] = spec[0];
                 Buffer look = appearance(spec, PLAYER_ITEMS[n]);
-                player->decodeAppearance(look);
+                player->decodeAppearance(theClient(), look);
             }
             for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
                 theClient().npcs.npcs[n] = makeRef<Npc>();
@@ -1439,7 +1439,7 @@ int runDamage(int64_t seed, int sessions, bool hd) {
                 guarded([&] { if (theClient().interfaces.topLevelInterface != -1) renderFrame(hd); });
                 if (isPlaying() && theClient().miniMenu.size() > 1 && random.nextInt(2) == 0) {
                     const MiniMenu::Entry entry = theClient().miniMenu.entries[random.nextInt(theClient().miniMenu.size())];
-                    guarded([&] { MenuActions::run(entry); });
+                    guarded([&] { MenuActions::run(theClient(), entry); });
                 }
             }
         }
@@ -1561,7 +1561,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         for (int i = theClient().miniMenu.size() - 1; i >= 1; i--) {
             result = "ok";
             try {
-                MenuActions::run(theClient().miniMenu.entries[i]);
+                MenuActions::run(theClient(), theClient().miniMenu.entries[i]);
             } catch (const std::exception& t) {
                 result = originalName(t);
             }
@@ -1620,8 +1620,8 @@ void testPartAnimation() {
     int moved = 0;
     for (const auto& spec : PLAYERS) {
         const Ref<Player> player = theClient().players.players[spec[0]];
-        if (spec[7] == -1 || player == nullptr || player->appearance == nullptr || player->getBasType()->placesParts()) continue;
-        const Ref<Model> still = player->appearance->getBodyModel(BodyPose());
+        if (spec[7] == -1 || player == nullptr || player->appearance == nullptr || player->getBasType(theClient())->placesParts()) continue;
+        const Ref<Model> still = player->appearance->getBodyModel(theClient(), BodyPose());
         const std::vector<int> before(still->vertexY.begin(), still->vertexY.end());
         Animation parts[BodyPose::PARTS];
         BodyPose pose;
@@ -1629,7 +1629,7 @@ void testPartAnimation() {
         for (Animation& part : parts) part.start(spec[7], 0);
         for (int frame = 0; frame < seqFrames(spec[7]); frame++) {
             for (Animation& part : parts) part.frame = frame, part.nextFrame = -1, part.time = 1;
-            const Ref<Model> model = player->appearance->getBodyModel(pose);
+            const Ref<Model> model = player->appearance->getBodyModel(theClient(), pose);
             if (model != nullptr && !std::equal(before.begin(), before.end(), model->vertexY.begin())) moved++;
         }
     }
@@ -1663,7 +1663,7 @@ int run(int argc, char** argv) {
         else images = argv[i];
     }
 
-    rt4::Client::setUp();
+    rt4::setUpClient();
     theClient().config.keepsMistakes = true;  // the recorded results have them
 
     diskCache.open(argv[1]);
@@ -1701,7 +1701,7 @@ int run(int argc, char** argv) {
     if (game) rt4::seedRandomDouble(529LL);
     if (hd) initGl(a[8], a[13]);
     if (game) {
-        theClient().raster.frameBuffer = makeOwned<FrameBuffer>(pixels, W, H);
+        theClient().raster.frameBuffer = makeOwned<FrameBuffer>(theClient(), pixels, W, H);
         if (!hd) {
             theClient().sprites.init(a[8]);
             theClient().fonts.init(a[8]);
@@ -1732,7 +1732,7 @@ int run(int argc, char** argv) {
 
         if (timed > 0) theClient().cycle = 0;  // or what was built before the clock is set back would start in the future
         clearCaches();
-        theClient().rasteriser.textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
+        theClient().rasteriser.textures = makeOwned<Textures>(theClient(), a[9], a[26], a[8], 20, !theClient().preferences.highDetailTextures);
         if (hd) theClient().rasteriser.textures->setCapacity(200);
         rt4::seedRandomDouble(530LL);
         theClient().rasteriser.setBrightness(hd && theClient().preferences.highDetailLighting ? 0.7f : 0.8f);
@@ -1789,7 +1789,7 @@ int run(int argc, char** argv) {
             theClient().lights.clear();
             theClient().atmosphere.clearEnvironments();
         }
-        const std::unique_ptr<Terrain> terrain(new Terrain(false));
+        const std::unique_ptr<Terrain> terrain(new Terrain(theClient(), false));
         theClient().mapLoader.readGround(*terrain);
         if (hd) theClient().atmosphere.setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
         theClient().mapLoader.readLocs(*terrain);
@@ -1800,7 +1800,7 @@ int run(int argc, char** argv) {
         theClient().scene.setBaseLevel(theClient().scene.allLevelsAreVisible() ? 0 : theClient().scene.firstVisibleLevel);
         if (underwater) {
             theClient().scene.setUnderwater(true);
-            const std::unique_ptr<Terrain> bed(new Terrain(true));
+            const std::unique_ptr<Terrain> bed(new Terrain(theClient(), true));
             theClient().mapLoader.readGround(*bed);
             theClient().mapLoader.readLocs(*bed);
             bed->build();
@@ -1830,8 +1830,8 @@ int run(int argc, char** argv) {
             npc->setType(theClient().npcTypes.get(spec[0]));
             npc->targetAngle = npc->currentAngle = PathingEntity::ANGLES[spec[3]];
             npc->turnSpeed = npc->type->rotationspeed;
-            npc->teleport(spec[1], spec[2], true);
-            int idle = npc->getBasType()->idle;
+            npc->teleport(theClient(), spec[1], spec[2], true);
+            int idle = npc->getBasType(theClient())->idle;
             int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = theClient().seqTypes.get(idle);
@@ -1857,11 +1857,11 @@ int run(int argc, char** argv) {
             if (spec[0] == 2047) theClient().players.self = player;
             else theClient().players.ids[theClient().players.size++] = spec[0];
             player->lastSeenLoop = theClient().cycle;
-            player->teleport(spec[1], spec[2], true);
+            player->teleport(theClient(), spec[1], spec[2], true);
             Buffer look = appearance(spec, PLAYER_ITEMS[n]);
-            player->decodeAppearance(look);
+            player->decodeAppearance(theClient(), look);
             player->targetAngle = player->currentAngle = PathingEntity::ANGLES[spec[3]];
-            int idle = player->getBasType()->idle;
+            int idle = player->getBasType(theClient())->idle;
             int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = theClient().seqTypes.get(idle);
@@ -1886,9 +1886,9 @@ int run(int argc, char** argv) {
                 }
             }
             check("player " + std::to_string(spec[0]) + " " + (player->username == nullptr ? std::string("null") : player->username.toUtf8())
-                  + " size=" + std::to_string(player->getSize()) + " bas=" + std::to_string(player->basTypeId) + " idle=" + std::to_string(idle)
+                  + " size=" + std::to_string(player->getSize(theClient())) + " bas=" + std::to_string(player->basTypeId) + " idle=" + std::to_string(idle)
                   + " frames=" + std::to_string(frames) + " action=" + std::to_string(spec[7]) + " frames=" + std::to_string(actionFrames)
-                  + " hash=" + std::to_string(player->appearance->getAppearanceHash()) + " at=" + std::to_string(player->xFine) + ","
+                  + " hash=" + std::to_string(player->appearance->getAppearanceHash(theClient())) + " at=" + std::to_string(player->xFine) + ","
                   + std::to_string(player->yFine));
         }
 

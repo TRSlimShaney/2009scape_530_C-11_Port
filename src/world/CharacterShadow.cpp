@@ -23,7 +23,7 @@ namespace {
 
 // A disc of three rings, the outer ones more like the edge. Where it is first seen shows a little in how
 // it is rounded.
-Ref<Model> build(const CharacterShadow::Look& look, int fineX, int fineY) {
+Ref<Model> build(Client& client, const CharacterShadow::Look& look, int fineX, int fineY) {
     static const int RADII[] = {64, 96, 128};
     const int corners = 6 + std::min(look.size, 5) * 3;
     const Ref<RawModel> model = makeRef<RawModel>(corners * 3 + 1, corners * 5);
@@ -51,7 +51,7 @@ Ref<Model> build(const CharacterShadow::Look& look, int fineX, int fineY) {
             model->addTriangle(inner[i], outer[next], outer[i], color, alpha);
         }
     }
-    return model->createModel(64, 768, -50, -10, -50);
+    return model->createModel(client, 64, 768, -50, -10, -50);
 }
 
 } // namespace
@@ -66,7 +66,7 @@ typedef CharacterShadow::Hidden Hidden;
 
 } // namespace
 
-CharacterShadow::CharacterShadow() : hidden(new Hidden()) {}
+CharacterShadow::CharacterShadow(Client& client) : client_(client), hidden(new Hidden()) {}
 CharacterShadow::~CharacterShadow() = default;
 
 Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
@@ -74,7 +74,7 @@ Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
     const int64_t key = ((int64_t)look.edgeColor << 48) + (int64_t)(look.size + (look.centerAlpha << 16) + (look.edgeAlpha << 24)) + ((int64_t)look.centerColor << 32);
     Ref<Model> model = my.models.get(key);
     if (model == nullptr) {
-        model = build(look, pose.fineX, pose.fineY);
+        model = build(client_, look, pose.fineX, pose.fineY);
         my.models.put(model, key);
     }
 
@@ -97,17 +97,17 @@ Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
     int frame = 0;
     if (pose.at.seq != nullptr) {
         const int id = pose.at.seq->frames[pose.at.frame];
-        frameset = theClient().seqTypes.getAnimFrameset(id >> 16);
+        frameset = client_.seqTypes.getAnimFrameset(id >> 16);
         frame = id & 0xFFFF;
     }
     const bool isAnimated = frameset != nullptr;
-    model = model->copyForAnimation(!isAnimated || !frameset->frames[frame]->changesAlpha, !isAnimated || !frameset->frames[frame]->changesColors, true);
+    model = model->copyForAnimation(client_, !isAnimated || !frameset->frames[frame]->changesAlpha, !isAnimated || !frameset->frames[frame]->changesColors, true);
     model->resize((maxX - minX) / 2, 128, (maxZ - minZ) / 2);
     model->translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
-    if (isAnimated) model->applyShadowAnimation(frameset, frame);
+    if (isAnimated) model->applyShadowAnimation(client_, frameset, frame);
     if (angle != 0) model->rotateY(angle);
 
-    const auto groundAt = [&](int x, int z) { return theClient().scene.getTileHeight(theClient().user.plane, pose.fineX + x, pose.fineY + z); };
+    const auto groundAt = [&](int x, int z) { return client_.scene.getTileHeight(client_.user.plane, pose.fineX + x, pose.fineY + z); };
     if (groundAt(minX, minZ) != pose.height || groundAt(maxX, maxZ) != pose.height) {
         for (int i = 0; i < model->vertexCount; i++) model->vertexY.at(i) += groundAt(model->vertexX.at(i), model->vertexZ.at(i)) - pose.height;
         model->verticesChanged();

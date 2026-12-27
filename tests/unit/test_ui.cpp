@@ -14,7 +14,6 @@
 #include <string>
 #include <vector>
 
-#include "client/Client.h"
 #include "core/Array.h"
 #include "core/QuickExit.h"
 #include "core/Errors.h"
@@ -32,6 +31,7 @@
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
+#include "../support/TheClient.h"
 #include "../support/JavaText.h"
 #include "platform/OpenGL.h"
 
@@ -127,7 +127,7 @@ void fillRect(int x, int y, int w, int h, int color) {
 
 void fillRectAlpha(int x, int y, int w, int h, int color, int alpha) {
     if (hd) theClient().glRaster.fillRectAlpha(x, y, w, h, color, alpha);
-    else SoftwareRaster::fillRectAlpha(x, y, w, h, color, alpha);
+    else SoftwareRaster::fillRectAlpha(theClient(), x, y, w, h, color, alpha);
 }
 
 void drawRect(int x, int y, int w, int h, int color) {
@@ -137,7 +137,7 @@ void drawRect(int x, int y, int w, int h, int color) {
 
 void drawRectAlpha(int x, int y, int w, int h, int color, int alpha) {
     if (hd) theClient().glRaster.drawRectAlpha(x, y, w, h, color, alpha);
-    else SoftwareRaster::drawRectAlpha(x, y, w, h, color, alpha);
+    else SoftwareRaster::drawRectAlpha(theClient(), x, y, w, h, color, alpha);
 }
 
 void drawHorizontalLine(int x, int y, int length, int color) {
@@ -180,42 +180,42 @@ void add(const std::string& name, std::function<void()> draw) {
 
 void addSprite(const std::string& name, Ref<Sprite> s) {
     if (s == nullptr) return;
-    add(name + "-render", [s] { s->render(40, 30); });
-    add(name + "-alpha", [s] { s->renderAlpha(40, 30, 128); });
-    add(name + "-resized", [s] { s->renderResized(20, 20, s->width * 3, s->height * 2); });
-    add(name + "-resizedalpha", [s] { s->renderAlpha(20, 20, s->width * 2, s->height * 3, 96); });
-    add(name + "-flip", [s] { s->renderHorizontalFlip(60, 40); });
-    add(name + "-angled", [s] { s->renderAngled(120, 100, 300, 4096); });
-    add(name + "-angledzoom", [s] { s->renderAngled(200, 150, 1400, 8192); });
-    add(name + "-pixels", [s] { s->drawPixels(70, 50); });
+    add(name + "-render", [s] { s->render(theClient(), 40, 30); });
+    add(name + "-alpha", [s] { s->renderAlpha(theClient(), 40, 30, 128); });
+    add(name + "-resized", [s] { s->renderResized(theClient(), 20, 20, s->width * 3, s->height * 2); });
+    add(name + "-resizedalpha", [s] { s->renderAlpha(theClient(), 20, 20, s->width * 2, s->height * 3, 96); });
+    add(name + "-flip", [s] { s->renderHorizontalFlip(theClient(), 60, 40); });
+    add(name + "-angled", [s] { s->renderAngled(theClient(), 120, 100, 300, 4096); });
+    add(name + "-angledzoom", [s] { s->renderAngled(theClient(), 200, 150, 1400, 8192); });
+    add(name + "-pixels", [s] { s->drawPixels(theClient(), 70, 50); });
     add(name + "-edges", [s] {
-        s->render(-s->width / 2, -s->height / 2);
-        s->render(W - s->width / 2, H - s->height / 2);
+        s->render(theClient(), -s->width / 2, -s->height / 2);
+        s->render(theClient(), W - s->width / 2, H - s->height / 2);
     });
 }
 
 void addIndexed(const std::string& name, Ref<IndexedSprite> s) {
     if (s == nullptr) return;
-    add(name + "-transparent", [s] { s->renderTransparent(30, 25); });
-    add(name + "-alpha", [s] { s->renderAlpha(30, 25, 100); });
+    add(name + "-transparent", [s] { s->renderTransparent(theClient(), 30, 25); });
+    add(name + "-alpha", [s] { s->renderAlpha(theClient(), 30, 25, 100); });
 }
 
 void addFont(const std::string& name, Ref<Font> f) {
     for (int t = 0; t < (int)(sizeof TEXTS / sizeof TEXTS[0]); t++) {
         Text text = javaText(TEXTS[t]);
         std::string n = name + "-t" + std::to_string(t);
-        add(n + "-left", [f, text] { f->renderLeft(text, 3, 20, 0xffff00, 0); });
-        add(n + "-center", [f, text] { f->renderCenter(text, 256, 40, 0x00ffff, -1); });
-        add(n + "-right", [f, text] { f->renderRight(text, 500, 60, 0xffffff, 0x123456); });
-        add(n + "-wave", [f, text] { f->renderWave(text, 256, 80, 0xff8000, 7); });
-        add(n + "-wave2", [f, text] { f->renderWave2(text, 256, 100, 0x80ff00, 13); });
-        add(n + "-shake", [f, text] { f->renderShake(text, 256, 120, 0xff00ff, 5, 40); });
-        add(n + "-box", [f, text] { f->renderParagraph(text, 20, 140, 300, 120, 0xffffff, 0, 0, 1, 1); });
-        add(n + "-boxalpha", [f, text] { f->renderParagraph(text, 200, 150, 260, 150, 0xffc000, -1, 128, 2, 2); });
-        add(n + "-paragraph", [f, text] { f->renderParagraph(text, 10, 200, 240, 120, 0x00ff80, 0, 0, 0, 14); });
+        add(n + "-left", [f, text] { f->renderLeft(theClient(), text, 3, 20, 0xffff00, 0); });
+        add(n + "-center", [f, text] { f->renderCenter(theClient(), text, 256, 40, 0x00ffff, -1); });
+        add(n + "-right", [f, text] { f->renderRight(theClient(), text, 500, 60, 0xffffff, 0x123456); });
+        add(n + "-wave", [f, text] { f->renderWave(theClient(), text, 256, 80, 0xff8000, 7); });
+        add(n + "-wave2", [f, text] { f->renderWave2(theClient(), text, 256, 100, 0x80ff00, 13); });
+        add(n + "-shake", [f, text] { f->renderShake(theClient(), text, 256, 120, 0xff00ff, 5, 40); });
+        add(n + "-box", [f, text] { f->renderParagraph(theClient(), text, 20, 140, 300, 120, 0xffffff, 0, 0, 1, 1); });
+        add(n + "-boxalpha", [f, text] { f->renderParagraph(theClient(), text, 200, 150, 260, 150, 0xffc000, -1, 128, 2, 2); });
+        add(n + "-paragraph", [f, text] { f->renderParagraph(theClient(), text, 10, 200, 240, 120, 0x00ff80, 0, 0, 0, 14); });
         add(n + "-clipped", [f, text] {
             setClip(100, 30, 300, 70);
-            f->renderLeft(text, 90, 50, 0xffffff, 0);
+            f->renderLeft(theClient(), text, 90, 50, 0xffffff, 0);
             resetClip();
         });
     }
@@ -248,7 +248,7 @@ int run(int argc, char** argv) {
         else images = argv[i];
     }
 
-    rt4::Client::setUp();
+    rt4::setUpClient();
     diskCache.open(argv[1]);
     Borrowed<Js5> sprites = js5(8), fonts = js5(13);
 

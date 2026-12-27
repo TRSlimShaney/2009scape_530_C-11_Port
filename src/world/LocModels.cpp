@@ -69,7 +69,7 @@ namespace {
 
 typedef LocModels::Hidden Hidden;
 
-Ref<RawModel> makeRawModel(Hidden& my, const LocType& type, int shape, int rotation) {
+Ref<RawModel> makeRawModel(Client& client, Hidden& my, const LocType& type, int shape, int rotation) {
     const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
     const bool isMirror = isMirrored(type, shape, rotation);
@@ -77,7 +77,7 @@ Ref<RawModel> makeRawModel(Hidden& my, const LocType& type, int shape, int rotat
         const int64_t key = id + (isMirror ? 65536 : 0);
         Ref<RawModel> part = castRef<RawModel>(my.sources.get(key));
         if (part == nullptr) {
-            part = RawModel::create(theClient().locTypes.modelsArchive, id & 0xFFFF);
+            part = RawModel::create(client.locTypes.modelsArchive, id & 0xFFFF);
             if (part == nullptr) return part;
             if (isMirror) part->mirrorZ();
             my.sources.put(part, key);
@@ -97,13 +97,13 @@ Ref<RawModel> makeRawModel(Hidden& my, const LocType& type, int shape, int rotat
         case 3: model->rotateClockwise(); break;
         default: break;
     }
-    type.colors.apply(*model);
+    type.colors.apply(client, *model);
     if (isResized(type)) model->resize(type.resizex, type.resizey, type.resizez);
     if (isMoved(type)) model->translate(type.xoff, type.yoff, type.zoff);
     return model;
 }
 
-Ref<GlModel> makeGlModel(Hidden& my, const LocType& type, int shape, int rotation, bool moves) {
+Ref<GlModel> makeGlModel(Client& client, Hidden& my, const LocType& type, int shape, int rotation, bool moves) {
     const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
     const int ambient = ambientOf(type), contrast = contrastOf(type);
@@ -112,9 +112,9 @@ Ref<GlModel> makeGlModel(Hidden& my, const LocType& type, int shape, int rotatio
     if (moves) key = type.shapes.empty() ? ~key : key + 65536;
     Ref<GlModel> source = castRef<GlModel>(my.sources.get(key));
     if (source == nullptr) {
-        const Ref<RawModel> raw = putTogether(ids, [](int id) { return RawModel::create(theClient().locTypes.modelsArchive, id & 0xFFFF); });
+        const Ref<RawModel> raw = putTogether(ids, [&client](int id) { return RawModel::create(client.locTypes.modelsArchive, id & 0xFFFF); });
         if (raw == nullptr) return nullptr;
-        source = makeRef<GlModel>(*raw, ambient, contrast, moves);
+        source = makeRef<GlModel>(client, *raw, ambient, contrast, moves);
         my.sources.put(source, key);
     }
 
@@ -128,14 +128,14 @@ Ref<GlModel> makeGlModel(Hidden& my, const LocType& type, int shape, int rotatio
     changes.normals = rotation != 0 || isMirror;
     changes.ambient = source->ambient() != ambient;
     changes.contrast = source->contrast() != contrast;
-    const Ref<GlModel> model = source->copyWith(changes);
+    const Ref<GlModel> model = source->copyWith(client, changes);
     if (isMirror) model->mirrorZ();
     if (isDiagonalDecor(shape, rotation)) {
         model->rotateEighth();
         model->translate(45, 0, -45);
     }
     model->turnQuarters(-rotation & 3, true);
-    type.colors.applyWithoutPalette(*model);  // as in the original
+    type.colors.applyWithoutPalette(client, *model);  // as in the original
     if (isResized(type)) model->resize(type.resizex, type.resizey, type.resizez);
     if (isMoved(type)) model->translate(type.xoff, type.yoff, type.zoff);
     if (changes.ambient) model->setAmbient(ambient);
@@ -143,14 +143,14 @@ Ref<GlModel> makeGlModel(Hidden& my, const LocType& type, int shape, int rotatio
     return model;
 }
 
-LocModel getStillGl(Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
+LocModel getStillGl(Client& client, Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     const int64_t key = keyOf(type, shape, rotation);
     Ref<StillModel> still = castRef<StillModel>(my.still.get(key));
     if (still == nullptr) {
-        const Ref<GlModel> made = makeGlModel(my, type, shape, rotation, false);
+        const Ref<GlModel> made = makeGlModel(client, my, type, shape, rotation, false);
         if (made == nullptr) return LocModel();
         if (isDiagonalScenery(shape, rotation)) made->rotateY(256);
-        still = makeRef<StillModel>(LocModel{made, castsShadow ? made->createShadow(spareShadow) : Ref<SoftwareIndexedSprite>()});
+        still = makeRef<StillModel>(LocModel{made, castsShadow ? made->createShadow(client, spareShadow) : Ref<SoftwareIndexedSprite>()});
         my.still.put(still, key);
     }
     const Ref<GlModel> level = castRef<GlModel>(still->model.entity);
@@ -159,21 +159,21 @@ LocModel getStillGl(Hidden& my, const LocType& type, int shape, int rotation, co
     changes.horizontal = type.hillskewType == hillskew::TILT;
     changes.vertical = isSkewed;
     changes.merges = merges;
-    const Ref<GlModel> model = level->copyWith(changes);
+    const Ref<GlModel> model = level->copyWith(client, changes);
     if (isSkewed) model->putOnTerrain(type.hillskewType, type.hillskewAmount, level->bounds(), *site.heights, heightsAbove, site.fineX, site.height, site.fineY);
     int unneeded = GlModel::COLORS | GlModel::NORMALS | GlModel::BONES;
     if (type.interactable == 0) unneeded |= GlModel::TRIANGLES;
     if (type.interactable == 0 && !type.dynamic) unneeded |= GlModel::VERTICES;
-    model->release(unneeded, false);
+    model->release(client, unneeded, false);
     model->isMergeable = merges;
     return {model, still->model.shadow};
 }
 
-Ref<Entity> getStillSoftware(Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
+Ref<Entity> getStillSoftware(Client& client, Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
     const int64_t key = keyOf(type, shape, rotation) | (merges ? INT64_MIN : 0);
     Ref<Entity> level = castRef<Entity>(my.still.get(key));
     if (level == nullptr) {
-        const Ref<RawModel> raw = makeRawModel(my, type, shape, rotation);
+        const Ref<RawModel> raw = makeRawModel(client, my, type, shape, rotation);
         if (raw == nullptr) return nullptr;
         raw->removeBones();
         if (isDiagonalScenery(shape, rotation)) raw->rotateY(256);
@@ -183,7 +183,7 @@ Ref<Entity> getStillSoftware(Hidden& my, const LocType& type, int shape, int rot
             raw->calculateNormals();
             level = raw;
         } else {
-            level = makeRef<SoftwareModel>(*raw, ambientOf(type), contrastOf(type), -50, -10, -50);
+            level = makeRef<SoftwareModel>(client, *raw, ambientOf(type), contrastOf(type), -50, -10, -50);
         }
         my.still.put(level, key);
     }
@@ -198,39 +198,39 @@ Ref<Entity> getStillSoftware(Hidden& my, const LocType& type, int shape, int rot
 
 } // namespace
 
-LocModels::LocModels() : hidden(new Hidden()) {}
+LocModels::LocModels(Client& client) : client_(client), hidden(new Hidden()) {}
 LocModels::~LocModels() = default;
 
 LocModel LocModels::getStill(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     Hidden& my = *hidden;
     merges &= type.computeVertexColors;
-    if (theClient().gl.enabled) return getStillGl(my, type, shape, rotation, site, heightsAbove, merges, castsShadow, spareShadow);
-    return {getStillSoftware(my, type, shape, rotation, site, heightsAbove, merges), nullptr};
+    if (client_.gl.enabled) return getStillGl(client_, my, type, shape, rotation, site, heightsAbove, merges, castsShadow, spareShadow);
+    return {getStillSoftware(client_, my, type, shape, rotation, site, heightsAbove, merges), nullptr};
 }
 
 LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow) {
     Hidden& my = *hidden;
-    const bool isGl = theClient().gl.enabled;
+    const bool isGl = client_.gl.enabled;
     const int64_t key = keyOf(type, shape, rotation);
     Ref<Model> still = castRef<Model>(my.moving.get(key));
     if (still == nullptr) {
         if (isGl) {
-            const Ref<GlModel> made = makeGlModel(my, type, shape, rotation, true);
+            const Ref<GlModel> made = makeGlModel(client_, my, type, shape, rotation, true);
             if (made == nullptr) return LocModel();
             made->createBones();
-            made->release(0, true);
+            made->release(client_, 0, true);
             still = made;
         } else {
-            const Ref<RawModel> raw = makeRawModel(my, type, shape, rotation);
+            const Ref<RawModel> raw = makeRawModel(client_, my, type, shape, rotation);
             if (raw == nullptr) return LocModel();
-            still = makeRef<SoftwareModel>(*raw, ambientOf(type), contrastOf(type), -50, -10, -50);
+            still = makeRef<SoftwareModel>(client_, *raw, ambientOf(type), contrastOf(type), -50, -10, -50);
         }
         my.moving.put(still, key);
     }
-    Ref<Model> model = at.seq->animateLoc(still, at.frame, at.nextFrame, at.time, rotation);
+    Ref<Model> model = at.seq->animateLoc(client_, still, at.frame, at.nextFrame, at.time, rotation);
     if (isDiagonalScenery(shape, rotation)) model->rotateY(256);
     LocModel result;
-    if (isGl && castsShadow) result.shadow = castRef<GlModel>(model)->createShadow(spareShadow);
+    if (isGl && castsShadow) result.shadow = castRef<GlModel>(model)->createShadow(client_, spareShadow);
     if (type.hillskewType != hillskew::NONE) {
         if (isGl) castRef<GlModel>(model)->putOnTerrain(type.hillskewType, type.hillskewAmount, still->bounds(), *site.heights, heightsAbove, site.fineX, site.height, site.fineY);
         else model = castRef<SoftwareModel>(model)->onTerrain(type.hillskewType, type.hillskewAmount, *site.heights, heightsAbove, site.fineX, site.height, site.fineY, true);

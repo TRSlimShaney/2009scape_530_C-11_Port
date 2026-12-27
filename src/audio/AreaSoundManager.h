@@ -7,14 +7,17 @@
 
 namespace rt4 {
 
+class Client;
 class LocType;
 class Npc;
 class Player;
 
 // The sounds that locs, NPCs and players make all the time, louder the closer they are.
 class AreaSoundManager {
+    Client& client_;
+
 public:
-    AreaSoundManager();
+    explicit AreaSoundManager(Client& client);
     ~AreaSoundManager();
 
     struct Hidden;

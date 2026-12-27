@@ -118,196 +118,196 @@ const Request REQUESTS[] = {
 
 enum { EXAMINE_ITEM_TYPE = 92, EXAMINE_LOC_TYPE = 94, EXAMINE_NPC_TYPE = 72, BUTTON_CLICK = 10, CONTINUE_CLICK = 132 };
 
-int numberOf(Number number, const Entry& e, int id) {
+int numberOf(Client& client, Number number, const Entry& e, int id) {
     switch (number) {
     case ID: return id;
-    case X: return theClient().camera.originX + e.a;
-    case Y: return theClient().camera.originY + e.b;
+    case X: return client.camera.originX + e.a;
+    case Y: return client.camera.originY + e.b;
     case SLOT: return e.a;
     case PARENT: return e.b;
-    case USED_ITEM: return theClient().selection.itemId;
-    case USED_SLOT: return theClient().selection.itemSlot;
-    case USED_INVENTORY: return theClient().selection.inventoryId;
-    case USED_COMPONENT: return theClient().selection.componentId;
-    case USED_CHILD: return theClient().selection.childId;
+    case USED_ITEM: return client.selection.itemId;
+    case USED_SLOT: return client.selection.itemSlot;
+    case USED_INVENTORY: return client.selection.inventoryId;
+    case USED_COMPONENT: return client.selection.componentId;
+    case USED_CHILD: return client.selection.childId;
     default: return 0;
     }
 }
 
-bool walkTo(const PathingEntity* who) {
+bool walkTo(Client& client, const PathingEntity* who) {
     if (who == nullptr) return false;
-    theClient().pathFinder.walkNextTo(who->steps[0].x, who->steps[0].y);
-    theClient().cross.show(Cross::ACT);
+    client.pathFinder.walkNextTo(who->steps[0].x, who->steps[0].y);
+    client.cross.show(Cross::ACT);
     return true;
 }
 
-void send(const Request& request, const Entry& e) {
+void send(Client& client, const Request& request, const Entry& e) {
     int id = (int)e.key;
     switch (request.target) {
     case NPC:
-        if (!walkTo(theClient().npcs.npcs.at(id).get())) return;
+        if (!walkTo(client, client.npcs.npcs.at(id).get())) return;
         break;
     case PLAYER:
-        if (!walkTo(theClient().players.players.at(id).get())) return;
+        if (!walkTo(client, client.players.players.at(id).get())) return;
         break;
     case LOC:
     case REACHED_LOC:
         id = (int)(e.key >> 32) & 0x7FFFFFFF;
-        if (!theClient().pathFinder.walkToLoc(e.key, e.a, e.b) && request.target == REACHED_LOC) return;
+        if (!client.pathFinder.walkToLoc(e.key, e.a, e.b) && request.target == REACHED_LOC) return;
         break;
     case GROUND_ITEM:
-        if (theClient().game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) theClient().pathFinder.walkNextTo(e.a, e.b);
-        else theClient().pathFinder.walkToOrNextTo(e.a, e.b);
-        theClient().cross.show(Cross::ACT);
+        if (client.game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) client.pathFinder.walkNextTo(e.a, e.b);
+        else client.pathFinder.walkToOrNextTo(e.a, e.b);
+        client.cross.show(Cross::ACT);
         break;
     case ITEM:
-        theClient().heldItem.press(e.b, e.a);
+        client.heldItem.press(e.b, e.a);
         break;
     case ELSEWHERE:
         break;
     }
-    Packet& out = theClient().protocol.outboundBuffer;
+    Packet& out = client.protocol.outboundBuffer;
     out.p1isaac(request.opcode);
     for (const Field& field : request.fields) {
-        if (field.number != END) (out.*field.write)(numberOf(field.number, e, id));
+        if (field.number != END) (out.*field.write)(numberOf(client, field.number, e, id));
     }
 }
 
-void examine(int opcode, int id) {
-    theClient().protocol.outboundBuffer.p1isaac(opcode);
-    if (opcode == EXAMINE_NPC_TYPE) theClient().protocol.outboundBuffer.p2(id);
-    else theClient().protocol.outboundBuffer.ip2add(id);
+void examine(Client& client, int opcode, int id) {
+    client.protocol.outboundBuffer.p1isaac(opcode);
+    if (opcode == EXAMINE_NPC_TYPE) client.protocol.outboundBuffer.p2(id);
+    else client.protocol.outboundBuffer.ip2add(id);
 }
 
-void examineItem(const Entry& e) {
+void examineItem(Client& client, const Entry& e) {
     const int MANY = 100000;  // their number is told instead
-    const Ref<Component> inventory = theClient().interfaces.getComponent(e.b);
+    const Ref<Component> inventory = client.interfaces.getComponent(e.b);
     const int id = (int)e.key, count = inventory == nullptr ? 0 : inventory->objCounts.at(e.a);
-    if (count < MANY) examine(EXAMINE_ITEM_TYPE, id);
-    else theClient().chat.add("", 0, Text::number(count) + " x " + theClient().objTypes.get(id)->name);
-    theClient().heldItem.press(e.b, e.a);
+    if (count < MANY) examine(client, EXAMINE_ITEM_TYPE, id);
+    else client.chat.add("", 0, Text::number(count) + " x " + client.objTypes.get(id)->name);
+    client.heldItem.press(e.b, e.a);
 }
 
-void examineNpc(int id) {
-    theClient().cross.show(Cross::ACT);
-    const Ref<Npc> npc = theClient().npcs.npcs.at(id);
+void examineNpc(Client& client, int id) {
+    client.cross.show(Cross::ACT);
+    const Ref<Npc> npc = client.npcs.npcs.at(id);
     if (npc == nullptr) return;
-    const Ref<NpcType> type = npc->type->variants ? npc->type->getVariant() : npc->type;
-    if (type != nullptr) examine(EXAMINE_NPC_TYPE, type->id);
+    const Ref<NpcType> type = npc->type->variants ? npc->type->getVariant(client) : npc->type;
+    if (type != nullptr) examine(client, EXAMINE_NPC_TYPE, type->id);
 }
 
 // A click on the ground, or on the minimap
-void walk(const Entry& e) {
+void walk(Client& client, const Entry& e) {
     if (!e.isOnMap()) {
-        theClient().tilePick.start(e.a, e.b, TilePick::WALK);
-    } else if (theClient().cheats.isTeleportKeyDown()) {
-        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, theClient().user.plane);
-    } else if (theClient().pathFinder.walkToOrNear(e.a, e.b, PathFinder::MINIMAP_CLICK)) {
-        Packet& out = theClient().protocol.outboundBuffer;
-        out.p1(theClient().miniMap.clickX);
-        out.p1(theClient().miniMap.clickY);
-        out.p2(truncToInt(theClient().camera.yaw));
+        client.tilePick.start(e.a, e.b, TilePick::WALK);
+    } else if (client.cheats.isTeleportKeyDown()) {
+        client.cheats.teleport(client.camera.originX + e.a, client.camera.originY + e.b, client.user.plane);
+    } else if (client.pathFinder.walkToOrNear(e.a, e.b, PathFinder::MINIMAP_CLICK)) {
+        Packet& out = client.protocol.outboundBuffer;
+        out.p1(client.miniMap.clickX);
+        out.p1(client.miniMap.clickY);
+        out.p2(truncToInt(client.camera.yaw));
         out.p1(57);
-        out.p1(theClient().miniMap.extraAngle);
-        out.p1(theClient().miniMap.extraZoom);
+        out.p1(client.miniMap.extraAngle);
+        out.p1(client.miniMap.extraZoom);
         out.p1(89);
-        out.p2(theClient().players.self->xFine);
-        out.p2(theClient().players.self->yFine);
-        out.p1(theClient().pathFinder.endsNearby ? 1 : 0);
+        out.p2(client.players.self->xFine);
+        out.p2(client.players.self->yFine);
+        out.p1(client.pathFinder.endsNearby ? 1 : 0);
         out.p1(63);
     }
 }
 
-void useComponentOn(const Entry& e) {
+void useComponentOn(Client& client, const Entry& e) {
     if (!e.isOnMap()) {
-        theClient().tilePick.start(e.a, e.b, TilePick::USE_SELECTION);
+        client.tilePick.start(e.a, e.b, TilePick::USE_SELECTION);
         return;
     }
-    Packet& out = theClient().protocol.outboundBuffer;
+    Packet& out = client.protocol.outboundBuffer;
     out.p1isaac(ClientProt::USE_ON_TILE);
-    out.mp4(theClient().selection.componentId);
-    out.p2add(theClient().camera.originX + e.a);
-    out.ip2add(theClient().selection.childId);
-    out.p2add(theClient().camera.originY + e.b);
+    out.mp4(client.selection.componentId);
+    out.p2add(client.camera.originX + e.a);
+    out.ip2add(client.selection.childId);
+    out.p2add(client.camera.originY + e.b);
 }
 
-void face(const Entry& e) {
+void face(Client& client, const Entry& e) {
     if (!e.isOnMap()) {
-        theClient().tilePick.start(e.a, e.b, TilePick::FACE);
-    } else if (theClient().cheats.isTeleportKeyDown()) {
-        theClient().cheats.teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, theClient().user.plane);
+        client.tilePick.start(e.a, e.b, TilePick::FACE);
+    } else if (client.cheats.isTeleportKeyDown()) {
+        client.cheats.teleport(client.camera.originX + e.a, client.camera.originY + e.b, client.user.plane);
     } else {
-        Packet& out = theClient().protocol.outboundBuffer;
+        Packet& out = client.protocol.outboundBuffer;
         out.p1isaac(ClientProt::CHOOSE_TILE);
-        out.p2(theClient().camera.originY + e.b);
-        out.p2(theClient().camera.originX + e.a);
+        out.p2(client.camera.originY + e.b);
+        out.p2(client.camera.originX + e.a);
     }
 }
 
-void clickButton(int componentId) {
-    theClient().protocol.outboundBuffer.p1isaac(BUTTON_CLICK);
-    theClient().protocol.outboundBuffer.p4(componentId);
+void clickButton(Client& client, int componentId) {
+    client.protocol.outboundBuffer.p1isaac(BUTTON_CLICK);
+    client.protocol.outboundBuffer.p4(componentId);
 }
 
 // Buttons for a setting change it here, too, without waiting for the server.
-void changeSetting(int componentId, bool isToggle) {
+void changeSetting(Client& client, int componentId, bool isToggle) {
     enum { SETTING = 5 };  // in an old script
-    clickButton(componentId);
-    const Component& button = *theClient().interfaces.getComponent(componentId);
+    clickButton(client, componentId);
+    const Component& button = *client.interfaces.getComponent(componentId);
     if (button.valueScripts.empty() || button.valueScripts[0][0] != SETTING) return;
-    const int setting = button.valueScripts[0][1], before = theClient().varps.activeVarps.at(setting);
+    const int setting = button.valueScripts[0][1], before = client.varps.activeVarps.at(setting);
     const int value = isToggle ? 1 - before : button.comparedWith[0];
     if (value == before) return;
-    theClient().varps.activeVarps.at(setting) = value;
-    theClient().varps.refreshMagicVarp(setting);
+    client.varps.activeVarps.at(setting) = value;
+    client.varps.refreshMagicVarp(setting);
 }
 
-void continueDialogue(const Entry& e) {
-    if (theClient().interfaces.waitingComponent != nullptr) return;
-    Packet& out = theClient().protocol.outboundBuffer;
+void continueDialogue(Client& client, const Entry& e) {
+    if (client.interfaces.waitingComponent != nullptr) return;
+    Packet& out = client.protocol.outboundBuffer;
     out.p1isaac(CONTINUE_CLICK);
     out.imp4(e.b);
     out.ip2(e.a);
-    theClient().interfaces.waitingComponent = theClient().interfaces.getComponent(e.b, e.a);
-    theClient().interfaces.redraw(*theClient().interfaces.waitingComponent);
+    client.interfaces.waitingComponent = client.interfaces.getComponent(e.b, e.a);
+    client.interfaces.redraw(*client.interfaces.waitingComponent);
 }
 
 } // namespace
 
-void MenuActions::run(const MiniMenu::Entry& entry) {
+void MenuActions::run(Client& client, const MiniMenu::Entry& entry) {
     const Entry e = entry;  // the menu may change
     const int action = e.action % LATER, id = (int)e.key;
     for (const Request& request : REQUESTS) {
-        if (request.action == action) send(request, e);
+        if (request.action == action) send(client, request, e);
     }
     switch (action) {
-    case WALK: walk(e); break;
-    case COMPONENT_ON_TILE: useComponentOn(e); break;
-    case FACE_TILE: face(e); break;
-    case EXAMINE_NPC: examineNpc(id); break;
-    case EXAMINE_ITEM: examineItem(e); break;
+    case WALK: walk(client, e); break;
+    case COMPONENT_ON_TILE: useComponentOn(client, e); break;
+    case FACE_TILE: face(client, e); break;
+    case EXAMINE_NPC: examineNpc(client, id); break;
+    case EXAMINE_ITEM: examineItem(client, e); break;
     case EXAMINE_GROUND_ITEM:
     case EXAMINE_LOC:
-        theClient().cross.show(Cross::ACT);
-        examine(action == EXAMINE_LOC ? EXAMINE_LOC_TYPE : EXAMINE_ITEM_TYPE, id);
+        client.cross.show(Cross::ACT);
+        examine(client, action == EXAMINE_LOC ? EXAMINE_LOC_TYPE : EXAMINE_ITEM_TYPE, id);
         break;
-    case CLOSE: ClientProt::closeWidget(); break;
-    case CONTINUE: continueDialogue(e); break;
+    case CLOSE: ClientProt::closeWidget(client); break;
+    case CONTINUE: continueDialogue(client, e); break;
     case OPTION:
-    case LATER_OPTION: ClientProt::sendButtonClick(e.name, e.a, id, e.b); break;
-    case SET_VALUE: changeSetting(e.b, false); break;
-    case TOGGLE: changeSetting(e.b, true); break;
+    case LATER_OPTION: ClientProt::sendButtonClick(client, e.name, e.a, id, e.b); break;
+    case SET_VALUE: changeSetting(client, e.b, false); break;
+    case TOGGLE: changeSetting(client, e.b, true); break;
     case BUTTON:
-        if (ClientProt::isForServer(*theClient().interfaces.getComponent(e.b))) clickButton(e.b);
+        if (ClientProt::isForServer(client, *client.interfaces.getComponent(e.b))) clickButton(client, e.b);
         break;
-    case USE_ITEM: theClient().selection.pickItem(e.b, e.a, id); return;
+    case USE_ITEM: client.selection.pickItem(e.b, e.a, id); return;
     case USE_COMPONENT: {
-        const Ref<Component> component = theClient().interfaces.getComponent(e.b, e.a);
-        if (component != nullptr) theClient().selection.pick(*component);
+        const Ref<Component> component = client.interfaces.getComponent(e.b, e.a);
+        if (component != nullptr) client.selection.pick(*component);
         return;
     }
     }
-    theClient().selection.cancel();
+    client.selection.cancel();
 }
 
 bool MenuActions::isOfItem(int action) {

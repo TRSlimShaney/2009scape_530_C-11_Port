@@ -30,18 +30,18 @@ inline int scale(int color, int alpha) {
     return (((Wrapping(color & 0xFF00FF) * alpha) & (int)0xFF00FF00) + ((Wrapping(color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
 }
 
-inline int* targetRow(int x, int y) { return theClient().raster.pixels.data() + x + y * theClient().raster.width; }
+inline int* targetRow(Client& client, int x, int y) { return client.raster.pixels.data() + x + y * client.raster.width; }
 
 // The part of a picture at x, y that is inside the clip
 struct Clipped {
     int x, y, width, height;  // on the screen
     int left, top;            // what is cut off there
 
-    Clipped(int x, int y, int width, int height) {
-        this->x = std::max(x, theClient().raster.clipLeft);
-        this->y = std::max(y, theClient().raster.clipTop);
-        this->width = std::min(x + width, theClient().raster.clipRight) - this->x;
-        this->height = std::min(y + height, theClient().raster.clipBottom) - this->y;
+    Clipped(Client& client, int x, int y, int width, int height) {
+        this->x = std::max(x, client.raster.clipLeft);
+        this->y = std::max(y, client.raster.clipTop);
+        this->width = std::min(x + width, client.raster.clipRight) - this->x;
+        this->height = std::min(y + height, client.raster.clipBottom) - this->y;
         left = this->x - x;
         top = this->y - y;
     }
@@ -50,53 +50,53 @@ struct Clipped {
 
 // source: the picture, of width by height pixels
 template <typename Pixel, typename Put>
-void copy(const Pixel* source, int width, int height, int x, int y, const Put& put) {
-    const Clipped area(x, y, width, height);
+void copy(Client& client, const Pixel* source, int width, int height, int x, int y, const Put& put) {
+    const Clipped area(client, x, y, width, height);
     if (area.empty()) return;
     for (int row = 0; row < area.height; row++) {
         const Pixel* from = source + (area.top + row) * width + area.left;
-        int* to = targetRow(area.x, area.y + row);
+        int* to = targetRow(client, area.x, area.y + row);
         for (int i = 0; i < area.width; i++) put(to[i], from[i]);
     }
 }
 
 // The same with left and right changed over
 template <typename Pixel, typename Put>
-void copyMirrored(const Pixel* source, int width, int height, int x, int y, const Put& put) {
-    const Clipped area(x, y, width, height);
+void copyMirrored(Client& client, const Pixel* source, int width, int height, int x, int y, const Put& put) {
+    const Clipped area(client, x, y, width, height);
     if (area.empty()) return;
     for (int row = 0; row < area.height; row++) {
         const Pixel* from = source + (area.top + row) * width + width - 1 - area.left;
-        int* to = targetRow(area.x, area.y + row);
+        int* to = targetRow(client, area.x, area.y + row);
         for (int i = 0; i < area.width; i++) put(to[i], from[-i]);
     }
 }
 
 // Only what is inside the line mask: for each row of the clip, where it starts and how long it is
 template <typename Pixel, typename Put>
-void copyMasked(const Pixel* source, int width, int height, int x, int y, ArrayView<const int> starts, ArrayView<const int> widths, const Put& put) {
-    const Clipped area(x, y, width, height);
+void copyMasked(Client& client, const Pixel* source, int width, int height, int x, int y, ArrayView<const int> starts, ArrayView<const int> widths, const Put& put) {
+    const Clipped area(client, x, y, width, height);
     if (area.empty()) return;
-    const int column = area.x - theClient().raster.clipLeft;
+    const int column = area.x - client.raster.clipLeft;
     for (int row = 0; row < area.height; row++) {
-        const int line = area.y + row - theClient().raster.clipTop;
+        const int line = area.y + row - client.raster.clipTop;
         const int first = std::max(starts[line] - column, 0);
         const int last = std::min(starts[line] + widths[line] - column, area.width);
         const Pixel* from = source + (area.top + row) * width + area.left;
-        int* to = targetRow(area.x, area.y + row);
+        int* to = targetRow(client, area.x, area.y + row);
         for (int i = first; i < last; i++) put(to[i], from[i]);
     }
 }
 
 template <typename Pixel, typename Put>
-void copyStretched(const Pixel* source, int width, const SpriteSize::Stretched& to, const Put& put) {
-    const Clipped area(to.x, to.y, to.width, to.height);
+void copyStretched(Client& client, const Pixel* source, int width, const SpriteSize::Stretched& to, const Put& put) {
+    const Clipped area(client, to.x, to.y, to.width, to.height);
     if (area.empty()) return;
     const int startX = to.sourceX + to.stepX * area.left;
     int sourceY = to.sourceY + to.stepY * area.top;
     for (int row = 0; row < area.height; row++, sourceY += to.stepY) {
         const Pixel* from = source + (sourceY >> 16) * width;
-        int* target = targetRow(area.x, area.y + row);
+        int* target = targetRow(client, area.x, area.y + row);
         int sourceX = startX;
         for (int i = 0; i < area.width; i++, sourceX += to.stepX) put(target[i], from[sourceX >> 16]);
     }

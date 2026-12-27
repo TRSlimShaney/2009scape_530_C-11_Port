@@ -17,8 +17,8 @@
 
 namespace rt4 {
 
-WorldMapDrawing::WorldMapDrawing(const WorldMapTiles& map, const Area& tiles, const Area& screen)
-    : map_(map), tiles_(tiles), screen_(screen),
+WorldMapDrawing::WorldMapDrawing(Client& client, const WorldMapTiles& map, const Area& tiles, const Area& screen)
+    : client_(client), map_(map), tiles_(tiles), screen_(screen),
       scaleX_(divide((screen.right - screen.left) << 16, tiles.right - tiles.left)), scaleY_(divide((screen.bottom - screen.top) << 16, tiles.bottom - tiles.top)) {}
 
 WorldMapDrawing::Span WorldMapDrawing::column(int x) const {
@@ -56,8 +56,8 @@ void WorldMapDrawing::drawTiles() const {
         }
     }
     // Scenery is larger than its tile, so what is just outside may be seen too.
-    forTiles(Area{tiles_.left - 2, tiles_.top - 2, right + 2, bottom + 2}, [](const WorldMapTiles::Chunk& chunk, int tile, const Box& box) {
-        if (!chunk.scenery.empty() && chunk.scenery[tile] != 0) drawScenery(box, chunk.scenery[tile]);
+    forTiles(Area{tiles_.left - 2, tiles_.top - 2, right + 2, bottom + 2}, [this](const WorldMapTiles::Chunk& chunk, int tile, const Box& box) {
+        if (!chunk.scenery.empty() && chunk.scenery[tile] != 0) drawScenery(client_, box, chunk.scenery[tile]);
     });
 }
 
@@ -65,7 +65,7 @@ void WorldMapDrawing::drawTile(const WorldMapTiles::Chunk* chunk, int x, int y, 
     const int tile = (y & 63) << 6 | (x & 63);
     int ground = chunk == nullptr || chunk->ground.empty() ? map_.backgroundAt(x, y) : chunk->ground[tile];
     if (ground == 0) ground = 1;  // (0 is see-through)
-    const auto fill = [&box](int color) { theClient().raster.fillRect(box.x, box.y, box.width, box.height, color); };
+    const auto fill = [&box, this](int color) { client_.raster.fillRect(box.x, box.y, box.width, box.height, color); };
     if (chunk == nullptr) {
         fill(ground);
         return;
@@ -77,19 +77,19 @@ void WorldMapDrawing::drawTile(const WorldMapTiles::Chunk* chunk, int x, int y, 
     if (lower != 0) {
         const int shape = chunk->lower.shapes[tile], color = lower == -1 ? 1 : lower;
         if (shape >> 2 == 0 || isTiny) fill(color);
-        else drawShape(box, shape >> 2, shape & 3, color, true, ground);
+        else drawShape(client_, box, shape >> 2, shape & 3, color, true, ground);
     }
     if (upper != 0) {
         const int shape = chunk->upper.shapes[tile], color = upper == -1 ? ground : upper;
         if (shape >> 2 == 0 || isTiny) fill(color);
-        drawShape(box, shape >> 2, shape & 3, color, lower == 0, 0);
+        drawShape(client_, box, shape >> 2, shape & 3, color, lower == 0, 0);
     }
-    if (!chunk->walls.empty() && chunk->walls[tile] != 0) drawWall(box, chunk->walls[tile]);
+    if (!chunk->walls.empty() && chunk->walls[tile] != 0) drawWall(client_, box, chunk->walls[tile]);
 }
 
 // Fills the part of the tile that an overlay of that shape covers. Each row of it is covered from the
 // left up to some place, or from there to the right.
-void WorldMapDrawing::drawShape(const Box& box, int shape, int turns, int color, bool fillsRest, int rest) {
+void WorldMapDrawing::drawShape(Client& client, const Box& box, int shape, int turns, int color, bool fillsRest, int rest) {
     enum { DIAGONAL = 1, LOW_CORNER, LOW_CORNER_MIRRORED, HIGH_CORNER, HIGH_CORNER_MIRRORED, HALF, SMALL_CORNER, NO_SMALL_CORNER };
     enum { U = 1, M = 2 };  // upside down, mirrored
     static const struct { uint8_t flips[4]; bool isFromPlace[4]; } SHAPES[] = {
@@ -134,21 +134,21 @@ void WorldMapDrawing::drawShape(const Box& box, int shape, int turns, int color,
             from = mirrored;
         }
         const int y = box.y + i;
-        theClient().raster.drawHorizontalLine(box.x + from, y, to - from, color);
+        client.raster.drawHorizontalLine(box.x + from, y, to - from, color);
         if (!fillsRest) continue;
-        theClient().raster.drawHorizontalLine(box.x, y, from, rest);
-        theClient().raster.drawHorizontalLine(box.x + to, y, box.width - to, rest);
+        client.raster.drawHorizontalLine(box.x, y, from, rest);
+        client.raster.drawHorizontalLine(box.x + to, y, box.width - to, rest);
     }
 }
 
-void WorldMapDrawing::drawWall(const Box& box, int wall) {
+void WorldMapDrawing::drawWall(Client& client, const Box& box, int wall) {
     const int left = box.x, top = box.y, right = box.x + box.width - 1, bottom = box.y + box.height - 1;
     // Doors are the same as the walls four before them.
     const bool isDoor = (wall >= 5 && wall <= 8) || (wall >= 13 && wall <= 16) || (wall >= 21 && wall <= 24) || wall == 27 || wall == 28;
     const int color = isDoor ? 0xCC0000 : 0xCCCCCC;
-    const auto across = [&](int y) { theClient().raster.drawHorizontalLine(left, y, box.width, color); };
-    const auto down = [&](int x, int lineColor) { theClient().raster.drawVerticalLine(x, top, box.height, lineColor); };
-    const auto dot = [&](int x, int y) { theClient().raster.drawHorizontalLine(x, y, 1, color); };
+    const auto across = [&](int y) { client.raster.drawHorizontalLine(left, y, box.width, color); };
+    const auto down = [&](int x, int lineColor) { client.raster.drawVerticalLine(x, top, box.height, lineColor); };
+    const auto dot = [&](int x, int y) { client.raster.drawHorizontalLine(x, y, 1, color); };
     switch (isDoor ? wall - 4 : wall) {
     case 1: down(left, color); break;
     case 2: across(top); break;
@@ -168,11 +168,11 @@ void WorldMapDrawing::drawWall(const Box& box, int wall) {
     }
 }
 
-void WorldMapDrawing::drawScenery(const Box& box, int scenery) {
+void WorldMapDrawing::drawScenery(Client& client, const Box& box, int scenery) {
     if ((scenery & 0x3FFF) == 0) return;
     const int turns = (scenery >> 14) & 3;
-    const Ref<MsiType> type = theClient().msiTypes.get((scenery & 0x3FFF) - 1);
-    const Ref<SoftwareIndexedSprite> sprite = type->getSprite(turns);
+    const Ref<MsiType> type = client.msiTypes.get((scenery & 0x3FFF) - 1);
+    const Ref<SoftwareIndexedSprite> sprite = type->getSprite(client, turns);
     if (sprite == nullptr) return;
     int width = box.width * sprite->width / 4, height = box.height * sprite->height / 4;
     if (type->stretchToTile) {
@@ -183,8 +183,8 @@ void WorldMapDrawing::drawScenery(const Box& box, int scenery) {
     }
     if (width == 0 || height == 0) return;
     const int y = box.y + box.height - height;
-    if (type->tintColor == 0) sprite->renderScaled(box.x, y, width, height);
-    else sprite->renderScaledTinted(box.x, y, width, height, type->tintColor);
+    if (type->tintColor == 0) sprite->renderScaled(client, box.x, y, width, height);
+    else sprite->renderScaledTinted(client, box.x, y, width, height, type->tintColor);
 }
 
 void WorldMapDrawing::drawIcons(int highlighted, int strength) const {
@@ -192,13 +192,13 @@ void WorldMapDrawing::drawIcons(int highlighted, int strength) const {
     std::vector<Box> lit;
     forTiles(Area{tiles_.left - marginX, tiles_.top - marginY, tiles_.right + marginX, tiles_.bottom + marginY}, [&](const WorldMapTiles::Chunk& chunk, int tile, const Box& box) {
         const int icon = chunk.icons.empty() ? -1 : chunk.icons[tile] - 1;
-        if (icon == -1 || theClient().maps.isIconHidden(icon)) return;
+        if (icon == -1 || client_.maps.isIconHidden(icon)) return;
         if (icon == highlighted) lit.push_back(box);
-        else theClient().maps.icons[icon]->render(box.x - 7, box.y - 7);
+        else client_.maps.icons[icon]->render(client_, box.x - 7, box.y - 7);
     });
     for (const Box& box : lit) {
-        for (int radius = 15; radius >= 9; radius -= 2) SoftwareRaster::fillCircleAlpha(box.x, box.y, radius, 0xFFFF00, strength);
-        theClient().maps.icons[highlighted]->render(box.x - 7, box.y - 7);
+        for (int radius = 15; radius >= 9; radius -= 2) SoftwareRaster::fillCircleAlpha(client_, box.x, box.y, radius, 0xFFFF00, strength);
+        client_.maps.icons[highlighted]->render(client_, box.x - 7, box.y - 7);
     }
 }
 
@@ -211,13 +211,13 @@ void WorldMapDrawing::drawLabels(const std::vector<MapLabel>& labels, const Worl
         int y = screen_.top + divide((screen_.bottom - screen_.top) * (mapY - tiles_.top), tiles_.bottom - tiles_.top);
         const int color = label.color != -1 ? label.color : label.size() == 2 ? 0xFFAA00 : 0xFFFFFF;
 
-        const std::vector<Text> lines = theClient().fonts.p11Full->splitParagraph(label.name, Font::NO_LIMIT);
+        const std::vector<Text> lines = client_.fonts.p11Full->splitParagraph(label.name, Font::NO_LIMIT);
         const int count = (int)lines.size();
         y -= font->lineHeight() * (count - 1) / 2;
         y += font->ascent() / 2;
         for (int i = 0; i < count; i++) {
             const bool isLast = i == count - 1;
-            font->drawCentered(isLast ? lines[i] : lines[i].substring(0, lines[i].length() - 4), x, y, color);  // without its <br>
+            font->drawCentered(client_, isLast ? lines[i] : lines[i].substring(0, lines[i].length() - 4), x, y, color);  // without its <br>
             y += font->lineHeight();
         }
     }

@@ -12,6 +12,7 @@
 
 namespace rt4 {
 
+class Client;
 struct AnimationFrame;
 struct BodyPose;
 class Buffer;
@@ -59,12 +60,12 @@ public:
     int idleSound = -1, crawlSound = -1, walkSound = -1, runSound = -1;
     int soundRadius = 0;
 
-    Ref<NpcType> getVariant() const;  // null when it isn't there now
-    bool isThere() const { return !variants || variants.current() != -1; }
-    bool hasAreaSound() const;
+    Ref<NpcType> getVariant(Client& client) const;  // null when it isn't there now
+    bool isThere(Client& client) const { return !variants || variants.current(client) != -1; }
+    bool hasAreaSound(Client& client) const;
     // Null as long as something isn't loaded
-    Ref<Model> getBodyModel(const BodyPose& pose);
-    Ref<Model> getHeadModel(const AnimationFrame& at);
+    Ref<Model> getBodyModel(Client& client, const BodyPose& pose);
+    Ref<Model> getHeadModel(Client& client, const AnimationFrame& at);
 
 protected:
     void decodeField(int field, Buffer& buffer) override;
