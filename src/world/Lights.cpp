@@ -1,5 +1,6 @@
 #include "world/Lights.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -18,7 +19,6 @@
 
 namespace rt4 {
 
-std::vector<Light> Lights::all;
 
 namespace {
 
@@ -55,7 +55,7 @@ void turnOn(int slot, uint8_t which) {
     const GLenum name = FIRST_LIGHT + slot;
     if (!s_isOn[slot]) glEnable(name);
     s_isOn[slot] = true;
-    const Light& light = Lights::all[which - 1];
+    const Light& light = theClient().lights.all[which - 1];
     const int range = light.radius * 128 + 64;
     const float position[] = {(float)(light.x - s_cameraX), (float)(light.z - s_cameraHeight), (float)(light.y - s_cameraY), 1.0f};
     glLightf(name, GL_QUADRATIC_ATTENUATION, 1.0f / (float)(range * range));
@@ -178,9 +178,9 @@ void Lights::drawOnGround() {
     for (const Light& light : all) {
         if (light.mesh == nullptr) continue;
         const int level = light.onBridge ? light.level - 1 : light.level;
-        const bool isSeen = light.anyTile(SceneRenderer::fromX, SceneRenderer::toX, SceneRenderer::fromY, SceneRenderer::toY, [&](int x, int y) {
+        const bool isSeen = light.anyTile(theClient().sceneRenderer.fromX, theClient().sceneRenderer.toX, theClient().sceneRenderer.fromY, theClient().sceneRenderer.toY, [&](int x, int y) {
             if (level < 0) return true;
-            return SceneRenderer::isUntouched(SceneRenderer::indexOf(level, x, y));
+            return theClient().sceneRenderer.isUntouched(SceneRenderer::indexOf(level, x, y));
         });
         if (!isSeen) continue;
         GlRenderer::setDepthLayer(201.5f - (float)light.level * 50.0f - 1.5f);

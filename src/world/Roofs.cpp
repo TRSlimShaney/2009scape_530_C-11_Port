@@ -1,5 +1,6 @@
 #include "world/Roofs.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdlib>
 
@@ -15,9 +16,6 @@
 
 namespace rt4 {
 
-std::vector<Roofs::Group> Roofs::groups;
-bool Roofs::neverRemove = false;
-LevelGrids<int8_t> Roofs::marks;
 
 namespace {
 
@@ -26,8 +24,8 @@ const int SIZE = SceneGraph::SIZE;
 enum Mode { SHOW_ALL, REMOVE_ALL, REMOVE_NEAR };
 
 Mode modeNow() {
-    if (Roofs::neverRemove) return SHOW_ALL;
-    return SceneGraph::allLevelsAreVisible() && Preferences::removeRoofsSelectively ? REMOVE_NEAR : REMOVE_ALL;
+    if (theClient().roofs.neverRemove) return SHOW_ALL;
+    return theClient().scene.allLevelsAreVisible() && Preferences::removeRoofsSelectively ? REMOVE_NEAR : REMOVE_ALL;
 }
 
 // What roofs that are left out now are marked with. With REMOVE_NEAR it is another number every frame,
@@ -35,7 +33,7 @@ Mode modeNow() {
 int8_t currentMark() { return modeNow() == REMOVE_NEAR ? (int8_t)GameView::frame : (int8_t)1; }
 int8_t oldMark() { return (int8_t)(GameView::frame - 4); }
 
-bool isRoofed(int level, int x, int y) { return (SceneGraph::renderFlags.at(level, x, y) & 4) != 0; }
+bool isRoofed(int level, int x, int y) { return (theClient().scene.renderFlags.at(level, x, y) & 4) != 0; }
 
 // The parts of a roof's edge, as a form: the shape, and the rotation above it
 constexpr int form(int shape, int rotation) { return shape | rotation << 6; }
@@ -71,15 +69,15 @@ bool hasEdge(const Tile& tile, const int* edges) {
 
 // Marks what is above a tile, with all of an object that starts there
 void markAbove(int level, int x, int y, int8_t mark) {
-    if (const Tile* const tile = SceneGraph::tiles().at(level, x, y).get()) {
+    if (const Tile* const tile = theClient().scene.tiles().at(level, x, y).get()) {
         for (int i = 0; i < tile->sceneryLen; i++) {
             const Scenery& scenery = *tile->scenery[i];
             for (int atX = scenery.xMin; atX <= scenery.xMax; atX++) {
-                for (int atY = scenery.yMin; atY <= scenery.yMax; atY++) Roofs::marks.at(level, atX, atY) = mark;
+                for (int atY = scenery.yMin; atY <= scenery.yMax; atY++) theClient().roofs.marks.at(level, atX, atY) = mark;
             }
         }
     }
-    Roofs::marks.at(level, x, y) = mark;
+    theClient().roofs.marks.at(level, x, y) = mark;
 }
 
 // Marks the whole roof above a tile. False if there is none, or it was already.
@@ -87,7 +85,7 @@ bool leaveOut(int fromX, int fromY, Roofs::Group& group) {
     const int level = Player::plane;
     if (level < 0 || level >= 3) return false;
     const int8_t mark = currentMark();
-    Grid<int8_t>& below = Roofs::marks[level];
+    Grid<int8_t>& below = theClient().roofs.marks[level];
     if (below.at(fromX, fromY) == mark || !isRoofed(level, fromX, fromY)) return false;
 
     struct Place {
@@ -101,14 +99,14 @@ bool leaveOut(int fromX, int fromY, Roofs::Group& group) {
         const bool isInside = isRoofed(level, at.x, at.y);
         bool hasRoof = false;
         for (int above = level + 1; above <= 3; above++) {
-            if ((SceneGraph::renderFlags.at(above, at.x, at.y) & 8) != 0) continue;
-            const Tile* const tile = SceneGraph::tiles().at(above, at.x, at.y).get();
+            if ((theClient().scene.renderFlags.at(above, at.x, at.y) & 8) != 0) continue;
+            const Tile* const tile = theClient().scene.tiles().at(above, at.x, at.y).get();
             if (!isInside && tile != nullptr && hasEdge(*tile, at.edges)) continue;
             hasRoof = true;
             markAbove(above, at.x, at.y, mark);
         }
         if (hasRoof) {
-            group.maxHeight = std::max(group.maxHeight, SceneGraph::tileHeights().at(level + 1, at.x, at.y));
+            group.maxHeight = std::max(group.maxHeight, theClient().scene.tileHeights().at(level + 1, at.x, at.y));
             // A place that sets a new minimum doesn't count for the maximum: it is so in the original.
             const int x = at.x * 128, y = at.y * 128;
             if (x < group.minX) group.minX = x;
@@ -193,15 +191,15 @@ void Roofs::update() {
     if (Player::plane == 3) return;
     for (Group& group : groups) group = {1000000, 0, 1000000, 0, NONE};
 
-    const int cameraX = Camera::view.x >> 7, cameraY = Camera::view.y >> 7;
-    if (Camera::mode != Camera::FOLLOW) {
-        const int ground = SceneGraph::getTileHeight(Player::plane, Camera::view.x, Camera::view.y);
-        if (ground - Camera::view.height < 800) leaveOutIfRoofed(cameraX, cameraY, groups[1]);
+    const int cameraX = theClient().camera.view.x >> 7, cameraY = theClient().camera.view.y >> 7;
+    if (theClient().camera.mode != Camera::FOLLOW) {
+        const int ground = theClient().scene.getTileHeight(Player::plane, theClient().camera.view.x, theClient().camera.view.y);
+        if (ground - theClient().camera.view.height < 800) leaveOutIfRoofed(cameraX, cameraY, groups[1]);
         return;
     }
     const int playerX = PadSky::x() >> 7, playerY = PadSky::y() >> 7;
     leaveOutIfRoofed(playerX, playerY, groups[0]);
-    if (Camera::view.pitch < 310) leaveOutBetween(cameraX, cameraY, playerX, playerY, groups[1]);
+    if (theClient().camera.view.pitch < 310) leaveOutBetween(cameraX, cameraY, playerX, playerY, groups[1]);
 }
 
 bool Roofs::isLeftOut(int level, int x, int y) { return !marks.empty() && level > Player::plane && marks.at(level, x, y) == currentMark(); }

@@ -1,5 +1,6 @@
 #include "world/GroundMesh.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <iterator>
 #include <cmath>
@@ -175,7 +176,7 @@ int rgbOf(int texture, int hsl, int light) {
 class Builder {
 public:
     Builder(GroundLevel& ground, const GroundColors& colors, int level, bool underwater)
-        : ground(ground), colors(colors), level(level), underwater(underwater), heights(SceneGraph::tileHeights()[level]) {
+        : ground(ground), colors(colors), level(level), underwater(underwater), heights(theClient().scene.tileHeights()[level]) {
         for (int x = 1; x < SIZE; x++) {
             for (int y = 1; y < SIZE; y++) {
                 const int slopeX = heights.at(x + 1, y) - heights.at(x - 1, y), slopeZ = heights.at(x, y + 1) - heights.at(x, y - 1);
@@ -264,7 +265,7 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
     const Polygon& polygon = isWhole ? OVERLAY[0] : UNDERLAY[shape];
     if (polygon.empty()) return;
     if (isWhole) splitUnderlay(x, y);
-    const int water = underwater ? SceneGraph::tileWaterData.at(x, y) : 0;
+    const int water = underwater ? theClient().scene.tileWaterData.at(x, y) : 0;
     const float clearDepth = (float)(underwater ? ushr(water, 24) << 3 : 128);  // how deep one can see
 
     // Each texture is drawn over all of the tile, but only seen at its own corners, and at those after it.
@@ -285,13 +286,13 @@ void Builder::addUnderlay(int x, int y, const std::vector<std::vector<int>>& mat
         for (int j = 0; j < indices.length(); j++) {
             const Point at = turned(polygon[j], ground.rotation[x][y]);
             const bool isOnShore = underwater && !isWhole && UNDERLAY_TOUCHES[shape][j];
-            const int surface = underwater ? heightAt(SceneGraph::surface.heights[0], x, y, at) : 0;
+            const int surface = underwater ? heightAt(theClient().scene.surface.heights[0], x, y, at) : 0;
             const int height = isOnShore ? surface : heightAt(heights, x, y, at);
             const Normal normal = normalAt(x, y, at);
             indices[j] = mesh->addVertex((x << 7) + at.x, height, (y << 7) + at.y, normal.x, normal.y, normal.z, (int)colorAt(corners, at),
                                          underwater ? (float)(height - surface) / clearDepth : 0.0f);
         }
-        mesh->addFace(SceneGraph::getRenderLevel(y, x, level), x, y, indices, {}, false);
+        mesh->addFace(theClient().scene.getRenderLevel(y, x, level), x, y, indices, {}, false);
     }
 }
 
@@ -326,7 +327,7 @@ void Builder::addOverlay(int x, int y) {
             fading[i] = at >= 'A' ? points[at - 'A'] : indices[at - '0'];
         }
     }
-    mesh.addFace(SceneGraph::getRenderLevel(y, x, level), x, y, indices, fading, false);
+    mesh.addFace(theClient().scene.getRenderLevel(y, x, level), x, y, indices, fading, false);
 }
 
 // Some overlays go on a little over the tiles next to them.
@@ -392,7 +393,7 @@ void Builder::addFadingNeighbors(int x, int y) {
         fan.push_back(atNorthEast);
         UniqueArray<int> indices((int)fan.size());
         std::copy(fan.begin(), fan.end(), indices.begin());
-        mesh.addFace(SceneGraph::getRenderLevel(y, x, level), x, y, indices, {}, true);
+        mesh.addFace(theClient().scene.getRenderLevel(y, x, level), x, y, indices, {}, true);
     }
 }
 
@@ -422,7 +423,7 @@ int Builder::polygonsLitAt(const Light& light, int x, int y, const Polygon* (&po
         polygons[0] = &UNDERLAY[shape];
         return 1;
     }
-    const int64_t scenery = SceneGraph::getKey(level, MapLocs::SCENERY, x, y);
+    const int64_t scenery = theClient().scene.getKey(level, MapLocs::SCENERY, x, y);
     if (scenery != 0 && ((int)(scenery >> 14) & 63) == LocType::WALL_DIAGONAL) {
         // Only the side of the wall that the light gets to
         const auto isLit = [&](int atX, int atY) {
@@ -480,9 +481,9 @@ void buildGroundMeshes(GroundLevel& ground, const GroundColors& colors, int leve
         std::vector<Owned<GlTile>> overlays = builder->takeMeshes();
         std::move(overlays.begin(), overlays.end(), std::back_inserter(meshes));
     }
-    SceneGraph::meshes()[level] = std::move(meshes);
+    theClient().scene.meshes()[level] = std::move(meshes);
     if (underwater) return;
-    for (Light& light : Lights::all) {
+    for (Light& light : theClient().lights.all) {
         if (light.level == level) builder->lightUp(light);
     }
 }

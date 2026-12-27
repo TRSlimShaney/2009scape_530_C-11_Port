@@ -1,5 +1,6 @@
 #include "ui/IgnoreList.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "core/Base37.h"
@@ -39,7 +40,7 @@ void IgnoreList::add(int64_t key) {
     if (all.size() >= MAX_SIZE) return say(LocalizedText::of(Phrase::IGNORELISTFULL));
     if (contains(key)) return say(name + LocalizedText::of(Phrase::IGNORELISTDUPE));
     if (FriendsList::find(key) != nullptr) return say(LocalizedText::of(Phrase::REMOVESOCIAL2) + name + LocalizedText::of(Phrase::REMOVEFRIEND));
-    if (name == PlayerList::self->username) return say(LocalizedText::of(Phrase::IGNORECANTADDSELF));
+    if (name == theClient().players.self->username) return say(LocalizedText::of(Phrase::IGNORECANTADDSELF));
     all.push_back({key, Base37::decode37(key)});
     FriendsList::transmitAt = InterfaceList::transmitTimer;
     Protocol::outboundBuffer.p1isaac(ClientProt::IGNORELIST_ADD);

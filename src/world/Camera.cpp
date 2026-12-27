@@ -1,5 +1,6 @@
 #include "world/Camera.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 
@@ -20,20 +21,6 @@
 
 namespace rt4 {
 
-int Camera::originX;
-int Camera::originY;
-Camera::Mode Camera::mode = NONE;
-Camera::View Camera::view;
-int Camera::followedX;
-int Camera::followedY;
-double Camera::pitch = 128.0;
-double Camera::yaw = 0.0;
-Camera::Goal Camera::place;
-Camera::Goal Camera::target;
-std::vector<Camera::PathPoint> Camera::paths[2];
-bool Camera::pathJustEnded = false;
-Camera::Exact Camera::more = {0, 0, 0, 0, 0};
-UniqueArray<Camera::Shake> Camera::shakes = UniqueArray<Camera::Shake>(5);
 
 namespace {
 
@@ -63,7 +50,7 @@ struct Curve {
     int path = -1, from = 0;
 
     void at(float t, float result[3]) const {
-        const Camera::PathPoint* const points = &Camera::paths[path][from * 2];
+        const Camera::PathPoint* const points = &theClient().camera.paths[path][from * 2];
         int Camera::PathPoint::* const axes[] = {&Camera::PathPoint::x, &Camera::PathPoint::height, &Camera::PathPoint::y};
         for (int i = 0; i < 3; i++) {
             const int start = points[0].*axes[i], end = points[2].*axes[i];
@@ -91,19 +78,19 @@ struct Before {
 Before s_before = {false, Camera::NONE, 0, 0, 0, 0, {0, 0, 0, 0, 0}};
 
 int middleOf(int tile) { return tile * 128 + 64; }
-int heightOf(const Camera::Goal& goal) { return SceneGraph::getTileHeight(Player::plane, middleOf(goal.x), middleOf(goal.y)) - goal.height; }
+int heightOf(const Camera::Goal& goal) { return theClient().scene.getTileHeight(Player::plane, middleOf(goal.x), middleOf(goal.y)) - goal.height; }
 
 void approach(int& value, int to, const Camera::Goal& goal) {
     if (value < to) value = std::min(value + goal.step + (to - value) * goal.speed / 1000, to);
     else if (value > to) value = std::max(value - goal.step - (value - to) * goal.speed / 1000, to);
 }
 
-void jumpToPlace() { Camera::view.x = middleOf(Camera::place.x), Camera::view.y = middleOf(Camera::place.y), Camera::view.height = heightOf(Camera::place); }
+void jumpToPlace() { theClient().camera.view.x = middleOf(theClient().camera.place.x), theClient().camera.view.y = middleOf(theClient().camera.place.y), theClient().camera.view.height = heightOf(theClient().camera.place); }
 
 // How it has to look, to see the target
 void findAngles(int& pitch, int& yaw) {
-    const Camera::View& view = Camera::view;
-    const int dx = middleOf(Camera::target.x) - view.x, dy = middleOf(Camera::target.y) - view.y, down = heightOf(Camera::target) - view.height;
+    const Camera::View& view = theClient().camera.view;
+    const int dx = middleOf(theClient().camera.target.x) - view.x, dy = middleOf(theClient().camera.target.y) - view.y, down = heightOf(theClient().camera.target) - view.height;
     const int distance = truncToInt(std::sqrt((double)(Wrapping(dx) * dx + Wrapping(dy) * dy)));
     pitch = std::min(std::max(truncToInt(std::atan2((double)down, (double)distance) * TO_ANGLE) & 2047, MIN_PITCH), MAX_PITCH);
     yaw = truncToInt(std::atan2((double)dx, (double)dy) * -TO_ANGLE) & 2047;
@@ -115,18 +102,18 @@ int shortestTurn(int from, int to) {
 }
 
 void updateLocked() {
-    Camera::View& view = Camera::view;
-    if (Camera::place.speed >= 100) {
+    Camera::View& view = theClient().camera.view;
+    if (theClient().camera.place.speed >= 100) {
         jumpToPlace();
     } else {
-        approach(view.x, middleOf(Camera::place.x), Camera::place);
-        approach(view.y, middleOf(Camera::place.y), Camera::place);
-        approach(view.height, heightOf(Camera::place), Camera::place);
+        approach(view.x, middleOf(theClient().camera.place.x), theClient().camera.place);
+        approach(view.y, middleOf(theClient().camera.place.y), theClient().camera.place);
+        approach(view.height, heightOf(theClient().camera.place), theClient().camera.place);
     }
     int pitch, yaw;
     findAngles(pitch, yaw);
-    approach(view.pitch, pitch, Camera::target);
-    const int turn = shortestTurn(view.yaw, yaw), size = std::abs(turn) * Camera::target.speed / 1000 + Camera::target.step;
+    approach(view.pitch, pitch, theClient().camera.target);
+    const int turn = shortestTurn(view.yaw, yaw), size = std::abs(turn) * theClient().camera.target.speed / 1000 + theClient().camera.target.step;
     if (turn != 0) view.yaw = (view.yaw + (turn > 0 ? size : -size)) & 2047;
     const int left = shortestTurn(view.yaw, yaw);
     if ((left < 0 && turn > 0) || (left > 0 && turn < 0)) view.yaw = yaw;
@@ -137,15 +124,15 @@ void updatePath() {
     s_progress += (s_progress * (s_endSpeed - s_startSpeed) >> 16) + s_startSpeed;
     const bool isEnd = s_progress >= 65535;
     if (isEnd) s_progress = 65535;
-    Camera::pathJustEnded = isEnd && !s_hasEnded;
+    theClient().camera.pathJustEnded = isEnd && !s_hasEnded;
     s_hasEnded = isEnd;
     const float t = (float)s_progress / 65535.0f;
     float place[3], target[3];
     s_placeCurve.at(t, place);
     s_targetCurve.at(t, target);
-    Camera::View& view = Camera::view;
-    view.x = truncToInt(place[0]) - Camera::originX * 128;
-    view.y = truncToInt(place[2]) - Camera::originY * 128;
+    Camera::View& view = theClient().camera.view;
+    view.x = truncToInt(place[0]) - theClient().camera.originX * 128;
+    view.y = truncToInt(place[2]) - theClient().camera.originY * 128;
     view.height = -truncToInt(place[1]);
     const float dx = target[0] - place[0], dy = target[2] - place[2], down = (target[1] - place[1]) * -1.0f;
     s_pitchRadians = (float)std::atan2((double)down, std::sqrt((double)(dy * dy + dx * dx)));
@@ -155,14 +142,14 @@ void updatePath() {
 }
 
 int groundAtPlayer() {
-    if (PlayerList::self == nullptr || SceneGraph::tileHeights().empty()) return 0;
-    return SceneGraph::getTileHeight(Player::plane, PadSky::x(), PadSky::y());
+    if (theClient().players.self == nullptr || theClient().scene.tileHeights().empty()) return 0;
+    return theClient().scene.getTileHeight(Player::plane, PadSky::x(), PadSky::y());
 }
 
 Camera::Exact exactView() {
-    const Camera::View& view = Camera::view;
+    const Camera::View& view = theClient().camera.view;
     Camera::Exact exact = {(double)view.x, (double)view.y, (double)view.height, (double)view.pitch, (double)view.yaw};
-    if (Camera::mode == Camera::PATH) {
+    if (theClient().camera.mode == Camera::PATH) {
         exact.pitch = s_pitchRadians * TO_ANGLE;
         exact.yaw = s_yawRadians * TO_ANGLE;
     }
@@ -180,23 +167,23 @@ double distanceBehind(double pitch, int viewportHeight) {
 void updateFollowing() {
     // The player's place, unless a controller's cursor is elsewhere
     const int x = PadSky::x() + s_wanderX.value, y = PadSky::y() + s_wanderY.value;
-    if (std::abs(Camera::followedX - x) > 500 || std::abs(Camera::followedY - y) > 500) {
-        Camera::followedX = x;
-        Camera::followedY = y;
+    if (std::abs(theClient().camera.followedX - x) > 500 || std::abs(theClient().camera.followedY - y) > 500) {
+        theClient().camera.followedX = x;
+        theClient().camera.followedY = y;
     }
-    Camera::followedX += (x - Camera::followedX) / 16;
-    Camera::followedY += (y - Camera::followedY) / 16;
+    theClient().camera.followedX += (x - theClient().camera.followedX) / 16;
+    theClient().camera.followedY += (y - theClient().camera.followedY) / 16;
     if (!Preferences::keyboardCameraEnabled) return;
     for (const InterfaceInput::Key& key : InterfaceInput::typed) {
         switch (key.code) {
-            case Keyboard::KEY_UP: Camera::pitch += 47; break;
-            case Keyboard::KEY_DOWN: Camera::pitch -= 17; break;
-            case Keyboard::KEY_LEFT: Camera::yaw -= 65; break;
-            case Keyboard::KEY_RIGHT: Camera::yaw += 191; break;
+            case Keyboard::KEY_UP: theClient().camera.pitch += 47; break;
+            case Keyboard::KEY_DOWN: theClient().camera.pitch -= 17; break;
+            case Keyboard::KEY_LEFT: theClient().camera.yaw -= 65; break;
+            case Keyboard::KEY_RIGHT: theClient().camera.yaw += 191; break;
             default: break;
         }
     }
-    Camera::limitAngles();
+    theClient().camera.limitAngles();
 }
 
 void wander() {
@@ -237,13 +224,13 @@ void Camera::limitAngles() {
     pitch = std::min(std::max(pitch, (double)MIN_PITCH), (double)MAX_PITCH);
     yaw = std::fmod(std::fmod(yaw, 2047.0) + 2047.0, 2047.0);  // not 2048, as in the original
     const int tileX = followedX >> 7, tileY = followedY >> 7;
-    const int ground = SceneGraph::getTileHeight(Player::plane, followedX, followedY);
+    const int ground = theClient().scene.getTileHeight(Player::plane, followedX, followedY);
     int highest = 0;
     if (tileX > 3 && tileY > 3 && tileX < 100 && tileY < 100) {
         for (int x = tileX - 4; x <= tileX + 4; x++) {
             for (int y = tileY - 4; y <= tileY + 4; y++) {
-                const bool isBridge = Player::plane < 3 && (SceneGraph::renderFlags.at(1, x, y) & 2) != 0;
-                highest = std::max(highest, ground - SceneGraph::tileHeights().at(Player::plane + (isBridge ? 1 : 0), x, y));
+                const bool isBridge = Player::plane < 3 && (theClient().scene.renderFlags.at(1, x, y) & 2) != 0;
+                highest = std::max(highest, ground - theClient().scene.tileHeights().at(Player::plane + (isBridge ? 1 : 0), x, y));
             }
         }
     }
@@ -270,7 +257,7 @@ void Camera::lookAt(const Goal& newTarget) {
 }
 
 bool Camera::followPath(int path, int from, int targetPath, int targetFrom, int startSpeed, int endSpeed) {
-    const auto exists = [](int which, int point) { return which >= 0 && which < 2 && point >= 0 && (int)paths[which].size() / 2 > point + 1; };
+    const auto exists = [this](int which, int point) { return which >= 0 && which < 2 && point >= 0 && (int)paths[which].size() / 2 > point + 1; };
     if (!exists(path, from) || !exists(targetPath, targetFrom)) return false;
     s_placeCurve.path = path;
     s_placeCurve.from = from;
@@ -397,7 +384,7 @@ void Camera::placeBehindPlayer(int viewportHeight) {
     const int away = MathUtils::cos.at(up) * distance >> 16;
     view.x = followedX - (MathUtils::sin.at(turn) * away >> 16);
     view.y = followedY - (MathUtils::cos.at(turn) * away >> 16);
-    view.height = SceneGraph::getTileHeight(Player::plane, PadSky::x(), PadSky::y()) - 50 - (MathUtils::sin.at(up) * -distance >> 16);
+    view.height = theClient().scene.getTileHeight(Player::plane, PadSky::x(), PadSky::y()) - 50 - (MathUtils::sin.at(up) * -distance >> 16);
 }
 
 } // namespace rt4

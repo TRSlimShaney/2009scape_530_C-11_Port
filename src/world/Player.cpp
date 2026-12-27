@@ -57,7 +57,7 @@ int Player::getSound() const {
 }
 
 void Player::setTutorialIsland() {
-    const int x = Camera::originX + (PlayerList::self->xFine >> 7), y = Camera::originY + (PlayerList::self->yFine >> 7);
+    const int x = theClient().camera.originX + (theClient().players.self->xFine >> 7), y = theClient().camera.originY + (theClient().players.self->yFine >> 7);
     const auto isIn = [&](int fromX, int toX, int fromY, int toY) { return x >= fromX && x <= toX && y >= fromY && y <= toY; };
     inTutorialIsland = (isIn(3053, 3156, 3056, 3136) && !isIn(3139, 3199, 3008, 3062)) || isIn(3072, 3118, 9492, 9535) ? 1 : 0;
 }
@@ -66,8 +66,8 @@ int Player::getSize() const { return appearance == nullptr || appearance->npcId 
 
 Text Player::getName() const {
     Text name = username;
-    if (!PlayerList::titlesBefore.empty()) name = PlayerList::titlesBefore.at(titleIndex) + name;
-    if (!PlayerList::titlesAfter.empty()) name = name + PlayerList::titlesAfter.at(titleIndex);
+    if (!theClient().players.titlesBefore.empty()) name = theClient().players.titlesBefore.at(titleIndex) + name;
+    if (!theClient().players.titlesAfter.empty()) name = name + theClient().players.titlesAfter.at(titleIndex);
     return name;
 }
 
@@ -99,7 +99,7 @@ void Player::decodeAppearance(Buffer& buffer) {
             parts[i] = (part - 256) | PlayerAppearance::KIT;
             continue;
         }
-        const int obj = Equipment::objIds.at(part - 32768);
+        const int obj = theClient().equipment.objIds.at(part - 32768);
         parts[i] = obj | PlayerAppearance::OBJ;
         const int objTeam = ObjTypeList::get(obj)->team;
         if (objTeam != 0) team = objTeam;
@@ -163,7 +163,7 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
     if (Preferences::characterShadowsOn && (appearance->npcId == -1 || NpcTypeList::get(appearance->npcId)->hasshadow)) {
         drawBelow(*CharacterShadow::make({0, 0, 160, 240, 1}, {body.get(), pose.movement.seq != nullptr ? pose.movement : pose.action, yaw, stretches, xFine, yFine, tileHeight}));
     }
-    if (static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
+    if (static_cast<const Object*>(theClient().players.self.get()) == static_cast<const Object*>(this)) {
         // Arrows around the user, towards the places that are marked
         const auto drawArrow = [&](const HintArrow& hint, int dx, int dy) {
             const int distance = Wrapping(dx) * dx + Wrapping(dy) * dy;  // in quarters of a tile, squared
@@ -177,10 +177,10 @@ void Player::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int c
             if (arrow.model == -1) continue;
             const int target = arrow.target;
             Ref<PathingEntity> entity;
-            if (arrow.kind == HintArrow::NPC && target >= 0 && target < NpcList::npcs.length()) entity = NpcList::npcs.at(target);
-            if (arrow.kind == HintArrow::PLAYER && target >= 0 && target < PlayerList::players.length()) entity = PlayerList::players.at(target);
+            if (arrow.kind == HintArrow::NPC && target >= 0 && target < theClient().npcs.npcs.length()) entity = theClient().npcs.npcs.at(target);
+            if (arrow.kind == HintArrow::PLAYER && target >= 0 && target < theClient().players.players.length()) entity = theClient().players.players.at(target);
             if (entity != nullptr) drawArrow(arrow, entity->xFine / 32 - xFine / 32, entity->yFine / 32 - yFine / 32);
-            if (arrow.kind == HintArrow::TILE) drawArrow(arrow, (arrow.x - Camera::originX) * 4 + 2 - xFine / 32, (arrow.y - Camera::originY) * 4 + 2 - yFine / 32);
+            if (arrow.kind == HintArrow::TILE) drawArrow(arrow, (arrow.x - theClient().camera.originX) * 4 + 2 - xFine / 32, (arrow.y - theClient().camera.originY) * 4 + 2 - yFine / 32);
         }
     }
     lean(*body);

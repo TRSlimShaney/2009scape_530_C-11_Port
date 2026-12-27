@@ -154,8 +154,8 @@ void WorldMap::start() {
     length = (bounds.maxY & ~63) + 64 - originY;
     zoom = targetZoom = zoomOf(current->defaultZoom, 8);
     // It opens at the player (more or less), if they are on it
-    const int x = Camera::originX + (PlayerList::self->xFine >> 7) - originX + truncToInt(randomDouble() * 10.0) - 5;
-    const int y = originY + length - 1 - Camera::originY - (PlayerList::self->yFine >> 7) + truncToInt(randomDouble() * 10.0) - 5;
+    const int x = theClient().camera.originX + (theClient().players.self->xFine >> 7) - originX + truncToInt(randomDouble() * 10.0) - 5;
+    const int y = originY + length - 1 - theClient().camera.originY - (theClient().players.self->yFine >> 7) + truncToInt(randomDouble() * 10.0) - 5;
     if (x >= 0 && x < width && y >= 0 && y < length) moveTo(x, y);
     else moveTo(current->startX * 64 - originX, originY + length - current->startY * 64 - 1);
     tiles.reset(new WorldMapTiles(originX, originY, width, length, current->background));

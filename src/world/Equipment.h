@@ -8,9 +8,9 @@ namespace rt4 {
 
 class Equipment {
 public:
-    static UniqueArray<int> objIds;  // of all that can be worn; the server sends the place in this list
+    UniqueArray<int> objIds;  // of all that can be worn; the server sends the place in this list
 
-    static void init();
+    void init();
 };
 
 } // namespace rt4

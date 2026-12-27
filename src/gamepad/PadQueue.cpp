@@ -1,6 +1,7 @@
 // See PadQueue.h.
 #include "gamepad/PadQueue.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -40,14 +41,14 @@ Text s_note;
 double s_noteFor = 0.0;
 int s_playerX = 0, s_playerY = 0, s_plane = -1;
 
-bool acting() { return PlayerList::self->stepCount > 0 || PlayerList::self->action.id != -1; }
+bool acting() { return theClient().players.self->stepCount > 0 || theClient().players.self->action.id != -1; }
 
 // Between two blows the player only faces the other.
 bool fighting() {
-    const int who = PlayerList::self->faceEntity;
+    const int who = theClient().players.self->faceEntity;
     if (who == -1) return false;
-    if (who < 32768) return who < NpcList::npcs.length() && NpcList::npcs.at(who) != nullptr;
-    return who - 32768 < PlayerList::players.length() && PlayerList::players.at(who - 32768) != nullptr;
+    if (who < 32768) return who < theClient().npcs.npcs.length() && theClient().npcs.npcs.at(who) != nullptr;
+    return who - 32768 < theClient().players.players.length() && theClient().players.players.at(who - 32768) != nullptr;
 }
 
 // A dialogue, a bank and so on: what the client closes as one.
@@ -129,14 +130,14 @@ void PadQueue::frame(double seconds) {
     }
     s_noteFor = std::max(0.0, s_noteFor - seconds);
     // died, or taken elsewhere: what was planned here is over
-    const int x = Camera::originX + PlayerList::self->steps[0].x, y = Camera::originY + PlayerList::self->steps[0].y;
+    const int x = theClient().camera.originX + theClient().players.self->steps[0].x, y = theClient().camera.originY + theClient().players.self->steps[0].y;
     if (std::max(std::abs(x - s_playerX), std::abs(y - s_playerY)) > 8 || Player::plane != s_plane) clear();
     s_playerX = x;
     s_playerY = y;
     s_plane = Player::plane;
     if (s_isDoing && s_judge.done(acting() || (s_doing.fight && fighting()), seconds)) s_isDoing = false;
     for (size_t i = 0; i < s_waiting.size();) {
-        if (s_waiting[i].rebase(Camera::originX, Camera::originY)) i++;
+        if (s_waiting[i].rebase(theClient().camera.originX, theClient().camera.originY)) i++;
         else s_waiting.erase(s_waiting.begin() + (std::ptrdiff_t)i);
     }
 }

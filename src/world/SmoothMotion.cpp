@@ -28,13 +28,13 @@ std::vector<Moved> s_moved;
 
 template <typename Do>
 void forEveryone(const Do& act) {
-    if (PlayerList::self != nullptr) act(PlayerList::self);
-    for (int i = 0; i < PlayerList::size; i++) {
-        const Ref<Player>& player = PlayerList::players.at(PlayerList::ids[i]);
-        if (player != nullptr && player != PlayerList::self) act(player);
+    if (theClient().players.self != nullptr) act(theClient().players.self);
+    for (int i = 0; i < theClient().players.size; i++) {
+        const Ref<Player>& player = theClient().players.players.at(theClient().players.ids[i]);
+        if (player != nullptr && player != theClient().players.self) act(player);
     }
-    for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc>& npc = NpcList::npcs.at(NpcList::ids[i]);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        const Ref<Npc>& npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
         if (npc != nullptr) act(npc);
     }
 }
@@ -44,7 +44,7 @@ int rounded(double value) { return (int)std::floor(value + 0.5); }
 void moveBack(const Ref<PathingEntity>& entity) {
     // In places of the world, as the map can begin somewhere else since
     const PathingEntity::Before& before = entity->before;
-    const int fromX = before.x - Camera::originX * 128, fromY = before.y - Camera::originY * 128;
+    const int fromX = before.x - theClient().camera.originX * 128, fromY = before.y - theClient().camera.originY * 128;
     if (!before.isKnown || std::abs(entity->xFine - fromX) > JUMP || std::abs(entity->yFine - fromY) > JUMP) return;
     if (fromX == entity->xFine && fromY == entity->yFine && before.angle == entity->currentAngle) return;
     s_moved.push_back(Moved{entity, entity->xFine, entity->yFine, entity->currentAngle});
@@ -58,10 +58,10 @@ void moveBack(const Ref<PathingEntity>& entity) {
 void SmoothMotion::beforeStep() {
     if (Client::state == Client::PLAYING) {
         forEveryone([](const Ref<PathingEntity>& entity) {
-            entity->before = {true, entity->xFine + Camera::originX * 128, entity->yFine + Camera::originY * 128, entity->currentAngle};
+            entity->before = {true, entity->xFine + theClient().camera.originX * 128, entity->yFine + theClient().camera.originY * 128, entity->currentAngle};
         });
     }
-    Camera::beforeStep();
+    theClient().camera.beforeStep();
 }
 
 void SmoothMotion::setPart(double newPart) {

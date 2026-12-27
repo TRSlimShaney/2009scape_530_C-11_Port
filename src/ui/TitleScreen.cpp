@@ -50,21 +50,21 @@ void TitleScreen::open() {
 void TitleScreen::start() {
     MiniMenu::defaultCursor = -1;
     MouseCursor::show(MouseCursor::ofScripts);
-    PlayerList::self = makeRef<Player>();
-    PlayerList::self->xFine = PlayerList::self->yFine = 3000;
+    theClient().players.self = makeRef<Player>();
+    theClient().players.self->xFine = theClient().players.self->yFine = 3000;
     if (!GlRenderer::enabled) {
         Flames::load(Archives::all[Archives::SPRITES]);
         Client::setState(Client::TITLE);
         return;
     }
-    if (Camera::mode == Camera::LOCKED) {
-        Camera::view.x = Camera::place.x << 7;
-        Camera::view.y = Camera::place.y << 7;
+    if (theClient().camera.mode == Camera::LOCKED) {
+        theClient().camera.view.x = theClient().camera.place.x << 7;
+        theClient().camera.view.y = theClient().camera.place.y << 7;
     } else {
-        Camera::updateForLogin();
+        theClient().camera.updateForLogin();
     }
     Atmosphere::finishFade();
-    MapLoader::loadLoginScreen();
+    theClient().mapLoader.loadLoginScreen();
     Client::setState(Client::LOADING_TITLE_MAP);
 }
 

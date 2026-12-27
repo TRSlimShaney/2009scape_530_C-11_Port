@@ -132,7 +132,7 @@ void Loc::startSeqOf(const LocType& type, int originalSeqId) {
 }
 
 Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
-    const bool isUnderwater = SceneGraph::isUnderwater();
+    const bool isUnderwater = theClient().scene.isUnderwater();
     Ref<LocType> type = LocTypeList::get(id_);
     const int originalSeqId = type->anim;
     if (type->variants) type = type->getVariant();
@@ -155,7 +155,7 @@ Ref<Entity> Loc::build(bool onlyIfShadowChanges) {
     if (GlRenderer::enabled && shadowChanges) ShadowMap::removeObject(shadow_, shadowX_, shadowHeight_, shadowY_);
     const bool isFirstShadow = shadow_ == nullptr;
     const Ref<SoftwareIndexedSprite> reusable = isFirstShadow ? s_spareShadow : shadow_;
-    const Grid<int>* const heightsAbove = isUnderwater ? &SceneGraph::surface.heights[0] : site.heightsAbove;
+    const Grid<int>* const heightsAbove = isUnderwater ? &theClient().scene.surface.heights[0] : site.heightsAbove;
     const LocModel built = seq_ == nullptr
         ? LocModels::getStill(*type, shape_, rotation_, site, heightsAbove, false, shadowChanges, reusable)
         : LocModels::getMoving(*type, shape_, rotation_, site, heightsAbove, AnimationFrame(seq_, frame_, nextFrame_, frameTime_), shadowChanges, reusable);

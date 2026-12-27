@@ -85,17 +85,17 @@ int tileNumber(int plane, int x, int y) { return Wrapping(plane << 28) + (x << 1
 const ScriptInstruction PLAYER[] = {
     {403, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        PlayerList::self->appearance->setKit(n[0], n[1]);
+        theClient().players.self->appearance->setKit(n[0], n[1]);
     }},
     {404, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        PlayerList::self->appearance->setColor(n[0], n[1]);
+        theClient().players.self->appearance->setColor(n[0], n[1]);
     }},
-    {410, [](ScriptRun& s) { PlayerList::self->appearance->setGender(s.number() != 0); }},
+    {410, [](ScriptRun& s) { theClient().players.self->appearance->setGender(s.number() != 0); }},
     {3100, [](ScriptRun& s) { Chat::add("", 0, s.text()); }},
     {3101, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        PlayerList::self->act(n[0], n[1]);
+        theClient().players.self->act(n[0], n[1]);
     }},
     {3200, [](ScriptRun& s) {
         const int* const n = s.numbers(3);
@@ -112,8 +112,8 @@ const ScriptInstruction PLAYER[] = {
     {3306, getOfSkill<&PlayerSkillXpTable::baseLevels>},
     {3307, getOfSkill<&PlayerSkillXpTable::experience>},
     {3308, [](ScriptRun& s) {
-        const Player& self = *PlayerList::self;
-        s.push(tileNumber(Player::plane, Camera::originX + (self.xFine >> 7), Camera::originY + (self.yFine >> 7)));
+        const Player& self = *theClient().players.self;
+        s.push(tileNumber(Player::plane, theClient().camera.originX + (self.xFine >> 7), theClient().camera.originY + (self.yFine >> 7)));
     }},
     {3309, [](ScriptRun& s) { s.push((s.number() >> 14) & 0x3FFF); }},  // a tile's x
     {3310, [](ScriptRun& s) { s.push(s.number() >> 28); }},             // plane
@@ -130,8 +130,8 @@ const ScriptInstruction PLAYER[] = {
     {3323, [](ScriptRun& s) { s.pushFlag(blackMarks() != 0); }},
     {3324, [](ScriptRun& s) { s.push(blackMarks()); }},
     {3325, get<&LoginManager::playerMember>},
-    {3326, [](ScriptRun& s) { s.push(PlayerList::self->combatLevel); }},
-    {3327, [](ScriptRun& s) { s.pushFlag(PlayerList::self->appearance->gender); }},
+    {3326, [](ScriptRun& s) { s.push(theClient().players.self->combatLevel); }},
+    {3327, [](ScriptRun& s) { s.pushFlag(theClient().players.self->appearance->gender); }},
     {3328, [](ScriptRun& s) { s.pushFlag(LoginManager::playerUnderage && !LoginManager::parentalChatConsent); }},
     {3329, get<&LoginManager::mapQuickChat>},
     {3330, [](ScriptRun& s) { s.push(Inv::getFreeSpace(s.number())); }},
@@ -262,7 +262,7 @@ const ScriptInstruction OTHERS[] = {
     {3623, [](ScriptRun& s) { s.pushFlag(IgnoreList::contains(nameOf(s.text()))); }},
     {3624, [](ScriptRun& s) {  // is it the user?
         const ClanChat::Member* const one = memberAt(s);
-        s.pushFlag(one != nullptr && one->name.equalsIgnoreCase(PlayerList::self->username));
+        s.pushFlag(one != nullptr && one->name.equalsIgnoreCase(theClient().players.self->username));
     }},
     {3625, [](ScriptRun& s) { s.push(orNothing(ClanChat::owner).toTitleCase()); }},
     {3626, [](ScriptRun& s) {
@@ -385,8 +385,8 @@ const ScriptInstruction CHAT[] = {
         s.push(index < MESSAGES ? Chat::phraseIds.at(index) : -1);
     }},
     {5015, [](ScriptRun& s) {
-        const bool isLoggedIn = PlayerList::self != nullptr && PlayerList::self->username != nullptr;
-        s.push(isLoggedIn ? PlayerList::self->getName() : Player::usernameInput);
+        const bool isLoggedIn = theClient().players.self != nullptr && theClient().players.self->username != nullptr;
+        s.push(isLoggedIn ? theClient().players.self->getName() : Player::usernameInput);
     }},
     {5016, get<&Chat::tradeFilter>},
     {5017, get<&Chat::size>},

@@ -80,6 +80,8 @@
 #include "ui/TitleScreen.h"
 #include "ui/WorldMap.h"
 #include "ui/WorldMapTiles.h"
+#include "graphics/GlTile.h"
+#include "world/Tile.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
 #include "world/Effects.h"
@@ -97,10 +99,51 @@
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
+#include "world/TilePick.h"
+#include "world/Equipment.h"
+#include "world/SceneRenderer.h"
 
 namespace rt4 {
 
 Owned<Client> Client::instance;
+
+struct Client::Parts {
+    Camera camera;
+    PlayerList players;
+    NpcList npcs;
+    SceneGraph scene;
+    PathFinder pathFinder;
+    MapLoader mapLoader;
+    Lights lights;
+    TilePick tilePick;
+    Roofs roofs;
+    LocChanges locChanges;
+    Effects effects;
+    Equipment equipment;
+    SceneRenderer sceneRenderer;
+    // @parts@
+};
+
+// (With the brackets, what has no value of its own is zero.)
+Client::Client()
+    : parts_(new Parts())
+    , camera(parts_->camera)
+    , players(parts_->players)
+    , npcs(parts_->npcs)
+    , scene(parts_->scene)
+    , pathFinder(parts_->pathFinder)
+    , mapLoader(parts_->mapLoader)
+    , lights(parts_->lights)
+    , tilePick(parts_->tilePick)
+    , roofs(parts_->roofs)
+    , locChanges(parts_->locChanges)
+    , effects(parts_->effects)
+    , equipment(parts_->equipment)
+    , sceneRenderer(parts_->sceneRenderer)
+      // @refs@
+{}
+
+Client::~Client() = default;
 int Client::worldListId = 1;
 ServerAddress Client::gameServer = {"", 0, 0, 0};
 ServerAddress Client::worldListServer = {"", 0, 0, 0};
@@ -185,11 +228,11 @@ void updateTitle() {
     if (!GlRenderer::enabled) {
         Flames::update();
     } else {
-        NpcList::updateLoginScreen();
+        theClient().npcs.updateLoginScreen();
         if (LoginManager::step == 0 && CreateManager::step == 0) {
-            Camera::updateForLogin();
-            const int x = Camera::view.x >> 7, y = Camera::view.y >> 7;
-            if (x < 14 || x >= 90 || y < 14 || y >= 90) MapLoader::loadLoginScreen();
+            theClient().camera.updateForLogin();
+            const int x = theClient().camera.view.x >> 7, y = theClient().camera.view.y >> 7;
+            if (x < 14 || x >= 90 || y < 14 || y >= 90) theClient().mapLoader.loadLoginScreen();
         }
     }
     InterfaceInput::runScripts();
@@ -236,7 +279,7 @@ void draw(bool isEverything) {
         case Client::TITLE: TitleScreen::draw(); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
-            const int percent = MapLoader::getPercent();
+            const int percent = theClient().mapLoader.getPercent();
             Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
             break;
         }
@@ -268,8 +311,9 @@ void show(bool isEverything) {
 // ---- the start ---------------------------------------------------------------------------------
 
 void Client::setUp() {
+    instance = makeOwned<Client>();
     LocalizedText::setLanguage(0);
-    SceneGraph::pickTint();
+    theClient().scene.pickTint();
     WorldMapTiles::pickTint();
 }
 
@@ -290,7 +334,6 @@ void Client::start(std::vector<std::string> arguments) {
         LocalizedText::setLanguage(language);
         game = choice(arguments[3], "game", {"game0", "game1"});
         settings = "";
-        instance = makeOwned<Client>();
         instance->startApplication();
     } catch (const Error& error) {
         reportError(error);
@@ -331,7 +374,7 @@ void Client::setState(State next) {
         Protocol::previousSocket = nullptr;
     }
     if (next == LOADING_MAP || next == LOADING_TITLE_MAP) {
-        MapLoader::begin();
+        theClient().mapLoader.begin();
         WorldMap::clear(true);
     }
     if (next == LOADING) TitleScreen::load(Archives::all[Archives::SPRITES]);
@@ -371,19 +414,19 @@ void Client::startSession() {
     ReflectionCheck::all.clear();
     Player::rebootTimer = 0;
 
-    std::fill(PlayerList::players.begin(), PlayerList::players.end(), nullptr);
-    std::fill(PlayerList::appearanceCache.begin(), PlayerList::appearanceCache.end(), nullptr);
-    PlayerList::size = 0;
-    PlayerList::self = PlayerList::players[2047] = makeRef<Player>();
-    std::fill(NpcList::npcs.begin(), NpcList::npcs.end(), nullptr);
-    NpcList::size = 0;
-    Effects::clear();
+    std::fill(theClient().players.players.begin(), theClient().players.players.end(), nullptr);
+    std::fill(theClient().players.appearanceCache.begin(), theClient().players.appearanceCache.end(), nullptr);
+    theClient().players.size = 0;
+    theClient().players.self = theClient().players.players[2047] = makeRef<Player>();
+    std::fill(theClient().npcs.npcs.begin(), theClient().npcs.npcs.end(), nullptr);
+    theClient().npcs.size = 0;
+    theClient().effects.clear();
     GroundItems::clear();
-    LocChanges::clear();
+    theClient().locChanges.clear();
     SoundPlayer::clear();
-    Camera::reset();  // and the map
+    theClient().camera.reset();  // and the map
     MiniMap::arrows.fill(HintArrow());
-    Roofs::neverRemove = false;
+    theClient().roofs.neverRemove = false;
     if (GlRenderer::enabled) Atmosphere::finishFade();
 
     std::fill(Chat::messages.begin(), Chat::messages.end(), nullptr);
@@ -419,22 +462,22 @@ void Client::startSession() {
 }
 
 void Client::clearScene() {
-    SceneGraph::clear();
-    for (const Owned<CollisionMap>& map : PathFinder::collisionMaps) map->clear();
+    theClient().scene.clear();
+    for (const Owned<CollisionMap>& map : theClient().pathFinder.collisionMaps) map->clear();
 }
 
 void Client::reloadForRenderer() {
-    SceneGraph::clear();
+    theClient().scene.clear();
     MiniMapPicture::clear();
     Caches::clear();
     Rasteriser::textures->clear();
-    Lights::clear();
+    theClient().lights.clear();
     GlModel::resetCopyTargets();
     ShadowMap::destroy();
     Sprites::clear();
     WorldMap::clear(false);
     TitleScreen::clear();
-    for (const Ref<Player>& player : PlayerList::players) if (player != nullptr) player->attachment.entity = nullptr;
+    for (const Ref<Player>& player : theClient().players.players) if (player != nullptr) player->attachment.entity = nullptr;
     if (GlRenderer::enabled) ShadowMap::setup();
     const Borrowed<Js5>& sprites = Archives::all[Archives::SPRITES];
     Fonts::load(sprites, Archives::all[Archives::FONTS]);
@@ -461,7 +504,7 @@ void Client::mainLoop() {
         Loading::update();
         resetTimer();
     } else if (state == LOADING_MAP || state == LOADING_TITLE_MAP) {
-        MapLoader::update();
+        theClient().mapLoader.update();
     }
     if (state == TITLE) updateTitle();
     else if (state == PLAYING) GameLoop::update();

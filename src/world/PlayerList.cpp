@@ -8,14 +8,6 @@
 
 namespace rt4 {
 
-UniqueArray<Owned<Buffer>> PlayerList::appearanceCache = UniqueArray<Owned<Buffer>>(2048);
-UniqueArray<Ref<Player>> PlayerList::players = UniqueArray<Ref<Player>>(2048);
-UniqueArray<int> PlayerList::ids = UniqueArray<int>(2048);
-Ref<Player> PlayerList::self;
-int PlayerList::selfId = -1;
-int PlayerList::size = 0;
-UniqueArray<Text> PlayerList::titlesBefore;
-UniqueArray<Text> PlayerList::titlesAfter;
 
 void PlayerList::clear() {
     size = 0;

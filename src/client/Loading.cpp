@@ -72,7 +72,7 @@ Text percent(int part, int whole) { return Text::number(divide(part * 100, whole
 bool start(Text&) { return true; }
 
 bool makeCollisionMaps(Text&) {
-    for (Owned<CollisionMap>& map : PathFinder::collisionMaps) map = makeOwned<CollisionMap>(104, 104);
+    for (Owned<CollisionMap>& map : theClient().pathFinder.collisionMaps) map = makeOwned<CollisionMap>(104, 104);
     return true;
 }
 
@@ -155,7 +155,7 @@ bool loadTypes(Text& text) {
     LightTypeList::init(config);
     CursorTypeList::init(config, sprites);
     MsiTypeList::init(config, sprites);
-    Equipment::init();
+    theClient().equipment.init();
     return true;
 }
 

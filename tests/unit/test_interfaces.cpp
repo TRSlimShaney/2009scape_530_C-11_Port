@@ -271,7 +271,7 @@ int run(int argc, char** argv) {
     LightTypeList::init(a[2]);
     CursorTypeList::init(a[2], a[8]);
     MsiTypeList::init(a[2], a[8]);
-    Equipment::init();
+    theClient().equipment.init();
     Sprites::load(a[8]);
     Rasteriser::textures = makeOwned<Textures>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
     if (hd) Rasteriser::textures->setCapacity(200);
@@ -279,9 +279,9 @@ int run(int argc, char** argv) {
     Rasteriser::setBrightness(0.7f);
     if (hd) Materials::prepareNoise();
     LoginManager::loginScreenId = a[3]->getGroupId("loginscreen");
-    PlayerList::self = makeRef<Player>();
-    PlayerList::self->xFine = 3000;
-    PlayerList::self->yFine = 3000;
+    theClient().players.self = makeRef<Player>();
+    theClient().players.self->xFine = 3000;
+    theClient().players.self->yFine = 3000;
 
     std::vector<int> ids;
     ids.push_back(LoginManager::loginScreenId);

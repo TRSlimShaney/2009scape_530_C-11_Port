@@ -1,5 +1,6 @@
 #include "config/LocType.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "cache/Js5.h"
@@ -51,7 +52,7 @@ void LocType::postDecode() {
 void LocType::decodeModels(Buffer& buffer, bool withShapes) {
     const int count = buffer.g1();
     if (count == 0) return;
-    if (!models.empty() && !SceneGraph::levelsHidden) {
+    if (!models.empty() && !theClient().scene.levelsHidden) {
         buffer.offset += count * (withShapes ? 3 : 2);
         return;
     }

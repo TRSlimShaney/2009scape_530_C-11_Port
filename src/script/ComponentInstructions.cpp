@@ -4,6 +4,7 @@
 #include <string>
 
 #include "config/ObjType.h"
+#include "client/Client.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/Errors.h"
@@ -283,7 +284,7 @@ const ComponentInstruction LOOKS[] = {
     }},
     {1200, setItem},
     {1201, [](ScriptRun& s, C c) { setModel(c, 2, s.number()); }},  // an NPC's head
-    {1202, [](ScriptRun&, C c) { setModel(c, 3, PlayerList::self->appearance->getAppearanceHash()); }},  // the user's own
+    {1202, [](ScriptRun&, C c) { setModel(c, 3, theClient().players.self->appearance->getAppearanceHash()); }},  // the user's own
     {1204, [](ScriptRun& s, C c) { setModel(c, 5, s.number()); }},  // a player
     {1205, setItem},
 };

@@ -1,5 +1,6 @@
 #include "world/SceneGraph.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <utility>
 
@@ -14,22 +15,6 @@
 
 namespace rt4 {
 
-LevelGrids<int8_t> SceneGraph::renderFlags(4, SIZE, SIZE);
-SceneGraph::Map SceneGraph::surface, SceneGraph::underwater;
-SceneGraph::Map* SceneGraph::shown = &SceneGraph::surface;
-Grid<int> SceneGraph::tileWaterData;
-int SceneGraph::visibility = 0;
-int SceneGraph::startLevel = 0;
-int SceneGraph::firstVisibleLevel = 99;
-int SceneGraph::lightnessJitter = 0;
-int SceneGraph::hueJitter = 0;
-int SceneGraph::currentChunkX = 0;
-int SceneGraph::currentChunkY = 0;
-bool SceneGraph::levelsHidden = false;
-bool SceneGraph::dynamicMapRegion = false;
-int SceneGraph::centralZoneX = 0;
-int SceneGraph::centralZoneY = 0;
-int SceneGraph::centralPlane = 0;
 
 namespace {
 
@@ -39,7 +24,7 @@ std::vector<Ref<Scenery>> s_moving;
 
 bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
-Tile* tileAt(int level, int x, int y) { return SceneGraph::tiles().at(level, x, y).get(); }
+Tile* tileAt(int level, int x, int y) { return theClient().scene.tiles().at(level, x, y).get(); }
 
 // The object of the scenery layer that starts on a tile
 Ref<Scenery> locAt(int level, int x, int y) {
@@ -80,12 +65,12 @@ void spreadWater(const Scenery& scenery) {
     int water = 0;
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            if (const int here = SceneGraph::tileWaterData.at(x, y)) water = here;
+            if (const int here = theClient().scene.tileWaterData.at(x, y)) water = here;
         }
     }
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            int& here = SceneGraph::tileWaterData.at(x, y);
+            int& here = theClient().scene.tileWaterData.at(x, y);
             if (here == 0) here = water;
         }
     }
@@ -104,13 +89,13 @@ bool putOn(const Ref<Scenery>& scenery) {
     for (int x = it.xMin; x <= it.xMax; x++) {
         for (int y = it.yMin; y <= it.yMax; y++) {
             const int sides = (x > it.xMin ? WEST : 0) | (x < it.xMax ? EAST : 0) | (y > it.yMin ? SOUTH : 0) | (y < it.yMax ? NORTH : 0);
-            Tile& tile = SceneGraph::makeTile(it.level, x, y);
+            Tile& tile = theClient().scene.makeTile(it.level, x, y);
             tile.scenery[tile.sceneryLen] = scenery;
             tile.scenerySides[tile.sceneryLen++] = sides;
             tile.allScenerySides |= sides;
         }
     }
-    if (SceneGraph::isUnderwater()) spreadWater(it);
+    if (theClient().scene.isUnderwater()) spreadWater(it);
     return true;
 }
 
@@ -136,7 +121,7 @@ Owned<Thing> makeInMiddle(int x, int y, int zFine, int64_t key) {
 }
 
 int middleHeight(int level, int x, int y) {
-    const Grid<int>& heights = SceneGraph::tileHeights()[level];
+    const Grid<int>& heights = theClient().scene.tileHeights()[level];
     return (heights.at(x, y) + heights.at(x + 1, y) + heights.at(x, y + 1) + heights.at(x + 1, y + 1)) / 4;
 }
 
@@ -145,7 +130,7 @@ bool canMerge(const Ref<Entity>& entity) { return entity != nullptr && entity->c
 // Smooths the light where an object touches those on the next tiles and on the level above. Those
 // before it have been done with the others.
 void mergeNormals(const Ref<Entity>& entity, int level, int x, int y, int width, int length) {
-    for (int above = 0; above < 2 && level + above < SceneGraph::levels(); above++) {
+    for (int above = 0; above < 2 && level + above < theClient().scene.levels(); above++) {
         const bool isSameLevel = above == 0;
         const int fromX = x - above, toX = x + width, fromY = y - 1, toY = y + length;
         for (int atX = std::max(fromX, 0); atX <= std::min(toX, SIZE - 1); atX++) {

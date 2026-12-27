@@ -1,5 +1,6 @@
 #include "world/Occlusion.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <vector>
 
@@ -41,7 +42,7 @@ int s_ground[4][SIZE][SIZE];  // s_drawing if a tile's ground is hidden, -s_draw
 
 bool isRoofLeftOut(const Occlusion::Box& box) {
     const int top = std::min(box.minHeight, box.maxHeight);
-    for (const Roofs::Group& roof : Roofs::groups) {
+    for (const Roofs::Group& roof : theClient().roofs.groups) {
         if (roof.maxHeight != Roofs::NONE && top <= roof.maxHeight && box.minX <= roof.maxX && box.maxX >= roof.minX && box.minY <= roof.maxY && box.maxY >= roof.minY) {
             return true;
         }
@@ -87,7 +88,7 @@ void Occlusion::setCamera(int x, int y, int height) {
     s_shades.clear();
     for (const Occluder& occluder : s_occluders) {
         const Box& box = occluder.box;
-        if (!isRoofLeftOut(box) && SceneRenderer::isAnyInView(box.minX / 128, box.maxX / 128, box.minY / 128, box.maxY / 128)) addShade(occluder);
+        if (!isRoofLeftOut(box) && theClient().sceneRenderer.isAnyInView(box.minX / 128, box.maxX / 128, box.minY / 128, box.maxY / 128)) addShade(occluder);
     }
 }
 
@@ -110,7 +111,7 @@ namespace {
 
 // The four corners of a tile, at a height from the ground
 bool areCornersHidden(int level, int x, int y, int height) {
-    const Grid<int>& heights = SceneGraph::tileHeights()[level];
+    const Grid<int>& heights = theClient().scene.tileHeights()[level];
     const int west = x * 128 + 1, east = x * 128 + 127, south = y * 128 + 1, north = y * 128 + 127;
     return Occlusion::isHidden(west, south, heights.at(x, y) + height) && Occlusion::isHidden(east, south, heights.at(x + 1, y) + height) &&
            Occlusion::isHidden(east, north, heights.at(x + 1, y + 1) + height) && Occlusion::isHidden(west, north, heights.at(x, y + 1) + height);
@@ -131,7 +132,7 @@ bool Occlusion::isHiddenAbove(int level, int x, int y, int height) {
 bool Occlusion::isWallHidden(int level, int x, int y, int side) {
     if (!isGroundHidden(level, x, y)) return false;
     const int west = x * 128, south = y * 128, east = west + 128, north = south + 128;
-    const int ground = SceneGraph::tileHeights().at(level, x, y) - 1;
+    const int ground = theClient().scene.tileHeights().at(level, x, y) - 1;
     const int middle = ground - 120, top = ground - 230, peak = ground - 238;
     const auto isLineHidden = [&](int fromX, int fromY, int toX, int toY, bool isBottomSeen) {
         const auto isHiddenAt = [&](int height) { return isHidden(fromX, fromY, height) && isHidden(toX, toY, height); };
@@ -162,7 +163,7 @@ bool Occlusion::isAreaHidden(int level, int xMin, int xMax, int yMin, int yMax, 
         }
     }
     const int west = xMin * 128 + 1, south = yMin * 128 + 2, east = xMax * 128 - 1, north = yMax * 128 - 1;
-    const int top = SceneGraph::tileHeights().at(level, xMin, yMin) + height;
+    const int top = theClient().scene.tileHeights().at(level, xMin, yMin) + height;
     return isHidden(west, south, top) && isHidden(east, south, top) && isHidden(west, north, top) && isHidden(east, north, top);
 }
 

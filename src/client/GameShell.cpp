@@ -1,5 +1,6 @@
 #include "client/GameShell.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include <thread>
@@ -139,7 +140,7 @@ void GameShell::setWindowTitle() {
         if (address == "play.2009scape.org") title = "2009Scape [Live]";
         else if (address != "test.2009scape.org") title = "2009Scape [Local]";
     }
-    if (PlayerList::self != nullptr) title += PlayerList::self->username.isMissing() ? " - At Login" : " - " + PlayerList::self->username.toUtf8();
+    if (theClient().players.self != nullptr) title += theClient().players.self->username.isMissing() ? " - At Login" : " - " + theClient().players.self->username.toUtf8();
     if (mainWindow != nullptr) mainWindow->setTitle(title);
 }
 
@@ -317,9 +318,9 @@ void GameShell::turnCamera() {
     const auto isDown = [](Keyboard::Key key) { return (bool)Keyboard::pressedKeys.at(key); };
     const bool up = isDown(Keyboard::KEY_UP), down = isDown(Keyboard::KEY_DOWN), left = isDown(Keyboard::KEY_LEFT), right = isDown(Keyboard::KEY_RIGHT);
     if (!up && !down && !left && !right) return;
-    if (up || down) Camera::pitch += up ? calcRenderDelta(18.0) : -calcRenderDelta(18.0);
-    if (left || right) Camera::yaw += left ? -calcRenderDelta(24.0) : calcRenderDelta(24.0);
-    Camera::limitAngles();
+    if (up || down) theClient().camera.pitch += up ? calcRenderDelta(18.0) : -calcRenderDelta(18.0);
+    if (left || right) theClient().camera.yaw += left ? -calcRenderDelta(24.0) : calcRenderDelta(24.0);
+    theClient().camera.limitAngles();
 }
 
 void GameShell::shutdown() {

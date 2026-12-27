@@ -124,9 +124,9 @@ bool Protocol::readPacket() {
         reportError(error);
         handleConnectionLost();
     } catch (const Error& error) {
-        const PathingEntity::Step& at = PlayerList::self->steps[0];
+        const PathingEntity::Step& at = theClient().players.self->steps[0];
         reportError(error);
-        reportError("T2 - " + describePacket() + "," + std::to_string(Camera::originX + at.x) + "," + std::to_string(Camera::originY + at.y) + " - " + describeBytes(), error);
+        reportError("T2 - " + describePacket() + "," + std::to_string(theClient().camera.originX + at.x) + "," + std::to_string(theClient().camera.originY + at.y) + " - " + describeBytes(), error);
         LoginManager::processLogout();
     }
     return true;

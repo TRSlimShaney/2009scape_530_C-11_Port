@@ -2,6 +2,7 @@
 #define RT4_CLIENT_H
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,19 @@
 namespace rt4 {
 
 class AudioChannel;
+class SceneRenderer;
+class Equipment;
+class Effects;
+class LocChanges;
+class Roofs;
+class TilePick;
+class Lights;
+class MapLoader;
+class PathFinder;
+class SceneGraph;
+class NpcList;
+class PlayerList;
+class Camera;
 class MidiPcmStream;
 class MixerPcmStream;
 
@@ -22,6 +36,30 @@ class MixerPcmStream;
 class Client : public GameShell {
 public:
     static Owned<Client> instance;
+    Client();
+    ~Client() override;
+
+private:
+    struct Parts;
+    const std::unique_ptr<Parts> parts_;
+
+public:
+    // ---- what it is made of ----
+    Camera& camera;
+    PlayerList& players;
+    NpcList& npcs;
+    SceneGraph& scene;
+    PathFinder& pathFinder;
+    MapLoader& mapLoader;
+    Lights& lights;
+    TilePick& tilePick;
+    Roofs& roofs;
+    LocChanges& locChanges;
+    Effects& effects;
+    Equipment& equipment;
+    SceneRenderer& sceneRenderer;
+    // @parts@
+
 
     // ---- the start ----
     static void setUp();  // what has to be there before anything else of the game
@@ -63,6 +101,9 @@ public:
     void mainRedraw() override;
     void mainQuit() override;
 };
+
+// The client there is, for what isn't handed it yet
+inline Client& theClient() { return *Client::instance; }
 
 } // namespace rt4
 

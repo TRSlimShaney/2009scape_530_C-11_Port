@@ -1,5 +1,6 @@
 #include "world/HintArrows.h"
 
+#include "client/Client.h"
 #include "cache/Js5.h"
 #include "client/Archives.h"
 #include "core/ObjectCache.h"
@@ -30,7 +31,7 @@ Ref<Model> HintArrows::make(int modelId, int angle, int x, int y, int height, Mo
     }
     model = model->copyForAnimation(true, true, true);
     if (angle != 0) model->rotateY(angle);
-    const auto rise = [&](int atX, int atY) { return SceneGraph::getTileHeight(Player::plane, x + atX, y + atY) - height; };
+    const auto rise = [&](int atX, int atY) { return theClient().scene.getTileHeight(Player::plane, x + atX, y + atY) - height; };
     const Bounds& area = body.bounds();
     if (rise(area.minX, area.minZ) != 0 || rise(area.maxX, area.maxZ) != 0) {
         for (int i = 0; i < model->vertexCount; i++) model->vertexY.at(i) += rise(model->vertexX.at(i), model->vertexZ.at(i));

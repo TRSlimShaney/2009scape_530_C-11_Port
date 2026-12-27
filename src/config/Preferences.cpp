@@ -1,5 +1,6 @@
 #include "config/Preferences.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "cache/FileOnDisk.h"
@@ -205,7 +206,7 @@ void Preferences::read() {
 
 void Preferences::setAllVisibleLevels(bool visible) {
     allLevelsVisible = visible;
-    SceneGraph::levelsHidden = !SceneGraph::allLevelsAreVisible();
+    theClient().scene.levelsHidden = !theClient().scene.allLevelsAreVisible();
 }
 
 int Preferences::toBits() {

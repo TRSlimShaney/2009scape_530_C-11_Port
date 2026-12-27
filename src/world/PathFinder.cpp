@@ -1,5 +1,6 @@
 #include "world/PathFinder.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "config/LocType.h"
@@ -13,9 +14,6 @@
 
 namespace rt4 {
 
-UniqueArray<Owned<CollisionMap>> PathFinder::collisionMaps = UniqueArray<Owned<CollisionMap>>(4);
-std::vector<PathFinder::Turn> PathFinder::path;
-bool PathFinder::endsNearby = false;
 
 namespace {
 
@@ -145,7 +143,7 @@ private:
 } // namespace
 
 bool PathFinder::walk(const Target& target, bool orNear, Reason reason) {
-    Player& self = *PlayerList::self;
+    Player& self = *theClient().players.self;
     const Tile start = {self.steps[0].x, self.steps[0].y};
     if (start.x < 0 || start.y < 0 || start.x >= MAP_SIZE || start.y >= MAP_SIZE) return false;
     Search search(*collisionMaps.at(Player::plane), start, std::max(self.getSize(), 1));

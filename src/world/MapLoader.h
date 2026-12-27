@@ -30,28 +30,28 @@ public:
         int tileX() const;  // where it begins on the map
         int tileY() const;
     };
-    static std::vector<Region> regions;
+    std::vector<Region> regions;
 
     // For a map put together from others' parts (SceneGraph::dynamicMapRegion): what each zone of a level
     // is, or -1 for nothing. Bits: 1-2 rotation, 3-13 y and 14-23 x of the zone, 24-25 level.
-    static int parts[4][13][13];
+    int parts[4][13][13]{};
 
-    static std::vector<MapLabel> labels;  // of the minimap
+    std::vector<MapLabel> labels;  // of the minimap
 
     // One of these tells what to load, and moveTo begins.
-    static void useRegionsAround(int zoneX, int zoneY, ArrayView<const Key> keys);
-    static void useRegionsOfParts(ArrayView<const Key> keys);
-    static void loadLoginScreen();  // around the camera; both at once
-    static void moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLoginScreen = false);  // x, y: the player's tile
+    void useRegionsAround(int zoneX, int zoneY, ArrayView<const Key> keys);
+    void useRegionsOfParts(ArrayView<const Key> keys);
+    void loadLoginScreen();  // around the camera; both at once
+    void moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLoginScreen = false);  // x, y: the player's tile
 
-    static void update();  // while loading: gets what is missing, and makes the map once it's all there
-    static void begin();   // forgets how much was missing
-    static int getPercent();  // of what was missing that is there now; -1 if nothing was
+    void update();  // while loading: gets what is missing, and makes the map once it's all there
+    void begin();   // forgets how much was missing
+    int getPercent();  // of what was missing that is there now; -1 if nothing was
 
-    static void updateLevel();  // loads or draws what another level needs
+    void updateLevel();  // loads or draws what another level needs
 
-    static void readGround(Terrain& terrain);
-    static void readLocs(Terrain& terrain);
+    void readGround(Terrain& terrain);
+    void readLocs(Terrain& terrain);
 };
 
 } // namespace rt4

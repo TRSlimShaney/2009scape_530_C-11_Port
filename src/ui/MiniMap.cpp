@@ -54,18 +54,18 @@ bool hidesMap() { return MiniMap::state == 2 || MiniMap::state == 5; }
 bool hidesCompass() { return MiniMap::state >= 3; }
 bool canBeClicked() { return MiniMap::state == 0 || MiniMap::state == 3; }
 
-int mapAngle() { return (truncToInt(Camera::yaw) + MiniMap::extraAngle) & 0x7FF; }
+int mapAngle() { return (truncToInt(theClient().camera.yaw) + MiniMap::extraAngle) & 0x7FF; }
 
 // On the map from the user, in quarters of a tile
 struct Offset { int east, north; };
 
 Offset offsetTo(const PathingEntity& one) {
-    const Player& self = *PlayerList::self;
+    const Player& self = *theClient().players.self;
     return Offset{one.xFine / 32 - self.xFine / 32, one.yFine / 32 - self.yFine / 32};
 }
 
 Offset offsetToTile(int x, int y) {  // of the loaded map
-    const Player& self = *PlayerList::self;
+    const Player& self = *theClient().players.self;
     return Offset{x * 4 + 2 - self.xFine / 32, y * 4 + 2 - self.yFine / 32};
 }
 
@@ -87,7 +87,7 @@ public:
     }
 
     void drawLabel(const MapLabel& label) const {
-        const Offset at = turn(offsetToTile(label.x - Camera::originX, label.y - Camera::originY));
+        const Offset at = turn(offsetToTile(label.x - theClient().camera.originX, label.y - theClient().camera.originY));
         Font& font = label.size() == 1 ? *Fonts::p12Full : label.size() == 2 ? *Fonts::b12Full : *Fonts::p11Full;
         const int width = font.getMaxLineWidth(label.name, 100), left = at.east - width / 2;
         if (std::abs(left) > component_.width || std::abs(at.north) > component_.height) return;
@@ -124,7 +124,7 @@ private:
 };
 
 void drawPicture(const Component& component, int x, int y) {
-    const int middleX = MiniMapPicture::BORDER + PlayerList::self->xFine / 32, middleY = MiniMapPicture::SIZE - MiniMapPicture::BORDER - PlayerList::self->yFine / 32;
+    const int middleX = MiniMapPicture::BORDER + theClient().players.self->xFine / 32, middleY = MiniMapPicture::SIZE - MiniMapPicture::BORDER - theClient().players.self->yFine / 32;
     const Ref<Sprite>& picture = MiniMapPicture::sprite;
     if (GlRenderer::enabled) {
         castRef<GlSprite>(picture)->renderRotated(x, y, component.width, component.height, middleX, middleY, mapAngle(), MiniMap::extraZoom + 256, castRef<GlSprite>(component.getSprite(false)));
@@ -161,15 +161,15 @@ Dot dotOf(const Player& player) {
     const FriendsList::Friend* const asFriend = FriendsList::find(name);
     if (asFriend != nullptr && asFriend->world != 0) return FRIEND_DOT;
     if (ClanChat::find(name) != nullptr) return CLAN_DOT;
-    return player.team != 0 && player.team == PlayerList::self->team ? TEAM_DOT : PLAYER_DOT;
+    return player.team != 0 && player.team == theClient().players.self->team ? TEAM_DOT : PLAYER_DOT;
 }
 
 void drawDots(const Dial& dial) {
     for (int x = 0; x < 104; x++) {
         for (int y = 0; y < 104; y++) if (!GroundItems::at(Player::plane, x, y).empty()) dial.drawIcon(Sprites::mapdots.at(ITEM_DOT), offsetToTile(x, y));
     }
-    for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc>& npc = NpcList::npcs.at(NpcList::ids[i]);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        const Ref<Npc>& npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
         if (npc == nullptr || !npc->isVisible()) continue;
         Ref<NpcType> type = npc->type;
         if (type != nullptr && type->variants) type = type->getVariant();
@@ -177,8 +177,8 @@ void drawDots(const Dial& dial) {
         const int icon = type->minimapmarkerobjectentry;
         dial.drawIcon(icon == -1 ? Sprites::mapdots.at(NPC_DOT) : Sprites::mapfuncs.at(icon), offsetTo(*npc));
     }
-    for (int i = 0; i < PlayerList::size; i++) {
-        const Ref<Player>& player = PlayerList::players.at(PlayerList::ids[i]);
+    for (int i = 0; i < theClient().players.size; i++) {
+        const Ref<Player>& player = theClient().players.players.at(theClient().players.ids[i]);
         if (player != nullptr && player->isVisible()) dial.drawIcon(Sprites::mapdots.at(dotOf(*player)), offsetTo(*player));
     }
 }
@@ -187,10 +187,10 @@ void drawArrows(const Dial& dial) {
     if (Client::cycle % 20 >= 10) return;
     for (const HintArrow& arrow : MiniMap::arrows) {
         const PathingEntity* target = nullptr;
-        if (arrow.kind == HintArrow::NPC && arrow.target >= 0 && arrow.target < NpcList::npcs.length()) target = NpcList::npcs.at(arrow.target).get();
-        if (arrow.kind == HintArrow::PLAYER && arrow.target >= 0 && arrow.target < PlayerList::players.length()) target = PlayerList::players.at(arrow.target).get();
+        if (arrow.kind == HintArrow::NPC && arrow.target >= 0 && arrow.target < theClient().npcs.npcs.length()) target = theClient().npcs.npcs.at(arrow.target).get();
+        if (arrow.kind == HintArrow::PLAYER && arrow.target >= 0 && arrow.target < theClient().players.players.length()) target = theClient().players.players.at(arrow.target).get();
         if (target != nullptr) dial.drawArrow(arrow.sprite, offsetTo(*target));
-        else if (arrow.kind == HintArrow::TILE) dial.drawArrow(arrow.sprite, offsetToTile(arrow.x - Camera::originX, arrow.y - Camera::originY));
+        else if (arrow.kind == HintArrow::TILE) dial.drawArrow(arrow.sprite, offsetToTile(arrow.x - theClient().camera.originX, arrow.y - theClient().camera.originY));
     }
 }
 
@@ -226,7 +226,7 @@ void MiniMap::draw(const Component& component, int x, int y) {
     }
     drawPicture(component, x, y);
     const Dial dial(component, x, y);
-    for (const MapLabel& label : MapLoader::labels) if (label.isOnMinimap()) dial.drawLabel(label);
+    for (const MapLabel& label : theClient().mapLoader.labels) if (label.isOnMinimap()) dial.drawLabel(label);
     drawPlaces(dial);
     drawDots(dial);
     drawArrows(dial);
@@ -241,7 +241,7 @@ void MiniMap::drawCompass(const Component& component, int x, int y) {
         drawEmpty(component, x, y);
         return;
     }
-    const int middleX = Sprites::compass->width / 2, middleY = Sprites::compass->height / 2, angle = truncToInt(Camera::yaw);
+    const int middleX = Sprites::compass->width / 2, middleY = Sprites::compass->height / 2, angle = truncToInt(theClient().camera.yaw);
     if (GlRenderer::enabled) {
         castRef<GlSprite>(Sprites::compass)->renderRotated(x, y, width, height, middleX, middleY, angle, 256, castRef<GlSprite>(component.getSprite(false)));
     } else {
@@ -256,8 +256,8 @@ void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY)
 
     const int sin = ((extraZoom + 256) * MathUtils::sin.at(mapAngle())) >> 8, cos = ((extraZoom + 256) * MathUtils::cos.at(mapAngle())) >> 8;
     const int dx = mouseX - component.width / 2, dy = mouseY - component.height / 2;
-    const int x = (PlayerList::self->xFine + ((dy * sin + dx * cos) >> 11)) >> 7;
-    const int y = (PlayerList::self->yFine - ((dy * cos - dx * sin) >> 11)) >> 7;
+    const int x = (theClient().players.self->xFine + ((dy * sin + dx * cos) >> 11)) >> 7;
+    const int y = (theClient().players.self->yFine - ((dy * cos - dx * sin) >> 11)) >> 7;
 
     if (Selection::kind == Selection::COMPONENT && Selection::isUsableOn(Selection::TILES)) {
         if (InterfaceList::getComponent(Selection::componentId, Selection::childId) == nullptr) Selection::cancel();

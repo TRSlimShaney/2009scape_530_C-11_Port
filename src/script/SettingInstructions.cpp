@@ -88,12 +88,12 @@ const ScriptInstruction SETTING[] = {
         Preferences::setAllVisibleLevels(s.flag());
         LocTypeList::clear();
         remakeScene();
-        Roofs::reset();
+        theClient().roofs.reset();
         save();
     }},
     {6003, [](ScriptRun& s) {
         Preferences::removeRoofsSelectively = s.flag();
-        Roofs::reset();
+        theClient().roofs.reset();
         save();
     }},
     {6005, [](ScriptRun& s) {
@@ -155,8 +155,8 @@ const ScriptInstruction SETTING[] = {
         save();
     }},
     {6021, [](ScriptRun& s) {
-        Roofs::neverRemove = s.flag();
-        Roofs::reset();
+        theClient().roofs.neverRemove = s.flag();
+        theClient().roofs.reset();
     }},
     {6023, [](ScriptRun& s) {  // pushes whether there is the memory for it
         Preferences::particles = clamp(s.number(), 0, 2);
@@ -172,7 +172,7 @@ const ScriptInstruction SETTING[] = {
         Preferences::write();
     }},
     {6101, get<&Preferences::brightness>},
-    {6102, [](ScriptRun& s) { s.pushFlag(SceneGraph::allLevelsAreVisible()); }},
+    {6102, [](ScriptRun& s) { s.pushFlag(theClient().scene.allLevelsAreVisible()); }},
     {6103, get<&Preferences::removeRoofsSelectively>},
     {6105, get<&Preferences::showGroundDecorations>},
     {6106, get<&Preferences::highDetailTextures>},
@@ -281,8 +281,8 @@ const ScriptInstruction WINDOW[] = {
     {5422, [](ScriptRun& s) {
         const int title = s.number();
         const Text* const t = s.texts(2);
-        if (t[0].length() > 0) PlayerList::setTitle(PlayerList::titlesBefore, title, t[0]);
-        if (t[1].length() > 0) PlayerList::setTitle(PlayerList::titlesAfter, title, t[1]);
+        if (t[0].length() > 0) theClient().players.setTitle(theClient().players.titlesBefore, title, t[0]);
+        if (t[1].length() > 0) theClient().players.setTitle(theClient().players.titlesAfter, title, t[1]);
     }},
     {5423, [](ScriptRun& s) { printLine(s.text().toUtf8()); }},
     {5424, setMenuStyle},

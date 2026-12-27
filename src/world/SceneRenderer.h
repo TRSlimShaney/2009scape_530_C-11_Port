@@ -17,27 +17,27 @@ public:
     };
 
     // playerX, playerY: the tile the player is on. Things near it go on moving while they are out of view.
-    static void draw(const Camera& camera, int playerX, int playerY);
+    void draw(const Camera& camera, int playerX, int playerY);
 
     // The tiles close enough to be seen, without the last ones
-    static int fromX, toX, fromY, toY;
-    static bool isAnyInView(int minX, int maxX, int minY, int maxY);  // of these tiles, with the last ones
+    int fromX = 0, toX = 0, fromY = 0, toY = 0;
+    bool isAnyInView(int minX, int maxX, int minY, int maxY);  // of these tiles, with the last ones
 
     // How far a tile is in this drawing. Kept apart from the tiles, which are all over the memory: every frame
     // asks this of all of them, and most often that is all. By the place in an array with all tiles of the map.
     static int indexOf(int level, int x, int y) { return (level * SIZE + x) * SIZE + y; }
-    static bool isUntouched(int index) { return (s_states[index] & UNTOUCHED) != 0; }  // it can be seen, and nothing of it is drawn yet
-    static bool isPending(int index) { return (s_states[index] & PENDING) != 0; }      // something of it has yet to be drawn
+    bool isUntouched(int index) { return (s_states[index] & UNTOUCHED) != 0; }  // it can be seen, and nothing of it is drawn yet
+    bool isPending(int index) { return (s_states[index] & PENDING) != 0; }      // something of it has yet to be drawn
 
 private:
     enum { UNTOUCHED = 1, PENDING = 2 };
     static const int SIZE = 104, LEVELS = 4;
-    static uint8_t s_states[LEVELS * SIZE * SIZE];
+    uint8_t s_states[LEVELS * SIZE * SIZE]{};
 
-    static void prepareTiles(int playerX, int playerY);
-    static void drawTile(Tile* first, bool isForced);
-    static bool drawTiles(bool isForced);
-    static void drawAll(int playerX, int playerY);
+    void prepareTiles(int playerX, int playerY);
+    void drawTile(Tile* first, bool isForced);
+    bool drawTiles(bool isForced);
+    void drawAll(int playerX, int playerY);
 };
 
 } // namespace rt4

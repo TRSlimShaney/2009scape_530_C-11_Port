@@ -49,12 +49,9 @@
 
 namespace rt4 {
 
-std::vector<MapLoader::Region> MapLoader::regions;
-int MapLoader::parts[4][13][13];
-std::vector<MapLabel> MapLoader::labels;
 
-int MapLoader::Region::tileX() const { return x * 64 - Camera::originX; }
-int MapLoader::Region::tileY() const { return y * 64 - Camera::originY; }
+int MapLoader::Region::tileX() const { return x * 64 - theClient().camera.originX; }
+int MapLoader::Region::tileY() const { return y * 64 - theClient().camera.originY; }
 
 namespace {
 
@@ -140,7 +137,7 @@ void MapLoader::useRegionsOfParts(ArrayView<const Key> keys) {
 }
 
 void MapLoader::loadLoginScreen() {
-    const int zoneX = (Camera::view.x >> 10) + (Camera::originX >> 3), zoneY = (Camera::view.y >> 10) + (Camera::originY >> 3);
+    const int zoneX = (theClient().camera.view.x >> 10) + (theClient().camera.originX >> 3), zoneY = (theClient().camera.view.y >> 10) + (theClient().camera.originY >> 3);
     regions.clear();
     forEachRegionAround(zoneX, zoneY, [&](int x, int y) {
         Region region = makeRegion(x, y);
@@ -153,47 +150,47 @@ void MapLoader::loadLoginScreen() {
 
 void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLoginScreen) {
     if (plane < 0 || plane > 3) throw BoundsError("no level " + std::to_string(plane));
-    if (SceneGraph::centralZoneX == zoneX && SceneGraph::centralZoneY == zoneY && (SceneGraph::centralPlane == plane || SceneGraph::allLevelsAreVisible())) return;
-    SceneGraph::centralZoneX = zoneX;
-    SceneGraph::centralZoneY = zoneY;
-    SceneGraph::centralPlane = plane;
-    if (SceneGraph::allLevelsAreVisible()) SceneGraph::centralPlane = 0;
+    if (theClient().scene.centralZoneX == zoneX && theClient().scene.centralZoneY == zoneY && (theClient().scene.centralPlane == plane || theClient().scene.allLevelsAreVisible())) return;
+    theClient().scene.centralZoneX = zoneX;
+    theClient().scene.centralZoneY = zoneY;
+    theClient().scene.centralPlane = plane;
+    if (theClient().scene.allLevelsAreVisible()) theClient().scene.centralPlane = 0;
     Client::setState(isLoginScreen ? Client::LOADING_TITLE_MAP : Client::LOADING_MAP);
     Fonts::drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING));
 
     // Everything is moved along with the map's origin.
     const int newOriginX = (zoneX - 6) * 8, newOriginY = (zoneY - 6) * 8;
-    const int dx = Camera::originX - newOriginX, dy = Camera::originY - newOriginY;
-    Camera::originX = newOriginX;
-    Camera::originY = newOriginY;
+    const int dx = theClient().camera.originX - newOriginX, dy = theClient().camera.originY - newOriginY;
+    theClient().camera.originX = newOriginX;
+    theClient().camera.originY = newOriginY;
     const MapInfo* const map = MapList::findAt(zoneX * 8, zoneY * 8);
     s_labels = map == nullptr ? Text() : map->group + "_labels";
     labels.clear();
-    if (isLoginScreen) NpcList::size = 0;
-    for (int i = 0; i < NpcList::npcs.length(); i++) {
-        const Ref<Npc> npc = NpcList::npcs.at(i);
+    if (isLoginScreen) theClient().npcs.size = 0;
+    for (int i = 0; i < theClient().npcs.npcs.length(); i++) {
+        const Ref<Npc> npc = theClient().npcs.npcs.at(i);
         if (npc == nullptr) continue;
         npc->shift(dx, dy);
         if (!isLoginScreen) continue;
         const int last = (SIZE - 1) * 128;
         if (npc->xFine >= 0 && npc->xFine <= last && npc->yFine >= 0 && npc->yFine <= last) {
-            NpcList::ids[NpcList::size++] = i;
+            theClient().npcs.ids[theClient().npcs.size++] = i;
         } else {
             npc->type = nullptr;
-            NpcList::npcs.at(i) = nullptr;
+            theClient().npcs.npcs.at(i) = nullptr;
         }
     }
-    for (const Ref<Player>& player : PlayerList::players) {
+    for (const Ref<Player>& player : theClient().players.players) {
         if (player != nullptr) player->shift(dx, dy);
     }
     Player::plane = plane;
-    PlayerList::self->teleport(x, y, false);
+    theClient().players.self->teleport(x, y, false);
     GroundItems::shift(dx, dy);
-    LocChanges::shift(dx, dy);
+    theClient().locChanges.shift(dx, dy);
     if (isLoginScreen) {
-        Camera::shift(dx, dy);
+        theClient().camera.shift(dx, dy);
     } else {
-        Camera::mode = Camera::FOLLOW;
+        theClient().camera.mode = Camera::FOLLOW;
     }
     SoundPlayer::clear();
     if (MiniMap::flagX != 0) {
@@ -202,14 +199,14 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     }
     if (GlRenderer::enabled && isLoginScreen && (std::abs(dx) > SIZE || std::abs(dy) > SIZE)) Atmosphere::finishFade();
     MiniMapPicture::forget();
-    Effects::clear();
+    theClient().effects.clear();
 }
 
 void MapLoader::updateLevel() {
-    if (!SceneGraph::allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
-        moveTo(Player::plane, SceneGraph::centralZoneX, SceneGraph::centralZoneY, PlayerList::self->steps[0].x, PlayerList::self->steps[0].y);
+    if (!theClient().scene.allLevelsAreVisible() && theClient().scene.centralPlane != Player::plane) {
+        moveTo(Player::plane, theClient().scene.centralZoneX, theClient().scene.centralZoneY, theClient().players.self->steps[0].x, theClient().players.self->steps[0].y);
     } else if (MiniMapPicture::update(Player::plane)) {
-        Roofs::reset();
+        theClient().roofs.reset();
     }
 }
 
@@ -231,7 +228,7 @@ int countMissingFiles() {
         file.data = Archives::all[Archives::MAPS]->fetchFile(file.group, 0, key);
         if (file.data == nullptr) missing++;
     };
-    for (Region& region : MapLoader::regions) {
+    for (Region& region : theClient().mapLoader.regions) {
         fetch(region.ground, {});
         fetch(region.locs, region.key);
         if (GlRenderer::enabled) {
@@ -244,7 +241,7 @@ int countMissingFiles() {
     Js5& archive = *Archives::all[Archives::WORLD_MAPS];
     if (archive.getGroupId(s_labels) != -1) {
         if (!archive.isGroupReady(s_labels)) return missing + 1;
-        MapLoader::labels = MapLabel::load(s_labels, archive);
+        theClient().mapLoader.labels = MapLabel::load(s_labels, archive);
     }
     s_labels = Text();
     return missing;
@@ -253,7 +250,7 @@ int countMissingFiles() {
 int countMissingModels(const Region& region, const Array<int8_t>& locs) {
     if (locs == nullptr) return 0;
     // Any tile of a map that is put together may be used.
-    const int fromX = SceneGraph::dynamicMapRegion ? 10 : region.tileX(), fromY = SceneGraph::dynamicMapRegion ? 10 : region.tileY();
+    const int fromX = theClient().scene.dynamicMapRegion ? 10 : region.tileX(), fromY = theClient().scene.dynamicMapRegion ? 10 : region.tileY();
     int missing = 0, id = -1;
     Buffer buffer(locs);
     while (const int idStep = buffer.gVarSmart()) {
@@ -277,8 +274,8 @@ int countMissingModels(const Region& region, const Array<int8_t>& locs) {
 
 // Gets the files next to the map, for when the player goes there.
 void prefetchAround() {
-    const int minX = (SceneGraph::centralZoneX - 6) / 8, maxX = (SceneGraph::centralZoneX + 6) / 8;
-    const int minY = (SceneGraph::centralZoneY - 6) / 8, maxY = (SceneGraph::centralZoneY + 6) / 8;
+    const int minX = (theClient().scene.centralZoneX - 6) / 8, maxX = (theClient().scene.centralZoneX + 6) / 8;
+    const int minY = (theClient().scene.centralZoneY - 6) / 8, maxY = (theClient().scene.centralZoneY + 6) / 8;
     for (int x = minX - 1; x <= maxX + 1; x++) {
         for (int y = minY - 1; y <= maxY + 1; y++) {
             if (x >= minX && x <= maxX && y >= minY && y <= maxY) continue;
@@ -302,11 +299,11 @@ void addNpcs(const Region& region) {
         const int index = i << 6 | slot, place = buffer.g2();
         const int x = region.tileX() + (place >> 7 & 63), y = region.tileY() + (place & 63);
         const Ref<NpcType> type = NpcTypeList::get(buffer.g2());
-        if (NpcList::npcs.at(index) != nullptr || (type->loginscreenproperties & 1) == 0 || place >> 14 != SceneGraph::centralPlane) continue;
+        if (theClient().npcs.npcs.at(index) != nullptr || (type->loginscreenproperties & 1) == 0 || place >> 14 != theClient().scene.centralPlane) continue;
         if (x < 0 || y < 0 || x + type->size >= SIZE || y + type->size >= SIZE) continue;
         const Ref<Npc> npc = makeRef<Npc>();
-        NpcList::npcs.at(index) = npc;
-        NpcList::ids[NpcList::size++] = index;
+        theClient().npcs.npcs.at(index) = npc;
+        theClient().npcs.ids[theClient().npcs.size++] = index;
         npc->lastSeenLoop = Client::cycle;
         npc->setType(type);
         npc->turnSpeed = type->rotationspeed;
@@ -320,56 +317,56 @@ void makeMap() {
     Caches::clear();
     bool hasUnderwater = false;
     if (GlRenderer::enabled && Preferences::highWaterDetail) {
-        for (const Region& region : MapLoader::regions) hasUnderwater |= region.underwaterLocs.data != nullptr || region.underwaterGround.data != nullptr;
+        for (const Region& region : theClient().mapLoader.regions) hasUnderwater |= region.underwaterLocs.data != nullptr || region.underwaterGround.data != nullptr;
     }
-    SceneGraph::init(GlRenderer::enabled ? GlobalConfig::TILE_DISTANCE : 25, hasUnderwater);
+    theClient().scene.init(GlRenderer::enabled ? GlobalConfig::TILE_DISTANCE : 25, hasUnderwater);
     for (int level = 0; level < 4; level++) {
-        PathFinder::collisionMaps.at(level)->clear();
+        theClient().pathFinder.collisionMaps.at(level)->clear();
         for (int x = 0; x < SIZE; x++) {
-            for (int y = 0; y < SIZE; y++) SceneGraph::renderFlags.at(level, x, y) = 0;
+            for (int y = 0; y < SIZE; y++) theClient().scene.renderFlags.at(level, x, y) = 0;
         }
     }
     AreaSoundManager::clear(false);
     if (GlRenderer::enabled) {
         ShadowMap::clear();
-        Lights::clear();
+        theClient().lights.clear();
         Atmosphere::clearEnvironments();
     }
     ClientProt::ping(true);
     {
         Terrain terrain(false);
-        MapLoader::readGround(terrain);
+        theClient().mapLoader.readGround(terrain);
         ClientProt::ping(true);
-        if (GlRenderer::enabled) Atmosphere::setLightPosition(PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3);
-        MapLoader::readLocs(terrain);
-        if (!SceneGraph::dynamicMapRegion) {
-            for (const Region& region : MapLoader::regions) addNpcs(region);
+        if (GlRenderer::enabled) Atmosphere::setLightPosition(theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3);
+        theClient().mapLoader.readLocs(terrain);
+        if (!theClient().scene.dynamicMapRegion) {
+            for (const Region& region : theClient().mapLoader.regions) addNpcs(region);
         }
         Caches::clear();
         ClientProt::ping(true);
         terrain.build();
     }
-    if (GlRenderer::enabled) Lights::build();
+    if (GlRenderer::enabled) theClient().lights.build();
     ClientProt::ping(true);
-    SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
+    theClient().scene.setBaseLevel(theClient().scene.allLevelsAreVisible() ? 0 : theClient().scene.firstVisibleLevel);
     if (hasUnderwater) {
-        SceneGraph::setUnderwater(true);
+        theClient().scene.setUnderwater(true);
         Terrain terrain(true);
-        MapLoader::readGround(terrain);
+        theClient().mapLoader.readGround(terrain);
         ClientProt::ping(true);
-        MapLoader::readLocs(terrain);
+        theClient().mapLoader.readLocs(terrain);
         Caches::clear();
         ClientProt::ping(true);
         terrain.build();
         ClientProt::ping(true);
-        SceneGraph::setUnderwater(false);
+        theClient().scene.setUnderwater(false);
     }
-    if (GlRenderer::enabled) ShadowMap::setGround(SceneGraph::tileHeights()[0]);
+    if (GlRenderer::enabled) ShadowMap::setGround(theClient().scene.tileHeights()[0]);
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) GroundItems::show(x, y);
     }
-    Roofs::reset();
-    LocChanges::redo();
+    theClient().roofs.reset();
+    theClient().locChanges.redo();
     Caches::clear();
 }
 
@@ -392,7 +389,7 @@ void MapLoader::update() {
         Protocol::outboundBuffer.p1isaac(20);
         Protocol::outboundBuffer.p4(1057001181);
     }
-    if (!SceneGraph::dynamicMapRegion) prefetchAround();
+    if (!theClient().scene.dynamicMapRegion) prefetchAround();
     if (Client::state == Client::LOADING_TITLE_MAP) {
         Client::setState(Client::TITLE);
     } else {
@@ -412,11 +409,11 @@ void forEachPart(const Terrain& terrain, File Region::* file, Use use) {
     for (int level = 0; level < (int)terrain.levels.size(); level++) {
         for (int x = 0; x < 13; x++) {
             for (int y = 0; y < 13; y++) {
-                const int from = MapLoader::parts[level][x][y];
+                const int from = theClient().mapLoader.parts[level][x][y];
                 const int fromLevel = from >> 24 & 3, fromX = from >> 14 & 1023, fromY = from >> 3 & 2047;
                 Array<int8_t> data;
                 if (from != -1 && (!terrain.underwater || fromLevel == 0)) {
-                    for (const Region& region : MapLoader::regions) {
+                    for (const Region& region : theClient().mapLoader.regions) {
                         if (region.x == fromX / 8 && region.y == fromY / 8) data = (region.*file).data;
                     }
                 }
@@ -430,7 +427,7 @@ void forEachPart(const Terrain& terrain, File Region::* file, Use use) {
 
 void MapLoader::readGround(Terrain& terrain) {
     File Region::* const file = terrain.underwater ? &Region::underwaterGround : &Region::ground;
-    if (SceneGraph::dynamicMapRegion) {
+    if (theClient().scene.dynamicMapRegion) {
         forEachPart(terrain, file, [&](const MapPart& part, const Array<int8_t>& data) {
             if (data != nullptr) terrain.readChunk(data, part);
             else terrain.setEmpty(part.toLevel, part.toX, part.toY, 8);
@@ -440,7 +437,7 @@ void MapLoader::readGround(Terrain& terrain) {
     for (const Region& region : regions) {
         if ((region.*file).data != nullptr) terrain.read((region.*file).data, region.tileX(), region.tileY());
     }
-    if (SceneGraph::centralZoneY >= 800) return;
+    if (theClient().scene.centralZoneY >= 800) return;
     for (const Region& region : regions) {
         if ((region.*file).data != nullptr) continue;
         for (int level = 0; level < (int)terrain.levels.size(); level++) terrain.setEmpty(level, region.tileX(), region.tileY(), 64);
@@ -449,7 +446,7 @@ void MapLoader::readGround(Terrain& terrain) {
 
 void MapLoader::readLocs(Terrain& terrain) {
     File Region::* const file = terrain.underwater ? &Region::underwaterLocs : &Region::locs;
-    if (SceneGraph::dynamicMapRegion) {
+    if (theClient().scene.dynamicMapRegion) {
         forEachPart(terrain, file, [&](const MapPart& part, const Array<int8_t>& data) {
             if (data != nullptr) MapLocs::loadChunk(terrain, data, part);
         });

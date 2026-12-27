@@ -108,30 +108,30 @@ void deleteInventory(Packet& in, int) {
 void moveCamera(Packet& in, int) {
     const int verifyId = in.g2(), x = in.g1(), y = in.g1(), height = in.g2(), step = in.g1(), speed = in.g1();
     Protocol::setVerifyId(verifyId);
-    Camera::goTo({x, y, height, step, speed}, true);
+    theClient().camera.goTo({x, y, height, step, speed}, true);
 }
 
 void turnCamera(Packet& in, int) {
     const int verifyId = in.g2(), x = in.g1(), y = in.g1(), height = in.g2(), step = in.g1(), speed = in.g1();
     Protocol::setVerifyId(verifyId);
-    Camera::lookAt({x, y, height, step, speed});
+    theClient().camera.lookAt({x, y, height, step, speed});
 }
 
 void setCameraAngles(Packet& in, int) {
     const int yaw = in.ig2(), verifyId = in.g2(), pitch = in.g2();
     Protocol::setVerifyId(verifyId);
-    Camera::setAngles(pitch, yaw);
+    theClient().camera.setAngles(pitch, yaw);
 }
 
 void shakeCamera(Packet& in, int) {
     const int verifyId = in.g2(), what = in.g1(), random = in.g1(), amplitude = in.g1(), frequency = in.g1(), time = in.g2();
     Protocol::setVerifyId(verifyId);
-    Camera::shakes.at(what) = {true, random, amplitude, frequency, time};
+    theClient().camera.shakes.at(what) = {true, random, amplitude, frequency, time};
 }
 
 void releaseCamera(Packet& in, int) {
     Protocol::setVerifyId(in.g2());
-    Camera::release();
+    theClient().camera.release();
 }
 
 // Sound

@@ -225,7 +225,7 @@ void addOtherScripts(const Ref<Component>& component) {
             s_others.push_back(Waiting{request, false});
         }
     }
-    if (Camera::pathJustEnded) add(s_others, component, c.onMinimapUnlock);
+    if (theClient().camera.pathJustEnded) add(s_others, component, c.onMinimapUnlock);
 }
 
 // One of the newer kind. Returns false if nothing in it needs a look.

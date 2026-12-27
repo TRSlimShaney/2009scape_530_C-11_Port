@@ -126,7 +126,7 @@ const ScriptInstruction TEXTS[] = {
     {4104, [](ScriptRun& s) { s.push(dateText(s.number())); }},
     {4105, [](ScriptRun& s) {  // for a man, for a woman
         const Text* const t = s.texts(2);
-        s.push(PlayerList::self->appearance != nullptr && PlayerList::self->appearance->gender ? t[1] : t[0]);
+        s.push(theClient().players.self->appearance != nullptr && theClient().players.self->appearance->gender ? t[1] : t[0]);
     }},
     {4106, [](ScriptRun& s) { s.push(Text::number(s.number())); }},
     {4107, [](ScriptRun& s) {

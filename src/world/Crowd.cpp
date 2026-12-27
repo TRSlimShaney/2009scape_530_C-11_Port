@@ -69,18 +69,18 @@ bool isHidden(const PathingEntity& entity) {
 
 void add(const Ref<Player>& player, int64_t key) {
     player->lowDetail = false;
-    if (key != SELF_KEY && PlayerList::size > 50) player->lowDetail = player->movement.id == player->getBasType()->idle;
+    if (key != SELF_KEY && theClient().players.size > 50) player->lowDetail = player->movement.id == player->getBasType()->idle;
     // The original never hides players of three tiles and the like, by mistake.
     const int size = player->getSize();
     if ((size == 1 || (size & 1) == 0) && isHidden(*player)) return;
-    player->tileHeight = SceneGraph::getTileHeight(Player::plane, player->xFine, player->yFine);
+    player->tileHeight = theClient().scene.getTileHeight(Player::plane, player->xFine, player->yFine);
     const PathingEntity::Attachment& attachment = player->attachment;
     if (attachment.entity == nullptr || Client::cycle < attachment.start || Client::cycle >= attachment.end) {
-        SceneGraph::addMoving(Player::plane, player->xFine, player->yFine, player->tileHeight, (size - 1) * 64 + 60, player, player->currentAngle, key, player->stretches);
+        theClient().scene.addMoving(Player::plane, player->xFine, player->yFine, player->tileHeight, (size - 1) * 64 + 60, player, player->currentAngle, key, player->stretches);
         return;
     }
     player->lowDetail = false;
-    SceneGraph::addMovingOn(Player::plane, player->xFine, player->yFine, player->tileHeight, player, player->currentAngle, key, attachment.fromX, attachment.fromY, attachment.toX, attachment.toY);
+    theClient().scene.addMovingOn(Player::plane, player->xFine, player->yFine, player->tileHeight, player, player->currentAngle, key, attachment.fromX, attachment.fromY, attachment.toX, attachment.toY);
 }
 
 } // namespace
@@ -88,7 +88,7 @@ void add(const Ref<Player>& player, int64_t key) {
 void Crowd::begin() { std::memset(s_counts, 0, sizeof s_counts); }
 
 void Crowd::addSelf() {
-    const Ref<Player>& self = PlayerList::self;
+    const Ref<Player>& self = theClient().players.self;
     if (MiniMap::flagX == self->xFine >> 7 && MiniMap::flagY == self->yFine >> 7) MiniMap::flagX = 0;
     if (!self->isVisible()) return;
     count(*self);
@@ -97,9 +97,9 @@ void Crowd::addSelf() {
 
 void Crowd::addPlayers() {
     const auto forEach = [](void (*act)(const Ref<Player>&, int64_t)) {
-        for (int i = 0; i < PlayerList::size; i++) {
-            const int id = PlayerList::ids[i];
-            const Ref<Player> player = PlayerList::players.at(id);
+        for (int i = 0; i < theClient().players.size; i++) {
+            const int id = theClient().players.ids[i];
+            const Ref<Player> player = theClient().players.players.at(id);
             if (player != nullptr && player->isVisible()) act(player, (int64_t)id << 32);
         }
     };
@@ -111,18 +111,18 @@ void Crowd::addNpcs(bool withPriority) {
     const auto isShown = [withPriority](const Ref<Npc>& npc) {
         return npc != nullptr && npc->isVisible() && npc->type->toprenderpriority == withPriority && npc->type->isThere();
     };
-    for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc>& npc = NpcList::npcs.at(NpcList::ids[i]);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        const Ref<Npc>& npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
         if (isShown(npc)) count(*npc);
     }
-    for (int i = 0; i < NpcList::size; i++) {
-        const int id = NpcList::ids[i];
-        const Ref<Npc>& npc = NpcList::npcs.at(id);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        const int id = theClient().npcs.ids[i];
+        const Ref<Npc>& npc = theClient().npcs.npcs.at(id);
         if (!isShown(npc) || isHidden(*npc)) continue;
         int64_t key = (int64_t)id << 32 | 0x20000000;
         if (!npc->type->interactive) key |= INT64_MIN;
-        npc->tileHeight = SceneGraph::getTileHeight(Player::plane, npc->xFine, npc->yFine);
-        SceneGraph::addMoving(Player::plane, npc->xFine, npc->yFine, npc->tileHeight, npc->getSize() * 64 - 4, npc, npc->currentAngle, key, npc->stretches);
+        npc->tileHeight = theClient().scene.getTileHeight(Player::plane, npc->xFine, npc->yFine);
+        theClient().scene.addMoving(Player::plane, npc->xFine, npc->yFine, npc->tileHeight, npc->getSize() * 64 - 4, npc, npc->currentAngle, key, npc->stretches);
     }
 }
 

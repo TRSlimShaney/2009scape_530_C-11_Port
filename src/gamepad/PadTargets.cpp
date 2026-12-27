@@ -96,7 +96,7 @@ void addNearCursor(Target t, double extra) {
 
 void add(int64_t key, Kind kind, int x0, int y0, int x1, int y1, int xFine, int yFine, int above, bool enemy, double extra) {
     if (!fits(kind)) return;
-    const int px = PlayerList::self->steps[0].x, py = PlayerList::self->steps[0].y;
+    const int px = theClient().players.self->steps[0].x, py = theClient().players.self->steps[0].y;
     // from the nearest of its tiles
     const int x = std::max(x0, std::min(px, x1 - 1)), y = std::max(y0, std::min(py, y1 - 1));
     if (std::abs(x - px) > range() || std::abs(y - py) > range()) return;
@@ -124,7 +124,7 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
 }
 
 void addLocs(int x, int y) {
-    const Owned<Tile>& tile = SceneGraph::tiles().at(Player::plane, x, y);
+    const Owned<Tile>& tile = theClient().scene.tiles().at(Player::plane, x, y);
     if (tile == nullptr) return;
     const int middleX = x * 128 + 64, middleY = y * 128 + 64;
     if (tile->wall != nullptr) addLoc(tile->wall->key, x, y, middleX, middleY, 180, x, y, x + 1, y + 1);
@@ -138,8 +138,8 @@ void addLocs(int x, int y) {
 
 void look() {
     s_near.clear();
-    const int px = PlayerList::self->steps[0].x, py = PlayerList::self->steps[0].y, most = range();
-    const bool fighting = PlayerList::self->hitpointsBarVisibleUntil > Client::cycle;
+    const int px = theClient().players.self->steps[0].x, py = theClient().players.self->steps[0].y, most = range();
+    const bool fighting = theClient().players.self->hitpointsBarVisibleUntil > Client::cycle;
     for (int x = std::max(0, px - most - 4); x <= std::min(103, px + most); x++) {
         for (int y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
             addLocs(x, y);
@@ -152,22 +152,22 @@ void look() {
         if (x < 0 || y < 0 || x > 103 || y > 103) return;
         add(key | (int64_t)((x + (size >> 1)) & 0x7F) | (int64_t)((y + (size >> 1)) & 0x7F) << 7, kind, x, y, x + size, y + size, e->xFine, e->yFine, e->getModelHeight() + 40, enemy, extra);
     };
-    for (int i = 0; i < NpcList::size; i++) {
-        const Ref<Npc> npc = NpcList::npcs.at(NpcList::ids[i]);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        const Ref<Npc> npc = theClient().npcs.npcs.at(theClient().npcs.ids[i]);
         if (npc == nullptr || !npc->isVisible()) continue;
         Ref<NpcType> type = npc->type;
         if (type->variants) type = type->getVariant();
         if (type == nullptr || !type->interactive || (!hasOption(type->ops) && !usingSomething())) continue;
         const bool enemy = hasOption(type->ops, LocalizedText::of(Phrase::ATTACK));
-        entity(Ref<PathingEntity>(npc), (int64_t)NpcList::ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);
+        entity(Ref<PathingEntity>(npc), (int64_t)theClient().npcs.ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);
     }
     if (hasOption(Player::options) || usingSomething()) {
-        for (int i = 0; i < PlayerList::size; i++) {
-            const Ref<Player> player = PlayerList::players.at(PlayerList::ids[i]);
-            if (player == nullptr || player == PlayerList::self || !player->isVisible()) continue;
+        for (int i = 0; i < theClient().players.size; i++) {
+            const Ref<Player> player = theClient().players.players.at(theClient().players.ids[i]);
+            if (player == nullptr || player == theClient().players.self || !player->isVisible()) continue;
             const bool enemy = hasOption(Player::options, LocalizedText::of(Phrase::ATTACK));
             // behind everything else: they stand about where one is busy
-            entity(Ref<PathingEntity>(player), (int64_t)PlayerList::ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
+            entity(Ref<PathingEntity>(player), (int64_t)theClient().players.ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
         }
     }
     std::sort(s_near.begin(), s_near.end());
@@ -198,7 +198,7 @@ const Target* choose() {
         s_key = now ? now->key : 0;
         return now;
     }
-    const int x = Camera::originX + PlayerList::self->steps[0].x, y = Camera::originY + PlayerList::self->steps[0].y;
+    const int x = theClient().camera.originX + theClient().players.self->steps[0].x, y = theClient().camera.originY + theClient().players.self->steps[0].y;
     if (s_chosen && (!now || std::max(std::abs(x - s_chosenX), std::abs(y - s_chosenY)) > 3)) s_chosen = false;
     // another has to be clearly better, or it would go back and forth between two
     if (!s_chosen && !s_near.empty() && (!now || s_near[0].cost < now->cost - 0.75)) now = &s_near[0];
@@ -352,8 +352,8 @@ bool PadTargets::describe(int row, PadQueue::Entry& e) {
     e.y0 = t->y0;
     e.x1 = t->x1;
     e.y1 = t->y1;
-    e.originX = Camera::originX;
-    e.originY = Camera::originY;
+    e.originX = theClient().camera.originX;
+    e.originY = theClient().camera.originY;
     return true;
 }
 
@@ -408,8 +408,8 @@ void PadTargets::next(int by) {
     if (at == (int)s_near.size()) at = by > 0 ? -1 : 0;
     s_key = s_near[(at + by + s_near.size()) % s_near.size()].key;
     s_chosen = true;
-    s_chosenX = Camera::originX + PlayerList::self->steps[0].x;
-    s_chosenY = Camera::originY + PlayerList::self->steps[0].y;
+    s_chosenX = theClient().camera.originX + theClient().players.self->steps[0].x;
+    s_chosenY = theClient().camera.originY + theClient().players.self->steps[0].y;
     if (PadSky::on()) {  // the cursor goes there
         int x, y;
         if (where(x, y)) PadSky::moveTo(x, y);

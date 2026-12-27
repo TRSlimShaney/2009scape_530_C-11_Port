@@ -148,7 +148,7 @@ void updateContents(Component& c) {
     case 325: updateDesignButton(c, false); break;
     case 327: turnPlayer(c, -1); break;
     case 328: {
-        const Player& self = *PlayerList::self;
+        const Player& self = *theClient().players.self;
         if (self.username == nullptr) {
             c.modelId = 0;
             break;
@@ -354,7 +354,7 @@ Ref<Model> playerModel(const Component& c, const Ref<SeqType>& seq) {
     if (c.modelId == -1) return PlayerAppearance::DEFAULT->getBodyModel(BodyPose());
     // Its lowest bits are who it is, the others are of the name.
     const int id = c.modelId & 0x7FF;
-    const Ref<Player> player = PlayerList::players.at(id == PlayerList::selfId ? 2047 : id);
+    const Ref<Player> player = theClient().players.players.at(id == theClient().players.selfId ? 2047 : id);
     if (player == nullptr || (int)player->username.toBase37() << 11 != (c.modelId & ~0x7FF)) return nullptr;
     BodyPose pose;
     pose.action = AnimationFrame(seq, c.seqFrame, -1, 0);
@@ -376,7 +376,7 @@ Ref<Model> modelOf(const Placed& p, int& yOffset) {
     }
     if (c.modelType == Component::OWN_BODY) return playerModel(c, seq);
     const AnimationFrame frame = seqId == -1 ? AnimationFrame() : AnimationFrame(seq, c.seqFrame, c.seqNextFrame, c.seqCycle);
-    const Ref<Model> model = c.getModel(frame, isActive, PlayerList::self->appearance);
+    const Ref<Model> model = c.getModel(frame, isActive, theClient().players.self->appearance);
     if (model == nullptr) redrawIfFailed(p.component);
     return model;
 }

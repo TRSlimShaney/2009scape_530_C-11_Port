@@ -248,7 +248,7 @@ const char* const OVERHEAD_TEXT[] = {"Hello world", "Wave!", "Second wave", "Sha
 void setOverheads() {
     for (int i = 0; i < (int)(sizeof OVERHEADS / sizeof OVERHEADS[0]); i++) {
         const int* spec = OVERHEADS[i];
-        Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
+        Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(theClient().npcs.npcs[spec[0]]) : Ref<PathingEntity>(theClient().players.players[-spec[0] - 1]);
         e->chatMessage = javaText(OVERHEAD_TEXT[i]);
         e->chatColor = spec[1];
         e->chatEffect = spec[2];
@@ -385,7 +385,7 @@ Buffer appearance(const int* spec, const std::vector<int>& items) {
                 if (items[i] == slot) obj = items[i + 1];
             if (obj != -1) {
                 int index = 0;
-                while (Equipment::objIds[index] != obj) index++;
+                while (theClient().equipment.objIds[index] != obj) index++;
                 b.p2(32768 + index);
                 continue;
             }
@@ -569,8 +569,8 @@ void drawFrame(int iface, int yaw, int pitch, bool hd) {
 void updateFrame(int iface, int yaw, int pitch) {
     Client::cycle += 3;
     GameLoop::undrawnCycles = 3;
-    Camera::yaw = yaw;
-    Camera::pitch = pitch;
+    theClient().camera.yaw = yaw;
+    theClient().camera.pitch = pitch;
     InterfaceInput::update();
     InterfaceInput::runScripts();
 }
@@ -755,8 +755,8 @@ void printProtocolState() {
               + "," + jstr(c->text);
     }
     check(ui);
-    check("  camera type=" + std::to_string((int)Camera::mode) + " yaw=" + std::to_string((int)Camera::yaw) + " pitch="
-          + std::to_string((int)Camera::pitch) + " shake=" + sbool(Camera::shakes[1].isOn) + "," + std::to_string(Camera::shakes[1].random));
+    check("  camera type=" + std::to_string((int)theClient().camera.mode) + " yaw=" + std::to_string((int)theClient().camera.yaw) + " pitch="
+          + std::to_string((int)theClient().camera.pitch) + " shake=" + sbool(theClient().camera.shakes[1].isOn) + "," + std::to_string(theClient().camera.shakes[1].random));
     std::string social = "  social state=" + std::to_string(FriendsList::state) + " friends=" + std::to_string(FriendsList::all.size());
     for (const FriendsList::Friend& one : FriendsList::all)
         social += " " + jstr(one.name) + "/" + std::to_string(one.world) + "/" + std::to_string(one.rank) + "/" + sbool(one.sameGame);
@@ -766,8 +766,8 @@ void printProtocolState() {
     for (const ClanChat::Member& one : ClanChat::members) social += " " + jstr(one.name) + "/" + std::to_string(one.world) + "/" + std::to_string((int)one.rank);
     social += " ge0=" + sbool(StockMarketManager::offers[0] != nullptr);
     check(social);
-    std::string world = "  world proj=" + std::to_string(Effects::projectiles.size()) + " spot=" + std::to_string(Effects::spots.size())
-                        + " locreq=" + std::to_string(LocChanges::all.size());
+    std::string world = "  world proj=" + std::to_string(theClient().effects.projectiles.size()) + " spot=" + std::to_string(theClient().effects.spots.size())
+                        + " locreq=" + std::to_string(theClient().locChanges.all.size());
     for (int x = 16; x < 24; x++) {
         for (int y = 16; y < 24; y++) {
             const GroundItems::Items& items = GroundItems::at(Player::plane, x, y);
@@ -777,23 +777,23 @@ void printProtocolState() {
         }
     }
     // (after LOGOUT every slot is empty)
-    world += " npc1=" + (NpcList::npcs[1] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[1]->action.id)) + " npc2="
-             + (NpcList::npcs[2] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[2]->spot.id)) + " p1="
-             + (PlayerList::players[1] == nullptr ? std::string("-") : std::to_string(PlayerList::players[1]->spot.id)) + " self=" + std::to_string(PlayerList::self->steps[0].x) + ","
-             + std::to_string(PlayerList::self->steps[0].y) + "," + std::to_string(Player::plane);
+    world += " npc1=" + (theClient().npcs.npcs[1] == nullptr ? std::string("-") : std::to_string(theClient().npcs.npcs[1]->action.id)) + " npc2="
+             + (theClient().npcs.npcs[2] == nullptr ? std::string("-") : std::to_string(theClient().npcs.npcs[2]->spot.id)) + " p1="
+             + (theClient().players.players[1] == nullptr ? std::string("-") : std::to_string(theClient().players.players[1]->spot.id)) + " self=" + std::to_string(theClient().players.self->steps[0].x) + ","
+             + std::to_string(theClient().players.self->steps[0].y) + "," + std::to_string(Player::plane);
     check(world);
-    std::string players = "  players size=" + std::to_string(PlayerList::size);
-    for (int i = -1; i < PlayerList::size; i++) {
-        int id = i < 0 ? 2047 : PlayerList::ids[i];
-        Ref<Player> p = i < 0 ? PlayerList::self : PlayerList::players[id];
+    std::string players = "  players size=" + std::to_string(theClient().players.size);
+    for (int i = -1; i < theClient().players.size; i++) {
+        int id = i < 0 ? 2047 : theClient().players.ids[i];
+        Ref<Player> p = i < 0 ? theClient().players.self : theClient().players.players[id];
         players += " " + std::to_string(id) + ":" + jstr(p->username) + "," + std::to_string(p->appearance == nullptr ? 0 : p->appearance->getAppearanceHash())
                    + "," + entity(p);
     }
     check(players);
-    std::string npcs = "  npcs size=" + std::to_string(NpcList::size);
-    for (int i = 0; i < NpcList::size; i++) {
-        Ref<Npc> n = NpcList::npcs[NpcList::ids[i]];
-        npcs += " " + std::to_string(NpcList::ids[i]) + ":" + std::to_string(n->type->id) + "," + entity(n);
+    std::string npcs = "  npcs size=" + std::to_string(theClient().npcs.size);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        Ref<Npc> n = theClient().npcs.npcs[theClient().npcs.ids[i]];
+        npcs += " " + std::to_string(theClient().npcs.ids[i]) + ":" + std::to_string(n->type->id) + "," + entity(n);
     }
     check(npcs);
 }
@@ -1011,7 +1011,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                     mouseAt.clear();
                 }
                 // (28: in HD the login screen's own map, after a logout)
-                if (Client::state == Client::LOADING_MAP || Client::state == Client::LOADING_TITLE_MAP) MapLoader::update();
+                if (Client::state == Client::LOADING_MAP || Client::state == Client::LOADING_TITLE_MAP) theClient().mapLoader.update();
                 // client.mainLoop on the login screen (its mainUpdate and the account creation
                 // and auto-login steps are left out: they only run the login screen's interface)
                 if (Client::state == Client::TITLE) {
@@ -1079,7 +1079,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 stall = 0;
             }
             check("  login state=" + std::to_string(Client::state) + " step=" + std::to_string(LoginManager::step) + " reply=" + std::to_string(LoginManager::reply)
-                  + " staff=" + std::to_string(LoginManager::staffModLevel) + " self=" + std::to_string(PlayerList::selfId) + " member=" + sbool(LoginManager::playerMember)
+                  + " staff=" + std::to_string(LoginManager::staffModLevel) + " self=" + std::to_string(theClient().players.selfId) + " member=" + sbool(LoginManager::playerMember)
                   + "," + sbool(LoginManager::mapMembers) + " name=" + std::to_string(Player::name37)
                   + " hop=" + std::to_string(LoginManager::hopTime) + " disallow=" + std::to_string(LoginManager::disallowResult));
             // the drag: the component and the slot under the mouse (MiniMenu.clickedInventoryIndex;
@@ -1095,7 +1095,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                   + std::to_string(HeldItem::slot) + " objs="
                   + (inv == nullptr || inv->objTypes.empty() ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
                   + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
-                  + std::to_string(PathFinder::collisionMaps[0]->flags.at(50, 50)));
+                  + std::to_string(theClient().pathFinder.collisionMaps[0]->flags.at(50, 50)));
             printProtocolState();
             if (hasNetwork) {
                 const Ref<HostName> host = Player::lastLogin;
@@ -1376,20 +1376,20 @@ int runDamage(int64_t seed, int sessions, bool hd) {
             if (cacheDamageRarity > 0) damageCache(seed + session);
             startPlaying(server);
             Protocol::reset();  // the time since the server last said something, too
-            PlayerList::selfId = 1;
-            PlayerList::size = NpcList::size = 0;  // those the recording starts with
+            theClient().players.selfId = 1;
+            theClient().players.size = theClient().npcs.size = 0;  // those the recording starts with
             for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
                 const int* const spec = PLAYERS[n];
-                const Ref<Player> player = PlayerList::players[spec[0]] = makeRef<Player>();
-                if (spec[0] == 2047) PlayerList::self = player;
-                else PlayerList::ids[PlayerList::size++] = spec[0];
+                const Ref<Player> player = theClient().players.players[spec[0]] = makeRef<Player>();
+                if (spec[0] == 2047) theClient().players.self = player;
+                else theClient().players.ids[theClient().players.size++] = spec[0];
                 Buffer look = appearance(spec, PLAYER_ITEMS[n]);
                 player->decodeAppearance(look);
             }
             for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
-                NpcList::npcs[n] = makeRef<Npc>();
-                NpcList::npcs[n]->setType(NpcTypeList::get(NPCS[n][0]));
-                NpcList::ids[NpcList::size++] = n;
+                theClient().npcs.npcs[n] = makeRef<Npc>();
+                theClient().npcs.npcs[n]->setType(NpcTypeList::get(NPCS[n][0]));
+                theClient().npcs.ids[theClient().npcs.size++] = n;
             }
             receive(162, map);
         });
@@ -1398,7 +1398,7 @@ int runDamage(int64_t seed, int sessions, bool hd) {
             if (hd) GlCleaner::process();
             GameLoop::undrawnCycles = 1;
             guarded([] {
-                for (int i = 0; i < 50 && Client::state == Client::LOADING_MAP; i++) MapLoader::update();
+                for (int i = 0; i < 50 && Client::state == Client::LOADING_MAP; i++) theClient().mapLoader.update();
                 if (Client::state == Client::PLAYING) GameLoop::update();
             });
             Mouse::clickButton = 0;
@@ -1458,11 +1458,11 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     rt4::seedRandomDouble(531LL);
     MiniMapPicture::forget();
     bool minimap = MiniMapPicture::update(Player::plane);
-    Roofs::reset();
+    theClient().roofs.reset();
     check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMapPicture::icons.size()));
-    Camera::mode = Camera::FOLLOW;
-    Camera::followedX = PlayerList::self->xFine;
-    Camera::followedY = PlayerList::self->yFine;
+    theClient().camera.mode = Camera::FOLLOW;
+    theClient().camera.followedX = theClient().players.self->xFine;
+    theClient().camera.followedY = theClient().players.self->yFine;
     GameView::isLoading = false;
     setOverheads();
     Chat::size = 0;
@@ -1495,8 +1495,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         }
         uint64_t h = hashPixels(hd, pixels);
         check("game " + std::to_string(v) + " interface=" + std::to_string(view[0]) + " yaw=" + std::to_string(view[1])
-              + " pitch=" + std::to_string(view[2]) + " " + result + " cam=" + std::to_string(Camera::view.x) + ","
-              + std::to_string(Camera::view.y) + "," + std::to_string(Camera::view.height) + " pixels=" + std::to_string((long long)h));
+              + " pitch=" + std::to_string(view[2]) + " " + result + " cam=" + std::to_string(theClient().camera.view.x) + ","
+              + std::to_string(theClient().camera.view.y) + "," + std::to_string(theClient().camera.view.height) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "game-" + name + "-" + std::to_string(v) + ".ppm", pixels);
     }
     // The mini menu: the mouse at each probe point, the entries that picking and the components
@@ -1617,7 +1617,7 @@ void testPartAnimation() {
     GlobalConfig::keepsMistakes = false;
     int moved = 0;
     for (const auto& spec : PLAYERS) {
-        const Ref<Player> player = PlayerList::players[spec[0]];
+        const Ref<Player> player = theClient().players.players[spec[0]];
         if (spec[7] == -1 || player == nullptr || player->appearance == nullptr || player->getBasType()->placesParts()) continue;
         const Ref<Model> still = player->appearance->getBodyModel(BodyPose());
         const std::vector<int> before(still->vertexY.begin(), still->vertexY.end());
@@ -1690,10 +1690,10 @@ int run(int argc, char** argv) {
     VarpTypeList::init(a[2]);
     LightTypeList::init(a[2]);
     IdkTypeList::init(a[7], a[2]);
-    Equipment::init();
+    theClient().equipment.init();
     }
     PlayerAppearance::useColorsOf(0);
-    for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i] = makeOwned<CollisionMap>(104, 104);
+    for (int i = 0; i < 4; i++) theClient().pathFinder.collisionMaps[i] = makeOwned<CollisionMap>(104, 104);
     Array<int> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
     if (game) rt4::seedRandomDouble(529LL);
@@ -1707,7 +1707,7 @@ int run(int argc, char** argv) {
             Sprites::load(a[8]);
         }
         initLists(a);
-        Equipment::init();
+        theClient().equipment.init();
     }
 
     bool textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
@@ -1735,17 +1735,17 @@ int run(int argc, char** argv) {
         rt4::seedRandomDouble(530LL);
         Rasteriser::setBrightness(hd && Preferences::highDetailLighting ? 0.7f : 0.8f);
 
-        SceneGraph::centralZoneX = zoneX;
-        SceneGraph::centralZoneY = zoneY;
-        SceneGraph::centralPlane = 0;
-        Camera::originX = (zoneX - 6) * 8;
-        Camera::originY = zoneY * 8 - 48;
+        theClient().scene.centralZoneX = zoneX;
+        theClient().scene.centralZoneY = zoneY;
+        theClient().scene.centralPlane = 0;
+        theClient().camera.originX = (zoneX - 6) * 8;
+        theClient().camera.originY = zoneY * 8 - 48;
         Array<int> zeroKey(4);
-        MapLoader::regions.assign(4, MapLoader::Region());
+        theClient().mapLoader.regions.assign(4, MapLoader::Region());
         int r = 0;
         for (int rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
             for (int ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
-                MapLoader::Region& region = MapLoader::regions[r];
+                MapLoader::Region& region = theClient().mapLoader.regions[r];
                 region.x = rx;
                 region.y = ry;
                 int m = a[5]->getGroupId(javaText("m" + std::to_string(rx) + "_" + std::to_string(ry)));
@@ -1768,62 +1768,62 @@ int run(int argc, char** argv) {
             }
         }
 
-        SceneGraph::lightnessJitter = 0;
-        SceneGraph::hueJitter = 0;
+        theClient().scene.lightnessJitter = 0;
+        theClient().scene.hueJitter = 0;
         bool underwater = false;
         if (hd && Preferences::highWaterDetail) {
             for (int i = 0; i < 4; i++) {
-                if (MapLoader::regions[i].underwaterLocs.data != nullptr || MapLoader::regions[i].underwaterGround.data != nullptr) underwater = true;
+                if (theClient().mapLoader.regions[i].underwaterLocs.data != nullptr || theClient().mapLoader.regions[i].underwaterGround.data != nullptr) underwater = true;
             }
         }
         rt4::seedRandomDouble(530LL);
-        SceneGraph::init(hd ? GlobalConfig::TILE_DISTANCE : 25, underwater);
-        for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i]->clear();
+        theClient().scene.init(hd ? GlobalConfig::TILE_DISTANCE : 25, underwater);
+        for (int i = 0; i < 4; i++) theClient().pathFinder.collisionMaps[i]->clear();
         for (int i = 0; i < 4; i++)
             for (int x = 0; x < 104; x++)
-                for (int y = 0; y < 104; y++) SceneGraph::renderFlags.at(i, x, y) = 0;
+                for (int y = 0; y < 104; y++) theClient().scene.renderFlags.at(i, x, y) = 0;
         if (hd) {
             ShadowMap::clear();
-            Lights::clear();
+            theClient().lights.clear();
             Atmosphere::clearEnvironments();
         }
         const std::unique_ptr<Terrain> terrain(new Terrain(false));
-        MapLoader::readGround(*terrain);
+        theClient().mapLoader.readGround(*terrain);
         if (hd) Atmosphere::setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
-        MapLoader::readLocs(*terrain);
-        check("loaded heights=" + hash3(SceneGraph::surface.heights) + " flags=" + hash3(SceneGraph::renderFlags)
+        theClient().mapLoader.readLocs(*terrain);
+        check("loaded heights=" + hash3(theClient().scene.surface.heights) + " flags=" + hash3(theClient().scene.renderFlags)
               + " overlays=" + hashGround(*terrain, &GroundLevel::overlay) + " underlays=" + hashGround(*terrain, &GroundLevel::underlay));
         terrain->build();
-        if (hd) Lights::build();
-        SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
+        if (hd) theClient().lights.build();
+        theClient().scene.setBaseLevel(theClient().scene.allLevelsAreVisible() ? 0 : theClient().scene.firstVisibleLevel);
         if (underwater) {
-            SceneGraph::setUnderwater(true);
+            theClient().scene.setUnderwater(true);
             const std::unique_ptr<Terrain> bed(new Terrain(true));
-            MapLoader::readGround(*bed);
-            MapLoader::readLocs(*bed);
+            theClient().mapLoader.readGround(*bed);
+            theClient().mapLoader.readLocs(*bed);
             bed->build();
-            SceneGraph::setUnderwater(false);
+            theClient().scene.setUnderwater(false);
         }
-        if (hd) ShadowMap::setGround(SceneGraph::tileHeights()[0]);
+        if (hd) ShadowMap::setGround(theClient().scene.tileHeights()[0]);
         uint64_t col = FNV0;
         for (int i = 0; i < 4; i++) {
-            const Grid<int>& f = PathFinder::collisionMaps[i]->flags;
+            const Grid<int>& f = theClient().pathFinder.collisionMaps[i]->flags;
             for (int x = 0; x < f.width(); x++)
                 for (int y = 0; y < f.length(); y++) col = fnv(col, f.at(x, y));
         }
-        check("built firstVisibleLevel=" + std::to_string(SceneGraph::firstVisibleLevel) + " heights=" + hash3(SceneGraph::surface.heights)
-              + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(SceneGraph::movingCount())
+        check("built firstVisibleLevel=" + std::to_string(theClient().scene.firstVisibleLevel) + " heights=" + hash3(theClient().scene.surface.heights)
+              + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(theClient().scene.movingCount())
               + " occluders=" + std::to_string(Occlusion::count())
-              + " jitter=" + std::to_string(SceneGraph::lightnessJitter) + "," + std::to_string(SceneGraph::hueJitter)
+              + " jitter=" + std::to_string(theClient().scene.lightnessJitter) + "," + std::to_string(theClient().scene.hueJitter)
               + " rng=" + std::to_string((long long)rt4::bitsOf(rt4::randomDouble())));
 
-        for (int i = 0; i < NpcList::size; i++) NpcList::npcs[NpcList::ids[i]] = nullptr;
-        NpcList::size = 0;
+        for (int i = 0; i < theClient().npcs.size; i++) theClient().npcs.npcs[theClient().npcs.ids[i]] = nullptr;
+        theClient().npcs.size = 0;
         for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
             const int* spec = NPCS[n];
             Ref<Npc> npc = makeRef<Npc>();
-            NpcList::npcs[n] = npc;
-            NpcList::ids[NpcList::size++] = n;
+            theClient().npcs.npcs[n] = npc;
+            theClient().npcs.ids[theClient().npcs.size++] = n;
             npc->lastSeenLoop = Client::cycle;
             npc->setType(NpcTypeList::get(spec[0]));
             npc->targetAngle = npc->currentAngle = PathingEntity::ANGLES[spec[3]];
@@ -1846,14 +1846,14 @@ int run(int argc, char** argv) {
                   + " frames=" + std::to_string(frames) + " at=" + std::to_string(npc->xFine) + "," + std::to_string(npc->yFine));
         }
 
-        for (int i = 0; i < PlayerList::size; i++) PlayerList::players[PlayerList::ids[i]] = nullptr;
-        PlayerList::size = 0;
+        for (int i = 0; i < theClient().players.size; i++) theClient().players.players[theClient().players.ids[i]] = nullptr;
+        theClient().players.size = 0;
         for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
             const int* spec = PLAYERS[n];
             Ref<Player> player = makeRef<Player>();
-            PlayerList::players[spec[0]] = player;
-            if (spec[0] == 2047) PlayerList::self = player;
-            else PlayerList::ids[PlayerList::size++] = spec[0];
+            theClient().players.players[spec[0]] = player;
+            if (spec[0] == 2047) theClient().players.self = player;
+            else theClient().players.ids[theClient().players.size++] = spec[0];
             player->lastSeenLoop = Client::cycle;
             player->teleport(spec[1], spec[2], true);
             Buffer look = appearance(spec, PLAYER_ITEMS[n]);
@@ -1891,20 +1891,20 @@ int run(int argc, char** argv) {
         }
 
         Client::cycle = 0;
-        Effects::clear();
+        theClient().effects.clear();
         for (const auto& spec : PROJECTILES) {
             int srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
-            Effects::shoot(spec[0], spec[8], spec[9], {srcX, srcY, spec[6], spec[11], spec[10], spec[5], spec[7]}, dstX, dstY);
+            theClient().effects.shoot(spec[0], spec[8], spec[9], {srcX, srcY, spec[6], spec[11], spec[10], spec[5], spec[7]}, dstX, dstY);
             check("projectile " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
                   + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
         }
         for (const auto& spec : TILE_SPOTANIMS) {
-            Effects::show(spec[0], Player::plane, spec[1] * 128 + 64, spec[2] * 128 + 64, spec[3], spec[4]);
+            theClient().effects.show(spec[0], Player::plane, spec[1] * 128 + 64, spec[2] * 128 + 64, spec[3], spec[4]);
             check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
                   + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
         }
         for (const auto& spec : ENTITY_SPOTANIMS) {
-            Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
+            Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(theClient().npcs.npcs[spec[0]]) : Ref<PathingEntity>(theClient().players.players[-spec[0] - 1]);
             int frames = seqFrames(SpotAnimTypeList::get(spec[1])->seqId);
             e->spot.id = spec[1];
             e->spot.start = Client::cycle;
@@ -1926,7 +1926,7 @@ int run(int argc, char** argv) {
         for (int v = 0; v < (int)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
             const int* view = VIEWS[v];
             int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
-            int camZ = SceneGraph::getTileHeight(0, camX, camY) - view[2];
+            int camZ = theClient().scene.getTileHeight(0, camX, camY) - view[2];
             const auto drawView = [&] {
                 Crowd::begin();
                 Crowd::addSelf();
@@ -1935,8 +1935,8 @@ int run(int argc, char** argv) {
                 Crowd::addNpcs(false);
                 Client::cycle += 3;
                 GameLoop::undrawnCycles = 3;
-                Effects::addProjectilesToScene(GameLoop::undrawnCycles);
-                Effects::addSpotsToScene(GameLoop::undrawnCycles);
+                theClient().effects.addProjectilesToScene(GameLoop::undrawnCycles);
+                theClient().effects.addSpotsToScene(GameLoop::undrawnCycles);
                 if (hd) {
                     GameView::fit(0, 0, W, H, true);
                     int left = GameView::x, top = GameView::y;
@@ -1947,21 +1947,21 @@ int run(int argc, char** argv) {
                     GlRenderer::restoreLighting();
                     GlRenderer::setDepthTestEnabled(true);
                     GlRenderer::setFogEnabled(true);
-                    int fog = Atmosphere::update(GameLoop::undrawnCycles, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
-                    Lights::animate(Client::cycle, !Preferences::flickeringEffectsOn);
+                    int fog = Atmosphere::update(GameLoop::undrawnCycles, theClient().players.self->steps[0].x >> 3, theClient().players.self->steps[0].y >> 3, Preferences::brightness);
+                    theClient().lights.animate(Client::cycle, !Preferences::flickeringEffectsOn);
                     GlRenderer::clearColorAndDepthBuffers(fog);
                     Materials::setCamera(view[3], view[4], camX, camY, camZ);
                     GlRenderer::animationClock = Client::cycle;
-                    SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
-                    Lights::turnOff();
+                    theClient().sceneRenderer.draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
+                    theClient().lights.turnOff();
                     Materials::setCamera(0, 0, 0, 0, 0);
-                    SceneGraph::removeMoving();
+                    theClient().scene.removeMoving();
                 } else {
                     SoftwareRaster::setClip(0, 0, W, H);
                     Rasteriser::prepare();
                     SoftwareRaster::fillRect(0, 0, W, H, 0);
-                    SceneRenderer::draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
-                    SceneGraph::removeMoving();
+                    theClient().sceneRenderer.draw({camX, camY, camZ, view[3], view[4]}, camX >> 7, camY >> 7);
+                    theClient().scene.removeMoving();
                 }
             };
             if (timed > 0) {

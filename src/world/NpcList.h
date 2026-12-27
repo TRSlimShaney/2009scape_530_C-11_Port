@@ -10,13 +10,13 @@ class Npc;
 
 class NpcList {
 public:
-    static UniqueArray<Ref<Npc>> npcs;
-    static UniqueArray<int> ids;  // of those around; the first "size"
-    static int size;
+    UniqueArray<Ref<Npc>> npcs = UniqueArray<Ref<Npc>>(32768);
+    UniqueArray<int> ids = UniqueArray<int>(32768);  // of those around; the first "size"
+    int size = 0;
 
-    static void update();
-    static void clear();
-    static void updateLoginScreen();  // some walk around behind it
+    void update();
+    void clear();
+    void updateLoginScreen();  // some walk around behind it
 };
 
 } // namespace rt4

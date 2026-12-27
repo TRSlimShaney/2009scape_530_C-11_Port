@@ -1,5 +1,6 @@
 #include "ui/WorldMapTiles.h"
 
+#include "client/Client.h"
 #include "config/FloType.h"
 #include "config/FloTypeList.h"
 #include "config/FluType.h"
@@ -31,7 +32,7 @@ int tinted(int hsl, int lightness, int hue) {
 }
 
 int overlayColor(const FloType& type) {
-    const int lightness = SceneGraph::lightnessJitter >> 1, hue = (SceneGraph::hueJitter >> 2) << 10;
+    const int lightness = theClient().scene.lightnessJitter >> 1, hue = (theClient().scene.hueJitter >> 2) << 10;
     int hsl;
     if (type.secondaryColor >= 0) hsl = tinted(type.secondaryColor, lightness, hue);
     else if (type.texture >= 0 && Rasteriser::textures->info(type.texture).repeating) hsl = Rasteriser::textures->info(type.texture).averageColor;

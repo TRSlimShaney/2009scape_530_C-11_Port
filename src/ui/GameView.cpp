@@ -72,9 +72,9 @@ void prepareHd() {
     const int x = GameView::x, y = GameView::y, width = GameView::width, height = GameView::height;
     GlRaster::setClip(x, y, x + width, y + height);
     float pitchDegrees, yawDegrees;
-    Camera::getDegrees(pitchDegrees, yawDegrees);
+    theClient().camera.getDegrees(pitchDegrees, yawDegrees);
     GlRenderer::setupPerspectiveView(x, y, width, height, width / 2 + x, height / 2 + y, pitchDegrees, yawDegrees, GameView::zoom, GameView::zoom);
-    const Camera::Exact& more = Camera::more;
+    const Camera::Exact& more = theClient().camera.more;
     if (more.x != 0 || more.y != 0 || more.height != 0) glTranslatef((float)-more.x, (float)-more.height, (float)-more.y);
     Rasteriser::screenMargin = SmoothMotion::isOn() ? 6 : 0;
 }
@@ -84,17 +84,17 @@ void drawHd(const SceneRenderer::Camera& camera) {
     GlRenderer::setDepthTestEnabled(true);
     GlRenderer::setFogEnabled(true);
     const bool isLogin = Client::state == Client::TITLE;
-    const Player& self = *PlayerList::self;
+    const Player& self = *theClient().players.self;
     const int zoneX = isLogin ? camera.x >> 10 : self.steps[0].x >> 3, zoneY = isLogin ? camera.y >> 10 : self.steps[0].y >> 3;
     const int fogColor = Atmosphere::update(GameLoop::undrawnCycles, zoneX, zoneY, Preferences::brightness);
-    Lights::animate(Client::cycle, !Preferences::flickeringEffectsOn);
+    theClient().lights.animate(Client::cycle, !Preferences::flickeringEffectsOn);
     GlRenderer::clearColorAndDepthBuffers(fogColor);
-    const Camera::Exact& more = Camera::more;
+    const Camera::Exact& more = theClient().camera.more;
     Materials::setCamera(camera.pitch + more.pitch, camera.yaw + more.yaw, camera.x + more.x, camera.y + more.y, camera.height + more.height);
     GlRenderer::animationClock = Client::cycle;
-    SceneRenderer::draw(camera, self.xFine >> 7, self.yFine >> 7);
+    theClient().sceneRenderer.draw(camera, self.xFine >> 7, self.yFine >> 7);
     GameView::isDepthUsed = true;
-    Lights::turnOff();
+    theClient().lights.turnOff();
     Materials::setCamera(0, 0, 0, 0, 0);
     // This port's own (off by default): the scene is done, what follows is drawn over it.
     GlRenderer::antiAliasViewport();
@@ -150,9 +150,9 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
 void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWithoutPeople) {
     frame++;
     fit(left, top, boxWidth, boxHeight, true);
-    const Camera::View trueView = Camera::view;
-    Camera::placeSmoothly(height);
-    const Camera::View steadyView = Camera::view;
+    const Camera::View trueView = theClient().camera.view;
+    theClient().camera.placeSmoothly(height);
+    const Camera::View steadyView = theClient().camera.view;
     const SmoothMotion::Scope smoothly;
     Crowd::begin();
     if (!isWithoutPeople) {
@@ -161,10 +161,10 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         Crowd::addPlayers();
     }
     Crowd::addNpcs(false);
-    if (!isWithoutPeople) Effects::addProjectilesToScene(GameLoop::undrawnCycles);
-    Effects::addSpotsToScene(GameLoop::undrawnCycles);
-    Camera::shake();
-    Roofs::update();
+    if (!isWithoutPeople) theClient().effects.addProjectilesToScene(GameLoop::undrawnCycles);
+    theClient().effects.addSpotsToScene(GameLoop::undrawnCycles);
+    theClient().camera.shake();
+    theClient().roofs.update();
     if (GlRenderer::enabled) {
         prepareHd();
     } else {
@@ -173,23 +173,23 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         Rasteriser::screenMargin = 0;
     }
     preparePicking();
-    const SceneRenderer::Camera camera = {Camera::view.x, Camera::view.y, Camera::view.height, Camera::view.pitch, Camera::view.yaw};
+    const SceneRenderer::Camera camera = {theClient().camera.view.x, theClient().camera.view.y, theClient().camera.view.height, theClient().camera.view.pitch, theClient().camera.view.yaw};
     if (GlRenderer::enabled) {
         drawHd(camera);
     } else {
         SoftwareRaster::fillRect(x, y, width, height, 0);
-        SceneRenderer::draw(camera, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
+        theClient().sceneRenderer.draw(camera, theClient().players.self->xFine >> 7, theClient().players.self->yFine >> 7);
     }
-    SceneGraph::removeMoving();
+    theClient().scene.removeMoving();
     Overheads::draw();
     Rasteriser::textures->scroll(GameLoop::undrawnCycles);
     Cross::draw();
     Player::setTutorialIsland();
-    Camera::view = steadyView;
+    theClient().camera.view = steadyView;
     const struct Restore {
         const Camera::View& to;
         ~Restore() {
-            if (Camera::mode != Camera::FOLLOW) Camera::view = to;
+            if (theClient().camera.mode != Camera::FOLLOW) theClient().camera.view = to;
         }
     } restore = {trueView};
     if (isLoading && Archives::netQueue->getUrgentRequestCount() == 0) isLoading = false;
@@ -208,20 +208,20 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
 GameView::Spot GameView::project(int xFine, int yFine, int above) {
     const Spot nowhere = {-1, -1, false};
     if (xFine < 128 || yFine < 128 || xFine > 13056 || yFine > 13056) return nowhere;
-    const int dx = xFine - Camera::view.x, dy = yFine - Camera::view.y;
-    const int dz = SceneGraph::getTileHeight(Player::plane, xFine, yFine) - above - Camera::view.height;
+    const int dx = xFine - theClient().camera.view.x, dy = yFine - theClient().camera.view.y;
+    const int dz = theClient().scene.getTileHeight(Player::plane, xFine, yFine) - above - theClient().camera.view.height;
     if (SmoothMotion::isOn() && GlRenderer::enabled) {
         // As exact as what is under it, or it would shake against that
-        const Camera::Exact& more = Camera::more;
-        const double toRadians = 3.141592653589793 / 1024, pitch = (Camera::view.pitch + more.pitch) * toRadians, yaw = (Camera::view.yaw + more.yaw) * toRadians;
+        const Camera::Exact& more = theClient().camera.more;
+        const double toRadians = 3.141592653589793 / 1024, pitch = (theClient().camera.view.pitch + more.pitch) * toRadians, yaw = (theClient().camera.view.yaw + more.yaw) * toRadians;
         const double x = dx - more.x, y = dy - more.y, z = dz - more.height;
         const double right = x * std::cos(yaw) + y * std::sin(yaw), ahead = y * std::cos(yaw) - x * std::sin(yaw);
         const double down = z * std::cos(pitch) - ahead * std::sin(pitch), depth = ahead * std::cos(pitch) + z * std::sin(pitch);
         if (depth < 50) return nowhere;
         return {(int)std::floor(zoom * 2 * right / depth + 0.5) + (width >> 1), (int)std::floor(zoom * 2 * down / depth + 0.5) + (height >> 1), true};
     }
-    const int sinPitch = MathUtils::sin.at(Camera::view.pitch), cosPitch = MathUtils::cos.at(Camera::view.pitch);
-    const int sinYaw = MathUtils::sin.at(Camera::view.yaw), cosYaw = MathUtils::cos.at(Camera::view.yaw);
+    const int sinPitch = MathUtils::sin.at(theClient().camera.view.pitch), cosPitch = MathUtils::cos.at(theClient().camera.view.pitch);
+    const int sinYaw = MathUtils::sin.at(theClient().camera.view.yaw), cosYaw = MathUtils::cos.at(theClient().camera.view.yaw);
     const int right = (dx * cosYaw + dy * sinYaw) >> 16, ahead = (dy * cosYaw - dx * sinYaw) >> 16;
     const int down = (dz * cosPitch - ahead * sinPitch) >> 16, depth = (ahead * cosPitch + dz * sinPitch) >> 16;
     if (depth < 50) return nowhere;

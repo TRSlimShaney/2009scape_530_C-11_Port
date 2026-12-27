@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "config/Inv.h"
+#include "client/Client.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/ServerActiveProperties.h"
@@ -198,7 +199,7 @@ void setNpcHead(Packet& in, int) {
 void setPlayerHead(Packet& in, int) {
     const int verifyId = in.ig2add(), component = in.img4();
     Protocol::setVerifyId(verifyId);
-    const Owned<PlayerAppearance>& appearance = PlayerList::self->appearance;
+    const Owned<PlayerAppearance>& appearance = theClient().players.self->appearance;
     Change::fromServer(Change::MODEL, component, Component::PLAYER_HEAD, -1, appearance == nullptr ? 0 : appearance->getAppearanceHash());
 }
 

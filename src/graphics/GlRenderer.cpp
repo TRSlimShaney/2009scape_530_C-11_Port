@@ -1,5 +1,6 @@
 #include "graphics/GlRenderer.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -212,7 +213,7 @@ void GlRenderer::initState() {
         glPointParameterf(GL_POINT_SIZE_MAX, std::min(largest, 1024.0f));
     }
     Atmosphere::setup();
-    Lights::setup();
+    theClient().lights.setup();
 }
 
 void GlRenderer::quit() {
@@ -221,7 +222,7 @@ void GlRenderer::quit() {
         GlCleaner::clear();
         s_window.reset();
     }
-    Lights::clear();
+    theClient().lights.clear();
     enabled = false;
 }
 

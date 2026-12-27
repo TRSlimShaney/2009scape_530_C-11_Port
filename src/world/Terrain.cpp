@@ -1,5 +1,6 @@
 #include "world/Terrain.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -52,7 +53,7 @@ void turn(int rotation, int last, int& x, int& y) {
 }
 
 void makeWalkable(int level, int x, int y) {
-    if (x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1) PathFinder::collisionMaps[level]->flags.at(x, y) &= ~CollisionMap::UNKNOWN;
+    if (x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1) theClient().pathFinder.collisionMaps[level]->flags.at(x, y) &= ~CollisionMap::UNKNOWN;
 }
 
 // What follows the tiles in a file: the light, which it gives back, and lamps
@@ -87,16 +88,16 @@ Environment readLights(Buffer& buffer, const Place& place) {
 void addLight(Light& light) {
     const int x = light.x >> 7, y = light.y >> 7;
     if (!isOnMap(x, y)) return;
-    light.onBridge = (SceneGraph::renderFlags.at(1, x, y) & 2) != 0;
+    light.onBridge = (theClient().scene.renderFlags.at(1, x, y) & 2) != 0;
     // The original client also loses its place on the map here, so that most shine on nothing.
-    light.y = SceneGraph::tileHeights().at(light.level, x, y) - light.y;
-    Lights::add(std::move(light));
+    light.y = theClient().scene.tileHeights().at(light.level, x, y) - light.y;
+    theClient().lights.add(std::move(light));
 }
 
 // How the colours of this visit to the map differ from what they should be
 int varied(int hsl) {
-    const int lightness = ints::clamp((hsl & 0x7F) + (SceneGraph::lightnessJitter >> 1), 0, 127);
-    return ((hsl + ((SceneGraph::hueJitter >> 2) << 10)) & 0xFC00) + (hsl & 0x380) + lightness;
+    const int lightness = ints::clamp((hsl & 0x7F) + (theClient().scene.lightnessJitter >> 1), 0, 127);
+    return ((hsl + ((theClient().scene.hueJitter >> 2) << 10)) & 0xFC00) + (hsl & 0x380) + lightness;
 }
 
 struct ColorSum {
@@ -188,12 +189,12 @@ int waterAt(const GroundLevel& ground, int x, int y) {
 } // namespace
 
 Terrain::Terrain(bool underwater) : underwater(underwater), levels(underwater ? 1 : 4) {
-    SceneGraph::firstVisibleLevel = 99;
+    theClient().scene.firstVisibleLevel = 99;
 }
 
 void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, int noiseX, int noiseY) {
     const bool isUsed = isOnMap(x, y);
-    if (isUsed && !underwater) SceneGraph::renderFlags.at(level, x, y) = 0;
+    if (isUsed && !underwater) theClient().scene.renderFlags.at(level, x, y) = 0;
     int code;
     while ((code = buffer.g1()) > 1) {
         const int overlay = code <= 49 ? buffer.g1() : 0;
@@ -206,14 +207,14 @@ void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, in
         } else if (code > 81) {
             ground.underlay[x][y] = (uint8_t)(code - 81);
         } else if (!underwater) {
-            SceneGraph::renderFlags.at(level, x, y) = (int8_t)(code - 49);
+            theClient().scene.renderFlags.at(level, x, y) = (int8_t)(code - 49);
         }
     }
     int height = code == 1 ? buffer.g1() : 0;
     if (!isUsed) return;
-    int& to = SceneGraph::tileHeights().at(level, x, y);
+    int& to = theClient().scene.tileHeights().at(level, x, y);
     if (underwater) {
-        to = SceneGraph::surface.heights.at(0, x, y) + height * 8;
+        to = theClient().scene.surface.heights.at(0, x, y) + height * 8;
         return;
     }
     if (code == 0) {
@@ -221,11 +222,11 @@ void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, in
     } else if (height == 1) {
         height = 0;
     }
-    to = (level == 0 ? 0 : SceneGraph::tileHeights().at(level - 1, x, y)) - height * 8;
+    to = (level == 0 ? 0 : theClient().scene.tileHeights().at(level - 1, x, y)) - height * 8;
 }
 
 void Terrain::read(const Array<int8_t>& data, int toX, int toY) {
-    const int noiseX = SceneGraph::centralZoneX * 8 - 48, noiseY = SceneGraph::centralZoneY * 8 - 48;
+    const int noiseX = theClient().scene.centralZoneX * 8 - 48, noiseY = theClient().scene.centralZoneY * 8 - 48;
     Buffer buffer(data);
     for (int level = 0; level < (int)levels.size(); level++) {
         for (int x = toX; x < toX + 64; x++) {
@@ -236,7 +237,7 @@ void Terrain::read(const Array<int8_t>& data, int toX, int toY) {
         }
     }
     if (!GlRenderer::enabled || underwater) return;
-    const int regionId = (((toX + Camera::originX) >> 6) << 8) + ((toY + Camera::originY) >> 6);
+    const int regionId = (((toX + theClient().camera.originX) >> 6) << 8) + ((toY + theClient().camera.originY) >> 6);
     const Environment environment = readLights(buffer, [&](Light& light) {
         light.isSteady = regionId == 8005 && light.x == 3063 && light.y == 3046 && light.level == 2;
         light.x += toX << 7;
@@ -278,8 +279,8 @@ void Terrain::readChunk(const Array<int8_t>& data, const MapPart& chunk) {
 
 void Terrain::setEmpty(int level, int toX, int toY, int size) {
     // It goes on from the ground west and south of it, where that isn't as high as the level below.
-    Grid<int>& heights = SceneGraph::tileHeights()[level];
-    const auto below = [&](int x, int y) { return level == 0 ? 0 : SceneGraph::tileHeights().at(level - 1, x, y); };
+    Grid<int>& heights = theClient().scene.tileHeights()[level];
+    const auto below = [&](int x, int y) { return level == 0 ? 0 : theClient().scene.tileHeights().at(level - 1, x, y); };
     for (int x = std::max(toX, 0); x <= toX + size && x < SIZE; x++) {
         for (int y = std::max(toY, 0); y <= toY + size && y < SIZE; y++) {
             levels[level].shadow[x][y] = 127;
@@ -306,21 +307,21 @@ void Terrain::build() {
         for (int level = 0; level < 4; level++) {
             for (int x = 0; x < SIZE; x++) {
                 for (int y = 0; y < SIZE; y++) {
-                    if ((SceneGraph::renderFlags.at(level, x, y) & 1) == 0) continue;
-                    const int walkLevel = (SceneGraph::renderFlags.at(1, x, y) & 2) != 0 ? level - 1 : level;
-                    if (walkLevel >= 0) PathFinder::collisionMaps[walkLevel]->flags.at(x, y) |= CollisionMap::FLOOR;
+                    if ((theClient().scene.renderFlags.at(level, x, y) & 1) == 0) continue;
+                    const int walkLevel = (theClient().scene.renderFlags.at(1, x, y) & 2) != 0 ? level - 1 : level;
+                    if (walkLevel >= 0) theClient().pathFinder.collisionMaps[walkLevel]->flags.at(x, y) |= CollisionMap::FLOOR;
                 }
             }
         }
-        SceneGraph::lightnessJitter = ints::clamp(SceneGraph::lightnessJitter + truncToInt(randomDouble() * 5.0) - 2, -16, 16);
-        SceneGraph::hueJitter = ints::clamp(SceneGraph::hueJitter + truncToInt(randomDouble() * 5.0) - 2, -8, 8);
+        theClient().scene.lightnessJitter = ints::clamp(theClient().scene.lightnessJitter + truncToInt(randomDouble() * 5.0) - 2, -16, 16);
+        theClient().scene.hueJitter = ints::clamp(theClient().scene.hueJitter + truncToInt(randomDouble() * 5.0) - 2, -8, 8);
     }
     for (int level = 0; level < (int)levels.size(); level++) buildLevel(level);
-    SceneGraph::mergeNormals();
+    theClient().scene.mergeNormals();
     if (underwater) return;
     for (int x = 0; x < SIZE; x++) {
         for (int y = 0; y < SIZE; y++) {
-            if ((SceneGraph::renderFlags.at(1, x, y) & 2) != 0) SceneGraph::bridgeTile(x, y);
+            if ((theClient().scene.renderFlags.at(1, x, y) & 2) != 0) theClient().scene.bridgeTile(x, y);
         }
     }
     addOccluders();
@@ -328,16 +329,16 @@ void Terrain::build() {
 
 void Terrain::buildLevel(int level) {
     GroundLevel& ground = levels[level];
-    const Grid<int>& heights = SceneGraph::tileHeights()[level];
-    const Grid<int>& lowest = SceneGraph::tileHeights()[0];
+    const Grid<int>& heights = theClient().scene.tileHeights()[level];
+    const Grid<int>& lowest = theClient().scene.tileHeights()[0];
     const std::unique_ptr<GroundColors> colors(new GroundColors());
     light(ground, heights, *colors);
     blendUnderlays(ground, *colors);
 
     for (int x = 1; x < SIZE - 1; x++) {
         for (int y = 1; y < SIZE - 1; y++) {
-            if (!underwater && !SceneGraph::isShown(level, x, y)) continue;
-            SceneGraph::firstVisibleLevel = std::min(SceneGraph::firstVisibleLevel, level);
+            if (!underwater && !theClient().scene.isShown(level, x, y)) continue;
+            theClient().scene.firstVisibleLevel = std::min(theClient().scene.firstVisibleLevel, level);
             const int underlayId = ground.underlay[x][y], overlayId = ground.overlay[x][y];
             if (underlayId == 0 && overlayId == 0) continue;
 
@@ -366,11 +367,11 @@ void Terrain::buildLevel(int level) {
                 underlayCastsShadow = hsl != -1 && FluTypeList::get(underlayId - 1)->blockShadow;
                 for (int i = 0; i < 4; i++) below.at[i] = colors::shadeUnderlay(hsl, light[i]);
             }
-            if (GlRenderer::enabled && !underwater && level == 0 && !SceneGraph::tileWaterData.empty()) {
-                if (const int water = waterAt(ground, x, y)) SceneGraph::tileWaterData.at(x, y) = water;
+            if (GlRenderer::enabled && !underwater && level == 0 && !theClient().scene.tileWaterData.empty()) {
+                if (const int water = waterAt(ground, x, y)) theClient().scene.tileWaterData.at(x, y) = water;
             }
 
-            Tile& tile = SceneGraph::makeTile(level, x, y);
+            Tile& tile = theClient().scene.makeTile(level, x, y);
             if (overlay == nullptr) {
                 tile.ground = makeOwned<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
                 if (GlRenderer::enabled && level > 0 && underlayCastsShadow) {
@@ -425,7 +426,7 @@ void Terrain::addOccluders() {
         while (across.last < acrossEnd && isAllSet(across.last + 1)) across.last++;
         return (along.last + 1 - along.first) * (across.last + 1 - across.first);
     };
-    const LevelGrids<int>& heights = SceneGraph::tileHeights();
+    const LevelGrids<int>& heights = theClient().scene.tileHeights();
     Range along, across;
     for (int level = 0; level < 4; level++) {
         for (int y = 0; y <= SIZE; y++) {

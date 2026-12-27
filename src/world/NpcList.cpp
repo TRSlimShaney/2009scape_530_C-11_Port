@@ -1,5 +1,6 @@
 #include "world/NpcList.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 
@@ -13,9 +14,6 @@
 
 namespace rt4 {
 
-UniqueArray<Ref<Npc>> NpcList::npcs = UniqueArray<Ref<Npc>>(32768);
-UniqueArray<int> NpcList::ids = UniqueArray<int>(32768);
-int NpcList::size = 0;
 
 void NpcList::clear() {
     size = 0;
@@ -32,7 +30,7 @@ void NpcList::update() {
 namespace {
 
 void wander(Npc& npc) {
-    CollisionMap& map = *PathFinder::collisionMaps.at(Player::plane);
+    CollisionMap& map = *theClient().pathFinder.collisionMaps.at(Player::plane);
     const int size = npc.getSize();
     if ((npc.type->loginscreenproperties & 2) != 0 && npc.stepCount == 0 && randomDouble() * 1000.0 < 10.0) {
         const int dx = (int)std::floor(randomDouble() * 2.0 - 1.0 + 0.5), dy = (int)std::floor(randomDouble() * 2.0 - 1.0 + 0.5);

@@ -8,7 +8,6 @@
 
 namespace rt4 {
 
-UniqueArray<int> Equipment::objIds;
 
 void Equipment::init() {
     std::vector<int> ids;

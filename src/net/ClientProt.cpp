@@ -59,7 +59,7 @@ void ClientProt::sendButtonClick(const Text& opBase, int childId, int op, int co
 }
 
 void ClientProt::sendMovePacket(PathFinder::Reason reason) {
-    const std::vector<PathFinder::Turn>& path = PathFinder::path;
+    const std::vector<PathFinder::Turn>& path = theClient().pathFinder.path;
     const int length = std::min((int)path.size(), 25);
     Packet& out = Protocol::outboundBuffer;
     if (reason == PathFinder::CLICK) out.p1isaac(MOVE_GAMECLICK);
@@ -70,8 +70,8 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
 
     const PathFinder::Turn first = path.back();
     out.p1add(Keyboard::pressedKeys.at(Keyboard::KEY_CTRL) ? 1 : 0);
-    out.p2(Camera::originX + first.x);
-    out.p2add(Camera::originY + first.y);
+    out.p2(theClient().camera.originX + first.x);
+    out.p2add(theClient().camera.originY + first.y);
     for (int i = 1; i < length; i++) {
         const PathFinder::Turn& turn = path[path.size() - 1 - i];
         out.p1add(turn.x - first.x);
@@ -92,11 +92,11 @@ void ClientProt::closeWidget() {
 void ClientProt::clickPlayerOption(int option, const Text& playerName) {
     const Text name = playerName.toPlayerName().toTitleCase();
     Packet& out = Protocol::outboundBuffer;
-    for (int i = 0; i < PlayerList::size; i++) {
-        const int id = PlayerList::ids[i];
-        const Ref<Player> player = PlayerList::players.at(id);
+    for (int i = 0; i < theClient().players.size; i++) {
+        const int id = theClient().players.ids[i];
+        const Ref<Player> player = theClient().players.players.at(id);
         if (player == nullptr || player->username == nullptr || !player->username.equalsIgnoreCase(name)) continue;
-        PathFinder::walkNextTo(player->steps[0].x, player->steps[0].y);
+        theClient().pathFinder.walkNextTo(player->steps[0].x, player->steps[0].y);
         if (option == 1 || option == 4 || option == 7) {
             out.p1isaac(option == 1 ? 68 : option == 4 ? 180 : 114);
             out.ip2add(id);

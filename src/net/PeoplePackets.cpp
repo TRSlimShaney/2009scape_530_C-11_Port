@@ -95,7 +95,7 @@ void checkAll(const Packet& in, int length, const UniqueArray<Ref<T>>& all, Arra
 
 void readSelf(Packet& in, Lists& lists) {
     if (in.gBits(1) == 0) return;
-    Player& self = *PlayerList::self;
+    Player& self = *theClient().players.self;
     bool hasDetails = false;
     if (!readSteps(in, self, hasDetails)) {
         const int y = in.gBits(7);
@@ -112,20 +112,20 @@ void readNewPlayers(Packet& in, int length, Lists& lists) {
     while (in.availableBits(length) >= 11) {
         const int id = in.gBits(11);
         if (id == SELF) return;
-        const bool isNew = PlayerList::players.at(id) == nullptr;
+        const bool isNew = theClient().players.players.at(id) == nullptr;
         if (isNew) {
-            PlayerList::players.at(id) = makeRef<Player>();
-            if (PlayerList::appearanceCache.at(id) != nullptr) PlayerList::players.at(id)->decodeAppearance(*PlayerList::appearanceCache.at(id));
+            theClient().players.players.at(id) = makeRef<Player>();
+            if (theClient().players.appearanceCache.at(id) != nullptr) theClient().players.players.at(id)->decodeAppearance(*theClient().players.appearanceCache.at(id));
         }
-        PlayerList::ids[PlayerList::size++] = id;
-        Player& player = *PlayerList::players.at(id);
+        theClient().players.ids[theClient().players.size++] = id;
+        Player& player = *theClient().players.players.at(id);
         player.lastSeenLoop = Client::cycle;
         if (in.gBits(1) == 1) lists.withDetails.push_back(id);
         const int dx = readDistance(in), angle = PathingEntity::ANGLES[in.gBits(3)];
         if (isNew) player.targetAngle = player.currentAngle = angle;
         const bool isJump = in.gBits(1) == 1;
         const int dy = readDistance(in);
-        player.teleport(PlayerList::self->steps[0].x + dx, PlayerList::self->steps[0].y + dy, isJump);
+        player.teleport(theClient().players.self->steps[0].x + dx, theClient().players.self->steps[0].y + dy, isJump);
     }
 }
 
@@ -155,7 +155,7 @@ void readChat(Packet& in, Player& player) {
 }
 
 void readPlayerDetails(Packet& in, int id) {
-    const Ref<Player>& player = PlayerList::players.at(id);
+    const Ref<Player>& player = theClient().players.players.at(id);
     need(player);
     int flags = in.g1();
     if ((flags & 0x10) != 0) flags += in.g1() << 8;
@@ -163,7 +163,7 @@ void readPlayerDetails(Packet& in, int id) {
     if ((flags & 0x1) != 0) {
         const int damage = in.gsmarts(), type = in.g1add();
         player->addHit(type, damage);
-        if (player == PlayerList::self) PadControls::hurt(damage);
+        if (player == theClient().players.self) PadControls::hurt(damage);
         player->hitpointsBarVisibleUntil = Client::cycle + 300;
         player->hitpointsBar = in.g1sub();
     }
@@ -173,7 +173,7 @@ void readPlayerDetails(Packet& in, int id) {
     }
     if ((flags & 0x4) != 0) {
         const int size = in.g1add();
-        Owned<Buffer>& appearance = PlayerList::appearanceCache.at(id);
+        Owned<Buffer>& appearance = theClient().players.appearanceCache.at(id);
         appearance = makeOwned<Buffer>(size);
         in.gdata(size, appearance->data);
         player->decodeAppearance(*appearance);
@@ -195,7 +195,7 @@ void readPlayerDetails(Packet& in, int id) {
         player->chatMessage = in.gjstr();
         const bool isForAll = player->chatMessage.charAt(0) == '~';
         if (isForAll) player->chatMessage = player->chatMessage.substring(1);
-        if (isForAll || player == PlayerList::self) Chat::add(player->getName(), 2, player->chatMessage);
+        if (isForAll || player == theClient().players.self) Chat::add(player->getName(), 2, player->chatMessage);
         player->chatEffect = 0;
         player->chatColor = 0;
         player->chatLoops = 150;
@@ -203,7 +203,7 @@ void readPlayerDetails(Packet& in, int id) {
     if ((flags & 0x200) != 0) {
         const int damage = in.gsmarts(), type = in.g1sub();
         player->addHit(type, damage);
-        if (player == PlayerList::self) PadControls::hurt(damage);
+        if (player == theClient().players.self) PadControls::hurt(damage);
     }
     if ((flags & 0x800) != 0) {
         for (int left = in.g1neg(); left > 0; left--) {
@@ -225,10 +225,10 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
     while (in.availableBits(length) >= 27) {
         const int id = in.gBits(15);
         if (id == 32767) return;
-        const bool isNew = NpcList::npcs.at(id) == nullptr;
-        if (isNew) NpcList::npcs.at(id) = makeRef<Npc>();
-        const Ref<Npc> npc = NpcList::npcs.at(id);
-        NpcList::ids[NpcList::size++] = id;
+        const bool isNew = theClient().npcs.npcs.at(id) == nullptr;
+        if (isNew) theClient().npcs.npcs.at(id) = makeRef<Npc>();
+        const Ref<Npc> npc = theClient().npcs.npcs.at(id);
+        theClient().npcs.ids[theClient().npcs.size++] = id;
         npc->lastSeenLoop = Client::cycle;
         if (npc->type != nullptr && npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
         const bool isJump = in.gBits(1) == 1;
@@ -240,7 +240,7 @@ void readNewNpcs(Packet& in, int length, Lists& lists) {
         const int dx = readDistance(in);
         npc->turnSpeed = npc->type->rotationspeed;
         if (npc->turnSpeed == 0) npc->currentAngle = 0;
-        npc->teleport(PlayerList::self->steps[0].x + dx, PlayerList::self->steps[0].y + dy, isJump);
+        npc->teleport(theClient().players.self->steps[0].x + dx, theClient().players.self->steps[0].y + dy, isJump);
         if (npc->type->hasAreaSound()) AreaSoundManager::add(npc, Player::plane);
     }
 }
@@ -293,34 +293,34 @@ void readPlayers(Packet& in, int length) {
     Lists lists;
     in.accessBits();
     readSelf(in, lists);
-    readKnown(in, PlayerList::players, PlayerList::ids, PlayerList::size, lists, "gppov1");
+    readKnown(in, theClient().players.players, theClient().players.ids, theClient().players.size, lists, "gppov1");
     readNewPlayers(in, length, lists);
     in.accessBytes();
     for (const int id : lists.withDetails) readPlayerDetails(in, id);
     for (const int id : lists.gone) {
-        Ref<Player>& player = PlayerList::players.at(id);
+        Ref<Player>& player = theClient().players.players.at(id);
         if (need(player).lastSeenLoop == Client::cycle) continue;  // came again
         if (player->soundRadius > 0) AreaSoundManager::remove(player);
         player = nullptr;
     }
-    checkAll(in, length, PlayerList::players, PlayerList::ids, PlayerList::size, "gpp");
+    checkAll(in, length, theClient().players.players, theClient().players.ids, theClient().players.size, "gpp");
 }
 
 void readNpcs(Packet& in, int length) {
     Lists lists;
     in.accessBits();
-    readKnown(in, NpcList::npcs, NpcList::ids, NpcList::size, lists, "gnpov1");
+    readKnown(in, theClient().npcs.npcs, theClient().npcs.ids, theClient().npcs.size, lists, "gnpov1");
     readNewNpcs(in, length, lists);
     in.accessBytes();
-    for (const int id : lists.withDetails) readNpcDetails(in, NpcList::npcs.at(id));
+    for (const int id : lists.withDetails) readNpcDetails(in, theClient().npcs.npcs.at(id));
     for (const int id : lists.gone) {
-        Ref<Npc>& npc = NpcList::npcs.at(id);
+        Ref<Npc>& npc = theClient().npcs.npcs.at(id);
         if (need(npc).lastSeenLoop == Client::cycle) continue;  // came again
         if (npc->type->hasAreaSound()) AreaSoundManager::remove(npc);
         npc->type = nullptr;
         npc = nullptr;
     }
-    checkAll(in, length, NpcList::npcs, NpcList::ids, NpcList::size, "gnp");
+    checkAll(in, length, theClient().npcs.npcs, theClient().npcs.ids, theClient().npcs.size, "gnp");
 }
 
 // Something that one of them does, without the rest
@@ -329,20 +329,20 @@ void moveSelf(Packet& in, int) {
     const int x = in.g1sub(), packed = in.g1add(), y = in.g1();
     if (packed >> 1 > 3) throw BoundsError("no level " + std::to_string(packed >> 1));
     Player::plane = packed >> 1;
-    PlayerList::self->teleport(x, y, (packed & 1) == 1);
+    theClient().players.self->teleport(x, y, (packed & 1) == 1);
 }
 
 void animateNpc(Packet& in, int) {
-    const Ref<Npc> npc = NpcList::npcs.at(in.ig2());
+    const Ref<Npc> npc = theClient().npcs.npcs.at(in.ig2());
     const int delay = in.g1sub(), seq = in.g2();
     if (npc != nullptr) npc->act(seq, delay);
 }
 
 void stopActions(Packet&, int) {
-    for (const Ref<Player>& player : PlayerList::players) {
+    for (const Ref<Player>& player : theClient().players.players) {
         if (player != nullptr) player->action.id = -1;
     }
-    for (const Ref<Npc>& npc : NpcList::npcs) {
+    for (const Ref<Npc>& npc : theClient().npcs.npcs) {
         if (npc != nullptr) npc->action.id = -1;
     }
 }
@@ -351,13 +351,13 @@ void stopActions(Packet&, int) {
 void showSpot(Packet& in, int) {
     const int delay = in.g2(), height = in.ig2(), target = in.img4(), spot = in.ig2add();
     if (target >> 30 != 0) {
-        const int x = (target >> 14 & 0x3FFF) - Camera::originX, y = (target & 0x3FFF) - Camera::originY;
-        if (x >= 0 && y >= 0 && x < SceneGraph::SIZE && y < SceneGraph::SIZE) Effects::show(spot, target >> 28 & 3, x * 128 + 64, y * 128 + 64, height, delay);
+        const int x = (target >> 14 & 0x3FFF) - theClient().camera.originX, y = (target & 0x3FFF) - theClient().camera.originY;
+        if (x >= 0 && y >= 0 && x < SceneGraph::SIZE && y < SceneGraph::SIZE) theClient().effects.show(spot, target >> 28 & 3, x * 128 + 64, y * 128 + 64, height, delay);
         return;
     }
     Ref<PathingEntity> entity;
-    if (target >> 29 != 0) entity = NpcList::npcs.at(target & 0xFFFF);
-    else if (target >> 28 != 0) entity = PlayerList::withServerId(target & 0xFFFF);
+    if (target >> 29 != 0) entity = theClient().npcs.npcs.at(target & 0xFFFF);
+    else if (target >> 28 != 0) entity = theClient().players.withServerId(target & 0xFFFF);
     if (entity != nullptr) entity->showSpot(idOrNone(spot), height, delay);
 }
 

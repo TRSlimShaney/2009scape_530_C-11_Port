@@ -17,7 +17,6 @@
 
 namespace rt4 {
 
-std::vector<LocChanges::Change> LocChanges::all;
 
 namespace {
 
@@ -51,13 +50,13 @@ bool updateOne(LocChanges::Change& change) {
 }
 
 void attachNow(const LocChanges::Attachment& from) {
-    const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(PlayerList::withServerId(-from.entity - 1)) : Ref<PathingEntity>(NpcList::npcs.at(from.entity - 1));
+    const Ref<PathingEntity> entity = from.entity < 0 ? Ref<PathingEntity>(theClient().players.withServerId(-from.entity - 1)) : Ref<PathingEntity>(theClient().npcs.npcs.at(from.entity - 1));
     if (entity == nullptr) return;
     const LocSite site(*LocTypeList::get(from.id), Player::plane, from.x, from.y, from.angle);
     const int layer = MapLocs::layerOf(from.shape);
-    const Ref<Entity>* const found = SceneGraph::getEntity(Player::plane, layer, from.x, from.y);
+    const Ref<Entity>* const found = theClient().scene.getEntity(Player::plane, layer, from.x, from.y);
     if (found == nullptr || *found == nullptr) return;
-    LocChanges::set(Player::plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
+    theClient().locChanges.set(Player::plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
     PathingEntity::Attachment& to = entity->attachment;
     to.entity = *found;
     to.start = Client::cycle + from.start;
@@ -74,7 +73,7 @@ void attachNow(const LocChanges::Attachment& from) {
 } // namespace
 
 void LocChanges::Change::findOriginal() {
-    const int64_t key = SceneGraph::getKey(level, layer, x, y);
+    const int64_t key = theClient().scene.getKey(level, layer, x, y);
     from = {-1, 0, 0};
     if (key != 0) from = {(int)(key >> 32) & 0x7FFFFFFF, (int)key >> 14 & 31, (int)key >> 20 & 3};
 }

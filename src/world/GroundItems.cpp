@@ -1,5 +1,6 @@
 #include "world/GroundItems.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 #include <utility>
@@ -98,7 +99,7 @@ void GroundItems::show(int x, int y) {
         best = item;
     }
     if (best == items.end()) {
-        SceneGraph::removeObjStack(Player::plane, x, y);
+        theClient().scene.removeObjStack(Player::plane, x, y);
         return;
     }
     std::rotate(items.begin(), best, best + 1);
@@ -110,8 +111,8 @@ void GroundItems::show(int x, int y) {
         if (second == nullptr) second = item;
         else if (third == nullptr && item->obj != second->obj) third = item;
     }
-    const int height = SceneGraph::getTileHeight(Player::plane, x * 128 + 64, y * 128 + 64);
-    SceneGraph::setObjStack(Player::plane, x, y, height, first, 3 << 29 | y << 7 | x, second, third);
+    const int height = theClient().scene.getTileHeight(Player::plane, x * 128 + 64, y * 128 + 64);
+    theClient().scene.setObjStack(Player::plane, x, y, height, first, 3 << 29 | y << 7 | x, second, third);
 }
 
 } // namespace rt4

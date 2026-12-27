@@ -35,7 +35,7 @@ struct Effect {
 
     int volume() const {
         if (range < 0) return Preferences::soundEffectVolume;
-        const int distance = std::abs(tileX * 128 + 64 - PlayerList::self->xFine) + std::abs(tileY * 128 + 64 - PlayerList::self->yFine) - 128;
+        const int distance = std::abs(tileX * 128 + 64 - theClient().players.self->xFine) + std::abs(tileY * 128 + 64 - theClient().players.self->yFine) - 128;
         const int rangeFine = range * 128;
         if (distance > rangeFine) return 0;
         if (distance <= 0) return Preferences::ambientSoundsVolume;

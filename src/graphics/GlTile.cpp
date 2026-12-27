@@ -1,5 +1,6 @@
 #include "graphics/GlTile.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
@@ -66,7 +67,7 @@ void GlTile::renderTiles(float depthLayer, bool depthOnly) {
     s_seeThrough.clear();
     int triangle = 0, overlay = 0;
     for (const Face& face : faces_) {
-        if (SceneRenderer::isUntouched(face.tile)) {
+        if (theClient().sceneRenderer.isUntouched(face.tile)) {
             if (overlay != face.overlayEnd) s_seeThrough.insert(s_seeThrough.end(), overlays_.begin() + overlay, overlays_.begin() + face.overlayEnd);
             std::vector<int>& indices = face.seeThrough ? s_seeThrough : s_solid;
             for (int i = triangle; i < face.triangleEnd; i++) indices.push_back(triangles_[i]);

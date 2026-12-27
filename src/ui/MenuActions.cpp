@@ -120,8 +120,8 @@ enum { EXAMINE_ITEM_TYPE = 92, EXAMINE_LOC_TYPE = 94, EXAMINE_NPC_TYPE = 72, BUT
 int numberOf(Number number, const Entry& e, int id) {
     switch (number) {
     case ID: return id;
-    case X: return Camera::originX + e.a;
-    case Y: return Camera::originY + e.b;
+    case X: return theClient().camera.originX + e.a;
+    case Y: return theClient().camera.originY + e.b;
     case SLOT: return e.a;
     case PARENT: return e.b;
     case USED_ITEM: return Selection::itemId;
@@ -135,7 +135,7 @@ int numberOf(Number number, const Entry& e, int id) {
 
 bool walkTo(const PathingEntity* who) {
     if (who == nullptr) return false;
-    PathFinder::walkNextTo(who->steps[0].x, who->steps[0].y);
+    theClient().pathFinder.walkNextTo(who->steps[0].x, who->steps[0].y);
     Cross::show(Cross::ACT);
     return true;
 }
@@ -144,19 +144,19 @@ void send(const Request& request, const Entry& e) {
     int id = (int)e.key;
     switch (request.target) {
     case NPC:
-        if (!walkTo(NpcList::npcs.at(id).get())) return;
+        if (!walkTo(theClient().npcs.npcs.at(id).get())) return;
         break;
     case PLAYER:
-        if (!walkTo(PlayerList::players.at(id).get())) return;
+        if (!walkTo(theClient().players.players.at(id).get())) return;
         break;
     case LOC:
     case REACHED_LOC:
         id = (int)(e.key >> 32) & 0x7FFFFFFF;
-        if (!PathFinder::walkToLoc(e.key, e.a, e.b) && request.target == REACHED_LOC) return;
+        if (!theClient().pathFinder.walkToLoc(e.key, e.a, e.b) && request.target == REACHED_LOC) return;
         break;
     case GROUND_ITEM:
-        if (Client::game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) PathFinder::walkNextTo(e.a, e.b);
-        else PathFinder::walkToOrNextTo(e.a, e.b);
+        if (Client::game == 1 && request.action != MenuActions::ITEM_ON_GROUND_ITEM && request.action != MenuActions::COMPONENT_ON_GROUND_ITEM) theClient().pathFinder.walkNextTo(e.a, e.b);
+        else theClient().pathFinder.walkToOrNextTo(e.a, e.b);
         Cross::show(Cross::ACT);
         break;
     case ITEM:
@@ -189,7 +189,7 @@ void examineItem(const Entry& e) {
 
 void examineNpc(int id) {
     Cross::show(Cross::ACT);
-    const Ref<Npc> npc = NpcList::npcs.at(id);
+    const Ref<Npc> npc = theClient().npcs.npcs.at(id);
     if (npc == nullptr) return;
     const Ref<NpcType> type = npc->type->variants ? npc->type->getVariant() : npc->type;
     if (type != nullptr) examine(EXAMINE_NPC_TYPE, type->id);
@@ -198,48 +198,48 @@ void examineNpc(int id) {
 // A click on the ground, or on the minimap
 void walk(const Entry& e) {
     if (!e.isOnMap()) {
-        TilePick::start(e.a, e.b, TilePick::WALK);
+        theClient().tilePick.start(e.a, e.b, TilePick::WALK);
     } else if (Cheat::isTeleportKeyDown()) {
-        Cheat::teleport(Camera::originX + e.a, Camera::originY + e.b, Player::plane);
-    } else if (PathFinder::walkToOrNear(e.a, e.b, PathFinder::MINIMAP_CLICK)) {
+        Cheat::teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
+    } else if (theClient().pathFinder.walkToOrNear(e.a, e.b, PathFinder::MINIMAP_CLICK)) {
         Packet& out = Protocol::outboundBuffer;
         out.p1(MiniMap::clickX);
         out.p1(MiniMap::clickY);
-        out.p2(truncToInt(Camera::yaw));
+        out.p2(truncToInt(theClient().camera.yaw));
         out.p1(57);
         out.p1(MiniMap::extraAngle);
         out.p1(MiniMap::extraZoom);
         out.p1(89);
-        out.p2(PlayerList::self->xFine);
-        out.p2(PlayerList::self->yFine);
-        out.p1(PathFinder::endsNearby ? 1 : 0);
+        out.p2(theClient().players.self->xFine);
+        out.p2(theClient().players.self->yFine);
+        out.p1(theClient().pathFinder.endsNearby ? 1 : 0);
         out.p1(63);
     }
 }
 
 void useComponentOn(const Entry& e) {
     if (!e.isOnMap()) {
-        TilePick::start(e.a, e.b, TilePick::USE_SELECTION);
+        theClient().tilePick.start(e.a, e.b, TilePick::USE_SELECTION);
         return;
     }
     Packet& out = Protocol::outboundBuffer;
     out.p1isaac(ClientProt::USE_ON_TILE);
     out.mp4(Selection::componentId);
-    out.p2add(Camera::originX + e.a);
+    out.p2add(theClient().camera.originX + e.a);
     out.ip2add(Selection::childId);
-    out.p2add(Camera::originY + e.b);
+    out.p2add(theClient().camera.originY + e.b);
 }
 
 void face(const Entry& e) {
     if (!e.isOnMap()) {
-        TilePick::start(e.a, e.b, TilePick::FACE);
+        theClient().tilePick.start(e.a, e.b, TilePick::FACE);
     } else if (Cheat::isTeleportKeyDown()) {
-        Cheat::teleport(Camera::originX + e.a, Camera::originY + e.b, Player::plane);
+        Cheat::teleport(theClient().camera.originX + e.a, theClient().camera.originY + e.b, Player::plane);
     } else {
         Packet& out = Protocol::outboundBuffer;
         out.p1isaac(ClientProt::CHOOSE_TILE);
-        out.p2(Camera::originY + e.b);
-        out.p2(Camera::originX + e.a);
+        out.p2(theClient().camera.originY + e.b);
+        out.p2(theClient().camera.originX + e.a);
     }
 }
 

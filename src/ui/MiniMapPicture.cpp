@@ -1,5 +1,6 @@
 #include "ui/MiniMapPicture.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
 
@@ -53,8 +54,8 @@ int topOf(int y) { return MiniMapPicture::BORDER + (TILES - 1 - y) * 4; }
 template <typename Draw> bool forTiles(int level, const Draw& draw) {
     for (int y = 1; y < TILES - 1; y++) {
         for (int x = 1; x < TILES - 1; x++) {
-            if ((SceneGraph::renderFlags.at(level, x, y) & 0x18) == 0 && !draw(level, x, y)) return false;
-            if (level < 3 && (SceneGraph::renderFlags.at(level + 1, x, y) & 0x8) != 0 && !draw(level + 1, x, y)) return false;
+            if ((theClient().scene.renderFlags.at(level, x, y) & 0x18) == 0 && !draw(level, x, y)) return false;
+            if (level < 3 && (theClient().scene.renderFlags.at(level + 1, x, y) & 0x8) != 0 && !draw(level + 1, x, y)) return false;
         }
     }
     return true;
@@ -65,7 +66,7 @@ template <typename Draw> bool forTiles(int level, const Draw& draw) {
 void drawGroundOf(ArrayView<int> pixels, int level, int x, int y) {
     // Where the overlay is, for each shape: a row of the tile in each digit, with its left pixel in the highest bit
     static const uint16_t SHAPES[] = {0x0000, 0xFFFF, 0x8CEF, 0xCC88, 0x3311, 0x77FF, 0xEEFF, 0xCCCC, 0x008C, 0xFF73, 0xFC88, 0x0377, 0x006F};
-    const Owned<Tile>& tile = SceneGraph::tiles().at(level, x, y);
+    const Owned<Tile>& tile = theClient().scene.tiles().at(level, x, y);
     if (tile == nullptr || tile->ground == nullptr) return;
     const GroundTile& ground = *tile->ground;
     const bool isPlain = ground.shape == GroundTile::PLAIN;
@@ -137,13 +138,13 @@ bool drawScenery(const Loc& loc, int x, int y) {
 struct WallColors { int wall, door; };
 
 bool drawLocsOf(int level, int x, int y, const WallColors& colors) {
-    const int64_t wall = SceneGraph::getKey(level, MapLocs::WALL, x, y);
+    const int64_t wall = theClient().scene.getKey(level, MapLocs::WALL, x, y);
     if (wall != 0) {
         const Loc loc(wall);
         if (loc.type->mapscene == -1) drawWall(loc, x, y, loc.hasOptions ? colors.door : colors.wall);
         else if (!drawScenery(loc, x, y)) return false;
     }
-    const int64_t scenery = SceneGraph::getKey(level, MapLocs::SCENERY, x, y);
+    const int64_t scenery = theClient().scene.getKey(level, MapLocs::SCENERY, x, y);
     if (scenery != 0) {
         const int DIAGONAL_WALL = 9;
         const Loc loc(scenery);
@@ -153,7 +154,7 @@ bool drawLocsOf(int level, int x, int y, const WallColors& colors) {
             drawDiagonalWall(loc, x, y);
         }
     }
-    const int64_t decor = SceneGraph::getKey(level, MapLocs::GROUND_DECOR, x, y);
+    const int64_t decor = theClient().scene.getKey(level, MapLocs::GROUND_DECOR, x, y);
     if (decor == 0) return true;
     const Loc loc(decor);
     return loc.type->mapscene == -1 || drawScenery(loc, x, y);
@@ -214,11 +215,11 @@ void MiniMapPicture::drawGround(int level) {
 
 void MiniMapPicture::findIcons(int level) {
     static const int FIXED[] = {22, 29, 34, 36, 46, 47, 48};  // stay where they are
-    const Grid<int>& flags = PathFinder::collisionMaps.at(level)->flags;
+    const Grid<int>& flags = theClient().pathFinder.collisionMaps.at(level)->flags;
     icons.clear();
     for (int x = 0; x < TILES; x++) {
         for (int y = 0; y < TILES; y++) {
-            const int64_t key = SceneGraph::getKey(level, MapLocs::GROUND_DECOR, x, y);
+            const int64_t key = theClient().scene.getKey(level, MapLocs::GROUND_DECOR, x, y);
             if (key == 0) continue;
             const Loc loc(key);
             const int icon = iconOf(*loc.type);

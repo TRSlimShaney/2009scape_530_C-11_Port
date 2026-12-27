@@ -46,7 +46,7 @@ void useFullScreen(int newMode, int width, int height) {
 
 // The first time it takes a while: says so, with the software renderer
 void tellLoading() {
-    SceneGraph::clear();
+    theClient().scene.clear();
     SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasWidth, GameShell::canvasHeight);
     SoftwareRaster::clear();
     if (Client::state == Client::LOADING) LoadingBar::render(true, Fonts::b12Full);
@@ -114,7 +114,7 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
 
     if (newMode != SD && oldMode == SD) useHdResources();
     else if (newMode == SD && oldMode != SD) useSdResources();
-    SceneGraph::levelsHidden = !SceneGraph::allLevelsAreVisible();
+    theClient().scene.levelsHidden = !theClient().scene.allLevelsAreVisible();
     if (isRendererNew) Client::reloadForRenderer();
     s_isResizable = newMode == HD_RESIZABLE;
     if (InterfaceList::topLevelInterface != -1) InterfaceLayout::fitAll(true);

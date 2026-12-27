@@ -31,7 +31,7 @@ const int PathingEntity::ANGLES[8] = {768, 1024, 1280, 512, 1536, 256, 0, 1792};
 PathingEntity::PathingEntity() = default;
 PathingEntity::~PathingEntity() = default;
 
-bool PathingEntity::isSelf() const { return static_cast<const Object*>(this) == static_cast<const Object*>(PlayerList::self.get()); }
+bool PathingEntity::isSelf() const { return static_cast<const Object*>(this) == static_cast<const Object*>(theClient().players.self.get()); }
 
 Ref<BasType> PathingEntity::getBasType() const {
     const int id = getBasId();
@@ -264,14 +264,14 @@ void PathingEntity::turn() {
     if (turnSpeed == 0) return;
     if (faceEntity >= 32768) {
         const int id = faceEntity - 32768;
-        const Ref<Player>& player = PlayerList::players.at(id == PlayerList::selfId ? 2047 : id);
+        const Ref<Player>& player = theClient().players.players.at(id == theClient().players.selfId ? 2047 : id);
         if (player != nullptr) lookAt(player->xFine, player->yFine);
     } else if (faceEntity != -1) {
-        const Ref<Npc>& npc = NpcList::npcs.at(faceEntity);
+        const Ref<Npc>& npc = theClient().npcs.npcs.at(faceEntity);
         if (npc != nullptr) lookAt(npc->xFine, npc->yFine);
     }
     if ((faceX != 0 || faceY != 0) && (stepCount == 0 || waiting_ > 0)) {
-        lookAt((faceX - Camera::originX * 2) * 64, (faceY - Camera::originY * 2) * 64);
+        lookAt((faceX - theClient().camera.originX * 2) * 64, (faceY - theClient().camera.originY * 2) * 64);
         faceX = faceY = 0;
     }
 
@@ -483,7 +483,7 @@ PathingEntity::Slope PathingEntity::slopeAt(int yaw) const {
     if (width == 0 || length == 0) return slope;
     const int sin = MathUtils::sin.at(yaw), cos = MathUtils::cos.at(yaw);
     const auto heightAt = [&](int x, int y) {
-        return SceneGraph::getTileHeight(Player::plane, xFine + ((x * cos + y * sin) >> 16), yFine + ((y * cos - x * sin) >> 16));
+        return theClient().scene.getTileHeight(Player::plane, xFine + ((x * cos + y * sin) >> 16), yFine + ((y * cos - x * sin) >> 16));
     };
     const int w = width / 2, l = length / 2;
     const int corners[] = {heightAt(-w, -l), heightAt(w, -l), heightAt(-w, l), heightAt(w, l)};

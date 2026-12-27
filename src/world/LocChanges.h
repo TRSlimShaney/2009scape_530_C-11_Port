@@ -31,15 +31,15 @@ public:
         int fromX, fromY, toX, toY;  // the tiles it takes up then, from x and y
     };
 
-    static std::vector<Change> all;
+    std::vector<Change> all;
 
-    static void set(int level, int layer, int x, int y, const Look& look, int start = 0, int end = -1);
-    static void attach(const Attachment& attachment);
-    static void update();
-    static void undo(int level, int x, int y, int size);  // from the next update on
-    static void shift(int x, int y);                      // when the map begins somewhere else
-    static void redo();                                   // after the map is loaded
-    static void clear();
+    void set(int level, int layer, int x, int y, const Look& look, int start = 0, int end = -1);
+    void attach(const Attachment& attachment);
+    void update();
+    void undo(int level, int x, int y, int size);  // from the next update on
+    void shift(int x, int y);                      // when the map begins somewhere else
+    void redo();                                   // after the map is loaded
+    void clear();
 };
 
 } // namespace rt4

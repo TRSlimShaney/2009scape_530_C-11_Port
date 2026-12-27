@@ -227,9 +227,9 @@ void smoothMotion() {
 
     // Halfway through a step
     const Ref<Player> self = makeRef<Player>();
-    const Ref<Player> wasSelf = PlayerList::self;
+    const Ref<Player> wasSelf = theClient().players.self;
     const auto wasState = Client::state;
-    PlayerList::self = self;
+    theClient().players.self = self;
     Client::state = Client::PLAYING;
     self->xFine = 1000, self->yFine = 2000, self->currentAngle = 2040;
     {
@@ -245,18 +245,18 @@ void smoothMotion() {
     }
     expect(self->xFine == 1008 && self->yFine == 1996 && self->currentAngle == 8, "and back where it is");
     self->xFine = 1008 - 10 * 128;
-    Camera::originX += 10;
+    theClient().camera.originX += 10;
     {
         const SmoothMotion::Scope scope;
         expect(self->xFine == 1004 - 10 * 128, "also when the map begins somewhere else");
     }
-    Camera::originX -= 10;
+    theClient().camera.originX -= 10;
     {
         const SmoothMotion::Scope scope;
         expect(self->xFine == 1008 - 10 * 128, "but it doesn't slide where it jumped to");
     }
     Client::state = wasState;
-    PlayerList::self = wasSelf;
+    theClient().players.self = wasSelf;
 
     // Steps that are looked for late come at their times all the same
     Timer timer;
@@ -865,6 +865,7 @@ int run() {
 int main() {
     int code;
     try {
+        rt4::Client::setUp();
         code = run();
     } catch (const std::exception& t) {
         std::printf("FATAL: %s\n", t.what());

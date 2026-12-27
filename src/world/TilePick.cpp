@@ -1,5 +1,6 @@
 #include "world/TilePick.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "core/Packet.h"
@@ -23,7 +24,7 @@ bool s_isFound = false;
 int s_tileX = 0, s_tileY = 0;
 
 void act(int x, int y, TilePick::Use use) {
-    const int worldX = Camera::originX + x, worldY = Camera::originY + y;
+    const int worldX = theClient().camera.originX + x, worldY = theClient().camera.originY + y;
     Packet& out = Protocol::outboundBuffer;
     if (Cheat::isTeleportKeyDown()) {
         Cheat::teleport(worldX, worldY, Player::plane);
@@ -31,7 +32,7 @@ void act(int x, int y, TilePick::Use use) {
     }
     switch (use) {
     case TilePick::WALK:
-        if (!PathFinder::walkToOrNear(x, y, PathFinder::CLICK)) return;
+        if (!theClient().pathFinder.walkToOrNear(x, y, PathFinder::CLICK)) return;
         break;
     case TilePick::USE_SELECTION:
         out.p1isaac(ClientProt::USE_ON_TILE);
@@ -51,8 +52,6 @@ void act(int x, int y, TilePick::Use use) {
 
 } // namespace
 
-bool TilePick::isPending = false;
-int TilePick::plane = 0, TilePick::x = 0, TilePick::y = 0;
 
 void TilePick::start(int screenX, int screenY, Use use) {
     isPending = true;
@@ -74,8 +73,8 @@ void TilePick::stop() { isPending = false; }
 void TilePick::update() {
     // Staff go up and down with the wheel.
     if (Mouse::wheelRotation != 0 && Cheat::isTeleportKeyDown()) {
-        const PathingEntity::Step& at = PlayerList::self->steps[0];
-        Cheat::teleport(at.x + Camera::originX, at.y + Camera::originY, std::max(0, std::min(Player::plane - Mouse::wheelRotation, 3)));
+        const PathingEntity::Step& at = theClient().players.self->steps[0];
+        Cheat::teleport(at.x + theClient().camera.originX, at.y + theClient().camera.originY, std::max(0, std::min(Player::plane - Mouse::wheelRotation, 3)));
     }
     if (!s_isFound) return;
     s_isFound = false;

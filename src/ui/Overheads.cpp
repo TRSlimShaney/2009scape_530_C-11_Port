@@ -84,7 +84,7 @@ void drawPlaceArrows() {
     if (Client::cycle % 20 >= 10) return;
     for (const HintArrow& arrow : MiniMap::arrows) {
         if (arrow.kind != HintArrow::TILE) continue;
-        const int xFine = ((arrow.x - Camera::originX) << 7) + arrow.fineX, yFine = ((arrow.y - Camera::originY) << 7) + arrow.fineY;
+        const int xFine = ((arrow.x - theClient().camera.originX) << 7) + arrow.fineX, yFine = ((arrow.y - theClient().camera.originY) << 7) + arrow.fineY;
         const GameView::Spot at = GameView::project(xFine, yFine, arrow.height * 2);
         if (at.isVisible()) drawIcon(Sprites::headhints, arrow.sprite, at, 28);
     }
@@ -243,11 +243,11 @@ void Overheads::draw() {
     const auto drawPlayer = [&](const Ref<Player>& player, int id) {
         if (player != nullptr && player->isVisible()) drawPerson(*player, player.get(), nullptr, id, messages);
     };
-    drawPlayer(PlayerList::self, -1);
-    for (int i = 0; i < PlayerList::size; i++) drawPlayer(PlayerList::players.at(PlayerList::ids[i]), PlayerList::ids[i]);
-    for (int i = 0; i < NpcList::size; i++) {
-        const int id = NpcList::ids[i];
-        const Ref<Npc> npc = NpcList::npcs.at(id);
+    drawPlayer(theClient().players.self, -1);
+    for (int i = 0; i < theClient().players.size; i++) drawPlayer(theClient().players.players.at(theClient().players.ids[i]), theClient().players.ids[i]);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        const int id = theClient().npcs.ids[i];
+        const Ref<Npc> npc = theClient().npcs.npcs.at(id);
         if (npc != nullptr && npc->isVisible()) drawPerson(*npc, nullptr, npc.get(), id, messages);
     }
     for (int i = 0; i < (int)messages.size(); i++) {
@@ -258,9 +258,9 @@ void Overheads::draw() {
 }
 
 void Overheads::update() {
-    forgetMessage(PlayerList::players[2047].get());
-    for (int i = 0; i < PlayerList::size; i++) forgetMessage(PlayerList::players.at(PlayerList::ids[i]).get());
-    for (int i = 0; i < NpcList::size; i++) forgetMessage(NpcList::npcs.at(NpcList::ids[i]).get());
+    forgetMessage(theClient().players.players[2047].get());
+    for (int i = 0; i < theClient().players.size; i++) forgetMessage(theClient().players.players.at(theClient().players.ids[i]).get());
+    for (int i = 0; i < theClient().npcs.size; i++) forgetMessage(theClient().npcs.npcs.at(theClient().npcs.ids[i]).get());
 }
 
 } // namespace rt4

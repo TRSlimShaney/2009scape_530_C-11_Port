@@ -217,7 +217,7 @@ void readPlayer() {
     LoginManager::parentalAdvertConsent = in.g1() == 1;
     LoginManager::mapQuickChat = in.g1() == 1;
     MouseRecorder::isWanted = in.g1() == 1;
-    PlayerList::selfId = in.g2();
+    theClient().players.selfId = in.g2();
     LoginManager::playerMember = in.g1() == 1;
     LoginManager::mapMembers = in.g1() == 1;
     LocTypeList::setAllowMembers(LoginManager::mapMembers);
@@ -232,7 +232,7 @@ void readMap() {
     LoginManager::reply = OK;
     LoginManager::step = IDLE;
     Client::startSession();
-    SceneGraph::centralZoneX = -1;
+    theClient().scene.centralZoneX = -1;
     MapPackets::readMap(Protocol::inboundBuffer, Protocol::length);
     Protocol::opcode = -1;
 }
@@ -404,21 +404,21 @@ void LoginManager::startLogin(const Text& username, const Text& password, int ty
 void LoginManager::processLogout() {
     Protocol::close();
     Caches::clear();
-    SceneGraph::clear();
-    for (const auto& map : PathFinder::collisionMaps) map->clear();
+    theClient().scene.clear();
+    for (const auto& map : theClient().pathFinder.collisionMaps) map->clear();
     WorldMap::clear(false);
     MidiPlayer::fadeOut();
     MidiPlayer::jingle = false;
     MusicPlayer::groupId = -1;
     AreaSoundManager::clear(true);
-    SceneGraph::dynamicMapRegion = false;
-    SceneGraph::centralZoneX = SceneGraph::centralZoneY = 0;
-    Camera::originX = Camera::originY = 0;
+    theClient().scene.dynamicMapRegion = false;
+    theClient().scene.centralZoneX = theClient().scene.centralZoneY = 0;
+    theClient().camera.originX = theClient().camera.originY = 0;
     MiniMap::arrows.fill(HintArrow());
-    PlayerList::clear();
-    NpcList::clear();
+    theClient().players.clear();
+    theClient().npcs.clear();
     GroundItems::clear();
-    Camera::release();
+    theClient().camera.release();
     Protocol::verifyId = 0;
     VarpDomain::reset();
     TitleScreen::open();
@@ -431,14 +431,14 @@ void LoginManager::reconnect() {
     MiniMap::flagX = 0;
     MiniMap::state = 0;
     Player::rebootTimer = 0;
-    for (const Ref<Player>& player : PlayerList::players) {
+    for (const Ref<Player>& player : theClient().players.players) {
         if (player != nullptr) player->faceEntity = -1;
     }
-    for (const Ref<Npc>& npc : NpcList::npcs) {
+    for (const Ref<Npc>& npc : theClient().npcs.npcs) {
         if (npc != nullptr) npc->faceEntity = -1;
     }
     Inv::clear();
-    Camera::mode = Camera::FOLLOW;
+    theClient().camera.mode = Camera::FOLLOW;
     Client::setState(Client::PLAYING);
     ScreenAreas::redrawAll();
     ClientProt::sendWindowDetails();

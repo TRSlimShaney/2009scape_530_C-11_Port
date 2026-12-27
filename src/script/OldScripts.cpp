@@ -1,5 +1,6 @@
 #include "script/OldScripts.h"
 
+#include "client/Client.h"
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/PlayerSkillXpTable.h"
@@ -89,7 +90,7 @@ private:
         case 5: return entry(VarpDomain::activeVarps);
         case 6: return PlayerSkillXpTable::experienceFor(entry(PlayerSkillXpTable::baseLevels) + 1);
         case 7: return (int)(Wrapping(entry(VarpDomain::activeVarps)) * 100) / 46875;
-        case 8: return PlayerList::self == nullptr ? fail() : PlayerList::self->combatLevel;
+        case 8: return theClient().players.self == nullptr ? fail() : theClient().players.self->combatLevel;
         case 9: {
             int total = 0;
             for (int level : PlayerSkillXpTable::baseLevels) total += level;
@@ -103,8 +104,8 @@ private:
             return bits >> (next() & 31) & 1;
         }
         case 14: return VarpDomain::getVarbit(next());
-        case 18: return PlayerList::self == nullptr ? fail() : (PlayerList::self->xFine >> 7) + Camera::originX;
-        case 19: return PlayerList::self == nullptr ? fail() : (PlayerList::self->yFine >> 7) + Camera::originY;
+        case 18: return theClient().players.self == nullptr ? fail() : (theClient().players.self->xFine >> 7) + theClient().camera.originX;
+        case 19: return theClient().players.self == nullptr ? fail() : (theClient().players.self->yFine >> 7) + theClient().camera.originY;
         case 20: return next();
         default: return 0;
         }

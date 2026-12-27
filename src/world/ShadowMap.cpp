@@ -1,4 +1,5 @@
 #include "core/Arithmetic.h"
+#include "client/Client.h"
 #include "world/ShadowMap.h"
 
 #include <algorithm>
@@ -230,7 +231,7 @@ void ShadowMap::draw() {
     glDepthMask(false);
     for (int column = 0; column < PARTS; column++) {
         for (int row = 0; row < PARTS; row++) {
-            if (!SceneRenderer::isAnyInView(column * 8, column * 8 + 7, row * 8, row * 8 + 7)) continue;
+            if (!theClient().sceneRenderer.isAnyInView(column * 8, column * 8 + 7, row * 8, row * 8 + 7)) continue;
             glPushMatrix();
             glTranslatef(column * 1024.0f, 0.0f, row * 1024.0f);
             s_parts[column][row]->draw(column, row);

@@ -19,14 +19,14 @@ public:
         int minX, maxX, minY, maxY;  // in 128ths of a tile
         int maxHeight;               // NONE if there is no roof; going down
     };
-    static std::vector<Group> groups;
+    std::vector<Group> groups;
 
-    static bool neverRemove;
-    static LevelGrids<int8_t> marks;  // of each tile; empty if no roof is left out
+    bool neverRemove = false;
+    LevelGrids<int8_t> marks;  // of each tile; empty if no roof is left out
 
-    static void reset();   // for another map, level or setting
-    static void update();  // every frame, from where the camera is
-    static bool isLeftOut(int level, int x, int y);
+    void reset();   // for another map, level or setting
+    void update();  // every frame, from where the camera is
+    bool isLeftOut(int level, int x, int y);
 };
 
 } // namespace rt4

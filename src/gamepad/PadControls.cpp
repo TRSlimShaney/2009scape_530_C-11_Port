@@ -104,9 +104,9 @@ void camera(double seconds) {
     const Gamepad::Stick s = Gamepad::rightStick();
     if (s.x == 0.0f && s.y == 0.0f) return;
     const double speed = PadSettings::now().cameraSpeed / 100.0;
-    Camera::yaw -= curve(s.x) * TURN * speed * seconds;
-    Camera::pitch -= (PadSettings::now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
-    Camera::limitAngles();
+    theClient().camera.yaw -= curve(s.x) * TURN * speed * seconds;
+    theClient().camera.pitch -= (PadSettings::now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
+    theClient().camera.limitAngles();
     GameLoop::isCameraMoved = true;
 }
 
@@ -176,8 +176,8 @@ void doMain() {
         e.y0 = PadSky::y() >> 7;
         e.x1 = e.x0 + 1;
         e.y1 = e.y0 + 1;
-        e.originX = Camera::originX;
-        e.originY = Camera::originY;
+        e.originX = theClient().camera.originX;
+        e.originY = theClient().camera.originY;
     }
     const bool waits = PadQueue::on() && (!target || PadTargets::describe(0, e));
     if (waits && PadQueue::busy()) {
@@ -238,8 +238,8 @@ void worldButton(Gamepad::Button button) {
         case Gamepad::RIGHT: PadFocus::shortcut(taken(button)); return;
         case Gamepad::RT: ClientProt::sendButtonClick("", -1, 1, RUN_BUTTON); return;
         case Gamepad::RS:
-            if (Camera::mode != Camera::FOLLOW) return;
-            Camera::yaw = 0.0;  // north
+            if (theClient().camera.mode != Camera::FOLLOW) return;
+            theClient().camera.yaw = 0.0;  // north
             GameLoop::isCameraMoved = true;
             return;
         default: return;
@@ -283,12 +283,12 @@ bool PadControls::cancelUse() {
     return true;
 }
 
-bool PadControls::playing() { return Gamepad::inUse() && Client::state == Client::PLAYING && PlayerList::self != nullptr; }
+bool PadControls::playing() { return Gamepad::inUse() && Client::state == Client::PLAYING && theClient().players.self != nullptr; }
 
 bool PadControls::inWorld() { return playing() && !PadFocus::active(); }
 
 bool PadControls::walkTowards(int x, int y) {
-    if (!PathFinder::walkToOrNear(x, y, PathFinder::CLICK)) return false;
+    if (!theClient().pathFinder.walkToOrNear(x, y, PathFinder::CLICK)) return false;
     Cross::type = PadTargets::project(x * 128 + 64, y * 128 + 64, 0, Cross::x, Cross::y) ? 1 : 0;
     Cross::milliseconds = 0;
     return true;
@@ -305,7 +305,7 @@ void PadControls::hurt(int damage) {
 void PadControls::frame(double seconds) {
     seconds = std::min(seconds, 0.1);  // after a long wait
     // at play, and with the camera the player's own rather than a scene's
-    const bool playing = Client::state == Client::PLAYING, ownCamera = playing && Camera::mode == Camera::FOLLOW;
+    const bool playing = Client::state == Client::PLAYING, ownCamera = playing && theClient().camera.mode == Camera::FOLLOW;
     bool used = false;
     Gamepad::Button button;
     while (Gamepad::next(button)) {
@@ -349,7 +349,7 @@ void PadControls::frame(double seconds) {
         s_direction = direction();
         s_repeatIn = REPEAT_AFTER;
         if (ownCamera) camera(seconds);
-        if (ownCamera && PlayerList::self != nullptr) {
+        if (ownCamera && theClient().players.self != nullptr) {
             if (PadSky::on()) PadWalk::stop();
             else PadWalk::frame(seconds);
         }

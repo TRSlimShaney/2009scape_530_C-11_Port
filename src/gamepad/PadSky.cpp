@@ -1,6 +1,7 @@
 // See PadSky.h.
 #include "gamepad/PadSky.h"
 
+#include "client/Client.h"
 #include <algorithm>
 #include <cmath>
 #include "platform/Gamepad.h"
@@ -32,8 +33,8 @@ int s_playerX = 0, s_playerY = 0;  // tiles
 int s_plane = -1;
 double s_time = 0.0;
 
-double originX() { return Camera::originX * 128.0; }
-double originY() { return Camera::originY * 128.0; }
+double originX() { return theClient().camera.originX * 128.0; }
+double originY() { return theClient().camera.originY * 128.0; }
 
 } // namespace
 
@@ -49,14 +50,14 @@ void PadSky::toggle() {
 
 void PadSky::comeBack() { s_away = s_going = false; }
 
-int PadSky::x() { return away() ? (int)(s_x - originX()) : PlayerList::self->xFine; }
+int PadSky::x() { return away() ? (int)(s_x - originX()) : theClient().players.self->xFine; }
 
-int PadSky::y() { return away() ? (int)(s_y - originY()) : PlayerList::self->yFine; }
+int PadSky::y() { return away() ? (int)(s_y - originY()) : theClient().players.self->yFine; }
 
 void PadSky::moveTo(int xFine, int yFine) {
     if (!s_away) {
-        s_x = originX() + PlayerList::self->xFine;
-        s_y = originY() + PlayerList::self->yFine;
+        s_x = originX() + theClient().players.self->xFine;
+        s_y = originY() + theClient().players.self->yFine;
     }
     s_away = s_going = true;
     s_toX = originX() + xFine;
@@ -72,7 +73,7 @@ void PadSky::frame(double seconds, bool stick) {
     }
     s_time += seconds;
     // taken elsewhere: the marker comes along
-    const int px = Camera::originX + PlayerList::self->steps[0].x, py = Camera::originY + PlayerList::self->steps[0].y;
+    const int px = theClient().camera.originX + theClient().players.self->steps[0].x, py = theClient().camera.originY + theClient().players.self->steps[0].y;
     if (std::max(std::abs(px - s_playerX), std::abs(py - s_playerY)) > 8 || Player::plane != s_plane) s_away = false;
     s_playerX = px;
     s_playerY = py;
@@ -82,10 +83,10 @@ void PadSky::frame(double seconds, bool stick) {
     int targetX, targetY;
     const bool target = PadTargets::where(targetX, targetY);
     if (push > 0.0) {
-        if (!s_away) moveTo(PlayerList::self->xFine, PlayerList::self->yFine);
+        if (!s_away) moveTo(theClient().players.self->xFine, theClient().players.self->yFine);
         s_going = false;
         double east, north;
-        PadWalk::onMap(s.x / push, s.y / push, Camera::yaw, east, north);
+        PadWalk::onMap(s.x / push, s.y / push, theClient().camera.yaw, east, north);
         const double far = glide(push, target, seconds) * 128.0;
         s_x += east * far;
         s_y += north * far;
@@ -103,7 +104,7 @@ void PadSky::frame(double seconds, bool stick) {
         }
     }
     // neither too far, nor off the loaded map
-    const double most = FURTHEST * 128.0, middleX = originX() + PlayerList::self->xFine, middleY = originY() + PlayerList::self->yFine;
+    const double most = FURTHEST * 128.0, middleX = originX() + theClient().players.self->xFine, middleY = originY() + theClient().players.self->yFine;
     s_x = std::max(std::max(middleX - most, originX() + 256.0), std::min(s_x, std::min(middleX + most, originX() + 13000.0)));
     s_y = std::max(std::max(middleY - most, originY() + 256.0), std::min(s_y, std::min(middleY + most, originY() + 13000.0)));
 }
@@ -135,9 +136,9 @@ void PadSky::draw(int left, int top, int width, int height, bool target) {
     }
     if (!s_away) return;
     int px, py;
-    if (PadTargets::project(PlayerList::self->xFine, PlayerList::self->yFine, 100, px, py) && px > left && py > top && px < left + width && py < top + height) return;
+    if (PadTargets::project(theClient().players.self->xFine, theClient().players.self->yFine, 100, px, py) && px > left && py > top && px < left + width && py < top + height) return;
     // the player is out of sight: an arrow near the edge, their way
-    const double yaw = Camera::yaw * PI / 1024.0, dx = PlayerList::self->xFine - atX, dy = PlayerList::self->yFine - atY;
+    const double yaw = theClient().camera.yaw * PI / 1024.0, dx = theClient().players.self->xFine - atX, dy = theClient().players.self->yFine - atY;
     const double right = dx * std::cos(yaw) + dy * std::sin(yaw), up = dy * std::cos(yaw) - dx * std::sin(yaw), far = std::sqrt(right * right + up * up);
     if (far == 0.0) return;
     const double ux = right / far, uy = -up / far;

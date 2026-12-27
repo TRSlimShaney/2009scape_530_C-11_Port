@@ -13,18 +13,18 @@ class Player;
 
 class PlayerList {
 public:
-    static UniqueArray<Owned<Buffer>> appearanceCache;  // what the server told of each last
-    static UniqueArray<Ref<Player>> players;          // the user is at 2047
-    static UniqueArray<int> ids;                      // of the others around; the first "size"
-    static Ref<Player> self;
-    static int selfId;  // the server's
-    static int size;
-    static UniqueArray<Text> titlesBefore, titlesAfter;  // the name; missing if there are none
+    UniqueArray<Owned<Buffer>> appearanceCache = UniqueArray<Owned<Buffer>>(2048);  // what the server told of each last
+    UniqueArray<Ref<Player>> players = UniqueArray<Ref<Player>>(2048);          // the user is at 2047
+    UniqueArray<int> ids = UniqueArray<int>(2048);                      // of the others around; the first "size"
+    Ref<Player> self;
+    int selfId = -1;  // the server's
+    int size = 0;
+    UniqueArray<Text> titlesBefore, titlesAfter;  // the name; missing if there are none
 
-    static void update();
-    static void clear();
-    static Ref<Player> withServerId(int id);  // may be null
-    static void setTitle(UniqueArray<Text>& titles, int which, const Text& title);
+    void update();
+    void clear();
+    Ref<Player> withServerId(int id);  // may be null
+    void setTitle(UniqueArray<Text>& titles, int which, const Text& title);
 };
 
 } // namespace rt4

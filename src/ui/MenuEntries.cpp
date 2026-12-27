@@ -81,7 +81,7 @@ bool isAttack(const Text& option) { return Client::game == 0 && option.equalsIgn
 
 // Green if it is weak, red if it is strong
 const char* colorOfLevel(int level) {
-    const int above = level - PlayerList::self->combatLevel;
+    const int above = level - theClient().players.self->combatLevel;
     if (above > 9) return "<col=ff0000>";
     if (above > 6) return "<col=ff3000>";
     if (above > 3) return "<col=ff7000>";
@@ -111,7 +111,7 @@ void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
             if (type.ops.at(i) != nullptr && !isAttack(type.ops.at(i))) npc.add(type.ops.at(i), NPC_ACTIONS[i], cursorOf(type, i));
         }
         // To attack is on top of the others, but not if the NPC is stronger.
-        const int later = type.combatLevel > PlayerList::self->combatLevel ? A::LATER : 0;
+        const int later = type.combatLevel > theClient().players.self->combatLevel ? A::LATER : 0;
         for (int i = 4; i >= 0 && !type.ops.empty(); i--) {
             if (type.ops.at(i) != nullptr && isAttack(type.ops.at(i))) npc.add(type.ops.at(i), NPC_ACTIONS[i] + later, type.attackCursor);
         }
@@ -121,7 +121,7 @@ void addNpc(const Ref<NpcType>& original, int id, int x, int y) {
 
 // Whether the levels are close enough to fight in the wilderness, where that matters
 bool isInCombatRange(const Player& other) {
-    const Player& self = *PlayerList::self;
+    const Player& self = *theClient().players.self;
     if (self.combatRange == -1 || other.combatRange == -1) return true;
     const int most = std::max<int>(self.combatLevel, other.combatLevel) / 10 + std::min<int>(self.combatRange, other.combatRange) + 5;
     return std::abs(self.combatLevel - other.combatLevel) <= most;
@@ -138,13 +138,13 @@ Text describe(const Player& player) {
 
 bool isPlayerOptionLater(int option, const Player& other) {
     if (!isAttack(Player::options.at(option))) return Player::secondaryOptions.at(option);
-    const Player& self = *PlayerList::self;
+    const Player& self = *theClient().players.self;
     if (self.team != 0 && other.team != 0) return self.team == other.team;
     return other.combatLevel > self.combatLevel;
 }
 
 void addPlayer(const Ref<Player>& other, int id, int x, int y) {
-    if (other == PlayerList::self || MiniMenu::size() >= 400) return;
+    if (other == theClient().players.self || MiniMenu::size() >= 400) return;
     const Text name = WHITE + describe(*other);
     const Thing player{name, id, x, y};
     if (Selection::kind == Selection::ITEM) {
@@ -184,14 +184,14 @@ template <typename Person>
 void addOthersAt(const Person& person, int x, int y) {
     const Place place(person);
     const PathingEntity* const self = &person;
-    for (int i = 0; i < NpcList::size; i++) {
-        const int id = NpcList::ids[i];
-        const Ref<Npc> npc = NpcList::npcs.at(id);
+    for (int i = 0; i < theClient().npcs.size; i++) {
+        const int id = theClient().npcs.ids[i];
+        const Ref<Npc> npc = theClient().npcs.npcs.at(id);
         if (npc != nullptr && npc.get() != self && place.contains(Place(*npc))) addNpc(npc->type, id, x, y);
     }
-    for (int i = 0; i < PlayerList::size; i++) {
-        const int id = PlayerList::ids[i];
-        const Ref<Player> player = PlayerList::players.at(id);
+    for (int i = 0; i < theClient().players.size; i++) {
+        const int id = theClient().players.ids[i];
+        const Ref<Player> player = theClient().players.players.at(id);
         if (player != nullptr && player.get() != self && place.contains(Place(*player))) addPlayer(player, id, x, y);
     }
 }
@@ -341,19 +341,19 @@ void MenuEntries::addScene(int x, int y, int width, int height, int mouseX, int 
         const int tileX = (int)key & 127, tileY = (int)key >> 7 & 127, id = (int)(key >> 32) & 0x7FFFFFFF;
         switch ((int)key >> 29 & 3) {
         case PLAYER: {
-            const Ref<Player> player = PlayerList::players.at(id);
+            const Ref<Player> player = theClient().players.players.at(id);
             if (isAtMiddle(*player, 1)) addOthersAt(*player, tileX, tileY);
             addPlayer(player, id, tileX, tileY);
             break;
         }
         case NPC: {
-            const Ref<Npc> npc = NpcList::npcs.at(id);
+            const Ref<Npc> npc = theClient().npcs.npcs.at(id);
             if (isAtMiddle(*npc, npc->type->size)) addOthersAt(*npc, tileX, tileY);
             addNpc(npc->type, id, tileX, tileY);
             break;
         }
         case LOC:
-            if (SceneGraph::hasKey(Player::plane, tileX, tileY, key)) addLoc(key, id, tileX, tileY);
+            if (theClient().scene.hasKey(Player::plane, tileX, tileY, key)) addLoc(key, id, tileX, tileY);
             break;
         case GROUND_ITEMS: addGroundItems(tileX, tileY); break;
         }

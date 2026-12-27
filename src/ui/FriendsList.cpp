@@ -1,5 +1,6 @@
 #include "ui/FriendsList.h"
 
+#include "client/Client.h"
 #include <algorithm>
 
 #include "core/Base37.h"
@@ -37,7 +38,7 @@ int FriendsList::indexOf(const Text& name) {
     return -1;
 }
 
-bool FriendsList::contains(const Text& name) { return name != nullptr && (indexOf(name) != -1 || name.equalsIgnoreCase(PlayerList::self->username)); }
+bool FriendsList::contains(const Text& name) { return name != nullptr && (indexOf(name) != -1 || name.equalsIgnoreCase(theClient().players.self->username)); }
 
 const FriendsList::Friend* FriendsList::find(int64_t key) {
     for (const Friend& one : all) {
@@ -53,7 +54,7 @@ void FriendsList::add(int64_t key) {
     if ((int)all.size() >= maxSize) return say(LocalizedText::of(Phrase::FRIENDLISTFULL));
     if (find(key) != nullptr) return say(name + LocalizedText::of(Phrase::FRIENDLISTDUPE));
     if (IgnoreList::contains(key)) return say(LocalizedText::of(Phrase::REMOVESOCIAL1) + name + LocalizedText::of(Phrase::REMOVEIGNORE));
-    if (name == PlayerList::self->username) return say(LocalizedText::of(Phrase::FRIENDCANTADDSELF));
+    if (name == theClient().players.self->username) return say(LocalizedText::of(Phrase::FRIENDCANTADDSELF));
     Friend added;
     added.key = key;
     added.name = name;

@@ -91,8 +91,8 @@ void sendCamera(Packet& out) {
     s_cameraDelay = CAMERA_DELAY;
     GameLoop::isCameraMoved = false;
     out.p1isaac(ClientProt::EVENT_CAMERA_POSITION);
-    out.p2add(truncToInt(Camera::pitch));
-    out.ip2(truncToInt(Camera::yaw));
+    out.p2add(truncToInt(theClient().camera.pitch));
+    out.ip2(truncToInt(theClient().camera.yaw));
 }
 
 void sendFocus(Packet& out) {
@@ -138,17 +138,17 @@ void GameLoop::update() {
     sendFocus(out);
     sendPreferences(out);
 
-    MapLoader::updateLevel();
+    theClient().mapLoader.updateLevel();
     if (Client::state != Client::PLAYING) return;
-    LocChanges::update();
+    theClient().locChanges.update();
     SoundPlayer::update();
     MusicPlayer::update();
     if (++LoginManager::ticksSinceLastPacket > MAX_SILENCE) {
         Protocol::handleConnectionLost();
         return;
     }
-    PlayerList::update();
-    NpcList::update();
+    theClient().players.update();
+    theClient().npcs.update();
     Overheads::update();
     if (WorldMap::component != nullptr) WorldMap::update();
     VarpDomain::update();
@@ -162,11 +162,11 @@ void GameLoop::update() {
     InterfaceInput::update();
     InterfaceInput::runScripts();
     Dragging::update();
-    TilePick::update();
+    theClient().tilePick.update();
     MiniMenu::handleClick();
     InterfaceInput::end();
 
-    Camera::update();
+    theClient().camera.update();
     if (Mouse::idleLoops > IDLE_LIMIT && Keyboard::idleLoops > IDLE_LIMIT) {
         Protocol::logoutTimer = 250;
         Mouse::idleLoops = IDLE_LIMIT - 500;
@@ -206,7 +206,7 @@ void GameLoop::draw() {
             if (area.isDrawn || area.isChanged) Raster::fillRectAlpha(area.x, area.y, area.width, area.height, area.isDrawn ? 0xFF00FF : 0xFF0000, 128);
         }
     }
-    AreaSoundManager::update(undrawnCycles, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
+    AreaSoundManager::update(undrawnCycles, theClient().players.self->xFine, theClient().players.self->yFine, Player::plane);
     undrawnCycles = 0;
 }
 

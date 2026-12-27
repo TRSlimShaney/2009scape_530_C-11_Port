@@ -76,17 +76,17 @@ private:
 
 class Effects {
 public:
-    static std::list<Ref<Projectile>> projectiles;
-    static std::list<Ref<SpotEffect>> spots;
+    std::list<Ref<Projectile>> projectiles;
+    std::list<Ref<SpotEffect>> spots;
 
-    static void clear();
+    void clear();
     // On the user's level, in 128ths of a tile. Heights are above the ground, and times from now.
-    static void show(int id, int level, int x, int y, int height, int delay);
-    static void shoot(int id, int delay, int duration, Projectile::Path path, int toX, int toY);
+    void show(int id, int level, int x, int y, int height, int delay);
+    void shoot(int id, int delay, int duration, Projectile::Path path, int toX, int toY);
 
     // To be drawn; what is over goes away.
-    static void addProjectilesToScene(int cycles);
-    static void addSpotsToScene(int cycles);
+    void addProjectilesToScene(int cycles);
+    void addSpotsToScene(int cycles);
 };
 
 } // namespace rt4

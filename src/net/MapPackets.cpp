@@ -2,6 +2,7 @@
 #include <vector>
 
 #include "audio/SoundPlayer.h"
+#include "client/Client.h"
 #include "config/BasType.h"
 #include "config/Preferences.h"
 #include "core/Array.h"
@@ -42,16 +43,16 @@ struct Place {
     bool isOnMap() const { return x >= 0 && y >= 0 && x < size && y < size; }
 };
 
-Place tileOf(int packed) { return {SceneGraph::currentChunkX + (packed >> 4 & 7), SceneGraph::currentChunkY + (packed & 7), SceneGraph::SIZE}; }
-Place halfTileOf(int packed) { return {SceneGraph::currentChunkX * 2 + (packed >> 4 & 15), SceneGraph::currentChunkY * 2 + (packed & 15), SceneGraph::SIZE * 2}; }
+Place tileOf(int packed) { return {theClient().scene.currentChunkX + (packed >> 4 & 7), theClient().scene.currentChunkY + (packed & 7), SceneGraph::SIZE}; }
+Place halfTileOf(int packed) { return {theClient().scene.currentChunkX * 2 + (packed >> 4 & 15), theClient().scene.currentChunkY * 2 + (packed & 15), SceneGraph::SIZE * 2}; }
 
 // Where it leaves the body of an NPC (from 1) or a player (from -1 down)
 void moveToBody(Projectile::Path& path, int target) {
     if (target == 0) return;
     const int source = std::abs(target) - 1, id = source & 0x7FF;
     Ref<PathingEntity> entity;
-    if (target > 0) entity = NpcList::npcs.at(id);
-    else entity = PlayerList::withServerId(id);
+    if (target > 0) entity = theClient().npcs.npcs.at(id);
+    else entity = theClient().players.withServerId(id);
     if (entity == nullptr) return;
     const BasType::Part& from = entity->getBasType()->parts[source >> 11 & 15];
     if (!from.isPlaced) return;
@@ -72,7 +73,7 @@ void shoot(Packet& in, const Place& from, bool leavesBody) {
     const int unit = SceneGraph::SIZE * 128 / from.size, middle = unit == 128 ? 64 : 0;
     Projectile::Path path = {from.x * unit + middle, from.y * unit + middle, height, offset, angle == 255 ? -1 : angle, target, targetHeight};
     moveToBody(path, source);
-    Effects::shoot(spot, start, end, path, to.x * unit + middle, to.y * unit + middle);
+    theClient().effects.shoot(spot, start, end, path, to.x * unit + middle, to.y * unit + middle);
 }
 
 void shootFromTile(Packet& in, int) { shoot(in, tileOf(in.g1()), false); }
@@ -82,12 +83,12 @@ void shootFromBody(Packet& in, int) { shoot(in, halfTileOf(in.g1()), true); }
 void showSpot(Packet& in, int) {
     const Place at = tileOf(in.g1());
     const int spot = in.g2(), height = in.g1(), delay = in.g2();
-    if (at.isOnMap()) Effects::show(spot, Player::plane, at.x * 128 + 64, at.y * 128 + 64, height, delay);
+    if (at.isOnMap()) theClient().effects.show(spot, Player::plane, at.x * 128 + 64, at.y * 128 + 64, height, delay);
 }
 
 void changeLoc(const Place& at, int id, int packed) {
     const int shape = packed >> 2;
-    if (at.isOnMap()) LocChanges::set(Player::plane, MapLocs::layerOf(shape), at.x, at.y, {id, shape, packed & 3});
+    if (at.isOnMap()) theClient().locChanges.set(Player::plane, MapLocs::layerOf(shape), at.x, at.y, {id, shape, packed & 3});
 }
 
 void addLoc(Packet& in, int) {
@@ -123,7 +124,7 @@ void attachLoc(Packet& in, int) {
     attachment.toX = in.g1b();
     attachment.start = in.g2();
     attachment.entity = in.ig2badd();
-    if (!GlRenderer::enabled) LocChanges::attach(attachment);
+    if (!GlRenderer::enabled) theClient().locChanges.attach(attachment);
 }
 
 void playSound(Packet& in, int) {
@@ -131,7 +132,7 @@ void playSound(Packet& in, int) {
     const int sound = in.g2(), packed = in.g1(), delay = in.g1();
     const int radius = packed >> 4 & 15, loops = packed & 7;
     if (!at.isOnMap() || Preferences::ambientSoundsVolume == 0 || loops == 0) return;
-    const PathingEntity::Step& self = PlayerList::self->steps[0];
+    const PathingEntity::Step& self = theClient().players.self->steps[0];
     if (std::abs(self.x - at.x) > radius + 1 || std::abs(self.y - at.y) > radius + 1) return;
     SoundPlayer::playAt(at.x, at.y, radius, loops, idOrNone(sound), delay);
 }
@@ -140,7 +141,7 @@ void addItem(Packet& in, int) {
     const int owner = in.ig2add();
     const Place at = tileOf(in.g1neg());
     const int amount = in.ig2(), obj = in.ig2();
-    if (owner != PlayerList::selfId) GroundItems::add(at.x, at.y, obj, amount);
+    if (owner != theClient().players.selfId) GroundItems::add(at.x, at.y, obj, amount);
 }
 
 void revealItem(Packet& in, int) {
@@ -178,22 +179,22 @@ const std::vector<ServerPacket> ZONE_CHANGES = {
 };
 
 void useZone(Packet& in, int) {
-    SceneGraph::currentChunkX = in.g1neg();
-    SceneGraph::currentChunkY = in.g1();
+    theClient().scene.currentChunkX = in.g1neg();
+    theClient().scene.currentChunkY = in.g1();
 }
 
 void clearZone(Packet& in, int) {
-    SceneGraph::currentChunkX = in.g1();
-    SceneGraph::currentChunkY = in.g1neg();
+    theClient().scene.currentChunkX = in.g1();
+    theClient().scene.currentChunkY = in.g1neg();
     for (int x = 0; x < 8; x++) {
-        for (int y = 0; y < 8; y++) GroundItems::clear(SceneGraph::currentChunkX + x, SceneGraph::currentChunkY + y);
+        for (int y = 0; y < 8; y++) GroundItems::clear(theClient().scene.currentChunkX + x, theClient().scene.currentChunkY + y);
     }
-    LocChanges::undo(Player::plane, SceneGraph::currentChunkX, SceneGraph::currentChunkY, 8);
+    theClient().locChanges.undo(Player::plane, theClient().scene.currentChunkX, theClient().scene.currentChunkY, 8);
 }
 
 void readZoneChanges(Packet& in, int length) {
-    SceneGraph::currentChunkY = in.g1add();
-    SceneGraph::currentChunkX = in.g1sub();
+    theClient().scene.currentChunkY = in.g1add();
+    theClient().scene.currentChunkX = in.g1sub();
     while (in.offset < length) {
         const int opcode = in.g1();
         for (const ServerPacket& change : ZONE_CHANGES) {
@@ -205,14 +206,14 @@ void readZoneChanges(Packet& in, int length) {
 // Anywhere
 void animateLocAt(Packet& in, int) {
     const int packed = in.g1sub(), seq = in.g2(), place = in.g4(), shape = packed >> 2;
-    MapLocs::animate(place >> 28 & 3, MapLocs::layerOf(shape), (place >> 14 & 0x3FFF) - Camera::originX, (place & 0x3FFF) - Camera::originY, shape, packed & 3, idOrNone(seq));
+    MapLocs::animate(place >> 28 & 3, MapLocs::layerOf(shape), (place >> 14 & 0x3FFF) - theClient().camera.originX, (place & 0x3FFF) - theClient().camera.originY, shape, packed & 3, idOrNone(seq));
 }
 
 void readMapOfParts(Packet& in, int length) {
-    SceneGraph::dynamicMapRegion = true;
+    theClient().scene.dynamicMapRegion = true;
     const int x = in.ig2add(), zoneX = in.ig2add(), level = in.g1sub(), y = in.ig2add();
     in.accessBits();
-    for (auto& parts : MapLoader::parts) {
+    for (auto& parts : theClient().mapLoader.parts) {
         for (auto& column : parts) {
             for (int& part : column) part = in.gBits(1) == 1 ? in.gBits(26) : -1;
         }
@@ -220,19 +221,19 @@ void readMapOfParts(Packet& in, int length) {
     in.accessBytes();
     const UniqueArray<MapLoader::Key> keys = readKeys(in, length);
     const int zoneY = in.g2();
-    MapLoader::useRegionsOfParts(keys);
-    MapLoader::moveTo(level, zoneX, zoneY, x, y);
+    theClient().mapLoader.useRegionsOfParts(keys);
+    theClient().mapLoader.moveTo(level, zoneX, zoneY, x, y);
 }
 
 } // namespace
 
 void MapPackets::readMap(Packet& in, int length) {
-    SceneGraph::dynamicMapRegion = false;
+    theClient().scene.dynamicMapRegion = false;
     const int x = in.g2add();
     const UniqueArray<MapLoader::Key> keys = readKeys(in, length);
     const int level = in.g1sub(), zoneX = in.g2(), zoneY = in.g2add(), y = in.g2add();
-    MapLoader::useRegionsAround(zoneX, zoneY, keys);
-    MapLoader::moveTo(level, zoneX, zoneY, x, y);
+    theClient().mapLoader.useRegionsAround(zoneX, zoneY, keys);
+    theClient().mapLoader.moveTo(level, zoneX, zoneY, x, y);
 }
 
 const std::vector<ServerPacket> MapPackets::all = [] {
