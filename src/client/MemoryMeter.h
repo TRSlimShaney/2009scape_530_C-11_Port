@@ -23,6 +23,7 @@ public:
         int64_t total() const { return own + textures + geometry + screen; }
     };
     Use now() const;
+    int64_t trimAt = 0;  // when Caches::keepSmall next does something
     int64_t peak = 0;  // the largest total so far, also between frames
     static int64_t room();
     void frame();

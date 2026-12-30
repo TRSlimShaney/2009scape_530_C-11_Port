@@ -3,6 +3,8 @@
 #include "client/Client.h"
 #include "cache/Js5.h"
 #include "client/Archives.h"
+#include "client/MemoryMeter.h"
+#include "core/MonotonicClock.h"
 #include "config/BasTypeList.h"
 #include "config/ConsoleProfile.h"
 #include "config/CursorTypeList.h"
@@ -67,6 +69,12 @@ template <typename Do> void forEachList(Client& client, Do act) {
     act(client.characterShadow);
 }
 
+void discardUnpacked(Client& client) {
+    for (const Borrowed<Js5>& archive : client.archives.all) {
+        if (archive != nullptr) archive->discardUnpacked();
+    }
+}
+
 } // namespace
 
 void Caches::age(Client& client) {
@@ -89,7 +97,15 @@ void Caches::clear(Client& client) {
     client.scripts.scripts.clear();
     using A = Archives;
     for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) client.archives.all[id]->discardUnpacked();
-    if (ConsoleProfile::isOn()) for (const Borrowed<Js5>& archive : client.archives.all) archive->discardUnpacked();
+    if (ConsoleProfile::isOn()) discardUnpacked(client);
+}
+
+void Caches::keepSmall(Client& client) {
+    const int64_t time = MonotonicClock::currentTimeMillis();
+    if (time < client.memoryMeter.trimAt) return;
+    client.memoryMeter.trimAt = time + 5000;
+    removeOld(client);
+    discardUnpacked(client);
 }
 
 } // namespace rt4

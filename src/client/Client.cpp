@@ -919,6 +919,7 @@ void Client::mainRedraw() {
     draw(*this, isEverything);
     if (state != STARTING) show(*this, isEverything);
     if (loading.isDone) Caches::age(*this);
+    if (loading.isDone && ConsoleProfile::isOn()) Caches::keepSmall(*this);
     if (ConsoleProfile::isOn() && (state == TITLE || state == PLAYING) && !platform::Overlay::isOpen()) platform::forgetFonts();
     if (preferences.safeMode && state == TITLE && interfaces.topLevelInterface != -1) {
         preferences.safeMode = false;

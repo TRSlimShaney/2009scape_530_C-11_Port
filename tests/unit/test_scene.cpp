@@ -159,6 +159,8 @@
 #include "world/PathingEntity.h"
 #include "world/LocModels.h"
 #include "world/Tile.h"
+#include "client/Caches.h"
+#include "client/MemoryMeter.h"
 #include "world/NearModels.h"
 #include "world/SceneGraph.h"
 #include "world/Terrain.h"
@@ -1970,6 +1972,8 @@ int run(int argc, char** argv) {
             int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
             int camZ = theClient().scene.getTileHeight(0, camX, camY) - view[2];
             if (isNear) {
+                theClient().memoryMeter.trimAt = 0;
+                Caches::keepSmall(theClient());  // as on a console, where it comes every few seconds
                 // All others go, and these come back from the middle on, so that most touch some that are there already.
                 const int tileX = view[0], tileY = view[1];
                 theClient().nearModels.prepare(tileX < 52 ? SceneGraph::SIZE - 1 : 0, tileX < 52 ? SceneGraph::SIZE : 1, 0, 1);
