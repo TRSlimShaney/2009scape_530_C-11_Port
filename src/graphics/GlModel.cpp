@@ -25,6 +25,7 @@
 #include "graphics/TextureCoordinates.h"
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
+#include "world/NearModels.h"
 #include "graphics/ModelPicks.h"
 
 namespace rt4 {
@@ -566,12 +567,21 @@ GlModelWork::~GlModelWork() = default;
 void GlModel::pack(Client& client, int parts, bool stream) {
     GlModelWork::Hidden& my = *client.glModelWork.hidden;
     int size = 0;
+    const bool isCompact = client.nearModels.isOn() && !stream;
+    const auto isShort = [](const Array<int>& places, int count) { return std::all_of(places.data(), places.data() + count, [](int at) { return at == (int16_t)at; }); };
+    const bool shortVertices = isCompact && parts & VERTICES && isShort(vertexX, vertexCount) && isShort(vertexY, vertexCount) && isShort(vertexZ, vertexCount);
+    const int vertexSize = shortVertices ? GlBuffer::SHORT_VERTEX : VERTEX_SIZE;
+    const auto isTextured = [this] { return std::any_of(triangleTextures.data(), triangleTextures.data() + triangleCount, [](int16_t texture) { return texture != -1; }); };
+    if (isCompact && parts & TEXTURE_COORDINATES && !isTextured()) {
+        parts &= ~TEXTURE_COORDINATES;
+        textureBuffer_->set(nullptr, nullptr, GlBuffer::NO_COORDINATES);
+    }
     const auto place = [&](int part, const Ref<GlBuffer>& buffer, int stride) {
         if (!(parts & part)) return;
         buffer->pointer = size;
         size += cornerCount_ * stride;
     };
-    place(VERTICES, vertexBuffer_, VERTEX_SIZE);
+    place(VERTICES, vertexBuffer_, vertexSize);
     place(COLORS, colorBuffer_, COLOR_SIZE);
     place(NORMALS, normalBuffer_, NORMAL_SIZE);
     place(TEXTURE_COORDINATES, textureBuffer_, TEXTURE_COORDINATE_SIZE);
@@ -580,6 +590,11 @@ void GlModel::pack(Client& client, int parts, bool stream) {
     if (parts & VERTICES) {
         uint8_t* const bytes = &my.bytes[vertexBuffer_->pointer];
         for (int i = 0; i < vertexCount; i++) {
+            if (shortVertices) {
+                const int16_t values[4] = {(int16_t)vertexX[i], (int16_t)vertexY[i], (int16_t)vertexZ[i], 0};
+                forCorners(i, [&](int corner) { std::memcpy(bytes + corner * vertexSize, values, sizeof values); });
+                continue;
+            }
             const float x = (float)vertexX[i], y = (float)vertexY[i], z = (float)vertexZ[i];
             forCorners(i, [&](int corner) { putFloats(bytes + corner * VERTEX_SIZE, x, y, z); });
         }
@@ -620,7 +635,7 @@ void GlModel::pack(Client& client, int parts, bool stream) {
         bytes = Array<int8_t>(size);
         std::memcpy(bytes.data(), my.bytes.data(), size);
     }
-    if (parts & VERTICES) vertexBuffer_->set(card, bytes, VERTEX_SIZE);
+    if (parts & VERTICES) vertexBuffer_->set(card, bytes, vertexSize);
     if (parts & COLORS) colorBuffer_->set(card, bytes, COLOR_SIZE);
     if (parts & NORMALS) normalBuffer_->set(card, bytes, NORMAL_SIZE);
     if (parts & TEXTURE_COORDINATES) textureBuffer_->set(card, bytes, TEXTURE_COORDINATE_SIZE);
@@ -661,6 +676,17 @@ int GlModel::lightOn(int corner, int lightX, int lightY, int lightZ, int ambient
 }
 
 void GlModel::packTriangles(Client& client) {
+    if (client.nearModels.isOn() && cornerCount_ <= 32768) {
+        const Array<int8_t> bytes(triangleCount * GlBuffer::SHORT_TRIANGLE);
+        for (int i = 0; i < triangleCount; i++) {
+            const int16_t corners[3] = {triangleA_[i], triangleB_[i], triangleC_[i]};
+            std::memcpy(bytes.data() + i * GlBuffer::SHORT_TRIANGLE, corners, sizeof corners);
+        }
+        indexBuffer_->stride = GlBuffer::SHORT_TRIANGLE;
+        indexBuffer_->upload(client, bytes, bytes.length());
+        return;
+    }
+    indexBuffer_->stride = 0;
     const Array<int8_t> bytes(triangleCount * 12);
     int32_t* const numbers = reinterpret_cast<int32_t*>(bytes.data());
     for (int i = 0; i < triangleCount; i++) {

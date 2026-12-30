@@ -23,6 +23,10 @@ public:
     int pointer = 0;  // the offset of the first value
     int stride = 0;
 
+    // Not in the original, on a console: smaller formats of a model, which are told by their strides. The vertices are
+    // whole numbers, there are few enough corners for short indices, and without a texture there are no coordinates.
+    static const int SHORT_VERTEX = 8, SHORT_TRIANGLE = 6, NO_COORDINATES = 0;
+
     void set(const Ref<GlVertexBufferObject>& newVbo, const Array<int8_t>& newBytes, int newStride);
     // To the card, or if it has no such buffers these bytes are kept; don't change them afterwards.
     void upload(Client& client, const Array<int8_t>& data, int size);

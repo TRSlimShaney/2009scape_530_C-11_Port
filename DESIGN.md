@@ -184,7 +184,7 @@ Beside those:
 **Smaller in memory**, with the same pictures: arrays, ground tiles and tiles without spare room; what lies on the ground
 only where something does; models made while a map loads are used again; and in SD the models that stand on the map are
 packed once it is loaded (`SoftwareModel::pack`), after which they can only be rendered; `unpacked` gives a copy for
-anything else.
+anything else. SD's pictures in interfaces keep a palette (`SoftwareSprite::withPalette`).
 
 **Mended**, because the original was wrong:
 

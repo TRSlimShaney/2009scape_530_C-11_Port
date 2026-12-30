@@ -253,6 +253,59 @@ std::string pixels() {
     return s;
 }
 
+// Pictures with a palette look the same as those they are made of, however they are drawn.
+void testPalettes(Borrowed<Js5> sprites) {
+    const int W = 160, H = 120;
+    Array<int> plain(W * H), packed(W * H);
+    int drawn = 0, withOpacity = 0, kept = 0;
+    const std::vector<int> ids = groups(sprites);
+    for (size_t n = 0; n < ids.size(); n += 3) {
+        for (int way = 0; way < 4; way++) {
+            const SpriteFile file(*sprites, ids[n]);
+            const Ref<SoftwareSprite> sprite = way % 2 == 0 ? file.softwareSprite() : file.softwareAlphaSprite();
+            if (sprite == nullptr) continue;
+            if (way >= 2) {  // as for a component
+                sprite->flipHorizontal();
+                sprite->pad(2);
+                sprite->drawOutline(1);
+                sprite->drawOutline(0xFFFFFF);
+                sprite->drawShadow(0x302010);
+            }
+            const Ref<Sprite> small = sprite->withPalette();
+            if (static_cast<const Object*>(small.get()) == static_cast<const Object*>(sprite.get())) {
+                kept++;
+                continue;
+            }
+            drawn++;
+            withOpacity += sprite->hasOpacity();
+            for (int mode = 0; mode < 9; mode++) {
+                const auto draw = [&](Sprite& it, const Array<int>& to) {
+                    for (int i = 0; i < W * H; i++) to[i] = i * 7919 & 0xFFFFFF;
+                    theClient().raster.setSize(to, W, H);
+                    const int x = mode % 2 == 0 ? 11 : -5, y = mode % 2 == 0 ? 7 : -3;
+                    switch (mode) {
+                        case 0: case 1: it.render(theClient(), x, y); break;
+                        case 2: it.renderAlpha(theClient(), x, y, 100); break;
+                        case 3: it.renderHorizontalFlip(theClient(), x, y); break;
+                        case 4: it.renderResized(theClient(), x, y, 90, 50); break;
+                        case 5: it.renderAlpha(theClient(), x, y, 70, 100, 200); break;
+                        case 6: it.renderAngled(theClient(), 60, 50, 9000, 4096); break;
+                        case 7: it.renderAngled(theClient(), 60, 50, 40000, 6000); break;
+                        default: it.drawPixels(theClient(), x, y); break;
+                    }
+                };
+                draw(*sprite, plain);
+                draw(*small, packed);
+                if (std::equal(plain.begin(), plain.end(), packed.begin())) continue;
+                mismatches++;
+                std::printf("sprite %d with a palette differs: way %d, mode %d\n", ids[n], way, mode);
+            }
+        }
+    }
+    std::printf("palettes: %d pictures, %d with opacity, %d kept as they are\n", drawn, withOpacity, kept);
+    if (drawn < 1000 || withOpacity == 0) throw Error("Few pictures with a palette");
+}
+
 // AssetOracle.TEXTS, as the UTF-8 the Java source holds
 const char* const TEXTS[] = {
     "The quick brown fox jumps over the lazy dog 0123456789",
@@ -317,6 +370,9 @@ int run(int argc, char** argv) {
         }
         s += std::to_string(f->getStringWidth(t)) + " " + pixels();
     });
+
+    step = "palettes";
+    testPalettes(sprites);
 
     std::string extra;
     if (std::getline(golden, extra)) { mismatches++; std::printf("golden has more lines\n"); }

@@ -48,6 +48,10 @@ public:
     void adjustRgb(int red, int green, int blue);
     Array<int> toFullImage() const;  // the whole box, as 0xAARRGGBB
 
+    // Not in the original: one that looks the same and can only be drawn, with its colours in a palette: a quarter as large, or
+    // half with opacities. This one itself if it has too many colours.
+    Ref<Sprite> withPalette();
+
 private:
     void resize(int left, int top, int newWidth, int newHeight);
 };

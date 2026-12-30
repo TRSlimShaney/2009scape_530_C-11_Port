@@ -116,7 +116,7 @@ void copy(const GlBuffer& from, GLuint to, int first, int count, int size) {
 }
 
 // Whether it can be copied: on the card, not rewritten, and without other parts in between
-bool isStill(const GlBuffer& buffer, Part part) { return buffer.vbo && !buffer.vbo->isStream() && (part == INDICES || buffer.stride == SIZES[part]); }
+bool isStill(const GlBuffer& buffer, Part part) { return buffer.vbo && !buffer.vbo->isStream() && (part == INDICES ? buffer.stride != GlBuffer::SHORT_TRIANGLE : buffer.stride == SIZES[part]); }
 
 void bindPool(Hidden& my, int index, bool withNormals) {
     if (my.isInScope && my.boundPool == index && my.boundNormals == withNormals) return;
@@ -145,15 +145,21 @@ void bindBuffers(Client& client, Hidden& my, const GlModelArrays::Buffers& buffe
         bound = &buffer;
     };
     bind(buffers.vertices);
-    glVertexPointer(3, GL_FLOAT, buffers.vertices.stride, buffers.vertices.at(0));
+    const GLenum vertexType = buffers.vertices.stride == GlBuffer::SHORT_VERTEX ? GL_SHORT : GL_FLOAT;
+    glVertexPointer(3, vertexType, buffers.vertices.stride, buffers.vertices.at(0));
+    // OpenGL reads some in any case.
+    const bool hasCoordinates = buffers.textureCoordinates.stride != GlBuffer::NO_COORDINATES;
+    if (!hasCoordinates) glTexCoordPointer(2, vertexType, buffers.vertices.stride, buffers.vertices.at(0));
     bind(buffers.colors);
     glColorPointer(4, GL_UNSIGNED_BYTE, buffers.colors.stride, buffers.colors.at(0));
     if (buffers.normals) {
         bind(*buffers.normals);
         glNormalPointer(GL_FLOAT, buffers.normals->stride, buffers.normals->at(0));
     }
-    bind(buffers.textureCoordinates);
-    glTexCoordPointer(2, GL_FLOAT, buffers.textureCoordinates.stride, buffers.textureCoordinates.at(0));
+    if (hasCoordinates) {
+        bind(buffers.textureCoordinates);
+        glTexCoordPointer(2, GL_FLOAT, buffers.textureCoordinates.stride, buffers.textureCoordinates.at(0));
+    }
     buffers.indices.bindElementArray(client);
 }
 
@@ -235,7 +241,8 @@ void GlModelArrays::use(const Buffers& buffers) {
 }
 
 void GlModelArrays::draw(const Buffers& buffers, int firstTriangle, int triangleCount) const {
-    if (pool_ == -1) glDrawElements(GL_TRIANGLES, triangleCount * 3, GL_UNSIGNED_INT, buffers.indices.at(firstTriangle * 12));
+    const bool isShort = buffers.indices.stride == GlBuffer::SHORT_TRIANGLE;
+    if (pool_ == -1) glDrawElements(GL_TRIANGLES, triangleCount * 3, isShort ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, buffers.indices.at(firstTriangle * (isShort ? GlBuffer::SHORT_TRIANGLE : 12)));
     else glDrawElementsBaseVertex(GL_TRIANGLES, triangleCount * 3, GL_UNSIGNED_INT, platform::OpenGl::at((intptr_t)(firstIndex_ + firstTriangle * 3) * 4), firstVertex_);
 }
 

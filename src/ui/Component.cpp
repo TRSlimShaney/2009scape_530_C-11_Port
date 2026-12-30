@@ -17,6 +17,7 @@
 #include "core/Buffer.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
+#include "graphics/GlRenderer.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
@@ -414,7 +415,7 @@ Ref<Sprite> Component::getSprite(Client& client, bool active) const {
     if (outlineThickness >= 1) made->drawOutline(1);
     if (outlineThickness >= 2) made->drawOutline(0xFFFFFF);
     if (shadowColor != 0) made->drawShadow(shadowColor);
-    const Ref<Sprite> found = Sprite::forRenderer(client, made);
+    const Ref<Sprite> found = client.gl.enabled ? Sprite::forRenderer(client, made) : made->withPalette();
     client.componentAssets.sprites.put(found, key);
     return found;
 }

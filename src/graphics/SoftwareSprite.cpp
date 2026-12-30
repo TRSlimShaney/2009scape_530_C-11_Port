@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <unordered_map>
+#include <vector>
 
 #include "core/Errors.h"
 #include "core/Arithmetic.h"
@@ -60,8 +62,8 @@ void keepInside(int start, int step, int size, int& first, int& count) {
     count = std::min(count, -(step < 0 ? divide(at - step, step) : divide(at + 1 - size - step, step)));
 }
 
-template <typename PutPixel>
-void drawAngled(Client& client, const SoftwareSprite& sprite, int x, int y, int angle, int zoom, const PutPixel& put) {
+template <typename Pixel, typename PutPixel>
+void drawAngled(Client& client, const SpriteSize& sprite, const Pixel* pixels, int x, int y, int angle, int zoom, const PutPixel& put) {
     if (zoom == 0) return;
     // In 16ths of a pixel: the middle of the box on the screen, and from the pixels' corner
     const int centerX = (x << 4) + ((sprite.innerWidth << 3) & 0xF);
@@ -95,7 +97,6 @@ void drawAngled(Client& client, const SoftwareSprite& sprite, int x, int y, int 
     const Wrapping fromCenterY = (minY << 4) + 8 - centerY;
     Wrapping startU = (pivotX2 << 8) - ((fromCenterY * sineStep) >> 4) + ((fromCenterX * cosineStep) >> 4);
     Wrapping startV = (pivotY << 8) + ((fromCenterY * cosineStep) >> 4) + ((fromCenterX * sineStep) >> 4);
-    const int* const pixels = sprite.pixels.data();
     const int width = sprite.width;
     for (int row = minY; row < maxY; row++, startU -= sineStep, startV += cosineStep) {
         int first = 0, count = maxX - minX;
@@ -173,6 +174,80 @@ private:
     int target_;
 };
 
+// Finds the colour of a pixel first. One of two bytes has its opacity in the upper one.
+template <typename PutColor>
+struct FromPalette {
+    const int* colors;
+    PutColor put;
+    void operator()(int& target, uint8_t pixel) const { put(target, colors[pixel]); }
+    void operator()(int& target, uint16_t pixel) const { put(target, colors[pixel & 0xFF] | (int)((uint32_t)(pixel >> 8) << 24)); }
+};
+
+struct PutAlways {
+    void operator()(int& target, int pixel) const { target = pixel; }
+};
+
+// PutPixel and so on: what a SoftwareSprite or a SoftwareAlphaSprite does
+template <typename Pixel, typename PutPixel, typename PutPixelBlended, typename PutAngled, typename PutAll>
+class PaletteSprite : public Sprite {
+public:
+    PaletteSprite(const SpriteSize& size, const Array<Pixel>& pixels, const Array<int>& colors) : Sprite(size), pixels_(pixels), colors_(colors) {}
+
+    virtual void render(Client& client, int x, int y) override { copy(client, x, y, PutPixel()); }
+    virtual void renderAlpha(Client& client, int x, int y, int alpha) override { copy(client, x, y, PutPixelBlended{alpha}); }
+    virtual void renderHorizontalFlip(Client& client, int x, int y) override {
+        blit::copyMirrored(client, pixels_.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, from(PutPixel()));
+    }
+    virtual void renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) override {
+        if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels_.data(), width, stretch(x, y, boxWidth, boxHeight), from(PutPixel()));
+    }
+    virtual void renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) override {
+        if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels_.data(), width, stretch(x, y, boxWidth, boxHeight), from(PutPixelBlended{alpha}));
+    }
+    virtual void renderAngled(Client& client, int x, int y, int angle, int zoom) override { drawAngled(client, *this, pixels_.data(), x, y, angle, zoom, from(PutAngled())); }
+    virtual void drawPixels(Client& client, int x, int y) override { copy(client, x, y, PutAll()); }
+
+private:
+    const Array<Pixel> pixels_;
+    const Array<int> colors_;
+
+    template <typename PutColor>
+    FromPalette<PutColor> from(const PutColor& put) const { return {colors_.data(), put}; }
+    template <typename PutColor>
+    void copy(Client& client, int x, int y, const PutColor& put) const { blit::copy(client, pixels_.data(), width, height, x + xOffset, y + yOffset, from(put)); }
+};
+
+struct PutOpacityAngled : PutOpacityBlended {
+    PutOpacityAngled() : PutOpacityBlended{256} {}
+};
+
+typedef PaletteSprite<uint8_t, Put, PutBlended, Put, PutAlways> OpaquePaletteSprite;
+typedef PaletteSprite<uint16_t, PutOpacity, PutOpacityBlended, PutOpacityAngled, PutOpacity> AlphaPaletteSprite;
+
+// The number of each pixel's colour. False if there are more than 256.
+template <typename Pixel>
+bool findColors(const Array<int>& from, const Array<Pixel>& to, std::vector<int>& colors) {
+    std::unordered_map<int, int> numbers;
+    for (int i = 0; i < from.length(); i++) {
+        const int color = sizeof(Pixel) == 1 ? from[i] : from[i] & 0xFFFFFF;
+        const auto found = numbers.insert({color, (int)colors.size()});
+        if (found.second) colors.push_back(color);
+        if (colors.size() > 256) return false;
+        to[i] = (Pixel)(found.first->second | (sizeof(Pixel) == 1 ? 0 : opacity(from[i]) << 8));
+    }
+    return true;
+}
+
+template <typename Made, typename Pixel>
+Ref<Sprite> makeWithPalette(SoftwareSprite& sprite) {
+    const Array<Pixel> pixels(sprite.pixels.length());
+    std::vector<int> found;
+    if (!findColors(sprite.pixels, pixels, found)) return Ref<Sprite>(&sprite);
+    const Array<int> colors((int)found.size());
+    std::copy(found.begin(), found.end(), colors.data());
+    return makeRef<Made>(sprite, pixels, colors);
+}
+
 int clampColor(int value) { return std::max(1, std::min(value, 255)); }
 
 } // namespace
@@ -202,7 +277,7 @@ void SoftwareSprite::renderAlpha(Client& client, int x, int y, int boxWidth, int
     if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutBlended{alpha});
 }
 
-void SoftwareSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, x, y, angle, zoom, Put()); }
+void SoftwareSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, pixels.data(), x, y, angle, zoom, Put()); }
 
 void SoftwareSprite::drawPixels(Client& client, int x, int y) {
     blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, [](int& target, int pixel) { target = pixel; });
@@ -228,7 +303,7 @@ void SoftwareAlphaSprite::renderAlpha(Client& client, int x, int y, int boxWidth
     if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacityBlended{alpha});
 }
 
-void SoftwareAlphaSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, x, y, angle, zoom, PutOpacityBlended{256}); }
+void SoftwareAlphaSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, pixels.data(), x, y, angle, zoom, PutOpacityBlended{256}); }
 
 void SoftwareSprite::drawClipped(Client& client, int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     if (client.raster.clipBottom - client.raster.clipTop != maskStarts.length()) throw StateError();
@@ -322,6 +397,10 @@ void SoftwareSprite::drawShadow(int rgb) {
 void SoftwareSprite::adjustRgb(int red, int green, int blue) {
     for (int& pixel : pixels)
         if (pixel != 0) pixel = (clampColor(((pixel >> 16) & 0xFF) + red) << 16) + (clampColor(((pixel >> 8) & 0xFF) + green) << 8) + clampColor((pixel & 0xFF) + blue);
+}
+
+Ref<Sprite> SoftwareSprite::withPalette() {
+    return hasOpacity() ? makeWithPalette<AlphaPaletteSprite, uint16_t>(*this) : makeWithPalette<OpaquePaletteSprite, uint8_t>(*this);
 }
 
 Array<int> SoftwareSprite::toFullImage() const {
