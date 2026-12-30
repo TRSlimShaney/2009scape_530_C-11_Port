@@ -45,6 +45,7 @@ public:
     };
     void pack(Packing& packing);
     bool isPacked() const { return (bool)packedVertices_; }
+    Ref<SoftwareModel> unpacked() const;  // a copy, or this one. The colours can't be changed any more.
 
 private:
     enum : int { FLAT = -1, HIDDEN = -2 };  // instead of a colour C

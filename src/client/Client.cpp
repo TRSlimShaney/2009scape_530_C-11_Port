@@ -191,6 +191,7 @@
 #include "world/Crowd.h"
 #include "world/CharacterShadow.h"
 #include "world/LocModels.h"
+#include "world/NearModels.h"
 #include "graphics/Materials.h"
 #include "audio/AreaSoundManager.h"
 #include "net/PublicServer.h"
@@ -325,6 +326,7 @@ struct Client::Parts {
     Crowd crowd;
     CharacterShadow characterShadow;
     LocModels locModels;
+    NearModels nearModels;
     Materials materials;
     AreaSoundManager areaSounds;
     SoundPlayer soundPlayer;
@@ -421,6 +423,7 @@ struct Client::Parts {
           crowd(client),
           characterShadow(client),
           locModels(client),
+          nearModels(client),
           materials(client),
           areaSounds(client),
           soundPlayer(client) {}
@@ -548,6 +551,7 @@ Client::Client()
     , crowd(parts_->crowd)
     , characterShadow(parts_->characterShadow)
     , locModels(parts_->locModels)
+    , nearModels(parts_->nearModels)
     , materials(parts_->materials)
     , areaSounds(parts_->areaSounds)
     , soundPlayer(parts_->soundPlayer)

@@ -40,6 +40,8 @@ public:
     LocModel getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow);
 
     void clear();
+    void clearStill();    // those that don't move
+    void clearSources();  // what they are made of
     void clean(int maxAge);
     void removeOld();
 };

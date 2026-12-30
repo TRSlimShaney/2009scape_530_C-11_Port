@@ -15,6 +15,7 @@
 #include "world/CollisionMap.h"
 #include "world/Loc.h"
 #include "world/LocModels.h"
+#include "world/NearModels.h"
 #include "world/PathFinder.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
@@ -114,20 +115,23 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
         if (client.gl.enabled && castsShadow) client.shadowMap.addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
         return built.entity;
     };
+    // Not in the original: some only get their models when they are near.
+    const auto kept = [&](const Ref<Entity>& entity) { return loading && client.nearModels.isOn() ? client.nearModels.withoutModel(entity) : entity; };
+    if (terrain == nullptr) client.nearModels.setChanged(level, MapLocs::layerOf(shape), x, y);
     const Parts parts = partsOf(shape, rotation);
     const Part& first = parts.part[0];
 
     switch (shape) {
         case LocType::GROUNDDECOR:
             if (terrain != nullptr && !client.preferences.showGroundDecorations && type->interactable == 0 && type->blockwalk != 1 && !type->forcedecor) return;
-            client.scene.setGroundDecor(level, x, y, site.height, build(first), key, type->clipped);
+            client.scene.setGroundDecor(level, x, y, site.height, kept(build(first)), key, type->clipped);
             if (type->blockwalk == 1 && collision != nullptr) collision->flags.at(x, y) |= CollisionMap::GROUND_DECOR;
             break;
 
         case LocType::CENTREPIECE_STRAIGHT:
         case LocType::CENTREPIECE_DIAGONAL: {
             const Ref<Entity> entity = build(first);
-            if (entity != nullptr && client.scene.addScenery(level, x, y, site.height, site.width, site.length, entity, key) && type->active && loading) {
+            if (entity != nullptr && client.scene.addScenery(level, x, y, site.height, site.width, site.length, kept(entity), key) && type->active && loading) {
                 Model* const model = dynamic_cast<Model*>(entity.get());
                 const int8_t shade = (int8_t)(model == nullptr ? 15 : std::min(model->bounds().radius / 4, 30));
                 for (int cornerX = x; cornerX <= x + site.width; cornerX++) {
@@ -149,7 +153,7 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
             const Ref<Entity> primary = build(first);
             const bool hasSecond = parts.count == 2;
             const Ref<Entity> secondary = hasSecond ? build(parts.part[1]) : Ref<Entity>();
-            client.scene.setWall(level, x, y, site.height, primary, secondary, (isCorner ? NORTH_WEST : WEST) << rotation, hasSecond ? WEST << parts.part[1].rotation : 0, key);
+            client.scene.setWall(level, x, y, site.height, kept(primary), kept(secondary), (isCorner ? NORTH_WEST : WEST) << rotation, hasSecond ? WEST << parts.part[1].rotation : 0, key);
             if (loading && type->active && shape != LocType::WALL_L) {
                 shadeCorner(terrain->levels[level], x, y, rotation);
                 if (!isCorner) shadeCorner(terrain->levels[level], x, y, rotation + 3);
@@ -166,7 +170,7 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
         case LocType::WALLDECOR_STRAIGHT_XOFFSET:
         case LocType::WALLDECOR_STRAIGHT_YOFFSET: {
             const int away = wallThickness(client, level, x, y);
-            client.scene.setWallDecor(level, x, y, site.height, build(first), nullptr, WEST << rotation, 0, away * first.offsetX, away * first.offsetY, key);
+            client.scene.setWallDecor(level, x, y, site.height, kept(build(first)), nullptr, WEST << rotation, 0, away * first.offsetX, away * first.offsetY, key);
             break;
         }
         case LocType::WALLDECOR_DIAGONAL_XOFFSET:
@@ -176,12 +180,12 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
             const Ref<Entity> primary = build(first);
             const Ref<Entity> secondary = parts.count == 2 ? build(parts.part[1]) : Ref<Entity>();
             const int facing = shape == LocType::WALLDECOR_DIAGONAL_YOFFSET ? (rotation + 2) & 3 : rotation;
-            client.scene.setWallDecor(level, x, y, site.height, primary, secondary, WallDecor::DIAGONAL, facing, away * first.offsetX, away * first.offsetY, key);
+            client.scene.setWallDecor(level, x, y, site.height, kept(primary), kept(secondary), WallDecor::DIAGONAL, facing, away * first.offsetX, away * first.offsetY, key);
             break;
         }
 
         default:  // roofs and diagonal walls
-            client.scene.addScenery(level, x, y, site.height, 1, 1, build(first), key);
+            client.scene.addScenery(level, x, y, site.height, 1, 1, kept(build(first)), key);
             if (loading && level > 0 && shape >= LocType::ROOF_STRAIGHT && shape <= LocType::ROOF_FLAT && shape != LocType::ROOF_DIAGONAL_WITH_ROOFEDGE) {
                 terrain->levels[level].hides[x][y] |= GroundLevel::FLOOR;
             }
@@ -277,6 +281,16 @@ int MapLocs::layerOf(int shape) {
     if (shape <= LocType::WALL_SQUARECORNER) return WALL;
     if (shape <= LocType::WALLDECOR_DIAGONAL_BOTH) return WALL_DECOR;
     return shape < LocType::GROUNDDECOR ? SCENERY : GROUND_DECOR;
+}
+
+Ref<Entity> MapLocs::makeModel(Client& client, int64_t key, int groundLevel, bool isSecond) {
+    const int x = (int)key & 127, y = (int)key >> 7 & 127, shape = (int)key >> 14 & 31, rotation = (int)key >> 20 & 3;
+    const Parts parts = partsOf(shape, rotation);
+    if (isSecond && parts.count < 2) return nullptr;
+    const Part& part = parts.part[isSecond];
+    const Ref<LocType> type = client.locTypes.get(idOf(key));
+    const LocSite site(client, *type, groundLevel, x, y, rotation);
+    return client.locModels.getStill(*type, part.shape, part.rotation, site, site.heightsAbove, true, false, nullptr).entity;
 }
 
 void MapLocs::load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {

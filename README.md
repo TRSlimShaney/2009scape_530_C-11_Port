@@ -167,6 +167,9 @@ The letters of the high detail profile are smoothed when they are made smaller, 
 To save memory both read packed files from the disk again instead of keeping them, and give back the menu's font when
 the menu is closed. SD also has no second copy of the picture and none of HD's noise tables.
 
+Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the
+camera comes nearer, and dropped again behind it.
+
 ### MIDI device
 
 Music played by, in the F10 menu, sends the music to a MIDI device of the computer, such as the Microsoft GS

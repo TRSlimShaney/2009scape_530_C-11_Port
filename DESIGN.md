@@ -179,11 +179,12 @@ Beside those:
 - The enlarged SD picture, on by default.
 - The F10 menu and the list of servers.
 - Controllers.
-- The console profile (`ConsoleProfile`, `MemoryMeter`), only with `-Drt4.console`.
+- The console profile (`ConsoleProfile`, `MemoryMeter`, `NearModels`), only with `-Drt4.console`.
 
 **Smaller in memory**, with the same pictures: arrays, ground tiles and tiles without spare room; what lies on the ground
 only where something does; models made while a map loads are used again; and in SD the models that stand on the map are
-packed once it is loaded (`SoftwareModel::pack`), after which they can only be rendered.
+packed once it is loaded (`SoftwareModel::pack`), after which they can only be rendered; `unpacked` gives a copy for
+anything else.
 
 **Mended**, because the original was wrong:
 

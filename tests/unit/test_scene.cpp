@@ -159,6 +159,7 @@
 #include "world/PathingEntity.h"
 #include "world/LocModels.h"
 #include "world/Tile.h"
+#include "world/NearModels.h"
 #include "world/SceneGraph.h"
 #include "world/Terrain.h"
 #include "../support/JavaText.h"
@@ -1640,8 +1641,9 @@ void testPartAnimation() {
 }
 
 int run(int argc, char** argv) {
+    bool isNear = false;  // only the objects near the camera have models, as on a console
     if (argc < 3) {
-        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [--time <frames>] [<image dir>]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [--near] [--time <frames>] [<image dir>]\n", argv[0]);
         return 2;
     }
     const bool compares = std::string(argv[2]) != "-";
@@ -1655,6 +1657,7 @@ int run(int argc, char** argv) {
     for (int i = 3; i < argc; i++) {
         if (std::string(argv[i]) == "--hd") hd = true;
         else if (std::string(argv[i]) == "--game") game = true;
+        else if (std::string(argv[i]) == "--near") isNear = true;
         else if (std::string(argv[i]) == "--time" && i + 1 < argc) timed = std::atoi(argv[++i]);
         else if (std::string(argv[i]) == "--damage" && i + 2 < argc) {
             damageSeed = std::atoi(argv[++i]);
@@ -1667,6 +1670,7 @@ int run(int argc, char** argv) {
 
     rt4::setUpClient();
     theClient().config.keepsMistakes = true;  // the recorded results have them
+    theClient().nearModels.isWanted = isNear;
 
     diskCache.open(argv[1]);
     Borrowed<Js5> a[29];
@@ -1927,7 +1931,7 @@ int run(int argc, char** argv) {
             runGame(name, hd, images, pixels);
             continue;
         }
-        if (!hd) {  // as MapLoader does: the pictures have to stay the same
+        if (!hd && !theClient().nearModels.isOn()) {  // as MapLoader does: the pictures have to stay the same
             theClient().locModels.clear();
             theClient().scene.packModels();
             int packed = 0;
@@ -1935,17 +1939,44 @@ int run(int argc, char** argv) {
                 for (int y = 0; y < SceneGraph::SIZE; y++) {
                     const Tile* const tile = theClient().scene.tiles().at(0, x, y).get();
                     for (int i = 0; tile != nullptr && i < tile->sceneryLen; i++) {
-                        const SoftwareModel* const model = dynamic_cast<const SoftwareModel*>(tile->scenery[i]->entity.get());
-                        packed += model != nullptr && model->isPacked();
+                        Ref<Entity>& entity = tile->scenery[i]->entity;
+                        const Ref<Entity> before = entity;
+                        const SoftwareModel* const model = dynamic_cast<const SoftwareModel*>(before.get());
+                        if (model == nullptr || !model->isPacked()) continue;
+                        // Every other one is unpacked again, as for one that a player carries. That has to look the same, too.
+                        if (packed++ % 2 != 0) continue;
+                        const Ref<SoftwareModel> unpacked = model->unpacked();
+                        unpacked->translate(5, 6, 7);
+                        unpacked->joinedWith(unpacked);
+                        unpacked->translate(-5, -6, -7);
+                        entity = unpacked;
                     }
                 }
             }
             if (packed == 0) throw Error("No packed models in " + name);
         }
+        if (isNear) {
+            for (int x = 0; x < SceneGraph::SIZE; x++) {
+                for (int y = 0; y < SceneGraph::SIZE; y++) {
+                    const Tile* const tile = theClient().scene.tiles().at(0, x, y).get();
+                    for (int i = 0; tile != nullptr && i < tile->sceneryLen; i++) {
+                        if (tile->scenery[i]->isLoc() && dynamic_cast<const Mesh*>(tile->scenery[i]->entity.get()) != nullptr) throw Error("A model from the start in " + name);
+                    }
+                }
+            }
+        }
         for (int v = 0; v < (int)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
             const int* view = VIEWS[v];
             int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
             int camZ = theClient().scene.getTileHeight(0, camX, camY) - view[2];
+            if (isNear) {
+                // All others go, and these come back from the middle on, so that most touch some that are there already.
+                const int tileX = view[0], tileY = view[1];
+                theClient().nearModels.prepare(tileX < 52 ? SceneGraph::SIZE - 1 : 0, tileX < 52 ? SceneGraph::SIZE : 1, 0, 1);
+                for (int reach = 1; reach < 25; reach += 3) {
+                    theClient().nearModels.prepare(std::max(tileX - reach, 0), std::min(tileX + reach, (int)SceneGraph::SIZE), std::max(tileY - reach, 0), std::min(tileY + reach, (int)SceneGraph::SIZE));
+                }
+            }
             const auto drawView = [&] {
                 theClient().crowd.begin();
                 theClient().crowd.addSelf();
@@ -2003,6 +2034,8 @@ int run(int argc, char** argv) {
                   + " pitch=" + std::to_string(view[3]) + " yaw=" + std::to_string(view[4]) + " pixels=" + std::to_string((long long)h));
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + name + "-view" + std::to_string(v) + ".ppm", pixels);
         }
+        if (isNear && (theClient().nearModels.made < 20 || theClient().nearModels.dropped < 20)) throw Error("Few models were made or dropped in " + name);
+        if (isNear) std::printf("near: %d blocks made, %d dropped\n", theClient().nearModels.made, theClient().nearModels.dropped);
     }
 
     if (timed > 0) {

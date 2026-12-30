@@ -1,0 +1,57 @@
+// Not in the original: on a console only the objects near the camera have models. The others are made when it comes nearer,
+// with their light as if all had been there from the start.
+#ifndef RT4_NEARMODELS_H
+#define RT4_NEARMODELS_H
+
+#include <map>
+#include <set>
+#include <vector>
+
+#include "core/Object.h"
+
+namespace rt4 {
+
+class Client;
+class Entity;
+
+class NearModels {
+    Client& client_;
+
+public:
+    explicit NearModels(Client& client);
+    ~NearModels();
+
+    bool isWanted;  // from the next map on; in the console profile it is
+
+    void clear();  // before a map is loaded
+    bool isOn() const { return isOn_; }
+    int made = 0, dropped = 0;  // blocks of 8x8 tiles since then, for the tests
+
+    // What stands in the scene for a model that isn't there. It has its height, and isn't drawn.
+    Ref<Entity> withoutModel(const Ref<Entity>& entity);
+    // Changed since the map was loaded: stays as it is.
+    void setChanged(int level, int layer, int x, int y);
+
+    // Before these tiles are drawn, without the last ones. Makes what is missing there, and a little of what is around them.
+    void prepare(int fromX, int toX, int fromY, int toY);
+    void need(int x, int y);  // of the objects that start near this tile
+
+private:
+    static const int BLOCK = 8, BLOCKS = 13;  // in tiles, and of the map's width
+    // How far around what is drawn models are made, and from where on they are dropped. In between nothing happens, so that
+    // turning the camera doesn't make the same ones again and again.
+    static const int AHEAD = 4, BEHIND = 8;
+
+    bool isOn_ = false;
+    bool hasSources_ = false;                // LocModels may have some that aren't needed any more
+    bool isThere_[BLOCKS][BLOCKS] = {};
+    std::map<int, Ref<Entity>> missing_;     // by their height
+    std::set<std::vector<int>> changed_;
+
+    void drop(int blockX, int blockY);
+    void make(const std::vector<std::pair<int, int>>& blocks);
+};
+
+} // namespace rt4
+
+#endif

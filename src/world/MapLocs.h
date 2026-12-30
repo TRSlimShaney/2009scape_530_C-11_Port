@@ -5,10 +5,12 @@
 
 #include "core/Array.h"
 #include "core/Grid.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
 class Client;
+class Entity;
 class LocType;
 struct MapPart;
 class Terrain;
@@ -36,6 +38,10 @@ public:
     // From a file with a region of 64x64 tiles
     static void load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY);
     static void loadChunk(Client& client, Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk);
+
+    // As it was when the map was loaded, from its key in the scene, but without the light of what it touches. groundLevel:
+    // whose ground it is on. isSecond: of two models. Null without one.
+    static Ref<Entity> makeModel(Client& client, int64_t key, int groundLevel, bool isSecond);
 
     // What is there goes away; an id of -1 leaves it empty.
     static void replace(Client& client, int level, int layer, int x, int y, int id, int shape, int rotation);

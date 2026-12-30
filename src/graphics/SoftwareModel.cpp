@@ -277,6 +277,33 @@ void SoftwareModel::pack(Packing& packing) {
     triangleColors = vertexSources = triangleSources = nullptr;
 }
 
+Ref<SoftwareModel> SoftwareModel::unpacked() const {
+    const Ref<SoftwareModel> copy = makeRef<SoftwareModel>(*this);
+    if (!isPacked()) return copy;
+    SoftwareModel& it = *copy;
+    it.vertexX = Array<int>(vertexCount);
+    it.vertexY = Array<int>(vertexCount);
+    it.vertexZ = Array<int>(vertexCount);
+    for (int i = 0; i < vertexCount; i++) {
+        it.vertexX[i] = packedVertices_[i * 3];
+        it.vertexY[i] = packedVertices_[i * 3 + 1];
+        it.vertexZ[i] = packedVertices_[i * 3 + 2];
+    }
+    it.colorA_ = Array<int>(triangleCount);
+    it.colorB_ = Array<int>(triangleCount);
+    it.colorC_ = Array<int>(triangleCount);
+    it.triangleColors = Array<int16_t>(triangleCount);
+    for (int i = 0; i < triangleCount; i++) {
+        const int kind = kindOf(i);
+        it.colorA_[i] = packedColors_[i * 3];
+        it.colorB_[i] = packedColors_[i * 3 + 1];
+        it.colorC_[i] = kind == FLAT || kind == HIDDEN ? kind : packedColors_[i * 3 + 2];
+    }
+    it.packedVertices_ = nullptr;
+    it.packedColors_ = nullptr;
+    return copy;
+}
+
 Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const {
     needUnpacked();
     SoftwareModel& copy = *target.model;

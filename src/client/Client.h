@@ -27,6 +27,7 @@ class SoundPlayer;
 class AreaSoundManager;
 class Materials;
 class LocModels;
+class NearModels;
 class CharacterShadow;
 class Crowd;
 class SmoothMotion;
@@ -283,6 +284,7 @@ public:
     Crowd& crowd;
     CharacterShadow& characterShadow;
     LocModels& locModels;
+    NearModels& nearModels;
     Materials& materials;
     AreaSoundManager& areaSounds;
     SoundPlayer& soundPlayer;

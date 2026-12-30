@@ -1,6 +1,7 @@
 #ifndef RT4_SCENEGRAPH_H
 #define RT4_SCENEGRAPH_H
 
+#include <functional>
 #include <memory>
 #include <cstdint>
 #include <vector>
@@ -74,6 +75,10 @@ public:
     void setBaseLevel(int level);
     void bridgeTile(int x, int y);  // moves everything there down a level
     void mergeNormals();            // after loading
+    // The same for one tile. finish(entity) is called for each that is done. areBridged: whether bridges were moved down.
+    void mergeNormals(int level, int x, int y, bool areBridged, const std::function<void(Ref<Entity>&)>& finish);
+    bool isBridge(int x, int y) { return (renderFlags.at(1, x, y) & 2) != 0; }
+    Tile* tileOfGround(int level, int x, int y);  // by the level it had before bridges were moved down; or null
     void packModels();              // SD's, once they are only drawn
 
     bool allLevelsAreVisible();

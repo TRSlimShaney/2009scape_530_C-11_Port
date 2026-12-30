@@ -246,6 +246,9 @@ void LocModels::clear() {
     my.moving.clear();
 }
 
+void LocModels::clearStill() { hidden->still.clear(); }
+void LocModels::clearSources() { hidden->sources.clear(); }
+
 void LocModels::clean(int maxAge) {
     Hidden& my = *hidden;
     my.sources.clean(maxAge);

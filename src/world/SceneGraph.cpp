@@ -13,6 +13,7 @@
 #include "world/Occlusion.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareModel.h"
+#include "world/NearModels.h"
 #include "world/Tile.h"
 
 namespace rt4 {
@@ -129,14 +130,15 @@ bool canMerge(const Ref<Entity>& entity) { return entity != nullptr && entity->c
 
 // Smooths the light where an object touches those on the next tiles and on the level above. Those
 // before it have been done with the others.
-void mergeNormals(Client& client, const Ref<Entity>& entity, int level, int x, int y, int width, int length) {
+template <typename Find>
+void mergeNormals(Client& client, Find find, const Ref<Entity>& entity, int level, int x, int y, int width, int length) {
     for (int above = 0; above < 2 && level + above < client.scene.levels(); above++) {
         const bool isSameLevel = above == 0;
         const int fromX = x - above, toX = x + width, fromY = y - 1, toY = y + length;
         for (int atX = std::max(fromX, 0); atX <= std::min(toX, SIZE - 1); atX++) {
             for (int atY = std::max(fromY, 0); atY <= std::min(toY, SIZE - 1); atY++) {
                 if (isSameLevel && atX < toX && atY < toY && (atY >= y || atX == x)) continue;
-                const Tile* const tile = tileAt(client, level + above, atX, atY);
+                const Tile* const tile = find(level + above, atX, atY);
                 if (tile == nullptr) continue;
                 const int down = middleHeight(client, level + above, atX, atY) - middleHeight(client, level, x, y);
                 const auto merge = [&](const Ref<Entity>& other, int otherX, int otherY, int otherWidth, int otherLength) {
@@ -156,11 +158,12 @@ void mergeNormals(Client& client, const Ref<Entity>& entity, int level, int x, i
     }
 }
 
-void mergeDecorNormals(Client& client, const Ref<Entity>& entity, int level, int x, int y) {
+template <typename Find>
+void mergeDecorNormals(Client& client, Find find, const Ref<Entity>& entity, int level, int x, int y) {
     static const int STEPS[][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
     for (const auto& step : STEPS) {
         if (!isOnMap(x + step[0], y + step[1])) continue;
-        const Tile* const tile = tileAt(client, level, x + step[0], y + step[1]);
+        const Tile* const tile = find(level, x + step[0], y + step[1]);
         if (tile != nullptr && tile->groundDecor != nullptr && canMerge(tile->groundDecor->entity)) {
             entity->mergeNormals(client, tile->groundDecor->entity, step[0] * 128, 0, step[1] * 128, true);
         }
@@ -194,6 +197,7 @@ void SceneGraph::clear() {
 
 void SceneGraph::init(int tileVisibility, bool withUnderwater) {
     clear();
+    client_.nearModels.clear();
     visibility = tileVisibility;
     surface.tiles = LevelGrids<Owned<Tile>>(4, SIZE, SIZE);
     surface.heights = LevelGrids<int>(4, SIZE + 1, SIZE + 1);
@@ -293,35 +297,44 @@ void SceneGraph::packModels() {
     }
 }
 
+Tile* SceneGraph::tileOfGround(int level, int x, int y) {
+    if (!isBridge(x, y)) return tileAt(client_, level, x, y);
+    if (level > 0) return tileAt(client_, level - 1, x, y);
+    const Tile* const bridge = tileAt(client_, 0, x, y);
+    return bridge == nullptr ? nullptr : bridge->underBridge.get();
+}
+
+void SceneGraph::mergeNormals(int level, int x, int y, bool areBridged, const std::function<void(Ref<Entity>&)>& finish) {
+    const auto find = [&](int level, int x, int y) { return areBridged ? tileOfGround(level, x, y) : tileAt(client_, level, x, y); };
+    Tile* const tile = find(level, x, y);
+    if (tile == nullptr) return;
+    if (Wall* const wall = tile->wall.get()) {
+        if (canMerge(wall->primary)) {
+            rt4::mergeNormals(client_, find, wall->primary, level, x, y, 1, 1);
+            if (canMerge(wall->secondary)) {
+                rt4::mergeNormals(client_, find, wall->secondary, level, x, y, 1, 1);
+                wall->primary->mergeNormals(client_, wall->secondary, 0, 0, 0, false);
+                finish(wall->secondary);
+            }
+            finish(wall->primary);
+        }
+    }
+    for (int i = 0; i < tile->sceneryLen; i++) {
+        Scenery& scenery = *tile->scenery[i];
+        if (scenery.xMin != x || scenery.yMin != y || !canMerge(scenery.entity)) continue;  // the others were done there
+        rt4::mergeNormals(client_, find, scenery.entity, level, x, y, scenery.xMax + 1 - scenery.xMin, scenery.yMax + 1 - scenery.yMin);
+        finish(scenery.entity);
+    }
+    GroundDecor* const decor = tile->groundDecor.get();
+    if (decor == nullptr || !canMerge(decor->entity)) return;
+    mergeDecorNormals(client_, find, decor->entity, level, x, y);
+    finish(decor->entity);
+}
+
 void SceneGraph::mergeNormals() {
     for (int level = 0; level < levels(); level++) {
         for (int x = 0; x < SIZE; x++) {
-            for (int y = 0; y < SIZE; y++) {
-                Tile* const tile = tileAt(client_, level, x, y);
-                if (tile == nullptr) continue;
-                if (Wall* const wall = tile->wall.get()) {
-                    if (canMerge(wall->primary)) {
-                        rt4::mergeNormals(client_, wall->primary, level, x, y, 1, 1);
-                        if (canMerge(wall->secondary)) {
-                            rt4::mergeNormals(client_, wall->secondary, level, x, y, 1, 1);
-                            wall->primary->mergeNormals(client_, wall->secondary, 0, 0, 0, false);
-                            wall->secondary = wall->secondary->createModel(client_);
-                        }
-                        wall->primary = wall->primary->createModel(client_);
-                    }
-                }
-                for (int i = 0; i < tile->sceneryLen; i++) {
-                    Scenery& scenery = *tile->scenery[i];
-                    if (!canMerge(scenery.entity)) continue;
-                    rt4::mergeNormals(client_, scenery.entity, level, x, y, scenery.xMax + 1 - scenery.xMin, scenery.yMax + 1 - scenery.yMin);
-                    scenery.entity = scenery.entity->createModel(client_);
-                }
-                if (GroundDecor* const decor = tile->groundDecor.get()) {
-                    if (!canMerge(decor->entity)) continue;
-                    mergeDecorNormals(client_, decor->entity, level, x, y);
-                    decor->entity = decor->entity->createModel(client_);
-                }
-            }
+            for (int y = 0; y < SIZE; y++) mergeNormals(level, x, y, false, [this](Ref<Entity>& entity) { entity = entity->createModel(client_); });
         }
     }
 }

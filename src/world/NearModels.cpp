@@ -1,0 +1,213 @@
+#include "world/NearModels.h"
+
+#include <algorithm>
+
+#include "client/Client.h"
+#include "config/ConsoleProfile.h"
+#include "graphics/GlRenderer.h"
+#include "graphics/Model.h"
+#include "graphics/SoftwareModel.h"
+#include "world/LocModels.h"
+#include "world/MapLocs.h"
+#include "world/SceneGraph.h"
+#include "world/Tile.h"
+
+namespace rt4 {
+
+namespace {
+
+const int SIZE = SceneGraph::SIZE;
+
+struct WithoutModel : Entity {
+    explicit WithoutModel(int minY) : minY(minY) {}
+    const int minY;
+
+    virtual void updateModel(Client&, int, int, int, int, int) override {}
+    virtual void render(Client&, int, int, int, int, int, int, int, int, int64_t, int) override {}
+    virtual int getMinY() override { return minY; }
+};
+
+bool isMissing(const Ref<Entity>& entity) { return dynamic_cast<const WithoutModel*>(entity.get()) != nullptr; }
+
+// A model of an object, and where it is kept
+struct Place {
+    Ref<Entity>* entity;
+    int64_t key;
+    int layer;
+    bool isSecond;
+    int xMin, yMin, xMax, yMax;
+};
+
+// Those on a tile
+template <typename Use>
+void forEachPlace(Tile& tile, Use use) {
+    const int x = tile.x, y = tile.y;
+    if (Wall* const wall = tile.wall.get()) {
+        use(Place{&wall->primary, wall->key, MapLocs::WALL, false, x, y, x, y});
+        use(Place{&wall->secondary, wall->key, MapLocs::WALL, true, x, y, x, y});
+    }
+    if (WallDecor* const decor = tile.wallDecor.get()) {
+        use(Place{&decor->primary, decor->key, MapLocs::WALL_DECOR, false, x, y, x, y});
+        use(Place{&decor->secondary, decor->key, MapLocs::WALL_DECOR, true, x, y, x, y});
+    }
+    if (GroundDecor* const decor = tile.groundDecor.get()) use(Place{&decor->entity, decor->key, MapLocs::GROUND_DECOR, false, x, y, x, y});
+    for (int i = 0; i < tile.sceneryLen; i++) {
+        Scenery& it = *tile.scenery[i];
+        if (it.isLoc()) use(Place{&it.entity, it.key, MapLocs::SCENERY, false, it.xMin, it.yMin, it.xMax, it.yMax});
+    }
+}
+
+} // namespace
+
+NearModels::NearModels(Client& client) : client_(client), isWanted(ConsoleProfile::isOn()) {}
+NearModels::~NearModels() = default;
+
+void NearModels::clear() {
+    isOn_ = isWanted;
+    made = dropped = 0;
+    std::fill(&isThere_[0][0], &isThere_[0][0] + BLOCKS * BLOCKS, false);
+    missing_.clear();
+    changed_.clear();
+}
+
+Ref<Entity> NearModels::withoutModel(const Ref<Entity>& entity) {
+    if (dynamic_cast<const Mesh*>(entity.get()) == nullptr) return entity;  // none, or one that changes
+    const int minY = entity->getMinY();
+    Ref<Entity>& missing = missing_[minY];
+    if (missing == nullptr) missing = makeRef<WithoutModel>(minY);
+    return missing;
+}
+
+void NearModels::setChanged(int level, int layer, int x, int y) {
+    if (isOn_) changed_.insert({level, layer, x, y});
+}
+
+void NearModels::drop(int blockX, int blockY) {
+    isThere_[blockX][blockY] = false;
+    dropped++;
+    for (int level = 0; level < 4; level++) {
+        for (int x = blockX * BLOCK; x < (blockX + 1) * BLOCK; x++) {
+            for (int y = blockY * BLOCK; y < (blockY + 1) * BLOCK; y++) {
+                Tile* const tile = client_.scene.tileOfGround(level, x, y);
+                if (tile == nullptr) continue;
+                const int kept = client_.scene.isBridge(x, y) ? level - 1 : level;
+                forEachPlace(*tile, [&](const Place& place) {
+                    if (place.xMin != x || place.yMin != y || changed_.count({kept, place.layer, x, y}) != 0) return;
+                    *place.entity = withoutModel(*place.entity);
+                });
+            }
+        }
+    }
+}
+
+// The light on a model depends on those it touches. So they are made, too, and what was there is put back afterwards.
+void NearModels::make(const std::vector<std::pair<int, int>>& blocks) {
+    struct Made {
+        bool isNeeded;
+        Ref<Entity> before;
+    };
+    std::map<Ref<Entity>*, Made> made;
+    std::set<std::vector<int>> tiles;  // in the order in which the light is spread
+    const auto put = [&](const Place& place, int level, bool isNeeded) {
+        if (*place.entity == nullptr || made.count(place.entity) != 0) return false;
+        const Ref<Entity> model = MapLocs::makeModel(client_, place.key, level, place.isSecond);
+        if (model == nullptr) return false;
+        if (!isNeeded && !model->canMerge()) return false;
+        made[place.entity] = {isNeeded, *place.entity};
+        *place.entity = model;
+        tiles.insert({level, place.xMin, place.yMin});
+        return model->canMerge();
+    };
+    const auto putNeighbor = [&](Tile& tile, int level) {
+        const int kept = client_.scene.isBridge(tile.x, tile.y) ? level - 1 : level;
+        forEachPlace(tile, [&](const Place& place) {
+            const bool hasModel = isMissing(*place.entity) || dynamic_cast<const Model*>(place.entity->get()) != nullptr;
+            if (hasModel && place.layer != MapLocs::WALL_DECOR && changed_.count({kept, place.layer, place.xMin, place.yMin}) == 0) put(place, level, false);
+        });
+    };
+
+    // First all that are needed, then what they touch
+    std::vector<std::pair<int, Place>> merging;
+    for (const std::pair<int, int>& block : blocks) {
+        isThere_[block.first][block.second] = true;
+        this->made++;
+        for (int level = 0; level < 4; level++) {
+            for (int x = block.first * BLOCK; x < (block.first + 1) * BLOCK; x++) {
+                for (int y = block.second * BLOCK; y < (block.second + 1) * BLOCK; y++) {
+                    Tile* const tile = client_.scene.tileOfGround(level, x, y);
+                    if (tile == nullptr) continue;
+                    forEachPlace(*tile, [&](const Place& place) {
+                        if (place.xMin == x && place.yMin == y && isMissing(*place.entity) && put(place, level, true)) merging.push_back({level, place});
+                    });
+                }
+            }
+        }
+    }
+    for (const std::pair<int, Place>& one : merging) {
+        const Place& place = one.second;
+        for (int level = std::max(one.first - 1, 0); level <= std::min(one.first + 1, 3); level++) {
+            for (int x = std::max(place.xMin - 1, 0); x <= std::min(place.xMax + 1, SIZE - 1); x++) {
+                for (int y = std::max(place.yMin - 1, 0); y <= std::min(place.yMax + 1, SIZE - 1); y++) {
+                    if (Tile* const tile = client_.scene.tileOfGround(level, x, y)) putNeighbor(*tile, level);
+                }
+            }
+        }
+    }
+
+    const auto finish = [&](Ref<Entity>& entity) {
+        const auto found = made.find(&entity);
+        entity = found == made.end() || found->second.isNeeded ? entity->createModel(client_) : found->second.before;
+    };
+    for (const std::vector<int>& tile : tiles) client_.scene.mergeNormals(tile[0], tile[1], tile[2], true, finish);
+    for (auto& one : made) {
+        if (!one.second.isNeeded) *one.first = one.second.before;
+    }
+
+    client_.locModels.clearStill();  // so that no model is still to be changed
+    if (client_.gl.enabled) {
+        // Without HD's lighting, copies of a model share their colours, and the one that is drawn first decides what light is
+        // in them. At least those of an earlier time shouldn't.
+        client_.locModels.clearSources();
+        return;
+    }
+    hasSources_ = true;
+    SoftwareModel::Packing packing;
+    for (auto& one : made) {
+        if (!one.second.isNeeded) continue;
+        if (SoftwareModel* const model = dynamic_cast<SoftwareModel*>(one.first->get())) model->pack(packing);
+    }
+}
+
+void NearModels::prepare(int fromX, int toX, int fromY, int toY) {
+    if (!isOn_ || client_.scene.isUnderwater()) return;
+    const auto distance = [](int block, int from, int to) { return std::max(std::max(from - (block * BLOCK + BLOCK - 1), block * BLOCK - (to - 1)), 0); };
+    std::vector<std::pair<int, int>> blocks;
+    std::pair<int, int> next;
+    int nearest = AHEAD + 1;
+    for (int x = 0; x < BLOCKS; x++) {
+        for (int y = 0; y < BLOCKS; y++) {
+            const int away = std::max(distance(x, fromX, toX), distance(y, fromY, toY));
+            if (isThere_[x][y]) {
+                if (away > BEHIND) drop(x, y);
+            } else if (away == 0) {
+                blocks.push_back({x, y});
+            } else if (away < nearest) {
+                nearest = away;
+                next = {x, y};
+            }
+        }
+    }
+    if (blocks.empty() && nearest <= AHEAD) blocks.push_back(next);  // only one in a frame
+    if (!blocks.empty()) {
+        make(blocks);
+    } else if (hasSources_) {
+        client_.locModels.clearSources();
+        hasSources_ = false;
+    }
+}
+
+void NearModels::need(int x, int y) {
+    if (isOn_ && x >= 0 && y >= 0 && x < SIZE && y < SIZE && !isThere_[x / BLOCK][y / BLOCK]) make({{x / BLOCK, y / BLOCK}});
+}
+
+} // namespace rt4

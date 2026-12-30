@@ -27,6 +27,7 @@
 #include "world/Lights.h"
 #include "world/Occlusion.h"
 #include "world/Roofs.h"
+#include "world/NearModels.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
 #include "world/Tile.h"
@@ -737,6 +738,7 @@ void SceneRenderer::draw(const Camera& camera, int playerX, int playerY) {
     fromY = std::max(my.cameraY - client_.scene.visibility, 0);
     toX = std::min(my.cameraX + client_.scene.visibility, SIZE);
     toY = std::min(my.cameraY + client_.scene.visibility, SIZE);
+    client_.nearModels.prepare(fromX, toX, fromY, toY);
     findTilesInView(client_, my);
     client_.lights.setCamera(my.camera.x, my.camera.y, my.camera.height);
     client_.occlusion.setCamera(my.camera.x, my.camera.y, my.camera.height);
