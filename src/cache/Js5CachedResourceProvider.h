@@ -29,6 +29,7 @@ public:
     Array<int8_t> fetchGroup(int group) override;
     void prefetchGroup(int group) override;
     int getPercentageComplete(int group) override;
+    bool isOnDisk(int group) const override { return cache_ != nullptr && status_[(size_t)group] == SOUND; }
 
     void prefetchAll();  // fetches every group ahead, once it is known which ones the disk has
     void processPrefetchQueue();
@@ -40,13 +41,14 @@ public:
     int getTotalVerifiedGroups() const;
 
 private:
-    enum Status : int8_t { UNKNOWN, SOUND, NOT_ON_DISK };
+    enum Status : int8_t { UNKNOWN, SOUND, WRITTEN, NOT_ON_DISK };  // WRITTEN: given to the disk, and sound, but not read from it yet
     enum Purpose { NOW, VERIFY, AHEAD };  // for the game, to see if the disk's copy is sound, or to have it on disk
 
     Ref<Js5Request> request(int group, Purpose purpose);  // null while it hasn't come
     void requestIndex();
     void retry(int group, const Ref<Js5Request>& failed);
-    void setSound(int group);
+    void setSound(int group, Status how);
+    bool isSound(int group) const { return status_[(size_t)group] == SOUND || status_[(size_t)group] == WRITTEN; }
     void walk();
     bool walk(Purpose purpose);
     void dropOrphans();

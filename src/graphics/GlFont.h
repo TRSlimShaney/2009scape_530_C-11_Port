@@ -27,7 +27,12 @@ protected:
     virtual void drawGlyph(Client& client, int character, int x, int y, int color, int alpha) override;
 
 private:
+    // Not in the original: on a console the letters are made smaller, which takes a smooth texture (ConsoleProfile). It is
+    // white, with 4 bits for the opacity, and has a clear pixel between them.
+    const bool isSmooth_;
     int texture_, textureSize_, lists_[256];
+
+    int textureBytes() const { return textureSize_ * textureSize_ * (isSmooth_ ? 1 : 2); }
     const int context_;
 };
 

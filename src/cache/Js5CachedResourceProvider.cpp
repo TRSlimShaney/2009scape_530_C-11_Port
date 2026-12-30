@@ -97,10 +97,9 @@ int Js5CachedResourceProvider::getPercentageComplete(int group) {
     return found == requests_.end() ? 0 : found->second->getPercentageComplete();
 }
 
-void Js5CachedResourceProvider::setSound(int group) {
-    if (status_[(size_t)group] == SOUND) return;
-    verifiedGroups_++;
-    status_[(size_t)group] = SOUND;
+void Js5CachedResourceProvider::setSound(int group, Status how) {
+    if (!isSound(group)) verifiedGroups_++;
+    status_[(size_t)group] = how;
 }
 
 void Js5CachedResourceProvider::retry(int group, const Ref<Js5Request>& failed) {
@@ -146,7 +145,7 @@ Ref<Js5Request> Js5CachedResourceProvider::request(int group, Purpose purpose) {
             retry(group, request);
             return nullptr;
         }
-        setSound(group);
+        setSound(group, SOUND);
     } else {
         if (!sound) {
             netQueue_->rekey();
@@ -159,7 +158,7 @@ Ref<Js5Request> Js5CachedResourceProvider::request(int group, Purpose purpose) {
         data[data.length() - 1] = (int8_t)version;
         if (cache_ != nullptr) {
             cacheQueue_->write(cache_, group, data);
-            setSound(group);
+            setSound(group, WRITTEN);
         }
     }
     if (!request->urgent) requests_.erase(group);
@@ -177,7 +176,7 @@ void Js5CachedResourceProvider::processPrefetchQueue() {
         if (group < 0 || group >= index_->capacity || index_->groupSizes.at(group) == 0) return true;
         if (status_[(size_t)group] == UNKNOWN) request(group, VERIFY);
         if (status_[(size_t)group] == NOT_ON_DISK) request(group, AHEAD);
-        return status_[(size_t)group] == SOUND;
+        return isSound(group);
     }), prefetches_.end());
 }
 
@@ -210,7 +209,7 @@ void Js5CachedResourceProvider::walk() {
 bool Js5CachedResourceProvider::walk(Purpose purpose) {
     const auto advance = [this, purpose](int group) {
         const auto isDone = [this, purpose, group] {
-            return purpose == VERIFY ? status_[(size_t)group] != UNKNOWN : status_[(size_t)group] == SOUND;
+            return purpose == VERIFY ? status_[(size_t)group] != UNKNOWN : isSound(group);
         };
         if (!isDone()) request(group, purpose);
         return isDone();

@@ -22,6 +22,9 @@ int textLeading(const std::string& name, int style, int size);
 bool renderText(const std::string& name, int style, int size, const std::string& s,
                 std::vector<uint8_t>& mask, int& width, int& height, int& baseline);
 
+// Gives back the fonts' files, about 1 MB each, until they are needed again. What was drawn with them stays.
+void forgetFonts();
+
 } // namespace platform
 
 #endif

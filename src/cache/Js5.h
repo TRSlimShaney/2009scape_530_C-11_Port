@@ -2,6 +2,7 @@
 #define RT4_JS5_H
 
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
 
 #include "core/Array.h"
@@ -20,7 +21,8 @@ class Js5ResourceProvider;
 class Js5 {
 public:
     // Packed groups can be forgotten once they are unpacked, and files once they are fetched.
-    Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked);
+    // rereads, not in the original: packed groups that are on disk aren't kept at all, for want of memory.
+    Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked, bool rereads = false);
     ~Js5();
 
     bool isIndexReady();
@@ -56,6 +58,8 @@ private:
     bool isFileValid(int group, int file);
     int getFileId(int group, const Text& file) const;
     void fetchGroup(int group);
+    Array<int8_t> packed(int group) const;  // null if it isn't here
+    bool isThere(int group) const;          // here, or on the disk to be read again
     bool isUnpacked(int group, int file) const;
     bool makeUnpacked(int group, int file, ArrayView<const int> key);
     bool unpack(int group, ArrayView<const int> key);
@@ -64,9 +68,11 @@ private:
     const Borrowed<Js5ResourceProvider> provider_;
     const bool discardPacked_;
     const bool discardUnpacked_;
+    const bool rereads_;
     Borrowed<Js5Index> index_;
-    std::vector<Array<int8_t>> packed_;                 // by group
-    std::vector<std::vector<Array<int8_t>>> unpacked_;  // by group and file; no files for a group that isn't unpacked
+    // By group, only those that are here
+    std::unordered_map<int, Array<int8_t>> packed_;
+    std::unordered_map<int, std::vector<Array<int8_t>>> unpacked_;  // and by file
 };
 
 } // namespace rt4

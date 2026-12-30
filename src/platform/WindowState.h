@@ -33,6 +33,7 @@ struct WindowState {
     // Of any thread, with the lock
     std::mutex lock;
     std::vector<uint32_t> pixels;  // 0x00RRGGBB
+    bool keepsPixels = true;       // else they are only in the texture
     int width = 0, height = 0;
     Scaling::Box picture = {0, 0, 0, 0}, shape = {0, 0, 0, 0};  // Window::setPicture's sizes, if there are any
     int shownWidth = 0, shownHeight = 0;                        // the window's own
@@ -62,6 +63,7 @@ WindowState* frontWindow();  // the full-screen one if there is one, else the fi
 void createRenderer(WindowState& state);
 void destroyRenderer(WindowState& state);
 void present(WindowState& state);
+void updateTexture(WindowState& state, const Scaling::Box& area, const uint32_t* pixels, int perRow);  // for one that keeps no pixels
 void toCanvas(WindowState& state, int& x, int& y);  // the mouse's place in the window, as the game sees it
 
 // ---- WindowInput.cpp, on the platform's thread ----

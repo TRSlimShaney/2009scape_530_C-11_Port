@@ -75,6 +75,8 @@
 #include "ui/PortMenu.h"
 #include "client/MemoryMeter.h"
 #include "config/ConsoleProfile.h"
+#include "platform/Overlay.h"
+#include "platform/Text.h"
 #include "ui/ScreenAreas.h"
 #include "ui/Selection.h"
 #include "ui/SmaaMenu.h"
@@ -913,6 +915,7 @@ void Client::mainRedraw() {
     draw(*this, isEverything);
     if (state != STARTING) show(*this, isEverything);
     if (loading.isDone) Caches::age(*this);
+    if (ConsoleProfile::isOn() && (state == TITLE || state == PLAYING) && !platform::Overlay::isOpen()) platform::forgetFonts();
     if (preferences.safeMode && state == TITLE && interfaces.topLevelInterface != -1) {
         preferences.safeMode = false;
         preferences.write();

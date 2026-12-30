@@ -297,6 +297,7 @@ Row widescreenRow(Client& client) {
         client.useConsolePicture();
         client.displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
     };
+    row.isUsable = !ConsoleProfile::isSd();
     return row;
 }
 

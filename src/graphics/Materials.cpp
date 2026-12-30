@@ -19,6 +19,8 @@
 #include "world/SceneGraph.h"
 #include "world/Tile.h"
 
+#include "config/ConsoleProfile.h"
+
 namespace rt4 {
 
 void MaterialState::applyCamera() {
@@ -107,6 +109,7 @@ void Materials::load() {
     client_.materialState.hasNoiseDepth = client_.gl.extTexture3dSupported;
     client_.materialState.ridges = uploadNoise(client_, my.ridges);
     client_.materialState.streaks = uploadNoise(client_, my.streaks);
+    if (ConsoleProfile::isOn()) my.ridges = my.streaks = nullptr;  // made again if need be
     my.depthOnUnit2 = client_.gl.maxTextureUnits > 2 && client_.materialState.hasNoiseDepth;
     my.materials[SPECULAR] = makeSpecularMaterial(client_);
     my.materials[LIQUID] = makeLiquidMaterial(client_);

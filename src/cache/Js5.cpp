@@ -9,12 +9,21 @@
 #include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/Errors.h"
-#include "core/IntHashTable.h"
 
 namespace rt4 {
 
-Js5::Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked)
-    : provider_(provider), discardPacked_(discardPacked), discardUnpacked_(discardUnpacked) {}
+namespace {
+
+// The first place, or -1. Names are looked for seldom, and there are few.
+int placeOf(ArrayView<const int> hashes, int hash) {
+    const int* const found = std::find(hashes.begin(), hashes.end(), hash);
+    return found == hashes.end() ? -1 : (int)(found - hashes.begin());
+}
+
+} // namespace
+
+Js5::Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked, bool rereads)
+    : provider_(provider), discardPacked_(discardPacked), discardUnpacked_(discardUnpacked), rereads_(rereads) {}
 
 Js5::~Js5() = default;
 
@@ -23,10 +32,7 @@ Js5::~Js5() = default;
 bool Js5::isIndexReady() {
     if (index_ != nullptr) return true;
     index_ = provider_->fetchIndex();
-    if (index_ == nullptr) return false;
-    packed_.resize((size_t)index_->capacity);
-    unpacked_.resize((size_t)index_->capacity);
-    return true;
+    return index_ != nullptr;
 }
 
 bool Js5::isGroupValid(int group) { return isIndexReady() && group >= 0 && group < index_->capacity && index_->groupCapacities.at(group) != 0; }
@@ -42,41 +48,46 @@ int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->grou
 
 UniqueArray<int> Js5::getFileIds(int group) {
     if (!isGroupValid(group)) return {};
-    if (!index_->fileIds.at(group).empty()) return index_->fileIds.at(group).clone();
+    if (!index_->fileIds(group).empty()) return index_->fileIds(group).clone();
     UniqueArray<int> all(index_->groupSizes.at(group));
     for (int i = 0; i < all.length(); i++) all[i] = i;
     return all;
 }
 
 int Js5::getGroupId(const Text& group) {
-    if (!isIndexReady() || index_->groupNameHashTable == nullptr) return -1;  // an index can be without names
-    const int id = index_->groupNameHashTable->get(group.toLowerCase().hash());
+    if (!isIndexReady() || index_->groupNameHashes.empty()) return -1;  // an index can be without names
+    const int id = placeOf(index_->groupNameHashes, group.toLowerCase().hash());
     return isGroupValid(id) ? id : -1;
 }
 
 int Js5::getFileId(int group, const Text& file) const {
-    if (group >= index_->fileNameHashTables.length() || index_->fileNameHashTables.at(group) == nullptr) return -1;
-    return index_->fileNameHashTables.at(group)->get(file.toLowerCase().hash());
+    if (group >= index_->capacity) return -1;
+    return placeOf(index_->fileNameHashes(group), file.toLowerCase().hash());
 }
 
 void Js5::discardNames(bool groups) {
-    if (!isIndexReady()) return;
-    if (groups) {
-        index_->groupNameHashes.clear();
-        index_->groupNameHashTable = nullptr;
-    }
-    index_->fileNameHashes.clear();
-    index_->fileNameHashTables.clear();
+    if (isIndexReady()) index_->discardNames(groups);
 }
 
 // ---- Getting it --------------------------------------------------------------------------------
 
-void Js5::fetchGroup(int group) { packed_[(size_t)group] = provider_->fetchGroup(group); }
+void Js5::fetchGroup(int group) {
+    const Array<int8_t> data = provider_->fetchGroup(group);
+    if (data != nullptr) packed_[group] = data;
+    else packed_.erase(group);
+}
+
+Array<int8_t> Js5::packed(int group) const {
+    const auto found = packed_.find(group);
+    return found == packed_.end() ? Array<int8_t>() : found->second;
+}
+
+bool Js5::isThere(int group) const { return packed_.count(group) != 0 || (rereads_ && provider_->isOnDisk(group)); }
 
 bool Js5::isGroupReady(int group) {
     if (!isGroupValid(group)) return false;
-    if (packed_[(size_t)group] == nullptr) fetchGroup(group);
-    return packed_[(size_t)group] != nullptr;
+    if (!isThere(group)) fetchGroup(group);
+    return isThere(group);
 }
 
 bool Js5::isFileReady(int group, int file) { return isFileValid(group, file) && (isUnpacked(group, file) || isGroupReady(group)); }
@@ -100,15 +111,16 @@ bool Js5::fetchAll() {
     if (!isIndexReady()) return false;
     bool isReady = true;
     for (const int group : index_->groupIds) {
-        if (packed_[(size_t)group] == nullptr) fetchGroup(group);
-        isReady &= packed_[(size_t)group] != nullptr;
+        if (!isThere(group)) fetchGroup(group);
+        isReady &= isThere(group);
+        if (rereads_ && provider_->isOnDisk(group)) packed_.erase(group);
     }
     return isReady;
 }
 
 int Js5::getPercentageComplete(int group) {
     if (!isGroupValid(group)) return 0;
-    return packed_[(size_t)group] == nullptr ? provider_->getPercentageComplete(group) : 100;
+    return isThere(group) ? 100 : provider_->getPercentageComplete(group);
 }
 
 int Js5::getPercentageComplete() {
@@ -132,16 +144,16 @@ bool Js5::makeUnpacked(int group, int file, ArrayView<const int> key) {
 }
 
 Array<int8_t> Js5::peekFile(int group, int file) {
-    return makeUnpacked(group, file, {}) ? unpacked_[(size_t)group][(size_t)file] : Array<int8_t>();
+    return makeUnpacked(group, file, {}) ? unpacked_[group][(size_t)file] : Array<int8_t>();
 }
 
 Array<int8_t> Js5::fetchFile(int group, int file, ArrayView<const int> key) {
     if (!makeUnpacked(group, file, key)) return nullptr;
-    std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
+    std::vector<Array<int8_t>>& files = unpacked_[group];
     const Array<int8_t> data = files[(size_t)file];
     if (discardUnpacked_) {
         files[(size_t)file] = nullptr;
-        if (files.size() == 1) files.clear();
+        if (std::all_of(files.begin(), files.end(), [](const Array<int8_t>& other) { return other == nullptr; })) unpacked_.erase(group);
     }
     return data;
 }
@@ -160,22 +172,22 @@ Array<int8_t> Js5::fetchFile(int id) {
 }
 
 void Js5::discardUnpacked(int group) {
-    if (isGroupValid(group)) unpacked_[(size_t)group].clear();
+    unpacked_.erase(group);
 }
 
 void Js5::discardUnpacked() {
-    for (std::vector<Array<int8_t>>& files : unpacked_) files.clear();
+    unpacked_.clear();
 }
 
 // ---- Unpacking ---------------------------------------------------------------------------------
 
 bool Js5::isUnpacked(int group, int file) const {
-    const std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
-    return !files.empty() && files[(size_t)file] != nullptr;
+    const auto files = unpacked_.find(group);
+    return files != unpacked_.end() && !files->second.empty() && files->second[(size_t)file] != nullptr;
 }
 
 Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
-    Array<int8_t> data = packed_[(size_t)group];
+    Array<int8_t> data = packed(group);
     if (!key.empty() && std::any_of(key.begin(), key.end(), [](int part) { return part != 0; })) {
         data = copyOf(data);
         Buffer(data).tinydec(key, data.length());
@@ -190,9 +202,9 @@ Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
 }
 
 bool Js5::unpack(int group, ArrayView<const int> key) {
-    if (packed_[(size_t)group] == nullptr) return false;
+    if (packed(group) == nullptr) return false;
     const int count = index_->groupSizes.at(group);
-    std::vector<Array<int8_t>>& files = unpacked_[(size_t)group];
+    std::vector<Array<int8_t>>& files = unpacked_[group];
     files.resize((size_t)index_->groupCapacities.at(group));
     const auto file = [&](int i) -> Array<int8_t>& { return files[(size_t)index_->fileId(group, i)]; };
     bool isDone = true;
@@ -200,7 +212,7 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
     if (isDone) return true;
 
     const Array<int8_t> data = uncompress(group, key);
-    if (discardPacked_) packed_[(size_t)group] = nullptr;
+    if (discardPacked_ || (rereads_ && provider_->isOnDisk(group))) packed_.erase(group);
     if (count == 1) {
         file(0) = data;
         return true;

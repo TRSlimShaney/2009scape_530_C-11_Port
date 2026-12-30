@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
     }
     std::string console;
     if (rt4::options::get("rt4.console", console)) {
-        rt4::ConsoleProfile::turn(true);
+        rt4::ConsoleProfile::turn(true, console == "sd");
         rt4::MemoryUse::start();
     }
     // With RT4_TRACE=terminate or RT4_TRACE=crash (or *), an uncaught C++ exception or a crash

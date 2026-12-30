@@ -49,10 +49,16 @@ Window::Box common(const Window::Box& a, const Window::Box& b) {
     return Window::Box{x, y, std::min(a.x + a.width, b.x + b.width) - x, std::min(a.y + a.height, b.y + b.height) - y};
 }
 
-// With the lock. Areas are in the window.
-void fillArea(WindowState& state, const Window::Box& wanted, int rgb) {
+// With the lock, which it may give back. Areas are in the window.
+void fillArea(WindowState& state, std::unique_lock<std::mutex>& lock, const Window::Box& wanted, int rgb) {
     const Window::Box area = common(wanted, {0, 0, state.width, state.height});
     if (area.width <= 0 || area.height <= 0) return;
+    if (!state.keepsPixels) {
+        lock.unlock();
+        const std::vector<uint32_t> pixels((size_t)area.width * area.height, (uint32_t)rgb & 0xFFFFFF);
+        callOnPlatform([&] { updateTexture(state, area, pixels.data(), area.width); });
+        return;
+    }
     for (int row = area.y; row < area.y + area.height; row++) std::fill_n(state.pixels.begin() + (size_t)row * state.width + area.x, area.width, (uint32_t)rgb & 0xFFFFFF);
     state.isChanged = true;
 }
@@ -80,10 +86,10 @@ void WindowState::resize(int newWidth, int newHeight) {
         newWidth = picture.width;
         newHeight = picture.height;
     }
-    if (width == newWidth && height == newHeight && !pixels.empty()) return;
+    if (width == newWidth && height == newHeight && pixels.empty() != keepsPixels) return;
     width = newWidth;
     height = newHeight;
-    pixels.assign((size_t)width * height, 0);
+    std::vector<uint32_t>(keepsPixels ? (size_t)width * height : 0).swap(pixels);
     isChanged = true;
 }
 
@@ -224,12 +230,13 @@ void Window::setSize(int width, int height) {
     });
 }
 
-void Window::setPicture(const Size& picture, const Size& shape) {
+void Window::setPicture(const Size& picture, const Size& shape, bool isKept) {
     callOnPlatform([=] {
         if (state_->window != nullptr) SDL_SetWindowMinimumSize(state_->window, picture.width, picture.height);  // it is drawn at its size first
         std::lock_guard<std::mutex> lock(state_->lock);
         state_->picture = {0, 0, picture.width, picture.height};
         state_->shape = {0, 0, shape.width, shape.height};
+        state_->keepsPixels = isKept;
         state_->resize(state_->shownWidth, state_->shownHeight);
     });
 }
@@ -301,11 +308,17 @@ void Window::removeCanvas() {
 
 void Window::drawOnCanvas(const int* pixels, int width, int height, const Box& part) {
     {
-        std::lock_guard<std::mutex> lock(state_->lock);
-        const Box& canvas = state_->canvas;
+        std::unique_lock<std::mutex> lock(state_->lock);
+        const Box canvas = state_->canvas;
         const Box onCanvas = common(common(part, {0, 0, width, height}), {0, 0, canvas.width, canvas.height});
         const Box area = common({onCanvas.x + canvas.x, onCanvas.y + canvas.y, onCanvas.width, onCanvas.height}, {0, 0, state_->width, state_->height});
         if (!state_->hasCanvas || area.width <= 0 || area.height <= 0) return;
+        if (!state_->keepsPixels) {
+            lock.unlock();
+            const int* const first = pixels + (size_t)(area.y - canvas.y) * width + (area.x - canvas.x);
+            callOnPlatform([&] { updateTexture(*state_, area, reinterpret_cast<const uint32_t*>(first), width); });
+            return;
+        }
         for (int row = area.y; row < area.y + area.height; row++)
             std::copy_n(pixels + (size_t)(row - canvas.y) * width + (area.x - canvas.x), area.width, state_->pixels.begin() + (size_t)row * state_->width + area.x);
         state_->isChanged = true;
@@ -315,17 +328,17 @@ void Window::drawOnCanvas(const int* pixels, int width, int height, const Box& p
 
 void Window::fillOnCanvas(const Box& area, int rgb) {
     {
-        std::lock_guard<std::mutex> lock(state_->lock);
-        const Box& canvas = state_->canvas;
-        if (state_->hasCanvas) fillArea(*state_, common({area.x + canvas.x, area.y + canvas.y, area.width, area.height}, canvas), rgb);
+        std::unique_lock<std::mutex> lock(state_->lock);
+        const Box canvas = state_->canvas;
+        if (state_->hasCanvas) fillArea(*state_, lock, common({area.x + canvas.x, area.y + canvas.y, area.width, area.height}, canvas), rgb);
     }
     wake();
 }
 
 void Window::fill(const Box& area, int rgb) {
     {
-        std::lock_guard<std::mutex> lock(state_->lock);
-        fillArea(*state_, area, rgb);
+        std::unique_lock<std::mutex> lock(state_->lock);
+        fillArea(*state_, lock, area, rgb);
     }
     wake();
 }

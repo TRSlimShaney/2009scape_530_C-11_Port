@@ -11,14 +11,14 @@
 
 namespace rt4 {
 
-int64_t MemoryMeter::room() { return (int64_t)(ConsoleProfile::MEMORY - ConsoleProfile::SYSTEM) << 20; }
+int64_t MemoryMeter::room() { return (int64_t)(ConsoleProfile::memory() - ConsoleProfile::system()) << 20; }
 
 MemoryMeter::Use MemoryMeter::now() const {
     Use use;
     use.own = MemoryUse::bytes();
     use.textures = (int64_t)client_.glCleaner.onCardTexture + client_.glCleaner.onCard2d;
     use.geometry = client_.glCleaner.onCardGeometry;
-    use.screen = (int64_t)client_.frameWidth * client_.frameHeight * 4 * 3;
+    if (!ConsoleProfile::isSd()) use.screen = (int64_t)client_.frameWidth * client_.frameHeight * 4 * 3;
     return use;
 }
 

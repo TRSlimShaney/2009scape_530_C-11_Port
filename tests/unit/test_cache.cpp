@@ -22,7 +22,6 @@
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/Files.h"
-#include "core/IntHashTable.h"
 #include "core/Text.h"
 
 using namespace rt4;
@@ -32,6 +31,27 @@ namespace {
 std::string S(int64_t v) { return std::to_string((long long)v); }
 // java.util.zip.CRC32.getValue(): the same CRC, unsigned
 int64_t crc(const Array<int8_t>& b) { return (int64_t)(uint32_t)Buffer::crc32(b, b.length()); }
+// An archive that keeps no packed groups gives the same files, any number of times.
+class SureProvider : public DiskProvider {
+public:
+    using DiskProvider::DiskProvider;
+    bool isOnDisk(int) const override { return true; }
+};
+
+void rereads(DiskCache& cache) {
+    const int CONFIGS = 2;
+    const Borrowed<Js5> usual = cache.archive(CONFIGS);
+    const Owned<Js5> sparing = makeOwned<Js5>(cache.provider<SureProvider>(CONFIGS), false, true, true);
+    if (!usual->fetchAll() || !sparing->fetchAll()) throw Error("Not all there");
+    for (int group = 0; group < usual->capacity(); group++)
+        for (const int file : usual->getFileIds(group))
+            for (int time = 0; time < 2; time++) {
+                const Array<int8_t> one = usual->fetchFile(group, file), other = sparing->fetchFile(group, file);
+                if (one == nullptr || other == nullptr || one.length() != other.length() || !std::equal(one.data(), one.data() + one.length(), other.data())) throw Error("Another file");
+                if (time == 0 && file % 50 != 0) break;
+            }
+}
+
 int64_t crcInts(ArrayView<const int> a) {
     if (a.empty()) return -1;
     Array<int8_t> bytes(a.length() * 4);
@@ -80,6 +100,7 @@ int main(int argc, char** argv) {
         diskCache.open(dir);
         int archives = (int)(diskCache.masterIndex->length() / 6);
         check("cache archives=" + S(archives) + " dat2=" + S(diskCache.data->length()));
+        if (part == 0) rereads(diskCache);
         for (int archive = 0; archive < archives; archive++) {
             if (files::length(dir + "/main_file_cache.idx" + S(archive)) < 0) {
                 check("A " + S(archive) + " missing");
@@ -103,7 +124,7 @@ int main(int argc, char** argv) {
             check("A " + S(archive) + " crc=" + S(ix->checksum) + " ver=" + S(ix->version) + " size=" + S(ix->size) + " cap=" + S(ix->capacity) +
                   " ids=" + S(crcInts(ix->groupIds)) + " sums=" + S(crcInts(ix->groupChecksums)) + " vers=" + S(crcInts(ix->groupVersions)) +
                   " names=" + S(crcInts(ix->groupNameHashes)) + " sizes=" + S(crcInts(ix->groupSizes)) + " caps=" + S(crcInts(ix->groupCapacities)) +
-                  " name=" + S(ix->groupNameHashTable == nullptr ? -2 : ix->groupNameHashTable->get(ix->groupNameHashes.empty() ? 0 : ix->groupNameHashes[ix->groupIds[0]])));
+                  " name=" + S(ix->groupNameHashes.empty() ? -2 : (int)(std::find(ix->groupNameHashes.begin(), ix->groupNameHashes.end(), ix->groupNameHashes[ix->groupIds[0]]) - ix->groupNameHashes.begin())));
             for (int gi = 0; gi < ix->groupIds.length(); gi++) {
                 if (gi % parts != part) {
                     skip();
@@ -111,7 +132,7 @@ int main(int argc, char** argv) {
                 }
                 int g = ix->groupIds[gi];
                 const std::string start = "G " + S(archive) + " " + S(g) + " c=" + S(js5->getGroupCapacity(g)) +
-                                " fids=" + S(crcInts(ix->fileIds[g])) + " fnames=" + S(ix->fileNameHashes.empty() ? -1 : crcInts(ix->fileNameHashes[g]));
+                                " fids=" + S(crcInts(ix->fileIds(g))) + " fnames=" + S(crcInts(ix->fileNameHashes(g)));
                 std::string s;
                 for (int attempt = 0;; attempt++) {
                     s = start;

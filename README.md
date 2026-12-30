@@ -158,6 +158,14 @@ off for the system and the program. The computer's graphics driver, SDL and othe
 Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 640 x 480 pixels, but is laid out for a
 television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences.
 
+`-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
+picture is SD's 765 x 503, and there is no widescreen.
+
+The letters of the high detail profile are smoothed when they are made smaller, without a shader, which the Wii lacks.
+
+To save memory both read packed files from the disk again instead of keeping them, and give back the menu's font when
+the menu is closed. SD also has no second copy of the picture and none of HD's noise tables.
+
 ### MIDI device
 
 Music played by, in the F10 menu, sends the music to a MIDI device of the computer, such as the Microsoft GS

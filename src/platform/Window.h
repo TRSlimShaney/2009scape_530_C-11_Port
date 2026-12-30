@@ -29,8 +29,9 @@ public:
     Size size() const;
     void setSize(int width, int height);
     // Has the game draw a picture of this size, whatever the window's: size() is then the picture's. It is shown as large
-    // as fits in this shape, as a television does with a console's.
-    void setPicture(const Size& picture, const Size& shape);
+    // as fits in this shape, as a television does with a console's. Unless it is kept, the window has no pixels of its own:
+    // drawing waits until they are the graphics card's.
+    void setPicture(const Size& picture, const Size& shape, bool isKept);
     Size shownSize() const;  // the window's own
     void setTitle(const std::string& title);
     void setIcon(const int* rgb, int width, int height);

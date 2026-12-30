@@ -18,6 +18,8 @@ public:
     virtual Array<int8_t> fetchGroup(int group) = 0;
     virtual void prefetchGroup(int group) = 0;
     virtual int getPercentageComplete(int group) = 0;
+    // Whether fetchGroup can be relied on to have it at once, any number of times: it has been read from the disk, and was sound
+    virtual bool isOnDisk(int) const { return false; }
 };
 
 } // namespace rt4

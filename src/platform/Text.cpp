@@ -256,6 +256,12 @@ int textLeading(const std::string& name, int style, int size) {
     return roundUp(m.descent * size + m.leading * size) - descentOf(f, style, size);
 }
 
+void forgetFonts() {
+    std::lock_guard<std::mutex> l(g_lock);
+    for (const std::pair<const int, Face*>& face : g_faces) delete face.second;
+    g_faces.clear();
+}
+
 bool renderText(const std::string& name, int style, int size, const std::string& s,
                 std::vector<uint8_t>& mask, int& width, int& height, int& baseline) {
     std::lock_guard<std::mutex> l(g_lock);

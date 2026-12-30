@@ -110,6 +110,7 @@ const GLenum GL_LINES = 1;
 const GLenum GL_LINE_LOOP = 2;
 const GLenum GL_LINK_STATUS = 0x8B82;
 const GLenum GL_LUMINANCE_ALPHA = 0x190A;
+const GLenum GL_LUMINANCE4_ALPHA4 = 0x8043;
 const GLenum GL_MATRIX_MODE = 0x0BA0;
 const GLenum GL_MAX_TEXTURE_COORDS = 0x8871;
 const GLenum GL_MAX_TEXTURE_IMAGE_UNITS = 0x8872;

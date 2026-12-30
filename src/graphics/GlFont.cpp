@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "config/ConsoleProfile.h"
 #include "core/Array.h"
 #include "core/Errors.h"
 #include "core/IntUtils.h"
@@ -18,39 +19,44 @@
 
 namespace rt4 {
 
-GlFont::GlFont(Client& client, const Array<int8_t>& data, const SpriteFile& sprites) : Font(data, sprites), client_(client), texture_(platform::OpenGl::newTexture()), context_(client_.glCleaner.contextId) {
+GlFont::GlFont(Client& client, const Array<int8_t>& data, const SpriteFile& sprites) : Font(data, sprites), client_(client), isSmooth_(ConsoleProfile::isOn()), texture_(platform::OpenGl::newTexture()), context_(client_.glCleaner.contextId) {
     int cell = 0;
     for (const Glyph& glyph : glyphs_) cell = std::max(cell, std::max(glyph.width, glyph.height));
-    textureSize_ = ints::roundUpToPowerOf2(cell * 16);
+    textureSize_ = ints::roundUpToPowerOf2((cell + (isSmooth_ ? 1 : 0)) * 16);
     cell = textureSize_ / 16;
 
     std::vector<uint8_t> texture(textureSize_ * textureSize_ * 2);  // brightness and opacity
+    if (isSmooth_) for (size_t i = 0; i < texture.size(); i += 2) texture[i] = 255;  // or the edges would be dark
     for (int i = 0; i < 256; i++) {
         const int8_t* from = sprites.frames[i].pixels.data();
         for (int y = 0; y < glyphs_[i].height; y++) {
             uint8_t* to = texture.data() + ((i / 16 * cell + y) * textureSize_ + i % 16 * cell) * 2;
-            for (int x = 0; x < glyphs_[i].width; x++, to += 2) to[0] = to[1] = *from++ == 0 ? 0 : 255;
+            for (int x = 0; x < glyphs_[i].width; x++, to += 2) {
+                to[1] = *from++ == 0 ? 0 : 255;
+                if (!isSmooth_) to[0] = to[1];
+            }
         }
     }
     client_.gl.setTextureId(texture_);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, textureSize_, textureSize_, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, texture.data());
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, isSmooth_ ? GL_LUMINANCE4_ALPHA4 : GL_LUMINANCE_ALPHA, textureSize_, textureSize_, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, texture.data());
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, isSmooth_ ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, isSmooth_ ? GL_LINEAR : GL_NEAREST);
     client_.glCleaner.onCard2d += (int)texture.size();
 
     for (int i = 0; i < 256; i++) {
-        const float width = (float)glyphs_[i].width, height = (float)glyphs_[i].height;
-        const float left = (float)(i % 16) / 16.0f, top = (float)(i / 16) / 16.0f;
-        const float right = left + width / (float)textureSize_, bottom = top + height / (float)textureSize_;
+        const float edge = isSmooth_ ? 0.5f : 0.0f;  // as far as the outermost pixels fade
+        const float width = (float)glyphs_[i].width + edge, height = (float)glyphs_[i].height + edge;
+        const float left = (float)(i % 16) / 16.0f - edge / (float)textureSize_, top = (float)(i / 16) / 16.0f - edge / (float)textureSize_;
+        const float right = (float)(i % 16) / 16.0f + width / (float)textureSize_, bottom = (float)(i / 16) / 16.0f + height / (float)textureSize_;
         lists_[i] = glGenLists(1);
         glNewList(lists_[i], GL_COMPILE);
         glBegin(GL_TRIANGLE_FAN);
         glTexCoord2f(right, top);
-        glVertex2f(width, 0.0f);
+        glVertex2f(width, edge);
         glTexCoord2f(left, top);
-        glVertex2f(0.0f, 0.0f);
+        glVertex2f(-edge, edge);
         glTexCoord2f(left, bottom);
-        glVertex2f(0.0f, -height);
+        glVertex2f(-edge, -height);
         glTexCoord2f(right, bottom);
         glVertex2f(width, -height);
         glEnd();
@@ -59,7 +65,7 @@ GlFont::GlFont(Client& client, const Array<int8_t>& data, const SpriteFile& spri
 }
 
 GlFont::~GlFont() {
-    client_.glCleaner.deleteTexture2d(texture_, textureSize_ * textureSize_ * 2, context_);
+    client_.glCleaner.deleteTexture2d(texture_, textureBytes(), context_);
     for (int list : lists_) client_.glCleaner.deleteList(list, context_);
 }
 
@@ -81,6 +87,7 @@ void GlFont::drawGlyph(Client& client, int character, int x, int y, int color, i
     if (!masked) {
         glTranslatef((float)x, (float)(client_.gl.canvasHeight - y), 0.0f);
         glCallList(lists_[character]);
+        if (isSmooth_ && alpha == 256) glCallList(lists_[character]);  // twice: a line that falls between two pixels is faint
         glLoadIdentity();
         return;
     }

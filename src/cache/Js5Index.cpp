@@ -5,7 +5,6 @@
 #include "cache/Js5Compression.h"
 #include "core/Buffer.h"
 #include "core/Errors.h"
-#include "core/IntHashTable.h"
 
 namespace rt4 {
 
@@ -49,7 +48,6 @@ void Js5Index::decode(Buffer& buffer) {
     if (hasNames) {
         groupNameHashes = unnamed(capacity);
         for (const int group : groupIds) groupNameHashes.at(group) = buffer.g4();
-        groupNameHashTable = makeOwned<IntHashTable>(groupNameHashes);
     }
     groupChecksums = UniqueArray<int>(capacity);
     for (const int group : groupIds) groupChecksums.at(group) = buffer.g4();
@@ -58,22 +56,31 @@ void Js5Index::decode(Buffer& buffer) {
     groupSizes = UniqueArray<int>(capacity);
     for (const int group : groupIds) groupSizes.at(group) = buffer.g2();
     groupCapacities = UniqueArray<int>(capacity);
-    fileIds = UniqueArray<UniqueArray<int>>(capacity);
+    fileIds_.starts = unnamed(capacity);
     for (const int group : groupIds) {
         UniqueArray<int> files(groupSizes.at(group));
         groupCapacities.at(group) = readRising(buffer, files) + 1;
-        if (groupCapacities.at(group) != files.length()) fileIds.at(group) = std::move(files);
+        if (groupCapacities.at(group) == files.length()) continue;
+        fileIds_.starts.at(group) = (int)fileIds_.numbers.size();
+        fileIds_.numbers.insert(fileIds_.numbers.end(), files.begin(), files.end());
     }
+    fileIds_.numbers.shrink_to_fit();
     if (!hasNames) return;
 
-    fileNameHashes = UniqueArray<UniqueArray<int>>(capacity);
-    fileNameHashTables = UniqueArray<Owned<IntHashTable>>(capacity);
+    fileNameHashes_.starts = unnamed(capacity);
+    std::vector<int>& all = fileNameHashes_.numbers;
     for (const int group : groupIds) {
-        UniqueArray<int> hashes = unnamed(groupCapacities.at(group));
-        for (int i = 0; i < groupSizes.at(group); i++) hashes.at(fileId(group, i)) = buffer.g4();
-        fileNameHashTables.at(group) = makeOwned<IntHashTable>(hashes);
-        fileNameHashes.at(group) = std::move(hashes);
+        const size_t start = all.size();
+        fileNameHashes_.starts.at(group) = (int)start;
+        all.resize(start + (size_t)groupCapacities.at(group), -1);
+        for (int i = 0; i < groupSizes.at(group); i++) all.at(start + (size_t)fileId(group, i)) = buffer.g4();
     }
+    all.shrink_to_fit();
+}
+
+void Js5Index::discardNames(bool groups) {
+    if (groups) groupNameHashes.clear();
+    fileNameHashes_ = OfFiles();
 }
 
 } // namespace rt4

@@ -325,6 +325,9 @@ void consoleProfile() {
     ConsoleProfile::setWide(true);
     client.fitCanvas(2);
     expect(client.canvasWidth == 894 && client.canvasHeight == 503 && client.windowX(894) == 640 && client.windowY(503) == 480, "the layout for a 16:9 television");
+    ConsoleProfile::turn(true, true);
+    ConsoleProfile::apply(p);
+    expect(p.windowMode == 0 && !ConsoleProfile::isWide() && ConsoleProfile::width() == 765 && ConsoleProfile::memory() == 32, "SD for a smaller console");
     ConsoleProfile::turn(false);
     expect(!ConsoleProfile::isWide(), "wide only on a console");
     ConsoleProfile::setWide(false);

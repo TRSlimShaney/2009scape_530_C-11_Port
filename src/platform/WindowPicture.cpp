@@ -20,8 +20,8 @@ void destroy(SDL_Texture*& texture) {
 // Where the canvas is, and where it is shown. False if that is where it is.
 bool isScaled(WindowState& state, Scaling::Box& canvas, Scaling::Box& shown) {
     const bool isFilling = state.isGl && Scaling::fillsWindow();
-    if (!isFilling && (!Scaling::enabled() || state.isGl)) return false;
     std::lock_guard<std::mutex> lock(state.lock);
+    if (!isFilling && (state.isGl || (!Scaling::enabled() && state.picture.width == 0))) return false;
     if (!state.hasCanvas) return false;
     canvas = state.canvas;
     if (isFilling) {  // it can be larger than the window, too
@@ -29,6 +29,10 @@ bool isScaled(WindowState& state, Scaling::Box& canvas, Scaling::Box& shown) {
         return true;
     }
     if (canvas.width <= 0 || canvas.height <= 0 || canvas.x < 0 || canvas.y < 0 || canvas.x + canvas.width > state.width || canvas.y + canvas.height > state.height) return false;
+    if (state.picture.width != 0) {
+        shown = state.pictureBox();
+        return true;
+    }
     shown = Scaling::fit(state.width, state.height, canvas);
     return shown.width != canvas.width || shown.height != canvas.height || shown.x != canvas.x || shown.y != canvas.y;
 }
@@ -113,6 +117,33 @@ void destroyRenderer(WindowState& state) {
     state.renderer = nullptr;
 }
 
+namespace {
+
+// With the lock
+void fitTexture(WindowState& state) {
+    if (state.texture != nullptr && state.textureWidth == state.width && state.textureHeight == state.height) return;
+    destroy(state.texture);
+    state.texture = SDL_CreateTexture(state.renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, state.width, state.height);
+    state.textureWidth = state.width;
+    state.textureHeight = state.height;
+    if (state.texture == nullptr || state.keepsPixels) return;
+    const std::vector<uint32_t> black((size_t)state.width * state.height);
+    SDL_UpdateTexture(state.texture, nullptr, black.data(), state.width * 4);
+}
+
+} // namespace
+
+void updateTexture(WindowState& state, const Scaling::Box& area, const uint32_t* pixels, int perRow) {
+    if (state.window == nullptr || state.isGl) return;
+    if (state.renderer == nullptr) createRenderer(state);
+    if (state.renderer == nullptr) return;
+    std::lock_guard<std::mutex> lock(state.lock);
+    fitTexture(state);
+    const SDL_Rect to = rectOf(area);
+    if (state.texture != nullptr) SDL_UpdateTexture(state.texture, &to, pixels, perRow * 4);
+    state.isChanged = true;
+}
+
 void present(WindowState& state) {
     if (state.window == nullptr || state.isGl) return;
     if (state.renderer == nullptr) createRenderer(state);
@@ -121,13 +152,8 @@ void present(WindowState& state) {
         std::lock_guard<std::mutex> lock(state.lock);
         if (!state.isChanged) return;
         state.isChanged = false;
-        if (state.texture == nullptr || state.textureWidth != state.width || state.textureHeight != state.height) {
-            destroy(state.texture);
-            state.texture = SDL_CreateTexture(state.renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, state.width, state.height);
-            state.textureWidth = state.width;
-            state.textureHeight = state.height;
-        }
-        if (state.texture != nullptr) SDL_UpdateTexture(state.texture, nullptr, state.pixels.data(), state.width * 4);
+        fitTexture(state);
+        if (state.texture != nullptr && state.keepsPixels) SDL_UpdateTexture(state.texture, nullptr, state.pixels.data(), state.width * 4);
     }
     SDL_RenderClear(state.renderer);
     if (state.texture != nullptr) drawPicture(state);

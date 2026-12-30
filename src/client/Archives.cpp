@@ -12,6 +12,7 @@
 #include "cache/Js5NetQueue.h"
 #include "cache/UserFolder.h"
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/Buffer.h"
 #include "core/Errors.h"
@@ -149,7 +150,7 @@ bool Archives::open() {
         if (my.data != nullptr) my.caches[i] = makeOwned<Cache>(i, my.data, my.indexFiles[i], 1000000);
         providers[i] = my.masterIndex->getResourceProvider(i, my.caches[i], my.masterCache);
         if (KINDS[i].isPrefetched) providers[i]->prefetchAll();
-        my.archives[i] = makeOwned<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked);
+        my.archives[i] = makeOwned<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked, ConsoleProfile::isOn());
         all[i] = my.archives[i];
     }
     return true;

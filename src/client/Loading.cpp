@@ -53,6 +53,8 @@
 #include "world/PathFinder.h"
 #include "core/Owned.h"
 
+#include "config/ConsoleProfile.h"
+
 namespace rt4 {
 
 namespace {
@@ -232,7 +234,7 @@ bool discardNames(Client& client, Text&) {
 
 // Until the title screen is there, the settings are the safe ones: they may be why it never is.
 bool useDisplayMode(Client& client, Text&) {
-    client.materials.prepareNoise();
+    if (!ConsoleProfile::isSd()) client.materials.prepareNoise();
     if (client.preferences.safeMode) {
         client.preferences.nextAntiAliasingMode = 0;
         client.preferences.antiAliasingMode = 0;

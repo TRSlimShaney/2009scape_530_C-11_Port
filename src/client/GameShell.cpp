@@ -112,8 +112,10 @@ void GameShell::placeCanvas(int mode) {
 
 void GameShell::useConsolePicture() {
     const platform::Window::Size shape = ConsoleProfile::isWide() ? platform::Window::Size{16, 9} : platform::Window::Size{4, 3};
-    const int height = std::max(mainWindow->shownSize().height, +ConsoleProfile::HEIGHT);
-    mainWindow->setPicture({ConsoleProfile::WIDTH, ConsoleProfile::HEIGHT}, shape);
+    // At least as large as the picture on both sides
+    const int least = std::max(ConsoleProfile::height(), (ConsoleProfile::width() * shape.height + shape.width - 1) / shape.width);
+    const int height = std::max(mainWindow->shownSize().height, ConsoleProfile::isWide() ? +ConsoleProfile::HEIGHT : least);
+    mainWindow->setPicture({ConsoleProfile::width(), ConsoleProfile::height()}, shape, !ConsoleProfile::isSd());
     mainWindow->setSize((height * shape.width + shape.height - 1) / shape.height, height);
     updateCanvasSize();
 }
@@ -240,8 +242,8 @@ void GameShell::error(const std::string& name) {
 }
 
 void GameShell::startApplication() {
-    canvasWidth = frameWidth = ConsoleProfile::isOn() ? ConsoleProfile::WIDTH : 1024;
-    canvasHeight = frameHeight = ConsoleProfile::isOn() ? ConsoleProfile::HEIGHT : 768;
+    canvasWidth = frameWidth = ConsoleProfile::isOn() ? ConsoleProfile::width() : 1024;
+    canvasHeight = frameHeight = ConsoleProfile::isOn() ? ConsoleProfile::height() : 768;
     mainWindow.reset(new platform::Window());
     platform::setWindowListener(this);
     mainWindow->setSize(frameWidth, frameHeight);
