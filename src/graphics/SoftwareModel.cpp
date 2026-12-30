@@ -1,6 +1,7 @@
 #include "graphics/SoftwareModel.h"
 
 #include "client/Client.h"
+#include "config/Preferences.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -350,7 +351,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     View view;
     bool mayPick;
-    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, 3500, key > 0)) return;
+    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, client.preferences.sdViewDistance(), key > 0)) return;
     if (mayPick && pickable) {
         client.picks.keys.push_back(key);
         mayPick = false;

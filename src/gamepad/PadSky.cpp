@@ -11,6 +11,7 @@
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadSettings.h"
 #include "gamepad/PadTargets.h"
+#include "ui/Cross.h"
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
@@ -40,12 +41,24 @@ struct PadSky::Hidden {
     double toX = 0.0, toY = 0.0;    // while going
     int playerX = 0, playerY = 0;  // tiles
     int plane = -1;
+    double pressX = 0.0, pressY = 0.0;  // where the mark for a click is
+    int markedFor = -1;  // milliseconds, as Cross has them; -1 for no mark
     double time = 0.0;
 };
 
 namespace {
 
 typedef PadSky::Hidden Hidden;
+
+void placeMark(Client& client, Hidden& my) {
+    if (my.markedFor == -1) return;
+    if (client.cross.type == Cross::NONE || client.cross.milliseconds < my.markedFor) {  // over, or another one
+        my.markedFor = -1;
+        return;
+    }
+    my.markedFor = client.cross.milliseconds;
+    if (!client.padTargets.project((int)(my.pressX - originX(client)), (int)(my.pressY - originY(client)), 0, client.cross.x, client.cross.y)) client.cross.type = Cross::NONE;
+}
 
 } // namespace
 
@@ -124,9 +137,19 @@ void PadSky::frame(double seconds, bool stick) {
     my.y = std::max(std::max(middleY - most, originY(client_) + 256.0), std::min(my.y, std::min(middleY + most, originY(client_) + 13000.0)));
 }
 
+void PadSky::markPress() {
+    Hidden& my = *hidden;
+    if (!away() || client_.cross.type == Cross::NONE) return;
+    my.pressX = my.x;
+    my.pressY = my.y;
+    my.markedFor = client_.cross.milliseconds;
+    placeMark(client_, my);
+}
+
 void PadSky::draw(int left, int top, int width, int height, bool target) {
     Hidden& my = *hidden;
     if (!on()) return;
+    placeMark(client_, my);
     const int colour = target ? 0xFFC83C : 0xF4F4F4, atX = x(), atY = y();
     // a ring with four ticks pointing in, breathing a little
     const double radius = 50.0 + 4.0 * std::sin(my.time * 3.0);

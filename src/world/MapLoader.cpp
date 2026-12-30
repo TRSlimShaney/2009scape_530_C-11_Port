@@ -333,7 +333,7 @@ void makeMap(Client& client, Hidden& my) {
     if (client.gl.enabled && client.preferences.highWaterDetail) {
         for (const Region& region : client.mapLoader.regions) hasUnderwater |= region.underwaterLocs.data != nullptr || region.underwaterGround.data != nullptr;
     }
-    client.scene.init(client.gl.enabled ? client.preferences.viewTiles() : 25, hasUnderwater);
+    client.scene.init(client.gl.enabled ? client.preferences.viewTiles() : client.preferences.sdViewTiles(), hasUnderwater);
     for (int level = 0; level < 4; level++) {
         client.pathFinder.collisionMaps.at(level)->clear();
         for (int x = 0; x < SIZE; x++) {

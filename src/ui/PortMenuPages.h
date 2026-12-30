@@ -21,7 +21,7 @@ public:
     struct Hidden;
     const std::unique_ptr<Hidden> hidden;  // what only PortMenuPages.cpp knows
 
-    enum Page { SETTINGS, WINDOW_SIZE, SERVERS, EDIT_SERVER, GAMEPAD, BUTTONS };
+    enum Page { SETTINGS, DISPLAY, GRAPHICS, SCENE, DISPLAY_MODE, WINDOW_SIZE, SERVERS, EDIT_SERVER, GAMEPAD, BUTTONS, PAGES };
 
     // What can be typed in
     struct Field {

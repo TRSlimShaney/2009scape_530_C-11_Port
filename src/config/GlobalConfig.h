@@ -21,6 +21,7 @@ public:
         DEFAULT_PORT = 43594,
         ALTERNATE_PORT = 43593,
         TILE_DISTANCE = 56,  // how far HD draws, unless Preferences::renderDistance is less
+        SD_TILE_DISTANCE = 25,
         VIEW_DISTANCE = TILE_DISTANCE * 128,
         AUDIO_SAMPLE_RATE = 22050,
     };

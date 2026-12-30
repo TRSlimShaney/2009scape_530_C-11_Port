@@ -61,12 +61,18 @@ public:
     int hudScale = 100;  // HD's interfaces, in percent (GameShell::placeCanvas)
     int tweening = 0;  // SeqType::Tweening
     bool smoothMotion = true;  // SmoothMotion
-    // How far HD draws. Far things are hidden in fog before it ends, as in the original.
+    // How far the scene is drawn. In HD far things are hidden in fog before it ends, as in the original, unless
+    // distanceFog is off: then there is no fog at all.
     enum RenderDistance { DRAW_TINY, DRAW_NEAR, DRAW_REDUCED, DRAW_NORMAL };
     int renderDistance = DRAW_NORMAL;
+    bool distanceFog = true;
+    // HD's
     int viewTiles() const;
     int viewDistance() const { return viewTiles() * 128; }  // in fine units
     float viewFade() const { return viewTiles() / 28.0f * 256.0f; }  // how long the fog's last part is
+    // SD's
+    int sdViewTiles() const;
+    int sdViewDistance() const { return sdViewTiles() * 140; }
 
     bool sentToServer = true;  // whether the server knows them as they are
 

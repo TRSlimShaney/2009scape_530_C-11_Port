@@ -21,8 +21,10 @@
 #include "platform/Scaling.h"
 #include "platform/Smaa.h"
 #include "ui/DisplayMode.h"
+#include "ui/GraphicsSettings.h"
 #include "ui/PortMenu.h"
 #include "ui/SmaaMenu.h"
+#include "ui/TitleScreen.h"
 #include "world/SceneGraph.h"
 #include "config/SeqTypeList.h"
 
@@ -147,11 +149,10 @@ Row motionRow(Client& client) {
 Row distanceRow(Client& client) {
     static const char* const NAMES[] = {"Tiny", "Near", "Reduced", "Normal"};  // Preferences::RenderDistance
     const int distance = client.preferences.renderDistance;
-    Row row("Render distance", client.gl.enabled ? NAMES[distance] : "High Detail only", "How far the 3D view reaches: less is faster");
-    row.isUsable = client.gl.enabled;
+    Row row("Render distance", NAMES[distance], "How far the 3D view reaches: less is faster");
     row.change = [distance, &client](int by) {
         client.preferences.renderDistance = step(distance, by, Preferences::DRAW_NORMAL + 1);
-        client.scene.visibility = client.preferences.viewTiles();
+        client.scene.visibility = client.gl.enabled ? client.preferences.viewTiles() : client.preferences.sdViewTiles();
         client.preferences.write();
     };
     return row;
@@ -192,12 +193,123 @@ Row midiRow(Client& client) {
     return row;
 }
 
-Rows settingsRows(Client& client) {
-    Rows rows = {smaaRow(client), textureRow(client), distanceRow(client), scalingRow(client), hudRow(client), animationRow(client), motionRow(client), frameLimitRow(client), midiRow(client)};
+// ---- The game's own Graphics Options -----------------------------------------------------------
 
+// Changing the mode, or what the map is made with, is only for while one is shown: not while it loads.
+bool isShown(Client& client) { return client.state == Client::PLAYING || client.state == Client::TITLE; }
+
+Row gameRow(Client& client, const std::string& label, bool isHdOnly, const std::string& value, const std::string& hint, const std::function<void(int)>& change) {
+    Row row(label, isHdOnly && !client.gl.enabled ? "High Detail only" : value, hint);
+    row.isUsable = isShown(client) && (client.gl.enabled || !isHdOnly);
+    row.change = change;
+    return row;
+}
+
+// Something that is only looked at while drawing
+Row flagRow(Client& client, const std::string& label, bool isHdOnly, bool& flag, const char* on, const char* off, const std::string& hint) {
+    return gameRow(client, label, isHdOnly, flag ? on : off, hint, [&flag, &client](int) {
+        flag = !flag;
+        GraphicsSettings::save(client);
+    });
+}
+
+Row brightnessRow(Client& client) {
+    const int brightness = client.preferences.brightness;
+    return gameRow(client, "Brightness", false, std::to_string(brightness) + " of 4", "", [brightness, &client](int by) {
+        GraphicsSettings::setBrightness(client, std::max(1, std::min(4, brightness + by)));
+    });
+}
+
+Row multisamplingRow(Client& client) {
+    static const char* const NAMES[] = {"None", "2x", "4x"};
+    const int mode = client.preferences.nextAntiAliasingMode;
+    const bool isSupported = client.gl.arbMultisampleSupported;
+    Row row = gameRow(client, "Anti-aliasing", true, isSupported ? NAMES[mode] : "Not supported", "The game's own, by multisampling", [mode, &client](int by) {
+        client.preferences.antiAliasingMode = client.preferences.nextAntiAliasingMode = step(mode, by, 3);
+        client.replaceCanvas = true;  // it comes with a new one
+        client.preferences.write();
+    });
+    row.isUsable = row.isUsable && isSupported;
+    return row;
+}
+
+Row distanceFogRow(Client& client) {
+    Row row("Distance fog", client.gl.enabled ? onOff(client.preferences.distanceFog) : "High Detail only",
+            client.preferences.distanceFog ? "Hides where the 3D view ends" : "No fog: where the 3D view ends can be seen");
+    row.isUsable = client.gl.enabled;
+    row.change = [&client](int) {
+        client.preferences.distanceFog = !client.preferences.distanceFog;
+        client.preferences.write();
+    };
+    return row;
+}
+
+Row areaFogRow(Client& client) {
+    const bool isOn = client.preferences.fogEnabled;
+    Row row = gameRow(client, "Area fog", true, client.preferences.distanceFog ? onOff(isOn) : "Distance fog is off", "The game's Fog option: thicker in some places",
+                      [isOn, &client](int) { GraphicsSettings::setFog(client, !isOn); });
+    row.isUsable = row.isUsable && client.preferences.distanceFog;
+    return row;
+}
+
+Rows graphicsRows(Client& client) {
+    static const char* const SHADOWS[] = {"Off", "Static", "Dynamic"};
+    const Preferences& now = client.preferences;
+    const bool lighting = now.highDetailLighting, water = now.highWaterDetail, textures = now.highDetailTextures;
+    const int shadows = now.sceneryShadowsType;
+    Rows rows = {distanceRow(client), distanceFogRow(client), areaFogRow(client), smaaRow(client), multisamplingRow(client), textureRow(client),
+        gameRow(client, "Texture quality", false, textures ? "High" : "Low", "The game's Texture detail option", [textures, &client](int) { GraphicsSettings::setHighDetailTextures(client, !textures); }),
+        gameRow(client, "Lighting detail", true, lighting ? "High" : "Low", "Loads the map again", [lighting, &client](int) { GraphicsSettings::setHighDetailLighting(client, !lighting); }),
+        gameRow(client, "Water detail", true, water ? "High" : "Low", "Loads the map again", [water, &client](int) { GraphicsSettings::setHighWaterDetail(client, !water); }),
+        gameRow(client, "Scenery shadows", true, SHADOWS[shadows], "Dynamic: those of moving scenery move, too", [shadows, &client](int by) { GraphicsSettings::setSceneryShadows(client, step(shadows, by, 3)); }),
+        flagRow(client, "Character shadows", false, client.preferences.characterShadowsOn, "On", "Off", "Of people and animals"),
+        flagRow(client, "Flickering effects", true, client.preferences.flickeringEffectsOn, "On", "Off", "Of fires and other lights"),
+    };
+    addBack(client, rows, "Back");
+    return rows;
+}
+
+Rows sceneRows(Client& client) {
+    const Preferences& now = client.preferences;
+    const bool levels = now.allLevelsVisible, roofs = now.removeRoofsSelectively, decorations = now.showGroundDecorations, isHd = client.gl.enabled;
+    Rows rows = {
+        gameRow(client, "Visible levels", false, isHd ? "Always all" : levels ? "All" : "Current", "Loads the map again", [levels, &client](int) { GraphicsSettings::setAllLevelsVisible(client, !levels); }),
+        gameRow(client, "Remove roofs", false, !isHd && !levels ? "Needs all levels" : roofs ? "Selectively" : "Always", "Selectively: only those over you", [roofs, &client](int) { GraphicsSettings::setRemoveRoofsSelectively(client, !roofs); }),
+        gameRow(client, "Ground decoration", false, onOff(decorations), "Grass, flowers and stones. Loads the map again", [decorations, &client](int) { GraphicsSettings::setGroundDecorations(client, !decorations); }),
+        flagRow(client, "Ground textures", false, client.preferences.manyGroundTextures, "Many", "Few", "Few: the ground in plain colors"),
+        flagRow(client, "Idle animations", false, client.preferences.manyIdleAnimations, "Many", "Few", "An option of the game that changes nothing"),
+        animationRow(client), motionRow(client)};
+    rows[0].isUsable = rows[0].isUsable && !isHd;
+    rows[1].isUsable = rows[1].isUsable && (isHd || levels);
+    if (isHd) rows[3].value = "Always many";
+    rows[3].isUsable = rows[3].isUsable && !isHd;
+    addBack(client, rows, "Back");
+    return rows;
+}
+
+// ---- The first page, and the display's ---------------------------------------------------------
+
+const char* const MODES[] = {"Standard detail", "High detail, small", "High detail, resizable", "Full screen"};  // DisplayMode::Mode
+
+Rows displayRows(Client& client) {
+    Rows rows = {Row("Display mode", MODES[client.displayMode.getWindowMode()], "Enter: standard or high detail, full screen")};
+    leadsTo(client, rows.back(), Pages::DISPLAY_MODE);
     rows.push_back(Row("Window size", client.portMenuPages.isFullScreen() ? "Full screen" : nameOf(client.portMenuPages.windowSize()), "Enter: choose a size"));
     rows.back().isUsable = !client.portMenuPages.isFullScreen();
     leadsTo(client, rows.back(), Pages::WINDOW_SIZE);
+    for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), frameLimitRow(client)}) rows.push_back(row);
+    addBack(client, rows, "Back");
+    return rows;
+}
+
+Rows settingsRows(Client& client) {
+    Rows rows = {Row("Display", MODES[client.displayMode.getWindowMode()], "Mode, window, brightness, HUD scale, frame rate"),
+                 Row("Graphics", "", "Distance, fog, anti-aliasing, textures, light, shadows"),
+                 Row("Scene", "", "Levels, roofs, the ground, animations")};
+    leadsTo(client, rows[0], Pages::DISPLAY);
+    leadsTo(client, rows[1], Pages::GRAPHICS);
+    leadsTo(client, rows[2], Pages::SCENE);
+    rows.push_back(midiRow(client));
 
     const int server = client.servers.chosen();
     const std::string name = server == ServerList::DEFAULT ? "Default" : client.servers.servers()[(size_t)server].name;
@@ -238,7 +350,8 @@ Rows sizeRows(Client& client) {
 } // namespace
 
 struct PortMenuPages::Hidden {
-    int leftAt[6] = {};  // the row that led on to another page, for each page
+    int leftAt[Pages::PAGES] = {};  // the row that led on to another page, for each page
+    int fullScreenMode = -1;  // which of DisplayMode::fullScreenModes; -1 until it is asked for
     int edited = ServerList::DEFAULT;  // which server; DEFAULT for a new one
     Pages::Field name = {"", 40, [](char) { return true; }};
     Pages::Field address = {"", 260, [](char c) { return c != ' '; }};
@@ -248,6 +361,37 @@ struct PortMenuPages::Hidden {
 namespace {
 
 typedef PortMenuPages::Hidden Hidden;
+
+// ---- The display's modes -----------------------------------------------------------------------
+
+Rows modeRows(Client& client, PortMenuPages::Hidden& my) {
+    const std::vector<platform::DisplayModeInfo>& sizes = client.displayMode.fullScreenModes();
+    if (my.fullScreenMode == -1 && !sizes.empty()) {  // the last one used, or the largest
+        my.fullScreenMode = (int)sizes.size() - 1;
+        for (size_t i = 0; i < sizes.size(); i++)
+            if (sizes[i].width == client.preferences.fullScreenWidth && sizes[i].height == client.preferences.fullScreenHeight) my.fullScreenMode = (int)i;
+    }
+    const int mode = client.displayMode.getWindowMode();
+    Rows rows;
+    for (int i = DisplayMode::SD; i <= DisplayMode::FULL_SCREEN; i++) {
+        const bool isFull = i == DisplayMode::FULL_SCREEN;
+        rows.push_back(Row(MODES[i], i == mode ? "Current" : "", isFull ? "Enter: the whole display, in the size below" : "Enter: use this mode, now and at the next start"));
+        rows.back().isUsable = isShown(client) && (!isFull || !sizes.empty());
+        rows.back().choose = [i, isFull, &sizes, &my, &client] {
+            const bool isLogin = client.state == Client::TITLE;
+            client.displayMode.setWindowMode(false, i, isFull ? sizes[my.fullScreenMode].width : -1, isFull ? sizes[my.fullScreenMode].height : -1);
+            if (isLogin) client.titleScreen.open();  // its scripts show what belongs to the mode
+            if (isFull) return;
+            client.preferences.windowMode = client.displayMode.getWindowMode();  // it may have to be another
+            client.preferences.write();
+        };
+    }
+    rows.push_back(Row("Full screen size", sizes.empty() ? "None" : nameOf(Pages::Size{sizes[my.fullScreenMode].width, sizes[my.fullScreenMode].height}), "Then choose Full screen"));
+    rows.back().isUsable = !sizes.empty();
+    rows.back().change = [&sizes, &my](int by) { my.fullScreenMode = step(my.fullScreenMode, by, (int)sizes.size()); };
+    addBack(client, rows, "Back");
+    return rows;
+}
 
 void editServer(Client& client, Hidden& my, int server) {
     my.edited = server;
@@ -400,6 +544,10 @@ PortMenuPages::~PortMenuPages() = default;
 std::vector<Row> PortMenuPages::rows() {
     Hidden& my = *hidden;
     switch (page) {
+    case DISPLAY: return displayRows(client_);
+    case GRAPHICS: return graphicsRows(client_);
+    case SCENE: return sceneRows(client_);
+    case DISPLAY_MODE: return modeRows(client_, my);
     case WINDOW_SIZE: return sizeRows(client_);
     case SERVERS: return serverRows(client_, my);
     case EDIT_SERVER: return editRows(client_, my);
@@ -412,6 +560,10 @@ std::vector<Row> PortMenuPages::rows() {
 std::string PortMenuPages::title() {
     Hidden& my = *hidden;
     switch (page) {
+    case DISPLAY: return "Display";
+    case GRAPHICS: return "Graphics";
+    case SCENE: return "Scene";
+    case DISPLAY_MODE: return "Display mode";
     case WINDOW_SIZE: return "Window size";
     case SERVERS: return "Server";
     case EDIT_SERVER: return my.edited == ServerList::DEFAULT ? "Add a server" : "Change a server";
@@ -427,6 +579,7 @@ void PortMenuPages::open(Page newPage) {
     page = newPage;
     row = 0;
     if (page == SERVERS) row = client_.servers.chosen() + 1;  // the default is first
+    if (page == DISPLAY_MODE) row = client_.displayMode.getWindowMode();
     if (page != WINDOW_SIZE) return;
     const Rows sizes = rows();
     for (size_t i = 0; i < sizes.size(); i++) if (!sizes[i].value.empty()) row = (int)i;  // the current one
@@ -436,7 +589,7 @@ void PortMenuPages::back() {
     Hidden& my = *hidden;
     if (page == SETTINGS) return platform::Overlay::close();
     if (page == EDIT_SERVER) return open(SERVERS);
-    page = page == BUTTONS ? GAMEPAD : SETTINGS;
+    page = page == BUTTONS ? GAMEPAD : page == DISPLAY_MODE || page == WINDOW_SIZE ? DISPLAY : SETTINGS;
     row = my.leftAt[page];
 }
 

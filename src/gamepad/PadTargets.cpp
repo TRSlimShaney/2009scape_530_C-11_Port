@@ -16,6 +16,7 @@
 #include "core/LocalizedText.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadFocus.h"
+#include "gamepad/PadSettings.h"
 #include "gamepad/PadSky.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
@@ -75,7 +76,9 @@ namespace {
 typedef PadTargets::Hidden Hidden;
 
 int range(Client& client, Hidden& my) { return my.range != 0 ? my.range : client.padSky.away() ? 15 : 10; }
-const double REACH = 0.9;    // of the sky cursor, from its middle to their edge
+// Of the sky cursor, from its middle to their edge. Without the snap, which brings it over what it reached, its middle
+// has to be on them: or it would act on something beside it.
+double reach(Client& client) { return client.padSettings.now().snap ? 0.9 : 0.0; }
 
 bool usingSomething(Client& client) { return client.selection.kind != Selection::NONE; }
 
@@ -200,11 +203,12 @@ const Target* choose(Client& client, Hidden& my) {
     const Target* now = find(my, my.key);
     if (client.padSky.away()) {
         // only what it is over; the last one stays a little longer
+        const double most = reach(client);
         const Target* best = my.near.empty() ? nullptr : &my.near[0];
         for (const Target& t : my.near)
-            if (t.edge <= REACH && best->edge > REACH) best = &t;
-        if (now && now->edge > REACH * 1.3) now = nullptr;
-        if (best && best->edge <= REACH && (!now || best->cost < now->cost - 0.2)) now = best;
+            if (t.edge <= most && best->edge > most) best = &t;
+        if (now && now->edge > most * 1.3) now = nullptr;
+        if (best && best->edge <= most && (!now || best->cost < now->cost - 0.2)) now = best;
         my.key = now ? now->key : 0;
         return now;
     }

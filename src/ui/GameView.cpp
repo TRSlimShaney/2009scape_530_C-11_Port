@@ -78,7 +78,7 @@ void prepareHd(Client& client) {
 void drawHd(Client& client, const SceneRenderer::Camera& camera) {
     client.gl.restoreLighting();
     client.gl.setDepthTestEnabled(true);
-    client.gl.setFogEnabled(true);
+    client.gl.setFogEnabled(client.preferences.distanceFog);
     const bool isLogin = client.state == Client::TITLE;
     const Player& self = *client.players.self;
     const int zoneX = isLogin ? camera.x >> 10 : self.steps[0].x >> 3, zoneY = isLogin ? camera.y >> 10 : self.steps[0].y >> 3;

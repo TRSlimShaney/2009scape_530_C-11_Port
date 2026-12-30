@@ -133,7 +133,7 @@ bool isColumnInView(Client& client, Hidden& my, int x, int y, int viewDistance) 
 
 void findTilesInView(Client& client, Hidden& my) {
     const int visibility = client.scene.visibility, size = visibility * 2 + 1;
-    const int viewDistance = client.gl.enabled ? client.preferences.viewDistance() : 3500;
+    const int viewDistance = client.gl.enabled ? client.preferences.viewDistance() : client.preferences.sdViewDistance();
     std::vector<uint8_t> corners((size + 1) * (size + 1));
     for (int i = 0; i <= size; i++) {
         for (int j = 0; j <= size; j++) {

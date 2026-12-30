@@ -288,7 +288,7 @@ void renderDistance() {
     Preferences& p = rt4::theClient().preferences;
     expect(p.viewDistance() == 7168 && p.viewFade() == 512.0f, "the usual render distance");
     p.renderDistance = Preferences::DRAW_TINY;
-    expect(p.viewDistance() == 3072 && p.viewFade() < 220.0f, "a tiny one");
+    expect(p.viewDistance() == 2560 && p.viewFade() < 190.0f && p.sdViewDistance() == 2100, "a tiny one");
     rt4::Buffer file = p.encode();
     p.renderDistance = Preferences::DRAW_NORMAL;
     decodeAgain(file.data);
@@ -296,6 +296,31 @@ void renderDistance() {
     file.data[46] = 9;
     decodeAgain(file.data);
     expect(p.renderDistance == Preferences::DRAW_NORMAL, "an unknown one is the usual");
+    expect(p.sdViewDistance() == 3500 && p.sdViewTiles() == 25, "the usual one of standard detail");
+    p.distanceFog = false;
+    file = p.encode();
+    p.distanceFog = true;
+    decodeAgain(file.data);
+    expect(file.data.length() == 48 && file.offset == 48 && !p.distanceFog && p.renderDistance == Preferences::DRAW_NORMAL, "no fog read back");
+    p.distanceFog = true;
+}
+
+// The pages of the picture's settings (the display's needs a window), which lead back to the first
+void menuPages() {
+    using rt4::PortMenuPages;
+    PortMenuPages& pages = rt4::theClient().portMenuPages;
+    for (const int page : {PortMenuPages::GRAPHICS, PortMenuPages::SCENE}) {
+        pages.page = (PortMenuPages::Page)page;
+        const std::vector<PortMenuPages::Row> rows = pages.rows();
+        expect(rows.size() > 4 && rows.size() <= 16, "a page that fits the smallest window");
+        for (const auto& row : rows) {
+            expect(row.change || row.follow || row.choose, row.label + " does something");
+            if (row.label == "Lighting detail" || row.label == "Distance fog") expect(!row.isUsable && row.value == "High Detail only", row.label + " in SD");
+            if (row.label == "Render distance") expect(row.isUsable, "render distance in SD");
+        }
+        pages.back();
+        expect(pages.page == PortMenuPages::SETTINGS, "back to the first page");
+    }
 }
 
 void smoothMotion() {
@@ -932,6 +957,7 @@ int run() {
     tweening();
     midiOutput();
     renderDistance();
+    menuPages();
     smoothMotion();
     gamepad();
     padWalking();

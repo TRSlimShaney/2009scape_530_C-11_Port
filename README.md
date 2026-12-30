@@ -67,9 +67,11 @@ of this port, SMAA. SMAA is off by default. Choose it in Graphics Options, under
 and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is chosen in the game. SMAA
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
-Press F10 on any screen for the port's own settings: SMAA, texture detail, the SD picture's size, the HUD's
-scale, render distance, animation smoothing, smooth movement, a frame rate limit, a MIDI device for the music, the window size and the server. The arrows, Enter and Esc or
-the mouse work it, and what you choose is saved. The limit is the display's refresh rate until you choose
+Press F10 on any screen for the settings of the picture and of the port. Display has the display mode, the window's
+size, brightness, the SD picture's size, the HUD's scale and a frame rate limit; Graphics has render distance, fog,
+anti-aliasing, textures, light, water and shadows; Scene has levels, roofs, the ground and animations. All of the
+game's own Graphics Options are among them. Beside those are a MIDI device for the music, the server and the
+gamepad. The arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's refresh rate until you choose
 one; `-DclientFps=<n>` goes over it.
 
 ### Servers
@@ -130,8 +132,15 @@ arms no longer whirl around where the data writes the same pose in another way (
 
 ### Render distance
 
-How far high detail draws: Normal is 56 tiles, Reduced 44, Near 32 and Tiny 24. The fog moves closer with it. It is
-in the F10 menu and changes at once. Standard detail always draws 25 tiles.
+How far the scene is drawn, in tiles; F10, Graphics. It changes at once.
+
+| | Normal | Reduced | Near | Tiny |
+|---|---|---|---|---|
+| High detail | 56 | 36 | 26 | 20 |
+| Standard detail | 25 | 21 | 18 | 15 |
+
+In high detail the fog moves closer with it. Distance fog, below it, turns all fog off; where the scene ends can
+then be seen. Area fog is the game's own Fog option, which only makes the fog thicker in some places.
 
 ### MIDI device
 

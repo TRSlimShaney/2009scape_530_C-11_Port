@@ -29,6 +29,9 @@ public:
     // Where the camera looks, and the marker is: in fine units, 128 to a tile. The player's when it isn't away.
     int x();
     int y();
+    // Something was just done there: the game's mark for a click is shown at the marker, whatever the camera does.
+    // Not where it is done, which is the middle of a tile or of a thing.
+    void markPress();
     void draw(int left, int top, int width, int height, bool target);
 
     // How far to go in some seconds, in tiles, for how far the stick is pushed; near: over something to use.

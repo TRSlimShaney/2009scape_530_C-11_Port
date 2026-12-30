@@ -15,6 +15,7 @@
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
 #include "platform/Text.h"
+#include "ui/DisplayMode.h"
 #include "ui/PortMenuPages.h"
 #include "config/SeqTypeList.h"
 
@@ -173,7 +174,7 @@ void drawRow(Overlay::Picture& p, const Row& row, bool isPicked, int y, int rowH
 void draw(Client& client, Hidden& my) {
     const std::vector<Row> rows = client.portMenuPages.rows();
     const Pages::Size window = client.portMenuPages.windowSize();
-    std::string state = client.portMenuPages.title() + std::to_string(window.width) + " x " + std::to_string(window.height) + "/" + std::to_string(client.portMenuPages.row) + (Gamepad::inUse() ? "pad" : "");
+    std::string state = client.portMenuPages.title() + std::to_string(window.width) + " x " + std::to_string(window.height) + "/" + std::to_string(client.portMenuPages.row) + (Gamepad::inUse() ? "pad" : "") + std::to_string(client.displayMode.getWindowMode());
     for (const Row& row : rows) state += "/" + row.label + "=" + row.value + (row.isUsable ? "" : "!");
     if (state == my.drawn) return;
     my.drawn = state;
@@ -218,7 +219,7 @@ void PortMenu::frame() {
     while (Overlay::isOpen() && Overlay::next(in)) take(client_, my, in);
     if (!Overlay::isOpen()) return;
     // the mode can change under the menu (full screen losing focus)
-    if (client_.portMenuPages.page == Pages::WINDOW_SIZE && client_.portMenuPages.isFullScreen()) client_.portMenuPages.open(Pages::SETTINGS);
+    if (client_.portMenuPages.page == Pages::WINDOW_SIZE && client_.portMenuPages.isFullScreen()) client_.portMenuPages.open(Pages::DISPLAY);
     client_.portMenuPages.row = std::min(client_.portMenuPages.row, (int)client_.portMenuPages.rows().size() - 1);
     draw(client_, my);
 }

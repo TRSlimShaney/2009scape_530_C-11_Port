@@ -32,6 +32,7 @@
 #include "ui/Component.h"
 #include "ui/DisplayMode.h"
 #include "ui/GameView.h"
+#include "ui/GraphicsSettings.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
@@ -56,80 +57,27 @@ int choice(int value) { return value < 0 || value > 2 ? 0 : value; }
 
 // ---- Settings ----------------------------------------------------------------------------------
 
-void save(Client& client) {
-    client.preferences.write();
-    client.preferences.sentToServer = false;
-}
+void save(Client& client) { GraphicsSettings::save(client); }
 
 void set(ScriptRun& s, bool& flag) {
     flag = s.flag();
     save(s.client);
 }
 
-// The map is made anew, for what it's made with has changed.
-void remakeScene(Client& client) {
-    if (client.state == Client::TITLE && client.gl.enabled) client.setState(Client::LOADING_TITLE_MAP);
-    if (client.state == Client::PLAYING) client.setState(Client::LOADING_MAP);
-}
-
 const ScriptInstruction SETTING[] = {
-    {6001, [](ScriptRun& s) {
-        s.client.preferences.brightness = clamp(s.number(), 1, 4);
-        if (!s.client.gl.enabled || !s.client.preferences.highDetailLighting) s.client.displayMode.useBrightness();
-        if (s.client.gl.enabled) {
-            s.client.atmosphere.finishFade();
-            if (!s.client.preferences.highDetailLighting) remakeScene(s.client);
-        }
-        s.client.objTypes.objectSpriteCache.clear();
-        save(s.client);
-    }},
-    {6002, [](ScriptRun& s) {
-        s.client.preferences.setAllVisibleLevels(s.flag());
-        s.client.locTypes.clear();
-        remakeScene(s.client);
-        s.client.roofs.reset();
-        save(s.client);
-    }},
-    {6003, [](ScriptRun& s) {
-        s.client.preferences.removeRoofsSelectively = s.flag();
-        s.client.roofs.reset();
-        save(s.client);
-    }},
-    {6005, [](ScriptRun& s) {
-        s.client.preferences.showGroundDecorations = s.flag();
-        remakeScene(s.client);
-        save(s.client);
-    }},
-    {6006, [](ScriptRun& s) {
-        s.client.preferences.highDetailTextures = s.flag();
-        s.client.rasteriser.textures->setLowDetail(!s.client.preferences.highDetailTextures);
-        save(s.client);
-    }},
+    {6001, [](ScriptRun& s) { GraphicsSettings::setBrightness(s.client, clamp(s.number(), 1, 4)); }},
+    {6002, [](ScriptRun& s) { GraphicsSettings::setAllLevelsVisible(s.client, s.flag()); }},
+    {6003, [](ScriptRun& s) { GraphicsSettings::setRemoveRoofsSelectively(s.client, s.flag()); }},
+    {6005, [](ScriptRun& s) { GraphicsSettings::setGroundDecorations(s.client, s.flag()); }},
+    {6006, [](ScriptRun& s) { GraphicsSettings::setHighDetailTextures(s.client, s.flag()); }},
     {6007, [](ScriptRun& s) { set(s, s.client.preferences.manyIdleAnimations); }},
     {6008, [](ScriptRun& s) { set(s, s.client.preferences.flickeringEffectsOn); }},
     {6009, [](ScriptRun& s) { set(s, s.client.preferences.manyGroundTextures); }},
     {6010, [](ScriptRun& s) { set(s, s.client.preferences.characterShadowsOn); }},
-    {6011, [](ScriptRun& s) {
-        s.client.preferences.sceneryShadowsType = choice(s.number());
-        save(s.client);
-    }},
-    {6012, [](ScriptRun& s) {
-        if (s.client.gl.enabled) s.client.materials.clear();
-        s.client.preferences.highDetailLighting = s.flag();
-        s.client.displayMode.useBrightness();
-        remakeScene(s.client);
-        save(s.client);
-    }},
-    {6014, [](ScriptRun& s) {
-        s.client.preferences.highWaterDetail = s.flag();
-        if (s.client.gl.enabled) remakeScene(s.client);
-        save(s.client);
-    }},
-    {6015, [](ScriptRun& s) {
-        s.client.preferences.fogEnabled = s.flag();
-        if (s.client.gl.enabled) s.client.atmosphere.finishFade();
-        save(s.client);
-    }},
+    {6011, [](ScriptRun& s) { GraphicsSettings::setSceneryShadows(s.client, choice(s.number())); }},
+    {6012, [](ScriptRun& s) { GraphicsSettings::setHighDetailLighting(s.client, s.flag()); }},
+    {6014, [](ScriptRun& s) { GraphicsSettings::setHighWaterDetail(s.client, s.flag()); }},
+    {6015, [](ScriptRun& s) { GraphicsSettings::setFog(s.client, s.flag()); }},
     {6016, [](ScriptRun& s) {
         const int mode = s.number();
         if (s.client.gl.enabled) s.client.replaceCanvas = true;

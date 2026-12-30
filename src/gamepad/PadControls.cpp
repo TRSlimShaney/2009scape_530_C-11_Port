@@ -196,6 +196,7 @@ void doMain(Client& client, Hidden& my) {
     }
     if (target) client.padTargets.act();
     else if (!client.padControls.walkTowards(e.x0, e.y0)) return;
+    client.padSky.markPress();
     if (waits) client.padQueue.begun(e);
 }
 
