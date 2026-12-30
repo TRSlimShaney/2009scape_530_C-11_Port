@@ -181,6 +181,10 @@ Beside those:
 - Controllers.
 - The console profile (`ConsoleProfile`, `MemoryMeter`), only with `-Drt4.console`.
 
+**Smaller in memory**, with the same pictures: arrays, ground tiles and tiles without spare room; what lies on the ground
+only where something does; models made while a map loads are used again; and in SD the models that stand on the map are
+packed once it is loaded (`SoftwareModel::pack`), after which they can only be rendered.
+
 **Mended**, because the original was wrong:
 
 - Creating an account and changing worlds failed one time in 14. *

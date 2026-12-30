@@ -157,6 +157,8 @@
 #include "ui/WorldMapTiles.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
+#include "world/LocModels.h"
+#include "world/Tile.h"
 #include "world/SceneGraph.h"
 #include "world/Terrain.h"
 #include "../support/JavaText.h"
@@ -1924,6 +1926,21 @@ int run(int argc, char** argv) {
         if (game) {
             runGame(name, hd, images, pixels);
             continue;
+        }
+        if (!hd) {  // as MapLoader does: the pictures have to stay the same
+            theClient().locModels.clear();
+            theClient().scene.packModels();
+            int packed = 0;
+            for (int x = 0; x < SceneGraph::SIZE; x++) {
+                for (int y = 0; y < SceneGraph::SIZE; y++) {
+                    const Tile* const tile = theClient().scene.tiles().at(0, x, y).get();
+                    for (int i = 0; tile != nullptr && i < tile->sceneryLen; i++) {
+                        const SoftwareModel* const model = dynamic_cast<const SoftwareModel*>(tile->scenery[i]->entity.get());
+                        packed += model != nullptr && model->isPacked();
+                    }
+                }
+            }
+            if (packed == 0) throw Error("No packed models in " + name);
         }
         for (int v = 0; v < (int)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
             const int* view = VIEWS[v];

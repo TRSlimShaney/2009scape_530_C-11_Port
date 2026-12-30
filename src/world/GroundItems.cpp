@@ -3,6 +3,7 @@
 #include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
+#include <unordered_map>
 #include <utility>
 
 #include "config/ObjType.h"
@@ -29,14 +30,20 @@ const int SIZE = SceneGraph::SIZE;
 } // namespace
 
 struct GroundItems::Hidden {
-    GroundItems::Items items[4][SIZE][SIZE];
+    std::unordered_map<int, GroundItems::Items> items;  // by keyOf; only where there are some
 };
 
 namespace {
 
 typedef GroundItems::Hidden Hidden;
 
-GroundItems::Items& here(Client& client, Hidden& my, int x, int y) { return my.items[client.user.plane][x][y]; }
+int keyOf(int level, int x, int y) { return (level * SIZE + x) * SIZE + y; }
+
+// Null where there are none
+GroundItems::Items* here(Client& client, Hidden& my, int x, int y) {
+    const auto found = my.items.find(keyOf(client.user.plane, x, y));
+    return found == my.items.end() ? nullptr : &found->second;
+}
 
 bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 
@@ -45,19 +52,23 @@ bool isOnMap(int x, int y) { return x >= 0 && y >= 0 && x < SIZE && y < SIZE; }
 GroundItems::GroundItems(Client& client) : client_(client), hidden(new Hidden()) {}
 GroundItems::~GroundItems() = default;
 
-const GroundItems::Items& GroundItems::at(int level, int x, int y) { Hidden& my = *hidden; return my.items[level][x][y]; }
+const GroundItems::Items& GroundItems::at(int level, int x, int y) {
+    static const Items NONE;
+    Hidden& my = *hidden;
+    const auto found = my.items.find(keyOf(level, x, y));
+    return found == my.items.end() ? NONE : found->second;
+}
 
 void GroundItems::add(int x, int y, int obj, int amount) {
     Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    here(client_, my, x, y).push_back(makeRef<GroundItem>(obj, amount));
+    my.items[keyOf(client_.user.plane, x, y)].push_back(makeRef<GroundItem>(obj, amount));
     show(x, y);
 }
 
 void GroundItems::setAmount(int x, int y, int obj, int from, int to) {
-    Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    for (const Ref<GroundItem>& item : here(client_, my, x, y)) {
+    for (const Ref<GroundItem>& item : at(client_.user.plane, x, y)) {
         if (item->obj != obj || item->amount != from) continue;
         item->amount = to;
         break;
@@ -68,47 +79,43 @@ void GroundItems::setAmount(int x, int y, int obj, int from, int to) {
 void GroundItems::remove(int x, int y, int obj) {
     Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    Items& items = here(client_, my, x, y);
-    const auto found = std::find_if(items.begin(), items.end(), [obj](const Ref<GroundItem>& item) { return item->obj == obj; });
-    if (found != items.end()) items.erase(found);
+    if (Items* const items = here(client_, my, x, y)) {
+        const auto found = std::find_if(items->begin(), items->end(), [obj](const Ref<GroundItem>& item) { return item->obj == obj; });
+        if (found != items->end()) items->erase(found);
+        if (items->empty()) my.items.erase(keyOf(client_.user.plane, x, y));
+    }
     show(x, y);
 }
 
 void GroundItems::clear(int x, int y) {
     Hidden& my = *hidden;
-    if (!isOnMap(x, y) || here(client_, my, x, y).empty()) return;
-    here(client_, my, x, y).clear();
+    if (!isOnMap(x, y) || my.items.erase(keyOf(client_.user.plane, x, y)) == 0) return;
     show(x, y);
 }
 
 void GroundItems::clear() {
     Hidden& my = *hidden;
-    for (auto& level : my.items) {
-        for (auto& column : level) {
-            for (Items& items : column) items.clear();
-        }
-    }
+    my.items.clear();
 }
 
 void GroundItems::shift(int x, int y) {
     Hidden& my = *hidden;
-    // In an order in which none is overwritten before it is moved
-    for (auto& level : my.items) {
-        for (int i = 0; i < SIZE; i++) {
-            const int toX = x > 0 ? SIZE - 1 - i : i;
-            for (int j = 0; j < SIZE; j++) {
-                const int toY = y > 0 ? SIZE - 1 - j : j;
-                if (x == 0 && y == 0) return;
-                if (isOnMap(toX - x, toY - y)) level[toX][toY] = std::move(level[toX - x][toY - y]);
-                else level[toX][toY].clear();
-            }
-        }
+    std::unordered_map<int, Items> moved;
+    for (auto& entry : my.items) {
+        const int level = entry.first / (SIZE * SIZE), toX = entry.first / SIZE % SIZE + x, toY = entry.first % SIZE + y;
+        if (isOnMap(toX, toY)) moved[keyOf(level, toX, toY)] = std::move(entry.second);
     }
+    my.items.swap(moved);
 }
 
 void GroundItems::show(int x, int y) {
     Hidden& my = *hidden;
-    Items& items = here(client_, my, x, y);
+    Items* const some = here(client_, my, x, y);
+    if (some == nullptr) {
+        client_.scene.removeObjStack(client_.user.plane, x, y);
+        return;
+    }
+    Items& items = *some;
     auto best = items.end();
     int bestValue = -99999999;
     for (auto item = items.begin(); item != items.end(); ++item) {

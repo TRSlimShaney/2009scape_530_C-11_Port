@@ -159,7 +159,8 @@ Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 
 television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences.
 
 `-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
-picture is SD's 765 x 503, and there is no widescreen.
+picture is SD's 765 x 503, which is then made smaller to the 512 x 448 that a PlayStation 2 sends to the television, and
+there is no widescreen.
 
 The letters of the high detail profile are smoothed when they are made smaller, without a shader, which the Wii lacks.
 

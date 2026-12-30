@@ -167,6 +167,8 @@ SoftwareModel::SoftwareModel(Client& client, RawModel& raw, int ambient, int con
 
 Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
     const Ref<SoftwareModel> second = castRef<SoftwareModel>(other);
+    needUnpacked();
+    second->needUnpacked();
     const SoftwareModel* const parts[] = {this, second.get()};
     const Ref<SoftwareModel> joined = makeRef<SoftwareModel>();
     SoftwareModel& all = *joined;
@@ -190,9 +192,9 @@ Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
     all.vertexX = Array<int>(all.vertexCount);
     all.vertexY = Array<int>(all.vertexCount);
     all.vertexZ = Array<int>(all.vertexCount);
-    all.triangleA_ = Array<int>(all.triangleCount);
-    all.triangleB_ = Array<int>(all.triangleCount);
-    all.triangleC_ = Array<int>(all.triangleCount);
+    all.triangleA_ = Array<uint16_t>(all.triangleCount);
+    all.triangleB_ = Array<uint16_t>(all.triangleCount);
+    all.triangleC_ = Array<uint16_t>(all.triangleCount);
     all.colorA_ = Array<int>(all.triangleCount);
     all.colorB_ = Array<int>(all.triangleCount);
     all.colorC_ = Array<int>(all.triangleCount);
@@ -216,9 +218,9 @@ Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
         if (part->triangleAlpha) copyElements(part->triangleAlpha, 0, all.triangleAlpha, triangles, count);
         for (int i = 0; i < count; i++) {
             const int to = triangles + i;
-            all.triangleA_[to] = part->triangleA_[i] + vertices;
-            all.triangleB_[to] = part->triangleB_[i] + vertices;
-            all.triangleC_[to] = part->triangleC_[i] + vertices;
+            all.triangleA_[to] = (uint16_t)(part->triangleA_[i] + vertices);
+            all.triangleB_[to] = (uint16_t)(part->triangleB_[i] + vertices);
+            all.triangleC_[to] = (uint16_t)(part->triangleC_[i] + vertices);
             if (priorities) all.priorities_[to] = part->priorities_ ? part->priorities_[i] : part->priority_;
             if (textures) all.triangleTextures[to] = part->triangleTextures ? part->triangleTextures[i] : (int16_t)-1;
             if (planes) {
@@ -236,7 +238,47 @@ Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
     return joined;
 }
 
+void SoftwareModel::needUnpacked() const {
+    if (isPacked()) throw StateError("a packed model");
+}
+
+void SoftwareModel::pack(Packing& packing) {
+    if (isPacked() || vertexCount == 0 || boneVertices || boneTriangles) return;
+    for (const Array<int>& places : {vertexX, vertexY, vertexZ})
+        for (int i = 0; i < vertexCount; i++)
+            if (places[i] != (int16_t)places[i]) return;
+    bounds();
+    Array<int16_t>& vertices = packing.vertices[{{vertexX.data(), vertexY.data(), vertexZ.data()}}];
+    if (!vertices) {
+        vertices = Array<int16_t>(vertexCount * 3);
+        for (int i = 0; i < vertexCount; i++) {
+            vertices[i * 3] = (int16_t)vertexX[i];
+            vertices[i * 3 + 1] = (int16_t)vertexY[i];
+            vertices[i * 3 + 2] = (int16_t)vertexZ[i];
+        }
+    }
+    Array<uint16_t>& colors = packing.colors[{{colorA_.data(), colorB_.data(), colorC_.data()}}];
+    if (!colors) {
+        const int kinds = triangleCount * 3;
+        bool isSmooth = true;
+        for (int i = 0; i < triangleCount; i++) isSmooth &= colorC_[i] != FLAT && colorC_[i] != HIDDEN;
+        colors = Array<uint16_t>(isSmooth ? kinds : kinds + (triangleCount + 7) / 8);
+        for (int i = 0; i < triangleCount; i++) {
+            colors[i * 3] = (uint16_t)colorA_[i];
+            colors[i * 3 + 1] = (uint16_t)colorB_[i];
+            colors[i * 3 + 2] = (uint16_t)colorC_[i];
+            if (colorC_[i] == FLAT || colorC_[i] == HIDDEN) colors[kinds + i / 8] |= (uint16_t)(-colorC_[i] << i % 8 * 2);
+        }
+    }
+    packedVertices_ = vertices;
+    packedColors_ = colors;
+    vertexX = vertexY = vertexZ = nullptr;
+    colorA_ = colorB_ = colorC_ = nullptr;
+    triangleColors = vertexSources = triangleSources = nullptr;
+}
+
 Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const {
+    needUnpacked();
     SoftwareModel& copy = *target.model;
     if (!copy.vertexX || copy.vertexX.length() < vertexCount) {
         copy.vertexX = Array<int>(vertexCount + 100);
@@ -310,6 +352,7 @@ Ref<Model> SoftwareModel::copyForAnimation(Client& client, bool shareAlpha, bool
 }
 
 Ref<SoftwareModel> SoftwareModel::onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap* above, int x, int y, int z, bool mayChange) {
+    needUnpacked();
     if (!isOnSlope(skew, bounds(), heights, above, x, y, z)) return Ref<SoftwareModel>(this);
     const Bounds box = bounds();
     const Array<int> fromY = vertexY;
@@ -360,11 +403,18 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
     const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     DrawnVertex* const vertices = my.vertices.data();
     bool anyBehind = false;
+    const int16_t* const packed = packedVertices_.data();
     for (int i = 0; i < vertexCount; i++) {
         DrawnVertex& vertex = vertices[i];
-        vertex.x = vertexX[i];
-        vertex.y = vertexY[i];
-        vertex.z = vertexZ[i];
+        if (packed != nullptr) {
+            vertex.x = packed[i * 3];
+            vertex.y = packed[i * 3 + 1];
+            vertex.z = packed[i * 3 + 2];
+        } else {
+            vertex.x = vertexX[i];
+            vertex.y = vertexY[i];
+            vertex.z = vertexZ[i];
+        }
         view.apply(vertex.x, vertex.y, vertex.z);
         vertex.depth = vertex.z - view.depth;
         if (vertex.z >= NEAR_DEPTH) {
@@ -380,6 +430,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
 // Sets the vertices seen from a camera that looks at x, y, z.
 void SoftwareModel::turnForDrawing(Client& client, int yaw, int roll, int pitch, int x, int y, int z) const {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
+    needUnpacked();
     makeRoom(my, vertexCount, triangleCount);
     const int yawSin = MathUtils::sin.at(yaw), yawCos = MathUtils::cos.at(yaw);
     const int rollSin = MathUtils::sin.at(roll), rollCos = MathUtils::cos.at(roll);
@@ -453,7 +504,7 @@ void SoftwareModel::drawTriangles(Client& client, int64_t key, bool picks, int d
     if (!sortsByQuicksort) std::fill(firsts, firsts + MAX_DEPTHS, -1);
     const int pointX = client.picks.x + client.rasteriser.centerX, pointY = client.picks.y + client.rasteriser.centerY;
     for (int i = 0; i < triangleCount; i++) {
-        if (colorC_[i] == HIDDEN) continue;
+        if (kindOf(i) == HIDDEN) continue;
         const DrawnVertex& a = vertices[triangleA_[i]];
         const DrawnVertex& b = vertices[triangleB_[i]];
         const DrawnVertex& c = vertices[triangleC_[i]];
@@ -548,8 +599,10 @@ void SoftwareModel::drawTriangle(Client& client, int i) const {
     const DrawnVertex* const all = my.vertices.data();
     rasteriser.alpha = triangleAlpha ? triangleAlpha[i] & 0xFF : 0;
     const DrawnVertex* const vertices[] = {&all[triangleA_[i]], &all[triangleB_[i]], &all[triangleC_[i]]};
-    const bool flat = colorC_[i] == FLAT;
-    const int colors[] = {colorA_[i], flat ? colorA_[i] : colorB_[i], flat ? colorA_[i] : colorC_[i]};
+    const bool flat = kindOf(i) == FLAT;
+    const uint16_t* const packed = packedColors_ ? &packedColors_[i * 3] : nullptr;
+    const int first = packed ? packed[0] : colorA_[i];
+    const int colors[] = {first, flat ? first : packed ? packed[1] : colorB_[i], flat ? first : packed ? packed[2] : colorC_[i]};
 
     // What is too close to the camera is cut off, which can leave four corners.
     Rasteriser::Point corners[4];
@@ -591,7 +644,7 @@ void SoftwareModel::drawTriangle(Client& client, int i) const {
         const Rasteriser::Point& b = corners[last - 1];
         const Rasteriser::Point& c = corners[last];
         if (texture != -1) rasteriser.fillModelTexture(a, b, c, place(*p), place(*m), place(*n), texture);
-        else if (flat) rasteriser.fillTriangle(a, b, c, rasteriser.palette[colorA_[i] & 0xFFFF]);
+        else if (flat) rasteriser.fillTriangle(a, b, c, rasteriser.palette[first & 0xFFFF]);
         else rasteriser.fillGouraudTriangle(a, b, c);
     }
 }

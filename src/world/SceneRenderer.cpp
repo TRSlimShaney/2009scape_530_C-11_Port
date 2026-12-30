@@ -236,7 +236,7 @@ void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int
     if (!isDrawn && !client.tilePick.isPending) return;
     Seen seen[6];
     for (int i = 0; i < ground.vertexCount; i++) {
-        const GroundTile::Vertex& vertex = ground.vertices[i];
+        const GroundTile::Vertex& vertex = ground.vertices()[i];
         const Wrapping dx = vertex.x - my.camera.x, dy = vertex.y - my.camera.y, down = vertex.height - my.camera.height;
         const Wrapping across = (dy * my.sinYaw + dx * my.cosYaw) >> 16, ahead = (dy * my.cosYaw - dx * my.sinYaw) >> 16;
         const int distance = (down * my.sinPitch + ahead * my.cosPitch) >> 16;
@@ -246,7 +246,7 @@ void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int
     }
     client.rasteriser.alpha = 0;
     for (int i = 0; i < ground.triangleCount; i++) {
-        const GroundTile::Triangle& triangle = ground.triangles[i];
+        const GroundTile::Triangle& triangle = ground.triangles()[i];
         const Seen &a = seen[triangle.vertex[0]], &b = seen[triangle.vertex[1]], &c = seen[triangle.vertex[2]];
         if (Wrapping(a.x - b.x) * (c.y - b.y) - Wrapping(a.y - b.y) * (c.x - b.x) <= 0) continue;  // seen from below
         if (isClicked(client, a, b, c)) {
@@ -324,8 +324,8 @@ void drawWallsAtTheBack(Client& client, Hidden& my, Tile& tile, int relation) {
     if ((wall.primaryFlags & SPLIT_CORNERS[relation]) != 0) {
         const int corner = cornerOf(wall.primaryFlags);
         cornerSides = CORNER_SIDES[corner];
-        tile.sidesBehind = SIDES_BEHIND[corner][relation];
-        tile.sidesBefore = cornerSides - tile.sidesBehind;
+        tile.sidesBehind = (int16_t)SIDES_BEHIND[corner][relation];
+        tile.sidesBefore = (int16_t)(cornerSides - tile.sidesBehind);
     }
     const auto drawIfSeen = [&](int side, const Ref<Entity>& entity) {
         if ((side & EARLY_SIDES[relation]) == 0 || client.occlusion.isWallHidden(tile.level, tile.x, tile.y, side)) return;
@@ -346,7 +346,7 @@ void drawFirstPart(Client& client, Hidden& my, Tile& tile, float depthLayer) {
     if (tile.ground != nullptr) {
         const GroundTile& ground = *tile.ground;
         isGroundSeen = !client.occlusion.isGroundHidden(tile.level, tile.x, tile.y);
-        const bool isEmpty = ground.shape == GroundTile::PLAIN && ground.triangles[0].color[0] == colors::NO_COLOR;
+        const bool isEmpty = ground.shape == GroundTile::PLAIN && ground.triangles()[0].color[0] == colors::NO_COLOR;
         // Ground without a color is only there to click on, and not on a higher level than that of the click.
         if (!isGroundSeen || !isEmpty || (client.tilePick.isPending && tile.drawLevel <= client.tilePick.plane)) drawGround(client, my, ground, tile.x, tile.y, !isGroundSeen);
     }
@@ -356,7 +356,7 @@ void drawFirstPart(Client& client, Hidden& my, Tile& tile, float depthLayer) {
     if (tile.wall != nullptr || tile.wallDecor != nullptr) {
         const int relation = relationTo(my, tile);
         earlySides = EARLY_SIDES[relation];
-        tile.lateSides = LATE_SIDES[relation];
+        tile.lateSides = (int16_t)LATE_SIDES[relation];
         if (tile.wall != nullptr) drawWallsAtTheBack(client, my, tile, relation);
     }
     if (tile.wallDecor != nullptr && !client.occlusion.isHiddenAbove(tile.level, tile.x, tile.y, tile.wallDecor->primary->getMinY())) {

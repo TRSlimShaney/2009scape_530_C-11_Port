@@ -40,12 +40,15 @@ int valueAt(const GroundTile::Corners& corners, int place) {
 
 } // namespace
 
-GroundTile::GroundTile(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
-                       int underlayRgb, int overlayRgb, bool flat)
-    : shape(shape), rotation(rotation), underlayRgb(underlayRgb), overlayRgb(overlayRgb), flat(flat) {
+Owned<GroundTile> GroundTile::create(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
+                                     int underlayRgb, int overlayRgb, bool flat) {
     static const Corners CORNER_X = {{0, 128, 128, 0}}, CORNER_Y = {{0, 0, 128, 128}};
     const Shape& form = SHAPES[shape];
-    vertexCount = 4 + form.extraCount;
+    const int vertexCount = 4 + form.extraCount;
+    Owned<GroundTile> tile(new (vertexCount * sizeof(Vertex) + form.triangleCount * sizeof(Triangle))
+                               GroundTile(shape, rotation, flat, vertexCount, form.triangleCount, underlayRgb, overlayRgb));
+    Vertex* const vertices = const_cast<Vertex*>(tile->vertices());
+    Triangle* const triangles = const_cast<Triangle*>(tile->triangles());
     int underlayColors[6], overlayColors[6];
     for (int i = 0; i < vertexCount; i++) {
         int place = i;
@@ -58,12 +61,11 @@ GroundTile::GroundTile(int shape, int rotation, int tileX, int tileY, const Corn
             x = (x + 64) / 2;
             y = (y + 64) / 2;
         }
-        vertices[i] = {tileX * 128 + x, tileY * 128 + y, valueAt(heights, place)};
+        vertices[i] = {(int16_t)(tileX * 128 + x), (int16_t)(tileY * 128 + y), valueAt(heights, place)};
         underlayColors[i] = valueAt(underlay, place);
         overlayColors[i] = valueAt(overlay, place);
     }
-    triangleCount = form.triangleCount;
-    for (int i = 0; i < triangleCount; i++) {
+    for (int i = 0; i < form.triangleCount; i++) {
         const auto& from = form.triangles[i];
         Triangle& to = triangles[i];
         const int vertex[] = {from.a, from.b, from.c};
@@ -72,8 +74,9 @@ GroundTile::GroundTile(int shape, int rotation, int tileX, int tileY, const Corn
             to.vertex[j] = (uint8_t)v;
             to.color[j] = from.isOverlay ? overlayColors[v] : underlayColors[v];
         }
-        to.texture = from.isOverlay ? texture : -1;
+        to.texture = from.isOverlay ? (int16_t)texture : (int16_t)-1;
     }
+    return tile;
 }
 
 } // namespace rt4

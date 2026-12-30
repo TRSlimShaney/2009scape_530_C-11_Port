@@ -48,7 +48,7 @@ public:
     // An array is missing when no vertex or triangle has a value of its own.
     Array<int> vertexBones;
     Array<int16_t> vertexSources;  // the models it was put together from that have the vertex, a bit each
-    Array<int> triangleA, triangleB, triangleC;
+    Array<uint16_t> triangleA, triangleB, triangleC;
     Array<int8_t> triangleTypes;
     Array<int8_t> trianglePriorities;
     int8_t priority = 0;  // of all triangles, if they have none of their own

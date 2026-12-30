@@ -12,6 +12,7 @@
 #include "world/MapLocs.h"
 #include "world/Occlusion.h"
 #include "graphics/SoftwareIndexedSprite.h"
+#include "graphics/SoftwareModel.h"
 #include "world/Tile.h"
 
 namespace rt4 {
@@ -88,9 +89,10 @@ bool putOn(Client& client, const Ref<Scenery>& scenery) {
         for (int y = it.yMin; y <= it.yMax; y++) {
             const int sides = (x > it.xMin ? WEST : 0) | (x < it.xMax ? EAST : 0) | (y > it.yMin ? SOUTH : 0) | (y < it.yMax ? NORTH : 0);
             Tile& tile = client.scene.makeTile(it.level, x, y);
+            if (tile.scenery == nullptr) tile.scenery.reset(new Ref<Scenery>[Tile::MAX_SCENERY]);
             tile.scenery[tile.sceneryLen] = scenery;
-            tile.scenerySides[tile.sceneryLen++] = sides;
-            tile.allScenerySides |= sides;
+            tile.scenerySides[tile.sceneryLen++] = (uint8_t)sides;
+            tile.allScenerySides |= (uint8_t)sides;
         }
     }
     if (client.scene.isUnderwater()) spreadWater(client, it);
@@ -266,6 +268,31 @@ void SceneGraph::bridgeTile(int x, int y) {
     makeTile(0, x, y).underBridge = std::move(below);
 }
 
+void SceneGraph::packModels() {
+    SoftwareModel::Packing packing;
+    const auto pack = [&](const Ref<Entity>& entity) {
+        if (SoftwareModel* const model = dynamic_cast<SoftwareModel*>(entity.get())) model->pack(packing);
+    };
+    for (Grid<Owned<Tile>>& level : tiles()) {
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                for (const Tile* tile = level.at(x, y).get(); tile != nullptr; tile = tile->underBridge.get()) {
+                    if (tile->wall != nullptr) {
+                        pack(tile->wall->primary);
+                        pack(tile->wall->secondary);
+                    }
+                    if (tile->wallDecor != nullptr) {
+                        pack(tile->wallDecor->primary);
+                        pack(tile->wallDecor->secondary);
+                    }
+                    if (tile->groundDecor != nullptr) pack(tile->groundDecor->entity);
+                    for (int i = 0; i < tile->sceneryLen; i++) if (tile->scenery[i]->isLoc()) pack(tile->scenery[i]->entity);
+                }
+            }
+        }
+    }
+}
+
 void SceneGraph::mergeNormals() {
     for (int level = 0; level < levels(); level++) {
         for (int x = 0; x < SIZE; x++) {
@@ -335,7 +362,7 @@ bool SceneGraph::hasKey(int level, int x, int y, int64_t key) {
     if (tile->wall != nullptr && tile->wall->key == key) return true;
     if (tile->wallDecor != nullptr && tile->wallDecor->key == key) return true;
     if (tile->groundDecor != nullptr && tile->groundDecor->key == key) return true;
-    return std::any_of(tile->scenery, tile->scenery + tile->sceneryLen, [&](const Ref<Scenery>& scenery) { return scenery->key == key; });
+    return std::any_of(tile->scenery.get(), tile->scenery.get() + tile->sceneryLen, [&](const Ref<Scenery>& scenery) { return scenery->key == key; });
 }
 
 void SceneGraph::setWall(int level, int x, int y, int zFine, const Ref<Entity>& primary, const Ref<Entity>& secondary, int primaryFlags, int secondaryFlags, int64_t key) {

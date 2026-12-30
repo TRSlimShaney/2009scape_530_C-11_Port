@@ -381,7 +381,8 @@ void makeMap(Client& client, Hidden& my) {
     }
     client.roofs.reset();
     client.locChanges.redo();
-    Caches::clear(client);
+    Caches::clear(client);  // so that no model is still to be changed
+    if (!client.gl.enabled) client.scene.packModels();
 }
 
 } // namespace

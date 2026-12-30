@@ -59,9 +59,9 @@ void decodeTriangles(RawModel& model, Buffer& types, Buffer& corners) {
             std::swap(a, b);
         }
         c = last += corners.gsmart();
-        model.triangleA.at(i) = a;
-        model.triangleB.at(i) = b;
-        model.triangleC.at(i) = c;
+        model.triangleA.at(i) = (uint16_t)a;
+        model.triangleB.at(i) = (uint16_t)b;
+        model.triangleC.at(i) = (uint16_t)c;
     }
 }
 
@@ -92,9 +92,9 @@ void makeArrays(RawModel& model) {
     model.vertexX = Array<int>(model.vertexCount);
     model.vertexY = Array<int>(model.vertexCount);
     model.vertexZ = Array<int>(model.vertexCount);
-    model.triangleA = Array<int>(model.triangleCount);
-    model.triangleB = Array<int>(model.triangleCount);
-    model.triangleC = Array<int>(model.triangleCount);
+    model.triangleA = Array<uint16_t>(model.triangleCount);
+    model.triangleB = Array<uint16_t>(model.triangleCount);
+    model.triangleC = Array<uint16_t>(model.triangleCount);
     model.triangleColors = Array<int16_t>(model.triangleCount);
 }
 
@@ -111,9 +111,9 @@ RawModel::RawModel(int maxVertices, int maxTriangles) {
     vertexX = Array<int>(maxVertices);
     vertexY = Array<int>(maxVertices);
     vertexZ = Array<int>(maxVertices);
-    triangleA = Array<int>(maxTriangles);
-    triangleB = Array<int>(maxTriangles);
-    triangleC = Array<int>(maxTriangles);
+    triangleA = Array<uint16_t>(maxTriangles);
+    triangleB = Array<uint16_t>(maxTriangles);
+    triangleC = Array<uint16_t>(maxTriangles);
     triangleTypes = Array<int8_t>(maxTriangles);
     trianglePriorities = Array<int8_t>(maxTriangles);
     triangleAlpha = Array<int8_t>(maxTriangles);
@@ -178,9 +178,9 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
             }
             triangleColors.at(t) = model.triangleColors.at(j);
             triangleSources.at(t) = source;
-            triangleA.at(t) = addVertex(model, model.triangleA.at(j), source);
-            triangleB.at(t) = addVertex(model, model.triangleB.at(j), source);
-            triangleC.at(t) = addVertex(model, model.triangleC.at(j), source);
+            triangleA.at(t) = (uint16_t)addVertex(model, model.triangleA.at(j), source);
+            triangleB.at(t) = (uint16_t)addVertex(model, model.triangleB.at(j), source);
+            triangleC.at(t) = (uint16_t)addVertex(model, model.triangleC.at(j), source);
         }
         for (int j = 0; model.mappings && j < model.mappings.length(); j++) {
             TextureMapping& mapping = mappings[mappingCount++];
@@ -469,9 +469,9 @@ int RawModel::addGroundVertex(int x, int z) {
 }
 
 void RawModel::addTriangle(int a, int b, int c, int16_t color, int8_t alpha) {
-    triangleA.at(triangleCount) = a;
-    triangleB.at(triangleCount) = b;
-    triangleC.at(triangleCount) = c;
+    triangleA.at(triangleCount) = (uint16_t)a;
+    triangleB.at(triangleCount) = (uint16_t)b;
+    triangleC.at(triangleCount) = (uint16_t)c;
     triangleTypes.at(triangleCount) = FLAT;
     triangleMappings.at(triangleCount) = -1;
     triangleColors.at(triangleCount) = color;

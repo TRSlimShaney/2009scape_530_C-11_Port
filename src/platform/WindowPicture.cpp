@@ -45,7 +45,10 @@ void drawPicture(WindowState& state) {
         return;
     }
     const SDL_Rect from = rectOf(canvas), to = rectOf(shown);
-    const int times = Scaling::repeat(canvas, shown), width = canvas.width * times, height = canvas.height * times;
+    // On the way it is made larger, each pixel repeated, or as small as a console's output
+    const bool isReduced = state.outputWidth > 0;
+    const int times = Scaling::repeat(canvas, shown);
+    const int width = isReduced ? state.outputWidth : canvas.width * times, height = isReduced ? state.outputHeight : canvas.height * times;
     if (state.repeated == nullptr || state.repeatedWidth != width || state.repeatedHeight != height) {
         destroy(state.repeated);
         state.repeated = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, width, height);
@@ -53,7 +56,7 @@ void drawPicture(WindowState& state) {
         state.repeatedHeight = height;
     }
     if (state.repeated != nullptr && SDL_SetRenderTarget(renderer, state.repeated) == 0) {
-        SDL_SetTextureScaleMode(state.texture, SDL_ScaleModeNearest);
+        SDL_SetTextureScaleMode(state.texture, isReduced ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
         SDL_RenderCopy(renderer, state.texture, &from, nullptr);
         SDL_SetRenderTarget(renderer, nullptr);
         SDL_SetTextureScaleMode(state.repeated, SDL_ScaleModeLinear);

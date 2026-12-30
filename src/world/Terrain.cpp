@@ -373,7 +373,7 @@ void Terrain::buildLevel(int level) {
 
             Tile& tile = client_.scene.makeTile(level, x, y);
             if (overlay == nullptr) {
-                tile.ground = makeOwned<GroundTile>(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
+                tile.ground = GroundTile::create(GroundTile::PLAIN, 0, x, y, height, below, below, -1, underlayRgb, underlayRgb, false);
                 if (client_.gl.enabled && level > 0 && underlayCastsShadow) {
                     client_.shadowMap.addFloor(x, y, middle, GroundTile::PLAIN, 0, true, true);
                 }
@@ -397,7 +397,7 @@ void Terrain::buildLevel(int level) {
             for (int i = 0; i < 4; i++) over.at[i] = colors::shadeOverlay(hsl, light[i]);
 
             const int shape = ground.shape[x][y] + GroundTile::PLAIN, rotation = ground.rotation[x][y];
-            tile.ground = makeOwned<GroundTile>(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
+            tile.ground = GroundTile::create(shape, shape == GroundTile::PLAIN ? 0 : rotation, x, y, height, below, over, texture, underlayRgb, overlayRgb, isFlat);
             if (client_.gl.enabled && level > 0) {
                 client_.shadowMap.addFloor(x, y, middle, shape, rotation, underlayCastsShadow, hsl != -2 && overlay->castsShadow);
             }

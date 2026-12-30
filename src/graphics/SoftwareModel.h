@@ -2,7 +2,9 @@
 #define RT4_SOFTWAREMODEL_H
 
 #include <memory>
+#include <array>
 #include <cstdint>
+#include <map>
 
 #include "core/Array.h"
 #include "graphics/Model.h"
@@ -35,6 +37,15 @@ public:
     virtual void draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
     void drawWithoutPerspective(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int zoom);
 
+    // Not in the original: makes it smaller, for one that stands on the map and is only rendered from now on. What several
+    // models share is shared again.
+    struct Packing {
+        std::map<std::array<const void*, 3>, Array<int16_t>> vertices;
+        std::map<std::array<const void*, 3>, Array<uint16_t>> colors;
+    };
+    void pack(Packing& packing);
+    bool isPacked() const { return (bool)packedVertices_; }
+
 private:
     enum : int { FLAT = -1, HIDDEN = -2 };  // instead of a colour C
 
@@ -43,7 +54,7 @@ private:
         int p, m, n;
     };
 
-    Array<int> triangleA_, triangleB_, triangleC_;
+    Array<uint16_t> triangleA_, triangleB_, triangleC_;
     // At each corner. With a texture, how light it is; else a colour, and above it (from bit 17) the
     // light that fell on it, to change the colour later.
     Array<int> colorA_, colorB_, colorC_;
@@ -52,6 +63,18 @@ private:
     Array<int8_t> trianglePlanes_;  // -1: the texture's corners are the triangle's
     Array<TexturePlane> planes_;
     bool shadesOutdated_ = false;
+
+    // Of a packed one, instead of the vertices and the colours: x, y and z of each vertex; the three colours of each triangle,
+    // without the light, and if there are others than smooth ones two bits for each: 1 is FLAT, 2 is HIDDEN.
+    Array<int16_t> packedVertices_;
+    Array<uint16_t> packedColors_;
+
+    void needUnpacked() const;
+    int kindOf(int triangle) const {  // FLAT, HIDDEN or something else
+        if (!packedColors_) return colorC_[triangle];
+        const int kinds = triangleCount * 3;
+        return packedColors_.length() == kinds ? 0 : -(packedColors_[kinds + triangle / 8] >> triangle % 8 * 2 & 3);
+    }
 
     Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const;
 

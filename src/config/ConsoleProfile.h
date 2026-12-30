@@ -11,7 +11,8 @@ class Preferences;
 class ConsoleProfile {
 public:
     static const int WIDTH = 640, HEIGHT = 480;        // of the picture
-    static const int SD_WIDTH = 765, SD_HEIGHT = 503;  // SD's, the only size it has: a console shows it a little smaller
+    static const int SD_WIDTH = 765, SD_HEIGHT = 503;  // SD's, the only size it has
+    static const int SD_OUTPUT_WIDTH = 512, SD_OUTPUT_HEIGHT = 448;  // the PlayStation 2's: its graphics chip makes SD's picture smaller
     // MB. The Xbox's, which its graphics share, or the PlayStation 2's, which has 4 more for the screen; and how many of
     // them are for the system, the program and its stacks: a guess
     static int memory() { return isSd_ ? 32 : 64; }

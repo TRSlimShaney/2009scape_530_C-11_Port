@@ -4,6 +4,7 @@
 #include "cache/Js5.h"
 #include "client/Archives.h"
 #include "config/BasTypeList.h"
+#include "config/ConsoleProfile.h"
 #include "config/CursorTypeList.h"
 #include "config/FloTypeList.h"
 #include "config/FluTypeList.h"
@@ -88,6 +89,7 @@ void Caches::clear(Client& client) {
     client.scripts.scripts.clear();
     using A = Archives;
     for (A::Id id : {A::SKELETONS, A::BASES, A::INTERFACES, A::SOUNDS, A::MAPS, A::MUSIC, A::MODELS, A::SPRITES, A::BINARY, A::JINGLES, A::SCRIPTS}) client.archives.all[id]->discardUnpacked();
+    if (ConsoleProfile::isOn()) for (const Borrowed<Js5>& archive : client.archives.all) archive->discardUnpacked();
 }
 
 } // namespace rt4

@@ -2,6 +2,7 @@
 #define RT4_TILE_H
 
 #include <cstdint>
+#include <memory>
 
 #include "core/Object.h"
 #include "core/Owned.h"
@@ -69,11 +70,12 @@ class Tile {
 public:
     static const int MAX_SCENERY = 5;
 
-    Tile(int level, int x, int y) : x(x), y(y), level(level), drawLevel(level) {}
+    Tile(int level, int x, int y) : x((int16_t)x), y((int16_t)y), level((int8_t)level), drawLevel((int8_t)level) {}
 
-    int x, y;
-    int level;      // of its ground
-    int drawLevel;  // where it is kept: what is on a bridge is a level lower
+    // Small numbers: there are more than ten thousand tiles.
+    int16_t x, y;
+    int8_t level;      // of its ground
+    int8_t drawLevel;  // where it is kept: what is on a bridge is a level lower
 
     Owned<GroundTile> ground;
     Owned<Wall> wall;
@@ -81,18 +83,18 @@ public:
     Owned<GroundDecor> groundDecor;
     Owned<ObjStackEntity> objStack;
     Owned<Tile> underBridge;
-    Ref<Scenery> scenery[MAX_SCENERY];
-    int sceneryLen = 0;
-    int scenerySides[MAX_SCENERY] = {};  // on which each goes on to the next tile
-    int allScenerySides = 0;
+    std::unique_ptr<Ref<Scenery>[]> scenery;  // room for MAX_SCENERY once there was any
+    uint8_t sceneryLen = 0;
+    uint8_t scenerySides[MAX_SCENERY] = {};  // on which each goes on to the next tile
+    uint8_t allScenerySides = 0;
 
     // For SceneRenderer, in this frame. A tile has a first part (ground, walls at the back), its scenery
     // and a last part (walls at the front).
     bool sceneryPending = false;
-    int lateSides = 0;            // on which walls are at the front
+    int16_t lateSides = 0;            // on which walls are at the front
     // Of the sides that a wall across a corner touches: scenery behind it goes on over some, scenery before it
     // over the others.
-    int sidesBehind = 0, sidesBefore = 0;
+    int16_t sidesBehind = 0, sidesBefore = 0;
 };
 
 } // namespace rt4

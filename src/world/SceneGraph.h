@@ -74,6 +74,7 @@ public:
     void setBaseLevel(int level);
     void bridgeTile(int x, int y);  // moves everything there down a level
     void mergeNormals();            // after loading
+    void packModels();              // SD's, once they are only drawn
 
     bool allLevelsAreVisible();
     bool isShown(int level, int x, int y);  // of the ground and the objects while loading

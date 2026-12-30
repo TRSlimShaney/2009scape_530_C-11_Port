@@ -230,13 +230,15 @@ void Window::setSize(int width, int height) {
     });
 }
 
-void Window::setPicture(const Size& picture, const Size& shape, bool isKept) {
+void Window::setPicture(const Size& picture, const Size& shape, bool isKept, const Size& output) {
     callOnPlatform([=] {
         if (state_->window != nullptr) SDL_SetWindowMinimumSize(state_->window, picture.width, picture.height);  // it is drawn at its size first
         std::lock_guard<std::mutex> lock(state_->lock);
         state_->picture = {0, 0, picture.width, picture.height};
         state_->shape = {0, 0, shape.width, shape.height};
         state_->keepsPixels = isKept;
+        state_->outputWidth = output.width;
+        state_->outputHeight = output.height;
         state_->resize(state_->shownWidth, state_->shownHeight);
     });
 }

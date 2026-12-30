@@ -2,6 +2,7 @@
 #define RT4_CORE_ARRAY_H
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <new>
@@ -22,21 +23,34 @@ namespace rt4 {
 }
 [[noreturn]] RT4_COLD inline void throwNullArray() { throw NullError("array is null"); }
 
+// The elements follow it in the same block of memory: a map has thousands of small arrays.
 template <typename T>
-class ArrayData : public Object {
+class alignas(std::max_align_t) ArrayData : public Object {
 public:
-    explicit ArrayData(int length) : length_(length), data_(nullptr) {
-        if (length > 0) {
-            data_ = new (std::nothrow) T[length]();
-            if (!data_) throw std::bad_alloc();
-        }
+    static Ref<ArrayData> create(int length) { return Ref<ArrayData>(new ((size_t)length) ArrayData(length)); }
+    ~ArrayData() {
+        for (int i = length_; i-- > 0;) data()[i].~T();
     }
-    ~ArrayData() { delete[] data_; }
     ArrayData(const ArrayData&) = delete;
     ArrayData& operator=(const ArrayData&) = delete;
 
+    static void* operator new(size_t size, size_t length) {
+        static_assert(alignof(T) <= alignof(std::max_align_t), "elements that need a wider alignment");
+        if (length > (SIZE_MAX - size) / sizeof(T)) throw std::bad_alloc();
+        return ::operator new(size + length * sizeof(T));
+    }
+    static void operator delete(void* block) { ::operator delete(block); }
+    static void operator delete(void* block, size_t) { ::operator delete(block); }  // after a constructor that threw
+
+    T* data() const { return reinterpret_cast<T*>(const_cast<ArrayData*>(this) + 1); }
+
     const int length_;
-    T* data_;
+
+private:
+    explicit ArrayData(int length) : length_(length) {
+        T* const first = data();
+        for (int i = 0; i < length; i++) new (first + i) T();
+    }
 };
 
 // A shared array of a fixed length, or null: copying an Array shares the elements. They start out
@@ -50,10 +64,10 @@ public:
     constexpr Array(std::nullptr_t) : array_() {}
     explicit Array(int length) {
         if (length < 0) throw SizeError();
-        array_ = makeRef<ArrayData<T>>(length);
+        array_ = ArrayData<T>::create(length);
     }
-    Array(std::initializer_list<T> elements) : array_(makeRef<ArrayData<T>>((int)elements.size())) {
-        std::copy(elements.begin(), elements.end(), array_->data_);
+    Array(std::initializer_list<T> elements) : array_(ArrayData<T>::create((int)elements.size())) {
+        std::copy(elements.begin(), elements.end(), array_->data());
     }
 
     int length() const { return array_->length_; }
@@ -62,16 +76,16 @@ public:
 #ifdef RT4_CHECKED
         if ((uint32_t)index >= (uint32_t)array->length_) throwMissedIndex(index);
 #endif
-        return array->data_[index];
+        return array->data()[index];
     }
     // This one always checks.
     T& at(int index) const {
         if (!array_) throwNullArray();
         ArrayData<T>* array = array_.get();
         if ((uint32_t)index >= (uint32_t)array->length_) throwIndexOutOfBounds(index);
-        return array->data_[index];
+        return array->data()[index];
     }
-    T* data() const { return array_ ? array_->data_ : nullptr; }
+    T* data() const { return array_ && array_->length_ > 0 ? array_->data() : nullptr; }
     T* begin() const { return data(); }
     T* end() const { return data() + length(); }
 

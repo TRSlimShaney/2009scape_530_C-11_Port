@@ -115,7 +115,8 @@ void GameShell::useConsolePicture() {
     // At least as large as the picture on both sides
     const int least = std::max(ConsoleProfile::height(), (ConsoleProfile::width() * shape.height + shape.width - 1) / shape.width);
     const int height = std::max(mainWindow->shownSize().height, ConsoleProfile::isWide() ? +ConsoleProfile::HEIGHT : least);
-    mainWindow->setPicture({ConsoleProfile::width(), ConsoleProfile::height()}, shape, !ConsoleProfile::isSd());
+    mainWindow->setPicture({ConsoleProfile::width(), ConsoleProfile::height()}, shape, !ConsoleProfile::isSd(),
+                           ConsoleProfile::isSd() ? platform::Window::Size{ConsoleProfile::SD_OUTPUT_WIDTH, ConsoleProfile::SD_OUTPUT_HEIGHT} : platform::Window::Size{0, 0});
     mainWindow->setSize((height * shape.width + shape.height - 1) / shape.height, height);
     updateCanvasSize();
 }

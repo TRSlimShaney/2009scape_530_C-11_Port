@@ -61,7 +61,7 @@ bool isMoved(const LocType& type) { return type.xoff != 0 || type.yoff != 0 || t
 
 struct LocModels::Hidden {
     ObjectCache<Ref<Entity>> sources{500};  // by what they are made of; for SD each is a RawModel, for HD a GlModel
-    ObjectCache<Ref<Object>> still{30};     // by keyOf; on level ground
+    ObjectCache<Ref<Object>> still{400};    // by keyOf; on level ground. The original kept 30, and made the others again
     ObjectCache<Ref<Entity>> moving{50};    // the same, before they move
 };
 

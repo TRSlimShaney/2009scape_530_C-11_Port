@@ -36,6 +36,7 @@ struct WindowState {
     bool keepsPixels = true;       // else they are only in the texture
     int width = 0, height = 0;
     Scaling::Box picture = {0, 0, 0, 0}, shape = {0, 0, 0, 0};  // Window::setPicture's sizes, if there are any
+    int outputWidth = 0, outputHeight = 0;
     int shownWidth = 0, shownHeight = 0;                        // the window's own
     bool isChanged = false;  // and not shown yet
     std::string title = "Jagex";
