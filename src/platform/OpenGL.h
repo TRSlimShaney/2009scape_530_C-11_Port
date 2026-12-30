@@ -233,6 +233,7 @@ const GLenum GL_ZERO = 0;
     X(void, glAttachShader, (GLuint program, GLuint shader)) \
     X(void, glBegin, (GLenum mode)) \
     X(void, glBindBuffer, (GLenum target, GLuint buffer)) \
+    X(void, glBlitFramebuffer, (GLint fromX, GLint fromY, GLint fromX2, GLint fromY2, GLint toX, GLint toY, GLint toX2, GLint toY2, GLbitfield mask, GLenum filter)) \
     X(void, glBindFramebuffer, (GLenum target, GLuint framebuffer)) \
     X(void, glBindProgramARB, (GLenum target, GLuint program)) \
     X(void, glBindRenderbuffer, (GLenum target, GLuint renderbuffer)) \

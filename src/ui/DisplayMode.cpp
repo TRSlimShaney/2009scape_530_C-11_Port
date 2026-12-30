@@ -4,6 +4,7 @@
 
 #include "client/Client.h"
 #include "client/GameShell.h"
+#include "config/ConsoleProfile.h"
 #include "config/Preferences.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
@@ -98,6 +99,7 @@ int DisplayMode::getWindowMode() {
 
 void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int height) {
     canvasReplaceTime = 0;
+    if (ConsoleProfile::isOn()) newMode = HD_RESIZABLE;  // the only one that fits its picture
     const int mode = getWindowMode();
     if (newMode == FULL_SCREEN || mode == FULL_SCREEN) replaceCanvas = true;
     const bool isRendererNew = (mode != SD) != (newMode != SD) || (replaceCanvas && newMode != SD);

@@ -129,6 +129,9 @@ if(RT4_FUNC_COVERAGE)
 endif()
 
 add_executable(rt4 src/main.cpp)
+if(NOT RT4_CHECKED_HEAP)  # which has a new and delete of its own
+  target_sources(rt4 PRIVATE src/CountedHeap.cpp)
+endif()
 target_link_libraries(rt4 PRIVATE rt4_game)
 
 # The platform side of full screen and custom cursors, on SDL's dummy video driver (no real display

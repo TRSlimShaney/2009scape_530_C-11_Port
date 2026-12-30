@@ -9,6 +9,7 @@
 #include "client/Archives.h"
 #include "client/GameLoop.h"
 #include "client/GameShell.h"
+#include "client/MemoryMeter.h"
 #include "client/Client.h"
 #include "config/Animation.h"
 #include "config/ObjPicture.h"
@@ -23,6 +24,7 @@
 #include "core/IntUtils.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
+#include "core/MemoryUse.h"
 #include "core/StringUtils.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/Atmosphere.h"
@@ -180,6 +182,16 @@ void drawStatistics(Client& client, int right, int y) {
         client.fonts.p12Full->renderRight(client, text, right, y, color, 0);
     };
     line("FPS: " + Text::number(truncToInt(client.framesPerSecond)), YELLOW);
+    if (MemoryUse::isCounted()) {  // not in the original
+        const MemoryMeter::Use use = client.memoryMeter.now();
+        const auto show = [&](const char* name, int64_t bytes) { line(name + Text::number((int)(bytes >> 20)) + " MB", bytes > MemoryMeter::room() ? RED : YELLOW); };
+        show("Own: ", use.own);
+        show("GPU: ", use.total() - use.own);
+        show("All: ", use.total());
+        show("Peak: ", client.memoryMeter.peak);
+        show("Room: ", MemoryMeter::room());
+        return;
+    }
     const int memory = GameShell::USED_MEMORY / 1024 / 1024;
     line("RAM: " + Text::number(memory) + " MB", memory > 128 ? RED : YELLOW);
     if (client.gl.enabled) {

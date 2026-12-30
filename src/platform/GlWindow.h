@@ -19,6 +19,8 @@ public:
     // Gives this thread its context, made the first time, and loads platform/OpenGL.h's functions.
     bool makeCurrent();
     void swapBuffers();
+    // Draws the last picture again, for a window whose picture has a size of its own (Window::setPicture). False for others.
+    bool restorePicture();
     // Where the canvas's lower left corner is in the window, counted from the window's.
     void getCanvasOrigin(int& x, int& y) const;
 
@@ -26,6 +28,9 @@ private:
     WindowState& state_;
     void* context_ = nullptr;
     bool isCurrent_ = false;
+    unsigned pictureBuffer_ = 0;  // a framebuffer with the last picture
+
+    void stretchPicture(int width, int height);
 };
 
 } // namespace platform

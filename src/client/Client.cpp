@@ -73,6 +73,8 @@
 #include "ui/Mouse.h"
 #include "ui/MouseRecorder.h"
 #include "ui/PortMenu.h"
+#include "client/MemoryMeter.h"
+#include "config/ConsoleProfile.h"
 #include "ui/ScreenAreas.h"
 #include "ui/Selection.h"
 #include "ui/SmaaMenu.h"
@@ -310,6 +312,7 @@ struct Client::Parts {
     Find find;
     FullScreen fullScreen;
     InterfaceDrawing interfaceDrawing;
+    MemoryMeter memoryMeter;
     PortMenu portMenu;
     TitleScreen titleScreen;
     GroundItems groundItems;
@@ -405,6 +408,7 @@ struct Client::Parts {
           stateChanges(client),
           find(client),
           interfaceDrawing(client),
+          memoryMeter(client),
           portMenu(client),
           titleScreen(client),
           groundItems(client),
@@ -531,6 +535,7 @@ Client::Client()
     , find(parts_->find)
     , fullScreen(parts_->fullScreen)
     , interfaceDrawing(parts_->interfaceDrawing)
+    , memoryMeter(parts_->memoryMeter)
     , portMenu(parts_->portMenu)
     , titleScreen(parts_->titleScreen)
     , groundItems(parts_->groundItems)
@@ -724,6 +729,11 @@ void Client::start(std::vector<std::string> arguments) {
 void Client::mainInit() {
     updateCanvasSize();
     preferences.read();
+    if (ConsoleProfile::isOn()) {
+        cheats.displayFps = true;  // and the memory
+        ConsoleProfile::load();
+        useConsolePicture();
+    }
     portMenu.applySaved();  // not in the original
     padSettings.load();
     servers.apply();
@@ -859,7 +869,7 @@ void Client::reloadForRenderer() {
     worldMap.clear(false);
     titleScreen.clear();
     for (const Ref<Player>& player : players.players) if (player != nullptr) player->attachment.entity = nullptr;
-    if (gl.enabled) shadowMap.setup();
+    if (gl.enabled && !ConsoleProfile::isOn()) shadowMap.setup();
     const Borrowed<Js5>& sprites = archives.all[Archives::SPRITES];
     fonts.load(sprites, archives.all[Archives::FONTS]);
     this->sprites.load(sprites);
@@ -893,6 +903,7 @@ void Client::mainLoop() {
 }
 
 void Client::mainRedraw() {
+    memoryMeter.frame();  // not in the original
     if (state == FAILED) return;
     if (midiPlayer.startIfLoaded() && midiPlayer.jingle && musicChannel_ != nullptr) musicChannel_->discardQueued();
     followWindow(*this);

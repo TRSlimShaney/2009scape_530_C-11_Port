@@ -1,6 +1,7 @@
 #include "graphics/GlModelArrays.h"
 
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include <cstdint>
 #include <iterator>
 #include <map>
@@ -212,7 +213,8 @@ void GlModelArrays::takePlace(const Buffers& buffers) {
 
 void GlModelArrays::use(const Buffers& buffers) {
     GlModelMemory::Hidden& my = *client_.glModelMemory.hidden;
-    const bool canMove = platform::OpenGl::version() >= 32 && isStill(buffers.vertices, VERTICES) && isStill(buffers.colors, COLORS) &&
+    // A console has no memory for a second copy.
+    const bool canMove = !ConsoleProfile::isOn() && platform::OpenGl::version() >= 32 && isStill(buffers.vertices, VERTICES) && isStill(buffers.colors, COLORS) &&
                          (!buffers.normals || isStill(*buffers.normals, NORMALS)) && isStill(buffers.textureCoordinates, TEXTURE_COORDINATES) &&
                          isStill(buffers.indices, INDICES);
     if (canMove) {

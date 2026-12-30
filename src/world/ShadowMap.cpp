@@ -196,6 +196,7 @@ void ShadowMap::clear() {
 
 void ShadowMap::setGround(const Grid<int>& heights) {
     Hidden& my = *hidden;
+    if (my.counts.empty()) return;
     for (int column = 0; column < PARTS; column++) {
         for (int row = 0; row < PARTS; row++) my.parts[column][row]->setGround(heights, column * 8, row * 8);
     }
@@ -203,6 +204,7 @@ void ShadowMap::setGround(const Grid<int>& heights) {
 
 void ShadowMap::addFloor(int x, int y, int height, int shape, int rotation, bool isUnderlaySolid, bool isOverlaySolid) {
     Hidden& my = *hidden;
+    if (my.counts.empty()) return;
     if (shape == GroundTile::PLAIN || isUnderlaySolid == isOverlaySolid) {
         if (isOverlaySolid) change(client_, my, client_.sprites.floorShadows[GroundTile::PLAIN], x * 128, height, y * 128, 1);
         return;
@@ -241,6 +243,7 @@ bool ShadowMap::wouldShow(const Ref<SoftwareIndexedSprite>& shadow, int fineX, i
 
 void ShadowMap::draw() {
     Hidden& my = *hidden;
+    if (my.counts.empty()) return;
     client_.gl.setColorCombine(GL_REPLACE);
     client_.gl.setAlphaCombine(GL_REPLACE);
     client_.gl.resetTextureMatrix();

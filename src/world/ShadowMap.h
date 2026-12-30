@@ -24,7 +24,7 @@ public:
     struct Hidden;
     const std::unique_ptr<Hidden> hidden;  // what only ShadowMap.cpp knows
 
-    void setup();    // in a new OpenGL context
+    void setup();    // in a new OpenGL context. Without it there are no shadows.
     void destroy();
     void clear();
     void setGround(const Grid<int>& heights);  // of the tiles' corners

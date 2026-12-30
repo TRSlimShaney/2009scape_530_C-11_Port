@@ -8,6 +8,7 @@
 #include "core/Options.h"
 #include "client/Icon.h"
 #include "config/GlobalJsonConfig.h"
+#include "config/ConsoleProfile.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
 #include "core/ErrorLog.h"
@@ -71,10 +72,13 @@ GameShell::~GameShell() = default;
 
 void GameShell::fitCanvas(int mode) {
     Hidden& my = *hidden;
-    const double scale = mode >= 2 ? std::min(client_.preferences.hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
+    // How wide it looks, in pixels as high as they are wide
+    const double looksWide = ConsoleProfile::isWide() ? frameHeight * 16 / 9.0 : frameWidth;
+    const double scale = mode >= 2 ? std::min(client_.preferences.hudScale / 100.0, std::min(looksWide / 765.0, frameHeight / 503.0)) : 1.0;
     canvasScale = my.scaleX = my.scaleY = 1.0;
-    if (scale > 1.0) {
-        canvasWidth = std::max((int)(frameWidth / scale + 0.5), 765);
+    // On a console's picture the interfaces are made smaller to fit: the original has no layout for less than 765 by 503.
+    if (scale > 1.0 || (scale < 1.0 && ConsoleProfile::isOn())) {
+        canvasWidth = std::max((int)(looksWide / scale + 0.5), 765);
         canvasHeight = std::max((int)(frameHeight / scale + 0.5), 503);
         canvasScale = scale;
         my.scaleX = (double)frameWidth / canvasWidth;
@@ -104,6 +108,14 @@ void GameShell::placeCanvas(int mode) {
     fitCanvas(mode);
     if (client_.gl.enabled) client_.gl.setCanvasSize(canvasWidth, canvasHeight);
     window()->setCanvas({leftMargin, topMargin, canvasWidth, canvasHeight});
+}
+
+void GameShell::useConsolePicture() {
+    const platform::Window::Size shape = ConsoleProfile::isWide() ? platform::Window::Size{16, 9} : platform::Window::Size{4, 3};
+    const int height = std::max(mainWindow->shownSize().height, +ConsoleProfile::HEIGHT);
+    mainWindow->setPicture({ConsoleProfile::WIDTH, ConsoleProfile::HEIGHT}, shape);
+    mainWindow->setSize((height * shape.width + shape.height - 1) / shape.height, height);
+    updateCanvasSize();
 }
 
 void GameShell::updateCanvasSize() {
@@ -228,8 +240,8 @@ void GameShell::error(const std::string& name) {
 }
 
 void GameShell::startApplication() {
-    canvasWidth = frameWidth = 1024;
-    canvasHeight = frameHeight = 768;
+    canvasWidth = frameWidth = ConsoleProfile::isOn() ? ConsoleProfile::WIDTH : 1024;
+    canvasHeight = frameHeight = ConsoleProfile::isOn() ? ConsoleProfile::HEIGHT : 768;
     mainWindow.reset(new platform::Window());
     platform::setWindowListener(this);
     mainWindow->setSize(frameWidth, frameHeight);

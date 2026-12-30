@@ -34,6 +34,8 @@ struct WindowState {
     std::mutex lock;
     std::vector<uint32_t> pixels;  // 0x00RRGGBB
     int width = 0, height = 0;
+    Scaling::Box picture = {0, 0, 0, 0}, shape = {0, 0, 0, 0};  // Window::setPicture's sizes, if there are any
+    int shownWidth = 0, shownHeight = 0;                        // the window's own
     bool isChanged = false;  // and not shown yet
     std::string title = "Jagex";
     bool hasCanvas = false;
@@ -41,6 +43,7 @@ struct WindowState {
     std::string capturePath;  // the next picture that is shown is written there
 
     void resize(int newWidth, int newHeight);  // with the lock
+    Scaling::Box pictureBox() const;  // where the picture is shown; with the lock
     std::string takeCapturePath();
 };
 

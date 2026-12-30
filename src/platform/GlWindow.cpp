@@ -109,9 +109,65 @@ bool GlWindow::makeCurrent() {
     return true;
 }
 
+// From the window's lower left corner, where it was drawn, to all of the place it is shown in
+void GlWindow::stretchPicture(int width, int height) {
+    Scaling::Box picture, shown;
+    {
+        std::lock_guard<std::mutex> lock(state_.lock);
+        picture = state_.picture;
+        shown = Scaling::fit(width, height, state_.shape);
+    }
+    if (picture.width == 0) return;
+    if (pictureBuffer_ == 0) {
+        GLint bound = 0;
+        GLuint texture = 0;
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+        glGenTextures(1, &texture);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width, picture.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glBindTexture(GL_TEXTURE_2D, (GLuint)bound);
+        glGenFramebuffers(1, &pictureBuffer_);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, pictureBuffer_);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+    }
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, pictureBuffer_);
+    glBlitFramebuffer(0, 0, picture.width, picture.height, 0, 0, picture.width, picture.height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, pictureBuffer_);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
+    const int bottom = height - shown.y - shown.height;
+    glBlitFramebuffer(0, 0, picture.width, picture.height, shown.x, bottom, shown.x + shown.width, bottom + shown.height, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glPopAttrib();
+}
+
+bool GlWindow::restorePicture() {
+    if (pictureBuffer_ == 0) return false;
+    int width, height;
+    {
+        std::lock_guard<std::mutex> lock(state_.lock);
+        width = state_.picture.width;
+        height = state_.picture.height;
+    }
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glDisable(GL_SCISSOR_TEST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, pictureBuffer_);
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glPopAttrib();
+    return true;
+}
+
 void GlWindow::swapBuffers() {
     int width = 0, height = 0;
     SDL_GL_GetDrawableSize(state_.window, &width, &height);
+    stretchPicture(width, height);
     if (Overlay::isOpen()) Overlay::drawGl(width, height);
     const std::string path = state_.takeCapturePath();
     if (!path.empty()) capture(path, width, height);

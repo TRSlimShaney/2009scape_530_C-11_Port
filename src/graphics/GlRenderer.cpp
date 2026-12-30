@@ -1,6 +1,7 @@
 #include "graphics/GlRenderer.h"
 
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -75,7 +76,7 @@ void GlRenderer::init(platform::Window& window, int samples) {
     Hidden& my = *hidden;
     try {
         my.window.reset();
-        my.window.reset(new platform::GlWindow(window, samples > 0 ? samples * 4 : 0));
+        my.window.reset(new platform::GlWindow(window, samples));  // the original asked for four times as many as the setting says
         for (int attempt = 0; !my.window->makeCurrent(); attempt++) {
             if (attempt > 5) return;
             platform::sleep(1000);
@@ -129,6 +130,7 @@ bool GlRenderer::checkContext() {
     arbTextureCubeMapSupported = OpenGl::hasExtension("GL_ARB_texture_cube_map");
     arbVertexProgramSupported = OpenGl::hasExtension("GL_ARB_vertex_program");
     extTexture3dSupported = OpenGl::hasExtension("GL_EXT_texture3D");
+    if (ConsoleProfile::isOn()) arbVertexProgramSupported = false;  // the Wii has none
     const std::string renderer = describe(GL_RENDERER);
     if (renderer.find("radeon") != std::string::npos) {
         // The first word that begins with four digits is the model. Old ones say they can do more than they can.
@@ -238,6 +240,7 @@ void GlRenderer::swapBuffers() {
 }
 
 void GlRenderer::copyFrontToBack() {
+    if (hidden->window && hidden->window->restorePicture()) return;  // what is shown was stretched
     GLint drawBuffer, readBuffer;
     glGetIntegerv(GL_DRAW_BUFFER, &drawBuffer);
     glGetIntegerv(GL_READ_BUFFER, &readBuffer);

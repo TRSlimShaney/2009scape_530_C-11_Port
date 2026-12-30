@@ -179,6 +179,7 @@ Beside those:
 - The enlarged SD picture, on by default.
 - The F10 menu and the list of servers.
 - Controllers.
+- The console profile (`ConsoleProfile`, `MemoryMeter`), only with `-Drt4.console`.
 
 **Mended**, because the original was wrong:
 
@@ -191,6 +192,7 @@ Beside those:
   failed.
 - The second list of quick chat phrases was sorted by the wrong names.
 - A sound with radius 0 divided by zero.
+- Anti-aliasing asked for four times the samples it is named for, so that 2x and 4x could be the same.
 - The world map skipped scenery outside the map by 2 bytes in place of 3.
 
 The recorded results contain those marked * (changing worlds, not creating an account). So

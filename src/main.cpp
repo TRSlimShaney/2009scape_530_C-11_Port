@@ -12,6 +12,8 @@
 #include <vector>
 #include "core/Errors.h"
 #include "platform/Platform.h"
+#include "config/ConsoleProfile.h"
+#include "core/MemoryUse.h"
 #include "core/Options.h"
 #include "client/Client.h"
 #if defined(_WIN32)
@@ -33,6 +35,11 @@ int main(int argc, char** argv) {
         } else {
             rest.push_back(argv[i]);
         }
+    }
+    std::string console;
+    if (rt4::options::get("rt4.console", console)) {
+        rt4::ConsoleProfile::turn(true);
+        rt4::MemoryUse::start();
     }
     // With RT4_TRACE=terminate or RT4_TRACE=crash (or *), an uncaught C++ exception or a crash
     // prints the native stack first.

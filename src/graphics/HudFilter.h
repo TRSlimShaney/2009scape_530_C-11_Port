@@ -6,6 +6,7 @@
 #include "platform/SharpTexture.h"
 #include "client/Client.h"
 #include "client/GameShell.h"
+#include "config/ConsoleProfile.h"
 
 namespace rt4 {
 
@@ -16,7 +17,7 @@ public:
     typedef platform::SharpTexture Sharp;
     // The part of the texture drawn, in its pixels.
     HudFilter(Client& client, int left, int top, int width, int height, int flags)
-        : client_(client), on_(client_.hudScaled() && Sharp::begin(left, top, width, height, flags)) {}
+        : client_(client), on_(client_.hudScaled() && !ConsoleProfile::isOn() && Sharp::begin(left, top, width, height, flags)) {}
     ~HudFilter() {
         if (on_) Sharp::end();
     }

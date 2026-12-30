@@ -19,6 +19,7 @@
 #include "../support/TheClient.h"
 #include "ui/PortMenuPages.h"
 #include "config/GlobalJsonConfig.h"
+#include "core/MemoryUse.h"
 #include "core/MonotonicClock.h"
 #include "core/Timer.h"
 #include "world/Camera.h"
@@ -39,6 +40,7 @@
 #include "platform/Window.h"
 #include "platform/WindowState.h"
 #include "client/GameShell.h"
+#include "config/ConsoleProfile.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
 #include "core/Buffer.h"
@@ -303,6 +305,51 @@ void renderDistance() {
     decodeAgain(file.data);
     expect(file.data.length() == 48 && file.offset == 48 && !p.distanceFog && p.renderDistance == Preferences::DRAW_NORMAL, "no fog read back");
     p.distanceFog = true;
+}
+
+// A console's settings go over the player's, whose file they never reach, and the game's layout fits the small picture.
+void consoleProfile() {
+    using rt4::ConsoleProfile;
+    using rt4::Preferences;
+    rt4::Client& client = rt4::theClient();
+    Preferences& p = client.preferences;
+    const rt4::Buffer before = p.encode();
+    const int mode = p.windowMode, limit = p.frameLimit;
+    ConsoleProfile::turn(true);
+    ConsoleProfile::apply(p);
+    expect(p.windowMode == 2 && p.renderDistance == Preferences::DRAW_TINY && !p.highDetailTextures && p.sceneryShadowsType == 0, "a console's settings");
+    client.frameWidth = client.canvasWidth = ConsoleProfile::WIDTH;
+    client.frameHeight = client.canvasHeight = ConsoleProfile::HEIGHT;
+    client.fitCanvas(2);
+    expect(client.canvasWidth == 765 && client.canvasHeight >= 503 && client.windowX(765) == 640 && client.windowY(client.canvasHeight) == 480, "the layout on a console's picture");
+    ConsoleProfile::setWide(true);
+    client.fitCanvas(2);
+    expect(client.canvasWidth == 894 && client.canvasHeight == 503 && client.windowX(894) == 640 && client.windowY(503) == 480, "the layout for a 16:9 television");
+    ConsoleProfile::turn(false);
+    expect(!ConsoleProfile::isWide(), "wide only on a console");
+    ConsoleProfile::setWide(false);
+    client.frameWidth = client.canvasWidth = ConsoleProfile::WIDTH;
+    client.fitCanvas(2);
+    expect(!client.hudScaled() && client.canvasWidth == ConsoleProfile::WIDTH, "a small window otherwise");
+    decodeAgain(before.data);
+    p.renderDistance = Preferences::DRAW_NORMAL;
+    p.windowMode = mode;
+    p.frameLimit = limit;
+    p.smaa = -1;
+}
+
+// What is given and taken is counted, and the most between two looks.
+void memoryUse() {
+    using rt4::MemoryUse;
+    const int64_t before = MemoryUse::bytes();
+    MemoryUse::takePeak();
+    MemoryUse::add(1000);
+    MemoryUse::add(5000);
+    MemoryUse::remove(5000);
+    const int64_t more = MemoryUse::bytes() - before, peak = MemoryUse::takePeak() - before;
+    expect(more >= 1000 && more < 1100 && peak >= 6000 && peak < 6100 && MemoryUse::takePeak() - before == more, "memory in use and its peak");
+    MemoryUse::remove(1000);
+    expect(MemoryUse::bytes() == before, "all given back");
 }
 
 // The pages of the picture's settings (the display's needs a window), which lead back to the first
@@ -957,6 +1004,8 @@ int run() {
     tweening();
     midiOutput();
     renderDistance();
+    consoleProfile();
+    memoryUse();
     menuPages();
     smoothMotion();
     gamepad();

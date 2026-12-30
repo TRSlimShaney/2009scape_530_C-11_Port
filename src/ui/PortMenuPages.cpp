@@ -6,6 +6,7 @@
 
 #include "audio/MidiPlayer.h"
 #include "client/GameShell.h"
+#include "config/ConsoleProfile.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
 #include "core/MonotonicClock.h"
@@ -287,6 +288,18 @@ Rows sceneRows(Client& client) {
     return rows;
 }
 
+// Only in the console profile
+Row widescreenRow(Client& client) {
+    Row row("Widescreen", ConsoleProfile::isWide() ? "On" : "Off", "Anamorphic: the same pixels, for a 16:9 television");
+    row.change = [&client](int) {
+        ConsoleProfile::setWide(!ConsoleProfile::isWide());
+        ConsoleProfile::save();
+        client.useConsolePicture();
+        client.displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
+    };
+    return row;
+}
+
 // ---- The first page, and the display's ---------------------------------------------------------
 
 const char* const MODES[] = {"Standard detail", "High detail, small", "High detail, resizable", "Full screen"};  // DisplayMode::Mode
@@ -297,6 +310,10 @@ Rows displayRows(Client& client) {
     rows.push_back(Row("Window size", client.portMenuPages.isFullScreen() ? "Full screen" : nameOf(client.portMenuPages.windowSize()), "Enter: choose a size"));
     rows.back().isUsable = !client.portMenuPages.isFullScreen();
     leadsTo(client, rows.back(), Pages::WINDOW_SIZE);
+    if (ConsoleProfile::isOn()) {
+        rows[0].isUsable = false;
+        rows.push_back(widescreenRow(client));
+    }
     for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), frameLimitRow(client)}) rows.push_back(row);
     addBack(client, rows, "Back");
     return rows;
@@ -596,7 +613,7 @@ void PortMenuPages::back() {
 bool PortMenuPages::isFullScreen() { return client_.fullScreenWindow != nullptr; }
 
 PortMenuPages::Size PortMenuPages::windowSize() {
-    const platform::Window::Size size = client_.window()->size();
+    const platform::Window::Size size = client_.window()->shownSize();
     return Size{size.width, size.height};
 }
 

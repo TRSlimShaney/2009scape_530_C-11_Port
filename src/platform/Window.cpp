@@ -69,7 +69,17 @@ void useCursor(SDL_Cursor* cursor) {
 
 // ---- for the platform's other files ------------------------------------------------------------
 
+Scaling::Box WindowState::pictureBox() const {
+    return picture.width == 0 ? Scaling::Box{0, 0, width, height} : Scaling::fit(shownWidth, shownHeight, shape);
+}
+
 void WindowState::resize(int newWidth, int newHeight) {
+    shownWidth = newWidth;
+    shownHeight = newHeight;
+    if (picture.width != 0) {
+        newWidth = picture.width;
+        newHeight = picture.height;
+    }
     if (width == newWidth && height == newHeight && !pixels.empty()) return;
     width = newWidth;
     height = newHeight;
@@ -86,7 +96,7 @@ std::string WindowState::takeCapturePath() {
 
 void createWindow(WindowState& state) {
     if (state.window != nullptr) return;
-    const int width = state.width > 0 ? state.width : 765, height = state.height > 0 ? state.height : 503;
+    const int width = state.shownWidth > 0 ? state.shownWidth : 765, height = state.shownHeight > 0 ? state.shownHeight : 503;
     setGlAttributes(state.samples);
     for (Uint32 gl : {(Uint32)SDL_WINDOW_OPENGL, 0u}) {
         state.window = SDL_CreateWindow(state.title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | gl);
@@ -132,6 +142,7 @@ int recreateWindow(WindowState& state, int samples) {
     state.samples = got;
     SDL_SetWindowData(window, "rt4", &state);
     SDL_DestroyWindow(old);
+    if (state.picture.width != 0) SDL_SetWindowMinimumSize(window, state.picture.width, state.picture.height);
     if (looks & SDL_WINDOW_SHOWN) SDL_RaiseWindow(window);
     return got;
 }
@@ -211,6 +222,21 @@ void Window::setSize(int width, int height) {
         std::lock_guard<std::mutex> lock(state_->lock);
         state_->resize(width, height);
     });
+}
+
+void Window::setPicture(const Size& picture, const Size& shape) {
+    callOnPlatform([=] {
+        if (state_->window != nullptr) SDL_SetWindowMinimumSize(state_->window, picture.width, picture.height);  // it is drawn at its size first
+        std::lock_guard<std::mutex> lock(state_->lock);
+        state_->picture = {0, 0, picture.width, picture.height};
+        state_->shape = {0, 0, shape.width, shape.height};
+        state_->resize(state_->shownWidth, state_->shownHeight);
+    });
+}
+
+Window::Size Window::shownSize() const {
+    std::lock_guard<std::mutex> lock(state_->lock);
+    return Size{state_->shownWidth, state_->shownHeight};
 }
 
 void Window::setTitle(const std::string& title) {

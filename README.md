@@ -67,6 +67,8 @@ of this port, SMAA. SMAA is off by default. Choose it in Graphics Options, under
 and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is chosen in the game. SMAA
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
+Multisampling takes as many samples as its name says, 2 or 4. The original asked for 8 and 16.
+
 Press F10 on any screen for the settings of the picture and of the port. Display has the display mode, the window's
 size, brightness, the SD picture's size, the HUD's scale and a frame rate limit; Graphics has render distance, fog,
 anti-aliasing, textures, light, water and shadows; Scene has levels, roofs, the ground and animations. All of the
@@ -141,6 +143,20 @@ How far the scene is drawn, in tiles; F10, Graphics. It changes at once.
 
 In high detail the fog moves closer with it. Distance fog, below it, turns all fog off; where the scene ends can
 then be seen. Area fog is the game's own Fog option, which only makes the fog thicker in some places.
+
+### Console profile
+
+`-Drt4.console` starts the client as it could run on an original Xbox or a Wii: high detail cut down (tiny render
+distance, small textures, no shadows, high lighting or water, no vertex programs), 30 frames a second, and a picture of
+640 x 480. The window can have any size; it shows that picture enlarged. Your own settings are neither used for the
+picture nor changed.
+
+Beside the frame rate it shows the memory a console would need, and prints it every ten seconds: the client's own
+objects, textures, models and the screen, against the 54 MB that are left of the Xbox's 64 when about 10 are taken
+off for the system and the program. The computer's graphics driver, SDL and other libraries are not counted.
+
+Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 640 x 480 pixels, but is laid out for a
+television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences.
 
 ### MIDI device
 

@@ -10,6 +10,7 @@
 #include "core/Buffer.h"
 #include "core/Errors.h"
 #include "core/Options.h"
+#include "config/ConsoleProfile.h"
 #include "config/GlobalConfig.h"
 #include "platform/Smaa.h"
 #include "world/SceneGraph.h"
@@ -160,6 +161,7 @@ Buffer Preferences::encode(int64_t atLeast) {
 }
 
 void Preferences::write() {
+    if (ConsoleProfile::isOn()) return;  // the player's stay as they are
     const Owned<FileOnDisk> file = UserFolder::openPreferences();
     if (file == nullptr) return;
     try {
@@ -170,6 +172,11 @@ void Preferences::write() {
 }
 
 void Preferences::read() {
+    readFile();
+    if (ConsoleProfile::isOn()) ConsoleProfile::apply(*this);
+}
+
+void Preferences::readFile() {
     setAllVisibleLevels(allLevelsVisible);
     const Owned<FileOnDisk> file = UserFolder::openPreferences();
     if (file == nullptr) return;

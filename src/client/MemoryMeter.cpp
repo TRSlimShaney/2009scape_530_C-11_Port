@@ -1,0 +1,38 @@
+#include "client/MemoryMeter.h"
+
+#include <algorithm>
+#include <cstdio>
+
+#include "client/Client.h"
+#include "config/ConsoleProfile.h"
+#include "core/MemoryUse.h"
+#include "core/MonotonicClock.h"
+#include "graphics/GlCleaner.h"
+
+namespace rt4 {
+
+int64_t MemoryMeter::room() { return (int64_t)(ConsoleProfile::MEMORY - ConsoleProfile::SYSTEM) << 20; }
+
+MemoryMeter::Use MemoryMeter::now() const {
+    Use use;
+    use.own = MemoryUse::bytes();
+    use.textures = (int64_t)client_.glCleaner.onCardTexture + client_.glCleaner.onCard2d;
+    use.geometry = client_.glCleaner.onCardGeometry;
+    use.screen = (int64_t)client_.frameWidth * client_.frameHeight * 4 * 3;
+    return use;
+}
+
+void MemoryMeter::frame() {
+    if (!MemoryUse::isCounted()) return;
+    const Use use = now();
+    peak = std::max(peak, use.total() - use.own + std::max(use.own, MemoryUse::takePeak()));
+    const int64_t time = MonotonicClock::currentTimeMillis();
+    if (time < reportAt_) return;
+    reportAt_ = time + 10000;
+    const auto mb = [](int64_t bytes) { return (double)bytes / (1 << 20); };
+    std::printf("memory: own %.1f, textures %.1f, geometry %.1f, screen %.1f, total %.1f MB (peak %.1f, room %.0f)\n", mb(use.own), mb(use.textures), mb(use.geometry),
+                mb(use.screen), mb(use.total()), mb(peak), mb(room()));
+    std::fflush(stdout);
+}
+
+} // namespace rt4

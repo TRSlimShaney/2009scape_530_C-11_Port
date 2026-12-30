@@ -35,6 +35,7 @@ class ShadowMap;
 class HintArrows;
 class GroundItems;
 class TitleScreen;
+class MemoryMeter;
 class PortMenu;
 class InterfaceDrawing;
 class FullScreen;
@@ -271,6 +272,7 @@ public:
     Find& find;
     FullScreen& fullScreen;
     InterfaceDrawing& interfaceDrawing;
+    MemoryMeter& memoryMeter;
     PortMenu& portMenu;
     TitleScreen& titleScreen;
     GroundItems& groundItems;

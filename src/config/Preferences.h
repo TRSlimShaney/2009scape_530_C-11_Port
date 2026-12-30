@@ -84,6 +84,9 @@ public:
     // The file's contents. At least atLeast bytes (not in the original), as far as there are settings to write.
     void decode(Buffer& buffer);
     Buffer encode(int64_t atLeast = 0);
+
+private:
+    void readFile();
 };
 
 } // namespace rt4

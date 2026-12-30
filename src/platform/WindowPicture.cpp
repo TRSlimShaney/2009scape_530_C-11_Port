@@ -24,8 +24,12 @@ bool isScaled(WindowState& state, Scaling::Box& canvas, Scaling::Box& shown) {
     std::lock_guard<std::mutex> lock(state.lock);
     if (!state.hasCanvas) return false;
     canvas = state.canvas;
+    if (isFilling) {  // it can be larger than the window, too
+        shown = state.pictureBox();
+        return true;
+    }
     if (canvas.width <= 0 || canvas.height <= 0 || canvas.x < 0 || canvas.y < 0 || canvas.x + canvas.width > state.width || canvas.y + canvas.height > state.height) return false;
-    shown = isFilling ? Scaling::Box{0, 0, state.width, state.height} : Scaling::fit(state.width, state.height, canvas);
+    shown = Scaling::fit(state.width, state.height, canvas);
     return shown.width != canvas.width || shown.height != canvas.height || shown.x != canvas.x || shown.y != canvas.y;
 }
 
