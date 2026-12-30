@@ -168,7 +168,8 @@ To save memory both read packed files from the disk again instead of keeping the
 the menu is closed. SD also has no second copy of the picture and none of HD's noise tables.
 
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the
-camera comes nearer, and dropped again behind it. HD's models have their vertices and indices in smaller formats. Every five seconds what isn't in use is dropped (`Caches::keepSmall`).
+camera comes nearer, and dropped again behind it. HD's models have their vertices and indices in smaller formats. Every five seconds what isn't in use is dropped (`Caches::keepSmall`). Of the groups that the archives have unpacked, only the last eight are kept.
+The world map takes less in every build: its files are read bit by bit (`Js5GroupReader`), not 10 MB at once, and its tiles are stored in as few bits as they need (`PackedTiles`).
 
 ### MIDI device
 

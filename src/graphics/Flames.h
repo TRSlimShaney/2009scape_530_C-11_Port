@@ -24,6 +24,7 @@ public:
     void init(Js5& archive);
     bool isReady(Js5& archive);
     void load(Js5& archive);
+    void unload();  // not in the original
     void update();
     void render(int x, int y);
 };

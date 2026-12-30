@@ -15,6 +15,7 @@
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
+#include "graphics/GlRenderer.h"
 
 namespace rt4 {
 
@@ -78,7 +79,7 @@ Ref<Sprite> ObjPicture::get(Client& client, int outline, int obj, bool showsCoun
     if (drawn == nullptr) return nullptr;
     client.rasteriser.prepare();
     client.rasteriser.smoothShading = false;
-    picture = Sprite::forRenderer(client, drawn);
+    picture = client.gl.enabled ? Sprite::forRenderer(client, drawn) : drawn->withPalette();
     if (!client.rasteriser.replacedTexture) client.objTypes.objectSpriteCache.put(picture, key);
     return picture;
 }

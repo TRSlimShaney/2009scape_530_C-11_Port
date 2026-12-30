@@ -2,6 +2,7 @@
 #define RT4_JS5_H
 
 #include <cstdint>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -13,6 +14,7 @@ namespace rt4 {
 
 class Js5Index;
 class Js5ResourceProvider;
+class Js5GroupReader;
 
 // An archive of the cache: numbered groups of numbered files. Some archives have names for them, too.
 //
@@ -31,6 +33,7 @@ public:
     int getGroupCapacity(int group);
     UniqueArray<int> getFileIds(int group);
     int getGroupId(const Text& group);  // -1 when there is none
+    int getFileId(int group, const Text& file) const;
     void discardNames(bool groups);     // of the files, and of the groups too
 
     bool isGroupReady(int group);
@@ -50,13 +53,14 @@ public:
     Array<int8_t> fetchFile(int id);  // for archives with one file in each group, or with only one group
     Array<int8_t> peekFile(int group, int file);  // stays unpacked in any case
 
+    std::unique_ptr<Js5GroupReader> readerOf(int group);  // not in the original. Null if it isn't there, or has to be unpacked whole.
+
     void discardUnpacked(int group);
     void discardUnpacked();
 
 private:
     bool isGroupValid(int group);
     bool isFileValid(int group, int file);
-    int getFileId(int group, const Text& file) const;
     void fetchGroup(int group);
     Array<int8_t> packed(int group) const;  // null if it isn't here
     bool isThere(int group) const;          // here, or on the disk to be read again
@@ -73,6 +77,9 @@ private:
     // By group, only those that are here
     std::unordered_map<int, Array<int8_t>> packed_;
     std::unordered_map<int, std::vector<Array<int8_t>>> unpacked_;  // and by file
+    std::vector<int> lastUnpacked_;  // which groups, the latest at the end; only if rereads_
+
+    void forgetOthers(int group);
 };
 
 } // namespace rt4

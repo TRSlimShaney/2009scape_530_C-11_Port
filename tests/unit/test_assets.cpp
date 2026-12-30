@@ -17,6 +17,8 @@
 #include "../support/OriginalNames.h"
 #include "DiskCache.h"
 #include "cache/Js5.h"
+#include "cache/Js5GroupReader.h"
+#include "ui/PackedTiles.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
 #include "config/SeqTypeList.h"
@@ -253,6 +255,59 @@ std::string pixels() {
     return s;
 }
 
+// The files of a large group read bit by bit are the same as those unpacked at once, in any order.
+void testGroupReader(Js5& maps) {
+    int groupsRead = 0;
+    int64_t bytes = 0;
+    for (int group = 0; group < maps.capacity(); group++) {
+        const std::unique_ptr<Js5GroupReader> reader = maps.readerOf(group);
+        if (reader == nullptr) continue;
+        groupsRead++;
+        const UniqueArray<int> ids = maps.getFileIds(group);
+        for (int turn = 0; turn < ids.length() * 2; turn++) {
+            const int id = ids[turn < ids.length() ? ids.length() - 1 - turn : turn - ids.length()];
+            const Array<int8_t> whole = maps.peekFile(group, id);
+            reader->open(id);
+            int count = 0;
+            bool isSame = true;
+            for (; !reader->isAtEnd(); count++) {
+                const int byte = reader->g1();
+                isSame = isSame && count < whole.length() && byte == (whole[count] & 0xFF);
+            }
+            bytes += count;
+            if (isSame && count == whole.length()) continue;
+            mismatches++;
+            std::printf("group %d file %d differs when read bit by bit (%d bytes, %d whole)\n", group, id, count, whole.length());
+        }
+    }
+    std::printf("group reader: %d groups, %lld bytes\n", groupsRead, (long long)bytes);
+    if (groupsRead == 0) mismatches++;
+}
+
+void testPackedTiles() {
+    uint32_t seed = 1;
+    const auto next = [&seed](int below) { seed = seed * 1103515245 + 12345; return (int)((seed >> 8) % (uint32_t)below); };
+    std::vector<int> tiles(PackedTiles::COUNT);
+    for (int percent : {0, 1, 5, 30, 60, 100}) {
+        for (int different : {1, 2, 3, 5, 16, 17, 200, 700, 1 << 23}) {
+            for (int& tile : tiles) tile = next(100) < percent ? (next(different) + 1) * (next(2) ? 1 : -1) : 0;
+            PackedTiles atOnce, oneByOne, other;
+            PackedTilesWriter writer;
+            atOnce.set(tiles.data());
+            for (int i = 0; i < PackedTiles::COUNT; i++) {
+                if (i % 1000 == 999) writer.set(other, i, 7);  // so that it is packed and unpacked in between
+                if (tiles[i] != 0) writer.set(oneByOne, i, tiles[i]);
+            }
+            writer.finish();
+            bool isSame = !atOnce.isEmpty() && oneByOne.isEmpty() == (percent == 0) && other.at(999) == 7 && other.at(998) == 0;
+            for (int i = 0; i < PackedTiles::COUNT; i++) isSame = isSame && atOnce.at(i) == tiles[i] && oneByOne.at(i) == tiles[i];
+            if (isSame) continue;
+            mismatches++;
+            std::printf("packed tiles differ: %d%% of %d\n", percent, different);
+        }
+    }
+}
+
 // Pictures with a palette look the same as those they are made of, however they are drawn.
 void testPalettes(Borrowed<Js5> sprites) {
     const int W = 160, H = 120;
@@ -373,6 +428,10 @@ int run(int argc, char** argv) {
 
     step = "palettes";
     testPalettes(sprites);
+
+    step = "map files";
+    testGroupReader(*js5(23));
+    testPackedTiles();
 
     std::string extra;
     if (std::getline(golden, extra)) { mismatches++; std::printf("golden has more lines\n"); }

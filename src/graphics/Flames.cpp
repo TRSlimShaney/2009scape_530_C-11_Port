@@ -142,10 +142,19 @@ void Flames::load(Js5& archive) {
     my.picture = makeRef<SoftwareSprite>(WIDTH, HEIGHT - 2);
 }
 
+void Flames::unload() {
+    Hidden& my = *hidden;
+    my.runes.clear();
+    my.picture = nullptr;
+    std::vector<int>().swap(my.heat);
+    std::vector<int>().swap(my.cooling);
+}
+
 void Flames::update() { Hidden& my = *hidden; my.updates++; }
 
 void Flames::render(int x, int y) {
     Hidden& my = *hidden;
+    if (my.picture == nullptr) return;
     if (my.updates > 0) burn(client_, my, my.updates);
     my.updates = 0;
     for (int row = 0; row < HEIGHT - 2; row++) {

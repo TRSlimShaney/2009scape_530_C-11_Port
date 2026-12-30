@@ -57,13 +57,14 @@ void WorldMapDrawing::drawTiles() const {
     }
     // Scenery is larger than its tile, so what is just outside may be seen too.
     forTiles(Area{tiles_.left - 2, tiles_.top - 2, right + 2, bottom + 2}, [this](const WorldMapTiles::Chunk& chunk, int tile, const Box& box) {
-        if (!chunk.scenery.empty() && chunk.scenery[tile] != 0) drawScenery(client_, box, chunk.scenery[tile]);
+        const int scenery = chunk.scenery.at(tile);
+        if (scenery != 0) drawScenery(client_, box, scenery);
     });
 }
 
 void WorldMapDrawing::drawTile(const WorldMapTiles::Chunk* chunk, int x, int y, const Box& box) const {
     const int tile = (y & 63) << 6 | (x & 63);
-    int ground = chunk == nullptr || chunk->ground.empty() ? map_.backgroundAt(x, y) : chunk->ground[tile];
+    int ground = chunk == nullptr || chunk->ground.isEmpty() ? map_.backgroundAt(x, y) : chunk->ground.at(tile);
     if (ground == 0) ground = 1;  // (0 is see-through)
     const auto fill = [&box, this](int color) { client_.raster.fillRect(box.x, box.y, box.width, box.height, color); };
     if (chunk == nullptr) {
@@ -72,19 +73,21 @@ void WorldMapDrawing::drawTile(const WorldMapTiles::Chunk* chunk, int x, int y, 
     }
 
     const bool isTiny = box.width <= 1 || box.height <= 1;
-    const int lower = map_.colorOf(chunk->lower, tile), upper = map_.colorOf(chunk->upper, tile);
+    const int lowerOverlay = chunk->lower.at(tile), upperOverlay = chunk->upper.at(tile);
+    const int lower = map_.colorOf(lowerOverlay), upper = map_.colorOf(upperOverlay);
     if (lower == 0 && upper == 0) fill(ground);
     if (lower != 0) {
-        const int shape = chunk->lower.shapes[tile], color = lower == -1 ? 1 : lower;
+        const int shape = lowerOverlay >> 8, color = lower == -1 ? 1 : lower;
         if (shape >> 2 == 0 || isTiny) fill(color);
         else drawShape(client_, box, shape >> 2, shape & 3, color, true, ground);
     }
     if (upper != 0) {
-        const int shape = chunk->upper.shapes[tile], color = upper == -1 ? ground : upper;
+        const int shape = upperOverlay >> 8, color = upper == -1 ? ground : upper;
         if (shape >> 2 == 0 || isTiny) fill(color);
         drawShape(client_, box, shape >> 2, shape & 3, color, lower == 0, 0);
     }
-    if (!chunk->walls.empty() && chunk->walls[tile] != 0) drawWall(client_, box, chunk->walls[tile]);
+    const int wall = chunk->walls.at(tile);
+    if (wall != 0) drawWall(client_, box, wall);
 }
 
 // Fills the part of the tile that an overlay of that shape covers. Each row of it is covered from the
@@ -191,7 +194,7 @@ void WorldMapDrawing::drawIcons(int highlighted, int strength) const {
     const int marginX = divide(15 << 16, scaleX_), marginY = divide(15 << 16, scaleY_);  // of 15 pixels
     std::vector<Box> lit;
     forTiles(Area{tiles_.left - marginX, tiles_.top - marginY, tiles_.right + marginX, tiles_.bottom + marginY}, [&](const WorldMapTiles::Chunk& chunk, int tile, const Box& box) {
-        const int icon = chunk.icons.empty() ? -1 : chunk.icons[tile] - 1;
+        const int icon = chunk.icons.at(tile) - 1;
         if (icon == -1 || client_.maps.isIconHidden(icon)) return;
         if (icon == highlighted) lit.push_back(box);
         else client_.maps.icons[icon]->render(client_, box.x - 7, box.y - 7);

@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "cache/Js5Compression.h"
+#include "cache/Js5GroupReader.h"
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
 #include "core/Arrays.h"
@@ -171,6 +172,21 @@ Array<int8_t> Js5::fetchFile(int id) {
     return fetchFile(id, 0);
 }
 
+std::unique_ptr<Js5GroupReader> Js5::readerOf(int group) {
+    if (!isGroupValid(group)) return nullptr;
+    if (packed(group) == nullptr) fetchGroup(group);
+    const Array<int8_t> data = packed(group);
+    if (rereads_ && provider_->isOnDisk(group)) packed_.erase(group);
+    if (data == nullptr) return nullptr;
+    std::vector<int> ids;
+    for (int i = 0; i < index_->groupSizes.at(group); i++) ids.push_back(index_->fileId(group, i));
+    try {
+        return std::unique_ptr<Js5GroupReader>(new Js5GroupReader(data, ids));
+    } catch (const Error&) {
+        return nullptr;
+    }
+}
+
 void Js5::discardUnpacked(int group) {
     unpacked_.erase(group);
 }
@@ -201,6 +217,16 @@ Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
     }
 }
 
+// Not in the original: opening the bank wants items from nearly every group there is.
+void Js5::forgetOthers(int group) {
+    const size_t KEPT = 8;
+    lastUnpacked_.erase(std::remove(lastUnpacked_.begin(), lastUnpacked_.end(), group), lastUnpacked_.end());
+    lastUnpacked_.push_back(group);
+    if (lastUnpacked_.size() <= KEPT) return;
+    unpacked_.erase(lastUnpacked_.front());
+    lastUnpacked_.erase(lastUnpacked_.begin());
+}
+
 bool Js5::unpack(int group, ArrayView<const int> key) {
     if (packed(group) == nullptr) return false;
     const int count = index_->groupSizes.at(group);
@@ -211,6 +237,7 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
     for (int i = 0; i < count && isDone; i++) isDone = file(i) != nullptr;
     if (isDone) return true;
 
+    if (rereads_) forgetOthers(group);
     const Array<int8_t> data = uncompress(group, key);
     if (discardPacked_ || (rereads_ && provider_->isOnDisk(group))) packed_.erase(group);
     if (count == 1) {

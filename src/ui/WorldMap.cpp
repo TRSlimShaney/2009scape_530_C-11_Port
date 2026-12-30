@@ -1,10 +1,11 @@
 #include "ui/WorldMap.h"
 
+#include "cache/ByteReader.h"
 #include "cache/Js5.h"
+#include "cache/Js5GroupReader.h"
 #include "client/GameShell.h"
 #include "client/Client.h"
 #include "core/Arithmetic.h"
-#include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "core/LocalizedText.h"
 #include "core/Object.h"
@@ -40,15 +41,12 @@ float zoomOf(int percent, float otherwise) {
     return otherwise;
 }
 
-Buffer read(Client& client, const char* file) {
-    return Buffer(client.maps.archive->fetchFile(client.worldMap.current->group, file));
-}
-
 } // namespace
 
 // ---- Which map ---------------------------------------------------------------------------------
 
 WorldMap::WorldMap(Client& client) : client_(client) {}
+WorldMap::~WorldMap() = default;
 
 void WorldMap::open(const Text& group) {
     clear(false);
@@ -61,6 +59,7 @@ void WorldMap::clear(bool isComingBack) {
     current = nullptr;
     loadPercentage = 0;
     tiles.reset();
+    s_files.reset();
     labels.clear();
     fonts = WorldMapFonts();
     s_overview = nullptr;
@@ -79,6 +78,17 @@ void WorldMap::reset() {
     client_.setState(Client::LOADING_MAP);
 }
 
+void WorldMap::read(const char* file, void (*use)(WorldMapTiles& tiles, ByteReader& data)) {
+    Js5& archive = *client_.maps.archive;
+    if (s_files != nullptr) {
+        s_files->open(archive.getFileId(archive.getGroupId(current->group), file));
+        use(*tiles, *s_files);
+    } else {
+        ByteReader data(archive.fetchFile(current->group, file));
+        use(*tiles, data);
+    }
+}
+
 // The percentages are also the steps.
 void WorldMap::load() {
     enum { FETCHED = 10, STARTED = 20, GROUND = 30, LOWER = 40, UPPER = 50, LOCS = 60, LABELS = 70, FONT = 3, DONE = 100 };
@@ -94,24 +104,22 @@ void WorldMap::load() {
     bool isLong = false;
     if (loadPercentage == FETCHED) {
         start();
+        s_files = client_.maps.archive->readerOf(client_.maps.archive->getGroupId(current->group));
         loadPercentage = STARTED;
         return;
     } else if (loadPercentage == STARTED) {
-        Buffer data = read(client_, "underlay");
-        tiles->readGround(data);
+        read("underlay", [](WorldMapTiles& to, ByteReader& data) { to.readGround(data); });
         loadPercentage = GROUND;
         isLong = true;
     } else if (loadPercentage == GROUND) {
-        Buffer data = read(client_, "overlay");
-        tiles->readOverlays(data, false);
+        read("overlay", [](WorldMapTiles& to, ByteReader& data) { to.readOverlays(data, false); });
         loadPercentage = LOWER;
     } else if (loadPercentage == LOWER) {
-        Buffer data = read(client_, "overlay2");
-        tiles->readOverlays(data, true);
+        read("overlay2", [](WorldMapTiles& to, ByteReader& data) { to.readOverlays(data, true); });
         loadPercentage = UPPER;
     } else if (loadPercentage == UPPER) {
-        Buffer data = read(client_, "loc");
-        tiles->readLocs(data);
+        read("loc", [](WorldMapTiles& to, ByteReader& data) { to.readLocs(data); });
+        s_files.reset();
         loadPercentage = LOCS;
         isLong = true;
     } else if (loadPercentage == LOCS) {

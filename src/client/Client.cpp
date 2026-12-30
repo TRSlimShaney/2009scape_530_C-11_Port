@@ -783,6 +783,7 @@ void Client::setState(State next) {
             else midiPlayer.fadeTo(archives.all[Archives::MUSIC], musicPlayer.titleSong, preferences.musicVolume);
         } else {
             midiPlayer.fadeOut();
+            if (ConsoleProfile::isOn()) flames.unload();
         }
         archives.netQueue->writeLoggedIn(!isTitle(next));
     }

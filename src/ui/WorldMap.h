@@ -11,8 +11,10 @@
 
 namespace rt4 {
 
+class ByteReader;
 class Client;
 class Component;
+class Js5GroupReader;
 struct MapInfo;
 class Sprite;
 class SoftwareSprite;
@@ -25,6 +27,7 @@ class WorldMap {
 
 public:
     explicit WorldMap(Client& client);
+    ~WorldMap();
 
     int groundLightness = 0, groundHue = 0;  // the tint
 
@@ -74,9 +77,11 @@ private:
     Ref<Sprite> s_overview;
     Ref<SoftwareSprite> s_picture;  // for OpenGL
     int s_nextLabel = 0;
+    std::unique_ptr<Js5GroupReader> s_files;  // of the current map while it loads, or null if they are unpacked at once
 
     void load();  // a step of it
     void start();
+    void read(const char* file, void (*use)(WorldMapTiles& tiles, ByteReader& data));
     void stopPanning();
     void keepInside();
     int highlightStrength();  // 0 to 10
