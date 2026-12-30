@@ -67,7 +67,7 @@ public:
     void begin2DModulate();  // times the color
     void begin2DNoTexture();
     // The scene at x, y on the canvas, seen from 0, 0, 0; the middle is at centerX, centerY. Angles in degrees.
-    void setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitch, float yaw, int scaleX, int scaleY);
+    void setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitch, float yaw, int scaleX, int scaleY, int farthest);
     void setFullscreenCamera(int centerX, int centerY, int scaleX, int scaleY);
     void setupModelPreview(int centerX, int centerY, int zoom, int depthOffset, int scaleX, int scaleY);
 

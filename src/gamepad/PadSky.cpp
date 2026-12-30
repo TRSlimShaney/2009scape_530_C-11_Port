@@ -96,7 +96,7 @@ void PadSky::frame(double seconds, bool stick) {
     const Gamepad::Stick s = Gamepad::leftStick();
     const double push = stick ? std::sqrt(s.x * s.x + s.y * s.y) : 0.0;
     int targetX, targetY;
-    const bool target = client_.padTargets.where(targetX, targetY);
+    const bool target = client_.padSettings.now().snap && client_.padTargets.where(targetX, targetY);
     if (push > 0.0) {
         if (!my.away) moveTo(client_.players.self->xFine, client_.players.self->yFine);
         my.going = false;

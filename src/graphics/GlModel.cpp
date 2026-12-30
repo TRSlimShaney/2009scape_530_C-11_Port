@@ -721,7 +721,7 @@ void GlModel::render(Client& client, int yaw, int pitchSin, int pitchCos, int ca
     if (cornerCount_ == 0) return;
     View view;
     bool mayPick;
-    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, GlobalConfig::VIEW_DISTANCE, key > 0)) return;
+    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, client.preferences.viewDistance(), key > 0)) return;
     if (mayPick) {
         if (pickable) client.picks.keys.push_back(key);
         else pickTriangles(client, view, key);

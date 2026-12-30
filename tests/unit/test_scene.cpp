@@ -1945,7 +1945,7 @@ int run(int argc, char** argv) {
                     int width = theClient().gameView.width, height = theClient().gameView.height;
                     theClient().glRaster.setClip(left, top, left + width, top + height);
                     theClient().gl.setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
-                                                     (float)view[4] * 0.17578125f, theClient().gameView.zoom, theClient().gameView.zoom);
+                                                     (float)view[4] * 0.17578125f, theClient().gameView.zoom, theClient().gameView.zoom, theClient().preferences.viewDistance());
                     theClient().gl.restoreLighting();
                     theClient().gl.setDepthTestEnabled(true);
                     theClient().gl.setFogEnabled(true);

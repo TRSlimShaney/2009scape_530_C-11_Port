@@ -1,6 +1,7 @@
 // Full screen and cursors on SDL's dummy video driver: a display that exists only in memory, so going full
 // screen changes no real monitor. There is no Java golden: the AWT calls these stand for have no
 // output to compare, so this checks what the client relies on.
+#include <mutex>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -27,7 +28,10 @@
 #include "core/Array.h"
 #include "core/Grid.h"
 #include "core/QuickExit.h"
+#include "audio/MidiPcmStream.h"
+#include "audio/Song.h"
 #include "platform/Gamepad.h"
+#include "platform/MidiOutput.h"
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
@@ -215,6 +219,83 @@ void loops() {
     takeNearerAngles({1655, 0, 0}, arm);
     expect(arm[0] == 1529 && arm[1] == 0 && arm[2] == 7, "and stays with it");
     expect(next(sliding, {10, 20, 30, 40}) == 50, "a belt slides on");
+}
+
+// Music for a MIDI device: a made-up one, which notes what it gets and when
+void midiOutput() {
+    using namespace rt4;
+    struct Heard {
+        std::mutex mutex;
+        std::vector<std::pair<uint32_t, int64_t>> all;
+        int64_t when(uint32_t message) {  // -1: it hasn't come
+            std::lock_guard<std::mutex> lock(mutex);
+            for (const auto& each : all) if (each.first == message) return each.second;
+            return -1;
+        }
+    } heard;
+    struct Port : platform::MidiOutput::Port {
+        Heard& heard;
+        const bool opens;
+        Port(Heard& heard, bool opens) : heard(heard), opens(opens) {}
+        bool open() override { return opens; }
+        bool send(uint32_t message) override {
+            std::lock_guard<std::mutex> lock(heard.mutex);
+            heard.all.emplace_back(message, MonotonicClock::currentTimeMillis());
+            return true;
+        }
+    };
+    const auto make = [&heard](bool opens) { return std::unique_ptr<platform::MidiOutput>(new platform::MidiOutput(std::unique_ptr<platform::MidiOutput::Port>(new Port(heard, opens)))); };
+    const uint32_t ON = 0x90 | 60 << 8 | 100 << 16, OFF = 0x80 | 60 << 8, VOLUME = 0xB0 | 7 << 8;
+
+    // A note on, 240 ticks (a quarter of a second) later off; packed as in the cache
+    const int packed[] = {0x00, 0x01, 0x07, 0, 0x81, 0x70, 0, 60, 0, 100, 0, 1, 480 >> 8, 480 & 0xFF};
+    Array<int8_t> bytes((int)(sizeof packed / sizeof *packed));
+    for (int i = 0; i < bytes.length(); i++) bytes[i] = (int8_t)packed[i];
+    Buffer buffer(bytes);
+    Song song(buffer);
+    const Ref<MidiPcmStream> stream = makeRef<MidiPcmStream>();
+    stream->setVolume(64);
+    stream->setOutput(make(true));
+    expect(stream->hasOutput(), "a device");
+    stream->playSong(song);
+    Array<int> mixed(22050);
+    stream->read(mixed, 0, 22050);  // a second at once, as the game does
+    expect(!stream->isPlaying(), "the song is over for the game");
+    stream->stop();
+    platform::sleep(500);
+    const int64_t on = heard.when(ON), off = heard.when(OFF);
+    expect(on != -1 && off - on > 200 && off - on < 320, "notes come at their time, to the end: " + std::to_string(off - on));
+    expect(heard.when(VOLUME | 50 << 16) != -1, "half as loud for a quarter of the volume");
+    expect(std::all_of(mixed.begin(), mixed.end(), [](int each) { return each == 0; }), "and the game's instruments are silent");
+
+    heard.all.clear();
+    stream->playSong(song);
+    stream->read(mixed, 0, 22050);
+    stream->playSong(song);  // cuts the first short: it isn't over yet for the device
+    stream->read(mixed, 0, 2205);
+    stream->stop();
+    platform::sleep(400);
+    expect(heard.when(0xB0 | 120 << 8) != -1, "silenced when stopped");
+    stream->setOutput(make(false));
+    platform::sleep(50);
+    expect(!stream->hasOutput(), "one that can't be opened");
+    stream->setOutput(nullptr);
+    expect(platform::MidiOutput::open("no such device") == nullptr, "nor one that isn't there");
+}
+
+void renderDistance() {
+    using rt4::Preferences;
+    Preferences& p = rt4::theClient().preferences;
+    expect(p.viewDistance() == 7168 && p.viewFade() == 512.0f, "the usual render distance");
+    p.renderDistance = Preferences::DRAW_TINY;
+    expect(p.viewDistance() == 3072 && p.viewFade() < 220.0f, "a tiny one");
+    rt4::Buffer file = p.encode();
+    p.renderDistance = Preferences::DRAW_NORMAL;
+    decodeAgain(file.data);
+    expect(file.data.length() == 47 && file.offset == 47 && p.renderDistance == Preferences::DRAW_TINY && p.smoothMotion, "render distance read back");
+    file.data[46] = 9;
+    decodeAgain(file.data);
+    expect(p.renderDistance == Preferences::DRAW_NORMAL, "an unknown one is the usual");
 }
 
 void smoothMotion() {
@@ -421,6 +502,9 @@ void padSky() {
     expect(rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).sky, "and kept");
     v.queue = false;
     expect(rt4::theClient().padSettings.parse("").queue && !rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).queue, "the queue is on unless turned off");
+    expect(!PadSettings::Values().snap && !rt4::theClient().padSettings.parse("leftStick=sky\n").snap, "the cursor moves freely unless chosen");
+    v.snap = true;
+    expect(rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).snap, "its snap is kept");
     v = PadSettings::Values();
     v.doors = false;
     expect(rt4::theClient().padSettings.parse("").doors && !rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).doors && rt4::theClient().padSettings.parse(rt4::theClient().padSettings.format(v)).queue, "doors are opened unless turned off");
@@ -846,6 +930,8 @@ int run() {
     scaling();
     hudScale();
     tweening();
+    midiOutput();
+    renderDistance();
     smoothMotion();
     gamepad();
     padWalking();

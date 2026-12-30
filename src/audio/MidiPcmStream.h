@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <vector>
 
 #include "audio/MidiDecoder.h"
@@ -13,6 +14,10 @@
 #include "audio/SoundPcmStream.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
+
+namespace platform {
+class MidiOutput;
+}
 
 namespace rt4 {
 
@@ -25,6 +30,7 @@ class SoundBank;
 class MidiPcmStream : public PcmStream {
 public:
     MidiPcmStream();
+    ~MidiPcmStream();
 
     // Loads what the song's instruments need. Returns false as long as something is missing.
     bool loadInstruments(Song& song, Js5& archive, SoundBank& sounds);
@@ -34,6 +40,10 @@ public:
     bool isPlaying();
     int getVolume();
     void setVolume(int volume);  // 0 to 256
+    // Not in the original: a device that the notes go to from now on, or null for the game's instruments. Those
+    // play too if it can't be opened.
+    void setOutput(std::unique_ptr<platform::MidiOutput> output);
+    bool hasOutput();  // that works
 
     void listParts(std::vector<PcmStream*>& parts) override { parts.push_back(&notes_); }
     void read(ArrayView<int> buffer, int offset, int frames) override { play(buffer, offset, frames); }
@@ -111,6 +121,10 @@ private:
 
     void play(ArrayView<int> buffer, int offset, int frames);
     void advanceSequencer();
+    int64_t outputTime();  // when the device has to play what happens now
+    void startOutputClock();
+    void sendToOutput(int event);
+    void sendChannel(int channel);
     void handleEvent(int event);
     void setController(int channel, int controller, int value);
     void setProgram(int channel, int program);
@@ -139,6 +153,11 @@ private:
     std::map<int, Ref<MidiInstrument>> instruments_;
     Notes notes_;
     int volume_ = 256;
+
+    std::unique_ptr<platform::MidiOutput> output_;
+    int64_t framesPlayed_ = 0;
+    int64_t outputStart_ = 0, outputStartFrame_ = 0;  // the frame that is played at that time
+    int64_t lastOutputTime_ = 0;
 
     MidiDecoder decoder_;
     int track_ = 0;  // of the next event

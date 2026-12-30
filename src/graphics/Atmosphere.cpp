@@ -35,7 +35,7 @@ struct Atmosphere::Hidden {
     float backlight = -1.0f;
     int mapLight[3];  // the direction of the light on the map
     float fogColor[4];
-    int fogRgb = -1, fogDepth = -1;
+    int fogRgb = -1, fogDepth = -1, fogTiles = -1;
     bool finishFade = true;
     int faded = 0;
     Environment from = none(), now = none(), to = none();
@@ -129,17 +129,20 @@ void Atmosphere::setLight(int color, float newAmbient, float newSunlight, float 
 
 void Atmosphere::setFog(int color, int depth) {
     Hidden& my = *hidden;
-    if (my.fogRgb == color && my.fogDepth == depth) return;
+    const Preferences& preferences = client_.preferences;
+    const int tiles = preferences.viewTiles();
+    if (my.fogRgb == color && my.fogDepth == depth && my.fogTiles == tiles) return;
     my.fogRgb = color;
     my.fogDepth = depth;
+    my.fogTiles = tiles;
     colorTimes(color, 1.0f, my.fogColor);
     my.fogColor[3] = 0.0f;
     glFogi(GL_FOG_MODE, GL_LINEAR);
     glFogf(GL_FOG_DENSITY, 0.95f);
     glHint(GL_FOG_HINT, GL_FASTEST);
-    const int start = GlobalConfig::VIEW_DISTANCE - truncToInt(GlobalConfig::VIEW_FADE_DISTANCE * 2.0f) - depth;
+    const int start = preferences.viewDistance() - truncToInt(preferences.viewFade() * 2.0f) - depth * tiles / GlobalConfig::TILE_DISTANCE;
     glFogf(GL_FOG_START, (float)std::max(start, 50));
-    glFogf(GL_FOG_END, (float)GlobalConfig::VIEW_DISTANCE - GlobalConfig::VIEW_FADE_DISTANCE);
+    glFogf(GL_FOG_END, (float)preferences.viewDistance() - preferences.viewFade());
     resetFogColor();
 }
 

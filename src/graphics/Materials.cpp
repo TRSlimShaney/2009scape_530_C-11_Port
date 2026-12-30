@@ -172,7 +172,7 @@ void Materials::darkenSurface() {
     client_.gl.setLightingEnabled(false);
     glDisable(GL_DEPTH_TEST);
     glPushAttrib(GL_FOG_BIT);
-    glFogf(GL_FOG_START, (float)GlobalConfig::VIEW_DISTANCE - (GlobalConfig::VIEW_FADE_DISTANCE * 2.0f));
+    glFogf(GL_FOG_START, (float)client_.preferences.viewDistance() - (client_.preferences.viewFade() * 2.0f));
     client_.gl.disableDepthMask();
     const float light = (client_.atmosphere.ambient + client_.atmosphere.sunlight) * 0.58823526f;
     for (const Owned<GlTile>& tile : client_.scene.surface.meshes[0]) {

@@ -68,7 +68,7 @@ and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is ch
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
 Press F10 on any screen for the port's own settings: SMAA, texture detail, the SD picture's size, the HUD's
-scale, animation smoothing, smooth movement, a frame rate limit, the window size and the server. The arrows, Enter and Esc or
+scale, render distance, animation smoothing, smooth movement, a frame rate limit, a MIDI device for the music, the window size and the server. The arrows, Enter and Esc or
 the mouse work it, and what you choose is saved. The limit is the display's refresh rate until you choose
 one; `-DclientFps=<n>` goes over it.
 
@@ -106,7 +106,8 @@ switches it to the sky cursor and back: it then moves a marker over the ground, 
 camera follows that. A does what is at the marker, or walks there, and B brings it back to you. While you are busy, what
 you choose with it is queued, up to 8 things, and done in turn: hold A to do it now instead, hold B to take the
 last one back, and longer for all of them. F10, Gamepad turns opening doors and the queue off (`openDoors=off`, `actionQueue=off` in
-`gamepad.txt` beside the preferences). On 2009scape's public servers both are always off, whatever is set: there
+`gamepad.txt` beside the preferences). The sky cursor moves freely; with Gamepad, Cursor snap (`cursorSnap=on`) it
+slows down over what can be used and settles on it when you let go. On 2009scape's public servers both are always off, whatever is set: there
 the port does one action for one press. The bare IP address of one counts, too: a server that isn't on your own
 network is looked up beside theirs, and until that is known, or if it can't be, both are off. Y goes to your items and back. In those, and
 in dialogues, banks, shops and the login screen, the left stick or the D-pad moves from one thing to the next,
@@ -126,6 +127,19 @@ the animations the game's data marks for it ("Game's own"), or turn it off, so t
 frame. Where a sail or a wheel starts its loop over it turns on, rather than back as in the original, and
 arms no longer whirl around where the data writes the same pose in another way (firing a pot, for one). The
 `::tween` command still switches between the first two, until the client closes.
+
+### Render distance
+
+How far high detail draws: Normal is 56 tiles, Reduced 44, Near 32 and Tiny 24. The fog moves closer with it. It is
+in the F10 menu and changes at once. Standard detail always draws 25 tiles.
+
+### MIDI device
+
+Music played by, in the F10 menu, sends the music to a MIDI device of the computer, such as the Microsoft GS
+synthesizer, VirtualMIDISynth or a hardware one, instead of playing it with the game's instruments. The volume
+slider still works, and sound effects stay as they are. Most songs use the standard instruments; about one in
+eleven has some of the game's own, for which the device plays its nearest. If the device can't be opened, the
+game's instruments play. The choice is kept in `midi.txt` beside the preferences. Windows only.
 
 ### Texture detail
 

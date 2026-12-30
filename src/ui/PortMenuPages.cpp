@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 
+#include "audio/MidiPlayer.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
@@ -14,6 +15,7 @@
 #include "graphics/TextureDetail.h"
 #include "net/ServerList.h"
 #include "platform/Gamepad.h"
+#include "platform/MidiOutput.h"
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
@@ -21,6 +23,7 @@
 #include "ui/DisplayMode.h"
 #include "ui/PortMenu.h"
 #include "ui/SmaaMenu.h"
+#include "world/SceneGraph.h"
 #include "config/SeqTypeList.h"
 
 namespace rt4 {
@@ -141,6 +144,19 @@ Row motionRow(Client& client) {
     return row;
 }
 
+Row distanceRow(Client& client) {
+    static const char* const NAMES[] = {"Tiny", "Near", "Reduced", "Normal"};  // Preferences::RenderDistance
+    const int distance = client.preferences.renderDistance;
+    Row row("Render distance", client.gl.enabled ? NAMES[distance] : "High Detail only", "How far the 3D view reaches: less is faster");
+    row.isUsable = client.gl.enabled;
+    row.change = [distance, &client](int by) {
+        client.preferences.renderDistance = step(distance, by, Preferences::DRAW_NORMAL + 1);
+        client.scene.visibility = client.preferences.viewTiles();
+        client.preferences.write();
+    };
+    return row;
+}
+
 Row frameLimitRow(Client& client) {
     static const int LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
     const int limit = client.preferences.frameLimit;
@@ -154,8 +170,30 @@ Row frameLimitRow(Client& client) {
     return row;
 }
 
+Row midiRow(Client& client) {
+    // Asked for at most once a second: the rows are made for every picture
+    static std::vector<std::string> devices;
+    static int64_t askedAt = -1000;
+    const int64_t now = MonotonicClock::currentTimeMillis();
+    if (now - askedAt >= 1000) {
+        devices = platform::MidiOutput::devices();
+        askedAt = now;
+    }
+    const std::string& chosen = client.midiPlayer.device();
+    const bool isMissing = !chosen.empty() && !client.midiPlayer.deviceWorks();
+    Row row("Music played by", chosen.empty() ? devices.empty() ? "Game (no MIDI devices)" : "Game's instruments" : shortened(chosen, MAX_VALUE),
+            isMissing ? "Can't be opened: the game's instruments play" : chosen.empty() ? "Or by a MIDI device of this computer" : "A MIDI device; its instruments sound different");
+    row.isUsable = !chosen.empty() || !devices.empty();
+    row.change = [&client](int by) {
+        const auto at = std::find(devices.begin(), devices.end(), client.midiPlayer.device());
+        const int next = step(at == devices.end() ? 0 : (int)(at - devices.begin()) + 1, by, (int)devices.size() + 1);  // 0: the game
+        client.midiPlayer.chooseDevice(next == 0 ? "" : devices[next - 1]);
+    };
+    return row;
+}
+
 Rows settingsRows(Client& client) {
-    Rows rows = {smaaRow(client), textureRow(client), scalingRow(client), hudRow(client), animationRow(client), motionRow(client), frameLimitRow(client)};
+    Rows rows = {smaaRow(client), textureRow(client), distanceRow(client), scalingRow(client), hudRow(client), animationRow(client), motionRow(client), frameLimitRow(client), midiRow(client)};
 
     rows.push_back(Row("Window size", client.portMenuPages.isFullScreen() ? "Full screen" : nameOf(client.portMenuPages.windowSize()), "Enter: choose a size"));
     rows.back().isUsable = !client.portMenuPages.isFullScreen();
@@ -301,6 +339,14 @@ Row automaticRow(Client& client, const std::string& label, bool isOn, bool isFor
     return row;
 }
 
+Row cursorSnapRow(Client& client) {
+    const PadSettings::Values& now = client.padSettings.now();
+    Row row = padRow(client, "Cursor snap", now.sky ? onOff(now.snap) : "Sky cursor only", now.snap ? "It slows down over things and settles on them" : "It moves freely and stays where you leave it",
+                     [](PadSettings::Values& v, int) { v.snap = !v.snap; });
+    row.isUsable = now.sky;
+    return row;
+}
+
 Rows padRows(Client& client) {
     typedef PadSettings::Values Values;
     const Values& now = client.padSettings.now();
@@ -308,6 +354,7 @@ Rows padRows(Client& client) {
         padRow(client, "Left stick", now.sky ? "Sky cursor" : "Walks", now.sky ? "Moves a marker over the ground, to act from there" : "Walks the way it is pushed", [&client](Values&, int) { client.padSky.toggle(); }),
         automaticRow(client, "Open doors", now.doors, !now.sky, "Walking only", "Walking into a closed door or gate opens it", [](Values& v, int) { v.doors = !v.doors; }),
         automaticRow(client, "Action queue", now.queue, now.sky, "Sky cursor only", "What you choose while busy waits its turn", [](Values& v, int) { v.queue = !v.queue; }),
+        cursorSnapRow(client),
         padRow(client, "Camera speed", percent(now.cameraSpeed), "Of the right stick", [](Values& v, int by) { v.cameraSpeed = std::max(25, std::min(300, v.cameraSpeed + by * 25)); }),
         padRow(client, "Invert camera tilt", onOff(now.invertTilt), "On: up looks down", [](Values& v, int) { v.invertTilt = !v.invertTilt; }),
         padRow(client, "Stick dead zone", percent(now.deadZone), "Larger if something moves with the sticks let go", [](Values& v, int by) { v.deadZone = std::max(5, std::min(50, v.deadZone + by * 5)); }),

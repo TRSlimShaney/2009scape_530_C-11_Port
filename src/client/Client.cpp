@@ -50,6 +50,7 @@
 #include "net/Protocol.h"
 #include "net/ReflectionCheck.h"
 #include "net/ServerList.h"
+#include "platform/MidiOutput.h"
 #include "platform/Platform.h"
 #include "platform/Smaa.h"
 #include "ui/Chat.h"
@@ -914,6 +915,7 @@ void Client::mainQuit() {
     if (protocol.socket != nullptr) protocol.socket->close();
     protocol.socket = nullptr;
     closeAudio();
+    if (musicStream != nullptr) musicStream->setOutput(nullptr);  // or a device could go on with its last notes
     archives.close();
 }
 

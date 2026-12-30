@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "config/GlobalConfig.h"
+#include "config/Preferences.h"
 #include "client/Client.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Material.h"
@@ -25,7 +26,7 @@ public:
         client_.gl.setAlphaCombine(GL_ADD);
         client_.gl.resetTextureMatrix();
         lists_.begin();
-        const float farthest = (float)GlobalConfig::VIEW_DISTANCE - GlobalConfig::VIEW_FADE_DISTANCE;
+        const float farthest = (float)client_.preferences.viewDistance() - client_.preferences.viewFade();
         float nearest = 2662.4001f + (client_.materialState.cameraPitch - 128.0f) * 0.5f;
         if (nearest >= farthest) nearest = farthest - 1.0f;
         texGenPlane(GL_S, GL_EYE_PLANE, 0.0f, 0.0f, 1.0f / (nearest - farthest), nearest / (nearest - farthest));

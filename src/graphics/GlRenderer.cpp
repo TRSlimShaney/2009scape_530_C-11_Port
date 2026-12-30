@@ -309,11 +309,11 @@ void GlRenderer::begin2DNoTexture() {
     setTextureId(-1);
 }
 
-void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitch, float yaw, int scaleX, int scaleY) {
+void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitch, float yaw, int scaleX, int scaleY, int farthest) {
     Hidden& my = *hidden;
     const int left = divide((x - centerX) << 8, scaleX), right = divide((x + width - centerX) << 8, scaleX);
     const int top = divide((y - centerY) << 8, scaleY), bottom = divide((y + height - centerY) << 8, scaleY);
-    setPerspective(my, (float)left * NEAREST_SCALE, (float)right * NEAREST_SCALE, (float)-bottom * NEAREST_SCALE, (float)-top * NEAREST_SCALE, NEAREST, (float)GlobalConfig::VIEW_DISTANCE);
+    setPerspective(my, (float)left * NEAREST_SCALE, (float)right * NEAREST_SCALE, (float)-bottom * NEAREST_SCALE, (float)-top * NEAREST_SCALE, NEAREST, (float)farthest);
     biasDistance_ = depthBias_ = 0.0f;
     setViewport(x, canvasHeight - y - height, width, height);
     glLoadIdentity();
@@ -328,7 +328,7 @@ void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int c
 }
 
 void GlRenderer::setFullscreenCamera(int centerX, int centerY, int scaleX, int scaleY) {
-    setupPerspectiveView(0, 0, canvasWidth, canvasHeight, centerX, centerY, 0.0f, 0.0f, scaleX, scaleY);
+    setupPerspectiveView(0, 0, canvasWidth, canvasHeight, centerX, centerY, 0.0f, 0.0f, scaleX, scaleY, GlobalConfig::VIEW_DISTANCE);
 }
 
 void GlRenderer::setupModelPreview(int centerX, int centerY, int zoom, int depthOffset, int scaleX, int scaleY) {

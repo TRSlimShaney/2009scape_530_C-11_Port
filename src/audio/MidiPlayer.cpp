@@ -9,9 +9,17 @@
 #include "audio/VorbisSetup.h"
 #include "cache/Js5.h"
 #include "core/ErrorLog.h"
+#include "core/PortFile.h"
+#include "platform/MidiOutput.h"
 
 namespace rt4 {
 
+namespace {
+
+const char* const FILE_NAME = "midi.txt";
+const std::string DEVICE = "device=";
+
+} // namespace
 
 MidiPlayer::MidiPlayer(Client& client) : client_(client) {}
 
@@ -20,7 +28,23 @@ void MidiPlayer::init(const Ref<MidiPcmStream>& stream, Js5& instruments, Js5& v
     instrumentArchive = instruments;
     vorbisArchive = vorbisSounds;
     synthArchive = synthSounds;
+    const std::string saved = PortFile::read(FILE_NAME);
+    device_ = saved.compare(0, DEVICE.size(), DEVICE) == 0 ? saved.substr(DEVICE.size(), saved.find_first_of("\r\n") - DEVICE.size()) : "";
+    if (!device_.empty()) openDevice();
 }
+
+void MidiPlayer::openDevice() {
+    stream->setOutput(nullptr);  // first: some can be open only once
+    if (!device_.empty()) stream->setOutput(platform::MidiOutput::open(device_));
+}
+
+void MidiPlayer::chooseDevice(const std::string& name) {
+    device_ = name;
+    PortFile::write(FILE_NAME, DEVICE + name + "\n");
+    if (stream != nullptr) openDevice();
+}
+
+bool MidiPlayer::deviceWorks() { return stream != nullptr && stream->hasOutput(); }
 
 void MidiPlayer::change(Borrowed<Js5> archive, int group, int volume, int fadeStep) {
     state = FADING;

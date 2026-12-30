@@ -1,6 +1,7 @@
 #ifndef RT4_MIDIPLAYER_H
 #define RT4_MIDIPLAYER_H
 
+#include <string>
 #include "core/Object.h"
 #include "core/Owned.h"
 
@@ -35,12 +36,21 @@ public:
     void setVolume(int volume);
     bool isPlaying();
 
+    // Not in the original: the computer's MIDI device that plays the music, by name; empty for the game's own
+    // instruments. Kept in midi.txt beside the preferences.
+    const std::string& device() const { return device_; }
+    void chooseDevice(const std::string& name);
+    bool deviceWorks();
+
     void update();        // every cycle
     bool startIfLoaded();  // every frame; returns true when a song has just started
 
 private:
     void change(Borrowed<Js5> archive, int group, int volume, int fadeStep);
     void finishLoading();
+    void openDevice();
+
+    std::string device_;
 
     Ref<MidiPcmStream> stream;
     Borrowed<Js5> instrumentArchive, vorbisArchive, synthArchive;

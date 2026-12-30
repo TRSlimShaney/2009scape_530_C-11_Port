@@ -11,7 +11,9 @@
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/IntUtils.h"
+#include "core/MonotonicClock.h"
 #include "core/UniqueArray.h"
+#include "platform/MidiOutput.h"
 
 namespace rt4 {
 
@@ -51,6 +53,8 @@ MidiPcmStream::MidiPcmStream() : notes_(*this) {
     stopAllNotes();
 }
 
+MidiPcmStream::~MidiPcmStream() = default;
+
 // ---- called by the game --------------------------------------------------------------------
 
 bool MidiPcmStream::loadInstruments(Song& song, Js5& archive, SoundBank& sounds) {
@@ -75,6 +79,10 @@ void MidiPcmStream::playSong(Song& song) {
     stop();
     decoder_.open(song.midiBytes);
     if (!decoder_.isOpen()) return;
+    if (output_ != nullptr) {
+        startOutputClock();
+        for (int i = 0; i < 16; i++) sendChannel(i);
+    }
     time_ = 0;
     track_ = decoder_.getNextTrack();
     tick_ = decoder_.getNextTick(track_);
@@ -83,6 +91,11 @@ void MidiPcmStream::playSong(Song& song) {
 
 void MidiPcmStream::stop() {
     AudioLock lock;
+    // (after a song's end the device still has the last second of it to play)
+    if (output_ != nullptr && decoder_.isOpen()) {
+        output_->silence();
+        lastOutputTime_ = 0;
+    }
     decoder_.close();
     stopAllNotes();
 }
@@ -100,6 +113,23 @@ int MidiPcmStream::getVolume() {
 void MidiPcmStream::setVolume(int volume) {
     AudioLock lock;
     volume_ = volume;
+    if (output_ != nullptr) output_->setVolume(volume);
+}
+
+void MidiPcmStream::setOutput(std::unique_ptr<platform::MidiOutput> output) {
+    AudioLock lock;
+    for (int i = 0; i < 16; i++) silenceNotes(i);
+    output_.swap(output);
+    lastOutputTime_ = 0;
+    if (output_ == nullptr) return;
+    output_->setVolume(volume_);
+    startOutputClock();
+    for (int i = 0; i < 16; i++) sendChannel(i);
+}
+
+bool MidiPcmStream::hasOutput() {
+    AudioLock lock;
+    return output_ != nullptr && !output_->failed();
 }
 
 // ---- events --------------------------------------------------------------------------------
@@ -118,9 +148,11 @@ void MidiPcmStream::play(ArrayView<int> buffer, int offset, int frames) {
         notes_.play(buffer, offset, framesToEvent);
         offset += framesToEvent;
         frames -= framesToEvent;
+        framesPlayed_ += framesToEvent;
         advanceSequencer();
     }
     notes_.play(buffer, offset, frames);
+    framesPlayed_ += frames;
 }
 
 // Handles all events of this tick, and finds the next one.
@@ -130,6 +162,10 @@ void MidiPcmStream::advanceSequencer() {
         const int event = decoder_.readEvent(track_);
         if (event >= 0x80) handleEvent(event);
         if (event == MidiDecoder::END_OF_TRACK && decoder_.allTracksEnded()) {
+            decoder_.close();
+            if (output_ != nullptr) {
+                for (int i = 0; i < 16; i++) output_->send(0xB0 | i | 123 << 8, outputTime());
+            }
             stop();
             return;
         }
@@ -141,17 +177,88 @@ void MidiPcmStream::advanceSequencer() {
 
 void MidiPcmStream::handleEvent(int event) {
     const int channel = event & 0xF, first = (event >> 8) & 0x7F, second = (event >> 16) & 0x7F;
+    const bool isElsewhere = output_ != nullptr && !output_->failed();
+    if (isElsewhere) sendToOutput(event);
     switch (event & 0xF0) {
     case 0x80: noteOff(channel, first); break;
     case 0x90:
+        if (isElsewhere) break;
         if (second > 0) noteOn(channel, first, second);
         else noteOff(channel, first);
         break;
-    case 0xB0: setController(channel, first, second); break;
+    case 0xB0:
+        setController(channel, first, second);
+        if (isElsewhere && first == 121) sendChannel(channel);
+        break;
     case 0xC0: setProgram(channel, channels_[channel].bank + first); break;
     case 0xE0: channels_[channel].pitchBend = second << 7 | first; break;
     // (the pressure on keys, 0xA0 and 0xD0, changes nothing, and neither do system messages)
     }
+}
+
+// ---- the device ------------------------------------------------------------------------------
+
+// The game mixes in blocks, and up to a second ahead. So the time comes from the number of frames.
+int64_t MidiPcmStream::outputTime() {
+    const int64_t now = MonotonicClock::currentTimeMillis();
+    int64_t time = outputStart_ + (framesPlayed_ - outputStartFrame_) * 1000 / SAMPLE_RATE;
+    if (time < now) {  // the mixer was held up: the rest is played later as well
+        outputStart_ += now + 20 - time;
+        time = now + 20;
+    }
+    return lastOutputTime_ = time;
+}
+
+void MidiPcmStream::startOutputClock() {
+    outputStart_ = std::max(MonotonicClock::currentTimeMillis() + 50, lastOutputTime_);  // after the last song
+    outputStartFrame_ = framesPlayed_;
+}
+
+void MidiPcmStream::sendToOutput(int event) {
+    const int channel = event & 0xF, controller = (event >> 8) & 0x7F;
+    if ((event & 0xF0) == 0xB0) {
+        switch (controller) {
+        case 0:
+        case 32:
+            if (channel == PERCUSSION) return;  // the game's own bank: devices have drums there anyway
+            break;
+        case 6:
+        case 38:
+            if (channels_[channel].parameter != PITCH_BEND_RANGE) return;
+            break;
+        case 121: return;  // handleEvent sends the channel as it is after it
+        case 1: case 33: case 5: case 37: case 65: case 64: case 7: case 10: case 42: case 11: case 43:
+        case 91: case 93: case 100: case 101: case 120: case 123: break;
+        default: return;  // what only the game's instruments know, or other devices take for something else
+        }
+    } else if ((event & 0xF0) >= 0xF0) {
+        return;
+    }
+    output_->send((uint32_t)event, outputTime());
+}
+
+// Everything about a channel, for a device that may have been left in any state
+void MidiPcmStream::sendChannel(int index) {
+    const Channel& channel = channels_[index];
+    const int64_t time = outputTime();
+    const auto controller = [&](int number, int value) { output_->send((uint32_t)(0xB0 | index | number << 8 | (value & 0x7F) << 16), time); };
+    controller(121, 0);
+    if (index != PERCUSSION) {
+        controller(0, channel.bank >> 14);
+        controller(32, channel.bank >> 7);
+    }
+    output_->send((uint32_t)(0xC0 | index | (channel.program & 0x7F) << 8), time);
+    controller(7, channel.volume >> 7);
+    controller(10, channel.pan >> 7);
+    controller(11, channel.expression >> 7);
+    controller(1, channel.modulation >> 7);
+    controller(64, channel.sustained ? 127 : 0);
+    controller(65, channel.portamento ? 127 : 0);
+    controller(101, 0);
+    controller(100, 0);
+    controller(6, channel.pitchBendRange >> 7);
+    controller(38, channel.pitchBendRange);
+    output_->send((uint32_t)(0xE0 | index | (channel.pitchBend & 0x7F) << 8 | (channel.pitchBend >> 7 & 0x7F) << 16), time);
 }
 
 void MidiPcmStream::setController(int index, int controller, int value) {

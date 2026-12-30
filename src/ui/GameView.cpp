@@ -69,7 +69,7 @@ void prepareHd(Client& client) {
     client.glRaster.setClip(x, y, x + width, y + height);
     float pitchDegrees, yawDegrees;
     client.camera.getDegrees(pitchDegrees, yawDegrees);
-    client.gl.setupPerspectiveView(x, y, width, height, width / 2 + x, height / 2 + y, pitchDegrees, yawDegrees, client.gameView.zoom, client.gameView.zoom);
+    client.gl.setupPerspectiveView(x, y, width, height, width / 2 + x, height / 2 + y, pitchDegrees, yawDegrees, client.gameView.zoom, client.gameView.zoom, client.preferences.viewDistance());
     const Camera::Exact& more = client.camera.more;
     if (more.x != 0 || more.y != 0 || more.height != 0) glTranslatef((float)-more.x, (float)-more.height, (float)-more.y);
     client.rasteriser.screenMargin = client.smoothMotion.isOn() ? 6 : 0;

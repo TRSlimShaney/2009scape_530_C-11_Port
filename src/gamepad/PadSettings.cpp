@@ -43,7 +43,7 @@ void use(Hidden& my) {
 PadSettings::PadSettings(Client& client) : client_(client), hidden(new Hidden()) {}
 PadSettings::~PadSettings() = default;
 
-PadSettings::Values::Values() : sky(false), queue(true), doors(true), cameraSpeed(100), deadZone(20), invertTilt(false), vibration(true) {
+PadSettings::Values::Values() : sky(false), queue(true), snap(false), doors(true), cameraSpeed(100), deadZone(20), invertTilt(false), vibration(true) {
     for (int i = 0; i < Gamepad::BUTTONS; i++) buttons[i] = i;
 }
 
@@ -78,6 +78,7 @@ std::string PadSettings::format(const Values& v) {
     std::string s;
     s += std::string("leftStick=") + (v.sky ? "sky" : "direct") + "\n";
     s += std::string("actionQueue=") + (v.queue ? "on" : "off") + "\n";
+    s += std::string("cursorSnap=") + (v.snap ? "on" : "off") + "\n";
     s += std::string("openDoors=") + (v.doors ? "on" : "off") + "\n";
     s += "cameraSpeed=" + std::to_string(v.cameraSpeed) + "\n";
     s += std::string("invertTilt=") + (v.invertTilt ? "on" : "off") + "\n";
@@ -107,6 +108,7 @@ PadSettings::Values PadSettings::parse(const std::string& text) {
     Values v;
     v.sky = found["leftStick"] == "sky";
     v.queue = found["actionQueue"] != "off";
+    v.snap = found["cursorSnap"] == "on";
     v.doors = found["openDoors"] != "off";
     v.cameraSpeed = number(found["cameraSpeed"], 25, 300, v.cameraSpeed);
     v.deadZone = number(found["deadZone"], 5, 50, v.deadZone);

@@ -20,11 +20,10 @@ public:
     enum : int {
         DEFAULT_PORT = 43594,
         ALTERNATE_PORT = 43593,
-        TILE_DISTANCE = 56,  // how far HD draws
+        TILE_DISTANCE = 56,  // how far HD draws, unless Preferences::renderDistance is less
         VIEW_DISTANCE = TILE_DISTANCE * 128,
         AUDIO_SAMPLE_RATE = 22050,
     };
-    static constexpr float VIEW_FADE_DISTANCE = TILE_DISTANCE / 28.0f * 256.0f;
 
     static constexpr bool LOGIN_USE_STRINGS = true;
     static constexpr bool LOGIN_EXTRA_INFO = true;
