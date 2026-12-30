@@ -29,6 +29,14 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(rt4_zlib PRIVATE -w)
 endif()
 
+file(GLOB RT4_ZSTD_SOURCES third_party/zstd/common/*.c third_party/zstd/compress/*.c third_party/zstd/decompress/*.c)
+add_library(rt4_zstd STATIC ${RT4_ZSTD_SOURCES})
+target_include_directories(rt4_zstd PUBLIC third_party/zstd)
+target_compile_definitions(rt4_zstd PRIVATE ZSTD_DISABLE_ASM)
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+  target_compile_options(rt4_zstd PRIVATE -w)
+endif()
+
 # ---- what everything else is made with ----------------------------------------------
 file(GLOB RT4_CORE_SOURCES CONFIGURE_DEPENDS src/core/*.cpp)
 add_library(rt4_core STATIC ${RT4_CORE_SOURCES})
@@ -82,7 +90,7 @@ configure_file(${CMAKE_BINARY_DIR}/smaa/smaa_source.h.new ${CMAKE_BINARY_DIR}/sm
 file(GLOB RT4_PLATFORM_SOURCES CONFIGURE_DEPENDS src/platform/*.cpp)
 add_library(rt4_platform STATIC ${RT4_PLATFORM_SOURCES})
 target_include_directories(rt4_platform PRIVATE third_party/stb third_party/smaa ${CMAKE_BINARY_DIR}/smaa)
-target_link_libraries(rt4_platform PUBLIC rt4_core PRIVATE SDL2::SDL2 rt4_zlib)
+target_link_libraries(rt4_platform PUBLIC rt4_core PRIVATE SDL2::SDL2 rt4_zlib rt4_zstd)
 target_compile_definitions(rt4_platform PRIVATE SDL_MAIN_HANDLED)
 if(WIN32)
   target_link_libraries(rt4_platform PRIVATE ws2_32 shell32 gdi32 winmm)

@@ -1,6 +1,7 @@
 #include "platform/TextureCache.h"
 
 #include <SDL.h>
+#include <zstd.h>
 #include <algorithm>
 #include <condition_variable>
 #include <cstdint>
@@ -10,6 +11,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 #include "core/Files.h"
 #include "platform/Fsr.h"
@@ -19,13 +21,13 @@ namespace platform {
 namespace {
 
 const uint32_t MAGIC = 0x46345452;  // "RT4F"
-const uint32_t VERSION = 1;         // raise it with any change to what Fsr::enlarge makes
+const uint32_t VERSION = 2;         // raise it with any change to what Fsr::enlarge makes, or to the file
+const int LEVEL = 1;                // zstd's
 
 struct Header {
     uint32_t magic, version;
     TextureCache::Key key;
-    uint32_t reserved;
-    uint64_t sum;
+    uint32_t packed;  // the bytes after it
 };
 
 // Never destroyed: the threads are still there when the program exits.
@@ -53,27 +55,41 @@ std::string path(const TextureCache::Key& k) {
     return s.folder.empty() ? std::string() : s.folder + name(k);
 }
 
-uint64_t sum(uint64_t h, const rt4::Array<int8_t>& data) {
-    const char* p = reinterpret_cast<const char*>(&data[0]);
-    for (int i = 0; i + 8 <= data.length(); i += 8) {
-        uint64_t v;
-        std::memcpy(&v, p + i, 8);
-        h = (h ^ v) * 0x9E3779B97F4A7C15ull;
-        h ^= h >> 29;
-    }
-    return h;
+// Each byte of an image less the same byte of the pixel to its left, which compresses better, and back.
+void toDifferences(const int8_t* image, int width, char* out) {
+    for (int y = 0; y < width; y++, image += width * 4, out += width * 4)
+        for (int x = 0; x < width * 4; x++) out[x] = (char)(uint8_t)((uint8_t)image[x] - (x < 4 ? 0 : (uint8_t)image[x - 4]));
 }
 
-uint64_t sum(const TextureCache::Images& images) { return sum(sum(1, images.own), images.large); }
+void fromDifferences(const char* from, int width, int8_t* image) {
+    for (int y = 0; y < width; y++, image += width * 4, from += width * 4)
+        for (int x = 0; x < width * 4; x++) image[x] = (int8_t)(uint8_t)((uint8_t)from[x] + (x < 4 ? 0 : (uint8_t)image[x - 4]));
+}
+
+// Both images as one zstd frame with its checksum; empty if that fails.
+std::vector<char> pack(const TextureCache::Job& job) {
+    const int size = job.key.size;
+    std::vector<char> plain((size_t)job.images.own.length() + job.images.large.length());
+    toDifferences(&job.images.own[0], size, plain.data());
+    toDifferences(&job.images.large[0], size * job.key.scale, plain.data() + job.images.own.length());
+    std::vector<char> packed(ZSTD_compressBound(plain.size()));
+    ZSTD_CCtx* const context = ZSTD_createCCtx();
+    if (!context) return std::vector<char>();
+    ZSTD_CCtx_setParameter(context, ZSTD_c_compressionLevel, LEVEL);
+    ZSTD_CCtx_setParameter(context, ZSTD_c_checksumFlag, 1);
+    const size_t bytes = ZSTD_compress2(context, packed.data(), packed.size(), plain.data(), plain.size());
+    ZSTD_freeCCtx(context);
+    packed.resize(ZSTD_isError(bytes) ? 0 : bytes);
+    return packed;
+}
 
 // Its file, open after a header that matches; null without one.
 SDL_RWops* open(const TextureCache::Key& key, Header& h) {
     const std::string at = path(key);
     SDL_RWops* f = at.empty() ? nullptr : SDL_RWFromFile(at.c_str(), "rb");
     if (!f) return nullptr;
-    const Sint64 bytes = (Sint64)key.size * key.size * 4;
     if (SDL_RWread(f, &h, sizeof h, 1) == 1 && h.magic == MAGIC && h.version == VERSION && std::memcmp(&h.key, &key, sizeof key) == 0
-        && SDL_RWsize(f) == (Sint64)sizeof h + bytes * (1 + key.scale * key.scale))
+        && h.packed > 0 && SDL_RWsize(f) == (Sint64)sizeof h + h.packed)
         return f;
     SDL_RWclose(f);
     return nullptr;
@@ -83,16 +99,17 @@ SDL_RWops* open(const TextureCache::Key& key, Header& h) {
 bool write(const TextureCache::Job& job) {
     const std::string at = path(job.key), beside = at + ".tmp";
     if (at.empty()) return true;
+    const std::vector<char> packed = pack(job);
+    if (packed.empty()) return false;
     Header h;
     std::memset(&h, 0, sizeof h);
     h.magic = MAGIC;
     h.version = VERSION;
     h.key = job.key;
-    h.sum = sum(job.images);
+    h.packed = (uint32_t)packed.size();
     SDL_RWops* f = SDL_RWFromFile(beside.c_str(), "wb");
     if (!f) return false;
-    bool ok = SDL_RWwrite(f, &h, sizeof h, 1) == 1 && SDL_RWwrite(f, &job.images.own[0], job.images.own.length(), 1) == 1
-              && SDL_RWwrite(f, &job.images.large[0], job.images.large.length(), 1) == 1;
+    bool ok = SDL_RWwrite(f, &h, sizeof h, 1) == 1 && SDL_RWwrite(f, packed.data(), packed.size(), 1) == 1;
     ok = SDL_RWclose(f) == 0 && ok;
     if (ok) {
         rt4::files::remove(at);
@@ -143,12 +160,22 @@ bool TextureCache::load(const Key& key, Images& images) {
     Header h;
     SDL_RWops* f = open(key, h);
     if (!f) return false;
-    const int bytes = key.size * key.size * 4;
-    images.own = rt4::Array<int8_t>(bytes);
-    images.large = rt4::Array<int8_t>(bytes * key.scale * key.scale);
-    const bool read = SDL_RWread(f, &images.own[0], bytes, 1) == 1 && SDL_RWread(f, &images.large[0], images.large.length(), 1) == 1;
+    const int bytes = key.size * key.size * 4, large = bytes * key.scale * key.scale;
+    std::vector<char> plain((size_t)bytes + large);
+    bool read = h.packed <= ZSTD_compressBound(plain.size());
+    if (read) {
+        std::vector<char> packed(h.packed);
+        // the checksum is looked at too
+        read = SDL_RWread(f, packed.data(), packed.size(), 1) == 1
+               && ZSTD_decompress(plain.data(), plain.size(), packed.data(), packed.size()) == plain.size();
+    }
     SDL_RWclose(f);
-    return read && sum(images) == h.sum;
+    if (!read) return false;
+    images.own = rt4::Array<int8_t>(bytes);
+    images.large = rt4::Array<int8_t>(large);
+    fromDifferences(plain.data(), key.size, &images.own[0]);
+    fromDifferences(plain.data() + bytes, key.size * key.scale, &images.large[0]);
+    return true;
 }
 
 int TextureCache::threads() { return std::max(1, std::min(8, SDL_GetCPUCount() / 2)); }

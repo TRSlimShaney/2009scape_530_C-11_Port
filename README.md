@@ -134,7 +134,7 @@ that with FSR, which sharpens what is close to the camera; what is further away 
 by default.
 
 The processor makes all the textures once, on the loading screen or while you play if you choose it in the
-game. They are kept in the `textures` folder beside the preferences (about 110 MB at 2x, 370 MB at 4x) and
+game. They are kept in the `textures` folder beside the preferences (about 50 MB at 2x, 130 MB at 4x) and
 only read after that. The folder can be deleted at any time.
 
 `tools/js5server.py` serves a local copy of a revision 530 cache, enough to reach the login screen
@@ -181,12 +181,12 @@ Three more checks help when changing the code (the first and last need the local
 | `java_src` | The original Java client, without its sample plugins (`plugin-playground`) |
 | `tools/java-oracle` | Runs the Java client to produce the golden files |
 | `tests` | Tests and the golden files that contain no game data |
-| `third_party` | zlib, stb_truetype and SMAA |
+| `third_party` | zlib, zstd, stb_truetype and SMAA |
 
 ## License
 
 This client is a derivative of the Java client and is licensed under the same terms, the
 [GNU Affero General Public License v3](LICENSE). Third-party code keeps its own license: see
-`third_party/zlib/LICENSE`, `third_party/smaa/LICENSE.txt` and the notice in
+`third_party/zlib/LICENSE`, `third_party/zstd/LICENSE`, `third_party/smaa/LICENSE.txt` and the notice in
 `third_party/stb/stb_truetype.h`. The license covers the
 code only and grants no rights to Jagex's trademarks or game assets.

@@ -2,7 +2,7 @@
 // each is only ever made once. An addition of this port, after slim_platform's texcache.c (MIT).
 //
 // A file holds one texture: a header saying what it was made from, its own image and the larger one,
-// both plain RGBA. One that doesn't match its header, or what is asked for, counts as missing and is
+// compressed with zstd. One that doesn't match its header, or what is asked for, counts as missing and is
 // written again. Deleting the folder is safe.
 #ifndef RT4_PLATFORM_TEXTURECACHE_H
 #define RT4_PLATFORM_TEXTURECACHE_H

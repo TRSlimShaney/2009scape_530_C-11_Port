@@ -166,14 +166,28 @@ void testCache() {
     TextureCache::Key other = key;
     other.definitions = 12;
     check(!TextureCache::has(other), "not for another cache's textures");
-    // a damaged file is as good as none
-    if (std::FILE* f = std::fopen(file.c_str(), "r+b")) {
-        std::fseek(f, 5000, SEEK_SET);
-        std::fputc((rgba[0] & 255) ^ 0x5A, f);
-        std::fputc(0x77, f);
-        std::fclose(f);
+    std::vector<char> kept(1 << 20);
+    std::FILE* f = std::fopen(file.c_str(), "rb");
+    kept.resize(f ? std::fread(kept.data(), 1, kept.size(), f) : 0);
+    if (f) std::fclose(f);
+    check(kept.size() > 1000 && kept.size() < (size_t)(rgba.length() + large.length()), "it is smaller than the images");
+    // a damaged file is as good as none, wherever the damage is, and so is one that is cut off
+    const auto loads = [&](const std::vector<char>& bytes) {
+        std::FILE* to = std::fopen(file.c_str(), "wb");
+        if (!to) return true;
+        std::fwrite(bytes.data(), 1, bytes.size(), to);
+        std::fclose(to);
+        return TextureCache::load(key, images);
+    };
+    check(loads(kept), "the same bytes are used");
+    int used = 0;
+    for (size_t at = 0; at < kept.size(); at += at < 64 ? 1 : kept.size() / 50) {
+        std::vector<char> damaged = kept;
+        damaged[at] = (char)(damaged[at] ^ 0x5A);
+        if (loads(damaged)) used++;
     }
-    check(!TextureCache::load(key, images), "a damaged file isn't used");
+    check(used == 0, "a damaged file isn't used");
+    check(!loads(std::vector<char>(kept.begin(), kept.end() - 1)), "nor one that is cut off");
     rt4::files::remove(file);
     rt4::files::remove(folder);
     TextureCache::setFolder("");
