@@ -2,7 +2,7 @@
 // programs of vu1.vsm as they were assembled, and fills the triangles that come out of them. It shows whether the picture is
 // right, and counts how long the vector unit works. What it can't tell is how long the rest takes on a real one.
 //
-//   pretend <scene.rt4s> <vu1.o> <picture.ppm> [moving]
+//   pretend <scene.rt4s> <vu1.o> <picture.ppm> [moving|waits]
 //
 // Anything a real one would trip over, as far as it is known here, stops it with a message.
 #include <algorithm>
@@ -433,7 +433,7 @@ public:
                 top_ = base_;
                 at++;
             } else if (kind == 3) base_ = code & 0x3FF, at++;
-            else if (kind == 5) at++;
+            else if (kind == 5 || kind == 0x11) at++;
             else if (kind == 0x14) {
                 calls++;
                 const int now = top_;
@@ -501,7 +501,8 @@ int main(int argc, char** argv) {
     ps2::Frame frame(scene, {assembled.program("VuShared"), assembled.program("VuPlain"), assembled.program("VuTextured"), assembled.program("VuCopied")}, target, kept);
     if (!frame.isValid()) fail("the scene can't be used");
     ps2::Frame::Choice choice;
-    choice.onlyMoving = argc > 4;
+    choice.onlyMoving = argc > 4 && std::strcmp(argv[4], "moving") == 0;
+    choice.waits = argc > 4 && !choice.onlyMoving;
     uint32_t at = frame.make(room, choice);
     if (at == 0) fail("not enough room");
 

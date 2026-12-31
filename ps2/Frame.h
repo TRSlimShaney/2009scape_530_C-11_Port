@@ -16,6 +16,7 @@ namespace ps2 {
 class Room {
 public:
     Room(void* memory, uint32_t address, size_t bytes) : memory_(static_cast<uint8_t*>(memory)), address_(address), bytes_(bytes) {}
+    const uint32_t* start() const { return reinterpret_cast<const uint32_t*>(memory_); }
     uint32_t* next() { return reinterpret_cast<uint32_t*>(memory_ + used_); }
     void take(const uint32_t* end);  // up to there
     uint32_t addressOf(const uint32_t* at) const { return address_ + (uint32_t)(reinterpret_cast<const uint8_t*>(at) - memory_); }
@@ -58,6 +59,8 @@ public:
         int picturePage = 0;      // where it is drawn, in 2048 words
         bool onlyMoving = false;  // leaves out all but the models that move
         bool fills = true;        // or the chip gets every triangle, but only a single pixel of the picture may change
+        bool waits = false;       // the unit's input waits before each batch until the chip has all of the one before
+        bool cutsOff = true;      // or the models that the processor has to turn are left out
     };
     // The whole chain, from clearing the picture on. "room" has to last until it is drawn. Returns its first address, or 0
     // if there isn't enough room.
@@ -96,6 +99,7 @@ private:
     std::vector<Built> built_;
     std::vector<Batch> anew_;
     std::vector<scene::Corner> cut_;
+    bool waits_ = false, cutsOff_ = true;  // of Choice
 
     bool buildShared(const scene::Shape& shape, bool moves, Room& room, Built& to) const;
     bool buildSeeThrough(const scene::Shape& shape, Room& room, std::vector<Batch>& to) const;

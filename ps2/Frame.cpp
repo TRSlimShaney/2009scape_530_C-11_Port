@@ -7,7 +7,7 @@ namespace ps2 {
 namespace {
 
 // Codes for the unit's input, VIF 1
-const uint32_t NOTHING = 0, DOUBLE_BUFFER_BASE = 0x03000000, DOUBLE_BUFFER_OFFSET = 0x02000000, EVERY_ONE = 0x01000101, PLAIN_UNPACK = 0x05000000;
+const uint32_t NOTHING = 0, DOUBLE_BUFFER_BASE = 0x03000000, DOUBLE_BUFFER_OFFSET = 0x02000000, EVERY_ONE = 0x01000101, UNTIL_SENT = 0x11000000, PLAIN_UNPACK = 0x05000000;
 uint32_t unpack(int kind, int count, int at, bool isUnsigned = false) { return (uint32_t)(kind << 24 | (count & 0xFF) << 16 | 0x8000 | (isUnsigned ? 0x4000 : 0) | at); }  // from TOP
 uint32_t call(int program) { return 0x14000000u | (uint32_t)program; }
 enum { V4_32 = 0x6C, V4_16 = 0x6D, V4_8 = 0x6E, V2_16 = 0x65 };
@@ -250,7 +250,7 @@ bool Frame::reachesTooFar(const scene::Placement& placement) const {
 }
 
 bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough) {
-    if (reachesTooFar(placement)) return turnHere(room, placement, seeThrough);
+    if (reachesTooFar(placement)) return !cutsOff_ || turnHere(room, placement, seeThrough);
     const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
     const Built& built = built_[placement.shape];
     const std::vector<Batch>* batches = seeThrough ? &built.seeThrough : &built.batches;
@@ -294,7 +294,7 @@ bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough
             at = putCorners(at, vertices, &built.corners[batch.firstCorner], batch.corners);
             counts.corners += batch.corners;
         }
-        at = dmaTag(at, FROM, batch.quadwords, batch.address, NOTHING, NOTHING);
+        at = dmaTag(at, FROM, batch.quadwords, batch.address, waits_ ? UNTIL_SENT : NOTHING, NOTHING);
         counts.batches++;
     }
     room.take(at);
@@ -309,7 +309,7 @@ bool Frame::copy(Room& room, const scene::Corner* corners, int triangles, int te
         if (!room.hasRoom(260 * 16)) return false;
         uint32_t* const start = room.next();
         const int fours = (4 + count * (texture >= 0 ? 9 : 6) + 3) / 4;
-        uint32_t* at = dmaTag(start, FOLLOWING, 1 + fours * 4 + 1, 0, NOTHING, unpack(V4_32, 1 + fours * 4, 0));
+        uint32_t* at = dmaTag(start, FOLLOWING, 1 + fours * 4 + 1, 0, waits_ ? UNTIL_SENT : NOTHING, unpack(V4_32, 1 + fours * 4, 0));
         *at++ = (uint32_t)fours;
         *at++ = 0;
         *at++ = 0;
@@ -447,6 +447,8 @@ bool Frame::copyRegisters(Room& room, const uint64_t (*registers)[2], int count)
 
 uint32_t Frame::make(Room& room, const Choice& choice) {
     counts = Counts();
+    waits_ = choice.waits;
+    cutsOff_ = choice.cutsOff;
     if (!isValid_ || !room.hasRoom(64)) return 0;
     uint32_t* const start = room.next();
     uint32_t* at = dmaTag(start, FOLLOWING, 1, 0, NOTHING, NOTHING);

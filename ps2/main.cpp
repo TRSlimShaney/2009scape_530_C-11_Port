@@ -36,7 +36,7 @@ const int FIRST_TEXTURE_PAGE = PICTURE_PAGES * 3, PAGES = 512;    // two picture
 const uint32_t TICKS_PER_SECOND = 294912000;
 
 volatile uint32_t& at(uint32_t address) { return *reinterpret_cast<volatile uint32_t*>(address); }
-enum : uint32_t { VIF1_CHCR = 0x10009000, VIF1_QWC = 0x10009020, VIF1_TADR = 0x10009030, VIF1_STAT = 0x10003C00, VIF1_FBRST = 0x10003C10, GIF_STAT = 0x10003020, CHIP_CSR = 0x12001000 };
+enum : uint32_t { VIF1_CHCR = 0x10009000, VIF1_QWC = 0x10009020, VIF1_TADR = 0x10009030, VIF1_STAT = 0x10003C00, VIF1_FBRST = 0x10003C10, GIF_CTRL = 0x10003000, GIF_STAT = 0x10003020, GIF_TAG0 = 0x10003040, GIF_CNT = 0x10003080, CHIP_CSR = 0x12001000 };
 
 uint32_t addressOf(const void* memory) { return (uint32_t)reinterpret_cast<uintptr_t>(memory) & 0x1FFFFFFF; }
 
@@ -61,14 +61,52 @@ void send(uint32_t chain) {
     at(VIF1_CHCR) = 0x145;  // from memory, as a chain, with what is beside the tags
 }
 
-void waitForChip() {
-    const uint32_t start = cpu_ticks();
-    while ((at(CHIP_CSR) & 2) == 0 || (at(VIF1_CHCR) & 0x100) != 0) {
-        if (cpu_ticks() - start > 2 * TICKS_PER_SECOND) stop("The picture was not finished.\n\n  VIF1 %08x  DMA %08x at %08x  GIF %08x\n", (unsigned)at(VIF1_STAT), (unsigned)at(VIF1_CHCR), (unsigned)at(VIF1_TADR), (unsigned)at(GIF_STAT));
-    }
+uint32_t unitState() {
+    uint32_t state;
+    __asm__ volatile("cfc2 %0, $29" : "=r"(state));
+    return state;
 }
 
-void loadPrograms() {
+enum Waiting {
+    BUSY,    // asks the chip again and again
+    GENTLE,  // asks the DMA controller now and then, and the chip only when that is done
+    NO_CHIP  // for the unit alone, when its programs send nothing
+};
+
+bool isDrawn(Waiting waiting) {
+    if (waiting == BUSY) return (at(CHIP_CSR) & 2) != 0 && (at(VIF1_CHCR) & 0x100) == 0;
+    const uint32_t start = cpu_ticks();
+    while (cpu_ticks() - start < 3000) {}
+    if ((at(VIF1_CHCR) & 0x100) != 0) return false;
+    return waiting == GENTLE ? (at(CHIP_CSR) & 2) != 0 : (at(VIF1_STAT) & 0x1F000007) == 0 && (unitState() & 0x100) == 0;
+}
+
+struct Stall {  // what everything was doing when a picture wasn't finished
+    uint32_t input, channel, next, toChip, chip, unit, tag[4], left;
+};
+
+bool waitForChip(Waiting waiting, Stall& stall) {
+    const uint32_t start = cpu_ticks();
+    while (!isDrawn(waiting)) {
+        if (cpu_ticks() - start < TICKS_PER_SECOND / 2) continue;
+        stall.input = at(VIF1_STAT);
+        stall.channel = at(VIF1_CHCR);
+        stall.next = at(VIF1_TADR);
+        stall.toChip = at(GIF_STAT);
+        stall.chip = at(CHIP_CSR);
+        stall.unit = unitState();
+        at(GIF_CTRL) = 8;  // the rest can only be read while it pauses
+        __asm__ volatile("sync.l");
+        for (int i = 0; i < 4; i++) stall.tag[i] = at(GIF_TAG0 + (uint32_t)i * 16);
+        stall.left = at(GIF_CNT);
+        at(GIF_CTRL) = 0;
+        return false;
+    }
+    return true;
+}
+
+// Without "sends" they work as always, but hand nothing to the chip.
+void loadPrograms(bool sends) {
     const int pairs = (int)((const uint8_t*)VuProgramsEnd - (const uint8_t*)VuPrograms) / 8, most = 256;  // at a time
     uint32_t* const chain = static_cast<uint32_t*>(memalign(64, (size_t)(pairs / 2 + pairs / most + 4) * 16));
     uint32_t* to = chain;
@@ -78,6 +116,10 @@ void loadPrograms() {
         to[0] = 1u << 28 | (uint32_t)quadwords;
         to[3] = 0x4A000000 | (uint32_t)(count & 0xFF) << 16 | (uint32_t)done;
         std::memcpy(to + 4, VuPrograms + done * 2, (size_t)count * 8);
+        for (int i = 0; i < count && !sends; i++) {
+            uint32_t& lower = to[4 + i * 2];
+            if (lower >> 25 == 0x40 && (lower & 0x7FF) == 0x6FC) lower = 0x8000033C;  // XGKICK to nothing
+        }
         to += (quadwords + 1) * 4;
     }
     std::memset(to, 0, 16);
@@ -91,6 +133,19 @@ void loadPrograms() {
     const uint32_t start = cpu_ticks();
     while ((at(VIF1_CHCR) & 0x100) != 0) if (cpu_ticks() - start > TICKS_PER_SECOND) stop("The vector unit doesn't take its programs.\n");
     std::free(chain);
+}
+
+// Everything on the way to the picture as after switching on, whatever it was doing
+void startAnew() {
+    at(VIF1_CHCR) = 0;
+    at(VIF1_FBRST) = 1;
+    __asm__ volatile("ctc2 %0, $28\n\tsync.p" : : "r"(0x200));
+    at(GIF_CTRL) = 1;
+    *reinterpret_cast<volatile uint64_t*>(CHIP_CSR) = 0x200;
+    const uint32_t start = cpu_ticks();
+    while (cpu_ticks() - start < TICKS_PER_SECOND / 100) {}
+    GsPutIMR(0xFF00);  // no interrupts from it
+    graph_initialize(0, Target::WIDTH, Target::HEIGHT, GS_PSM_32, 0, 0);
 }
 
 void upload(const void* pixels, int width, int height, int kind, int address, int across) {
@@ -132,22 +187,32 @@ void placeTextures(const uint8_t* file, Target& target) {
 
 class Text {
 public:
-    void clear() { used_ = 0; }
+    void clear() {
+        used_ = 0;
+        const int left = 2048 - Target::WIDTH / 2, top = 2048 - Target::HEIGHT / 2;
+        put(6 | 1 << 6, 0);  // the scene darker behind it
+        put(0x60000000, 1);
+        put((uint64_t)(left * 16) | (uint64_t)(top * 16) << 16, 5);
+        put((uint64_t)((left + Target::WIDTH) * 16) | (uint64_t)((top + Target::HEIGHT) * 16) << 16, 5);
+        put(6, 0);
+    }
     void add(int column, int line, const char* text) {
-        for (int shade = 1; shade >= 0; shade--) {  // black below it, and then it
-            put(shade != 0 ? 0x80000000 : 0x80FFFFFF, 1);  // RGBAQ
-            for (int i = 0; text[i] != 0; i++) letter(16 + (column + i) * 8 + shade, 16 + line * 16 + shade, (uint8_t)text[i]);
-        }
+        put(0x80FFFFFF, 1);  // RGBAQ
+        for (int i = 0; text[i] != 0; i++) letter(16 + (column + i) * 8, 16 + line * 16, (uint8_t)text[i]);
     }
     void draw(int picturePage) {
         if (used_ == 0) return;
         uint64_t (*to)[2] = words_;
-        const int first = 5;
+        const int first = 9;
         const uint64_t registers[first][2] = {
             {(uint64_t)picturePage | (uint64_t)(Target::WIDTH / 64) << 16, 0x4C},
             {(uint64_t)(Target::WIDTH - 1) << 16 | (uint64_t)(Target::HEIGHT - 1) << 48, 0x40},
             {1u << 16 | 1u << 17, 0x47},  // in front of everything
             {(uint64_t)PICTURE_PAGES * 2 | 1u << 24 | (uint64_t)1 << 32, 0x4E},
+            {(uint64_t)((2048 - Target::WIDTH / 2) * 16) | (uint64_t)((2048 - Target::HEIGHT / 2) * 16) << 32, 0x18},
+            {1, 0x1A},
+            {0x44, 0x42},
+            {0, 0x49},
             {6, 0},  // rectangles
         };
         to[0][0] = (uint64_t)(used_ + first) | 0x8000 | (uint64_t)1 << 60;
@@ -160,13 +225,13 @@ public:
 
 private:
     static const int MOST = 30000;
-    static uint64_t words_[MOST + 6][2];
+    static uint64_t words_[MOST + 10][2];
     int used_ = 0;
 
     void put(uint64_t value, uint64_t number) {
         if (used_ >= MOST) return;
-        words_[6 + used_][0] = value;
-        words_[6 + used_++][1] = number;
+        words_[10 + used_][0] = value;
+        words_[10 + used_++][1] = number;
     }
     void letter(int x, int y, uint8_t which) {
         const int left = 2048 - Target::WIDTH / 2, top = 2048 - Target::HEIGHT / 2;
@@ -183,13 +248,9 @@ private:
         }
     }
 };
-uint64_t Text::words_[Text::MOST + 6][2] __attribute__((aligned(64)));
+uint64_t Text::words_[Text::MOST + 10][2] __attribute__((aligned(64)));
 
 // ---- measuring -----------------------------------------------------------------------------
-
-struct Times {  // of a frame, in ticks
-    uint32_t make = 0, draw = 0;
-};
 
 class Test {
 public:
@@ -205,51 +266,57 @@ public:
         Frame frame(file_, {place(VuShared), place(VuPlain), place(VuTextured), place(VuCopied)}, target, kept);
         if (!frame.isValid()) stop("The scene can't be used, or it is too large.\n");
 
-        Frame::Choice all, unseen, moving;
+        rooms_ = rooms;
+        text_.clear();
+
+        // The first town stopped in the middle of a picture. What helps?
+        Frame::Choice all, waiting, unseen, moving, uncut;
+        waiting.waits = true;
         unseen.fills = false;
         moving.onlyMoving = true;
-        const Times ofAll = measure(frame, rooms[0], all), ofUnseen = measure(frame, rooms[0], unseen), ofMoving = measure(frame, rooms[0], moving);
-        const Frame::Counts figures = frame.counts;
-        make(frame, rooms[0], all);
-        const Frame::Counts counts = frame.counts;
-        const size_t roomUsed = rooms[0].used();
-
-        const uint32_t start = cpu_ticks();
-        together(frame, rooms, all, FRAMES, false);
-        const uint32_t both = (cpu_ticks() - start) / FRAMES;
+        uncut.cutsOff = false;
+        line("ONE SCENE OF THE GAME, %d X %d  PREP    DRAW MS", Target::WIDTH, Target::HEIGHT);
+        const bool asBefore = attempt(frame, "1 AS BEFORE", all, BUSY);  // with what the program before this one left behind
+        restart(target, true);
+        const bool afterReset = attempt(frame, "2 AFTER A RESET", all, BUSY);
+        if (!afterReset) restart(target, true);
+        const bool gentle = attempt(frame, "3 ASKED LESS OFTEN", all, GENTLE);
+        if (!gentle) restart(target, true);
+        const bool waited = attempt(frame, "4 ONE BATCH AT A TIME", waiting, GENTLE);
+        if (!waited) restart(target, true);
+        // The rest goes the first way that works
+        const Waiting way = gentle || waited ? GENTLE : BUSY;
+        const bool isSafe = asBefore || afterReset || gentle || waited, slow = !gentle && waited;
+        unseen.waits = moving.waits = uncut.waits = slow;
+        if (isSafe) {
+            if (!attempt(frame, "5 WITHOUT FILLING", unseen, way)) restart(target, true);
+            if (!attempt(frame, "6 ONLY WHAT MOVES", moving, way)) restart(target, true);
+            if (!attempt(frame, "7 NOTHING CUT OFF", uncut, way)) restart(target, true);
+        }
+        loadPrograms(false);
+        attempt(frame, "8 VECTOR UNIT ALONE", all, NO_CHIP);
+        restart(target, true);
 
         ps2::Poses poses(file_);
         poses.run();  // the first one doesn't count
         const uint32_t startPoses = cpu_ticks();
         for (int i = 0; i < POSE_ROUNDS; i++) poses.run();
         const uint32_t posing = (cpu_ticks() - startPoses) / POSE_ROUNDS;
-
-        line("ONE SCENE OF THE GAME, %d X %d", Target::WIDTH, Target::HEIGHT);
-        line("%d MODELS, %d MOVE, %d CUT OFF", counts.placements, counts.moving, counts.near);
-        line("%d TRIANGLES, %d OF THEM MOVE", counts.triangles, counts.movingTriangles);
-        line("%d CORNERS WRITTEN FOR EACH FRAME", counts.corners);
-        line(" ");
-        line("PROCESSOR, PREPARING    %s MS", inMs(ofAll.make));
-        line("DRAWING IT              %s MS", inMs(ofAll.draw));
-        line("  WITHOUT FILLING       %s MS", inMs(ofUnseen.draw));
-        line("BOTH AT ONCE            %s MS", inMs(both));
-        line("  THAT IS %d FRAMES A SECOND", (int)(TICKS_PER_SECOND / both));
-        line(" ");
-        line("ONLY WHAT MOVES: %d", figures.moving);
-        line("  PREPARING             %s MS", inMs(ofMoving.make));
-        line("  DRAWING               %s MS", inMs(ofMoving.draw));
-        line(" ");
-        line("ANIMATING %d POSES     %s MS", poses.count(), inMs(posing));
-        line("  %d CORNERS, %d CHANGES, %d WRONG", poses.vertices, poses.changes, poses.wrong());
-        line("MEMORY: %d KB KEPT, %d KB A FRAME", (int)(kept.used() >> 10), (int)(roomUsed >> 10));
-        together(frame, rooms, all, 0, true);
+        make(frame, rooms[0], all);
+        const Frame::Counts counts = frame.counts;
+        line("%d MODELS, %d MOVE, %d CUT OFF, %d BATCHES", counts.placements, counts.moving, counts.near, counts.batches);
+        line("%d TRIANGLES, %d MOVE, %d CORNERS WRITTEN", counts.triangles, counts.movingTriangles, counts.corners);
+        line("%d POSES %s MS, %d CORNERS, %d WRONG", poses.count(), inMs(posing), poses.vertices, poses.wrong());
+        line("KEPT AT %06X, FRAMES AT %06X AND %06X", (unsigned)kept.addressOf(kept.start()), (unsigned)rooms[0].addressOf(rooms[0].start()), (unsigned)rooms[1].addressOf(rooms[1].start()));
+        forGood(frame, isSafe ? (slow ? &waiting : &all) : nullptr, way);
     }
 
 private:
-    static const int FRAMES = 60, POSE_ROUNDS = 20;
+    static const int FRAMES = 100, POSE_ROUNDS = 20;
     static const size_t KEPT = 5 << 20, ROOM = 4 << 20;
     const uint8_t* const file_;
     Text text_;
+    Room* rooms_ = nullptr;
     int lines_ = 0, page_ = 0;
 
     static Room makeRoom(size_t bytes) {
@@ -289,38 +356,54 @@ private:
         page_ ^= 1;
     }
 
-    // One after the other. The first frame doesn't count.
-    Times measure(Frame& frame, Room& room, const Frame::Choice& choice) {
-        Times sum;
+    void restart(Target& target, bool sends) {
+        startAnew();
+        loadPrograms(sends);
+        target.textures.clear();
+        placeTextures(file_, target);  // to the same places: Frame has them already
+    }
+
+    // Some frames, each made and then drawn, and a line about them. The first one doesn't count.
+    bool attempt(Frame& frame, const char* name, const Frame::Choice& choice, Waiting waiting) {
+        uint32_t making = 0, drawing = 0;
         for (int i = 0; i <= FRAMES; i++) {
+            Room& room = rooms_[i & 1];
             const uint32_t start = cpu_ticks();
             const uint32_t chain = make(frame, room, choice);
             const uint32_t made = cpu_ticks();
             send(chain);
-            waitForChip();
+            Stall stall;
+            if (!waitForChip(waiting, stall)) {
+                const bool isFrames = stall.next >= chain && stall.next < chain + room.used();
+                line("%-24sSTOPPED, FRAME %d AT %s%X", name, i, isFrames ? "+" : "", (unsigned)(isFrames ? stall.next - chain : stall.next));
+                line("  V %08X D %08X G %08X C %08X U %X", (unsigned)stall.input, (unsigned)stall.channel, (unsigned)stall.toChip, (unsigned)stall.chip, (unsigned)stall.unit);
+                line("  T %08X %08X %08X %08X N %X", (unsigned)stall.tag[0], (unsigned)stall.tag[1], (unsigned)stall.tag[2], (unsigned)stall.tag[3], (unsigned)stall.left);
+                return false;
+            }
             const uint32_t drawn = cpu_ticks();
             show();
             if (i == 0) continue;
-            sum.make += (made - start) / FRAMES;
-            sum.draw += (drawn - made) / FRAMES;
+            making += (made - start) / FRAMES;
+            drawing += (drawn - made) / FRAMES;
         }
-        return sum;
+        line("%-32s%s  %s", name, inMs(making), inMs(drawing));
+        return true;
     }
 
-    // The next is made while one is drawn. "frames" 0: for good, and in step with the television.
-    void together(Frame& frame, Room (&rooms)[2], const Frame::Choice& choice, int frames, bool hasText) {
-        uint32_t chain = make(frame, rooms[0], choice);
-        for (int i = 1; frames == 0 || i <= frames; i++) {
-            const int drawnPage = page_;
-            send(chain);
-            page_ ^= 1;
-            chain = make(frame, rooms[i & 1], choice);
-            page_ = drawnPage;
-            waitForChip();
-            if (hasText) {
-                text_.draw(page_ * PICTURE_PAGES);
-                graph_wait_vsync();
+    // The scene and the results, in step with the television. Without a way to draw the scene only the results.
+    void forGood(Frame& frame, const Frame::Choice* choice, Waiting waiting) {
+        for (;;) {
+            Stall stall;
+            if (choice != nullptr) {
+                send(make(frame, rooms_[0], *choice));
+                if (!waitForChip(waiting, stall)) {
+                    startAnew();
+                    loadPrograms(true);
+                    choice = nullptr;
+                }
             }
+            text_.draw(page_ * PICTURE_PAGES);
+            graph_wait_vsync();
             show();
         }
     }
@@ -332,7 +415,7 @@ int main() {
     dma_channel_initialize(DMA_CHANNEL_GIF, nullptr, 0);
     dma_channel_initialize(DMA_CHANNEL_VIF1, nullptr, 0);
     graph_initialize(0, Target::WIDTH, Target::HEIGHT, GS_PSM_32, 0, 0);
-    loadPrograms();
+    loadPrograms(true);
     static Test test(sceneFile);
     test.run();
 }
