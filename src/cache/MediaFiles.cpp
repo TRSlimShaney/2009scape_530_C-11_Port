@@ -18,6 +18,7 @@ int formatOf(int kind) {
     typedef MediaFiles M;
     switch (kind) {
         case M::NEAR_MODEL: case M::FAR_MODEL: case M::SCENERY_MODEL: return 1;  // see also SimpleModel.cpp
+        case M::SAMPLE: return 2;  // packed (PackedSamples)
         default: return 1;
     }
 }
@@ -140,7 +141,7 @@ MediaFiles::Entry MediaFiles::find(int kind, int id, int source) {
 bool MediaFiles::has(int kind, int id, int source) {
     if (!isOpen()) return false;
     std::lock_guard<std::mutex> lock(data_->mutex);
-    return find(kind, id, source).at != 0;
+    return recent_.has(keyOf(kind, id), stamp(kind, source)) || find(kind, id, source).at != 0;
 }
 
 Array<int8_t> MediaFiles::read(int kind, int id, int source) {
@@ -151,15 +152,23 @@ Array<int8_t> MediaFiles::read(int kind, int id, int source) {
         if (bytes != nullptr) return bytes;
     }
     std::lock_guard<std::mutex> lock(data_->mutex);
+    bool isPacked = false;
+    Array<int8_t> bytes = recent_.get(keyOf(kind, id), stamp(kind, source), isPacked);
+    if (bytes != nullptr) {
+        if (isPacked) bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
+        if (bytes != nullptr && isByPlace) places.add(kind, id, stamp(kind, source), bytes);
+        return bytes;
+    }
     const Entry entry = find(kind, id, source);
     if (entry.at == 0) return nullptr;
-    Array<int8_t> bytes(bytesOf(entry));
+    bytes = Array<int8_t>(bytesOf(entry));
     try {
         if (bytes.length() > 0) data_->readFully((int64_t)entry.at * UNIT, bytes.data(), bytes.length());
     } catch (const IoError&) {
         return nullptr;
     }
     bool isSound = checkOf(bytes.data(), bytes.length()) == entry.check;
+    if (isSound && bytes.length() <= RecentThings::LONGEST) recent_.put(keyOf(kind, id), stamp(kind, source), (entry.length & IS_PACKED) != 0, bytes);
     if (isSound && (entry.length & IS_PACKED) != 0) {
         bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
         isSound = bytes != nullptr;
@@ -208,6 +217,7 @@ void MediaFiles::write(int kind, int id, int source, const void* bytes, int leng
         flag = IS_PACKED;
     }
     std::lock_guard<std::mutex> lock(data_->mutex);
+    recent_.remove(keyOf(kind, id));
     try {
         if (pageOf(kind, id) == 0) {
             const std::vector<Entry> empty((size_t)PER_PAGE);

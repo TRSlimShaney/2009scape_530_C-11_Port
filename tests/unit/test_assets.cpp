@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <functional>
 #include <string>
 #include <vector>
@@ -57,6 +58,7 @@ using namespace rt4;
 #include "audio/SynthSound.h"
 #include "cache/MediaFiles.h"
 #include "cache/Packing.h"
+#include "cache/RecentThings.h"
 #include "graphics/Texels.h"
 
 namespace {
@@ -559,6 +561,40 @@ void testMedia(const std::string& cache, bool isPacked) {  // isPacked: at first
     std::printf("%s media files%s: %d things, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", isPacked ? ", packed" : "", things, wrong);
 }
 
+// Not in the original: what was read last is what was put in, and there is always as much as fits.
+void testRecentThings() {
+    int wrong = 0, had = 0;
+    const int SIZE = 64 << 10;
+    RecentThings recent(SIZE);
+    std::map<int, int> versions;
+    unsigned random = 1;
+    const auto next = [&random](int below) { random = random * 1103515245 + 12345; return (int)(random >> 16) % below; };
+    const auto lengthOf = [](int id, int version) { return (id * 7919 + version * 31) % 3000; };
+    for (int i = 0; i < 40000; i++) {
+        const int id = i % 3 == 0 ? next(8) : next(200), version = versions[id];  // some are used often
+        bool isPacked = false;
+        const Array<int8_t> kept = recent.get(id, version, isPacked);
+        if (recent.get(id, version + 1, isPacked) != nullptr) wrong++;
+        if (kept != nullptr) {
+            had++;
+            if (isPacked != (id % 2 == 1) || kept.length() != lengthOf(id, version)) { wrong++; continue; }
+            for (int k = 0; k < kept.length(); k++) wrong += kept[k] != (int8_t)(id + version * 3 + k);
+        } else {
+            const Array<int8_t> bytes(lengthOf(id, version));
+            for (int k = 0; k < bytes.length(); k++) bytes[k] = (int8_t)(id + version * 3 + k);
+            recent.put(id, version, id % 2 == 1, bytes);
+            if (!recent.has(id, version)) wrong++;
+        }
+        if (i % 50 == 0) {
+            versions[id]++;
+            recent.remove(id);
+        }
+    }
+    if (had < 40000 / 3 || had > 36000) wrong++;
+    if (wrong > 0) mismatches++;
+    std::printf("%s things read last: had %d of 40000, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", had, wrong);
+}
+
 // Not in the original: a set that has only the frames it was asked for has the same ones.
 void testFramesOnDemand(Js5& anims, Js5& bases) {
     int wrong = 0, frames = 0;
@@ -704,6 +740,7 @@ int run(int argc, char** argv) {
     step = "texels";
     testTexels(*low, argc > 3 ? argv[3] : "");
     step = "media files";
+    testRecentThings();
     for (const bool isPacked : {false, true}) {
         testMedia(argv[1], isPacked);
         testPlaces(isPacked);

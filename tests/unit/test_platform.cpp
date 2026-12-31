@@ -30,6 +30,9 @@
 #include "core/Grid.h"
 #include "core/QuickExit.h"
 #include "audio/MidiPcmStream.h"
+#include "audio/PackedSamples.h"
+#include "audio/PcmSound.h"
+#include "audio/SoundPcmStream.h"
 #include "audio/Song.h"
 #include "platform/Gamepad.h"
 #include "platform/MidiOutput.h"
@@ -283,6 +286,54 @@ void midiOutput() {
     expect(!stream->hasOutput(), "one that can't be opened");
     stream->setOutput(nullptr);
     expect(platform::MidiOutput::open("no such device") == nullptr, "nor one that isn't there");
+}
+
+// Packed samples are nearly the same, wherever one begins, and sound like the others at any speed, in a loop or not.
+void packedSamples() {
+    using rt4::PackedSamples;
+    using rt4::PcmSound;
+    using rt4::SoundPcmStream;
+    const Array<int8_t> wave(3001);
+    for (int i = 0; i < wave.length(); i++) wave[i] = (int8_t)std::lround(70 * std::sin(i * 0.05) + 40 * std::sin(i * 0.013));
+    const PackedSamples packed(wave);
+    std::vector<int16_t> all(3001);
+    PackedSamples::Place from;
+    packed.unpack(0, 3001, all.data(), from);
+    int worst = 0;
+    for (int i = 0; i < 3001; i++) worst = std::max(worst, std::abs(all[(size_t)i] - wave[i] * 256));
+    expect(packed.length() == 3001 && worst < 700, "packed samples are near the others: " + std::to_string(worst));
+    unsigned random = 5;
+    const auto next = [&random](int below) { random = random * 1103515245 + 12345; return (int)(random >> 16) % below; };
+    int wrong = 0;
+    PackedSamples::Place place;
+    int16_t part[600];
+    for (int i = 0, at = 0; i < 3000; i++) {  // on from the last part, or anywhere
+        at = next(4) == 0 || at > 2900 ? next(3000) : std::max(at - 1, 0);
+        const int to = std::min(at + 1 + next(500), 3001);
+        packed.unpack(at, to, part, place);
+        for (int k = at; k < to; k++) wrong += part[k - at] != all[(size_t)k];
+        at = to;
+    }
+    expect(wrong == 0, "packed samples, a part at a time");
+
+    double most = 0;
+    for (const bool pingPong : {false, true}) for (const int loops : {0, 3, -1}) for (const int rate : {256, 100, 777, 40000, -300, -256}) {
+        const Ref<PcmSound> whole = makeRef<PcmSound>(22050, wave, 1000, 2500, pingPong), small = whole->toPacked();
+        const Ref<SoundPcmStream> one = SoundPcmStream::create(whole, rate, 128 * 64, 8192), other = SoundPcmStream::create(small, rate, 128 * 64, 8192);
+        for (const Ref<SoundPcmStream>& stream : {one, other}) {
+            stream->setLoops(loops);
+            if (rate < 0) stream->setSamplePosition(2999 * 256);
+        }
+        for (int round = 0; round < 40; round++) {
+            Array<int> a(512), b(512);
+            one->read(a, 0, 256);
+            other->read(b, 0, 256);
+            for (int i = 0; i < 512; i++) most = std::max(most, std::fabs((double)a[i] - b[i]));
+            if (one->samplePosition != other->samplePosition || one->finished != other->finished) wrong++;
+        }
+    }
+    expect(wrong == 0, "packed samples are played as far");
+    expect(most > 0 && most < 700 * 128 * 1.5, "packed samples sound the same: " + std::to_string(most));
 }
 
 void renderDistance() {
@@ -1011,6 +1062,7 @@ int run() {
     hudScale();
     tweening();
     midiOutput();
+    packedSamples();
     renderDistance();
     consoleProfile();
     memoryUse();

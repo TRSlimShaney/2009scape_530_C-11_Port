@@ -40,7 +40,7 @@ Ref<PcmSound> SoundBank::getSynthSound(int id, int& budget) {
     const Place place(synthArchive_, id);
     const Ref<PcmSound> sound = SynthSound::get(synthArchive_, place.group, place.file, nullptr);
     if (sound == nullptr) return nullptr;
-    budget -= sound->samples.length();
+    budget -= sound->length();
     return synthSounds_[id] = sound;
 }
 
@@ -50,20 +50,21 @@ Ref<PcmSound> SoundBank::getVorbisSound(int id, int& budget) {
     if (budget <= 0) return nullptr;
     Owned<VorbisSound>& vorbis = decoding_[id];
     const Place place(vorbisArchive_, id);
-    MediaFiles* const media = place.file == 0 ? vorbisArchive_.media() : nullptr;  // not in the original
+    MediaFiles* const media = place.file == 0 && PcmSound::packsSamples ? vorbisArchive_.media() : nullptr;  // not in the original
     if (vorbis == nullptr) {
         int none = 0;
         const Ref<PcmSound> kept = media == nullptr ? Ref<PcmSound>() : PcmSound::read(*media, MediaFiles::SAMPLE, place.group, vorbisArchive_.getGroupChecksum(place.group), none);
         if (kept != nullptr) {
             decoding_.erase(id);
-            budget -= kept->samples.length() / 16;  // it is only read
+            budget -= kept->length() / 16;  // it is only read
             return vorbisSounds_[id] = kept;
         }
         vorbis = VorbisSound::create(vorbisArchive_, vorbisSetup_, place.group, place.file);
         if (vorbis == nullptr) return nullptr;
     }
-    const Ref<PcmSound> sound = vorbis->toPcmSound(&budget);
+    Ref<PcmSound> sound = vorbis->toPcmSound(&budget);
     if (sound == nullptr) return nullptr;
+    if (media != nullptr) sound = sound->toPacked();
     if (media != nullptr) sound->keep(*media, MediaFiles::SAMPLE, place.group, vorbisArchive_.getGroupChecksum(place.group), 0);
     decoding_.erase(id);
     return vorbisSounds_[id] = sound;

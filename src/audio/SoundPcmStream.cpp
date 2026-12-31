@@ -20,7 +20,7 @@ SoundPcmStream::SoundPcmStream(const Ref<PcmSound>& sound, int sampleRate, int v
 }
 
 Ref<SoundPcmStream> SoundPcmStream::create(const Ref<PcmSound>& sound, int sampleRate, int volume, int pan) {
-    if (sound->samples == nullptr || sound->samples.length() == 0) return nullptr;
+    if (sound->length() == 0) return nullptr;
     return makeRef<SoundPcmStream>(sound, sampleRate, volume, pan);
 }
 
@@ -130,21 +130,21 @@ bool SoundPcmStream::finishFade() {
 int SoundPcmStream::getEffectiveVolume() {
     int loudness = std::abs((currentVolume_ * 3) >> 6);
     // A sound that ends counts for less the closer it is to its end.
-    if (loopCount == 0) loudness -= divide(Wrapping(loudness) * samplePosition, sound->samples.length() * WHOLE);
-    else if (loopCount > 0) loudness -= (int)(Wrapping(loudness) * sound->start) / sound->samples.length();
+    if (loopCount == 0) loudness -= divide(Wrapping(loudness) * samplePosition, sound->length() * WHOLE);
+    else if (loopCount > 0) loudness -= (int)(Wrapping(loudness) * sound->start) / sound->length();
     return std::min(loudness, 255);
 }
 
 // ---- position ------------------------------------------------------------------------------
 
 void SoundPcmStream::setSamplePosition(int position) {
-    samplePosition = std::max(-1, std::min(position, sound->samples.length() * WHOLE));
+    samplePosition = std::max(-1, std::min(position, sound->length() * WHOLE));
 }
 
 // Before playing on. Returns false if the stream is past the end it moves to.
 bool SoundPcmStream::enterSound() {
-    if (sound->end <= sound->start || sound->start < 0 || sound->end > sound->samples.length()) loopCount = 0;
-    const int length = sound->samples.length() * WHOLE;
+    if (sound->end <= sound->start || sound->start < 0 || sound->end > sound->length()) loopCount = 0;
+    const int length = sound->length() * WHOLE;
     if (samplePosition < 0) {
         if (sampleRate <= 0) return false;
         samplePosition = 0;
@@ -206,7 +206,7 @@ void SoundPcmStream::skip(int frames) {
         if (!wrapAround()) return;
     }
     if (isOutOfBounds()) {
-        samplePosition = sampleRate < 0 ? -1 : sound->samples.length() * WHOLE;
+        samplePosition = sampleRate < 0 ? -1 : sound->length() * WHOLE;
         leaveSound();
     }
 }
@@ -220,19 +220,19 @@ void SoundPcmStream::read(ArrayView<int> buffer, int offset, int frames) {
         leaveSound();
         return;
     }
-    const Array<int8_t>& samples = sound->samples;
     const int endFrame = offset + frames;
     int frame = offset;
     while (loopCount != 0) {
         // Between the last sample before the end of the loop and the one that is played next
         const bool backwards = sampleRate < 0;
-        const int next = samples[backwards == sound->pingPongLoop ? sound->start : sound->end - 1];
+        const bool isStart = backwards == sound->pingPongLoop;
+        const int next = !sound->packed.isEmpty() ? isStart ? sound->startSample : sound->lastSample : sound->samples[isStart ? sound->start : sound->end - 1];
         frame = play(buffer, frame, endFrame, (backwards ? sound->start : sound->end) * WHOLE, next);
         if (!wrapAround()) return;
     }
-    play(buffer, frame, endFrame, sampleRate < 0 ? 0 : samples.length() * WHOLE, 0);
+    play(buffer, frame, endFrame, sampleRate < 0 ? 0 : sound->length() * WHOLE, 0);
     if (isOutOfBounds()) {
-        samplePosition = sampleRate < 0 ? -1 : samples.length() * WHOLE;
+        samplePosition = sampleRate < 0 ? -1 : sound->length() * WHOLE;
         leaveSound();
     }
 }
@@ -253,7 +253,39 @@ int SoundPcmStream::play(ArrayView<int> buffer, int frame, int endFrame, int lim
 }
 
 int SoundPcmStream::playFrames(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit) {
-    const int8_t* const samples = sound->samples.data();
+    if (!sound->packed.isEmpty()) return playPacked(buffer, frame, endFrame, limit, sampleAtLimit);
+    return playFrom(sound->samples.data(), buffer, frame, endFrame, limit, sampleAtLimit);
+}
+
+// The part that is played next is unpacked, and played from there.
+int SoundPcmStream::playPacked(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit) {
+    const int MOST = 512;
+    int16_t samples[MOST];
+    const int rate = std::abs(sampleRate);
+    for (;;) {
+        const int stop = std::min(endFrame, frame + (rate == 0 ? endFrame - frame : std::max((MOST - 4) * WHOLE / rate, 1)));
+        // One more on each side, to go between two
+        const int64_t first = samplePosition, last = first + (int64_t)sampleRate * std::max(stop - frame - 1, 0);
+        const int from = (int)std::max<int64_t>((std::min(first, last) >> 8) - 1, 0), to = (int)std::min<int64_t>((std::max(first, last) >> 8) + 2, sound->length());
+        if (stop > frame) sound->packed.unpack(from, std::min(to, from + MOST), samples, place_);
+        const int reached = playFrom(samples - from, buffer, frame, stop, limit, sampleAtLimit);
+        if (reached < stop || stop >= endFrame) return reached;
+        frame = stop;
+    }
+}
+
+namespace {
+
+// 256 times a sample of 8 bits, which is one of 16, and so many 256ths of the way to the next
+inline int whole(int8_t sample) { return sample * 256; }
+inline int whole(int16_t sample) { return sample; }
+inline int between(int8_t from, int to, int part) { return from * 256 + (to - from) * part; }
+inline int between(int16_t from, int to, int part) { return from + ((to - from) * part >> 8); }
+
+} // namespace
+
+template <typename Sample>
+int SoundPcmStream::playFrom(const Sample* samples, ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit) {
     // The frame at which the position will have moved by more than this distance
     const auto frameAfter = [&](int distance) {
         return sampleRate == 0 ? endFrame : std::max(frame, std::min(endFrame, frame + (distance + sampleRate) / sampleRate));
@@ -272,28 +304,27 @@ int SoundPcmStream::playFrames(ArrayView<int> buffer, int frame, int endFrame, i
             }
         }
         end = std::max(frame, std::min(endFrame, frame + framesLeft));
-        mix(buffer, frame, end, [=](int position) { return samples[position >> 8] * 256; });
+        mix(buffer, frame, end, [=](int position) { return whole(samples[position >> 8]); });
     } else if (sampleRate >= 0) {
         end = frameAfter(limit - samplePosition - 257);
         mix(buffer, frame, end, [=](int position) {
-            const int8_t* const sample = samples + (position >> 8);
-            return sample[0] * 256 + (sample[1] - sample[0]) * (position & 0xFF);
+            const Sample* const sample = samples + (position >> 8);
+            return between(sample[0], sample[1], position & 0xFF);
         });
         frame = end;
         end = frameAfter(limit - samplePosition - 1);
         mix(buffer, frame, end, [=](int position) {
-            const int sample = samples[position >> 8];
-            return sample * 256 + (sampleAtLimit - sample) * (position & 0xFF);
+            return between(samples[position >> 8], sampleAtLimit, position & 0xFF);
         });
     } else {
         end = frameAfter(limit - samplePosition + 256);
         mix(buffer, frame, end, [=](int position) {
-            const int8_t* const sample = samples + (position >> 8);
-            return sample[-1] * 256 + (sample[0] - sample[-1]) * (position & 0xFF);
+            const Sample* const sample = samples + (position >> 8);
+            return between(sample[-1], sample[0], position & 0xFF);
         });
         frame = end;
         end = frameAfter(limit - samplePosition);
-        mix(buffer, frame, end, [=](int position) { return sampleAtLimit * 256 + (samples[position >> 8] - sampleAtLimit) * (position & 0xFF); });
+        mix(buffer, frame, end, [=](int position) { return between((Sample)sampleAtLimit, samples[position >> 8], position & 0xFF); });
     }
     return end;
 }

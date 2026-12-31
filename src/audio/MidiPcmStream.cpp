@@ -364,7 +364,7 @@ void MidiPcmStream::noteOn(int channel, int key, int velocity) {
     const auto instrument = instruments_.find(channels_[channel].program);
     if (instrument == instruments_.end() || instrument->second == nullptr) return;
     const MidiInstrument::Key& sample = instrument->second->keys[key];
-    if (sample.sound == nullptr || sample.sound->samples.length() == 0) return;
+    if (sample.sound == nullptr || sample.sound->length() == 0) return;
 
     const Ref<Note> note = makeRef<Note>();
     note->instrument = instrument->second;
@@ -477,7 +477,7 @@ void MidiPcmStream::startSound(Note& note, int rate, int volume, int pan) {
     const int channelOffset = channels_[note.channel].sampleOffset;
     note.stream = SoundPcmStream::create(note.sample->sound, rate, channelOffset == 0 ? volume : 0, pan);
     if (channelOffset != 0) {
-        const int length = sound.samples.length();
+        const int length = sound.length();
         int position;
         if (note.sample->isLooped() && sound.pingPongLoop) {
             // Also on the way back

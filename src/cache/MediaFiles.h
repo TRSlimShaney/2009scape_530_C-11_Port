@@ -20,6 +20,7 @@
 #include "core/Errors.h"
 #include "core/Owned.h"
 #include "cache/PlaceFiles.h"
+#include "cache/RecentThings.h"
 
 namespace rt4 {
 
@@ -86,6 +87,8 @@ private:
     Page kept_[KEPT_PAGES];
     int64_t uses_ = 0;
     int64_t wasted_ = 0;
+    RecentThings recent_{512 << 10};
+    static int64_t keyOf(int kind, int id) { return (int64_t)kind << 32 | (uint32_t)id; }
 
     bool readPages();
     uint32_t pageOf(int kind, int id) const;  // where it is, or 0

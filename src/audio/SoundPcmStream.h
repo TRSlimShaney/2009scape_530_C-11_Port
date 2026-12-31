@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "audio/PackedSamples.h"
 #include "audio/PcmStream.h"
 #include "core/UniqueArray.h"
 
@@ -36,7 +37,7 @@ public:
     int getAbsoluteRate() const { return sampleRate < 0 ? -sampleRate : sampleRate; }
     void reverseDirection() { sampleRate = -getAbsoluteRate(); }  // from here on it plays backwards
     void setSamplePosition(int position);
-    bool isOutOfBounds() const { return samplePosition < 0 || samplePosition >= sound->samples.length() * WHOLE; }
+    bool isOutOfBounds() const { return samplePosition < 0 || samplePosition >= sound->length() * WHOLE; }
 
     int getVolume() const { return volume == RELEASED ? 0 : volume; }
     int getPan() const { return pan < 0 ? -1 : pan; }
@@ -61,6 +62,10 @@ private:
     bool wrapAround();
     int play(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit);
     int playFrames(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit);
+    template <typename Sample>
+    int playFrom(const Sample* samples, ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit);
+    int playPacked(ArrayView<int> buffer, int frame, int endFrame, int limit, int sampleAtLimit);
+    PackedSamples::Place place_;  // in the sound, if that is packed
     template <typename SampleAt>
     void mix(ArrayView<int> buffer, int frame, int endFrame, const SampleAt& sampleAt);
 

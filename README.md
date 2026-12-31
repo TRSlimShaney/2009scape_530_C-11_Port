@@ -196,6 +196,10 @@ SD's minimap is kept in 16-bit colors (`SmallPicture`).
 The ground is kept as the heights and colors of its corners; its triangles are made as it is drawn (`GroundTile::mesh`).
 Animations stay packed as in the files, and a frame is unpacked when it is shown (`AnimFrameset`), in every build.
 A console also keeps only the frames of the animations that were shown, as a rule a tenth of their sets.
+The samples of the music's instruments have 4 bits each on a console, at their full rate, in the blocks that a PlayStation 2's
+sound chip plays (`PackedSamples`): 57% of the size. `-Drt4.samples=whole` keeps them as they were, to compare by ear.
+The small things that were read last from the files made ahead stay in 512 KB of memory (`RecentThings`), or a crowd's bodies
+would be read from the drive over and over again.
 SD's textures have one byte for each pixel and a palette of up to 256 colors of their own (`Texels`), a third of the size.
 Most have no more colors than that; the others look the same but for a few shades.
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed
@@ -209,7 +213,7 @@ The world map takes less in every build: its files are read bit by bit (`Js5Grou
 
 `rt4-media <folder with main_file_cache.dat2>` does ahead of the game what a console would take too long for, and keeps it as
 `console_media.dat` and `console_media.idx` beside the game's files, to be copied to the console's hard drive with them
-(`MediaFiles`). It takes about half a minute on a PC, and the files have about 220 MB: the unpacked game files, the models and
+(`MediaFiles`). It takes about half a minute on a PC, and the files have about 230 MB: the unpacked game files, the models and
 the simpler ones, the sounds, the textures for SD in every brightness and for HD, and tables. Run again after the game's
 files have changed, it makes only what is out of date, and says how much space the old things still take.
 

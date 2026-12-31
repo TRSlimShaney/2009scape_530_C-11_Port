@@ -16,6 +16,7 @@
 #include "core/MemoryUse.h"
 #include "core/OneThread.h"
 #include "core/Options.h"
+#include "audio/PcmSound.h"
 #include "client/Client.h"
 #include "graphics/Rasteriser.h"
 #if defined(_WIN32)
@@ -49,6 +50,8 @@ int main(int argc, char** argv) {
     std::string chip;
     const bool fillsAsChip = rt4::options::get("rt4.chip", chip);
     std::string oneThread;
+    std::string samples;
+    rt4::PcmSound::packsSamples = !rt4::options::get("rt4.samples", samples) || samples != "whole";
     if (rt4::options::get("rt4.oneThread", oneThread)) rt4::OneThread::turn(oneThread != "off");
     // With RT4_TRACE=terminate or RT4_TRACE=crash (or *), an uncaught C++ exception or a crash
     // prints the native stack first.
