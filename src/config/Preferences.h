@@ -4,11 +4,13 @@
 #include <cstdint>
 
 #include "core/Object.h"
+#include "core/Owned.h"
 
 namespace rt4 {
 
 class Client;
 class Buffer;
+class FileOnDisk;
 
 // The player's settings, kept in a file.
 class Preferences {
@@ -82,11 +84,11 @@ public:
     void read();
     void write();
     // The file's contents. At least atLeast bytes (not in the original), as far as there are settings to write.
-    void decode(Buffer& buffer);
+    bool decode(Buffer& buffer);  // false if there are none in it
     Buffer encode(int64_t atLeast = 0);
 
 private:
-    void readFile();
+    bool readFile(const Owned<FileOnDisk>& file);
 };
 
 } // namespace rt4

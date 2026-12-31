@@ -1,10 +1,9 @@
 // Not in the original: the client as it could run on a console, tried out on a computer. -Drt4.console turns it on:
 // HD cut down to what an original Xbox or a Wii has room for, or with -Drt4.console=sd SD for a PlayStation 2, in a window of a console's size, with the memory counted
-// (client/MemoryMeter.h). The player's settings are neither used for the picture nor written over.
+// (client/MemoryMeter.h). The player's settings for a computer aren't written over.
 #ifndef RT4_CONSOLEPROFILE_H
 #define RT4_CONSOLEPROFILE_H
 
-#include <string>
 
 namespace rt4 {
 
@@ -29,7 +28,10 @@ public:
     // SD with the interfaces of a resizable window, which lie over a scene as large as the picture
     static bool hasLargeView() { return isSd() && hasLargeView_; }
     static void setLargeView(bool large) { hasLargeView_ = large; }  // before the client starts
-    static void apply(Preferences& preferences);  // after they are read
+    // The player's settings on a console are kept in a file of its own, one for each kind.
+    static const char* preferencesFile() { return isSd_ ? "console_sd_preferences.dat" : "console_hd_preferences.dat"; }
+    static void begin(Preferences& preferences);  // as they are at the first start
+    static void fix(Preferences& preferences);    // those that a console has no choice of, whenever they are read
 
     // Anamorphic: the picture has as many pixels, but is laid out for a television that shows it at 16:9. Kept in a file
     // of its own. SD draws a wider scene, and the PlayStation 2's chip makes it as narrow as the other. Not for SD's own
@@ -37,16 +39,11 @@ public:
     static bool canBeWide() { return isOn_ && (!isSd_ || hasLargeView_); }
     static bool isWide() { return canBeWide() && isWide_; }
     static void setWide(bool wide) { isWide_ = wide; }
-    // Preferences::frameLimit, which is kept in the same file: 15, 20 or 30 in SD
-    static void setFrameLimit(int limit) { frameLimit_ = limit; }
-    static void read(const std::string& settings);
-    static std::string settings();
     static void load();
     static void save();
 
 private:
     static bool isOn_, isSd_, isWide_, hasLargeView_;
-    static int frameLimit_;
 };
 
 } // namespace rt4

@@ -131,18 +131,19 @@ int Preferences::sdViewTiles() const {
     return TILES[renderDistance];
 }
 
-void Preferences::decode(Buffer& buffer) {
+bool Preferences::decode(Buffer& buffer) {
     const int length = buffer.data.length() - buffer.offset;
-    if (length < 1) return;
+    if (length < 1) return false;
     const int version = buffer.g1();
-    if (version > VERSION || length - 1 < LENGTHS[version]) return;
+    if (version > VERSION || length - 1 < LENGTHS[version]) return false;
     exchange(client_, Reader{buffer}, version);
     setAllVisibleLevels(allLevelsVisible);
     antiAliasingMode = nextAntiAliasingMode;
-    if (version < VERSION) return;
+    if (version < VERSION) return true;
     exchangeOwn(client_, Reader{buffer}, length);
     // The option goes over the saved setting.
     if (smaa != -1 && options::get("rt4.smaa").empty()) platform::Smaa::setPreset((platform::Smaa::Preset)smaa);
+    return true;
 }
 
 Buffer Preferences::encode(int64_t atLeast) {
@@ -161,31 +162,32 @@ Buffer Preferences::encode(int64_t atLeast) {
 }
 
 void Preferences::write() {
-    if (ConsoleProfile::isOn()) return;  // the player's stay as they are
-    const Owned<FileOnDisk> file = UserFolder::openPreferences();
+    const bool isConsole = ConsoleProfile::isOn();
+    const Owned<FileOnDisk> file = isConsole ? UserFolder::openPreferences(ConsoleProfile::preferencesFile()) : UserFolder::openPreferences();
     if (file == nullptr) return;
     try {
-        const Buffer out = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
+        const Buffer out = encode(isConsole ? +FOG : file->length());  // the file isn't made shorter: what is past its new end would be read
         file->write(0, out.data.data(), out.offset);
     } catch (const Error&) {
     }
 }
 
 void Preferences::read() {
-    readFile();
-    if (ConsoleProfile::isOn()) ConsoleProfile::apply(*this);
+    setAllVisibleLevels(allLevelsVisible);
+    if (ConsoleProfile::isOn() && readFile(UserFolder::openPreferences(ConsoleProfile::preferencesFile()))) return ConsoleProfile::fix(*this);
+    readFile(UserFolder::openPreferences());
+    if (ConsoleProfile::isOn()) ConsoleProfile::begin(*this);
 }
 
-void Preferences::readFile() {
-    setAllVisibleLevels(allLevelsVisible);
-    const Owned<FileOnDisk> file = UserFolder::openPreferences();
-    if (file == nullptr) return;
+bool Preferences::readFile(const Owned<FileOnDisk>& file) {
+    if (file == nullptr) return false;
     try {
         const Array<int8_t> data((int)file->length());
         file->readFully(0, data.data(), data.length());
         Buffer buffer(data);
-        decode(buffer);
+        return decode(buffer);
     } catch (const Error&) {
+        return false;
     }
 }
 

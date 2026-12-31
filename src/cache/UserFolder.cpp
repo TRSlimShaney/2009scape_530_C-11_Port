@@ -50,12 +50,12 @@ Owned<FileOnDisk> UserFolder::openCacheFile(int cacheId, const std::string& fold
     throw Error("No place for " + name);
 }
 
-Owned<FileOnDisk> UserFolder::openPreferences() {
+Owned<FileOnDisk> UserFolder::openPreferences(const std::string& name) {
     if (path.empty()) return nullptr;
     for (const std::string& place : {std::string("c:/rscache/"), std::string("/rscache/"), path, std::string("c:/windows/"), std::string("c:/winnt/"), std::string("c:/"), std::string("/tmp/"), std::string()}) {
         if (!place.empty() && !files::isFolder(place)) continue;
         try {
-            return makeOwned<FileOnDisk>(place + "jagex_runescape_preferences.dat", FileOnDisk::READ_WRITE, 10000);
+            return makeOwned<FileOnDisk>(place + name, FileOnDisk::READ_WRITE, 10000);
         } catch (const IoError&) {
         }
     }

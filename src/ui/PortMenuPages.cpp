@@ -173,10 +173,6 @@ Row frameLimitRow(Client& client) {
             "The most frames drawn each second");
     row.change = [limit, &limits, &client](int by) {
         client.preferences.frameLimit = limits[(size_t)step(placeOf(limits, limit), by, (int)limits.size())];
-        if (ConsoleProfile::isOn()) {
-            ConsoleProfile::setFrameLimit(client.preferences.frameLimit);
-            ConsoleProfile::save();
-        }
         client.configureTargetFPS();
         client.preferences.write();
     };

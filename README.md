@@ -156,7 +156,7 @@ objects, textures, models and the screen, against the 54 MB that are left of the
 off for the system and the program. The computer's graphics driver, SDL and other libraries are not counted.
 
 Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 640 x 480 pixels, but is laid out for a
-television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences, as is the frame rate limit: 15, 20 or 30 with `sd`.
+television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences. The other settings are in `console_sd_preferences.dat` or `console_hd_preferences.dat` there, and a computer's stay as they are. The frame rate limit is 15, 20 or 30 with `sd`.
 
 `-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
 picture is SD's 765 x 503, which is then made smaller to the 512 x 448 that a PlayStation 2 sends to the television. With

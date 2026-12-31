@@ -766,10 +766,10 @@ void Client::start(std::vector<std::string> arguments) {
 
 void Client::mainInit() {
     updateCanvasSize();
-    if (ConsoleProfile::isOn()) ConsoleProfile::load();  // before the preferences, which it changes
     preferences.read();
     if (ConsoleProfile::isOn()) {
         cheats.displayFps = true;  // and the memory
+        ConsoleProfile::load();
         useConsolePicture();
     }
     portMenu.applySaved();  // not in the original
