@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
         std::abort();
     });
 #if defined(_WIN32)
-    SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* info) -> LONG {
+    SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* info) __attribute__((stdcall)) -> LONG {
         char what[64];
         std::snprintf(what, sizeof what, "crash: exception 0x%08lx", (unsigned long)info->ExceptionRecord->ExceptionCode);
         rt4::traceError(what);
