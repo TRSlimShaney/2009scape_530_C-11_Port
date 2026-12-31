@@ -43,8 +43,9 @@ void MemoryMeter::frame() {
     if (time < reportAt_) return;
     reportAt_ = time + 10000;
     const auto mb = [](int64_t bytes) { return (double)bytes / (1 << 20); };
-    std::printf("memory: own %.1f, textures %.1f, geometry %.1f, screen %.1f, total %.1f MB (peak %.1f, room %.0f), %d of %d other players drawn, %d in view hidden by others or things\n", mb(use.own), mb(use.textures), mb(use.geometry),
-                mb(use.screen), mb(use.total()), mb(peak), mb(room()), client_.playerLimit.drawn(), client_.players.size, client_.playerSight.hidden());
+    std::printf("memory: own %.1f, textures %.1f, geometry %.1f, screen %.1f, total %.1f MB (peak %.1f, room %.0f), %d of %d other players drawn, %d in view hidden by others or things, %d at the place of another, %d left out for lack of memory (limit %d)\n", mb(use.own), mb(use.textures), mb(use.geometry),
+                mb(use.screen), mb(use.total()), mb(peak), mb(room()), client_.playerLimit.drawn(), client_.players.size, client_.playerSight.hidden(),
+                client_.playerLimit.under(), client_.playerLimit.leftOut(), client_.playerLimit.limit());
     std::printf("kinds of NPCs: %d drawn, %d waiting for their turn; %d times no room for a model\n", client_.npcLimit.drawn(), client_.npcLimit.waiting(), waited_);
     waited_ = 0;
     if (client_.rasteriser.usesList) {

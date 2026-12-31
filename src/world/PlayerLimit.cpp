@@ -108,11 +108,13 @@ void PlayerLimit::choose(int most) {
         each.player->isLeftOut = false;
         if (!each.player->isUnder) candidates_[kept++] = each;
     }
+    under_ = (int)(candidates_.size() - kept);
     candidates_.resize(kept);
 
     const int known = (int)std::count_if(candidates_.begin(), candidates_.end(), [](const Candidate& one) { return one.distance == -1; });
     drawn_ = std::min(std::max(most, known), (int)kept);
-    if (drawn_ == (int)kept) return;
+    leftOut_ = (int)kept - drawn_;
+    if (leftOut_ == 0) return;
     std::nth_element(candidates_.begin(), candidates_.begin() + drawn_, candidates_.end(),
                      [](const Candidate& a, const Candidate& b) { return a.distance != b.distance ? a.distance < b.distance : a.id < b.id; });
     for (size_t i = drawn_; i < kept; i++) candidates_[i].player->isLeftOut = true;

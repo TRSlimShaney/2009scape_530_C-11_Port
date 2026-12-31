@@ -27,6 +27,8 @@ public:
     int limit() const { return limit_; }
 
     int drawn() const { return drawn_; }
+    int leftOut() const { return leftOut_; }  // for lack of memory
+    int under() const { return under_; }      // at the place of another
 
     // To the memory that is free. unmade: how many of those who are drawn have no model yet, as they are out of view.
     // True if the bodies that aren't drawn have to go.
@@ -39,7 +41,7 @@ private:
         int64_t distance;  // squared; -1 for one who has to do with the user
     };
     int limit_ = LEAST;
-    int drawn_ = 0;
+    int drawn_ = 0, leftOut_ = 0, under_ = 0;
     int timesOver_ = 0;      // in a row
     int64_t checkAt_ = 0, tidyAt_ = 0;
     int64_t growsAt_ = 0;    // not before, so that the farthest don't come and go
