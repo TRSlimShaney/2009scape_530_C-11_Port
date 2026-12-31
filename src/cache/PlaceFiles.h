@@ -37,6 +37,11 @@ public:
     PlaceFiles();
     ~PlaceFiles();
 
+    // Which square each directory is of is kept elsewhere as well (MediaFiles): there are a thousand, each with a read of its own.
+    // source: another one if the list is out of date
+    std::function<Array<int8_t>(int source)> readList;  // null if there is none
+    std::function<void(int source, const Array<int8_t>& bytes)> writeList;
+
     void open(const Open& file, int64_t most = MOST);
     void close();
     bool isOpen() const { return data_ != nullptr; }
@@ -132,6 +137,7 @@ private:
     Entry entryOf(const Place& place);
     void setEntry(const Place& place, const Entry& entry);
     bool readIndex();
+    void readSquares(bool usesList);
     void readPacks();
     void readPack(const Place& place);
     Array<int8_t> bytesOf(const Place& place, const Entry& entry);  // null if they are damaged

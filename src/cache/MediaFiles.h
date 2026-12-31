@@ -28,7 +28,9 @@ class FileOnDisk;
 
 // The numbers of the TABLEs
 struct MediaTables {
-    enum { RIDGES, STREAKS, PALETTE = 100 };  // PALETTE + the brightness in percent
+    enum { RIDGES, STREAKS, PALETTE = 100,  // PALETTE + the brightness in percent
+           SQUARES = 1024,                  // the list of PlaceFiles
+           WHOLE = 1025 };                  // WHOLE + the archive: nothing, all of its groups were found to be there. The source is the checksum of its index
 };
 
 class MediaFiles {

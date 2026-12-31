@@ -47,7 +47,10 @@ uint32_t MediaFiles::checkOf(const void* bytes, int length) {
     return sum ^ sum >> 15;
 }
 
-MediaFiles::MediaFiles() = default;
+MediaFiles::MediaFiles() {
+    places.readList = [this](int source) { return read(TABLE, MediaTables::SQUARES, source); };
+    places.writeList = [this](int source, const Array<int8_t>& bytes) { write(TABLE, MediaTables::SQUARES, source, bytes.data(), bytes.length()); };
+}
 MediaFiles::~MediaFiles() = default;
 
 void MediaFiles::open(const Open& file) {

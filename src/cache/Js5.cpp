@@ -37,6 +37,8 @@ void Js5::useMedia(MediaFiles& files, int archive, int kind) {
     keepsGroups_ = kind == MediaFiles::GROUP + archive;
     // What was sound once isn't read to the end again at each start. It still is when it is used.
     provider_->isElsewhere = [this](int group) { return isIndexReady() && (isInMedia(group) || media_->has(MediaFiles::SOUND_GROUP + archive_, group, index_->groupChecksums.at(group))); };
+    provider_->areAllElsewhere = [this] { return isIndexReady() && media_->has(MediaFiles::TABLE, MediaTables::WHOLE + archive_, index_->checksum); };
+    provider_->foundAllSound = [this] { if (isIndexReady()) media_->write(MediaFiles::TABLE, MediaTables::WHOLE + archive_, index_->checksum, nullptr, 0); };
     provider_->foundSound = [this](int group) { media_->write(MediaFiles::SOUND_GROUP + archive_, group, index_->groupChecksums.at(group), nullptr, 0); };
 }
 
@@ -46,6 +48,8 @@ void Js5::stopMedia() {
     media_ = nullptr;
     keepsGroups_ = false;
     provider_->isElsewhere = nullptr;
+    provider_->areAllElsewhere = nullptr;
+    provider_->foundAllSound = nullptr;
     provider_->foundSound = nullptr;
 }
 

@@ -57,18 +57,39 @@ bool PlaceFiles::readIndex() {
         if (index_->length() < 4) return false;
         index_->readFully(0, &magic, 4);
         if (magic != MAGIC) return false;
-        const int count = (int)((index_->length() - 4) / (int64_t)sizeof(Directory));
-        for (int i = 0; i < count; i++) {
-            int32_t square;
-            index_->readFully(4 + i * (int64_t)sizeof(Directory), &square, 4);
-            squares_.push_back({square, i});
-        }
-        std::sort(squares_.begin(), squares_.end());
+        readSquares(true);
         return true;
     } catch (const IoError&) {
         squares_.clear();
         return false;
     }
+}
+
+void PlaceFiles::readSquares(bool usesList) {
+    squares_.clear();
+    const auto squareOf = [this](int number) {
+        int32_t square;
+        index_->readFully(4 + number * (int64_t)sizeof(Directory), &square, 4);
+        return square;
+    };
+    const int count = (int)((index_->length() - 4) / (int64_t)sizeof(Directory));
+    if (count == 0) return;
+    const int source = count << 16 ^ squareOf(count - 1);
+    Array<int8_t> list = usesList && readList ? readList(source) : Array<int8_t>();
+    if (list == nullptr || list.length() != count * 4) {
+        list = Array<int8_t>(count * 4);
+        for (int i = 0; i < count; i++) {
+            const int32_t square = squareOf(i);
+            std::memcpy(list.data() + i * 4, &square, 4);
+        }
+        if (writeList) writeList(source, list);
+    }
+    for (int i = 0; i < count; i++) {
+        int32_t square;
+        std::memcpy(&square, list.data() + i * 4, 4);
+        squares_.push_back({square, i});
+    }
+    std::sort(squares_.begin(), squares_.end());
 }
 
 PlaceFiles::Place PlaceFiles::placeOf(What what, int tileX, int tileY) {
@@ -84,12 +105,18 @@ PlaceFiles::Kept* PlaceFiles::directoryOf(int32_t square) {
         }
         if (kept.used < oldest->used) oldest = &kept;
     }
-    const auto found = std::lower_bound(squares_.begin(), squares_.end(), std::make_pair(square, (int32_t)0));
+    auto found = std::lower_bound(squares_.begin(), squares_.end(), std::make_pair(square, (int32_t)0));
     if (found == squares_.end() || found->first != square) return nullptr;
     *oldest = Kept();
     Directory directory;
     index_->readFully(4 + found->second * (int64_t)sizeof(Directory), &directory, (int)sizeof directory);
-    directory.square = square;
+    if (directory.square != square) {  // the list is of another file
+        readSquares(false);
+        found = std::lower_bound(squares_.begin(), squares_.end(), std::make_pair(square, (int32_t)0));
+        if (found == squares_.end() || found->first != square) return nullptr;
+        index_->readFully(4 + found->second * (int64_t)sizeof(Directory), &directory, (int)sizeof directory);
+        directory.square = square;
+    }
     oldest->directory = directory;
     oldest->number = found->second;
     oldest->used = ++uses_;

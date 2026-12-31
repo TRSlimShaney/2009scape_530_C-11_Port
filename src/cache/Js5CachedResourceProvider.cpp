@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 
 #include "core/Array.h"
 #include "core/Errors.h"
@@ -197,7 +198,16 @@ void Js5CachedResourceProvider::loop() {
 
 void Js5CachedResourceProvider::walk() {
     if (verifyAll_) {
-        if (walk(VERIFY)) verifyAll_ = false;
+        const auto forEachUsed = [this](const std::function<void(int)>& use) { for (int group = 0; group < index_->capacity; group++) if (index_->groupSizes.at(group) != 0) use(group); };
+        if (nextGroup_ == 0 && begun_.empty() && areAllElsewhere && areAllElsewhere()) {
+            forEachUsed([this](int group) { if (status_[(size_t)group] == UNKNOWN) setSound(group, ELSEWHERE); });
+            verifyAll_ = false;
+        } else if (walk(VERIFY)) {
+            verifyAll_ = false;
+            bool all = true;  // of the others, some are only on their way to the disk
+            forEachUsed([&](int group) { all &= status_[(size_t)group] == SOUND || status_[(size_t)group] == ELSEWHERE; });
+            if (all && foundAllSound) foundAllSound();
+        }
     } else if (prefetchAll_) {
         if (walk(AHEAD)) prefetchAll_ = false;
     } else {

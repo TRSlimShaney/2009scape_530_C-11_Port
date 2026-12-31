@@ -4,12 +4,14 @@
 //
 //   test_assets <cache dir> <golden.txt>
 #include <cstdint>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <map>
 #include <functional>
 #include <string>
+#include <thread>
 #include <vector>
 
 #pragma GCC diagnostic ignored "-Wunused-function"  // fmt overloads for types no dumped field uses
@@ -17,6 +19,9 @@
 #include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
 #include "cache/DiskCache.h"
+#include "cache/Js5CachedResourceProvider.h"
+#include "cache/Js5CacheQueue.h"
+#include "cache/Js5NetQueue.h"
 #include "cache/Js5.h"
 #include "cache/Js5GroupReader.h"
 #include "ui/Component.h"
@@ -637,6 +642,55 @@ void testFramesOnDemand(Js5& anims, Js5& bases) {
     std::printf("%s frames on demand: %d, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", frames, wrong);
 }
 
+// Not in the original: once all of an archive was found to be there, its groups aren't looked at one by one at the next start.
+void testWholeArchives(const std::string& cache) {
+    const auto open = [](const char* name, int64_t most) { return makeOwned<FileOnDisk>(std::string("test_assets_") + name, FileOnDisk::READ_WRITE, most); };
+    const auto removeAll = [] { for (const char* const name : {MediaFiles::DATA, MediaFiles::INDEX}) std::remove((std::string("test_assets_") + name).c_str()); };
+    removeAll();
+    int wrong = 0;
+    const auto check = [&](bool isRight, const char* what) { if (!isRight) wrong++, std::printf("whole archives: %s\n", what); };
+    const int ARCHIVE = 12;
+    DiskCache disk;
+    disk.open(cache);
+    const Owned<Cache> master = makeOwned<Cache>(255, disk.data, disk.masterIndex, 500000), groups = makeOwned<Cache>(ARCHIVE, disk.data, disk.file("idx12"), 1000000);
+    const Borrowed<Js5Index> index = disk.provider(ARCHIVE)->fetchIndex();
+    int lookedAt[4], known[4];
+    for (int start = 0; start < 4; start++) {
+        MediaFiles media;
+        media.open(open);
+        if (start == 3) media.write(MediaFiles::TABLE, MediaTables::WHOLE + ARCHIVE, index->checksum + 1, nullptr, 0);  // that was another version of it
+        Js5NetQueue net;
+        Js5CacheQueue queue;
+        Js5CachedResourceProvider provider(ARCHIVE, groups, master, net, queue, index->checksum, index->version);
+        Js5 archive(provider, false, false);
+        archive.useMedia(media, ARCHIVE);
+        lookedAt[start] = 0;
+        const std::function<bool(int)> isElsewhere = provider.isElsewhere;
+        provider.isElsewhere = [&](int group) { lookedAt[start]++; return isElsewhere(group); };
+        if (start == 2) {  // one that the game wants before that
+            int first = 0;
+            while (!archive.isGroupReady(first) && first < 10) first++;
+            check(archive.isGroupReady(first), "a group at the start");
+        }
+        for (int i = 0; i < 3000 && provider.getVerifiedGroups() < index->size; i++) {
+            provider.loop();
+            queue.work();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        for (int i = 0; i < 3; i++) provider.loop();
+        known[start] = provider.getVerifiedGroups();
+        check(archive.isGroupReady(archive.capacity() - 1), "the last group");
+        queue.quit();
+        net.quit();
+        media.close();
+    }
+    for (const int all : known) check(all == index->size, "not all were found");
+    check(lookedAt[0] >= index->size && lookedAt[1] == 0 && lookedAt[2] == 0 && lookedAt[3] >= index->size, "looked at each");
+    removeAll();
+    if (wrong > 0) mismatches++;
+    std::printf("%s whole archives: %d groups, looked at %d, %d, %d and %d, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", index->size, lookedAt[0], lookedAt[1], lookedAt[2], lookedAt[3], wrong);
+}
+
 // Not in the original: the packs of places have what they were given, also after a new start, more of it, damage and when they
 // are full.
 void testPlaces(bool isPacked) {
@@ -693,6 +747,22 @@ void testPlaces(bool isPacked) {
         files.end();
         check(first != nullptr && first.length() == thing(0, 5).length() && missing == nullptr && files.written == written, "several at once");
         files.close();
+    }
+    {
+        // The list of the squares, kept elsewhere: made once, used after that, and made again if it is of another file
+        Array<int8_t> list;
+        int listSource = 0, made = 0;
+        for (int start = 0; start < 4; start++) {
+            PlaceFiles files;
+            files.readList = [&](int source) { return source == listSource ? list : Array<int8_t>(); };
+            files.writeList = [&](int source, const Array<int8_t>& bytes) { list = bytes.clone(); listSource = source; made++; };
+            if (start == 2) for (int i = 0; i + 8 <= list.length(); i += 8) for (int j = 0; j < 4; j++) std::swap(list[i + j], list[i + 4 + j]);
+            files.open(open);
+            check(visitAll(files, 30, 2) == PLACES * 30 && files.written == 0, "with a list");
+            check(made == (start < 2 ? 1 : 2), "how often the list was made");
+            files.close();
+        }
+        check(list.length() >= 8, "a list of several squares");
     }
     {
         PlaceFiles files;
@@ -802,6 +872,7 @@ int run(int argc, char** argv) {
     testTexels(*low, argc > 3 ? argv[3] : "");
     step = "media files";
     testRecentThings();
+    testWholeArchives(argv[1]);
     for (const bool isPacked : {false, true}) {
         testMedia(argv[1], isPacked);
         testPlaces(isPacked);
