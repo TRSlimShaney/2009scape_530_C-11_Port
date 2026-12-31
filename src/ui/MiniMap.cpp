@@ -81,7 +81,7 @@ public:
         const Offset turned = turn(at);
         const int x = middleX_ + turned.east - icon->innerWidth / 2, y = middleY_ - turned.north - icon->innerHeight / 2;
         if (client_.gl.enabled) castRef<GlSprite>(icon)->renderClipped(client_, x, y, castRef<GlSprite>(component_.getSprite(client_, false)));
-        else castRef<SoftwareSprite>(icon)->drawClipped(client_, x, y, component_.clickMaskStart, component_.clickMaskWidth);
+        else castRef<SoftwareSprite>(icon)->drawClipped(client_, x, y, component_.clickMask->starts, component_.clickMask->widths);
     }
 
     void drawLabel(const MapLabel& label) const {
@@ -90,7 +90,7 @@ public:
         const int width = font.getMaxLineWidth(label.name, 100), left = at.east - width / 2;
         if (std::abs(left) > component_.width || std::abs(at.north) > component_.height) return;
         if (client_.gl.enabled) GlFont::setLineMask(client_, castRef<GlSprite>(component_.getSprite(client_, false)));
-        else client_.raster.setLineMasks(component_.clickMaskStart, component_.clickMaskWidth);
+        else client_.raster.setLineMasks(component_.clickMask->starts, component_.clickMask->widths);
         font.renderParagraph(client_, label.name, middleX_ + left, middleY_ - at.north, width, 50, label.color == -1 ? 0xFFFFFF : label.color, 0, 1, 0, 0);
         if (client_.gl.enabled) GlFont::clearLineMask(client_);
         else client_.raster.clearLineMasks();
@@ -127,14 +127,14 @@ void drawPicture(Client& client, const Component& component, int x, int y) {
     if (client.gl.enabled) {
         castRef<GlSprite>(picture)->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, castRef<GlSprite>(component.getSprite(client, false)));
     } else {
-        castRef<SoftwareSprite>(picture)->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, component.clickMaskStart,
-                                                        component.clickMaskWidth);
+        castRef<SoftwareSprite>(picture)->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, component.clickMask->starts,
+                                                        component.clickMask->widths);
     }
 }
 
 void drawEmpty(Client& client, const Component& component, int x, int y) {
     if (!client.gl.enabled) {
-        client.raster.clearMasked(x, y, component.clickMaskStart, component.clickMaskWidth);
+        client.raster.clearMasked(x, y, component.clickMask->starts, component.clickMask->widths);
         return;
     }
     const Ref<Sprite> background = component.getSprite(client, false);
@@ -242,14 +242,14 @@ void MiniMap::drawCompass(const Component& component, int x, int y) {
     if (client_.gl.enabled) {
         castRef<GlSprite>(client_.sprites.compass)->renderRotated(client_, x, y, width, height, middleX, middleY, angle, 256, castRef<GlSprite>(component.getSprite(client_, false)));
     } else {
-        castRef<SoftwareSprite>(client_.sprites.compass)->renderRotated(client_, x, y, width, height, middleX, middleY, angle, component.clickMaskStart, component.clickMaskWidth);
+        castRef<SoftwareSprite>(client_.sprites.compass)->renderRotated(client_, x, y, width, height, middleX, middleY, angle, component.clickMask->starts, component.clickMask->widths);
     }
 }
 
 void MiniMap::addMenuEntries(const Component& component, int mouseX, int mouseY) {
     if (!canBeClicked(client_)) return;
-    const int start = component.clickMaskStart.at(mouseY);
-    if (mouseX < start || mouseX > start + component.clickMaskWidth.at(mouseY)) return;
+    const int start = component.clickMask->starts.at(mouseY);
+    if (mouseX < start || mouseX > start + component.clickMask->widths.at(mouseY)) return;
 
     const int sin = ((extraZoom + 256) * MathUtils::sin.at(mapAngle(client_))) >> 8, cos = ((extraZoom + 256) * MathUtils::cos.at(mapAngle(client_))) >> 8;
     const int dx = mouseX - component.width / 2, dy = mouseY - component.height / 2;

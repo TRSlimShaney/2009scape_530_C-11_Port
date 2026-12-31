@@ -140,17 +140,17 @@ bool areModifiersDown(Client& client, int modifiers) {
 
 // Keys that do one of its options, again and again while they are down
 void pressKeys(Client& client, Component& c) {
-    if (c.keyCodes == nullptr) return;
-    for (int i = 0; i < c.keyCodes.length(); i++) {
-        if (!client.keyboard.pressedKeys.at(c.keyCodes.at(i))) {
-            if (!c.keyRepeatTimers.empty()) c.keyRepeatTimers.at(i) = 0;
+    if (c.keys->codes == nullptr) return;
+    for (int i = 0; i < c.keys->codes.length(); i++) {
+        if (!client.keyboard.pressedKeys.at(c.keys->codes.at(i))) {
+            if (!c.keys->repeatTimers.empty()) c.keys.edit().repeatTimers.at(i) = 0;
             continue;
         }
-        if ((!c.keyRepeatTimers.empty() && client.cycle < c.keyRepeatTimers.at(i)) || !areModifiersDown(client, c.keyModifiers.at(i))) continue;
+        if ((!c.keys->repeatTimers.empty() && client.cycle < c.keys->repeatTimers.at(i)) || !areModifiersDown(client, c.keys->modifiers.at(i))) continue;
         ClientProt::sendButtonClick(client, "", -1, i + 1, c.id);
-        const int delay = c.keyRepeatDelays.at(i);
-        if (c.keyRepeatTimers.empty()) c.keyRepeatTimers = UniqueArray<int>(c.keyCodes.length());
-        c.keyRepeatTimers.at(i) = delay == 0 ? INT_MAX : client.cycle + delay;
+        const int delay = c.keys->repeatDelays.at(i);
+        if (c.keys->repeatTimers.empty()) c.keys.edit().repeatTimers = UniqueArray<int>(c.keys->codes.length());
+        c.keys.edit().repeatTimers.at(i) = delay == 0 ? INT_MAX : client.cycle + delay;
     }
 }
 
@@ -187,55 +187,57 @@ void addMouseScripts(Client& client, Hidden& my, const Ref<Component>& component
     const int mouseX = client.mouse.lastMouseX - x, mouseY = client.mouse.lastMouseY - y;
     if (!c.isHeld && mouse.isClicked) {
         c.isHeld = true;
-        addOfMouse(my.others, component, c.onClickRepeat, client.mouse.clickX - x, client.mouse.clickY - y);
+        addOfMouse(my.others, component, c.scripts.get(ScriptCalls::CLICK_REPEAT), client.mouse.clickX - x, client.mouse.clickY - y);
     }
-    if (c.isHeld && mouse.isDown) addOfMouse(my.others, component, c.onDrag, mouseX, mouseY);
+    if (c.isHeld && mouse.isDown) addOfMouse(my.others, component, c.scripts.get(ScriptCalls::DRAG), mouseX, mouseY);
     if (c.isHeld && !mouse.isDown) {
         c.isHeld = false;
-        addOfMouse(my.ends, component, c.onRelease, mouseX, mouseY);
+        addOfMouse(my.ends, component, c.scripts.get(ScriptCalls::RELEASE), mouseX, mouseY);
     }
-    if (mouse.isDown) addOfMouse(my.others, component, c.onHold, mouseX, mouseY);
+    if (mouse.isDown) addOfMouse(my.others, component, c.scripts.get(ScriptCalls::HOLD), mouseX, mouseY);
     if (!c.isHovered && mouse.isOver) {
         c.isHovered = true;
-        addOfMouse(my.others, component, c.onMouseOver, mouseX, mouseY);
+        addOfMouse(my.others, component, c.scripts.get(ScriptCalls::MOUSE_OVER), mouseX, mouseY);
     }
-    if (c.isHovered && mouse.isOver) addOfMouse(my.others, component, c.onMouseRepeat, mouseX, mouseY);
+    if (c.isHovered && mouse.isOver) addOfMouse(my.others, component, c.scripts.get(ScriptCalls::MOUSE_REPEAT), mouseX, mouseY);
     if (c.isHovered && !mouse.isOver) {
         c.isHovered = false;
-        addOfMouse(my.ends, component, c.onMouseLeave, mouseX, mouseY);
+        addOfMouse(my.ends, component, c.scripts.get(ScriptCalls::MOUSE_LEAVE), mouseX, mouseY);
     }
 }
 
 template <typename Log>
-void addIfNew(Hidden& my, const Ref<Component>& component, const ScriptCall& script, const Log& log, int& reader, ArrayView<const int> ids) {
-    if (script != nullptr && log.isNewTo(reader) && log.read(reader, ids)) add(my.others, component, script);
+void addIfNew(Hidden& my, const Ref<Component>& component, ScriptCalls::Event event, const Log& log, int Component::Changes::* seen, UniqueArray<int> Component::Changes::* triggers) {
+    if (!component->scripts.has(event) || !log.isNewTo((*component->changes).*seen)) return;
+    Component::Changes& changes = component->changes.edit();
+    if (log.read(changes.*seen, changes.*triggers)) add(my.others, component, component->scripts.get(event));
 }
 
 // For what has changed since it was last here
 void addOtherScripts(Client& client, Hidden& my, const Ref<Component>& component) {
     Component& c = *component;
-    add(my.timers, component, c.onTimer);
-    addIfNew(my, component, c.onVarcTransmit, client.varcs.updates, c.varcsSeen, c.varcTriggers);
-    addIfNew(my, component, c.onVarcstrTransmit, client.varcs.stringUpdates, c.varcstrsSeen, c.varcstrTriggers);
-    addIfNew(my, component, c.onVarpTransmit, client.varps.updates, c.varpsSeen, c.varpTriggers);
-    addIfNew(my, component, c.onInvTransmit, client.inventories.updates, c.inventoriesSeen, c.inventoryTriggers);
-    addIfNew(my, component, c.onStatTransmit, client.skills.updates, c.statsSeen, c.statTriggers);
+    add(my.timers, component, c.scripts.get(ScriptCalls::TIMER));
+    addIfNew(my, component, ScriptCalls::VARC_TRANSMIT, client.varcs.updates, &Component::Changes::varcsSeen, &Component::Changes::varcTriggers);
+    addIfNew(my, component, ScriptCalls::VARCSTR_TRANSMIT, client.varcs.stringUpdates, &Component::Changes::varcstrsSeen, &Component::Changes::varcstrTriggers);
+    addIfNew(my, component, ScriptCalls::VARP_TRANSMIT, client.varps.updates, &Component::Changes::varpsSeen, &Component::Changes::varpTriggers);
+    addIfNew(my, component, ScriptCalls::INV_TRANSMIT, client.inventories.updates, &Component::Changes::inventoriesSeen, &Component::Changes::inventoryTriggers);
+    addIfNew(my, component, ScriptCalls::STAT_TRANSMIT, client.skills.updates, &Component::Changes::statsSeen, &Component::Changes::statTriggers);
     const int last = c.lastTransmitTimer;
-    if (client.chat.transmitAt > last) add(my.others, component, c.onMsg);
-    if (client.friendsList.transmitAt > last) add(my.others, component, c.onFriendTransmit);
-    if (client.clanChat.transmitAt > last) add(my.others, component, c.onClanTransmit);
-    if (client.stockMarket.transmitAt > last) add(my.others, component, c.onStockTransmit);
-    if (client.interfaces.miscTransmitAt > last) add(my.others, component, c.onMiscTransmit);
+    if (client.chat.transmitAt > last) add(my.others, component, c.scripts.get(ScriptCalls::MSG));
+    if (client.friendsList.transmitAt > last) add(my.others, component, c.scripts.get(ScriptCalls::FRIEND_TRANSMIT));
+    if (client.clanChat.transmitAt > last) add(my.others, component, c.scripts.get(ScriptCalls::CLAN_TRANSMIT));
+    if (client.stockMarket.transmitAt > last) add(my.others, component, c.scripts.get(ScriptCalls::STOCK_TRANSMIT));
+    if (client.interfaces.miscTransmitAt > last) add(my.others, component, c.scripts.get(ScriptCalls::MISC_TRANSMIT));
     c.lastTransmitTimer = client.interfaces.transmitTimer;
-    if (c.onKey != nullptr) {
+    if (c.scripts.has(ScriptCalls::KEY)) {
         for (const InterfaceInput::Key& key : client.interfaceInput.typed) {
-            HookRequest request(component, c.onKey);
+            HookRequest request(component, c.scripts.get(ScriptCalls::KEY));
             request.keyCode = key.code;
             request.keyChar = key.character;
             my.others.push_back(Waiting{request, false});
         }
     }
-    if (client.camera.pathJustEnded) add(my.others, component, c.onMinimapUnlock);
+    if (client.camera.pathJustEnded) add(my.others, component, c.scripts.get(ScriptCalls::MINIMAP_UNLOCK));
 }
 
 // One of the newer kind. Returns false if nothing in it needs a look.
@@ -252,7 +254,7 @@ bool updateNewer(Client& client, Hidden& my, const Ref<Component>& component, co
     }
     if (component == client.dragging.area) client.dragging.foundArea(x, y);
     if (!c.hasScripts && c.clientCode == 0) return true;
-    if (mouse.isOver && client.mouse.wheelRotation != 0) addOfMouse(my.others, component, c.onScroll, 0, client.mouse.wheelRotation);
+    if (mouse.isOver && client.mouse.wheelRotation != 0) addOfMouse(my.others, component, c.scripts.get(ScriptCalls::SCROLL), 0, client.mouse.wheelRotation);
     const bool isMouseBusy = client.dragging.component != nullptr || client.heldItem.inventory != nullptr || client.miniMenu.isOpen || (c.clientCode != Component::WORLD_MAP && client.interfaceInput.worldMapDrag != InterfaceInput::NOT_DRAGGED);
     if (isMouseBusy) mouse = MouseState{false, false, false};
     if (updateContents(client, my, component, x, y, mouse)) return false;
@@ -293,8 +295,8 @@ void updateOlder(Client& client, Hidden& my, const Ref<Component>& component, co
     Component& c = *component;
     if (client.dragging.component != nullptr || client.heldItem.inventory != nullptr || client.miniMenu.isOpen) return;
     if (box.contains(client.mouse.lastMouseX, client.mouse.lastMouseY)) {
-        if (c.hoverLayer >= 0) client.interfaceInput.hovered = components.at(c.hoverLayer);
-        else if (c.overColor != 0) client.interfaceInput.hovered = component;
+        if (c.older->hoverLayer >= 0) client.interfaceInput.hovered = components.at(c.older->hoverLayer);
+        else if (c.older->overColor != 0) client.interfaceInput.hovered = component;
         if (c.type == Component::TOOLTIP) client.interfaceInput.tooltipOf = component;
     }
     if (c.contentHeight > c.height) scroll(client, my, c, x + c.width, y);

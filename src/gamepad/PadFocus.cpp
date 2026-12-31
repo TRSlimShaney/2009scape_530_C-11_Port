@@ -217,7 +217,7 @@ bool usable(Client& client, const Ref<Component>& c) {
     client.miniMenu.truncate(size);
     client.heldItem.hovered = over;
     // some do their own thing when clicked; those that do it while held are scroll bars
-    return some || (c->isNewer && c->onClickRepeat != nullptr && c->onHold == nullptr && c->onDrag == nullptr);
+    return some || (c->isNewer && c->scripts.has(ScriptCalls::CLICK_REPEAT) && !c->scripts.has(ScriptCalls::HOLD) && !c->scripts.has(ScriptCalls::DRAG));
 }
 
 void note(Client& client, Hidden& my, const Ref<Component>& c, int slot, const PadFocus::Rect& r) {
@@ -344,11 +344,11 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
         int slot = 0;
         for (int row = 0; row < c->baseHeight; row++) {
             for (int column = 0; column < c->baseWidth; column++, slot++) {
-                if (c->objTypes.at(slot) <= 0 && !(carrying && c->id == my.at.id)) continue;
-                int sx = x + column * (c->invMarginX + 32), sy = y + row * (c->invMarginY + 32);
+                if (c->items->objTypes.at(slot) <= 0 && !(carrying && c->id == my.at.id)) continue;
+                int sx = x + column * (c->items->marginX + 32), sy = y + row * (c->items->marginY + 32);
                 if (slot < 20) {
-                    sx += c->invOffsetX.at(slot);
-                    sy += c->invOffsetY.at(slot);
+                    sx += c->items->offsetX.at(slot);
+                    sy += c->items->offsetY.at(slot);
                 }
                 if (sx + 16 < left || sx + 16 >= right || sy + 16 < top || sy + 16 >= bottom) continue;
                 note(client_, my, c, slot, Rect{sx, sy, sx + 32, sy + 32});
@@ -438,7 +438,7 @@ void PadFocus::assign(int way) {
     c.component = my.at.id;
     c.child = my.at.child;
     const Ref<Component> in = client_.interfaces.getComponent(my.at.id);
-    if (my.at.slot != -1 && in != nullptr) c.item = in->objTypes.at(my.at.slot) - 1;
+    if (my.at.slot != -1 && in != nullptr) c.item = in->items->objTypes.at(my.at.slot) - 1;
     client_.padSettings.now().shortcuts[way] = c;
     client_.padSettings.save();
     static const char* const NAMES[] = {"up", "down", "left", "right"};
@@ -459,13 +459,13 @@ void PadFocus::shortcut(int way) {
     int x = -1000, y = -1000;
     if (c != nullptr && s.item != -1) {
         int slot = 0;
-        while (slot < c->objTypes.length() && c->objTypes.at(slot) != s.item + 1) slot++;
-        if (slot == c->objTypes.length()) {
+        while (slot < c->items->objTypes.length() && c->items->objTypes.at(slot) != s.item + 1) slot++;
+        if (slot == c->items->objTypes.length()) {
             tell(my, "You have none of that");
             return;
         }
-        x = slot % c->baseWidth * (c->invMarginX + 32) + 16 + (slot < 20 ? c->invOffsetX.at(slot) : 0);
-        y = slot / c->baseWidth * (c->invMarginY + 32) + 16 + (slot < 20 ? c->invOffsetY.at(slot) : 0);
+        x = slot % c->baseWidth * (c->items->marginX + 32) + 16 + (slot < 20 ? c->items->offsetX.at(slot) : 0);
+        y = slot / c->baseWidth * (c->items->marginY + 32) + 16 + (slot < 20 ? c->items->offsetY.at(slot) : 0);
     }
     if (c == nullptr) {
         tell(my, "That isn't there now");

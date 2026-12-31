@@ -21,8 +21,8 @@ namespace {
 
 void move(Client& client, const Ref<Component>& inventory, int from, int to) {
     enum { BANK = 206 };
-    UniqueArray<int>& types = inventory->objTypes;
-    UniqueArray<int>& counts = inventory->objCounts;
+    UniqueArray<int>& types = inventory->items.edit().objTypes;
+    UniqueArray<int>& counts = inventory->items.edit().objCounts;
     const bool inserts = client.varps.inserting == 1 && inventory->clientCode == BANK && types.at(to) > 0;
     if (client.interfaces.getServerActiveProperties(*inventory).isObjReplaceEnabled()) {
         types.at(to) = types.at(from);

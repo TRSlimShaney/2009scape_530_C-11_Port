@@ -18,6 +18,7 @@
 #include "DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5GroupReader.h"
+#include "ui/Component.h"
 #include "ui/PackedTiles.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
@@ -308,6 +309,32 @@ void testPackedTiles() {
     }
 }
 
+// What a component has only if it needs it
+void testRareMembers() {
+    const auto expect = [](bool isRight, const char* what) {
+        if (isRight) return;
+        mismatches++;
+        std::printf("rare members: %s\n", what);
+    };
+    Component one, other;
+    expect(one.model->zoom == 100 && one.older->hoverLayer == -1 && one.use->verb == Text(""), "defaults");
+    expect(!one.model.set(&Component::ModelView::zoom, 100) && one.model.set(&Component::ModelView::zoom, 7), "whether it changed");
+    expect(one.model->zoom == 7 && one.model->activeId == -1 && other.model->zoom == 100, "only its own");
+    ScriptCalls calls;
+    const auto callOf = [](int script) { ScriptCall call(1); call[0] = script; return call; };
+    const auto scriptOf = [&calls](ScriptCalls::Event event) { const ScriptCall call = calls.get(event); return call == nullptr ? -1 : call[0].number; };
+    calls.set(ScriptCalls::DRAG, nullptr);
+    expect(!calls.has(ScriptCalls::DRAG), "none");
+    calls.set(ScriptCalls::LOAD, callOf(1));
+    calls.set(ScriptCalls::MISC_TRANSMIT, callOf(2));
+    calls.set(ScriptCalls::DRAG, callOf(3));
+    calls.set(ScriptCalls::MISC_TRANSMIT, callOf(4));
+    expect(scriptOf(ScriptCalls::LOAD) == 1 && scriptOf(ScriptCalls::MISC_TRANSMIT) == 4 && scriptOf(ScriptCalls::DRAG) == 3, "each its own");
+    calls.set(ScriptCalls::LOAD, nullptr);
+    expect(scriptOf(ScriptCalls::LOAD) == -1 && scriptOf(ScriptCalls::MISC_TRANSMIT) == 4 && scriptOf(ScriptCalls::DRAG) == 3, "without the first");
+    std::printf("a component has %d bytes\n", (int)sizeof(Component));
+}
+
 // Pictures with a palette look the same as those they are made of, however they are drawn.
 void testPalettes(Borrowed<Js5> sprites) {
     const int W = 160, H = 120;
@@ -432,6 +459,7 @@ int run(int argc, char** argv) {
     step = "map files";
     testGroupReader(*js5(23));
     testPackedTiles();
+    testRareMembers();
 
     std::string extra;
     if (std::getline(golden, extra)) { mismatches++; std::printf("golden has more lines\n"); }

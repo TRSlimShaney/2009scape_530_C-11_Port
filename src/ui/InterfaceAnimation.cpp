@@ -28,23 +28,24 @@ int frameAfter(const SeqType& seq, int frame, int other) {
 }
 
 void animate(Client& client, Component& c) {
-    const int id = c.modelSeqId == -1 && c.activeModelSeqId == -1 ? -1 : OldScripts::isActive(client, c) ? c.activeModelSeqId : c.modelSeqId;
+    const int id = c.model->seqId == -1 && c.model->activeSeqId == -1 ? -1 : OldScripts::isActive(client, c) ? c.model->activeSeqId : c.model->seqId;
     const Ref<SeqType> seq = id == -1 ? Ref<SeqType>() : client.seqTypes.get(id);
     if (seq == nullptr) return;
-    c.seqCycle += client.gameLoop.undrawnCycles;
-    while (c.seqCycle > seq->frameDelay.at(c.seqFrame)) {
-        c.seqCycle -= seq->frameDelay.at(c.seqFrame);
-        c.seqFrame = frameAfter(*seq, c.seqFrame, 0);
-        c.seqNextFrame = frameAfter(*seq, c.seqFrame, -1);
+    Component::ModelView& model = c.model.edit();
+    model.seqCycle += client.gameLoop.undrawnCycles;
+    while (model.seqCycle > seq->frameDelay.at(model.seqFrame)) {
+        model.seqCycle -= seq->frameDelay.at(model.seqFrame);
+        model.seqFrame = frameAfter(*seq, model.seqFrame, 0);
+        model.seqNextFrame = frameAfter(*seq, model.seqFrame, -1);
         client.interfaces.redraw(c);
     }
 }
 
 // Two speeds in one number
 void turn(Client& client, Component& c) {
-    if (c.modelRotationSpeed == 0 || c.isNewer) return;
-    c.modelXAngle = (c.modelXAngle + (c.modelRotationSpeed >> 16) * client.gameLoop.undrawnCycles) & 0x7FF;
-    c.modelYAngle = (c.modelYAngle + (int16_t)c.modelRotationSpeed * client.gameLoop.undrawnCycles) & 0x7FF;
+    if (c.model->rotationSpeed == 0 || c.isNewer) return;
+    c.model.set(&Component::ModelView::xAngle, (c.model->xAngle + (c.model->rotationSpeed >> 16) * client.gameLoop.undrawnCycles) & 0x7FF);
+    c.model.set(&Component::ModelView::yAngle, (c.model->yAngle + (int16_t)c.model->rotationSpeed * client.gameLoop.undrawnCycles) & 0x7FF);
     client.interfaces.redraw(c);
 }
 
@@ -71,8 +72,9 @@ void InterfaceAnimation::restart(Client& client, int id) {
     if (!client.interfaces.load(id)) return;
     for (const Ref<Component>& component : client.interfaces.components.at(id)) {
         if (component == nullptr) continue;
-        component->seqFrame = component->seqCycle = 0;
-        component->seqNextFrame = 1;
+        component->model.set(&Component::ModelView::seqFrame, 0);
+        component->model.set(&Component::ModelView::seqCycle, 0);
+        component->model.set(&Component::ModelView::seqNextFrame, 1);
     }
 }
 

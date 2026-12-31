@@ -193,11 +193,12 @@ void SmaaMenu::addComponents(int interfaceId) {
         // the list's choice goes to our script
         int handlers = 0;
         Component& list = copy(m.list);
-        for (ScriptCall* h : {&list.onClickRepeat, &list.onDrag, &list.onHold, &list.onRelease, &list.onMouseOver,
-                                              &list.onMouseRepeat, &list.onMouseLeave, &list.onDragStart, &list.onDragRelease, &list.onOptionClick}) {
-            if (*h == nullptr || h->length() == 0) continue;
-            if ((*h)[0].number != m.select) continue;
-            (*h)[0] = ownScript(m, SELECT);
+        for (ScriptCalls::Event event : {ScriptCalls::CLICK_REPEAT, ScriptCalls::DRAG, ScriptCalls::HOLD, ScriptCalls::RELEASE, ScriptCalls::MOUSE_OVER,
+                                         ScriptCalls::MOUSE_REPEAT, ScriptCalls::MOUSE_LEAVE, ScriptCalls::DRAG_START, ScriptCalls::DRAG_RELEASE, ScriptCalls::OPTION_CLICK}) {
+            const ScriptCall h = list.scripts.get(event);
+            if (h == nullptr || h.length() == 0) continue;
+            if (h[0].number != m.select) continue;
+            h[0] = ownScript(m, SELECT);
             handlers++;
         }
         if (handlers != 1) return;

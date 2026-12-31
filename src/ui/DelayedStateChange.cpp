@@ -72,17 +72,17 @@ void applyToComponent(Client& client, const Change& change) {
             component->text = change.text;
             break;
         case DelayedStateChange::MODEL:
-            changed = set(component->modelType, change.first);
-            changed |= set(component->modelFrameCycle, change.second);
-            changed |= set(component->modelId, change.third);
+            changed = component->model.set(&Component::ModelView::kind, change.first);
+            changed |= component->model.set(&Component::ModelView::frameCycle, change.second);
+            changed |= component->model.set(&Component::ModelView::id, change.third);
             break;
         case DelayedStateChange::ANIMATION:
-            changed = component->modelSeqId != change.first || change.first == -1;
+            changed = component->model->seqId != change.first || change.first == -1;
             if (changed) {
-                component->modelSeqId = change.first;
-                component->seqFrame = 0;
-                component->seqNextFrame = 1;
-                component->seqCycle = 0;
+                component->model.set(&Component::ModelView::seqId, change.first);
+                component->model.set(&Component::ModelView::seqFrame, 0);
+                component->model.set(&Component::ModelView::seqNextFrame, 1);
+                component->model.set(&Component::ModelView::seqCycle, 0);
             }
             break;
         case DelayedStateChange::COLOR: {
@@ -95,12 +95,12 @@ void applyToComponent(Client& client, const Change& change) {
             component->hidden = change.first == 1;
             break;
         case DelayedStateChange::VIEW:
-            changed = set(component->modelXAngle, change.first);
-            changed |= set(component->modelYAngle, change.second);
-            changed |= set(component->modelZoom, change.third);
+            changed = component->model.set(&Component::ModelView::xAngle, change.first);
+            changed |= component->model.set(&Component::ModelView::yAngle, change.second);
+            changed |= component->model.set(&Component::ModelView::zoom, change.third);
             if (changed && component->objId != -1) {
-                const int width = component->modelViewportWidth > 0 ? component->modelViewportWidth : component->baseWidth;
-                if (width > 0) component->modelZoom = component->modelZoom * 32 / width;
+                const int width = component->model->viewportWidth > 0 ? component->model->viewportWidth : component->baseWidth;
+                if (width > 0) component->model.set(&Component::ModelView::zoom, component->model->zoom * 32 / width);
             }
             break;
         case DelayedStateChange::OBJECT:
@@ -108,9 +108,9 @@ void applyToComponent(Client& client, const Change& change) {
             changed |= set(component->objCount, change.second);
             break;
         case DelayedStateChange::MODEL_OFFSET:
-            changed = set(component->modelXOffset, change.first);
-            changed |= set(component->modelYOffset, change.second);
-            changed |= set(component->modelZOffset, change.third);
+            changed = component->model.set(&Component::ModelView::xOffset, change.first);
+            changed |= component->model.set(&Component::ModelView::yOffset, change.second);
+            changed |= component->model.set(&Component::ModelView::zOffset, change.third);
             break;
         case DelayedStateChange::POSITION:
             component->x = component->baseX = change.first;
@@ -123,7 +123,7 @@ void applyToComponent(Client& client, const Change& change) {
             changed = set(component->scrollY, std::max(0, std::min(change.first, component->contentHeight - component->height)));
             break;
         case DelayedStateChange::ROTATION:
-            component->modelRotationSpeed = change.first;
+            component->model.set(&Component::ModelView::rotationSpeed, change.first);
             break;
         default:
             break;

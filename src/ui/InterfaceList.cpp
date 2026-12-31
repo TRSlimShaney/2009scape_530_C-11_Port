@@ -85,8 +85,8 @@ void runScriptsOf(Client& client, const Components components, InterfaceList::Ev
             const OpenInterface* const opened = client.interfaces.openInterfaces.get(component->id);
             if (opened != nullptr) client.interfaces.runScripts(event, opened->interfaceId);
         }
-        if (event == InterfaceList::DIALOG_ABORTED) run(client, component, component->onDialogAbort);
-        else if (component->onWidgetsOpenClose != nullptr && !isRemoved(client, *component)) run(client, component, component->onWidgetsOpenClose);
+        if (event == InterfaceList::DIALOG_ABORTED) run(client, component, component->scripts.get(ScriptCalls::DIALOG_ABORT));
+        else if (component->scripts.has(ScriptCalls::WIDGETS_OPEN_CLOSE) && !isRemoved(client, *component)) run(client, component, component->scripts.get(ScriptCalls::WIDGETS_OPEN_CLOSE));
     }
 }
 
@@ -213,7 +213,7 @@ ServerActiveProperties InterfaceList::getServerActiveProperties(const Component&
 }
 
 Text InterfaceList::getOp(const Component& component, int index) {
-    if (!getServerActiveProperties(component).isButtonEnabled(index) && component.onOptionClick == nullptr) return nullptr;
+    if (!getServerActiveProperties(component).isButtonEnabled(index) && !component.scripts.has(ScriptCalls::OPTION_CLICK)) return nullptr;
     const bool isGiven = !component.ops.empty() && index < component.ops.length() && component.ops.at(index) != nullptr && component.ops.at(index).trim().length() > 0;
     if (isGiven) return component.ops.at(index);
     return client_.cheats.qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
@@ -260,7 +260,7 @@ void InterfaceList::runOnLoadScripts(int id) {
     const Components all = components.at(id);
     for (int i = 0; i < all.length(); i++) {
         const Ref<Component> component = all[i];
-        if (component != nullptr && component->onLoad != nullptr) ScriptRunner::run(client_, HookRequest(component, component->onLoad), 2000000);
+        if (component != nullptr && component->scripts.has(ScriptCalls::LOAD)) ScriptRunner::run(client_, HookRequest(component, component->scripts.get(ScriptCalls::LOAD)), 2000000);
     }
 }
 

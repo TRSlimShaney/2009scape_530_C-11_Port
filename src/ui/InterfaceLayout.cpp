@@ -54,8 +54,8 @@ void setSize(Client& client, Component& c, int parentWidth, int parentHeight) {
     c.height = lengthOf(c.heightMode, c.baseHeight, parentHeight, c.height);
     if (c.type == Component::INVENTORY || c.type == Component::INVENTORY_AS_TEXT) {
         const bool isText = c.type == Component::INVENTORY_AS_TEXT;
-        if (c.widthMode == OF_CELLS) c.width = lengthOfCells(c.baseWidth, isText ? 115 : 32, c.invMarginX);
-        if (c.heightMode == OF_CELLS) c.height = lengthOfCells(c.baseHeight, isText ? 12 : 32, c.invMarginY);
+        if (c.widthMode == OF_CELLS) c.width = lengthOfCells(c.baseWidth, isText ? 115 : 32, c.items->marginX);
+        if (c.heightMode == OF_CELLS) c.height = lengthOfCells(c.baseHeight, isText ? 12 : 32, c.items->marginY);
     }
     if (c.widthMode == OF_OTHER_SIDE) c.width = divide(c.aspectWidth * c.height, c.aspectHeight);
     if (c.heightMode == OF_OTHER_SIDE) c.height = divide(c.aspectHeight * c.width, c.aspectWidth);
@@ -85,7 +85,7 @@ void fitIn(Client& client, Component& c, int parentWidth, int parentHeight, bool
     const int widthBefore = c.width, heightBefore = c.height;
     setSize(client, c, parentWidth, parentHeight);
     if (c.clientCode == Component::GAME) client.interfaces.gameViewportComponent = &c;
-    if (runsScripts && c.onResize != nullptr && (c.width != widthBefore || c.height != heightBefore)) client.interfaceInput.addScript(&c, c.onResize);
+    if (runsScripts && c.scripts.has(ScriptCalls::RESIZE) && (c.width != widthBefore || c.height != heightBefore)) client.interfaceInput.addScript(&c, c.scripts.get(ScriptCalls::RESIZE));
     setPlace(client, c, parentWidth, parentHeight);
 }
 

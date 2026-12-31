@@ -270,14 +270,14 @@ void setOverheads() {
 
 void fillInventory() {
     Ref<Component> component = theClient().interfaces.getComponent(149 << 16);
-    for (int i = 0; i < component->objTypes.length(); i++) {
-        component->objTypes[i] = 0;
-        component->objCounts[i] = 0;
+    for (int i = 0; i < component->items->objTypes.length(); i++) {
+        component->items.edit().objTypes[i] = 0;
+        component->items.edit().objCounts[i] = 0;
     }
     theClient().inventories.empty(93);
     for (int slot = 0; slot < (int)(sizeof INVENTORY / sizeof INVENTORY[0]) / 2; slot++) {
-        component->objTypes[slot] = INVENTORY[slot * 2] + 1;
-        component->objCounts[slot] = INVENTORY[slot * 2 + 1];
+        component->items.edit().objTypes[slot] = INVENTORY[slot * 2] + 1;
+        component->items.edit().objCounts[slot] = INVENTORY[slot * 2 + 1];
         theClient().inventories.set(93, slot, INVENTORY[slot * 2], INVENTORY[slot * 2 + 1]);
     }
     theClient().interfaces.redraw(*component);
@@ -757,8 +757,8 @@ void printProtocolState() {
         Ref<Component> c = theClient().interfaces.getComponent(241 << 16 | k);
         char color[16];
         std::snprintf(color, sizeof color, "%x", (unsigned)c->color);
-        ui += " 241:" + std::to_string(k) + "=" + sbool(c->hidden) + "," + std::to_string(c->modelType) + ":" + std::to_string(c->modelId) + ","
-              + std::to_string(c->modelSeqId) + "," + std::to_string(c->x) + "," + std::to_string(c->y) + "," + color + "," + std::to_string(c->modelZoom)
+        ui += " 241:" + std::to_string(k) + "=" + sbool(c->hidden) + "," + std::to_string(c->model->kind) + ":" + std::to_string(c->model->id) + ","
+              + std::to_string(c->model->seqId) + "," + std::to_string(c->x) + "," + std::to_string(c->y) + "," + color + "," + std::to_string(c->model->zoom)
               + "," + jstr(c->text);
     }
     check(ui);
@@ -1100,7 +1100,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                                               + std::to_string(theClient().heldItem.cycles) + "," + sbool(theClient().heldItem.isMoved))
                   + " over=" + std::to_string(theClient().heldItem.hovered == nullptr ? -1 : theClient().heldItem.hovered->id) + ":"
                   + std::to_string(theClient().heldItem.slot) + " objs="
-                  + (inv == nullptr || inv->objTypes.empty() ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
+                  + (inv == nullptr || inv->items->objTypes.empty() ? std::string("-") : std::to_string(inv->items->objTypes[0]) + "," + std::to_string(inv->items->objTypes[5]))
                   + " cheat=" + sbool(theClient().seqTypes.applyTweening) + "," + sbool(theClient().cheats.shiftClick) + "," + sbool(theClient().cheats.qaOpTest) + ","
                   + std::to_string(theClient().pathFinder.collisionMaps[0]->flags.at(50, 50)));
             printProtocolState();

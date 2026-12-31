@@ -9,7 +9,9 @@
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/ObjectCache.h"
+#include "core/Rare.h"
 #include "core/Text.h"
+#include "script/ScriptCalls.h"
 #include "script/ScriptValue.h"
 
 namespace rt4 {
@@ -38,6 +40,62 @@ public:
     int clientCode = 0;
     Array<Ref<Component>> children;  // that scripts made in this one
 
+    // ---- What only some have ----
+    struct ModelView {
+        int kind = FROM_CACHE, activeKind = FROM_CACHE;
+        int id = 0, activeId = -1;
+        int seqId = -1, activeSeqId = -1;
+        int seqFrame = 0, seqNextFrame = 1, seqCycle = 0;
+        int frameCycle = -1;
+        int xAngle = 0, yAngle = 0, yOffset = 0;
+        int xOffset = 0, zOffset = 0;
+        int originX = 0, originY = 0;
+        int zoom = 100;
+        int rotationSpeed = 0;
+        int viewportWidth = 0, viewportHeight = 0;
+        int16_t nearClip = 3000, viewAngle = 0;
+        bool isOrtho = false, isTransparent = false;
+    };
+    struct Items {  // of an inventory
+        UniqueArray<int> objTypes, objCounts;  // the items' numbers are one higher here
+        int marginX = 0, marginY = 0;
+        UniqueArray<int> offsetX, offsetY, sprites;  // of the first slots
+        UniqueArray<Text> options;
+    };
+    struct Older {  // active: when the value scripts say so; over: with the mouse on it
+        int activeColor = 0, overColor = 0, activeOverColor = 0;
+        int hoverLayer = -1;  // is shown while the mouse is on this
+        Text activeText = "";
+        int activeSpriteId = -1;
+        int buttonType = 0;
+        Text option;
+        // Small programs that calculate a value, and what makes it active
+        UniqueArray<UniqueArray<int>> valueScripts;
+        UniqueArray<int> comparisons, comparedWith;
+
+        Older();
+    };
+    struct Use {  // when it can be used on something
+        Text verb = "", name = "";
+        int cursor = -1, defaultCursor = -1;
+    };
+    struct Keys {  // that do an option
+        Array<int8_t> codes, modifiers;
+        UniqueArray<int> repeatDelays, repeatTimers;
+    };
+    struct ClickMask { UniqueArray<int> starts, widths; };  // of each line of the sprite
+    struct Changes {
+        UniqueArray<int> varpTriggers, varcTriggers, varcstrTriggers, inventoryTriggers, statTriggers;  // the ones its scripts are for
+        int varpsSeen = 0, varcsSeen = 0, varcstrsSeen = 0, inventoriesSeen = 0, statsSeen = 0;
+    };
+    Rare<ModelView> model;
+    Rare<Items> items;
+    Rare<Older> older;
+    Rare<Use> use;
+    Rare<Keys> keys;
+    Rare<ClickMask> clickMask;
+    Rare<Changes> changes;
+
     // ---- Where it is, in the layer (or -1: in the interface) ----
     int layer = -1;
     int baseX = 0, baseY = 0, baseWidth = 0, baseHeight = 0;
@@ -50,81 +108,40 @@ public:
     int scrollX = 0, scrollY = 0;
     int area = -1, areaCycle = -1;  // of the screen, and when it was drawn there
 
-    // ---- How it looks. active: when the value scripts say so; over: with the mouse on it ----
-    int color = 0, activeColor = 0, overColor = 0, activeOverColor = 0;
+    // ---- How it looks ----
+    int color = 0;
     int alpha = 0;
-    int hoverLayer = -1;  // is shown while the mouse is on this
     bool filled = false;
     int lineWidth = 1;
     bool lineFlipped = false;
 
-    Text text, activeText;
+    Text text;
     int font = -1;
     int halign = 0, valign = 0, vpadding = 0;
     bool shadowed = false;
 
-    int spriteId = -1, activeSpriteId = -1;
+    int spriteId = -1;
     int angle2d = 0;
     bool hasAlpha = false, isTiled = false, vFlip = false, hFlip = false;
     int outlineThickness = 0;
     int shadowColor = 0;
-    UniqueArray<int> clickMaskStart, clickMaskWidth;  // of each line of the sprite
-
-    int modelType = FROM_CACHE, activeModelType = FROM_CACHE;
-    int modelId = 0, activeModelId = -1;
-    int modelSeqId = -1, activeModelSeqId = -1;
-    int seqFrame = 0, seqNextFrame = 1, seqCycle = 0;
-    int modelFrameCycle = -1;
-    int modelXAngle = 0, modelYAngle = 0, modelYOffset = 0;
-    int modelXOffset = 0, modelZOffset = 0;
-    int modelOriginX = 0, modelOriginY = 0;
-    int modelZoom = 100;
-    int modelRotationSpeed = 0;
-    int modelViewportWidth = 0, modelViewportHeight = 0;
-    int16_t modelNearClip = 3000, modelViewAngle = 0;
-    bool modelOrtho = false, modelTransparent = false;
 
     int objId = -1, objCount = 0;  // an item it shows
     bool objDrawText = true;
 
-    // ---- An inventory ----
-    UniqueArray<int> objTypes, objCounts;  // the items' numbers are one higher here
-    int invMarginX = 0, invMarginY = 0;
-    UniqueArray<int> invOffsetX, invOffsetY, invSprite;  // of the first slots
-    UniqueArray<Text> invOptions;
-
     // ---- What the user can do with it ----
     ServerActiveProperties properties;  // unless the server has said something else
-    int buttonType = 0;
-    Text option;             // of an older one
     UniqueArray<Text> ops;         // of a newer one
     UniqueArray<int> opCursors;    // the mouse's, while one of the ops is on top
     Text optionBase;         // what they are for
-    Text useVerb, useName;   // when it can be used on something
-    int targetCursor = -1, defaultTargetCursor = -1;
     int dragDeadzone = 0, dragDeadtime = 0;       // so far or long isn't dragging yet
     bool dragRenderBehavior = false;              // it stays within its layer, and isn't see-through
     int dragParentId = -1, dragParentChild = -1;  // what it can be dragged in, if a script says so
-    Array<int8_t> keyCodes, keyModifiers;         // that do an option
-    UniqueArray<int> keyRepeatDelays, keyRepeatTimers;
     bool isHeld = false, isHovered = false;       // by the mouse, as its scripts know
-
-    // ---- Older ones: small programs that calculate a value, and what makes it active ----
-    UniqueArray<UniqueArray<int>> valueScripts;
-    UniqueArray<int> comparisons, comparedWith;
 
     // ---- Newer ones: scripts for when something happens ----
     bool hasScripts = false;
-    ScriptCall onLoad, onTimer, onResize, onWidgetsOpenClose, onDialogAbort, onMinimapUnlock;
-    ScriptCall onMouseOver, onMouseRepeat, onMouseLeave, onClickRepeat, onDrag, onHold, onRelease, onScroll;
-    ScriptCall onDragStart, onDragRelease;
-    ScriptCall onOptionClick, onUse, onUseWith, onKey;
-    ScriptCall onVarpTransmit, onVarcTransmit, onVarcstrTransmit, onInvTransmit, onStatTransmit;
-    ScriptCall onMsg, onFriendTransmit, onClanTransmit, onStockTransmit, onMiscTransmit;
-    // Which of the variables and so on they are for
-    UniqueArray<int> varpTriggers, varcTriggers, varcstrTriggers, inventoryTriggers, statTriggers;
-    // What they have seen of their changes
-    int varpsSeen = 0, varcsSeen = 0, varcstrsSeen = 0, inventoriesSeen = 0, statsSeen = 0;
+    ScriptCalls scripts;
     int lastTransmitTimer = -1;
 
     Component();

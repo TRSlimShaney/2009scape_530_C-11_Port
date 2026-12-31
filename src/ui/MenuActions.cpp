@@ -182,7 +182,7 @@ void examine(Client& client, int opcode, int id) {
 void examineItem(Client& client, const Entry& e) {
     const int MANY = 100000;  // their number is told instead
     const Ref<Component> inventory = client.interfaces.getComponent(e.b);
-    const int id = (int)e.key, count = inventory == nullptr ? 0 : inventory->objCounts.at(e.a);
+    const int id = (int)e.key, count = inventory == nullptr ? 0 : inventory->items->objCounts.at(e.a);
     if (count < MANY) examine(client, EXAMINE_ITEM_TYPE, id);
     else client.chat.add("", 0, Text::number(count) + " x " + client.objTypes.get(id)->name);
     client.heldItem.press(e.b, e.a);
@@ -254,9 +254,9 @@ void changeSetting(Client& client, int componentId, bool isToggle) {
     enum { SETTING = 5 };  // in an old script
     clickButton(client, componentId);
     const Component& button = *client.interfaces.getComponent(componentId);
-    if (button.valueScripts.empty() || button.valueScripts[0][0] != SETTING) return;
-    const int setting = button.valueScripts[0][1], before = client.varps.activeVarps.at(setting);
-    const int value = isToggle ? 1 - before : button.comparedWith[0];
+    if (button.older->valueScripts.empty() || button.older->valueScripts[0][0] != SETTING) return;
+    const int setting = button.older->valueScripts[0][1], before = client.varps.activeVarps.at(setting);
+    const int value = isToggle ? 1 - before : button.older->comparedWith[0];
     if (value == before) return;
     client.varps.activeVarps.at(setting) = value;
     client.varps.refreshMagicVarp(setting);

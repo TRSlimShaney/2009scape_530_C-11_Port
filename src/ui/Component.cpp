@@ -80,7 +80,8 @@ struct Allowed {
 } // namespace
 
 
-Component::Component() : text(""), activeText(""), option(LocalizedText::of(Phrase::OK)), optionBase(""), useVerb(""), useName("") {}
+Component::Component() : text(""), optionBase("") {}
+Component::Older::Older() : option(LocalizedText::of(Phrase::OK)) {}
 
 // ---- From the cache ----------------------------------------------------------------------------
 
@@ -91,7 +92,7 @@ void Component::decodeOlder(Buffer& in) {
     Allowed allowed;
     isNewer = false;
     type = in.g1();
-    buttonType = in.g1();
+    older.set(&Older::buttonType, in.g1());
     clientCode = in.g2();
     baseX = in.g2b();
     baseY = in.g2b();
@@ -100,20 +101,20 @@ void Component::decodeOlder(Buffer& in) {
     alpha = in.g1();
     layer = readIdOrNone(in);
     if (layer != -1) layer += id & ~0xFFFF;
-    hoverLayer = readIdOrNone(in);
+    older.set(&Older::hoverLayer, readIdOrNone(in));
     const int comparisonCount = in.g1();
     if (comparisonCount > 0) {
-        comparisons = UniqueArray<int>(comparisonCount);
-        comparedWith = UniqueArray<int>(comparisonCount);
+        older.edit().comparisons = UniqueArray<int>(comparisonCount);
+        older.edit().comparedWith = UniqueArray<int>(comparisonCount);
         for (int i = 0; i < comparisonCount; i++) {
-            comparisons.at(i) = in.g1();
-            comparedWith.at(i) = in.g2();
+            older.edit().comparisons.at(i) = in.g1();
+            older.edit().comparedWith.at(i) = in.g2();
         }
     }
     const int scriptCount = in.g1();
     if (scriptCount > 0) {
-        valueScripts = UniqueArray<UniqueArray<int>>(scriptCount);
-        for (UniqueArray<int>& script : valueScripts) {
+        older.edit().valueScripts = UniqueArray<UniqueArray<int>>(scriptCount);
+        for (UniqueArray<int>& script : older.edit().valueScripts) {
             script = UniqueArray<int>(in.g2());
             for (int& code : script) code = readIdOrNone(in);
         }
@@ -128,25 +129,25 @@ void Component::decodeOlder(Buffer& in) {
     }
     if (type == INVENTORY) {
         widthMode = heightMode = OF_CELLS;
-        objCounts = UniqueArray<int>(baseWidth * baseHeight);
-        objTypes = UniqueArray<int>(baseWidth * baseHeight);
+        items.edit().objCounts = UniqueArray<int>(baseWidth * baseHeight);
+        items.edit().objTypes = UniqueArray<int>(baseWidth * baseHeight);
         allowed.add(SWAP_ITEMS, readFlag(in));
         allowed.add(USE_ITEM_OPTIONS, readFlag(in));
         allowed.add(USE_ITEMS, readFlag(in));
         allowed.add(REPLACE_ITEMS, readFlag(in));
-        invMarginX = in.g1();
-        invMarginY = in.g1();
-        invOffsetX = UniqueArray<int>(PLACED_SLOTS);
-        invOffsetY = UniqueArray<int>(PLACED_SLOTS);
-        invSprite = UniqueArray<int>(PLACED_SLOTS);
+        items.set(&Items::marginX, in.g1());
+        items.set(&Items::marginY, in.g1());
+        items.edit().offsetX = UniqueArray<int>(PLACED_SLOTS);
+        items.edit().offsetY = UniqueArray<int>(PLACED_SLOTS);
+        items.edit().sprites = UniqueArray<int>(PLACED_SLOTS);
         for (int i = 0; i < PLACED_SLOTS; i++) {
-            invSprite.at(i) = -1;
+            items.edit().sprites.at(i) = -1;
             if (!readFlag(in)) continue;
-            invOffsetX.at(i) = in.g2b();
-            invOffsetY.at(i) = in.g2b();
-            invSprite.at(i) = in.g4();
+            items.edit().offsetX.at(i) = in.g2b();
+            items.edit().offsetY.at(i) = in.g2b();
+            items.edit().sprites.at(i) = in.g4();
         }
-        invOptions = allowed.readOptions(in);
+        items.edit().options = allowed.readOptions(in);
     }
     if (type == RECTANGLE) filled = readFlag(in);
     if (type == TEXT || type == UNUSED) {
@@ -158,49 +159,51 @@ void Component::decodeOlder(Buffer& in) {
     }
     if (type == TEXT) {
         text = in.gjstr();
-        activeText = in.gjstr();
+        older.set(&Older::activeText, in.gjstr());
     }
     if (type == UNUSED || type == RECTANGLE || type == TEXT) color = in.g4();
     if (type == RECTANGLE || type == TEXT) {
-        activeColor = in.g4();
-        overColor = in.g4();
-        activeOverColor = in.g4();
+        older.set(&Older::activeColor, in.g4());
+        older.set(&Older::overColor, in.g4());
+        older.set(&Older::activeOverColor, in.g4());
     }
     if (type == SPRITE) {
         spriteId = in.g4();
-        activeSpriteId = in.g4();
+        older.set(&Older::activeSpriteId, in.g4());
     }
     if (type == MODEL) {
-        modelId = readIdOrNone(in);
-        activeModelId = readIdOrNone(in);
-        modelSeqId = readIdOrNone(in);
-        activeModelSeqId = readIdOrNone(in);
-        modelZoom = in.g2();
-        modelXAngle = in.g2();
-        modelYAngle = in.g2();
+        model.set(&ModelView::id, readIdOrNone(in));
+        model.set(&ModelView::activeId, readIdOrNone(in));
+        model.set(&ModelView::seqId, readIdOrNone(in));
+        model.set(&ModelView::activeSeqId, readIdOrNone(in));
+        model.set(&ModelView::zoom, in.g2());
+        model.set(&ModelView::xAngle, in.g2());
+        model.set(&ModelView::yAngle, in.g2());
     }
     if (type == INVENTORY_AS_TEXT) {
         widthMode = heightMode = OF_CELLS;
-        objCounts = UniqueArray<int>(baseWidth * baseHeight);
-        objTypes = UniqueArray<int>(baseWidth * baseHeight);
+        items.edit().objCounts = UniqueArray<int>(baseWidth * baseHeight);
+        items.edit().objTypes = UniqueArray<int>(baseWidth * baseHeight);
         halign = in.g1();
         font = readIdOrNone(in);
         shadowed = readFlag(in);
         color = in.g4();
-        invMarginX = in.g2b();
-        invMarginY = in.g2b();
+        items.set(&Items::marginX, in.g2b());
+        items.set(&Items::marginY, in.g2b());
         allowed.add(USE_ITEM_OPTIONS, readFlag(in));
-        invOptions = allowed.readOptions(in);
+        items.edit().options = allowed.readOptions(in);
     }
     if (type == TOOLTIP) text = in.gjstr();
+    const int buttonType = older->buttonType;
     if (buttonType == SELECTABLE || type == INVENTORY) {
-        useVerb = in.gjstr();
-        useName = in.gjstr();
+        use.set(&Use::verb, in.gjstr());
+        use.set(&Use::name, in.gjstr());
         allowed.bits |= (in.g2() & 0x3F) << 11;  // what it can be used on
     }
     if (buttonType == PLAIN || buttonType == TOGGLE || buttonType == SET_VALUE || buttonType == CONTINUE) {
-        option = in.gjstr();
+        Text option = in.gjstr();
         if (option.length() == 0) option = buttonType == PLAIN ? LocalizedText::of(Phrase::OK) : buttonType == CONTINUE ? LocalizedText::of(Phrase::CONTINUE) : LocalizedText::of(Phrase::SELECT);
+        older.set(&Older::option, option);
         allowed.add(buttonType == CONTINUE ? 0 : 22, true);
     }
     properties = ServerActiveProperties(allowed.bits, -1);
@@ -244,20 +247,20 @@ void Component::decodeNewer(Buffer& in) {
         hFlip = readFlag(in);
     }
     if (type == MODEL) {
-        modelId = readIdOrNone(in);
-        modelOriginX = in.g2b();
-        modelOriginY = in.g2b();
-        modelXAngle = in.g2();
-        modelYAngle = in.g2();
-        modelYOffset = in.g2();
-        modelZoom = in.g2();
-        modelSeqId = readIdOrNone(in);
-        modelOrtho = readFlag(in);
-        modelViewAngle = (int16_t)in.g2();
-        modelNearClip = (int16_t)in.g2();
-        modelTransparent = readFlag(in);
-        if (widthMode != 0) modelViewportWidth = in.g2();
-        if (heightMode != 0) modelViewportHeight = in.g2();
+        model.set(&ModelView::id, readIdOrNone(in));
+        model.set(&ModelView::originX, in.g2b());
+        model.set(&ModelView::originY, in.g2b());
+        model.set(&ModelView::xAngle, in.g2());
+        model.set(&ModelView::yAngle, in.g2());
+        model.set(&ModelView::yOffset, in.g2());
+        model.set(&ModelView::zoom, in.g2());
+        model.set(&ModelView::seqId, readIdOrNone(in));
+        model.set(&ModelView::isOrtho, readFlag(in));
+        model.set(&ModelView::viewAngle, (int16_t)in.g2());
+        model.set(&ModelView::nearClip, (int16_t)in.g2());
+        model.set(&ModelView::isTransparent, readFlag(in));
+        if (widthMode != 0) model.set(&ModelView::viewportWidth, in.g2());
+        if (heightMode != 0) model.set(&ModelView::viewportHeight, in.g2());
     }
     if (type == TEXT) {
         font = readIdOrNone(in);
@@ -283,15 +286,15 @@ void Component::decodeNewer(Buffer& in) {
     // The keys: the upper half of the first byte is which option, from 1; the lower one belongs to the delay
     while (const int first = in.g1()) {
         const int MOST = 10, NEVER = 0xFFF;
-        if (keyCodes == nullptr) {
-            keyRepeatDelays = UniqueArray<int>(MOST);
-            keyCodes = Array<int8_t>(MOST);
-            keyModifiers = Array<int8_t>(MOST);
+        if (keys->codes == nullptr) {
+            keys.edit().repeatDelays = UniqueArray<int>(MOST);
+            keys.edit().codes = Array<int8_t>(MOST);
+            keys.edit().modifiers = Array<int8_t>(MOST);
         }
         const int key = (first >> 4) - 1, delay = (first & 0xF) << 8 | in.g1();
-        keyRepeatDelays.at(key) = delay == NEVER ? -1 : delay;
-        keyCodes.at(key) = in.g1b();
-        keyModifiers.at(key) = in.g1b();
+        keys.edit().repeatDelays.at(key) = delay == NEVER ? -1 : delay;
+        keys->codes.at(key) = in.g1b();
+        keys->modifiers.at(key) = in.g1b();
     }
     optionBase = in.gjstr();
     const int counts = in.g1(), opCount = counts & 0xF, cursorCount = counts >> 4;
@@ -308,19 +311,23 @@ void Component::decodeNewer(Buffer& in) {
     dragDeadzone = in.g1();
     dragDeadtime = in.g1();
     dragRenderBehavior = readFlag(in);
-    useVerb = in.gjstr();
+    use.set(&Use::verb, in.gjstr());
     int targetParam = -1;
     if (ServerActiveProperties(allowed, -1).getTargetMask() != 0) {
         targetParam = readIdOrNone(in);
-        targetCursor = readIdOrNone(in);
-        defaultTargetCursor = readIdOrNone(in);
+        use.set(&Use::cursor, readIdOrNone(in));
+        use.set(&Use::defaultCursor, readIdOrNone(in));
     }
     properties = ServerActiveProperties(allowed, targetParam);
-    for (ScriptCall* const script : {&onLoad, &onMouseOver, &onMouseLeave, &onUseWith, &onUse, &onVarpTransmit, &onInvTransmit, &onStatTransmit, &onTimer,
-             &onOptionClick, &onMouseRepeat, &onClickRepeat, &onDrag, &onRelease, &onHold, &onDragStart, &onDragRelease, &onScroll, &onVarcTransmit, &onVarcstrTransmit}) {
-        *script = decodeScript(in);
+    for (const ScriptCalls::Event event : {ScriptCalls::LOAD, ScriptCalls::MOUSE_OVER, ScriptCalls::MOUSE_LEAVE, ScriptCalls::USE_WITH, ScriptCalls::USE, ScriptCalls::VARP_TRANSMIT, ScriptCalls::INV_TRANSMIT,
+             ScriptCalls::STAT_TRANSMIT, ScriptCalls::TIMER, ScriptCalls::OPTION_CLICK, ScriptCalls::MOUSE_REPEAT, ScriptCalls::CLICK_REPEAT, ScriptCalls::DRAG, ScriptCalls::RELEASE,
+             ScriptCalls::HOLD, ScriptCalls::DRAG_START, ScriptCalls::DRAG_RELEASE, ScriptCalls::SCROLL, ScriptCalls::VARC_TRANSMIT, ScriptCalls::VARCSTR_TRANSMIT}) {
+        scripts.set(event, decodeScript(in));
     }
-    for (UniqueArray<int>* const triggers : {&varpTriggers, &inventoryTriggers, &statTriggers, &varcTriggers, &varcstrTriggers}) *triggers = readTriggers(in);
+    for (UniqueArray<int> Changes::* const triggers : {&Changes::varpTriggers, &Changes::inventoryTriggers, &Changes::statTriggers, &Changes::varcTriggers, &Changes::varcstrTriggers}) {
+        UniqueArray<int> read = readTriggers(in);
+        if (!read.empty()) changes.edit().*triggers = std::move(read);
+    }
 }
 
 ScriptCall Component::decodeScript(Buffer& in) {
@@ -351,35 +358,36 @@ void Component::setOpCursor(int index, int cursor) {
 
 Component::Point Component::slotPosition(int slot) const {
     const int SIZE = 32;
-    Point corner{slot % baseWidth * (invMarginX + SIZE), slot / baseWidth * (invMarginY + SIZE)};
+    Point corner{slot % baseWidth * (items->marginX + SIZE), slot / baseWidth * (items->marginY + SIZE)};
     if (slot < PLACED_SLOTS) {
-        corner.x += invOffsetX.at(slot);
-        corner.y += invOffsetY.at(slot);
+        corner.x += items->offsetX.at(slot);
+        corner.y += items->offsetY.at(slot);
     }
     return corner;
 }
 
 void Component::swapObjs(int slot, int other) {
-    std::swap(objTypes.at(slot), objTypes.at(other));
-    std::swap(objCounts.at(slot), objCounts.at(other));
+    Items& all = items.edit();
+    std::swap(all.objTypes.at(slot), all.objTypes.at(other));
+    std::swap(all.objCounts.at(slot), all.objCounts.at(other));
 }
 
 // Of each line, only the first stretch counts.
 bool Component::buildClickMask(Client& client) {
-    if (!clickMaskStart.empty()) return true;
+    if (!clickMask->starts.empty()) return true;
     const Ref<SoftwareIndexedSprite> sprite = SpriteFile(client.interfaces.spriteProvider, spriteId).softwareIndexedSprite();
     if (sprite == nullptr) return false;
     sprite->fillBox();
-    clickMaskStart = UniqueArray<int>(sprite->height);
-    clickMaskWidth = UniqueArray<int>(sprite->height);
+    clickMask.edit().starts = UniqueArray<int>(sprite->height);
+    clickMask.edit().widths = UniqueArray<int>(sprite->height);
     const auto isEmpty = [](int8_t pixel) { return pixel == 0; };
     for (int y = 0; y < sprite->height; y++) {
         const int8_t* const line = sprite->pixels.begin() + y * sprite->width;
         const int8_t* const end = line + sprite->width;
         const int8_t* start = std::find_if_not(line, end, isEmpty);
         if (start == end) start = line;  // an empty line
-        clickMaskStart.at(y) = (int)(start - line);
-        clickMaskWidth.at(y) = (int)(std::find_if(start, end, isEmpty) - start);
+        clickMask.edit().starts.at(y) = (int)(start - line);
+        clickMask.edit().widths.at(y) = (int)(std::find_if(start, end, isEmpty) - start);
     }
     return true;
 }
@@ -388,7 +396,7 @@ bool Component::buildClickMask(Client& client) {
 
 Ref<Sprite> Component::getInvSprite(Client& client, int slot) const {
     client.componentAssets.loadFailed = false;
-    const int sprite = slot >= 0 && slot < invSprite.length() ? invSprite.at(slot) : -1;
+    const int sprite = slot >= 0 && slot < items->sprites.length() ? items->sprites.at(slot) : -1;
     if (sprite == -1) return nullptr;
     Ref<Sprite> found = client.componentAssets.sprites.get(sprite);
     if (found != nullptr) return found;
@@ -400,7 +408,7 @@ Ref<Sprite> Component::getInvSprite(Client& client, int slot) const {
 
 Ref<Sprite> Component::getSprite(Client& client, bool active) const {
     client.componentAssets.loadFailed = false;
-    const int sprite = active ? activeSpriteId : spriteId;
+    const int sprite = active ? older->activeSpriteId : spriteId;
     if (sprite == -1) return nullptr;
     const int64_t key = (int64_t)sprite + ((int64_t)hasAlpha << 35) + ((int64_t)outlineThickness << 36) + ((int64_t)vFlip << 38) + ((int64_t)hFlip << 39) + ((int64_t)shadowColor << 40);
     const Ref<Sprite> known = client.componentAssets.sprites.get(key);
@@ -449,33 +457,33 @@ Ref<Model> modelFromCache(Client& client, int id, const AnimationFrame& at) {
 
 Ref<Model> Component::getModel(Client& client, const AnimationFrame& at, bool active, Borrowed<PlayerAppearance> appearance) const {
     client.componentAssets.loadFailed = false;
-    const int id = active ? activeModelId : modelId;
-    Ref<Model> model;
-    switch (active ? activeModelType : modelType) {
+    const int id = active ? model->activeId : model->id;
+    Ref<Model> shown;
+    switch (active ? model->activeKind : model->kind) {
     case FROM_CACHE:
         if (id == -1) return nullptr;
-        model = modelFromCache(client, id, at);
+        shown = modelFromCache(client, id, at);
         break;
-    case NPC_HEAD: model = client.npcTypes.get(id)->getHeadModel(client, at); break;
+    case NPC_HEAD: shown = client.npcTypes.get(id)->getHeadModel(client, at); break;
     case PLAYER_HEAD:
         if (appearance == nullptr) return nullptr;
-        model = appearance->getHeadModel(client, at);
+        shown = appearance->getHeadModel(client, at);
         break;
-    case OBJECT: model = client.objTypes.get(id)->getModel(client, at.nextFrame, at.time, at.seq, 10, at.frame); break;
+    case OBJECT: shown = client.objTypes.get(id)->getModel(client, at.nextFrame, at.time, at.seq, 10, at.frame); break;
     case NPC_BODY: {
         BodyPose pose;
         pose.action = at;
-        model = client.npcTypes.get(id)->getBodyModel(client, pose);
+        shown = client.npcTypes.get(id)->getBodyModel(client, pose);
         break;
     }
     case OTHER_HEAD:  // described by the number
         if (appearance == nullptr) return nullptr;
-        model = appearance->getHeadModel(client, ushr(modelId, 16), modelId & 0xFFFF, modelFrameCycle, at);
+        shown = appearance->getHeadModel(client, ushr(model->id, 16), model->id & 0xFFFF, model->frameCycle, at);
         break;
     default: return nullptr;
     }
-    client.componentAssets.loadFailed = model == nullptr;
-    return model;
+    client.componentAssets.loadFailed = shown == nullptr;
+    return shown;
 }
 
 } // namespace rt4

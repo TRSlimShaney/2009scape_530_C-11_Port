@@ -219,14 +219,14 @@ void setObject(Client& client, Packet& in, int) {
         client.stateChanges.fromServer(Change::VIEW, id, type->xAngle2D, type->yAngle2D, type->zoom2d);
         client.stateChanges.fromServer(Change::MODEL_OFFSET, id, type->xOffset2D, type->zAngle2D, type->yOffset2D);
     } else if (obj == -1) {
-        component.modelType = Component::NO_MODEL;
+        component.model.set(&Component::ModelView::kind, Component::NO_MODEL);
     } else {
         const Ref<ObjType> type = client.objTypes.get(obj);
-        component.modelType = Component::OBJECT;
-        component.modelId = obj;
-        component.modelXAngle = type->xAngle2D;
-        component.modelYAngle = type->yAngle2D;
-        component.modelZoom = divide(type->zoom2d * 100, count);
+        component.model.set(&Component::ModelView::kind, Component::OBJECT);
+        component.model.set(&Component::ModelView::id, obj);
+        component.model.set(&Component::ModelView::xAngle, type->xAngle2D);
+        component.model.set(&Component::ModelView::yAngle, type->yAngle2D);
+        component.model.set(&Component::ModelView::zoom, divide(type->zoom2d * 100, count));
         client.interfaces.redraw(component);
     }
 }
@@ -266,9 +266,9 @@ int readInventory(Client& client, Packet& in, Ref<Component>& component) {
 }
 
 void setSlot(Client& client, int inventory, const Ref<Component>& component, int slot, int obj, int count) {
-    if (component != nullptr && slot >= 0 && slot < component->objTypes.length()) {
-        component->objTypes.at(slot) = obj;
-        component->objCounts.at(slot) = count;
+    if (component != nullptr && slot >= 0 && slot < component->items->objTypes.length()) {
+        component->items.edit().objTypes.at(slot) = obj;
+        component->items.edit().objCounts.at(slot) = count;
     }
     client.inventories.set(inventory, slot, obj - 1, count);
 }
@@ -283,8 +283,8 @@ void setInventory(Client& client, Packet& in, int) {
     Ref<Component> component;
     const int inventory = readInventory(client, in, component);
     if (component != nullptr) {
-        std::fill(component->objTypes.begin(), component->objTypes.end(), 0);
-        std::fill(component->objCounts.begin(), component->objCounts.end(), 0);
+        std::fill(component->items.edit().objTypes.begin(), component->items.edit().objTypes.end(), 0);
+        std::fill(component->items.edit().objCounts.begin(), component->items.edit().objCounts.end(), 0);
     }
     client.inventories.empty(inventory);
     const int size = in.g2();
@@ -310,7 +310,7 @@ void setInventorySlots(Client& client, Packet& in, int length) {
 
 void clearInventory(Client& client, Packet& in, int) {
     Component& component = client.interfaces.needComponent(in.mg4());
-    std::fill(component.objTypes.begin(), component.objTypes.end(), 0);
+    std::fill(component.items.edit().objTypes.begin(), component.items.edit().objTypes.end(), 0);
     client.interfaces.redraw(component);
 }
 

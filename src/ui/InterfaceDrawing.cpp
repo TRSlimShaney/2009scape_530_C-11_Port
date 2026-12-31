@@ -143,16 +143,16 @@ void updateDesignButton(Client& client, Component& c, bool isForMen) {
     InterfaceDrawing& drawing = client.interfaceDrawing;
     if (drawing.designSprite == -1) {
         drawing.designSprite = c.spriteId;
-        drawing.activeDesignSprite = c.activeSpriteId;
+        drawing.activeDesignSprite = c.older->activeSpriteId;
     }
     c.spriteId = client.user.defaultAppearance->gender == isForMen ? drawing.designSprite : drawing.activeDesignSprite;
 }
 
 void turnPlayer(Client& client, Component& c, int player) {
-    c.modelXAngle = 150;
-    c.modelYAngle = truncToInt(std::sin((double)client.cycle / 40.0) * 256.0) & 0x7FF;
-    c.modelType = Component::OWN_BODY;
-    c.modelId = player;
+    c.model.set(&Component::ModelView::xAngle, 150);
+    c.model.set(&Component::ModelView::yAngle, truncToInt(std::sin((double)client.cycle / 40.0) * 256.0) & 0x7FF);
+    c.model.set(&Component::ModelView::kind, Component::OWN_BODY);
+    c.model.set(&Component::ModelView::id, player);
 }
 
 void updateContents(Client& client, Component& c) {
@@ -163,14 +163,14 @@ void updateContents(Client& client, Component& c) {
     case 328: {
         const Player& self = *client.players.self;
         if (self.username == nullptr) {
-            c.modelId = 0;
+            c.model.set(&Component::ModelView::id, 0);
             break;
         }
         turnPlayer(client, c, ((int)self.username.toBase37() << 11) + 2047);
-        c.modelSeqId = self.movement.id;
-        c.seqFrame = self.movement.frame;
-        c.seqNextFrame = self.movement.nextFrame;
-        c.seqCycle = 0;
+        c.model.set(&Component::ModelView::seqId, self.movement.id);
+        c.model.set(&Component::ModelView::seqFrame, self.movement.frame);
+        c.model.set(&Component::ModelView::seqNextFrame, self.movement.nextFrame);
+        c.model.set(&Component::ModelView::seqCycle, 0);
         break;
     }
     }
@@ -267,9 +267,9 @@ bool drawContents(Client& client, Hidden& my, const Placed& p) {
 
 int colorOf(Client& client, const Placed& p, bool isActive) {
     const Component& c = *p.component;
-    const int hovered = isActive ? c.activeOverColor : c.overColor;
+    const int hovered = isActive ? c.older->activeOverColor : c.older->overColor;
     if (p.isHovered(client) && hovered != 0) return hovered;
-    return isActive ? c.activeColor : c.color;
+    return isActive ? c.older->activeColor : c.color;
 }
 
 void drawRectangle(Client& client, const Placed& p) {
@@ -309,7 +309,7 @@ void drawText(Client& client, const Placed& p) {
         return;
     }
     const bool isActive = OldScripts::isActive(client, c);
-    Text text = isActive && c.activeText.length() > 0 ? c.activeText : c.text;
+    Text text = isActive && c.older->activeText.length() > 0 ? c.older->activeText : c.text;
     int color = colorOf(client, p, isActive);
     if (c.isNewer && c.objId != -1) {
         const Ref<ObjType> item = client.objTypes.get(c.objId);
@@ -374,13 +374,13 @@ void drawSprite(Client& client, const Placed& p) {
 }
 
 Ref<Model> playerModel(Client& client, const Component& c, const Ref<SeqType>& seq) {
-    if (c.modelId == -1) return client.user.defaultAppearance->getBodyModel(client, BodyPose());
+    if (c.model->id == -1) return client.user.defaultAppearance->getBodyModel(client, BodyPose());
     // Its lowest bits are who it is, the others are of the name.
-    const int id = c.modelId & 0x7FF;
+    const int id = c.model->id & 0x7FF;
     const Ref<Player> player = client.players.players.at(id == client.players.selfId ? 2047 : id);
-    if (player == nullptr || (int)player->username.toBase37() << 11 != (c.modelId & ~0x7FF)) return nullptr;
+    if (player == nullptr || (int)player->username.toBase37() << 11 != (c.model->id & ~0x7FF)) return nullptr;
     BodyPose pose;
-    pose.action = AnimationFrame(seq, c.seqFrame, -1, 0);
+    pose.action = AnimationFrame(seq, c.model->seqFrame, -1, 0);
     return player->appearance->getBodyModel(client, pose);
 }
 
@@ -388,17 +388,17 @@ Ref<Model> playerModel(Client& client, const Component& c, const Ref<SeqType>& s
 Ref<Model> modelOf(Client& client, const Placed& p, int& yOffset) {
     Component& c = *p.component;
     const bool isActive = OldScripts::isActive(client, c);
-    const int seqId = isActive ? c.activeModelSeqId : c.modelSeqId;
+    const int seqId = isActive ? c.model->activeSeqId : c.model->seqId;
     const Ref<SeqType> seq = seqId == -1 ? Ref<SeqType>() : client.seqTypes.get(seqId);
     if (c.objId != -1) {
         const Ref<ObjType> item = client.objTypes.get(c.objId)->getCountVariant(client, c.objCount);
-        const Ref<Model> model = item->getModel(client, c.seqNextFrame, c.seqCycle, seq, 1, c.seqFrame);
+        const Ref<Model> model = item->getModel(client, c.model->seqNextFrame, c.model->seqCycle, seq, 1, c.model->seqFrame);
         if (model == nullptr) client.interfaces.redraw(*p.component);
         else yOffset = -model->getMinY() / 2;
         return model;
     }
-    if (c.modelType == Component::OWN_BODY) return playerModel(client, c, seq);
-    const AnimationFrame frame = seqId == -1 ? AnimationFrame() : AnimationFrame(seq, c.seqFrame, c.seqNextFrame, c.seqCycle);
+    if (c.model->kind == Component::OWN_BODY) return playerModel(client, c, seq);
+    const AnimationFrame frame = seqId == -1 ? AnimationFrame() : AnimationFrame(seq, c.model->seqFrame, c.model->seqNextFrame, c.model->seqCycle);
     const Ref<Model> model = c.getModel(client, frame, isActive, client.players.self->appearance);
     if (model == nullptr) redrawIfFailed(client, p.component);
     return model;
@@ -410,32 +410,32 @@ void drawModel(Client& client, const Placed& p) {
     if (model == nullptr) return;
 
     const Component& c = *p.component;
-    const int scaleX = c.modelViewportWidth > 0 ? divide(c.width << 8, c.modelViewportWidth) : 256;
-    const int scaleY = c.modelViewportHeight > 0 ? divide(c.height << 8, c.modelViewportHeight) : 256;
-    const int centerX = p.x + c.width / 2 + ((scaleX * c.modelOriginX) >> 8);
-    const int centerY = p.y + c.height / 2 + ((scaleY * c.modelOriginY) >> 8);
+    const int scaleX = c.model->viewportWidth > 0 ? divide(c.width << 8, c.model->viewportWidth) : 256;
+    const int scaleY = c.model->viewportHeight > 0 ? divide(c.height << 8, c.model->viewportHeight) : 256;
+    const int centerX = p.x + c.width / 2 + ((scaleX * c.model->originX) >> 8);
+    const int centerY = p.y + c.height / 2 + ((scaleY * c.model->originY) >> 8);
     int roll = 0, x = 0;
-    int y = (Wrapping(MathUtils::sin.at(c.modelXAngle)) * c.modelZoom) >> 16;
-    int z = (Wrapping(MathUtils::cos.at(c.modelXAngle)) * c.modelZoom) >> 16;
+    int y = (Wrapping(MathUtils::sin.at(c.model->xAngle)) * c.model->zoom) >> 16;
+    int z = (Wrapping(MathUtils::cos.at(c.model->xAngle)) * c.model->zoom) >> 16;
     if (c.isNewer) {
-        roll = c.modelYOffset;
-        x = c.modelXOffset;
-        y += c.modelZOffset + yOffset;
-        z += c.modelZOffset;
+        roll = c.model->yOffset;
+        x = c.model->xOffset;
+        y += c.model->zOffset + yOffset;
+        z += c.model->zOffset;
     }
 
     if (!client.gl.enabled) {
         client.rasteriser.setCenter(centerX, centerY);
-        if (c.isNewer && c.modelOrtho) castRef<SoftwareModel>(model)->drawWithoutPerspective(client, c.modelYAngle, roll, c.modelXAngle, x, y, z, c.modelZoom);
-        else model->draw(client, c.modelYAngle, roll, c.modelXAngle, x, y, z, -1);
+        if (c.isNewer && c.model->isOrtho) castRef<SoftwareModel>(model)->drawWithoutPerspective(client, c.model->yAngle, roll, c.model->xAngle, x, y, z, c.model->zoom);
+        else model->draw(client, c.model->yAngle, roll, c.model->xAngle, x, y, z, -1);
         client.rasteriser.resetCenter();
         return;
     }
-    if (c.modelOrtho) {
-        client.gl.setupModelPreview(centerX, centerY, c.modelZoom, c.modelViewAngle, scaleX, scaleY);
+    if (c.model->isOrtho) {
+        client.gl.setupModelPreview(centerX, centerY, c.model->zoom, c.model->viewAngle, scaleX, scaleY);
     } else {
         client.gl.setFullscreenCamera(centerX, centerY, scaleX, scaleY);
-        client.gl.setDepthBias(c.modelNearClip, (float)c.modelViewAngle * 1.5f);
+        client.gl.setDepthBias(c.model->nearClip, (float)c.model->viewAngle * 1.5f);
     }
     client.gl.restoreLighting();
     client.gl.setDepthTestEnabled(true);
@@ -447,9 +447,9 @@ void drawModel(Client& client, const Placed& p) {
         setClip(client, p.clip);
         client.gameView.isDepthUsed = false;
     }
-    if (c.modelTransparent) client.gl.disableDepthMask();
-    model->draw(client, c.modelYAngle, roll, c.modelXAngle, x, y, z, -1);
-    if (c.modelTransparent) client.gl.enableDepthMask();
+    if (c.model->isTransparent) client.gl.disableDepthMask();
+    model->draw(client, c.model->yAngle, roll, c.model->xAngle, x, y, z, -1);
+    if (c.model->isTransparent) client.gl.enableDepthMask();
 }
 
 // ---- Older interfaces only: inventories, tooltips and scrollbars ----
@@ -484,7 +484,7 @@ void drawItem(Client& client, const Placed& p, int slot, int x, int y) {
     const bool isHeld = client.heldItem.isHeld(c, slot);
     if (!p.clip.touches(x, y, 32) && !isHeld) return;
     const bool isSelected = client.selection.kind == Selection::ITEM && client.selection.itemSlot == slot && client.selection.inventoryId == c.id;
-    const Ref<Sprite> sprite = ObjPicture::get(client, isSelected ? ObjPicture::WHITE : ObjPicture::BLACK, c.objTypes.at(slot) - 1, c.objDrawText, c.objCounts.at(slot), isSelected ? 0 : 0x302020);
+    const Ref<Sprite> sprite = ObjPicture::get(client, isSelected ? ObjPicture::WHITE : ObjPicture::BLACK, c.items->objTypes.at(slot) - 1, c.objDrawText, c.items->objCounts.at(slot), isSelected ? 0 : 0x302020);
     if (client.rasteriser.replacedTexture) client.screenAreas.all[p.area].isStale = true;
     if (sprite == nullptr) client.interfaces.redraw(*p.component);
     else if (isHeld) drawHeldItem(client, p, *sprite, x, y);
@@ -498,9 +498,9 @@ void drawInventory(Client& client, const Placed& p) {
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
         const Component::Point corner = c.slotPosition(slot);
         const int x = p.x + corner.x, y = p.y + corner.y;
-        if (c.objTypes.at(slot) > 0) {
+        if (c.items->objTypes.at(slot) > 0) {
             drawItem(client, p, slot, x, y);
-        } else if (!c.invSprite.empty() && slot < WITH_BACKGROUND) {
+        } else if (!c.items->sprites.empty() && slot < WITH_BACKGROUND) {
             const Ref<Sprite> background = c.getInvSprite(client, slot);
             if (background != nullptr) background->render(client, x, y);
             else redrawIfFailed(client, p.component);
@@ -517,11 +517,11 @@ void drawInventoryAsText(Client& client, const Placed& p) {
     }
     const int shadow = c.shadowed ? 0 : -1;
     for (int slot = 0; slot < c.baseWidth * c.baseHeight; slot++) {
-        if (c.objTypes.at(slot) <= 0) continue;
-        const Ref<ObjType> item = client.objTypes.get(c.objTypes.at(slot) - 1);
+        if (c.items->objTypes.at(slot) <= 0) continue;
+        const Ref<ObjType> item = client.objTypes.get(c.items->objTypes.at(slot) - 1);
         Text text = MiniMenu::ITEM_COLOR + item->name + "</col>";
-        if (item->stackable == 1 || c.objCounts.at(slot) != 1) text = text + " x" + itemCount(c.objCounts.at(slot));
-        const int x = p.x + slot % c.baseWidth * (c.invMarginX + 115), y = p.y + slot / c.baseWidth * (c.invMarginY + 12);
+        if (item->stackable == 1 || c.items->objCounts.at(slot) != 1) text = text + " x" + itemCount(c.items->objCounts.at(slot));
+        const int x = p.x + slot % c.baseWidth * (c.items->marginX + 115), y = p.y + slot / c.baseWidth * (c.items->marginY + 12);
         if (c.halign == 0) font->renderLeft(client, text, x, y, c.color, shadow);
         else if (c.halign == 1) font->renderCenter(client, text, x + 57, y, c.color, shadow);
         else font->renderRight(client, text, x + 114, y, c.color, shadow);

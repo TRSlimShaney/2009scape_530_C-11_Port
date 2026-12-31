@@ -44,8 +44,8 @@ void ClientProt::sendButtonClick(Client& client, const Text& opBase, int childId
     if (component == nullptr) {
         return;
     }
-    if (component->onOptionClick != nullptr) {
-        HookRequest request(component, component->onOptionClick);
+    if (component->scripts.has(ScriptCalls::OPTION_CLICK)) {
+        HookRequest request(component, component->scripts.get(ScriptCalls::OPTION_CLICK));
         request.opBase = opBase;
         request.op = op;
         ScriptRunner::run(client, request);

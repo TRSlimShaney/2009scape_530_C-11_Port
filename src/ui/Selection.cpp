@@ -52,8 +52,8 @@ void Selection::pick(const Component& picked) {
     const Ref<Component> component = client_.interfaces.getComponent(picked.id, picked.childId);
     if (component == nullptr) return;
     const ServerActiveProperties properties = client_.interfaces.getServerActiveProperties(*component);
-    const int targetCursor = component->targetCursor, defaultCursor = component->defaultTargetCursor;
-    runHook(client_, component, component->onUse);
+    const int targetCursor = component->use->cursor, defaultCursor = component->use->defaultCursor;
+    runHook(client_, component, component->scripts.get(ScriptCalls::USE));
     kind = COMPONENT;
     componentId = component->id;
     childId = component->childId;
@@ -63,7 +63,7 @@ void Selection::pick(const Component& picked) {
     client_.miniMenu.defaultCursor = defaultCursor;
     verb = verbOf(*component);
     if (verb == nullptr) verb = "Null";
-    name = (component->isNewer ? component->optionBase : "<col=00ff00>" + component->useName) + "<col=ffffff>";
+    name = (component->isNewer ? component->optionBase : "<col=00ff00>" + component->use->name) + "<col=ffffff>";
     client_.interfaces.redraw(*component);
 }
 
@@ -74,7 +74,7 @@ void Selection::cancel() {
     } else if (kind == COMPONENT) {
         const Ref<Component> component = client_.interfaces.getComponent(componentId, childId);
         if (component != nullptr) {
-            runHook(client_, component, component->onUseWith);
+            runHook(client_, component, component->scripts.get(ScriptCalls::USE_WITH));
             client_.interfaces.redraw(*component);
         }
         client_.miniMenu.defaultCursor = -1;
@@ -94,7 +94,7 @@ bool Selection::isUsableOn(Target target, const ParamTable& params) {
 
 Text Selection::verbOf(const Component& component) {
     if (client_.interfaces.getServerActiveProperties(component).getTargetMask() == 0) return nullptr;
-    if (component.useVerb != nullptr && component.useVerb.trim().length() > 0) return component.useVerb;
+    if (component.use->verb != nullptr && component.use->verb.trim().length() > 0) return component.use->verb;
     return client_.cheats.qaOpTest ? Text("Hidden-use") : Text(nullptr);
 }
 

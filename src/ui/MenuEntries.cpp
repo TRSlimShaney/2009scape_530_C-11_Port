@@ -257,18 +257,18 @@ void addGround(Client& client, int x, int y) {
 void addButton(Client& client, const Component& c) {
     enum Button { NONE, PLAIN, SELECTABLE, CLOSE, TOGGLE, SET_VALUE, CONTINUE };  // of the older interfaces
     const auto add = [&](const Text& op, int action, int child) { client.miniMenu.add(Entry(op, "", action, 0, child, c.id)); };
-    switch (c.buttonType) {
-    case PLAIN: add(c.option, A::BUTTON, 0); break;
+    switch (c.older->buttonType) {
+    case PLAIN: add(c.older->option, A::BUTTON, 0); break;
     case CLOSE: add(LocalizedText::of(Phrase::CLOSE), A::CLOSE, 0); break;
-    case TOGGLE: add(c.option, A::TOGGLE, 0); break;
-    case SET_VALUE: add(c.option, A::SET_VALUE, 0); break;
+    case TOGGLE: add(c.older->option, A::TOGGLE, 0); break;
+    case SET_VALUE: add(c.older->option, A::SET_VALUE, 0); break;
     case CONTINUE:
-        if (client.interfaces.waitingComponent == nullptr) add(c.option, A::CONTINUE, -1);
+        if (client.interfaces.waitingComponent == nullptr) add(c.older->option, A::CONTINUE, -1);
         break;
     case SELECTABLE: {
         if (client.selection.kind == Selection::COMPONENT) break;
         const Text verb = client.selection.verbOf(c);
-        if (verb != nullptr) client.miniMenu.add(Entry(verb, "<col=00ff00>" + c.useName, A::USE_COMPONENT, 0, -1, c.id));
+        if (verb != nullptr) client.miniMenu.add(Entry(verb, "<col=00ff00>" + c.use->name, A::USE_COMPONENT, 0, -1, c.id));
         break;
     }
     default: break;
@@ -276,7 +276,7 @@ void addButton(Client& client, const Component& c) {
 }
 
 void addItem(Client& client, const Component& c, const ServerActiveProperties& properties, int slot) {
-    const ObjType& type = *client.objTypes.get(c.objTypes.at(slot) - 1);
+    const ObjType& type = *client.objTypes.get(c.items->objTypes.at(slot) - 1);
     const Thing item{ITEM_COLOR + type.name, type.id, slot, c.id};
     const bool hasOptions = properties.isObjOpsEnabled();
     if (client.selection.kind == Selection::ITEM && hasOptions) {
@@ -287,7 +287,7 @@ void addItem(Client& client, const Component& c, const ServerActiveProperties& p
         if (hasOptions) item.addOptions(client, type.iops, ITEM_ACTIONS, 3, 4);
         if (properties.isObjUseEnabled()) item.add(client, LocalizedText::of(Phrase::USE), A::USE_ITEM, client.miniMenu.useCursor);
         if (hasOptions) item.addOptions(client, type.iops, ITEM_ACTIONS, 0, 2);
-        item.addOptions(client, c.invOptions, INVENTORY_ACTIONS, 0, 4);
+        item.addOptions(client, c.items->options, INVENTORY_ACTIONS, 0, 4);
         item.add(client, LocalizedText::of(Phrase::EXAMINE), A::EXAMINE_ITEM, client.miniMenu.examineCursor);
     }
 }
@@ -298,7 +298,7 @@ void addInventory(Client& client, const Component& c, const ServerActiveProperti
         if (mouseX < corner.x || mouseX >= corner.x + 32 || mouseY < corner.y || mouseY >= corner.y + 32) continue;
         client.heldItem.hovered = const_cast<Component*>(&c);
         client.heldItem.hoveredSlot = slot;
-        if (c.objTypes.at(slot) > 0) addItem(client, c, properties, slot);
+        if (c.items->objTypes.at(slot) > 0) addItem(client, c, properties, slot);
     }
 }
 
@@ -306,7 +306,7 @@ void addOptions(Client& client, const Component& c, const ServerActiveProperties
     for (int i = last; i >= first; i--) {
         const Text op = client.interfaces.getOp(c, i);
         if (op == nullptr) continue;
-        const bool isOn = properties.isButtonEnabled(i) || c.onOptionClick != nullptr;
+        const bool isOn = properties.isButtonEnabled(i) || c.scripts.has(ScriptCalls::OPTION_CLICK);
         const int cursor = isOn && !c.opCursors.empty() && i < c.opCursors.length() ? c.opCursors.at(i) : -1;
         client.miniMenu.add(Entry(op, c.optionBase, action, i + 1, c.childId, c.id, cursor));
     }

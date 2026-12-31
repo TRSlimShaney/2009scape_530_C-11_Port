@@ -44,7 +44,7 @@ void runHook(Client& client, const Ref<Component>& source, const ScriptCall& cal
 }
 
 void drop(Client& client, const Ref<Component>& component, int x, int y) {
-    if (component->onDragRelease != nullptr) runHook(client, component, component->onDragRelease, client.dragging.target, x, y);
+    if (component->scripts.has(ScriptCalls::DRAG_RELEASE)) runHook(client, component, component->scripts.get(ScriptCalls::DRAG_RELEASE), client.dragging.target, x, y);
     if (client.dragging.target == nullptr || areaByServer(client, *component) == nullptr) return;
     Packet& out = client.protocol.outboundBuffer;
     out.p1isaac(ClientProt::DROP_COMPONENT);
@@ -126,7 +126,7 @@ void Dragging::update() {
     if (cycles > component->dragDeadtime && moved > component->dragDeadzone) hasMoved = true;
 
     const int x = at.x - my.area.x + area->scrollX, y = at.y - my.area.y + area->scrollY;
-    if (hasMoved && component->onDragStart != nullptr) runHook(client_, component, component->onDragStart, nullptr, x, y);
+    if (hasMoved && component->scripts.has(ScriptCalls::DRAG_START)) runHook(client_, component, component->scripts.get(ScriptCalls::DRAG_START), nullptr, x, y);
     if (client_.mouse.pressedButton != 0) return;
     if (hasMoved) {
         drop(client_, component, x, y);

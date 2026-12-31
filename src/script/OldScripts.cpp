@@ -74,12 +74,12 @@ private:
         const Ref<Component> inventory = client_.interfaces.getComponent(Wrapping(parent << 16) + next());
         const int item = next();
         if (hasFailed_ || item == -1 || (client_.objTypes.get(item)->members && !client_.login.mapMembers)) return 0;
-        if (inventory == nullptr || inventory->objTypes.empty()) return fail();
+        if (inventory == nullptr || inventory->items->objTypes.empty()) return fail();
         Wrapping count;
-        for (int i = 0; i < inventory->objTypes.length(); i++) {
-            if (inventory->objTypes.at(i) != item + 1) continue;
+        for (int i = 0; i < inventory->items->objTypes.length(); i++) {
+            if (inventory->items->objTypes.at(i) != item + 1) continue;
             if (isAny) return UNLIMITED;
-            count += inventory->objCounts.at(i);
+            count += inventory->items->objCounts.at(i);
         }
         return count;
     }
@@ -118,16 +118,16 @@ private:
 } // namespace
 
 int OldScripts::run(Client& client, const Component& component, int index) {
-    if (component.valueScripts.empty() || index >= component.valueScripts.length()) return -2;
-    return OldScript(client, component.valueScripts.at(index)).run();
+    if (component.older->valueScripts.empty() || index >= component.older->valueScripts.length()) return -2;
+    return OldScript(client, component.older->valueScripts.at(index)).run();
 }
 
 bool OldScripts::isActive(Client& client, const Component& component) {
-    if (component.comparisons.empty()) return false;
-    for (int i = 0; i < component.comparisons.length(); i++) {
-        const int value = run(client, component, i), other = component.comparedWith.at(i);
+    if (component.older->comparisons.empty()) return false;
+    for (int i = 0; i < component.older->comparisons.length(); i++) {
+        const int value = run(client, component, i), other = component.older->comparedWith.at(i);
         bool isMet = false;
-        switch (component.comparisons.at(i)) {
+        switch (component.older->comparisons.at(i)) {
         case 2: isMet = value < other; break;
         case 3: isMet = value > other; break;
         case 4: isMet = value != other; break;

@@ -144,8 +144,8 @@ void setSize(ScriptRun& s, C c) {
     const int* const n = s.numbers(4);
     c->baseWidth = n[0];
     c->baseHeight = n[1];
-    c->modelViewportWidth = 0;
-    c->modelViewportHeight = 0;
+    c->model.set(&Component::ModelView::viewportWidth, 0);
+    c->model.set(&Component::ModelView::viewportHeight, 0);
     c->widthMode = (int8_t)clamp(n[2], 0, 4);
     c->heightMode = (int8_t)clamp(n[3], 0, 4);
     resized(s.client, c);
@@ -154,8 +154,8 @@ void setSize(ScriptRun& s, C c) {
 int scrolledTo(int wanted, int most) { return std::max(std::min(wanted, most), 0); }
 
 void setModel(Client& client, C c, int type, int id) {
-    c->modelType = type;
-    c->modelId = id;
+    c->model.set(&Component::ModelView::kind, type);
+    c->model.set(&Component::ModelView::id, id);
     redraw(client, c, DelayedStateChange::MODEL);
 }
 
@@ -168,20 +168,20 @@ void setItem(ScriptRun& s, C c) {
     tell(s.client, c, DelayedStateChange::MODEL_OFFSET);
     c->objId = n[0];
     if (n[0] == -1) {
-        c->modelId = -1;
-        c->modelType = Component::FROM_CACHE;
+        c->model.set(&Component::ModelView::id, -1);
+        c->model.set(&Component::ModelView::kind, Component::FROM_CACHE);
         return;
     }
     c->objCount = n[1];
     const Ref<ObjType> type = s.client.objTypes.get(n[0]);
-    c->modelXOffset = type->xOffset2D;
-    c->modelZOffset = type->yOffset2D;
-    c->modelXAngle = type->xAngle2D;
-    c->modelYAngle = type->yAngle2D;
-    c->modelYOffset = type->zAngle2D;
-    c->modelZoom = type->zoom2d;
-    const int width = c->modelViewportWidth > 0 ? c->modelViewportWidth : c->baseWidth;
-    if (width > 0) c->modelZoom = c->modelZoom * 32 / width;
+    c->model.set(&Component::ModelView::xOffset, type->xOffset2D);
+    c->model.set(&Component::ModelView::zOffset, type->yOffset2D);
+    c->model.set(&Component::ModelView::xAngle, type->xAngle2D);
+    c->model.set(&Component::ModelView::yAngle, type->yAngle2D);
+    c->model.set(&Component::ModelView::yOffset, type->zAngle2D);
+    c->model.set(&Component::ModelView::zoom, type->zoom2d);
+    const int width = c->model->viewportWidth > 0 ? c->model->viewportWidth : c->baseWidth;
+    if (width > 0) c->model.set(&Component::ModelView::zoom, c->model->zoom * 32 / width);
     c->objDrawText = !isWithoutNumber;
 }
 
@@ -222,27 +222,30 @@ const ComponentInstruction LOOKS[] = {
     {1108, [](ScriptRun& s, C c) { setModel(s.client, c, 1, s.number()); }},
     {1109, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(6);
-        c->modelXOffset = n[0];
-        c->modelZOffset = n[1];
-        c->modelXAngle = n[2];
-        c->modelYAngle = n[3];
-        c->modelYOffset = n[4];
-        c->modelZoom = n[5];
+        c->model.set(&Component::ModelView::xOffset, n[0]);
+        c->model.set(&Component::ModelView::zOffset, n[1]);
+        c->model.set(&Component::ModelView::xAngle, n[2]);
+        c->model.set(&Component::ModelView::yAngle, n[3]);
+        c->model.set(&Component::ModelView::yOffset, n[4]);
+        c->model.set(&Component::ModelView::zoom, n[5]);
         redraw(s.client, c, DelayedStateChange::VIEW);
         tell(s.client, c, DelayedStateChange::MODEL_OFFSET);
     }},
     {1110, [](ScriptRun& s, C c) {
         const int animation = s.number();
-        if (c->modelSeqId != animation) {
-            c->modelSeqId = animation;
-            c->seqFrame = 0;
-            c->seqCycle = 0;
-            c->seqNextFrame = 1;
+        if (c->model->seqId != animation) {
+            c->model.set(&Component::ModelView::seqId, animation);
+            c->model.set(&Component::ModelView::seqFrame, 0);
+            c->model.set(&Component::ModelView::seqCycle, 0);
+            c->model.set(&Component::ModelView::seqNextFrame, 1);
             s.client.interfaces.redraw(*c);
         }
         tell(s.client, c, DelayedStateChange::ANIMATION);
     }},
-    {1111, setFlag<&Component::modelOrtho>},
+    {1111, [](ScriptRun& s, C c) {
+        c->model.set(&Component::ModelView::isOrtho, s.flag());
+        s.client.interfaces.redraw(*c);
+    }},
     {1112, [](ScriptRun& s, C c) {
         const Text text = s.text();
         if (text != c->text) {
@@ -273,13 +276,13 @@ const ComponentInstruction LOOKS[] = {
     }},
     {1121, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        c->modelViewAngle = (int16_t)n[0];
-        c->modelNearClip = (int16_t)n[1];
+        c->model.set(&Component::ModelView::viewAngle, (int16_t)n[0]);
+        c->model.set(&Component::ModelView::nearClip, (int16_t)n[1]);
         s.client.interfaces.redraw(*c);
     }},
     {1122, setFlag<&Component::hasAlpha>},
     {1123, [](ScriptRun& s, C c) {
-        c->modelZoom = s.number();
+        c->model.set(&Component::ModelView::zoom, s.number());
         redraw(s.client, c, DelayedStateChange::VIEW);
     }},
     {1200, setItem},
@@ -306,12 +309,12 @@ const ComponentInstruction DEEDS[] = {
     {1303, [](ScriptRun& s, C c) { c->dragDeadzone = s.number(); }},
     {1304, [](ScriptRun& s, C c) { c->dragDeadtime = s.number(); }},
     {1305, [](ScriptRun& s, C c) { c->optionBase = s.text(); }},
-    {1306, [](ScriptRun& s, C c) { c->useVerb = s.text(); }},
+    {1306, [](ScriptRun& s, C c) { c->use.set(&Component::Use::verb, s.text()); }},
     {1307, [](ScriptRun&, C c) { c->ops.clear(); }},
     {1308, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        c->targetCursor = n[0];
-        c->defaultTargetCursor = n[1];
+        c->use.set(&Component::Use::cursor, n[0]);
+        c->use.set(&Component::Use::defaultCursor, n[1]);
     }},
     {1309, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
@@ -322,39 +325,39 @@ const ComponentInstruction DEEDS[] = {
 // The scripts that a component runs when something happens, and for some, what has to change.
 struct Hook {
     int opcode;
-    ScriptCall Component::* script;
-    UniqueArray<int> Component::* triggers;
+    ScriptCalls::Event event;
+    UniqueArray<int> Component::Changes::* triggers;
 };
 const Hook HOOKS[] = {
-    {1400, &Component::onClickRepeat, nullptr},
-    {1401, &Component::onHold, nullptr},
-    {1402, &Component::onRelease, nullptr},
-    {1403, &Component::onMouseOver, nullptr},
-    {1404, &Component::onMouseLeave, nullptr},
-    {1405, &Component::onDragStart, nullptr},
-    {1406, &Component::onUseWith, nullptr},
-    {1407, &Component::onVarpTransmit, &Component::varpTriggers},
-    {1408, &Component::onTimer, nullptr},
-    {1409, &Component::onOptionClick, nullptr},
-    {1410, &Component::onDragRelease, nullptr},
-    {1411, &Component::onDrag, nullptr},
-    {1412, &Component::onMouseRepeat, nullptr},
-    {1414, &Component::onInvTransmit, &Component::inventoryTriggers},
-    {1415, &Component::onStatTransmit, &Component::statTriggers},
-    {1416, &Component::onUse, nullptr},
-    {1417, &Component::onScroll, nullptr},
-    {1418, &Component::onMsg, nullptr},
-    {1419, &Component::onKey, nullptr},
-    {1420, &Component::onFriendTransmit, nullptr},
-    {1421, &Component::onClanTransmit, nullptr},
-    {1422, &Component::onMiscTransmit, nullptr},
-    {1423, &Component::onDialogAbort, nullptr},
-    {1424, &Component::onWidgetsOpenClose, nullptr},
-    {1425, &Component::onStockTransmit, nullptr},
-    {1426, &Component::onMinimapUnlock, nullptr},
-    {1427, &Component::onResize, nullptr},
-    {1428, &Component::onVarcTransmit, &Component::varcTriggers},
-    {1429, &Component::onVarcstrTransmit, &Component::varcstrTriggers},
+    {1400, ScriptCalls::CLICK_REPEAT, nullptr},
+    {1401, ScriptCalls::HOLD, nullptr},
+    {1402, ScriptCalls::RELEASE, nullptr},
+    {1403, ScriptCalls::MOUSE_OVER, nullptr},
+    {1404, ScriptCalls::MOUSE_LEAVE, nullptr},
+    {1405, ScriptCalls::DRAG_START, nullptr},
+    {1406, ScriptCalls::USE_WITH, nullptr},
+    {1407, ScriptCalls::VARP_TRANSMIT, &Component::Changes::varpTriggers},
+    {1408, ScriptCalls::TIMER, nullptr},
+    {1409, ScriptCalls::OPTION_CLICK, nullptr},
+    {1410, ScriptCalls::DRAG_RELEASE, nullptr},
+    {1411, ScriptCalls::DRAG, nullptr},
+    {1412, ScriptCalls::MOUSE_REPEAT, nullptr},
+    {1414, ScriptCalls::INV_TRANSMIT, &Component::Changes::inventoryTriggers},
+    {1415, ScriptCalls::STAT_TRANSMIT, &Component::Changes::statTriggers},
+    {1416, ScriptCalls::USE, nullptr},
+    {1417, ScriptCalls::SCROLL, nullptr},
+    {1418, ScriptCalls::MSG, nullptr},
+    {1419, ScriptCalls::KEY, nullptr},
+    {1420, ScriptCalls::FRIEND_TRANSMIT, nullptr},
+    {1421, ScriptCalls::CLAN_TRANSMIT, nullptr},
+    {1422, ScriptCalls::MISC_TRANSMIT, nullptr},
+    {1423, ScriptCalls::DIALOG_ABORT, nullptr},
+    {1424, ScriptCalls::WIDGETS_OPEN_CLOSE, nullptr},
+    {1425, ScriptCalls::STOCK_TRANSMIT, nullptr},
+    {1426, ScriptCalls::MINIMAP_UNLOCK, nullptr},
+    {1427, ScriptCalls::RESIZE, nullptr},
+    {1428, ScriptCalls::VARC_TRANSMIT, &Component::Changes::varcTriggers},
+    {1429, ScriptCalls::VARCSTR_TRANSMIT, &Component::Changes::varcstrTriggers},
 };
 
 // A text says of what kinds the arguments are, a letter each: s for a text. With a Y at its end,
@@ -382,8 +385,8 @@ void setHook(ScriptRun& s, C c) {
     c->hasScripts = true;
     const Hook* const hook = std::find_if(std::begin(HOOKS), std::end(HOOKS), [&](const Hook& one) { return one.opcode == s.opcode(); });
     if (hook == std::end(HOOKS)) return;
-    (*c).*hook->script = call;
-    if (hook->triggers != nullptr) (*c).*hook->triggers = std::move(triggers);
+    c->scripts.set(hook->event, call);
+    if (hook->triggers != nullptr && !(triggers.empty() && ((*c->changes).*hook->triggers).empty())) c->changes.edit().*hook->triggers = std::move(triggers);
 }
 
 // ---- Asking ------------------------------------------------------------------------------------
@@ -402,13 +405,13 @@ const ComponentInstruction QUESTIONS[] = {
     {1602, [](ScriptRun& s, C c) { s.push(c->text); }},
     {1603, getNumber<&Component::contentWidth>},
     {1604, getNumber<&Component::contentHeight>},
-    {1605, getNumber<&Component::modelZoom>},
-    {1606, getNumber<&Component::modelXAngle>},
-    {1607, getNumber<&Component::modelYOffset>},
-    {1608, getNumber<&Component::modelYAngle>},
+    {1605, [](ScriptRun& s, C c) { s.push(c->model->zoom); }},
+    {1606, [](ScriptRun& s, C c) { s.push(c->model->xAngle); }},
+    {1607, [](ScriptRun& s, C c) { s.push(c->model->yOffset); }},
+    {1608, [](ScriptRun& s, C c) { s.push(c->model->yAngle); }},
     {1609, getNumber<&Component::alpha>},
-    {1610, getNumber<&Component::modelXOffset>},
-    {1611, getNumber<&Component::modelZOffset>},
+    {1610, [](ScriptRun& s, C c) { s.push(c->model->xOffset); }},
+    {1611, [](ScriptRun& s, C c) { s.push(c->model->zOffset); }},
     {1612, getNumber<&Component::spriteId>},
     {1700, getNumber<&Component::objId>},
     {1701, [](ScriptRun& s, C c) { s.push(c->objId == -1 ? 0 : c->objCount); }},
