@@ -54,7 +54,15 @@ public:
     Array<int8_t> read(int kind, int id, int source);
     void add(int kind, int id, int source, const Array<int8_t>& bytes);
 
+    // The next map has these squares (x << 8 | y), and what was read for all of a square is kept in memory while it is on the map:
+    // where the player walks on, about half of the squares stay. Only as long as hasRoom(bytes) says so.
+    void keepSquares(const std::vector<int32_t>& squares);
+    void forgetKept() { packs_.clear(); }
+    int64_t keptBytes() const;
+    std::function<bool(int)> hasRoom;
+
     int written = 0, used = 0;  // packs, since they were opened
+    int reused = 0;             // of these, from memory
     int64_t size() const;  // bytes, of the packs
 
 private:
@@ -79,6 +87,11 @@ private:
         int number = -1;  // in the file
         int64_t used = 0;
     };
+    struct KeptPack {
+        Place place;
+        Entry entry;
+        Array<int8_t> bytes;  // as they are in the file
+    };
     struct Thing {
         int32_t kind, id, source, length;
     };
@@ -101,6 +114,8 @@ private:
     bool isActive_ = false, isRead_ = false;
     Place place_{-1, 0};
     std::vector<Place> others_;  // after beginWith
+    std::vector<int32_t> keptSquares_;
+    std::vector<KeptPack> packs_;
     std::vector<Found> things_;     // of the packs
     std::vector<Added> added_;
 
@@ -111,6 +126,7 @@ private:
     bool readIndex();
     void readPacks();
     void readPack(const Place& place);
+    Array<int8_t> bytesOf(const Place& place, const Entry& entry);  // null if they are damaged
     int find(int kind, int id, int source);  // in things_, or -1
     void write();
 };

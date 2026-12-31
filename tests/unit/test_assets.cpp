@@ -695,6 +695,39 @@ void testPlaces(bool isPacked) {
         files.close();
     }
     {
+        PlaceFiles files;
+        files.open(open);
+        bool hasRoom = true;
+        files.hasRoom = [&](int) { return hasRoom; };
+        // How many of the squares 50 to 53 came from memory
+        const auto readSquares = [&](int count) {
+            const int before = files.reused;
+            for (int square = 50; square < 54; square++) {
+                files.begin(PlaceFiles::SQUARE, square * 64, 3200);
+                for (int id = 0; id < count; id++) {
+                    const Array<int8_t> right = thing(square, id), had = files.read(3, id, 1);
+                    if (had == nullptr) files.add(3, id, 1, right);
+                    else check(had.length() == right.length() && std::equal(had.begin(), had.end(), right.begin()), "another thing in a kept square");
+                }
+                files.end();
+            }
+            return files.reused - before;
+        };
+        const auto idOf = [](int square) { return (int32_t)(square << 8 | 50); };
+        readSquares(20);
+        check(readSquares(20) == 0 && files.keptBytes() == 0, "kept without being asked for");
+        files.keepSquares({idOf(50), idOf(51), idOf(52)});
+        check(readSquares(20) == 0 && readSquares(20) == 3 && files.keptBytes() > 0, "kept squares");
+        files.keepSquares({idOf(52), idOf(53)});
+        check(readSquares(20) == 1 && readSquares(20) == 2, "the squares that stay");
+        readSquares(25);  // writes them anew
+        check(readSquares(25) == 0 && readSquares(25) == 2, "squares that were written again");
+        files.forgetKept();
+        hasRoom = false;
+        check(readSquares(25) == 0 && readSquares(25) == 0 && files.keptBytes() == 0, "kept without room");
+        files.close();
+    }
+    {
         FileOnDisk file(std::string("test_assets_") + PlaceFiles::DATA, FileOnDisk::READ_WRITE);
         for (int64_t at = 900; at < file.length(); at += 50021) { const int8_t damage = 77; file.write(at, &damage, 1); }
         file.close();

@@ -29,6 +29,8 @@ public:
     // False if there is too little left to make the model of a player or NPC, and a console would run out. It is asked for
     // again in the next frame; meanwhile PlayerLimit and NpcLimit make room.
     bool hasRoomForModel();
+    // For what only saves reading it again. It goes before anything that shows does.
+    bool hasRoomToKeep(int bytes) const;
     static int64_t kept();  // of the room, for new animations and what is only needed for a moment
     void frame();
 

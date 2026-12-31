@@ -165,6 +165,9 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     Hidden& my = *hidden;
     if (plane < 0 || plane > 3) throw BoundsError("no level " + std::to_string(plane));
     if (client_.scene.centralZoneX == zoneX && client_.scene.centralZoneY == zoneY && (client_.scene.centralPlane == plane || client_.scene.allLevelsAreVisible())) return;
+    std::vector<int32_t> squares;
+    if (!client_.scene.dynamicMapRegion) for (const Region& region : regions) squares.push_back(regionId(region));
+    client_.mediaFiles.places.keepSquares(squares);
     client_.scene.centralZoneX = zoneX;
     client_.scene.centralZoneY = zoneY;
     client_.scene.centralPlane = plane;

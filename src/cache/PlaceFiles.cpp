@@ -27,7 +27,7 @@ void PlaceFiles::open(const Open& file, int64_t most) {
     most_ = most;
     squares_.clear();
     for (Kept& kept : kept_) kept = Kept();
-    written = used = 0;
+    written = used = reused = 0;
     data_ = file(DATA, INT64_MAX);
     index_ = file(INDEX, INT64_MAX);
     if (readIndex()) return;
@@ -48,6 +48,7 @@ void PlaceFiles::close() {
         *file = nullptr;
     }
     isActive_ = false;
+    keepSquares({});
 }
 
 bool PlaceFiles::readIndex() {
@@ -137,14 +138,41 @@ void PlaceFiles::readPacks() {
     for (const Place& other : others_) readPack(other);
 }
 
+Array<int8_t> PlaceFiles::bytesOf(const Place& place, const Entry& entry) {
+    for (const KeptPack& pack : packs_) {
+        if (pack.place.square != place.square || pack.place.number != place.number || pack.entry.at != entry.at || pack.entry.length != entry.length || pack.entry.check != entry.check) continue;
+        reused++;
+        return pack.bytes;
+    }
+    const Array<int8_t> bytes((int)entry.length);
+    data_->readFully((int64_t)entry.at * UNIT, bytes.data(), (int)entry.length);
+    if (MediaFiles::checkOf(bytes.data(), bytes.length()) != entry.check) return nullptr;
+    const bool isOfSquare = place.number == BLOCKS + (SQUARE - TYPES) || place.number == BLOCKS + (WATER_SQUARE - TYPES);
+    if (isOfSquare && std::find(keptSquares_.begin(), keptSquares_.end(), place.square) != keptSquares_.end() && hasRoom && hasRoom(bytes.length())) {
+        packs_.erase(std::remove_if(packs_.begin(), packs_.end(), [&](const KeptPack& old) { return old.place.square == place.square && old.place.number == place.number; }), packs_.end());
+        packs_.push_back({place, entry, bytes});
+    }
+    return bytes;
+}
+
+void PlaceFiles::keepSquares(const std::vector<int32_t>& squares) {
+    keptSquares_ = squares;
+    packs_.erase(std::remove_if(packs_.begin(), packs_.end(), [&](const KeptPack& pack) { return std::find(squares.begin(), squares.end(), pack.place.square) == squares.end(); }), packs_.end());
+}
+
+int64_t PlaceFiles::keptBytes() const {
+    int64_t all = 0;
+    for (const KeptPack& pack : packs_) all += pack.bytes.length();
+    return all;
+}
+
 void PlaceFiles::readPack(const Place& place) {
     const Entry entry = entryOf(place);
     if (entry.length == 0) return;
     const size_t before = things_.size();
     try {
-        Array<int8_t> bytes((int)entry.length);
-        data_->readFully((int64_t)entry.at * UNIT, bytes.data(), (int)entry.length);
-        if (MediaFiles::checkOf(bytes.data(), bytes.length()) != entry.check) return;
+        Array<int8_t> bytes = bytesOf(place, entry);
+        if (bytes == nullptr) return;
         if (Packing::isPacked(bytes.data(), bytes.length())) bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
         if (bytes == nullptr) return;
         MediaBytes from(bytes);

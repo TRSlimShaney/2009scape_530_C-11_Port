@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "cache/MediaFiles.h"
 #include "client/Client.h"
 #include "config/ConsoleProfile.h"
 #include "core/MemoryUse.h"
@@ -24,6 +25,8 @@ bool MemoryMeter::hasRoomForModel() {
     return false;
 }
 
+bool MemoryMeter::hasRoomToKeep(int bytes) const { return !MemoryUse::isCounted() || room() - now().total() - bytes >= kept() * 8 / 3; }
+
 int64_t MemoryMeter::kept() { return ConsoleProfile::isSd() ? 3 << 19 : 3 << 20; }
 
 MemoryMeter::Use MemoryMeter::now() const {
@@ -37,6 +40,7 @@ MemoryMeter::Use MemoryMeter::now() const {
 
 void MemoryMeter::frame() {
     if (!MemoryUse::isCounted()) return;
+    if (client_.mediaFiles.places.keptBytes() > 0 && !hasRoomToKeep(0)) client_.mediaFiles.places.forgetKept();
     const Use use = now();
     peak = std::max(peak, use.total() - use.own + std::max(use.own, MemoryUse::takePeak()));
     const int64_t time = MonotonicClock::currentTimeMillis();
