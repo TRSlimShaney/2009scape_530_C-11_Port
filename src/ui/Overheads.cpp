@@ -248,7 +248,7 @@ void Overheads::draw(Client& client) {
     for (int i = 0; i < client.npcs.size; i++) {
         const int id = client.npcs.ids[i];
         const Ref<Npc> npc = client.npcs.npcs.at(id);
-        if (npc != nullptr && npc->isVisible()) drawPerson(client, *npc, nullptr, npc.get(), id, messages);
+        if (npc != nullptr && npc->isVisible() && !npc->isLeftOut) drawPerson(client, *npc, nullptr, npc.get(), id, messages);
     }
     for (int i = 0; i < (int)messages.size(); i++) {
         makeRoom(messages, i);

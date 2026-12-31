@@ -9,6 +9,7 @@
 #include "core/MonotonicClock.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/Rasteriser.h"
+#include "world/NpcLimit.h"
 #include "world/PlayerLimit.h"
 #include "world/PlayerList.h"
 #include "world/PlayerSight.h"
@@ -36,6 +37,7 @@ void MemoryMeter::frame() {
     const auto mb = [](int64_t bytes) { return (double)bytes / (1 << 20); };
     std::printf("memory: own %.1f, textures %.1f, geometry %.1f, screen %.1f, total %.1f MB (peak %.1f, room %.0f), %d of %d other players drawn, %d in view hidden by others or things\n", mb(use.own), mb(use.textures), mb(use.geometry),
                 mb(use.screen), mb(use.total()), mb(peak), mb(room()), client_.playerLimit.drawn(), client_.players.size, client_.playerSight.hidden());
+    std::printf("kinds of NPCs: %d drawn, %d waiting for their turn\n", client_.npcLimit.drawn(), client_.npcLimit.waiting());
     if (client_.rasteriser.usesList) {
         const Rasteriser::Counts& counts = client_.rasteriser.counts;
         std::printf("triangles: %d (%d of one colour, %d shaded, %d with a texture; %d see-through; %d more left out), %d KB in %d lists with %d textures\n", counts.triangles(), counts.flat,

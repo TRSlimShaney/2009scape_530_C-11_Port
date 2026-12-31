@@ -189,6 +189,7 @@
 #include "world/Occlusion.h"
 #include "world/SmoothMotion.h"
 #include "world/Crowd.h"
+#include "world/NpcLimit.h"
 #include "world/PlayerLimit.h"
 #include "world/PlayerSight.h"
 #include "world/CharacterShadow.h"
@@ -326,6 +327,7 @@ struct Client::Parts {
     Occlusion occlusion;
     SmoothMotion smoothMotion;
     Crowd crowd;
+    NpcLimit npcLimit;
     PlayerLimit playerLimit;
     PlayerSight playerSight;
     CharacterShadow characterShadow;
@@ -425,6 +427,7 @@ struct Client::Parts {
           occlusion(client),
           smoothMotion(client),
           crowd(client),
+          npcLimit(client),
           playerLimit(client),
           playerSight(client),
           characterShadow(client),
@@ -555,6 +558,7 @@ Client::Client()
     , occlusion(parts_->occlusion)
     , smoothMotion(parts_->smoothMotion)
     , crowd(parts_->crowd)
+    , npcLimit(parts_->npcLimit)
     , playerLimit(parts_->playerLimit)
     , playerSight(parts_->playerSight)
     , characterShadow(parts_->characterShadow)

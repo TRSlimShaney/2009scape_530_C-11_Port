@@ -7,9 +7,12 @@
 #include "client/Client.h"
 #include "client/MemoryMeter.h"
 #include "config/ConsoleProfile.h"
+#include "config/NpcTypeList.h"
+#include "config/SeqTypeList.h"
 #include "core/MonotonicClock.h"
 #include "ui/HintArrow.h"
 #include "ui/MiniMap.h"
+#include "world/NpcLimit.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
@@ -48,7 +51,17 @@ void PlayerLimit::choose() {
         checkAt_ = time + CHECK_EVERY;
         // Some is kept for what is only needed for a moment.
         const int64_t kept = ConsoleProfile::isSd() ? MB : 3 * MB, perPlayer = ConsoleProfile::isSd() ? MB / 16 : MB / 8;
-        const bool isOver = adjust(MemoryMeter::room() - kept - client_.memoryMeter.now().total(), std::max(drawn_ - client_.playerModels.count(), 0), perPlayer, time);
+        const int64_t free = MemoryMeter::room() - kept - client_.memoryMeter.now().total(), perKind = 2 * perPlayer;
+        // The kinds of NPCs that wait come before more players.
+        const int unmade = std::max(drawn_ - client_.playerModels.count(), 0) + client_.npcLimit.waiting() * 2;
+        const bool hasFewest = drawn_ <= LEAST;
+        const bool isOver = adjust(free, unmade, perPlayer, time);
+        if ((free >= 0 || hasFewest) && client_.npcLimit.adjust(free, perKind, time) && time >= tidyAt_) {
+            tidyAt_ = time + TIDY_EVERY;
+            client_.npcTypes.removeUnused();
+            client_.seqTypes.removeUnused();
+            client_.memoryMeter.trimAt = 0;
+        }
         if (isOver && drawn_ > LEAST) {
             client_.playerModels.removeUnused();
             if (time >= tidyAt_) {

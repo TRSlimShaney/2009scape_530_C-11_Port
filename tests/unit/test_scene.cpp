@@ -85,6 +85,7 @@
 #include "world/Occlusion.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
+#include "world/NpcLimit.h"
 #include "world/PlayerLimit.h"
 #include "world/PlayerList.h"
 #include "world/PlayerSight.h"
@@ -1791,6 +1792,91 @@ void testTriangleList() {
     std::printf("%s triangle list\n", wrong == 0 ? "ok  " : "FAIL");
 }
 
+// Not in the original: kinds of NPCs that take turns. Every kind here has two NPCs, a tile farther than the last kind.
+void testNpcLimit() {
+    Client& client = theClient();
+    NpcLimit& limit = client.npcLimit;
+    int wrong = 0;
+    const auto expect = [&wrong](bool isRight, const char* what) {
+        if (!isRight) wrong++, std::printf("FAIL npc limit: %s\n", what);
+    };
+    Player& self = *client.players.self;
+    const int faced = self.faceEntity, cycle = client.cycle, size = client.npcs.size, selfId = client.players.selfId;
+    const std::vector<int> ids(client.npcs.ids.begin(), client.npcs.ids.begin() + std::max(size, 24));
+    const int FIRST = 5000, KINDS = 12;
+    self.faceEntity = -1;
+    client.players.selfId = 7;
+    client.npcs.size = 2 * KINDS;
+    for (int i = 0; i < 2 * KINDS; i++) {
+        const Ref<Npc> npc = makeRef<Npc>();
+        const Ref<NpcType> type = makeRef<NpcType>();
+        type->id = 20000 + i % KINDS;
+        npc->setType(type);
+        npc->faceEntity = -1;
+        npc->xFine = self.xFine + (i % KINDS + 1) * 128;
+        npc->yFine = self.yFine;
+        client.npcs.npcs[FIRST + i] = npc;
+        client.npcs.ids[i] = FIRST + i;
+    }
+    const auto isDrawn = [&](int kind) {
+        const bool first = !client.npcs.npcs[FIRST + kind]->isLeftOut, second = !client.npcs.npcs[FIRST + KINDS + kind]->isLeftOut;
+        expect(first == second, "a kind stays together");
+        return first;
+    };
+    const auto shown = [&] {
+        std::vector<int> all;
+        for (int i = 0; i < KINDS; i++) if (isDrawn(i)) all.push_back(i);
+        return all;
+    };
+    limit.choose(KINDS, 1000);
+    expect((int)shown().size() == KINDS && limit.waiting() == 0, "all with enough room");
+    limit.choose(6, 10000);
+    const std::vector<int> before = shown();
+    expect(before.size() == 6 && limit.drawn() == 6 && limit.waiting() == 6 && isDrawn(0) && isDrawn(1) && isDrawn(2), "the nearest");
+    limit.choose(6, 10000 + NpcLimit::TURN - 1);
+    expect(shown() == before, "a turn lasts");
+    std::vector<int> times(KINDS);
+    for (int turn = 1; turn <= 3; turn++) {
+        limit.choose(6, 10000 + turn * NpcLimit::TURN);
+        expect(shown().size() == 6, "never more than there is room for");
+        for (int one : shown()) times[one]++;
+    }
+    expect(std::all_of(times.begin(), times.end(), [](int count) { return count >= 1; }) && times[0] == 3, "all get a turn");
+    self.faceEntity = FIRST + 11;
+    client.npcs.npcs[FIRST + KINDS + 10]->faceEntity = 32768 + 7;
+    for (int turn = 4; turn < 8; turn++) {
+        limit.choose(6, 10000 + turn * NpcLimit::TURN);
+        expect(isDrawn(11) && isDrawn(10) && shown().size() == 6, "who has to do with the user");
+    }
+
+    // How it follows the memory
+    const int64_t mb = 1 << 20;
+    limit.choose(KINDS, 100000);
+    expect(!limit.adjust(mb, mb / 8, 100000) && limit.limit() == NpcLimit::NO_LIMIT, "no limit while there is room");
+    expect(limit.adjust(-mb / 4, mb / 8, 100000) && limit.limit() == 10, "as many fewer as needed");
+    limit.adjust(-mb / 4, mb / 8, 100250);
+    expect(limit.limit() == 10, "waits for what that gave");
+    limit.adjust(-10 * mb, mb / 8, 102000);
+    expect(limit.limit() == NpcLimit::LEAST, "never fewer than a few");
+    limit.choose(limit.limit(), 102000);
+    limit.adjust(mb, mb / 8, 103000);
+    expect(limit.limit() == NpcLimit::LEAST, "not more at once");
+    limit.adjust(mb, mb / 8, 111000);
+    expect(limit.limit() == NpcLimit::LEAST + 1, "one more at a time");
+    limit.choose(KINDS, 112000);
+    limit.adjust(mb, mb / 8, 113000);
+    expect(limit.limit() == NpcLimit::NO_LIMIT, "no limit when none wait");
+
+    for (int i = 0; i < 2 * KINDS; i++) client.npcs.npcs[FIRST + i] = nullptr;
+    std::copy(ids.begin(), ids.end(), client.npcs.ids.begin());
+    client.npcs.size = size;
+    client.players.selfId = selfId;
+    client.cycle = cycle;
+    self.faceEntity = faced;
+    failures += wrong;
+    if (wrong == 0) std::printf("ok   npc limit\n");
+}
+
 // Not in the original: ChipFiller on what can be worked out by hand.
 void testChipFiller() {
     const int SIZE = 64;
@@ -2253,6 +2339,7 @@ int run(int argc, char** argv) {
     std::printf("%d lines, %d differ\n", lineNo, failures);
     if (game) testPartAnimation();
     if (game) testPlayerLimit();
+    if (game) testNpcLimit();
     if (game) testTriangleList();
     if (game) testChipFiller();
     return failures == 0 ? 0 : 1;

@@ -14,6 +14,7 @@ class NpcType;
 class Npc : public PathingEntity {
 public:
     Ref<NpcType> type;  // null once it's gone
+    bool isLeftOut = false;  // not drawn for lack of memory (NpcLimit)
 
     Npc();
     ~Npc() override;

@@ -35,6 +35,8 @@ void SeqTypeList::clean() {
     animFramesets.clean(MAX_AGE);
 }
 
+void SeqTypeList::removeUnused() { animFramesets.removeUnused(); }
+
 void SeqTypeList::removeOld() {
     ConfigList::removeOld();
     animFramesets.removeOld();

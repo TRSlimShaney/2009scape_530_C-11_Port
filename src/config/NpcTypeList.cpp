@@ -27,6 +27,8 @@ void NpcTypeList::clean() {
     headModels.clean(MAX_AGE);
 }
 
+void NpcTypeList::removeUnused() { models.removeUnused(); }
+
 void NpcTypeList::removeOld() {
     ConfigList::removeOld();
     models.removeOld();

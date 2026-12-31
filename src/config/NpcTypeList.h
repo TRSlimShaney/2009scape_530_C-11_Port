@@ -20,6 +20,7 @@ public:
     void clear();
     void clean();
     void removeOld();
+    void removeUnused();  // the models; see ObjectCache
 
 private:
     friend class ConfigList;

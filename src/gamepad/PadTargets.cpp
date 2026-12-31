@@ -167,7 +167,7 @@ void look(Client& client, Hidden& my) {
     };
     for (int i = 0; i < client.npcs.size; i++) {
         const Ref<Npc> npc = client.npcs.npcs.at(client.npcs.ids[i]);
-        if (npc == nullptr || !npc->isVisible()) continue;
+        if (npc == nullptr || !npc->isVisible() || npc->isLeftOut) continue;
         Ref<NpcType> type = npc->type;
         if (type->variants) type = type->getVariant(client);
         if (type == nullptr || !type->interactive || (!hasOption(type->ops) && !usingSomething(client))) continue;

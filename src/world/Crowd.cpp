@@ -11,6 +11,7 @@
 #include "core/Object.h"
 #include "ui/MiniMap.h"
 #include "world/Npc.h"
+#include "world/NpcLimit.h"
 #include "world/NpcList.h"
 #include "world/Player.h"
 #include "world/PlayerLimit.h"
@@ -96,7 +97,10 @@ struct Crowd::Hidden {
 Crowd::Crowd(Client& client) : client_(client), hidden(new Hidden()) {}
 Crowd::~Crowd() = default;
 
-void Crowd::begin() { std::memset(hidden->counts, 0, sizeof hidden->counts); }
+void Crowd::begin() {
+    std::memset(hidden->counts, 0, sizeof hidden->counts);
+    client_.npcLimit.choose();  // not in the original
+}
 
 void Crowd::addSelf() {
     const Ref<Player>& self = client_.players.self;
@@ -121,7 +125,7 @@ void Crowd::addPlayers() {
 
 void Crowd::addNpcs(bool withPriority) {
     const auto isShown = [withPriority, this](const Ref<Npc>& npc) {
-        return npc != nullptr && npc->isVisible() && npc->type->toprenderpriority == withPriority && npc->type->isThere(client_);
+        return npc != nullptr && npc->isVisible() && !npc->isLeftOut && npc->type->toprenderpriority == withPriority && npc->type->isThere(client_);
     };
     for (int i = 0; i < client_.npcs.size; i++) {
         const Ref<Npc>& npc = client_.npcs.npcs.at(client_.npcs.ids[i]);
