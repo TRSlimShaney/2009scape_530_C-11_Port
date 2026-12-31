@@ -20,7 +20,7 @@
 
 extern "C" {
 extern const uint8_t sceneFile[];
-extern const uint32_t VuPrograms[], VuProgramsEnd[], VuPlain[], VuTextured[], VuCopied[];
+extern const uint32_t VuPrograms[], VuProgramsEnd[], VuShared[], VuPlain[], VuTextured[], VuCopied[];
 extern unsigned char msx[];  // libdebug's letters: 8 bytes each
 }
 
@@ -68,14 +68,19 @@ void waitForChip() {
 }
 
 void loadPrograms() {
-    const int bytes = (int)((const uint8_t*)VuProgramsEnd - (const uint8_t*)VuPrograms), pairs = bytes / 8, quadwords = (bytes + 15) / 16;
-    if (pairs > 256) stop("The vector unit's programs are too long.\n");
-    uint32_t* const chain = static_cast<uint32_t*>(memalign(64, (size_t)(quadwords + 2) * 16));
-    std::memset(chain, 0, (size_t)(quadwords + 2) * 16);
-    chain[0] = 1u << 28 | (uint32_t)quadwords;
-    chain[3] = 0x4A000000 | (uint32_t)(pairs & 0xFF) << 16;  // they go to the start of its program memory
-    std::memcpy(chain + 4, VuPrograms, (size_t)bytes);
-    chain[4 + quadwords * 4] = 7u << 28;
+    const int pairs = (int)((const uint8_t*)VuProgramsEnd - (const uint8_t*)VuPrograms) / 8, most = 256;  // at a time
+    uint32_t* const chain = static_cast<uint32_t*>(memalign(64, (size_t)(pairs / 2 + pairs / most + 4) * 16));
+    uint32_t* to = chain;
+    for (int done = 0; done < pairs; done += most) {
+        const int count = pairs - done < most ? pairs - done : most, quadwords = (count + 1) / 2;
+        std::memset(to, 0, (size_t)(quadwords + 1) * 16);
+        to[0] = 1u << 28 | (uint32_t)quadwords;
+        to[3] = 0x4A000000 | (uint32_t)(count & 0xFF) << 16 | (uint32_t)done;
+        std::memcpy(to + 4, VuPrograms + done * 2, (size_t)count * 8);
+        to += (quadwords + 1) * 4;
+    }
+    std::memset(to, 0, 16);
+    to[0] = 7u << 28;
     __asm__ volatile("ctc2 %0, $28\n\tsync.p" : : "r"(0x200));  // stops the unit and
     at(VIF1_FBRST) = 1;  // its input, whatever they did
     FlushCache(0);
@@ -196,7 +201,7 @@ public:
         const auto place = [](const uint32_t* program) { return (int)((const uint8_t*)program - (const uint8_t*)VuPrograms) / 8; };
         Room kept = makeRoom(KEPT);
         Room rooms[2] = {makeRoom(ROOM), makeRoom(ROOM)};
-        Frame frame(file_, {place(VuPlain), place(VuTextured), place(VuCopied)}, target, kept);
+        Frame frame(file_, {place(VuShared), place(VuPlain), place(VuTextured), place(VuCopied)}, target, kept);
         if (!frame.isValid()) stop("The scene can't be used, or it is too large.\n");
 
         Frame::Choice all, unseen, moving;
@@ -215,6 +220,7 @@ public:
         line("ONE SCENE OF THE GAME, %d X %d", Target::WIDTH, Target::HEIGHT);
         line("%d MODELS, %d MOVE, %d CUT OFF", counts.placements, counts.moving, counts.near);
         line("%d TRIANGLES, %d OF THEM MOVE", counts.triangles, counts.movingTriangles);
+        line("%d CORNERS WRITTEN FOR EACH FRAME", counts.corners);
         line(" ");
         line("PROCESSOR, PREPARING    %s MS", inMs(ofAll.make));
         line("DRAWING IT              %s MS", inMs(ofAll.draw));

@@ -295,6 +295,7 @@ private:
         if (op < 60) {
             if (op < 4) each([](float a, float b, float) { return a + b; }, t.f[part]);
             else if (op >= 8 && op < 12) each([](float a, float b, float c) { return c + a * b; }, t.f[part]);
+            else if (op >= 24 && op < 28) each([](float a, float b, float) { return a * b; }, t.f[part]);
             else if (op == 28) {
                 if (quotientAt_ > cycles && quotientAt_ - cycles > 7) fail("a quotient that isn't ready");
                 each([](float a, float b, float) { return a * b; }, quotient_);
@@ -443,7 +444,7 @@ public:
                 if (at + 1 + needed > waiting_.size()) break;  // the rest comes later
                 const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&waiting_[at + 1]);
                 const int to = (code & 0x3FF) + ((code & 0x8000) != 0 ? top_ : 0);
-                if ((code & 0x3FF) + count > 256) fail("more than a half has room for", count);
+                if ((code & 0x3FF) + count > 209) fail("more than a half has room for", count);
                 for (int i = 0; i < count; i++) {
                     Quad& quad = unit_.memory[to + i];
                     for (int k = 0; k < 4; k++) {
@@ -495,7 +496,7 @@ int main(int argc, char** argv) {
     std::vector<uint8_t> keptMemory(KEPT + 64), roomMemory(ROOM + 64);
     const uint32_t keptAt = 0x1000000, roomAt = 0x1800000;
     ps2::Room kept(aligned(keptMemory), keptAt, KEPT), room(aligned(roomMemory), roomAt, ROOM);
-    ps2::Frame frame(scene, {assembled.program("VuPlain"), assembled.program("VuTextured"), assembled.program("VuCopied")}, target, kept);
+    ps2::Frame frame(scene, {assembled.program("VuShared"), assembled.program("VuPlain"), assembled.program("VuTextured"), assembled.program("VuCopied")}, target, kept);
     if (!frame.isValid()) fail("the scene can't be used");
     ps2::Frame::Choice choice;
     choice.onlyMoving = argc > 4;
@@ -526,7 +527,7 @@ int main(int argc, char** argv) {
     if (!input.isEmpty() || !chip.isFinished) fail("it never ends");
 
     const ps2::Frame::Counts& counts = frame.counts;
-    std::printf("%d models, %d of them moving, %d turned by the processor; %d triangles to the unit, %d of them put together anew, %d copied, %d batches\n", counts.placements, counts.moving, counts.near, counts.triangles, counts.movingTriangles, counts.copied, counts.batches);
+    std::printf("%d models, %d of them moving, %d turned by the processor; %d triangles to the unit, %d of them move, with %d corners written anew; %d copied, %d batches\n", counts.placements, counts.moving, counts.near, counts.triangles, counts.movingTriangles, counts.corners, counts.copied, counts.batches);
     std::printf("%lld triangles drawn, %lld seen from behind; %lld pixels; %lld KB to the chip; %u textures\n", chip.triangles, chip.notDrawn, chip.pixels, chip.taken * 16 >> 10, header.textures.count);
     std::printf("the unit: %.2f million cycles, %.2f of them waiting; %.1f ms at 294.9 MHz; %lld KB to it, at least %.1f ms\n", (double)unit.cycles / 1e6, (double)(unit.waited) / 1e6, (double)unit.cycles / 294912, input.words * 4 >> 10, (double)input.words * 4 / 2.4e6);
     std::printf("memory: %zu KB kept, %zu KB for the frame\n", kept.used() >> 10, room.used() >> 10);

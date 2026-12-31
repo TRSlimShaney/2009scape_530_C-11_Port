@@ -32,7 +32,7 @@ private:
 };
 
 struct Programs {  // where they begin, in pairs of instructions
-    int plain, textured, copied;
+    int shared, plain, textured, copied;
 };
 
 // What the graphics chip's memory has where
@@ -45,6 +45,8 @@ struct Target {
 struct Batch {  // some triangles of a shape, as the vector unit takes them after a matrix
     uint32_t address;
     int quadwords;
+    uint32_t firstCorner;  // of Built::corners, for a model that moves
+    int corners;           // or 0 if they are in it already
 };
 
 class Frame {
@@ -65,7 +67,8 @@ public:
         int placements = 0, moving = 0;
         int near = 0;              // that the processor had to turn, as they reach out of what the chip knows
         int triangles = 0;         // handed to the vector unit
-        int movingTriangles = 0;   // that were put together anew for this frame
+        int movingTriangles = 0;   // of what moves
+        int corners = 0;           // that were written for this frame
         int copied = 0;            // that were on the picture already
         int batches = 0;
     };
@@ -83,15 +86,19 @@ private:
     bool isValid_ = false;
     float scaleX_ = 1, scaleY_ = 1, middleX_ = 0, middleY_ = 0;  // from the file's picture to the chip's places
 
-    struct Built {  // of the shapes that don't move
+    // Of each shape. One that moves only gets its corners anew in every frame, not its colors, and what is seen through as
+    // a whole, which is little.
+    struct Built {
         std::vector<Batch> batches, seeThrough;
+        std::vector<uint16_t> corners;  // which of the shape's each batch takes, one batch after the other
         bool isMade = false;
     };
     std::vector<Built> built_;
     std::vector<Batch> anew_;
     std::vector<scene::Corner> cut_;
 
-    bool build(const scene::Shape& shape, bool seeThrough, Room& room, std::vector<Batch>& to) const;
+    bool buildShared(const scene::Shape& shape, bool moves, Room& room, Built& to) const;
+    bool buildSeeThrough(const scene::Shape& shape, Room& room, std::vector<Batch>& to) const;
     bool place(Room& room, const scene::Placement& placement, bool seeThrough);
     bool reachesTooFar(const scene::Placement& placement) const;
     bool turnHere(Room& room, const scene::Placement& placement, bool seeThrough);

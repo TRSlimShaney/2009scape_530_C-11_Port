@@ -13,8 +13,9 @@ long that takes. It is not the client: nothing moves, and only this part of a fr
 
 What it shows, for each frame:
 
-- Preparing: the processor puts together the chain for the vector unit (`Frame`). The models that move are made anew every
-  time, as the client would have to; the others were made at the start.
+- Preparing: the processor puts together the chain for the vector unit (`Frame`). The corners of the models that
+  move are written anew every time, as after posing them. Their colors and how their triangles are joined were prepared at
+  the start, as was all of the others; the client would do that when it gets a model.
 - Drawing it: from handing over the chain until the graphics chip has filled the last triangle.
 - Without filling: the same, but the chip may only touch one pixel. What is left is the vector unit and the way to the chip.
 - Both at once: the next frame is prepared while one is drawn. This is the frame rate that this part alone allows.
@@ -22,5 +23,5 @@ What it shows, for each frame:
 
 If it stops with a message, the numbers in it say where.
 
-The programs in `vu1.vsm` are written plainly: a triangle takes about 50 of the unit's cycles, and could take fewer.
+In `vu1.vsm` a triangle takes about 33 of the unit's cycles: it turns each corner once, and then joins them.
 Triangles seen from behind are sent and turned, too, and only then left out.

@@ -16,7 +16,10 @@ enum { V4_32 = 0x6C, V4_16 = 0x6D, V4_8 = 0x6E, V2_16 = 0x65 };
 enum { PRIM = 0x00, RGBAQ = 0x01, XYZ2 = 0x05, TEX0 = 0x06, CLAMP = 0x08, TEX1 = 0x14, XYOFFSET = 0x18, PRMODECONT = 0x1A, SCANMSK = 0x22, DTHE = 0x45, PABE = 0x49, FBA = 0x4A, SCISSOR = 0x40, FRAME = 0x4C, ALPHA = 0x42, COLCLAMP = 0x46, TEST = 0x47, ZBUF = 0x4E, FINISH = 0x61 };
 enum { AS_REGISTERS = 0xE, SMOOTH = 1 << 3, WITH_TEXTURE = 1 << 4, BLENDED = 1 << 6, A_TRIANGLE = 3, A_SPRITE = 6 };
 
-const int PLAIN_MOST = 41, TEXTURED_MOST = 27;  // triangles at a time: vu1.vsm has 256 places for them
+// At a time, as vu1.vsm has room for them
+const int SHARED_MOST = 44, SHARED_CORNERS = 64, SHARED_TEXTURED_MOST = 26, SHARED_TEXTURED_CORNERS = 44;
+const int PLAIN_MOST = 33, TEXTURED_MOST = 22;
+const int HALF = 477;  // from one of the unit's inputs to the other
 const int VERTICES_AT = 9;
 const float NEAREST = 50;               // what is closer is cut off, as in the game
 const float DEPTH_SCALE = 32.0f * 16777215.0f;  // from 1 / z to 24 bits, as ChipFiller has it
@@ -59,6 +62,19 @@ uint32_t* fill(uint32_t* to, const uint32_t* start) {  // to a whole number of q
     return to;
 }
 
+uint32_t* putCorners(uint32_t* to, const int16_t* vertices, const uint16_t* corners, int count) {
+    int16_t* place = reinterpret_cast<int16_t*>(to);
+    for (int i = 0; i < count; i++) {
+        const int16_t* const from = vertices + corners[i] * 3;
+        place[0] = from[0];
+        place[1] = from[1];
+        place[2] = from[2];
+        place[3] = 0;
+        place += 4;
+    }
+    return to + count * 2;
+}
+
 int toFixed(float value) { return (int)(value * 16); }
 
 uint32_t rgba(uint32_t rgb, int alpha) { return (rgb >> 16 & 0xFF) | (rgb & 0xFF00) | (rgb & 0xFF) << 16 | (uint32_t)((256 - alpha) >> 1) << 24; }
@@ -81,10 +97,10 @@ Frame::Frame(const void* file, const Programs& programs, const Target& target, R
     const scene::Shape* const shapes = items<scene::Shape>(header_->shapes.at);
     for (uint32_t i = 0; i < header_->placements.count; i++) {
         Built& built = built_[placements[i].shape];
-        if (placements[i].moves || built.isMade) continue;
+        if (built.isMade) continue;
         built.isMade = true;
         const scene::Shape& shape = shapes[placements[i].shape];
-        if (!build(shape, false, kept, built.batches) || !build(shape, true, kept, built.seeThrough)) return;
+        if (!buildShared(shape, placements[i].moves != 0, kept, built) || (placements[i].moves == 0 && !buildSeeThrough(shape, kept, built.seeThrough))) return;
     }
     isValid_ = true;
 }
@@ -98,7 +114,69 @@ uint32_t* Frame::chipHeader(uint32_t* to, int triangles, int texture, bool isSee
     return texture >= 0 ? tag(to, triangles * 3, true, prim, 3, 0x412) : tag(to, triangles * 3, true, prim, 2, 0x41);  // place in the texture, color, place and depth
 }
 
-bool Frame::build(const scene::Shape& shape, bool seeThrough, Room& room, std::vector<Batch>& to) const {
+bool Frame::buildShared(const scene::Shape& shape, bool moves, Room& room, Built& to) const {
+    const uint32_t* const palette = items<uint32_t>(header_->palette.at);
+    const int16_t* const vertices = items<int16_t>(shape.vertices.at);
+    const scene::FaceUv* const uvs = items<scene::FaceUv>(shape.uvsAt);
+    const scene::Group* const groups = items<scene::Group>(shape.groups.at);
+    std::vector<uint8_t> numbers(shape.vertices.count, 0);  // of the corners that the batch has, from 1 on
+    for (uint32_t i = 0; i < shape.groups.count; i++) {
+        const scene::Group& group = groups[i];
+        if (group.isSeeThrough != 0) continue;
+        const bool isTextured = group.texture >= 0;
+        const int most = isTextured ? SHARED_TEXTURED_MOST : SHARED_MOST, mostCorners = isTextured ? SHARED_TEXTURED_CORNERS : SHARED_CORNERS;
+        const scene::Face* const faces = items<scene::Face>(shape.faces.at) + group.firstFace;
+        for (int done = 0, count = 0; done < (int)group.faces; done += count) {
+            const size_t firstCorner = to.corners.size();
+            for (count = 0; count < most && done + count < (int)group.faces; count++) {
+                int added = 0;
+                for (const uint16_t corner : faces[done + count].corners) added += numbers[corner] == 0;
+                if ((int)(to.corners.size() - firstCorner) + added > mostCorners) break;
+                for (const uint16_t corner : faces[done + count].corners) {
+                    if (numbers[corner] != 0) continue;
+                    to.corners.push_back(corner);
+                    numbers[corner] = (uint8_t)(to.corners.size() - firstCorner);
+                }
+            }
+            if (((to.corners.size() - firstCorner) & 1) != 0) to.corners.push_back(to.corners.back());  // the unit takes two at a time
+            const int corners = (int)(to.corners.size() - firstCorner);
+            if (!room.hasRoom(256 * 16)) return false;
+            uint32_t* const start = room.next();
+            uint32_t* at = start;
+            *at++ = unpack(V4_32, 5, 4);
+            *at++ = (uint32_t)count;
+            *at++ = (uint32_t)corners / 2 + 2;
+            *at++ = (uint32_t)corners;
+            *at++ = isTextured;
+            at = chipHeader(at, count, group.texture, false, true);
+            *at++ = unpack(V4_8, count * 3, VERTICES_AT + corners, true);
+            for (int k = done; k < done + count; k++) {
+                for (int c = 0; c < 3; c++) {
+                    const uint16_t color = faces[k].colors[c];
+                    *at++ = (rgba(isTextured ? color * 0x10101u : palette[color], 0) & 0xFFFFFF) | (uint32_t)numbers[faces[k].corners[c]] << 24;
+                }
+            }
+            for (size_t k = firstCorner; k < to.corners.size(); k++) numbers[to.corners[k]] = 0;
+            if (isTextured) {
+                *at++ = unpack(V2_16, count * 3, VERTICES_AT + corners + count * 3);
+                std::memcpy(at, uvs + group.firstUv + done, (size_t)count * sizeof(scene::FaceUv));
+                at += count * 3;
+            }
+            if (!moves) {
+                *at++ = unpack(V4_16, corners, VERTICES_AT);
+                at = putCorners(at, vertices, &to.corners[firstCorner], corners);
+            }
+            *at++ = call(programs_.shared);
+            at = fill(at, start);
+            to.batches.push_back({room.addressOf(start), (int)(at - start) / 4, (uint32_t)firstCorner, moves ? corners : 0});
+            room.take(at);
+        }
+    }
+    return true;
+}
+
+// With an alpha of their own, and all corners of each triangle
+bool Frame::buildSeeThrough(const scene::Shape& shape, Room& room, std::vector<Batch>& to) const {
     const uint32_t* const palette = items<uint32_t>(header_->palette.at);
     const int16_t* const vertices = items<int16_t>(shape.vertices.at);
     const scene::Face* const faces = items<scene::Face>(shape.faces.at);
@@ -106,7 +184,7 @@ bool Frame::build(const scene::Shape& shape, bool seeThrough, Room& room, std::v
     const scene::Group* const groups = items<scene::Group>(shape.groups.at);
     for (uint32_t i = 0; i < shape.groups.count; i++) {
         const scene::Group& group = groups[i];
-        if ((group.isSeeThrough != 0) != seeThrough) continue;
+        if (group.isSeeThrough == 0) continue;
         const bool isTextured = group.texture >= 0;
         const int most = isTextured ? TEXTURED_MOST : PLAIN_MOST;
         for (int done = 0; done < (int)group.faces; done += most) {
@@ -119,7 +197,7 @@ bool Frame::build(const scene::Shape& shape, bool seeThrough, Room& room, std::v
             *at++ = 0;
             *at++ = 0;
             *at++ = 0;
-            at = chipHeader(at, count, group.texture, seeThrough, !seeThrough);
+            at = chipHeader(at, count, group.texture, true, false);
             const scene::Face* const first = faces + group.firstFace + done;
             *at++ = unpack(V4_16, count * 3, VERTICES_AT);
             int16_t* place = reinterpret_cast<int16_t*>(at);
@@ -145,7 +223,7 @@ bool Frame::build(const scene::Shape& shape, bool seeThrough, Room& room, std::v
             }
             *at++ = call(isTextured ? programs_.textured : programs_.plain);
             at = fill(at, start);
-            to.push_back({room.addressOf(start), (int)(at - start) / 4});
+            to.push_back({room.addressOf(start), (int)(at - start) / 4, 0, 0});
             room.take(at);
         }
     }
@@ -173,24 +251,24 @@ bool Frame::reachesTooFar(const scene::Placement& placement) const {
 
 bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough) {
     if (reachesTooFar(placement)) return turnHere(room, placement, seeThrough);
-    const std::vector<Batch>* batches = nullptr;
-    if (placement.moves) {
+    const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
+    const Built& built = built_[placement.shape];
+    const std::vector<Batch>* batches = seeThrough ? &built.seeThrough : &built.batches;
+    if (placement.moves && seeThrough) {
         anew_.clear();
-        const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
         // They go right into the chain's memory: a tag at the end leads past them.
         if (!room.hasRoom(16)) return false;
         uint32_t* const jump = room.next();
         room.take(jump + 4);
-        if (!build(shape, seeThrough, room, anew_)) return false;
+        if (!buildSeeThrough(shape, room, anew_)) return false;
         dmaTag(jump, 2, 0, room.addressOf(room.next()), NOTHING, NOTHING);
         batches = &anew_;
+    }
+    if (placement.moves) {
         for (uint32_t i = 0; i < shape.groups.count; i++) {
             const scene::Group& group = items<scene::Group>(shape.groups.at)[i];
             if ((group.isSeeThrough != 0) == seeThrough) counts.movingTriangles += (int)group.faces;
         }
-    } else {
-        const Built& built = built_[placement.shape];
-        batches = seeThrough ? &built.seeThrough : &built.batches;
     }
     // x * z, y * z and depth * z on the picture, and z
     float columns[4][4];
@@ -201,12 +279,22 @@ bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough
         columns[i][2] = DEPTH_SCALE * placement.bias * z + (i == 3 ? DEPTH_SCALE : 0);
         columns[i][3] = z;
     }
-    if (!room.hasRoom(batches->size() * 96)) return false;
+    if (!room.hasRoom(batches->size() * (112 + SHARED_CORNERS * 8))) return false;
     uint32_t* at = room.next();
+    const int16_t* const vertices = items<int16_t>(shape.vertices.at);
     for (const Batch& batch : *batches) {
-        at = dmaTag(at, FOLLOWING, 4, 0, NOTHING, unpack(V4_32, 4, 0));
+        at = dmaTag(at, FOLLOWING, 4 + (batch.corners == 0 ? 0 : batch.corners / 2 + 1), 0, NOTHING, unpack(V4_32, 4, 0));
         std::memcpy(at, columns, sizeof columns);
-        at = dmaTag(at + 16, FROM, batch.quadwords, batch.address, NOTHING, NOTHING);
+        at += 16;
+        if (batch.corners != 0) {
+            *at++ = NOTHING;
+            *at++ = NOTHING;
+            *at++ = NOTHING;
+            *at++ = unpack(V4_16, batch.corners, VERTICES_AT);
+            at = putCorners(at, vertices, &built.corners[batch.firstCorner], batch.corners);
+            counts.corners += batch.corners;
+        }
+        at = dmaTag(at, FROM, batch.quadwords, batch.address, NOTHING, NOTHING);
         counts.batches++;
     }
     room.take(at);
@@ -335,7 +423,7 @@ bool Frame::turnHere(Room& room, const scene::Placement& placement, bool seeThro
     return true;
 }
 
-// Up to 247 of them, each a value and its number
+// Up to 200 of them, each a value and its number
 bool Frame::copyRegisters(Room& room, const uint64_t (*registers)[2], int count) const {
     if (!room.hasRoom(260 * 16)) return false;
     uint32_t* const start = room.next();
@@ -363,7 +451,7 @@ uint32_t Frame::make(Room& room, const Choice& choice) {
     uint32_t* const start = room.next();
     uint32_t* at = dmaTag(start, FOLLOWING, 1, 0, NOTHING, NOTHING);
     *at++ = DOUBLE_BUFFER_BASE;
-    *at++ = DOUBLE_BUFFER_OFFSET | 256;
+    *at++ = DOUBLE_BUFFER_OFFSET | (uint32_t)HALF;
     *at++ = EVERY_ONE;
     *at++ = PLAIN_UNPACK;
     room.take(at);
@@ -391,6 +479,7 @@ uint32_t Frame::make(Room& room, const Choice& choice) {
         {0x80000000, RGBAQ},
         {place16(left, top), XYZ2},
         {place16(left + Target::WIDTH, top + Target::HEIGHT), XYZ2},
+        {(uint64_t)choice.picturePage | (uint64_t)(Target::WIDTH / 64) << 16 | (uint64_t)0xFF000000 << 32, FRAME},  // from now on the picture's alpha stays: colors may have a number there
         {1 | 7 << 1 | 1u << 16 | 2u << 17, TEST},  // no pixels with alpha 0; the nearest is seen
         {choice.fills ? (uint64_t)(Target::WIDTH - 1) << 16 | (uint64_t)(Target::HEIGHT - 1) << 48 : 0, SCISSOR},
     };
