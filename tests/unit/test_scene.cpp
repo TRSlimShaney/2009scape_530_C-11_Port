@@ -39,7 +39,9 @@
 #include "cache/DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
+#include "config/Animation.h"
 #include "config/BasTypeList.h"
+#include "config/ConsoleProfile.h"
 #include "config/FloTypeList.h"
 #include "config/FluTypeList.h"
 #include "config/GlobalConfig.h"
@@ -55,6 +57,7 @@
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
+#include "graphics/AnimFrameset.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
@@ -2030,6 +2033,49 @@ void testSimpleNpcs(const std::string& images) {
     std::printf("%s simple NPCs: %d near and %d far for %d, %d wrong\n", isRight ? "ok  " : "FAIL", sum[1], sum[2], sum[0], wrong);
 }
 
+// Not in the original: a console keeps only the frames that were asked for. An NPC moves the same when another animation has
+// asked for the first of its two frames already, and not for the second.
+void testSharedFrames() {
+    Client& client = theClient();
+    const bool wasOn = ConsoleProfile::isOn(), wasSd = ConsoleProfile::isSd();
+    const int tweening = client.seqTypes.tweening();
+    client.seqTypes.setTweening(SeqType::ALL);
+    int wrong = 0, poses = 0;
+    for (const int kind : {1, 9, 49, 73, 81, 82, 90, 100, 111, 112, 117, 178}) {
+        const Ref<NpcType> type = client.npcTypes.get(kind);
+        const int step = type->bastypeid == -1 ? -1 : client.basTypes.get(type->bastypeid)->walk.ahead;
+        if (step == -1) continue;
+        std::vector<int> places[2];
+        for (const bool isShared : {false, true}) {
+            ConsoleProfile::turn(isShared, isShared);
+            client.seqTypes.clear();
+            const Ref<SeqType> walk = client.seqTypes.get(step);
+            if (walk->frames.length() < 2 || walk->frames[0] == walk->frames[1] || (walk->frames[0] ^ walk->frames[1]) >> 16 != 0) break;
+            if (isShared) {
+                SeqType other;
+                other.frames = UniqueArray<int>(1);
+                other.frames[0] = walk->frames[0];
+                const Ref<AnimFrameset> set = client.seqTypes.getAnimFrameset(other.frames[0], other);
+                if (set == nullptr || set->has(walk->frames[1] & 0xFFFF)) { wrong++; break; }
+            }
+            BodyPose pose;
+            pose.movement = AnimationFrame(walk, 0, 1, 1 + walk->frameDelay[0] / 2);
+            const Ref<Model> body = type->getBodyModel(client, pose);
+            if (body == nullptr) { wrong++; break; }
+            for (const Array<int>& axis : {body->vertexX, body->vertexY, body->vertexZ}) places[isShared].insert(places[isShared].end(), axis.begin(), axis.begin() + body->vertexCount);
+        }
+        if (places[0].empty()) continue;
+        poses++;
+        if (places[0] != places[1]) wrong++;
+    }
+    ConsoleProfile::turn(wasOn, wasSd);
+    client.seqTypes.setTweening(tweening);
+    client.seqTypes.clear();
+    const bool isRight = wrong == 0 && poses >= 5;
+    if (!isRight) failures++;
+    std::printf("%s frames that animations share: %d poses, %d wrong\n", isRight ? "ok  " : "FAIL", poses, wrong);
+}
+
 template <typename T>
 bool same(const Array<T>& x, const Array<T>& y) { return (bool)x == (bool)y && (!x || (x.length() == y.length() && std::equal(x.begin(), x.end(), y.begin()))); }
 
@@ -2044,7 +2090,7 @@ bool isSame(const RawModel& a, const RawModel& b) {
 // while the game goes on
 void testKeptModels() {
     Js5& archive = *theClient().interfaces.modelProvider;
-    const std::string folder = "test_";
+    const std::string folder = theClient().rasteriser.usesList ? "test_list_" : "test_";  // two of these run at the same time
     const auto open = [&](const char* name, int64_t most) { return makeOwned<FileOnDisk>(folder + name, FileOnDisk::READ_WRITE, most); };
     const auto removeAll = [&] { for (const char* const name : {MediaFiles::DATA, MediaFiles::INDEX}) std::remove((folder + name).c_str()); };
     int wrong = 0, kept = 0, steps = 0;
@@ -2729,6 +2775,7 @@ int run(int argc, char** argv) {
     if (game) testSmallPicture();
     if (game) testKeptArea();
     if (game && !hd) testSimpleModels(images);
+    if (game && !hd) testSharedFrames();
     if (game && !hd) testSimpleNpcs(images);
     if (game && !hd) testSimpleScenery(images);
     if (game && !hd) testKeptModels();

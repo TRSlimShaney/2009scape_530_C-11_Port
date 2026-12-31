@@ -57,7 +57,8 @@ struct Step {
         duration = seq.frameDelay.at(at.frame);
         toFrame = nextId & 0xFFFF;
         // For a whole body the original looks in frameset 0 when the next frame is from another one.
-        if (ushr(nextId, 16) == ushr(id, 16)) to = from;
+        // A console keeps only the frames that were asked for, and another animation may have asked for the first of the two alone.
+        if (ushr(nextId, 16) == ushr(id, 16)) to = from == nullptr || from->has(toFrame) ? from : client.seqTypes.getAnimFrameset(nextId, seq);
         else to = client.seqTypes.getAnimFrameset(isPart ? nextId : toFrame, seq);
         changes.add(to, toFrame);
     }
