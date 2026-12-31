@@ -41,7 +41,7 @@ GlFont::GlFont(Client& client, const Array<int8_t>& data, const SpriteFile& spri
     glTexImage2D(GL_TEXTURE_2D, 0, isSmooth_ ? GL_LUMINANCE4_ALPHA4 : GL_LUMINANCE_ALPHA, textureSize_, textureSize_, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, texture.data());
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, isSmooth_ ? GL_LINEAR : GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, isSmooth_ ? GL_LINEAR : GL_NEAREST);
-    client_.glCleaner.onCard2d += (int)texture.size();
+    client_.glCleaner.onCard2d += textureBytes();
 
     for (int i = 0; i < 256; i++) {
         const float edge = isSmooth_ ? 0.5f : 0.0f;  // as far as the outermost pixels fade

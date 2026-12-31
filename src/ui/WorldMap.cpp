@@ -5,9 +5,11 @@
 #include "cache/Js5GroupReader.h"
 #include "client/GameShell.h"
 #include "client/Client.h"
+#include "client/MemoryMeter.h"
 #include "core/Arithmetic.h"
 #include "core/IntUtils.h"
 #include "core/LocalizedText.h"
+#include "core/MemoryUse.h"
 #include "core/Object.h"
 #include "core/Random.h"
 #include "graphics/Font.h"
@@ -265,9 +267,12 @@ void drawLoadingBar(Client& client, int x, int y, int width, int height, int per
 }
 
 void drawStatistics(Client& client, int right, int bottom) {
-    const int memory = GameShell::USED_MEMORY / 1024 / 1024;
+    const bool isCounted = MemoryUse::isCounted();  // not in the original: what a console would need
+    const int64_t used = isCounted ? client.memoryMeter.now().total() : GameShell::USED_MEMORY;
+    const int memory = (int)(used >> 20);
+    const bool isHigh = isCounted ? used > MemoryMeter::room() : memory > 95;
     client.fonts.p12Full->renderRight(client, "FPS: " + Text::number(truncToInt(client.framesPerSecond)), right - 5, bottom - 8, 0xFFFF00, -1);
-    client.fonts.p12Full->renderRight(client, "RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, memory > 95 ? 0xFF0000 : 0xFFFF00, -1);
+    client.fonts.p12Full->renderRight(client, "RAM: " + Text::number(memory) + " MB", right - 5, bottom - 23, isHigh ? 0xFF0000 : 0xFFFF00, -1);
 }
 
 } // namespace
