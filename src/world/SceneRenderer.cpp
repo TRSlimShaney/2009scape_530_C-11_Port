@@ -725,6 +725,7 @@ bool SceneRenderer::isAnyInView(int minX, int maxX, int minY, int maxY) {
 
 void SceneRenderer::draw(const Camera& camera, int playerX, int playerY) {
     Hidden& my = *hidden;
+    const Rasteriser::Listing listing(client_.rasteriser);
     my.camera = camera;
     my.camera.x = ints::clamp(camera.x, 0, SIZE * 128 - 1);
     my.camera.y = ints::clamp(camera.y, 0, SIZE * 128 - 1);

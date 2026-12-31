@@ -85,10 +85,10 @@ Array<int> GlTexture::getPixels(Textures& textures, int size) const {
 
 Array<int8_t> GlTexture::drawRgba(Textures& textures, int size) const { return texture_->drawRgba(size, transposed_, 0.7, &textures); }
 
-ArrayView<const int> GlTexture::getMovingPixels(Textures& textures, int size, float brightness) {
+Array<int> GlTexture::getMovingPixels(Textures& textures, int size, float brightness) {
     drawn_ = true;
     if (moving_ == nullptr || movingBrightness_ != brightness) {
-        if (!isReady(textures)) return {};
+        if (!isReady(textures)) return nullptr;
         moving_ = texture_->drawArgb(size, transposed_, true, (double)brightness, &textures);
         movingBrightness_ = brightness;
         if (blurred_) moving_ = blur(moving_, size);

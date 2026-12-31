@@ -16,7 +16,7 @@ namespace rt4 {
 
 namespace {
 
-const int MARK = 1 << 24;      // above the colour of a pixel; whatever is drawn there takes it away
+const int MARK = Rasteriser::MARK;
 const int FEWEST = 8;          // marks or pixels: with less than these there is no telling
 const int HIDDEN_AFTER = 3;    // frames
 const float BOARD_WIDTH = 0.13f;  // to each side, for a height of 1
@@ -72,7 +72,7 @@ void PlayerSight::mark(const Player& player, const Place& at) {
         const int column = middle + (int)std::floor(spot.x * size), row = head + (int)std::floor(spot.y * length);
         if (column < 0 || column >= rasteriser.width || row < 0 || row >= rasteriser.height) continue;
         const int pixel = (client_.raster.clipTop + row) * client_.raster.width + client_.raster.clipLeft + column;
-        client_.raster.pixels[pixel] |= MARK;
+        client_.rasteriser.mark(column, row);
         marks_.push_back(pixel);
         looks_.back().count++;
     }

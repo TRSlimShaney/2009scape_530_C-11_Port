@@ -73,9 +73,9 @@ Array<int> Textures::getPixels(int id) {
     return texture == nullptr ? Array<int>() : texture->getPixels(*this, getSize(id));
 }
 
-ArrayView<const int> Textures::getMovingPixels(int id, float brightness) {
+Array<int> Textures::getMovingPixels(int id, float brightness) {
     const Ref<GlTexture> texture = find(id);
-    return texture == nullptr ? ArrayView<const int>() : texture->getMovingPixels(*this, getSize(id), brightness);
+    return texture == nullptr ? Array<int>() : texture->getMovingPixels(*this, getSize(id), brightness);
 }
 
 void Textures::scroll(int time) {

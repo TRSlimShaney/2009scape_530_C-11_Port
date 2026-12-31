@@ -7,12 +7,15 @@
 #include <limits>
 #include <string>
 
+#include "config/ConsoleProfile.h"
 #include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "core/ColorUtils.h"
 #include "core/Random.h"
+#include "graphics/GlRenderer.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Textures.h"
+#include "graphics/TriangleList.h"
 
 namespace rt4 {
 
@@ -218,7 +221,8 @@ double channel(double p, double q, double hue) {
 
 } // namespace
 
-Rasteriser::Rasteriser(Client& client) : client_(client) {}
+Rasteriser::Rasteriser(Client& client) : client_(client), usesList(ConsoleProfile::isSd()) {}
+Rasteriser::~Rasteriser() = default;
 
 void Rasteriser::prepare() {
     width = client_.raster.clipRight - client_.raster.clipLeft;
@@ -249,7 +253,92 @@ void Rasteriser::resetCenter() {
     setEdges();
 }
 
+// ---- the list ------------------------------------------------------------------------------
+
+Rasteriser::Listing::Listing(Rasteriser& rasteriser) : rasteriser_(rasteriser), isOn_(rasteriser.usesList && !rasteriser.client_.gl.enabled && rasteriser.listPicture_ == nullptr) {
+    if (!isOn_) return;
+    if (!rasteriser_.list_) rasteriser_.list_.reset(new TriangleList());
+    rasteriser_.listPicture_ = rasteriser_.client_.raster.pixels.data();
+    rasteriser_.counts = Counts();
+}
+
+Rasteriser::Listing::~Listing() {
+    if (!isOn_) return;
+    rasteriser_.fillList();
+    rasteriser_.listPicture_ = nullptr;
+}
+
+// Something else may be drawn on a picture of its own in between.
+bool Rasteriser::isListing() const { return listPicture_ != nullptr && client_.raster.pixels.data() == listPicture_; }
+
+template <typename Add>
+void Rasteriser::toList(Add add) {
+    if (add(*list_)) return;
+    fillList();
+    add(*list_);
+}
+
+// As they would have been drawn at once
+void Rasteriser::fillList() {
+    if (list_->empty()) return;
+    counts.lists++;
+    counts.bytes += list_->bytes();
+    counts.textures += (int)list_->textures().size();
+    const int alphaNow = alpha;
+    int* const pixels = client_.raster.pixels.data() + origin_;
+    list_->forEach([&](const TriangleList::Triangle& each) {
+        const Point &a = each.corners[0], &b = each.corners[1], &c = each.corners[2];
+        alpha = each.alpha;
+        if (each.kind != TriangleList::MARK && alpha != 0) counts.seeThrough++;
+        switch (each.kind) {
+            case TriangleList::FLAT:
+                counts.flat++;
+                drawTriangle(a, b, c, each.rgb);
+                break;
+            case TriangleList::SHADED:
+                counts.shaded++;
+                drawGouraudTriangle(a, b, c);
+                break;
+            case TriangleList::GROUND_TEXTURE:
+            case TriangleList::MODEL_TEXTURE: {
+                counts.textured++;
+                const TriangleList::Texture& texture = list_->textures()[each.texture];
+                drawTexture(a, b, c, each.p, each.m, each.n, texture.pixels, texture.id, each.kind == TriangleList::MODEL_TEXTURE);
+                break;
+            }
+            case TriangleList::MARK: pixels[a.y * client_.raster.width + a.x] |= MARK; break;
+        }
+    });
+    alpha = alphaNow;
+    list_->clear();
+}
+
+void Rasteriser::mark(int x, int y) {
+    if (!isListing()) {
+        client_.raster.pixels[origin_ + y * client_.raster.width + x] |= MARK;
+        return;
+    }
+    TriangleList::Triangle one = {};
+    one.kind = TriangleList::MARK;
+    one.corners[0] = {x, y, 0};
+    toList([&](TriangleList& list) { return list.add(one); });
+}
+
+// ---- triangles -----------------------------------------------------------------------------
+
 void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, int rgb) {
+    if (!isListing()) return drawTriangle(a, b, c, rgb);
+    const TriangleList::Triangle one = {TriangleList::FLAT, alpha, {a, b, c}, rgb, 0, {}, {}, {}};
+    toList([&](TriangleList& list) { return list.add(one); });
+}
+
+void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point& c) {
+    if (!isListing()) return drawGouraudTriangle(a, b, c);
+    const TriangleList::Triangle one = {TriangleList::SHADED, alpha, {a, b, c}, 0, 0, {}, {}, {}};
+    toList([&](TriangleList& list) { return list.add(one); });
+}
+
+void Rasteriser::drawTriangle(const Point& a, const Point& b, const Point& c, int rgb) {
     int* const pixels = client_.raster.pixels.data() + origin_;
     const int stride = client_.raster.width;
     if (alpha == 0) {
@@ -271,7 +360,7 @@ void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, in
     }
 }
 
-void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point& c) {
+void Rasteriser::drawGouraudTriangle(const Point& a, const Point& b, const Point& c) {
     const Gradient color(a, b, c, 8);
     if (color.isLine()) return;
     const auto draw = smoothShading ? alpha == 0 ? drawShadedRow<1, true> : drawShadedRow<1, false> : alpha == 0 ? drawShadedRow<4, true> : drawShadedRow<4, false>;
@@ -303,19 +392,29 @@ Point withAverageColor(Client& client, const Point& point, int texture) {
 
 } // namespace
 
+void Rasteriser::drawTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel) {
+    fillWithTexture(client_, a, b, c, TextureMap(p, m, n, onModel), texels, texture, onModel, client_.raster.pixels.data() + origin_);
+}
+
+void Rasteriser::fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel) {
+    if (!isListing()) return drawTexture(a, b, c, p, m, n, texels, texture, onModel);
+    const TriangleList::Triangle one = {onModel ? TriangleList::MODEL_TEXTURE : TriangleList::GROUND_TEXTURE, alpha, {a, b, c}, 0, 0, p, m, n};
+    toList([&](TriangleList& list) { return list.addTextured(one, texture, texels); });
+}
+
 void Rasteriser::fillGroundTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
-    const ArrayView<const int> texels = textures->getMovingPixels(texture, brightness_);
-    if (!texels.empty()) {
-        fillWithTexture(client_, a, b, c, TextureMap(p, m, n, false), texels, texture, false, client_.raster.pixels.data() + origin_);
+    const Array<int> texels = textures->getMovingPixels(texture, brightness_);
+    if (texels != nullptr) {
+        fillTexture(a, b, c, p, m, n, texels, texture, false);
     } else {
         fillGouraudTriangle(withAverageColor(client_, a, texture), withAverageColor(client_, b, texture), withAverageColor(client_, c, texture));
     }
 }
 
 void Rasteriser::fillModelTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
-    const ArrayView<const int> texels = textures->getMovingPixels(texture, brightness_);
-    if (!texels.empty() && alpha <= 10) {
-        fillWithTexture(client_, a, b, c, TextureMap(p, m, n, true), texels, texture, true, client_.raster.pixels.data() + origin_);
+    const Array<int> texels = textures->getMovingPixels(texture, brightness_);
+    if (texels != nullptr && alpha <= 10) {
+        fillTexture(a, b, c, p, m, n, texels, texture, true);
     } else {
         replacedTexture = true;
         fillGouraudTriangle(withAverageColor(client_, a, texture), withAverageColor(client_, b, texture), withAverageColor(client_, c, texture));

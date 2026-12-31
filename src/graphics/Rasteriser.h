@@ -1,6 +1,7 @@
 #ifndef RT4_RASTERISER_H
 #define RT4_RASTERISER_H
 
+#include <memory>
 #include <vector>
 
 #include <cstdint>
@@ -13,6 +14,7 @@ namespace rt4 {
 
 class Client;
 class Textures;
+class TriangleList;
 
 // Fills triangles on the picture of SoftwareRaster, inside the clip it had at the last "prepare".
 // Their coordinates are from the corner of that clip.
@@ -22,6 +24,7 @@ class Rasteriser {
 
 public:
     explicit Rasteriser(Client& client);
+    ~Rasteriser();
 
     Owned<Textures> textures;
     // 0xRRGGBB of the game's own colors: hue (6 bits), saturation (3), lightness (7)
@@ -63,8 +66,44 @@ public:
     // In a picture of this width: sets them to 1. The triangle should fit; throws if it goes past the first or last pixel.
     static void fillMask(const Array<int8_t>& pixels, int width, const Point& a, const Point& b, const Point& c);
 
+    // Not in the original: while there is one of these, and usesList is on, the triangles on the picture there was at the
+    // start go by way of a TriangleList. They are on the picture when it is gone.
+    bool usesList;  // in SD's console profile it is
+    class Listing {
+    public:
+        explicit Listing(Rasteriser& rasteriser);
+        ~Listing();
+        Listing(const Listing&) = delete;
+        Listing& operator=(const Listing&) = delete;
+
+    private:
+        Rasteriser& rasteriser_;
+        const bool isOn_;
+    };
+    void mark(int x, int y);  // sets MARK in a pixel, when what was drawn before is there
+    static const int MARK = 1 << 24;  // above the colour; whatever is drawn there takes it away
+
+    struct Counts {  // of one picture
+        int flat = 0, shaded = 0, textured = 0;
+        int seeThrough = 0;  // of all these
+        int lists = 0, bytes = 0;
+        int textures = 0;    // that the lists have, together
+        int triangles() const { return flat + shaded + textured; }
+    };
+    Counts counts;  // of the last one with a list
+
 private:
     float brightness_ = 1.0f;
+    std::unique_ptr<TriangleList> list_;
+    const int* listPicture_ = nullptr;  // null if the triangles are drawn at once
+
+    bool isListing() const;
+    template <typename Add> void toList(Add add);
+    void fillList();
+    void drawTriangle(const Point& a, const Point& b, const Point& c, int rgb);
+    void drawGouraudTriangle(const Point& a, const Point& b, const Point& c);
+    void fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel);
+    void drawTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel);
     int origin_ = 0;  // the place of the clip's corner in the pixels
 
     void setEdges();

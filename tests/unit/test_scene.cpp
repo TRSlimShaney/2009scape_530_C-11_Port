@@ -23,6 +23,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <limits>
 #include <vector>
 
 #include "client/Archives.h"
@@ -87,6 +88,8 @@
 #include "world/PlayerLimit.h"
 #include "world/PlayerList.h"
 #include "world/PlayerSight.h"
+#include "core/ColorUtils.h"
+#include "graphics/TriangleList.h"
 #include "world/Roofs.h"
 #include "world/SceneRenderer.h"
 #include "world/ShadowMap.h"
@@ -1743,10 +1746,55 @@ void testPlayerLimit() {
     if (wrong == 0) std::printf("ok   player limit\n");
 }
 
+// Not in the original: what goes into a list comes out of it.
+void testTriangleList() {
+    typedef TriangleList::Triangle Triangle;
+    TriangleList list;
+    int wrong = 0;
+    const int away = 1 << 20, most = std::numeric_limits<int>::max(), least = std::numeric_limits<int>::min();
+    const std::vector<Triangle> all = {
+        {TriangleList::FLAT, 0, {{1, 2, 0}, {-3, 4, 0}, {32767, -32768, 0}}, 0xFEDCBA, 0, {}, {}, {}},
+        {TriangleList::FLAT, 254, {{1, 2, 0}, {-3, away, 0}, {5, 6, 0}}, 1, 0, {}, {}, {}},
+        {TriangleList::SHADED, 255, {{1, 2, 0}, {3, 4, 65535}, {5, 6, 127}}, 0, 0, {}, {}, {}},
+        {TriangleList::SHADED, 1, {{-away, 2, 3}, {3, 4, colors::NO_COLOR}, {5, 6, -1}}, 0, 0, {}, {}, {}},
+        {TriangleList::GROUND_TEXTURE, 0, {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, 0, 0, {most, least, 0}, {-1, 1, away}, {70000, -70000, 5}},
+        {TriangleList::MODEL_TEXTURE, 10, {{-1, -2, 126}, {4, 5, 2}, {7, 8, 64}}, 0, 0, {1, 2, 3}, {4, 5, 6}, {7, 8, 9}},
+        {TriangleList::MARK, 0, {{764, 502, 0}, {}, {}}, 0, 0, {}, {}, {}},
+    };
+    const auto same = [](const Triangle& a, const Triangle& b) {
+        const auto place = [](const Rasteriser::Place& one, const Rasteriser::Place& other) { return one.x == other.x && one.y == other.y && one.z == other.z; };
+        bool is = a.kind == b.kind && a.alpha == b.alpha && a.rgb == b.rgb && place(a.p, b.p) && place(a.m, b.m) && place(a.n, b.n);
+        for (int i = 0; i < 3; i++) is = is && a.corners[i].x == b.corners[i].x && a.corners[i].y == b.corners[i].y && a.corners[i].color == b.corners[i].color;
+        return is;
+    };
+    const Array<int> pixels(1), others(1);
+    const auto add = [&](const Triangle& one) {
+        const bool textured = one.kind == TriangleList::GROUND_TEXTURE || one.kind == TriangleList::MODEL_TEXTURE;
+        return textured ? list.addTextured(one, 5, one.kind == TriangleList::MODEL_TEXTURE ? others : pixels) : list.add(one);
+    };
+    for (int round = 0; round < 2; round++) {  // the second time after it has been cleared
+        size_t added = 0, read = 0;
+        while (add(all[added % all.size()])) added++;
+        wrong += added < 1000 || list.bytes() > TriangleList::BYTES || list.textures().size() != 2;
+        list.forEach([&](const Triangle& one) {
+            wrong += !same(one, all[read % all.size()]);
+            if (one.kind == TriangleList::MODEL_TEXTURE) wrong += list.textures()[one.texture].pixels.data() != others.data();
+            read++;
+        });
+        wrong += read != added;
+        list.clear();
+        wrong += !list.empty() || !list.textures().empty();
+    }
+    for (int i = 0; i <= TriangleList::MOST_TEXTURES; i++) wrong += list.addTextured(all[4], i, pixels) != (i < TriangleList::MOST_TEXTURES);
+    failures += wrong;
+    std::printf("%s triangle list\n", wrong == 0 ? "ok  " : "FAIL");
+}
+
 int run(int argc, char** argv) {
+    bool isListed = false;  // the triangles go by way of a TriangleList, as on a console
     bool isNear = false;  // only the objects near the camera have models, as on a console
     if (argc < 3) {
-        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [--near] [--time <frames>] [<image dir>]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [--near] [--list] [--time <frames>] [<image dir>]\n", argv[0]);
         return 2;
     }
     const bool compares = std::string(argv[2]) != "-";
@@ -1761,6 +1809,7 @@ int run(int argc, char** argv) {
         if (std::string(argv[i]) == "--hd") hd = true;
         else if (std::string(argv[i]) == "--game") game = true;
         else if (std::string(argv[i]) == "--near") isNear = true;
+        else if (std::string(argv[i]) == "--list") isListed = true;
         else if (std::string(argv[i]) == "--time" && i + 1 < argc) timed = std::atoi(argv[++i]);
         else if (std::string(argv[i]) == "--damage" && i + 2 < argc) {
             damageSeed = std::atoi(argv[++i]);
@@ -1774,6 +1823,7 @@ int run(int argc, char** argv) {
     rt4::setUpClient();
     theClient().config.keepsMistakes = true;  // the recorded results have them
     theClient().nearModels.isWanted = isNear;
+    theClient().rasteriser.usesList = isListed;
 
     diskCache.open(argv[1]);
     Borrowed<Js5> a[29];
@@ -2152,9 +2202,15 @@ int run(int argc, char** argv) {
         failures++;
         std::printf("golden file has more lines than the test produced\n");
     }
+    if (isListed) {
+        const Rasteriser::Counts& counts = theClient().rasteriser.counts;
+        if (counts.triangles() == 0) throw Error("No triangles in a list");
+        std::printf("list: %d triangles, %d lists, %d bytes, %d textures\n", counts.triangles(), counts.lists, counts.bytes, counts.textures);
+    }
     std::printf("%d lines, %d differ\n", lineNo, failures);
     if (game) testPartAnimation();
     if (game) testPlayerLimit();
+    if (game) testTriangleList();
     return failures == 0 ? 0 : 1;
 }
 

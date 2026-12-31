@@ -52,7 +52,7 @@ public:
     // 0xRRGGBB, or null if it isn't ready
     Array<int> getPixels(int id);
     // For the software renderer: moved as far as scroll has
-    ArrayView<const int> getMovingPixels(int id, float brightness);
+    Array<int> getMovingPixels(int id, float brightness);
     void scroll(int time);  // those drawn since the last time
     // For OpenGL, with its material; its average color if it isn't ready
     void bind(int id);

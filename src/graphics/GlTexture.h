@@ -46,7 +46,7 @@ public:
 
     bool isReady(Textures& textures) const { return texture_->isReady(textures); }
     Array<int> getPixels(Textures& textures, int size) const;
-    ArrayView<const int> getMovingPixels(Textures& textures, int size, float brightness);
+    Array<int> getMovingPixels(Textures& textures, int size, float brightness);
     void scroll(Client& client, int time);
     bool bind(Client& client, Textures& textures, int size);  // false if it isn't ready
     Array<int8_t> drawRgba(Textures& textures, int size) const;
