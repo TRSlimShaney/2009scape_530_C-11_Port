@@ -14,6 +14,7 @@
 namespace rt4 {
 
 class Client;
+class ChipFiller;
 class Textures;
 class TriangleList;
 
@@ -70,6 +71,7 @@ public:
     // Not in the original: while there is one of these, and usesList is on, the triangles on the picture there was at the
     // start go by way of a TriangleList. They are on the picture when it is gone.
     bool usesList;  // in SD's console profile it is
+    bool fillsAsChip = false;  // the list, with ChipFiller
     class Listing {
     public:
         explicit Listing(Rasteriser& rasteriser);
@@ -97,6 +99,7 @@ public:
     struct Counts {  // of one picture
         int flat = 0, shaded = 0, textured = 0;
         int seeThrough = 0;  // of all these
+        int chipPixels = 0, chipCut = 0;  // of ChipFiller
         int leftOut = 0;     // because they are nowhere on the picture
         int lists = 0, bytes = 0;
         int textures = 0;    // that the lists have, together
@@ -107,11 +110,13 @@ public:
 private:
     float brightness_ = 1.0f;
     std::unique_ptr<TriangleList> list_;
+    std::unique_ptr<ChipFiller> chip_;
     const int* listPicture_ = nullptr;  // null if the triangles are drawn at once
 
     bool isListing() const;
     template <typename Add> void toList(Add add);
     void fillList();
+    void fillListAsChip();
     void drawTriangle(const Point& a, const Point& b, const Point& c, int rgb);
     void drawGouraudTriangle(const Point& a, const Point& b, const Point& c);
     void fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel);

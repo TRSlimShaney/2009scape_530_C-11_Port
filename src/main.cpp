@@ -17,6 +17,7 @@
 #include "core/OneThread.h"
 #include "core/Options.h"
 #include "client/Client.h"
+#include "graphics/Rasteriser.h"
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -43,6 +44,8 @@ int main(int argc, char** argv) {
         rt4::MemoryUse::start();
         rt4::OneThread::turn(true);
     }
+    std::string chip;
+    const bool fillsAsChip = rt4::options::get("rt4.chip", chip);
     std::string oneThread;
     if (rt4::options::get("rt4.oneThread", oneThread)) rt4::OneThread::turn(oneThread != "off");
     // With RT4_TRACE=terminate or RT4_TRACE=crash (or *), an uncaught C++ exception or a crash
@@ -63,6 +66,7 @@ int main(int argc, char** argv) {
     rt4::Owned<rt4::Client> client;
     try {
         client = rt4::makeOwned<rt4::Client>();
+        client->rasteriser.fillsAsChip = fillsAsChip;
         client->start(rest);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());

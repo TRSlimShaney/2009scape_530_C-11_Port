@@ -181,6 +181,8 @@ people and things (`PlayerSight`), unless they have to do with you.
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed
 to fill them, 64 KB at a time. A PlayStation 2 can give such a list to its graphics chip; here `Rasteriser` fills it in, and
 the picture is the same. How many there are is printed with the memory.
+`-Drt4.chip`, or Drawn by in the F10 menu under Display, fills it as that chip would (`ChipFiller`), to see how it looks
+there: colors are mixed as red, green and blue, and textures are right at every pixel.
 The world map takes less in every build: its files are read bit by bit (`Js5GroupReader`), not 10 MB at once, and its tiles are stored in as few bits as they need (`PackedTiles`).
 
 ### MIDI device

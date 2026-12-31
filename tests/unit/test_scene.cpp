@@ -89,6 +89,7 @@
 #include "world/PlayerList.h"
 #include "world/PlayerSight.h"
 #include "core/ColorUtils.h"
+#include "graphics/ChipFiller.h"
 #include "graphics/TriangleList.h"
 #include "world/Roofs.h"
 #include "world/SceneRenderer.h"
@@ -1790,7 +1791,47 @@ void testTriangleList() {
     std::printf("%s triangle list\n", wrong == 0 ? "ok  " : "FAIL");
 }
 
+// Not in the original: ChipFiller on what can be worked out by hand.
+void testChipFiller() {
+    const int SIZE = 64;
+    int wrong = 0;
+    const auto expect = [&wrong](bool isRight, const char* what) {
+        if (!isRight) wrong++, std::printf("FAIL chip: %s\n", what);
+    };
+    std::vector<int> pixels(SIZE * SIZE, 0), palette(65536);
+    for (int i = 0; i < 65536; i++) palette[i] = i;
+    const ChipFiller::Picture picture = {pixels.data(), SIZE, SIZE, SIZE, SIZE / 2, SIZE / 2};
+    const auto at = [&](int x, int y) { return pixels[y * SIZE + x]; };
+    ChipFiller chip;
+    const ChipFiller::Texture none;
+    // Two halves of a square that is larger than the picture, and than the chip's reach
+    const int far0 = -9000, far1 = 9000;
+    chip.fill(picture, {TriangleList::FLAT, 0, {{far0, far0, 0}, {far0, far1, 0}, {far1, far1, 0}}, 0x204060, 0, {}, {}, {}}, none, palette);
+    chip.fill(picture, {TriangleList::FLAT, 0, {{far0, far0, 0}, {far1, far1, 0}, {far1, far0, 0}}, 0x204060, 0, {}, {}, {}}, none, palette);
+    expect(std::count(pixels.begin(), pixels.end(), 0x204060) == SIZE * SIZE && chip.pixels == SIZE * SIZE, "every pixel once");
+    expect(chip.cut == 2, "cut at the chip's reach");
+    chip.fill(picture, {TriangleList::FLAT, 128, {{0, 0, 0}, {0, 200, 0}, {200, 0, 0}}, 0x60A0E0, 0, {}, {}, {}}, none, palette);
+    expect(at(10, 10) == 0x4070A0, "half see-through");
+    chip.fill(picture, {TriangleList::SHADED, 0, {{0, 0, 0}, {0, 64, 0}, {64, 0, 128}}, 0, 0, {}, {}, {}}, none, palette);
+    expect(at(0, 0) == 0 && std::abs(at(32, 10) - 64) <= 1, "mixes the corners");
+    // A texture that lies just in front of the camera, each texel on one pixel
+    std::vector<int> texels(SIZE * SIZE);
+    for (int i = 0; i < SIZE * SIZE; i++) texels[i] = (i % SIZE) << 16 | (i / SIZE) << 8;
+    ChipFiller::Texture texture;
+    texture.texels = texels.data();
+    texture.size = SIZE;
+    const TriangleList::Triangle flat = {TriangleList::MODEL_TEXTURE, 0, {{0, 0, 128}, {0, 128, 128}, {128, 0, 128}}, 0, 0, {-32, -32, 512}, {32, -32, 512}, {-32, 32, 512}};
+    chip.fill(picture, flat, texture, palette);
+    int differing = 0;
+    for (int y = 0; y < SIZE; y++)
+        for (int x = 0; x < SIZE; x++) differing += std::abs((at(x, y) >> 16) - x) > 1 || std::abs((at(x, y) >> 8 & 0xFF) - y) > 1;
+    expect(differing <= SIZE * 2, "a texture in its place");  // it may begin again at an edge
+    failures += wrong;
+    if (wrong == 0) std::printf("ok   chip\n");
+}
+
 int run(int argc, char** argv) {
+    bool asChip = false;  // only for looking at the pictures, which differ
     bool isListed = false;  // the triangles go by way of a TriangleList, as on a console
     bool isNear = false;  // only the objects near the camera have models, as on a console
     if (argc < 3) {
@@ -1810,6 +1851,7 @@ int run(int argc, char** argv) {
         else if (std::string(argv[i]) == "--game") game = true;
         else if (std::string(argv[i]) == "--near") isNear = true;
         else if (std::string(argv[i]) == "--list") isListed = true;
+        else if (std::string(argv[i]) == "--chip") isListed = asChip = true;
         else if (std::string(argv[i]) == "--time" && i + 1 < argc) timed = std::atoi(argv[++i]);
         else if (std::string(argv[i]) == "--damage" && i + 2 < argc) {
             damageSeed = std::atoi(argv[++i]);
@@ -1824,6 +1866,7 @@ int run(int argc, char** argv) {
     theClient().config.keepsMistakes = true;  // the recorded results have them
     theClient().nearModels.isWanted = isNear;
     theClient().rasteriser.usesList = isListed;
+    theClient().rasteriser.fillsAsChip = asChip;
 
     diskCache.open(argv[1]);
     Borrowed<Js5> a[29];
@@ -2211,6 +2254,7 @@ int run(int argc, char** argv) {
     if (game) testPartAnimation();
     if (game) testPlayerLimit();
     if (game) testTriangleList();
+    if (game) testChipFiller();
     return failures == 0 ? 0 : 1;
 }
 

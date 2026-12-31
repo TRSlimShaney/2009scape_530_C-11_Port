@@ -12,6 +12,7 @@
 #include "core/Arithmetic.h"
 #include "core/ColorUtils.h"
 #include "core/Random.h"
+#include "graphics/ChipFiller.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Textures.h"
@@ -284,6 +285,7 @@ void Rasteriser::fillList() {
     counts.lists++;
     counts.bytes += list_->bytes();
     counts.textures += (int)list_->textures().size();
+    if (fillsAsChip) return fillListAsChip();
     const int alphaNow = alpha;
     int* const pixels = client_.raster.pixels.data() + origin_;
     list_->forEach([&](const TriangleList::Triangle& each) {
@@ -310,6 +312,32 @@ void Rasteriser::fillList() {
         }
     });
     alpha = alphaNow;
+    list_->clear();
+}
+
+void Rasteriser::fillListAsChip() {
+    if (!chip_) chip_.reset(new ChipFiller());
+    chip_->pixels = chip_->cut = 0;
+    const ChipFiller::Picture picture = {client_.raster.pixels.data() + origin_, client_.raster.width, width, height, centerX, centerY};
+    list_->forEach([&](const TriangleList::Triangle& each) {
+        if (each.kind == TriangleList::MARK) {
+            picture.pixels[each.corners[0].y * picture.stride + each.corners[0].x] |= MARK;
+            return;
+        }
+        const bool isTextured = each.kind == TriangleList::GROUND_TEXTURE || each.kind == TriangleList::MODEL_TEXTURE;
+        (isTextured ? counts.textured : each.kind == TriangleList::FLAT ? counts.flat : counts.shaded)++;
+        counts.seeThrough += each.alpha != 0;
+        ChipFiller::Texture texture;
+        if (isTextured) {
+            const TriangleList::Texture& from = list_->textures()[each.texture];
+            texture.texels = from.pixels.data();
+            texture.size = textures->getSize(from.id);
+            texture.opaque = textures->info(from.id).opaque;
+        }
+        chip_->fill(picture, each, texture, palette);
+    });
+    counts.chipPixels += chip_->pixels;
+    counts.chipCut += chip_->cut;
     list_->clear();
 }
 

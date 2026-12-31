@@ -13,6 +13,7 @@
 #include "gamepad/PadSettings.h"
 #include "gamepad/PadSky.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Rasteriser.h"
 #include "graphics/TextureDetail.h"
 #include "net/ServerList.h"
 #include "platform/Gamepad.h"
@@ -301,6 +302,13 @@ Row widescreenRow(Client& client) {
     return row;
 }
 
+// Only in SD's console profile, for this session
+Row chipRow(Client& client) {
+    Row row("Drawn by", client.rasteriser.fillsAsChip ? "PS2 chip (preview)" : "Processor", "How a PlayStation 2's graphics chip would fill the scene");
+    row.change = [&client](int) { client.rasteriser.fillsAsChip = !client.rasteriser.fillsAsChip; };
+    return row;
+}
+
 // ---- The first page, and the display's ---------------------------------------------------------
 
 const char* const MODES[] = {"Standard detail", "High detail, small", "High detail, resizable", "Full screen"};  // DisplayMode::Mode
@@ -314,6 +322,7 @@ Rows displayRows(Client& client) {
     if (ConsoleProfile::isOn()) {
         rows[0].isUsable = false;
         rows.push_back(widescreenRow(client));
+        if (ConsoleProfile::isSd()) rows.push_back(chipRow(client));
     }
     for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), frameLimitRow(client)}) rows.push_back(row);
     addBack(client, rows, "Back");
