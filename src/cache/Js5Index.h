@@ -12,7 +12,7 @@ namespace rt4 {
 class Buffer;
 
 // What is in an archive: its groups, and the files in each. The arrays have a place for every number up to the
-// highest group's, used or not.
+// highest group's, used or not. There are some 70000 groups in all, so what follows from the rest isn't kept.
 class Js5Index {
 public:
     // Throws when the data has another checksum.
@@ -23,17 +23,21 @@ public:
     int size = 0;      // how many groups there are
     int capacity = 0;  // one more than the highest number of a group
 
-    UniqueArray<int> groupIds;  // the numbers that are used
     UniqueArray<int> groupChecksums;
     UniqueArray<int> groupVersions;
-    UniqueArray<int> groupSizes;       // how many files there are
-    UniqueArray<int> groupCapacities;  // one more than the highest number of a file
+    UniqueArray<uint16_t> groupSizes;  // how many files there are
+
+    bool hasGroup(int group) const { return isUsed_.at((size_t)group); }
+    int groupCapacity(int group) const {  // one more than the highest number of a file
+        const ArrayView<const int> ids = fileIds(group);
+        return ids.empty() ? groupSizes.at(group) : ids[ids.length() - 1] + 1;
+    }
 
     // Names are only known by their hash. Null in an archive without names.
     UniqueArray<int> groupNameHashes;
 
     ArrayView<const int> fileIds(int group) const { return fileIds_.of(group, groupSizes.at(group)); }  // empty for a group that has all numbers from 0
-    ArrayView<const int> fileNameHashes(int group) const { return fileNameHashes_.of(group, groupCapacities.at(group)); }  // empty without names
+    ArrayView<const int> fileNameHashes(int group) const { return fileNameHashes_.of(group, groupCapacity(group)); }  // empty without names
     int fileId(int group, int i) const {
         const ArrayView<const int> ids = fileIds(group);
         return ids.empty() ? i : ids[i];
@@ -41,13 +45,17 @@ public:
     void discardNames(bool groups);  // of the files, and of the groups too
 
 private:
-    // The numbers of all groups' files in one array: there can be 50000 groups, most with a single file.
+    std::vector<bool> isUsed_;  // by group
+
+    // The numbers of all groups' files in one array: most groups have a single file, and none here.
     struct OfFiles {
+        struct Start {
+            int group, at;
+        };
         std::vector<int> numbers;
-        UniqueArray<int> starts;  // by group; -1 for a group without any
-        ArrayView<const int> of(int group, int count) const {
-            return starts.empty() || starts.at(group) == -1 ? ArrayView<const int>() : ArrayView<const int>(numbers.data() + starts[group], count);
-        }
+        std::vector<Start> starts;  // of the groups that have some, in rising order
+        void begin(int group) { starts.push_back({group, (int)numbers.size()}); }
+        ArrayView<const int> of(int group, int count) const;  // empty for a group without any
     };
     OfFiles fileIds_, fileNameHashes_;
 

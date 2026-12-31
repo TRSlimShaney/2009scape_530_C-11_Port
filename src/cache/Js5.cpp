@@ -36,8 +36,8 @@ bool Js5::isIndexReady() {
     return index_ != nullptr;
 }
 
-bool Js5::isGroupValid(int group) { return isIndexReady() && group >= 0 && group < index_->capacity && index_->groupCapacities.at(group) != 0; }
-bool Js5::isFileValid(int group, int file) { return isGroupValid(group) && file >= 0 && file < index_->groupCapacities.at(group); }
+bool Js5::isGroupValid(int group) { return isIndexReady() && group >= 0 && group < index_->capacity && index_->groupCapacity(group) != 0; }
+bool Js5::isFileValid(int group, int file) { return isGroupValid(group) && file >= 0 && file < index_->groupCapacity(group); }
 
 int Js5::getChecksum() {
     if (!isIndexReady()) throw StateError("");
@@ -45,7 +45,7 @@ int Js5::getChecksum() {
 }
 
 int Js5::capacity() { return isIndexReady() ? index_->capacity : -1; }
-int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->groupCapacities.at(group) : 0; }
+int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->groupCapacity(group) : 0; }
 
 UniqueArray<int> Js5::getFileIds(int group) {
     if (!isGroupValid(group)) return {};
@@ -102,7 +102,7 @@ bool Js5::isFileReady(int id) {
     if (!isIndexReady()) return false;
     if (index_->capacity == 1) return isFileReady(0, id);
     if (!isGroupValid(id)) return false;
-    if (index_->groupCapacities.at(id) != 1) throw Error();
+    if (index_->groupCapacity(id) != 1) throw Error();
     return isFileReady(id, 0);
 }
 
@@ -111,7 +111,8 @@ void Js5::prefetchGroup(int group) { provider_->prefetchGroup(group); }
 bool Js5::fetchAll() {
     if (!isIndexReady()) return false;
     bool isReady = true;
-    for (const int group : index_->groupIds) {
+    for (int group = 0; group < index_->capacity; group++) {
+        if (!index_->hasGroup(group)) continue;
         if (!isThere(group)) fetchGroup(group);
         isReady &= isThere(group);
         if (rereads_ && provider_->isOnDisk(group)) packed_.erase(group);
@@ -168,7 +169,7 @@ Array<int8_t> Js5::fetchFile(int id) {
     if (!isIndexReady()) return nullptr;
     if (index_->capacity == 1) return fetchFile(0, id);
     if (!isGroupValid(id)) return nullptr;
-    if (index_->groupCapacities.at(id) != 1) throw Error();
+    if (index_->groupCapacity(id) != 1) throw Error();
     return fetchFile(id, 0);
 }
 
@@ -244,7 +245,7 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
     if (packed(group) == nullptr) return false;
     const int count = index_->groupSizes.at(group);
     Unpacked& files = unpacked_[group];
-    files.files.resize((size_t)index_->groupCapacities.at(group));
+    files.files.resize((size_t)index_->groupCapacity(group));
     const auto place = [&](int i) -> Unpacked::Place& { return files.files[(size_t)index_->fileId(group, i)]; };
     bool isDone = true;
     for (int i = 0; i < count && isDone; i++) isDone = place(i).start != -1;

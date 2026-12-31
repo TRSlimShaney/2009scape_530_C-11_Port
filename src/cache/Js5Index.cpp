@@ -42,8 +42,10 @@ void Js5Index::decode(Buffer& buffer) {
     if (format == 6) version = buffer.g4();
     const bool hasNames = buffer.g1() != 0;
     size = buffer.g2();
-    groupIds = UniqueArray<int>(size);
+    UniqueArray<int> groupIds(size);  // the numbers that are used
     capacity = readRising(buffer, groupIds) + 1;
+    isUsed_.assign((size_t)capacity, false);
+    for (const int group : groupIds) isUsed_[(size_t)group] = true;
 
     if (hasNames) {
         groupNameHashes = unnamed(capacity);
@@ -53,29 +55,33 @@ void Js5Index::decode(Buffer& buffer) {
     for (const int group : groupIds) groupChecksums.at(group) = buffer.g4();
     groupVersions = UniqueArray<int>(capacity);
     for (const int group : groupIds) groupVersions.at(group) = buffer.g4();
-    groupSizes = UniqueArray<int>(capacity);
-    for (const int group : groupIds) groupSizes.at(group) = buffer.g2();
-    groupCapacities = UniqueArray<int>(capacity);
-    fileIds_.starts = unnamed(capacity);
+    groupSizes = UniqueArray<uint16_t>(capacity);
+    for (const int group : groupIds) groupSizes.at(group) = (uint16_t)buffer.g2();
     for (const int group : groupIds) {
         UniqueArray<int> files(groupSizes.at(group));
-        groupCapacities.at(group) = readRising(buffer, files) + 1;
-        if (groupCapacities.at(group) == files.length()) continue;
-        fileIds_.starts.at(group) = (int)fileIds_.numbers.size();
+        if (readRising(buffer, files) + 1 == files.length()) continue;
+        fileIds_.begin(group);
         fileIds_.numbers.insert(fileIds_.numbers.end(), files.begin(), files.end());
     }
     fileIds_.numbers.shrink_to_fit();
+    fileIds_.starts.shrink_to_fit();
     if (!hasNames) return;
 
-    fileNameHashes_.starts = unnamed(capacity);
     std::vector<int>& all = fileNameHashes_.numbers;
     for (const int group : groupIds) {
         const size_t start = all.size();
-        fileNameHashes_.starts.at(group) = (int)start;
-        all.resize(start + (size_t)groupCapacities.at(group), -1);
+        fileNameHashes_.begin(group);
+        all.resize(start + (size_t)groupCapacity(group), -1);
         for (int i = 0; i < groupSizes.at(group); i++) all.at(start + (size_t)fileId(group, i)) = buffer.g4();
     }
     all.shrink_to_fit();
+    fileNameHashes_.starts.shrink_to_fit();
+}
+
+ArrayView<const int> Js5Index::OfFiles::of(int group, int count) const {
+    const auto next = std::upper_bound(starts.begin(), starts.end(), group, [](int wanted, const Start& one) { return wanted < one.group; });
+    if (next == starts.begin() || (next - 1)->group != group) return {};
+    return ArrayView<const int>(numbers.data() + (next - 1)->at, count);
 }
 
 void Js5Index::discardNames(bool groups) {

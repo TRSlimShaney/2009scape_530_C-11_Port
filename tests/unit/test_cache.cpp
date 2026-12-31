@@ -175,16 +175,23 @@ int main(int argc, char** argv) {
                 continue;
             }
             Js5Index* const ix = provider->index.get();
+            std::vector<int> ids, sizes, capacities;  // as the Java client keeps them
+            for (int g = 0; g < ix->capacity; g++) {
+                if (ix->hasGroup(g)) ids.push_back(g);
+                sizes.push_back(ix->groupSizes[g]);
+                capacities.push_back(ix->groupCapacity(g));
+            }
+            const auto crcOf = [](const std::vector<int>& a) { return crcInts(ArrayView<const int>(a.data(), (int)a.size())); };
             check("A " + S(archive) + " crc=" + S(ix->checksum) + " ver=" + S(ix->version) + " size=" + S(ix->size) + " cap=" + S(ix->capacity) +
-                  " ids=" + S(crcInts(ix->groupIds)) + " sums=" + S(crcInts(ix->groupChecksums)) + " vers=" + S(crcInts(ix->groupVersions)) +
-                  " names=" + S(crcInts(ix->groupNameHashes)) + " sizes=" + S(crcInts(ix->groupSizes)) + " caps=" + S(crcInts(ix->groupCapacities)) +
-                  " name=" + S(ix->groupNameHashes.empty() ? -2 : (int)(std::find(ix->groupNameHashes.begin(), ix->groupNameHashes.end(), ix->groupNameHashes[ix->groupIds[0]]) - ix->groupNameHashes.begin())));
-            for (int gi = 0; gi < ix->groupIds.length(); gi++) {
+                  " ids=" + S(crcOf(ids)) + " sums=" + S(crcInts(ix->groupChecksums)) + " vers=" + S(crcInts(ix->groupVersions)) +
+                  " names=" + S(crcInts(ix->groupNameHashes)) + " sizes=" + S(crcOf(sizes)) + " caps=" + S(crcOf(capacities)) +
+                  " name=" + S(ix->groupNameHashes.empty() ? -2 : (int)(std::find(ix->groupNameHashes.begin(), ix->groupNameHashes.end(), ix->groupNameHashes[ids[0]]) - ix->groupNameHashes.begin())));
+            for (int gi = 0; gi < (int)ids.size(); gi++) {
                 if (gi % parts != part) {
                     skip();
                     continue;
                 }
-                int g = ix->groupIds[gi];
+                int g = ids[gi];
                 const std::string start = "G " + S(archive) + " " + S(g) + " c=" + S(js5->getGroupCapacity(g)) +
                                 " fids=" + S(crcInts(ix->fileIds(g))) + " fnames=" + S(crcInts(ix->fileNameHashes(g)));
                 std::string s;
