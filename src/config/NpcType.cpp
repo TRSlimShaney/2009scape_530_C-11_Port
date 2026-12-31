@@ -1,6 +1,7 @@
 #include "config/NpcType.h"
 
 #include "client/Client.h"
+#include "client/MemoryMeter.h"
 #include <algorithm>
 
 #include "cache/Js5.h"
@@ -49,7 +50,7 @@ Ref<Model> NpcType::getBodyModel(Client& client, const BodyPose& pose) {
     const Ref<BasType> bas = bastypeid == -1 ? Ref<BasType>() : client.basTypes.get(bastypeid);
     Ref<Model> model = client.npcTypes.models.get(id);
     if (model == nullptr) {
-        if (!areReady(client, models)) return nullptr;
+        if (!areReady(client, models) || (pose.waitsForRoom && !client.memoryMeter.hasRoomForModel())) return nullptr;
         const int count = models.length();
         UniqueArray<Ref<RawModel>> parts(count);
         for (int i = 0; i < count; i++) {

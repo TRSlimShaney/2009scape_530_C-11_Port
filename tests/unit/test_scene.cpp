@@ -1847,6 +1847,7 @@ void testNpcLimit() {
     for (int turn = 4; turn < 8; turn++) {
         limit.choose(6, 10000 + turn * NpcLimit::TURN);
         expect(isDrawn(11) && isDrawn(10) && shown().size() == 6, "who has to do with the user");
+        expect(client.npcs.npcs[FIRST + 11]->isKnown && !client.npcs.npcs[FIRST + KINDS + 11]->isKnown, "only that one, not all of its kind");
     }
 
     // How it follows the memory

@@ -181,6 +181,8 @@ people and things (`PlayerSight`), unless they have to do with you.
 When memory still runs out with the fewest players, NPCs take turns (`NpcLimit`), a kind at a time, because all of a kind
 share one model and its animations: the nearest kinds and those you fight or talk to are always drawn, the others for four
 seconds each. Those that wait stay on the minimap.
+While there is hardly any memory left, whoever is new isn't drawn until the limits have made room, unless they have to do
+with you (`MemoryMeter::hasRoomForModel`).
 Animations stay packed as in the files, and a frame is unpacked when it is shown (`AnimFrameset`), in every build.
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed
 to fill them, 64 KB at a time. A PlayStation 2 can give such a list to its graphics chip; here `Rasteriser` fills it in, and

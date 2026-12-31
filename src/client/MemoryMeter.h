@@ -26,10 +26,15 @@ public:
     int64_t trimAt = 0;  // when Caches::keepSmall next does something
     int64_t peak = 0;  // the largest total so far, also between frames
     static int64_t room();
+    // False if there is too little left to make the model of a player or NPC, and a console would run out. It is asked for
+    // again in the next frame; meanwhile PlayerLimit and NpcLimit make room.
+    bool hasRoomForModel();
+    static int64_t kept();  // of the room, for new animations and what is only needed for a moment
     void frame();
 
 private:
     int64_t reportAt_ = 0;
+    int waited_ = 0;  // times that there was no room, since the last report
 };
 
 } // namespace rt4

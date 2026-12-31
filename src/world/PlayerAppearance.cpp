@@ -1,6 +1,7 @@
 #include "world/PlayerAppearance.h"
 
 #include "client/Client.h"
+#include "client/MemoryMeter.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
 #include "config/IdkType.h"
@@ -219,7 +220,7 @@ Ref<Model> PlayerAppearance::getBodyModel(Client& client, const BodyPose& pose) 
         hold(3, pose.action.seq->offhand, 0);
     }
     Ref<Model> model = my.bodies.get(key);
-    if (model == nullptr && !isBodyReady(client, parts, gender)) {
+    if (model == nullptr && (!isBodyReady(client, parts, gender) || (pose.waitsForRoom && !client.memoryMeter.hasRoomForModel()))) {
         if (lastKey_ != -1) model = my.bodies.get(lastKey_);
         if (model == nullptr) return nullptr;
     }

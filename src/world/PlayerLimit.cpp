@@ -49,9 +49,8 @@ void PlayerLimit::choose() {
     const int64_t time = MonotonicClock::currentTimeMillis();
     if (time >= checkAt_) {
         checkAt_ = time + CHECK_EVERY;
-        // Some is kept for what is only needed for a moment.
-        const int64_t kept = ConsoleProfile::isSd() ? MB : 3 * MB, perPlayer = ConsoleProfile::isSd() ? MB / 16 : MB / 8;
-        const int64_t free = MemoryMeter::room() - kept - client_.memoryMeter.now().total(), perKind = 2 * perPlayer;
+        const int64_t perPlayer = ConsoleProfile::isSd() ? MB / 16 : MB / 8;
+        const int64_t free = MemoryMeter::room() - MemoryMeter::kept() - client_.memoryMeter.now().total(), perKind = 2 * perPlayer;
         // The kinds of NPCs that wait come before more players.
         const int unmade = std::max(drawn_ - client_.playerModels.count(), 0) + client_.npcLimit.waiting() * 2;
         const bool hasFewest = drawn_ <= LEAST;

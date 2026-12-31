@@ -60,7 +60,8 @@ void NpcLimit::choose(int most, int64_t time) {
                                           [id](const HintArrow& arrow) { return arrow.model != -1 && arrow.kind == HintArrow::NPC && arrow.target == id; });
         if (isMarked || self.faceEntity == id || npc->faceEntity == 32768 + client_.players.selfId) knownUntil_.at(id) = client_.cycle + KNOWN_FOR;
         const int64_t x = npc->xFine - self.xFine, y = npc->yFine - self.yFine;
-        const int64_t distance = client_.cycle < knownUntil_.at(id) ? -1 : x * x + y * y;
+        npc->isKnown = client_.cycle < knownUntil_.at(id);
+        const int64_t distance = npc->isKnown ? -1 : x * x + y * y;
         const auto same = std::find_if(kinds_.begin(), kinds_.end(), [kind](const Kind& one) { return one.id == kind; });
         if (same == kinds_.end()) kinds_.push_back({kind, distance, 0, true});
         else same->distance = std::min(same->distance, distance);

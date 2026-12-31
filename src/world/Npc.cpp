@@ -43,7 +43,8 @@ bool Npc::turnsAsItWalks() const { return type->rotationflag; }
 
 void Npc::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
     if (type == nullptr) return;
-    const BodyPose pose = getPose(client, false);
+    BodyPose pose = getPose(client, false);
+    pose.waitsForRoom = !isKnown;
     Ref<Model> body = type->getBodyModel(client, pose);
     if (body == nullptr) return;
     minY = body->getMinY();

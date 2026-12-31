@@ -142,7 +142,8 @@ void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cam
     const bool mayHide = client.playerSight.isOn && this != client.players.self.get() && !isKnown && size == 1 && appearance->npcId == -1 && attachment.entity == nullptr;
     if (!mayHide) isHidden = false;
     if (isHidden) return client.playerSight.look(*this, place);
-    const BodyPose pose = getPose(client, lowDetail);
+    BodyPose pose = getPose(client, lowDetail);
+    pose.waitsForRoom = this != client.players.self.get() && !isKnown;
     Ref<Model> body = appearance->getBodyModel(client, pose);
     if (body == nullptr) return;
     minY = body->getMinY();
