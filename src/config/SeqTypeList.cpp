@@ -1,5 +1,7 @@
 #include "config/SeqTypeList.h"
 
+#include <vector>
+
 #include "config/ConfigList.inl"
 #include "config/ConsoleProfile.h"
 #include "config/SeqType.h"
@@ -17,17 +19,28 @@ void SeqTypeList::init(Js5& basesJs5, Js5& seqJs5, Js5& animsJs5) {
     animsArchive = animsJs5;
 }
 
-Ref<AnimFrameset> SeqTypeList::getAnimFrameset(int id) {
+Ref<AnimFrameset> SeqTypeList::getAnimFrameset(int frame, const SeqType& seq) {
+    const int id = (int)((unsigned)frame >> 16);
+    const bool isConsole = ConsoleProfile::isOn();
     Ref<AnimFrameset> frameset = animFramesets.get(id);
     if (frameset == nullptr) {
         for (auto it = bases_.begin(); it != bases_.end();) {
             if (it->second->references() == 1) it = bases_.erase(it);  // no set has it any more
             else ++it;
         }
-        frameset = AnimFrameset::create(animsArchive, basesArchive, id, ConsoleProfile::isOn() ? &bases_ : nullptr);
-        if (frameset != nullptr) animFramesets.put(frameset, id);
+        frameset = isConsole ? AnimFrameset::createEmpty(animsArchive, basesArchive, id, &bases_) : AnimFrameset::create(animsArchive, basesArchive, id);
+        if (frameset == nullptr) return nullptr;
+        animFramesets.put(frameset, id);
     }
-    return frameset;
+    if (!isConsole || frameset->has(frame & 0xFFFF)) return frameset;
+    std::vector<int> numbers(1, frame & 0xFFFF);
+    for (const UniqueArray<int>* const frames : {&seq.frames, &seq.frameset}) {
+        for (const int one : *frames) {
+            if ((int)((unsigned)one >> 16) == id) numbers.push_back(one & 0xFFFF);
+        }
+    }
+    frameset->keep(animsArchive, numbers);
+    return frameset->has(frame & 0xFFFF) ? frameset : Ref<AnimFrameset>();  // not loaded yet
 }
 
 void SeqTypeList::clear() {

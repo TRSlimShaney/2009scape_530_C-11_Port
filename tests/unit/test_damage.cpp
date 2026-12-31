@@ -180,7 +180,7 @@ void damagedCache(int64_t seed) {
     someOf("msi", 30, files(2, 34), random, [](int id) { return theClient().msiTypes.get(id); });
 
     some("model", 150, a[7]->capacity(), random, [&](int id) { RawModel::create(a[7], id); });
-    some("frames", 60, a[0]->capacity(), random, [](int id) { theClient().seqTypes.getAnimFrameset(id); });
+    some("frames", 60, a[0]->capacity(), random, [](int id) { theClient().seqTypes.getAnimFrameset(id << 16, SeqType()); });
     some("sprite", 60, a[8]->capacity(), random, [&](int id) { SpriteFile(a[8], id).softwareSprites(); });
     some("indexed", 60, a[8]->capacity(), random, [&](int id) { SpriteFile::byId(a[8], id).softwareIndexedSprites(); });
     attempt("textures", [&] {

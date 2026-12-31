@@ -29,18 +29,18 @@ struct FrameId {
     int frame = 0;
 
     FrameId() {}
-    FrameId(Client& client, int id) : frameset(client.seqTypes.getAnimFrameset(id >> 16)), frame(id & 0xFFFF) {}
+    FrameId(Client& client, const SeqType& seq, int id) : frameset(client.seqTypes.getAnimFrameset(id, seq)), frame(id & 0xFFFF) {}
     bool changesAlpha() const { return frameset != nullptr && frameset->frame(frame)->changesAlpha; }
     bool changesColors() const { return frameset != nullptr && frameset->frame(frame)->changesColors; }
 };
 
 // An entity can have a second set of frames, which moves other parts of it.
 Ref<Model> animate(Client& client, const SeqType& seq, const Ref<Model>& model, Copy copy, int frame, int nextFrame, int time, int quarters, bool usesSecondSet, const Ref<AnimFrameset>& afterLoop = nullptr) {
-    const FrameId now(client, seq.frames[frame]);
+    const FrameId now(client, seq, seq.frames[frame]);
     if (now.frameset == nullptr) return (model.get()->*copy)(client, true, true, true);
     FrameId next, secondNow, secondNext;
     if (seq.tweens(client) && nextFrame != -1 && nextFrame < seq.frames.length()) {
-        next = FrameId(client, seq.frames[nextFrame]);
+        next = FrameId(client, seq, seq.frames[nextFrame]);
         nextFrame = next.frame;  // in the original this is then the number for the second set, too
     }
     if (afterLoop != nullptr && next.frameset != nullptr) {
@@ -48,7 +48,7 @@ Ref<Model> animate(Client& client, const SeqType& seq, const Ref<Model>& model, 
         next.frame = 0;
     }
     if (usesSecondSet && !seq.frameset.empty()) {
-        const auto second = [&seq, &client](int i) { return i < seq.frameset.length() && seq.frameset.at(i) != 65535 ? FrameId(client, seq.frameset.at(i)) : FrameId(); };
+        const auto second = [&seq, &client](int i) { return i < seq.frameset.length() && seq.frameset.at(i) != 65535 ? FrameId(client, seq, seq.frameset.at(i)) : FrameId(); };
         secondNow = second(frame);
         if (seq.tweens(client) && nextFrame != -1) secondNext = second(nextFrame);
     }
@@ -72,7 +72,7 @@ Ref<Model> animate(Client& client, const SeqType& seq, const Ref<Model>& model, 
 Ref<Model> SeqType::animateLoc(Client& client, const Ref<Model>& model, int frame, int nextFrame, int time, int quarters) const {
     Ref<AnimFrameset> next;
     if (tweens(client) && !client.config.keepsMistakes && frame == frames.length() - 1 && nextFrame == frames.length() - replayoff) {
-        const FrameId now(client, frames[frame]);
+        const FrameId now(client, *this, frames[frame]);
         if (now.frameset != nullptr) next = afterLoop(client, now.frameset->frame(now.frame)->base.get());
     }
     return animate(client, *this, model, client.gl.enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false, next);
@@ -82,7 +82,7 @@ Ref<AnimFrameset> SeqType::afterLoop(Client& client, const AnimBase* base) const
     if (afterLoopOf_ == base) return afterLoop_;
     std::vector<Ref<AnimFrame>> loop;
     for (int i = frames.length() - replayoff; i < frames.length(); i++) {
-        const FrameId id(client, frames[i]);
+        const FrameId id(client, *this, frames[i]);
         if (id.frameset == nullptr || id.frameset->frame(id.frame) == nullptr) return nullptr;  // not loaded yet
         loop.push_back(id.frameset->frame(id.frame));
     }

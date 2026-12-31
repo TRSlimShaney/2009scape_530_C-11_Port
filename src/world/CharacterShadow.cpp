@@ -97,7 +97,7 @@ Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
     int frame = 0;
     if (pose.at.seq != nullptr) {
         const int id = pose.at.seq->frames[pose.at.frame];
-        frameset = client_.seqTypes.getAnimFrameset(id >> 16);
+        frameset = client_.seqTypes.getAnimFrameset(id, *pose.at.seq);
         frame = id & 0xFFFF;
     }
     const bool isAnimated = frameset != nullptr;

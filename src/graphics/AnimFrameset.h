@@ -53,6 +53,11 @@ public:
     // Null if it isn't there (yet). shared: not in the original, where each set has its own bases. Those of people are nearly
     // always the same.
     static Ref<AnimFrameset> create(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared = nullptr);
+    // Not in the original: with none of its frames yet; keep() reads those that are needed. An animation needs a tenth of
+    // the frames of its set, as a rule.
+    static Ref<AnimFrameset> createEmpty(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared);
+    bool has(int number) const { return number >= packed_.length() || packed_[number].length == 0 || packed_[number].start >= 0; }  // or there is none
+    void keep(Js5& animsArchive, const std::vector<int>& numbers);
     explicit AnimFrameset(const Ref<AnimFrame>& only);
 
     int length() const { return packed_.length(); }
@@ -60,7 +65,7 @@ public:
 
 private:
     struct Packed {
-        int start = 0;
+        int start = 0;  // -1: isn't kept
         uint16_t length = 0;  // 0: there is none
         uint16_t base = 0;    // in bases_
     };
@@ -69,6 +74,7 @@ private:
         Ref<AnimFrame> frame;
     };
     UniqueArray<Packed> packed_;
+    int id_ = -1;
     UniqueArray<int8_t> bytes_;
     std::vector<Ref<AnimBase>> bases_;
     mutable Unpacked last_, before_;  // the two that were asked for last

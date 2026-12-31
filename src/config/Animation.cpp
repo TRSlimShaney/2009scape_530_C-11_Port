@@ -46,7 +46,7 @@ struct Step {
         if (at.seq == nullptr) return;
         const SeqType& seq = *at.seq;
         const int id = seq.frames[at.frame];
-        from = client.seqTypes.getAnimFrameset(ushr(id, 16));
+        from = client.seqTypes.getAnimFrameset(id, seq);
         fromFrame = id & 0xFFFF;
         time = at.time - 1;
         turnsNormals = seq.hasModelTransforms;
@@ -58,7 +58,7 @@ struct Step {
         toFrame = nextId & 0xFFFF;
         // For a whole body the original looks in frameset 0 when the next frame is from another one.
         if (ushr(nextId, 16) == ushr(id, 16)) to = from;
-        else to = client.seqTypes.getAnimFrameset(isPart ? ushr(nextId, 16) : 0);
+        else to = client.seqTypes.getAnimFrameset(isPart ? nextId : toFrame, seq);
         changes.add(to, toFrame);
     }
 };

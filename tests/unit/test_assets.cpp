@@ -22,6 +22,7 @@
 #include "ui/PackedTiles.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
+#include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
@@ -558,6 +559,34 @@ void testMedia(const std::string& cache, bool isPacked) {  // isPacked: at first
     std::printf("%s media files%s: %d things, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", isPacked ? ", packed" : "", things, wrong);
 }
 
+// Not in the original: a set that has only the frames it was asked for has the same ones.
+void testFramesOnDemand(Js5& anims, Js5& bases) {
+    int wrong = 0, frames = 0;
+    AnimFrameset::Bases shared;
+    for (int id = 0; id < anims.capacity(); id++) {
+        const UniqueArray<int> files = anims.getFileIds(id);
+        if (files.empty()) continue;
+        const Ref<AnimFrameset> whole = AnimFrameset::create(anims, bases, id), some = AnimFrameset::createEmpty(anims, bases, id, &shared);
+        if (whole == nullptr) continue;
+        if (some == nullptr) { wrong++; continue; }
+        for (const int from : {2, 0, 1}) {  // in three parts
+            std::vector<int> numbers;
+            for (int i = from; i < files.length(); i += 3) numbers.push_back(files[i]);
+            if (from == 2 && !numbers.empty() && some->has(numbers[0])) wrong++;
+            some->keep(anims, numbers);
+            for (const int number : numbers) {
+                std::string a, b;
+                fmt(a, whole->frame(number));
+                fmt(b, some->frame(number));
+                frames++;
+                if (a != b || !some->has(number)) wrong++;
+            }
+        }
+    }
+    if (wrong > 0) mismatches++;
+    std::printf("%s frames on demand: %d, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", frames, wrong);
+}
+
 // Not in the original: the packs of places have what they were given, also after a new start, more of it, damage and when they
 // are full.
 void testPlaces(bool isPacked) {
@@ -660,7 +689,8 @@ int run(int argc, char** argv) {
     list("RawModel", groups(models), [&](std::string& s, int id) { fmt(s, RawModel::create(models, id)); });
 
     theClient().seqTypes.init(a[1], a[20], a[0]);
-    list("AnimFrameset", groups(a[0]), [&](std::string& s, int id) { fmt(s, theClient().seqTypes.getAnimFrameset(id)); });
+    list("AnimFrameset", groups(a[0]), [&](std::string& s, int id) { fmt(s, theClient().seqTypes.getAnimFrameset(id << 16, SeqType())); });
+    testFramesOnDemand(a[0], a[1]);
 
     list("SoftwareSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile(sprites, id).softwareSprites()); });
     list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteFile::byId(sprites, id).softwareIndexedSprites()); });

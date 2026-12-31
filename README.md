@@ -195,6 +195,7 @@ second kind. Things that stand by themselves have one, too, but not walls, roofs
 SD's minimap is kept in 16-bit colors (`SmallPicture`).
 The ground is kept as the heights and colors of its corners; its triangles are made as it is drawn (`GroundTile::mesh`).
 Animations stay packed as in the files, and a frame is unpacked when it is shown (`AnimFrameset`), in every build.
+A console also keeps only the frames of the animations that were shown, as a rule a tenth of their sets.
 SD's textures have one byte for each pixel and a palette of up to 256 colors of their own (`Texels`), a third of the size.
 Most have no more colors than that; the others look the same but for a few shades.
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed

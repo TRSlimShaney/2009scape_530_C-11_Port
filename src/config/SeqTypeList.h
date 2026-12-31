@@ -22,7 +22,9 @@ public:
     bool neverTween = false;
 
     void init(Js5& basesJs5, Js5& seqJs5, Js5& animsJs5);
-    Ref<AnimFrameset> getAnimFrameset(int id);
+    // The set of a frame, whose number has that of its set in the upper half. Not in the original: on a console it has only
+    // the frames of the sequences it was asked for with.
+    Ref<AnimFrameset> getAnimFrameset(int frame, const SeqType& seq);
     void clear();
     void clean();
     void removeOld();
