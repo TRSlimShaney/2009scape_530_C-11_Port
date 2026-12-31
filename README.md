@@ -167,6 +167,11 @@ The letters of the high detail profile are smoothed when they are made smaller, 
 To save memory both read packed files from the disk again instead of keeping them, and give back the menu's font when
 the menu is closed. SD also has no second copy of the picture and none of HD's noise tables.
 
+Both do everything on one thread but the sound, as a console with one processor would: the window, the game, the disk and
+the network take turns. `-Drt4.oneThread=off` gives them the computer's threads back, and `-Drt4.oneThread` turns it on
+without a console profile. The game stands still while it connects to a server, and while the window is
+dragged.
+
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the
 camera comes nearer, and dropped again behind it. HD's models have their vertices and indices in smaller formats. Every five seconds what isn't in use is dropped (`Caches::keepSmall`). Of the groups that the archives have unpacked, only the last eight are kept.
 The world map takes less in every build: its files are read bit by bit (`Js5GroupReader`), not 10 MB at once, and its tiles are stored in as few bits as they need (`PackedTiles`).

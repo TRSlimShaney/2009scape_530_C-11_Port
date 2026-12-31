@@ -13,6 +13,7 @@
 #include "core/Arithmetic.h"
 #include "core/ErrorLog.h"
 #include "core/MonotonicClock.h"
+#include "core/OneThread.h"
 #include "core/Text.h"
 #include "core/Timer.h"
 #include "cache/UserFolder.h"
@@ -167,6 +168,7 @@ void GameShell::leave() { Hidden& my = *hidden; my.isLeaving = true; }
 void GameShell::closing() {
     Hidden& my = *hidden;
     if (my.isLeaving.exchange(true)) return;
+    if (OneThread::isOn()) return;
     // The game leaves by itself, unless it hangs.
     std::thread([this] {
         platform::sleep(5000);
@@ -254,7 +256,8 @@ void GameShell::startApplication() {
     mainWindow->center();
     configureTargetFPS();
     UserFolder::find();
-    std::thread([this] { run(); }).detach();
+    if (OneThread::isOn()) run();
+    else std::thread([this] { run(); }).detach();
 }
 
 void GameShell::run() {
@@ -278,6 +281,7 @@ void GameShell::loop() {
     while (!my.isLeaving) {
         const int64_t now = MonotonicClock::nanoseconds(), sinceDraw = now - lastDraw;
         platform::sleep(std::min(timer.untilNext(), my.frameTime - sinceDraw) / 1000000);
+        if (OneThread::isOn()) platform::catchUp();
         // The original counted from when it last looked, which was late by some of a frame: in one of eight frames
         // two steps came at once.
         for (int steps = timer.count(STEP); steps > 0; steps--) {
@@ -292,6 +296,7 @@ void GameShell::loop() {
         turnCamera();
         client_.smoothMotion.setPart(1.0 - (double)timer.untilNext() / (STEP * 1000000));
         redraw();
+        if (OneThread::isOn()) platform::catchUp();  // shows it
         platform::noteFrame();
         // The original waited a whole frame from however late the last one was, so the rate fell short of the limit and
         // wandered. A late frame now shortens the next wait, unless it is so late that there is nothing to

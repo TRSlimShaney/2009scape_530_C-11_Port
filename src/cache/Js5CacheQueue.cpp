@@ -7,10 +7,17 @@
 #include "core/Array.h"
 #include "core/ErrorLog.h"
 #include "core/Errors.h"
+#include "core/MonotonicClock.h"
+#include "core/OneThread.h"
 
 namespace rt4 {
 
-Js5CacheQueue::Js5CacheQueue() : thread_(&Js5CacheQueue::run, this) {
+namespace {
+const int64_t WORK_TIME = 4000000;  // nanoseconds, of the 20 milliseconds that a step of the game has
+} // namespace
+
+Js5CacheQueue::Js5CacheQueue() {
+    if (!OneThread::isOn()) thread_ = std::thread(&Js5CacheQueue::run, this);
 }
 
 Js5CacheQueue::~Js5CacheQueue() {
@@ -81,17 +88,32 @@ void Js5CacheQueue::run() {
             request = waiting_.front();
             waiting_.pop_front();
         }
-        try {
-            if (request->writes) {
-                request->cache->write(request->group, request->data);
-            } else {
-                request->data = request->cache->read(request->group);
-            }
-        } catch (const Error& error) {
-            reportError(error);
-        }
-        request->incomplete = false;
+        handle(*request);
     }
+}
+
+void Js5CacheQueue::work() {
+    if (!OneThread::isOn()) return;
+    const int64_t start = MonotonicClock::nanoseconds();
+    while (!waiting_.empty() && !stop_) {
+        const Ref<Js5CacheRequest> request = waiting_.front();
+        waiting_.pop_front();
+        handle(*request);
+        if (MonotonicClock::nanoseconds() - start >= WORK_TIME) return;
+    }
+}
+
+void Js5CacheQueue::handle(Js5CacheRequest& request) {
+    try {
+        if (request.writes) {
+            request.cache->write(request.group, request.data);
+        } else {
+            request.data = request.cache->read(request.group);
+        }
+    } catch (const Error& error) {
+        reportError(error);
+    }
+    request.incomplete = false;
 }
 
 } // namespace rt4

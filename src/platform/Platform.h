@@ -14,6 +14,7 @@ namespace platform {
 
 bool init();  // once, before any window is made
 [[noreturn]] void runEventLoop();  // on the platform's thread, until exit is called
+void catchUp();  // instead, now and then: handles what has happened and shows what was drawn, without waiting (OneThread)
 
 // Runs fn on the platform's thread some time later, or now if this is it.
 void post(const std::function<void()>& fn);

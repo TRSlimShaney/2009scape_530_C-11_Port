@@ -1,6 +1,7 @@
 #include "platform/Net.h"
 
 #include "core/Errors.h"
+#include "core/OneThread.h"
 
 #include <cstring>
 #include <string>
@@ -20,6 +21,7 @@ typedef u_long ByteCount;
 const int SEND_FLAGS = 0;
 #else
 #include <arpa/inet.h>
+#include <cerrno>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -90,13 +92,38 @@ public:
         }
     }
 
+    int sendSome(const int8_t* from, int length) override {
+        setWaiting(false);
+        const int count = (int)::send(socket_, reinterpret_cast<const char*>(from), length, SEND_FLAGS);
+        const bool isFull = count < 0 && wouldWait();
+        setWaiting(true);
+        if (count <= 0 && !isFull) throw rt4::IoError("the connection failed");
+        return isFull ? 0 : count;
+    }
+
 private:
+    void setWaiting(bool waits) {
+        ByteCount isOff = waits ? 0 : 1;
+        if (ioctlsocket(socket_, FIONBIO, &isOff) != 0) throw rt4::IoError("the connection failed");
+    }
+
+    static bool wouldWait() {
+#if defined(_WIN32)
+        return WSAGetLastError() == WSAEWOULDBLOCK;
+#else
+        return errno == EAGAIN || errno == EWOULDBLOCK;
+#endif
+    }
+
     const SOCKET socket_;
 };
 
 } // namespace
 
-void Network::start(const std::function<void()>& job) { std::thread(job).detach(); }
+void Network::start(const std::function<void()>& job) {
+    if (rt4::OneThread::isOn()) job();
+    else std::thread(job).detach();
+}
 
 std::unique_ptr<Socket> Network::connect(const std::string& host, int port) {
     ensureStarted();

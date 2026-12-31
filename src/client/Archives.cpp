@@ -164,6 +164,7 @@ int Archives::indexPercentage() {
 
 const char* Archives::update() {
     Hidden& my = *hidden;
+    my.cacheQueue->work();
     if (!netQueue->loop()) {
         const char* const problem = checkErrors(client_, my);
         if (problem != nullptr) return problem;

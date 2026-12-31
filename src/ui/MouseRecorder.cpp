@@ -9,6 +9,8 @@
 #include <thread>
 #include <vector>
 
+#include "core/MonotonicClock.h"
+#include "core/OneThread.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
 #include "ui/Mouse.h"
@@ -22,6 +24,7 @@ struct Place {
 };
 const size_t MAX_PLACES = 500, PLACES_TO_SEND = 40;
 const int MAX_LENGTH = 240;
+const int EVERY = 50;  // milliseconds
 
 } // namespace
 
@@ -30,6 +33,7 @@ struct MouseRecorder::Hidden {
     std::vector<Place> places;
     std::atomic<bool> isRunning{false};
     std::thread thread;
+    int64_t next = 0;     // with OneThread, when the next place is noted
     Place last = {0, 0};  // that was sent
     int idle = 0;         // places since then that were the same
 };
@@ -38,14 +42,24 @@ namespace {
 
 typedef MouseRecorder::Hidden Hidden;
 
+void note(Client& client, Hidden& my) {
+    std::lock_guard<std::mutex> lock(my.lock);
+    if (my.places.size() < MAX_PLACES) my.places.push_back({client.mouse.lastMouseX, client.mouse.lastMouseY});
+}
+
 void record(Client& client, Hidden& my) {
     while (my.isRunning) {
-        {
-            std::lock_guard<std::mutex> lock(my.lock);
-            if (my.places.size() < MAX_PLACES) my.places.push_back({client.mouse.lastMouseX, client.mouse.lastMouseY});
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        note(client, my);
+        std::this_thread::sleep_for(std::chrono::milliseconds(EVERY));
     }
+}
+
+// Without a thread, from the game's steps
+void noteIfDue(Client& client, Hidden& my) {
+    const int64_t now = MonotonicClock::currentTimeMillis();
+    if (!my.isRunning || now < my.next) return;
+    note(client, my);
+    my.next = std::max(my.next + EVERY, now);
 }
 
 // A place is sent as the way from the last, if that is short, with the time since then.
@@ -82,7 +96,7 @@ MouseRecorder::~MouseRecorder() {
 
 void MouseRecorder::start() {
     Hidden& my = *hidden;
-    if (my.isRunning.exchange(true)) return;
+    if (my.isRunning.exchange(true) || OneThread::isOn()) return;
     if (my.thread.joinable()) my.thread.join();  // it was told to end before
     my.thread = std::thread([&my, this] { record(client_, my); });
 }
@@ -98,6 +112,7 @@ void MouseRecorder::reset() {
 
 void MouseRecorder::send(Packet& out) {
     Hidden& my = *hidden;
+    if (OneThread::isOn()) noteIfDue(client_, my);
     std::lock_guard<std::mutex> lock(my.lock);
     if (!isWanted) my.places.clear();
     if (!isWanted || (client_.mouse.clickButton == 0 && my.places.size() < PLACES_TO_SEND)) return;

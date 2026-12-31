@@ -12,11 +12,16 @@
 #include <vector>
 
 #include "../support/TheClient.h"
+#include "cache/Cache.h"
+#include "cache/FileOnDisk.h"
+#include "cache/Js5CacheQueue.h"
+#include "cache/Js5CacheRequest.h"
 #include "core/Object.h"
 #include "core/QuickExit.h"
 #include "core/Errors.h"
 #include "core/Base37.h"
 #include "core/MonotonicClock.h"
+#include "core/OneThread.h"
 #include "core/Packet.h"
 #include "net/Connection.h"
 #include "net/CreateManager.h"
@@ -48,6 +53,7 @@ struct Network : public platform::Network {
     std::vector<int> refusedPorts, ports;
     std::string opened;
     bool isBroken = false;  // sending fails
+    int room = 1 << 20;     // for what is sent without waiting
 
     struct Socket : public platform::Socket {
         explicit Socket(Network& network) : network(network), left(network.answer) { network.received.clear(); }
@@ -61,6 +67,11 @@ struct Network : public platform::Network {
         void send(const int8_t* from, int length) override {
             if (network.isBroken) throw IoError("broken");
             for (int i = 0; i < length; i++) network.received.push_back(from[i] & 0xFF);
+        }
+        int sendSome(const int8_t* from, int length) override {
+            const int count = std::min(length, network.room);
+            send(from, count);
+            return count;
         }
         Network& network;
         Bytes left;
@@ -109,12 +120,58 @@ void connections() {
     expect(Connection::open(theClient(), "host", 2)->state() == Connection::FAILED, "::breakcon refuses new ones");
     MonotonicClock::leapMillis += 6000;
     expect(Connection::open(theClient(), "host", 2)->state() == Connection::OPEN, "for a while");
-    expect(HostName::find(0x7F000001)->text() == "a.name", "an address has a name");
+    expect(HostName::find(0x7F000001)->text() == (OneThread::isOn() ? "127.0.0.1" : "a.name"), "an address has a name, unless the game would wait for it");
     WebPage::open("http://a.b/c?d=1");
     expect(network.opened == "http://a.b/c?d=1", "a web page is opened");
     WebPage::open("http://a.b/\"&calc");
     WebPage::open("file:///c:/x");
     expect(network.opened == "http://a.b/c?d=1", "nothing else is");
+}
+
+// With one thread, what doesn't fit goes later
+void crowdedConnection() {
+    network.room = 2;
+    const Owned<Connection> connection = Connection::open(theClient(), "host", 2);
+    const int8_t bytes[] = {1, 2, 3, 4, 5};
+    connection->write(bytes, 5);
+    expect(network.received == Bytes({1, 2}), "as much is sent as fits");
+    connection->available();
+    connection->check();
+    expect(network.received == Bytes({1, 2, 3, 4, 5}), "the rest later, in order");
+    network.room = 0;
+    bool hasThrown = false;
+    for (int i = 0; i < 1000 && !hasThrown; i++) {
+        try {
+            connection->write(bytes, 5);
+        } catch (const IoError&) {
+            hasThrown = true;
+        }
+    }
+    expect(hasThrown, "a server that takes nothing is given up");
+    network.room = 1 << 20;
+}
+
+// With one thread, the disk waits for work()
+void diskQueue() {
+    const char* const names[] = {"one-thread-data.tmp", "one-thread-index.tmp"};
+    for (const char* name : names) std::remove(name);
+    {
+        const Owned<FileOnDisk> data = makeOwned<FileOnDisk>(names[0], FileOnDisk::READ_WRITE), index = makeOwned<FileOnDisk>(names[1], FileOnDisk::READ_WRITE);
+        const Owned<Cache> cache = makeOwned<Cache>(3, data, index, 1000);
+        Js5CacheQueue queue;
+        Array<int8_t> bytes(700);
+        for (int i = 0; i < 700; i++) bytes[i] = (int8_t)i;
+        queue.write(cache, 1, bytes);
+        const Ref<Js5CacheRequest> later = queue.read(cache, 1);
+        expect(queue.size() == 2 && later->incomplete, "the disk isn't used at once");
+        expect(queue.readSynchronous(cache, 1)->getData() == bytes, "what waits to be written can be read");
+        for (int i = 0; i < 10; i++) queue.work();
+        const Array<int8_t> read = later->getData();
+        bool isSame = queue.size() == 0 && !later->incomplete && read != nullptr && read.length() == 700;
+        for (int i = 0; isSame && i < 700; i++) isSame = read[i] == bytes[i];
+        expect(isSame, "then it is written and read, in order");
+    }
+    for (const char* name : names) std::remove(name);
 }
 
 void run(int cycles) {
@@ -264,6 +321,10 @@ int main() {
         account();
         login();
         worlds();
+        OneThread::turn(true);
+        connections();
+        crowdedConnection();
+        diskQueue();
     } catch (const std::exception& t) {
         expect(false, t.what());
     }

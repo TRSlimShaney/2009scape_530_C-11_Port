@@ -1,5 +1,5 @@
 // Entry point. The main thread owns the platform layer (SDL) and runs its event loop;
-// Client::start creates the window and starts the game's thread.
+// Client::start creates the window and starts the game's thread, or with OneThread runs the game itself.
 //
 //   rt4 [-Dkey=value ...] [--config <path>] [--help] [worldListId modeWhat language game]
 //
@@ -14,6 +14,7 @@
 #include "platform/Platform.h"
 #include "config/ConsoleProfile.h"
 #include "core/MemoryUse.h"
+#include "core/OneThread.h"
 #include "core/Options.h"
 #include "client/Client.h"
 #if defined(_WIN32)
@@ -40,7 +41,10 @@ int main(int argc, char** argv) {
     if (rt4::options::get("rt4.console", console)) {
         rt4::ConsoleProfile::turn(true, console == "sd");
         rt4::MemoryUse::start();
+        rt4::OneThread::turn(true);
     }
+    std::string oneThread;
+    if (rt4::options::get("rt4.oneThread", oneThread)) rt4::OneThread::turn(oneThread != "off");
     // With RT4_TRACE=terminate or RT4_TRACE=crash (or *), an uncaught C++ exception or a crash
     // prints the native stack first.
     std::set_terminate([]() {

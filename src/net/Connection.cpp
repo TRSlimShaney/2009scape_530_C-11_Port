@@ -8,6 +8,7 @@
 
 #include "core/Errors.h"
 #include "core/MonotonicClock.h"
+#include "core/OneThread.h"
 #include "platform/Net.h"
 #include "client/Client.h"
 
@@ -57,7 +58,11 @@ Owned<Connection> Connection::open(Client& client, const std::string& host, int 
 
 Connection::State Connection::state() const { return (State)line_->state.load(); }
 
-int Connection::available() { return isClosed_ || isBroken_ || state() != OPEN ? 0 : line_->socket->available(); }
+int Connection::available() {
+    if (isClosed_ || isBroken_ || state() != OPEN) return 0;
+    if (OneThread::isOn()) sendWaiting();
+    return line_->socket->available();
+}
 
 int Connection::read() {
     if (isClosed_) return 0;
@@ -88,6 +93,12 @@ void Connection::write(const int8_t* from, int length) {
         line_->hasFailed = true;
         return;
     }
+    if (OneThread::isOn()) {
+        line_->unsent.insert(line_->unsent.end(), from, from + length);
+        sendWaiting();
+        if (line_->unsent.size() >= MAX_UNSENT) throw IoError("the server takes nothing");
+        return;
+    }
     std::lock_guard<std::mutex> lock(line_->lock);
     line_->unsent.insert(line_->unsent.end(), from, from + length);
     if (line_->unsent.size() >= MAX_UNSENT) throw IoError("the server takes nothing");
@@ -95,7 +106,20 @@ void Connection::write(const int8_t* from, int length) {
     line_->changed.notify_all();
 }
 
+// With OneThread, as much as goes without waiting
+void Connection::sendWaiting() {
+    std::vector<int8_t>& unsent = line_->unsent;
+    if (unsent.empty()) return;
+    try {
+        unsent.erase(unsent.begin(), unsent.begin() + line_->socket->sendSome(unsent.data(), (int)unsent.size()));
+    } catch (const IoError&) {
+        line_->hasFailed = true;
+        unsent.clear();
+    }
+}
+
 void Connection::check() {
+    if (!isClosed_ && OneThread::isOn()) sendWaiting();
     if (!isClosed_ && line_->hasFailed.exchange(false)) throw IoError("not sent");
 }
 
@@ -125,6 +149,7 @@ void Connection::close() {
         line_->changed.notify_all();
     }
     if (sender_.joinable()) sender_.join();
+    if (OneThread::isOn()) sendWaiting();  // what doesn't go now is lost: the game doesn't wait for a server that takes nothing
     if (state() == OPEN) line_->socket.reset();
 }
 

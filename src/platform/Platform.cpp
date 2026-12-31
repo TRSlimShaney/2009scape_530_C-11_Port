@@ -14,6 +14,7 @@
 
 #include "core/Options.h"
 #include "core/Errors.h"
+#include "core/OneThread.h"
 #include "platform/Gamepad.h"
 #include "platform/WindowState.h"
 
@@ -64,21 +65,30 @@ bool init() {
     return true;
 }
 
-void runEventLoop() {
-    const Uint32 start = SDL_GetTicks();
-    for (;;) {
-        runTestControl(SDL_GetTicks() - start);
-        SDL_Event e;
-        for (bool isEvent = SDL_WaitEventTimeout(&e, 16) != 0; isEvent; isEvent = SDL_PollEvent(&e) != 0) {
-            if (e.type == s_wakeEvent) s_isWaking = false;
-            else handleEvent(e);
-        }
-        runPosted();
-        for (WindowState* state : allWindows()) present(*state);
+namespace {
+
+void handleWaiting(int milliseconds) {
+    static const Uint32 start = SDL_GetTicks();
+    runTestControl(SDL_GetTicks() - start);
+    SDL_Event e;
+    for (bool isEvent = (milliseconds > 0 ? SDL_WaitEventTimeout(&e, milliseconds) : SDL_PollEvent(&e)) != 0; isEvent; isEvent = SDL_PollEvent(&e) != 0) {
+        if (e.type == s_wakeEvent) s_isWaking = false;
+        else handleEvent(e);
     }
+    runPosted();
+    for (WindowState* state : allWindows()) present(*state);
 }
 
+} // namespace
+
+void runEventLoop() {
+    for (;;) handleWaiting(16);
+}
+
+void catchUp() { handleWaiting(0); }
+
 void wake() {
+    if (rt4::OneThread::isOn()) return;  // it is awake
     if (s_wakeEvent == (Uint32)-1 || s_isWaking.exchange(true)) return;
     SDL_Event e = {};
     e.type = s_wakeEvent;

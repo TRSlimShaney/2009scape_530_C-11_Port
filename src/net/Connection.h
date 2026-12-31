@@ -18,7 +18,8 @@ namespace rt4 {
 class Client;
 
 // A connection to a server. It opens and sends on other threads, so the game goes on meanwhile; only
-// reading more than is available waits. A failure throws IoError.
+// reading more than is available waits. A failure throws IoError. With OneThread the game waits while it opens, and what
+// can't be sent at once goes with the next call of write, check or available.
 class Connection {
 public:
     enum State { OPENING, OPEN, FAILED };
@@ -42,6 +43,7 @@ public:
 private:
     struct Line;
     Connection();
+    void sendWaiting();
     static void sendAll(const std::shared_ptr<Line>& line);
 
     std::shared_ptr<Line> line_;  // also held by the other threads
