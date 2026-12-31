@@ -37,6 +37,9 @@ public:
     };
     void fill(const Picture& picture, const TriangleList::Triangle& triangle, const Texture& texture, ArrayView<const int> palette);
 
+    // The triangle's corners, or more if some of it is out of the chip's reach and cut off
+    const std::vector<Vertex>& outline(const Picture& picture, const TriangleList::Triangle& triangle, ArrayView<const int> palette);
+
     int pixels = 0;  // filled so far
     bool usesDepth = false;
     void clearDepths(int size) { depths_.assign((size_t)size, 0); }

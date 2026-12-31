@@ -17,6 +17,7 @@
 #include "core/ColorUtils.h"
 #include "core/Random.h"
 #include "graphics/ChipFiller.h"
+#include "graphics/SceneSaver.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/SoftwareRaster.h"
@@ -282,12 +283,19 @@ Rasteriser::Listing::Listing(Rasteriser& rasteriser) : rasteriser_(rasteriser), 
     if (!rasteriser_.chip_) rasteriser_.chip_.reset(new ChipFiller());
     rasteriser_.list_->hasDepths = rasteriser_.chip_->usesDepth = rasteriser_.usesDepth && rasteriser_.fillsAsChip;
     if (rasteriser_.chip_->usesDepth) rasteriser_.chip_->clearDepths(rasteriser_.width * rasteriser_.height);
+    if (rasteriser_.saveTo_.empty() || !rasteriser_.chip_->usesDepth) return;
+    rasteriser_.saver_.reset(new SceneSaver(rasteriser_.client_, rasteriser_.saveTo_));
+    rasteriser_.saveTo_.clear();
 }
 
 Rasteriser::Listing::~Listing() {
     if (!isOn_) return;
     rasteriser_.fillList();
     rasteriser_.listPicture_ = nullptr;
+    if (!rasteriser_.saver_) return;
+    std::printf(rasteriser_.saver_->write() && rasteriser_.saver_->writePicture(rasteriser_.client_.raster.pixels.data() + rasteriser_.origin_, rasteriser_.client_.raster.width) ? "The scene is saved.\n" : "The scene could not be saved.\n");
+    std::fflush(stdout);
+    rasteriser_.saver_.reset();
 }
 
 // Something else may be drawn on a picture of its own in between.
@@ -362,6 +370,7 @@ void Rasteriser::fillListAsChip() {
         if (!each.hasSeeThrough) continue;
         depthBias = each.bias;
         counts.withSeeThrough++;
+        if (saver_) saver_->addModel(each.model, each.view, each.bias, each.moves, true);
         each.model->drawAsUnit(client_, each.view, true);
     }
     alpha = alphaNow;
@@ -397,11 +406,20 @@ void Rasteriser::fillAsChip(const TriangleList& list) {
             texture.size = textures->getSize(from.id);
             texture.opaque = textures->info(from.id).opaque;
         }
+        if (saver_) saver_->addTriangle(each, chip_->outline(picture, each, palette), isTextured ? list.textures()[each.texture].pixels : Texels(), texture.opaque);
         chip_->fill(picture, each, texture, palette);
     });
 }
 
-void Rasteriser::addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough) { models_.push_back({model, view, depthBias, hasSeeThrough}); }
+void Rasteriser::addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough, bool moves) { models_.push_back({model, view, depthBias, moves, hasSeeThrough}); }
+
+bool Rasteriser::saveScene(const std::string& path) {
+    if (!usesDepth || !fillsAsChip || !usesList || client_.gl.enabled) return false;
+    saveTo_ = path;
+    return true;
+}
+
+Texels Rasteriser::texelsOf(int texture) { return textures->getMovingPixels(texture, brightness_); }
 
 void Rasteriser::fillModels(size_t end) {
     isUnit_ = true;
@@ -410,6 +428,7 @@ void Rasteriser::fillModels(size_t end) {
         const WholeModel& each = models_[unitAt_];
         depthBias = each.bias;
         counts.models++;
+        if (saver_) saver_->addModel(each.model, each.view, each.bias, each.moves, false);
         each.model->drawAsUnit(client_, each.view, false);
     }
     alpha = alphaNow;

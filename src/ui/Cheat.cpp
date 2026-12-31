@@ -15,6 +15,7 @@
 #include "core/Packet.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Rasteriser.h"
 #include "net/ClientProt.h"
 #include "net/Connection.h"
 #include "net/LoginManager.h"
@@ -89,6 +90,11 @@ void toggleShiftClick(Client& client, const Text&) {
     printLine(client.cheats.shiftClick ? "Shift-click ENABLED!" : "Shift-click disabled.");
 }
 
+// Not in the original: what is seen now, for the test program for a PlayStation 2 (ps2/README.md)
+void saveScene(Client& client, const Text&) {
+    say(client, client.rasteriser.saveScene("scene.rt4s") ? "The scene goes to scene.rt4s." : "Only a client with -Drt4.console=sd -Drt4.depth can save its scene.");
+}
+
 const struct {
     const char* name;
     bool takesMore;  // something comes after it
@@ -118,6 +124,7 @@ const struct {
     {"::qa_op_test", false, [](Client& client, const Text&) { client.cheats.qaOpTest = true; }},
     {"::tween", false, toggleTweening},
     {"::shiftclick", false, toggleShiftClick},
+    {"::savescene", false, saveScene},
 };
 
 // "::smaa" shows the setting; "::smaa high" changes and saves it, as the graphics options do.

@@ -111,6 +111,7 @@ foreach(folder cache config audio graphics graphics/ops world net ui script game
 endforeach()
 add_library(rt4_game STATIC ${RT4_SOURCES})
 target_link_libraries(rt4_game PUBLIC rt4_platform PRIVATE rt4_zlib rt4_zstd)
+target_include_directories(rt4_game PRIVATE ${CMAKE_SOURCE_DIR})  # ps2/SceneFile.h
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(rt4_game PRIVATE -Werror=unsequenced)
 endif()

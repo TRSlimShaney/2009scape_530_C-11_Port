@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <cstdint>
@@ -19,6 +20,7 @@ namespace rt4 {
 class Client;
 class ChipFiller;
 class Textures;
+class SceneSaver;
 class SoftwareModel;
 class TriangleList;
 
@@ -90,7 +92,10 @@ public:
     float depthBias = 0;  // of what is drawn next: how much nearer it counts, at 3000 (as GlRenderer::setDepthBias)
     bool isGround = false;  // what is drawn next leaves no depth: whatever comes later and stands on it is before it
     bool takesModels() const { return usesDepth && fillsAsChip && isListing(); }
-    void addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough);
+    void addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough, bool moves);  // moves: it was made for this frame
+    // Writes the next scene that is drawn to a file. False if it isn't drawn with whole models.
+    bool saveScene(const std::string& path);
+    Texels texelsOf(int texture);  // that are drawn, or null if they aren't ready
     class Listing {
     public:
         explicit Listing(Rasteriser& rasteriser);
@@ -137,9 +142,12 @@ private:
         Ref<SoftwareModel> model;
         ModelView view;
         float bias;
+        bool moves;
         bool hasSeeThrough;  // drawn when all else is there, in the order of the models
     };
     std::vector<WholeModel> models_;
+    std::unique_ptr<SceneSaver> saver_;  // of the scene that is drawn, or null
+    std::string saveTo_;                 // the next one, or empty
     bool isUnit_ = false;  // what is filled goes to the chip at once
     void toChip(int kind, const Point& a, const Point& b, const Point& c, int rgb, const Place* places, int texture, const Texels* texels);  // of a TriangleList
     void fillModels(size_t end);

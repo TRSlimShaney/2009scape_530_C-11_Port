@@ -36,6 +36,15 @@ public:
     virtual void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane) override;
     virtual void draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
     void drawAsUnit(Client& client, const View& view, bool seeThrough) const;  // by Rasteriser::fillModels
+    // Not in the original: a triangle as SceneSaver takes it. False if it is hidden. "p", "m" and "n" are vertices, too.
+    struct ShownTriangle {
+        int corners[3], colors[3];
+        int alpha;    // 0 is opaque
+        int texture;  // or -1
+        int p, m, n;  // where the texture's corners are
+    };
+    bool getShown(int triangle, ShownTriangle& to) const;
+    void getVertex(int vertex, int (&to)[3]) const;
     void drawWithoutPerspective(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int zoom);
 
     // Not in the original: makes it smaller, for one that stands on the map and is only rendered from now on. What several

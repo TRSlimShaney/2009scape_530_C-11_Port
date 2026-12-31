@@ -1786,6 +1786,32 @@ void testChipDepths() {
     else std::printf("FAIL depths of the chip: %d\n", wrong);
 }
 
+// Not in the original: a PlayStation 2's vector unit gets a matrix instead of the steps that the client takes.
+void testViewMatrix() {
+    int wrong = 0;
+    const ModelView views[] = {
+        {false, 0, 65536, 20000, 62409, -30000, 58267, 100, -300, 900, 0, 0, 0, 256},
+        {true, 46341, -46341, 0, 65536, 65536, 0, -1200, 40, 2500, 0, 0, 0, 256},
+        {true, -65536, 0, 60000, 26364, 12345, -64363, 5, 6, 7, 0, 0, 0, 383},
+    };
+    for (const ModelView& view : views) {
+        float matrix[3][4];
+        view.toMatrix(matrix);
+        const int places[][3] = {{0, 0, 0}, {128, 0, 0}, {0, -500, 0}, {0, 0, 77}, {-900, 333, 1200}};
+        for (const auto& place : places) {
+            int seen[] = {place[0], place[1], place[2]};
+            view.apply(seen[0], seen[1], seen[2]);
+            for (int i = 0; i < 3; i++) {
+                const float exact = matrix[i][0] * (float)place[0] + matrix[i][1] * (float)place[1] + matrix[i][2] * (float)place[2] + matrix[i][3];
+                wrong += exact < (float)seen[i] - 4 || exact > (float)seen[i] + 4;  // each step rounds
+            }
+        }
+    }
+    failures += wrong;
+    if (wrong == 0) std::printf("ok   the view as a matrix\n");
+    else std::printf("FAIL the view as a matrix: %d\n", wrong);
+}
+
 // Not in the original: what goes into a list comes out of it.
 void testTriangleList() {
     typedef TriangleList::Triangle Triangle;
@@ -2709,6 +2735,7 @@ int run(int argc, char** argv) {
     if (game) testLayerParts();
     if (game) testTriangleList();
     testChipDepths();
+    testViewMatrix();
     if (game) testChipFiller();
     return failures == 0 ? 0 : 1;
 }

@@ -1,0 +1,434 @@
+#include "Frame.h"
+
+#include <cstring>
+
+namespace ps2 {
+
+namespace {
+
+// Codes for the unit's input, VIF 1
+const uint32_t NOTHING = 0, DOUBLE_BUFFER_BASE = 0x03000000, DOUBLE_BUFFER_OFFSET = 0x02000000, EVERY_ONE = 0x01000101, PLAIN_UNPACK = 0x05000000;
+uint32_t unpack(int kind, int count, int at, bool isUnsigned = false) { return (uint32_t)(kind << 24 | (count & 0xFF) << 16 | 0x8000 | (isUnsigned ? 0x4000 : 0) | at); }  // from TOP
+uint32_t call(int program) { return 0x14000000u | (uint32_t)program; }
+enum { V4_32 = 0x6C, V4_16 = 0x6D, V4_8 = 0x6E, V2_16 = 0x65 };
+
+// The registers of the graphics chip
+enum { PRIM = 0x00, RGBAQ = 0x01, XYZ2 = 0x05, TEX0 = 0x06, CLAMP = 0x08, TEX1 = 0x14, XYOFFSET = 0x18, PRMODECONT = 0x1A, SCANMSK = 0x22, DTHE = 0x45, PABE = 0x49, FBA = 0x4A, SCISSOR = 0x40, FRAME = 0x4C, ALPHA = 0x42, COLCLAMP = 0x46, TEST = 0x47, ZBUF = 0x4E, FINISH = 0x61 };
+enum { AS_REGISTERS = 0xE, SMOOTH = 1 << 3, WITH_TEXTURE = 1 << 4, BLENDED = 1 << 6, A_TRIANGLE = 3, A_SPRITE = 6 };
+
+const int PLAIN_MOST = 41, TEXTURED_MOST = 27;  // triangles at a time: vu1.vsm has 256 places for them
+const int VERTICES_AT = 9;
+const float NEAREST = 50;               // what is closer is cut off, as in the game
+const float DEPTH_SCALE = 32.0f * 16777215.0f;  // from 1 / z to 24 bits, as ChipFiller has it
+const float CHIP_MIDDLE = 2048;
+const float REACH = 1900;               // to each side of that; it has 2047
+
+uint32_t* put64(uint32_t* to, uint64_t value) {
+    *to++ = (uint32_t)value;
+    *to++ = (uint32_t)(value >> 32);
+    return to;
+}
+
+uint32_t* putFloats(uint32_t* to, float a, float b, float c, float d) {
+    const float all[4] = {a, b, c, d};
+    std::memcpy(to, all, sizeof all);
+    return to + 4;
+}
+
+// For what follows it on the way to the chip
+uint32_t* tag(uint32_t* to, int loops, bool isLast, int prim, int perLoop, uint32_t registers) {
+    *to++ = (uint32_t)loops | (isLast ? 0x8000u : 0);
+    *to++ = (prim >= 0 ? 1u << 14 | (uint32_t)prim << 15 : 0) | (uint32_t)perLoop << 28;
+    *to++ = registers;
+    *to++ = 0;
+    return to;
+}
+
+// Of the DMA controller: "quadwords" of 16 bytes come right after it, or from an address. The two codes go ahead of them.
+uint32_t* dmaTag(uint32_t* to, int id, int quadwords, uint32_t address, uint32_t first, uint32_t second) {
+    *to++ = (uint32_t)id << 28 | (uint32_t)quadwords;
+    *to++ = address;
+    *to++ = first;
+    *to++ = second;
+    return to;
+}
+enum { FOLLOWING = 1, FROM = 3, LAST = 7 };
+
+uint32_t* fill(uint32_t* to, const uint32_t* start) {  // to a whole number of quadwords
+    while ((to - start) & 3) *to++ = NOTHING;
+    return to;
+}
+
+int toFixed(float value) { return (int)(value * 16); }
+
+uint32_t rgba(uint32_t rgb, int alpha) { return (rgb >> 16 & 0xFF) | (rgb & 0xFF00) | (rgb & 0xFF) << 16 | (uint32_t)((256 - alpha) >> 1) << 24; }
+
+} // namespace
+
+void Room::take(const uint32_t* end) {
+    used_ = (size_t)(reinterpret_cast<const uint8_t*>(end) - memory_);
+}
+
+Frame::Frame(const void* file, const Programs& programs, const Target& target, Room& kept)
+    : file_(static_cast<const uint8_t*>(file)), header_(static_cast<const scene::Header*>(file)), programs_(programs), target_(target) {
+    if (header_->magic != scene::Header::MAGIC || header_->version != scene::Header::VERSION || target.textures.size() != header_->textures.count) return;
+    scaleX_ = (float)Target::WIDTH / (float)header_->width;
+    scaleY_ = (float)Target::HEIGHT / (float)header_->height;
+    middleX_ = CHIP_MIDDLE - Target::WIDTH / 2 + (float)header_->centerX * scaleX_;
+    middleY_ = CHIP_MIDDLE - Target::HEIGHT / 2 + (float)header_->centerY * scaleY_;
+    built_.resize(header_->shapes.count);
+    const scene::Placement* const placements = items<scene::Placement>(header_->placements.at);
+    const scene::Shape* const shapes = items<scene::Shape>(header_->shapes.at);
+    for (uint32_t i = 0; i < header_->placements.count; i++) {
+        Built& built = built_[placements[i].shape];
+        if (placements[i].moves || built.isMade) continue;
+        built.isMade = true;
+        const scene::Shape& shape = shapes[placements[i].shape];
+        if (!build(shape, false, kept, built.batches) || !build(shape, true, kept, built.seeThrough)) return;
+    }
+    isValid_ = true;
+}
+
+// Four quadwords: what the triangles after it need, and that they are triangles
+uint32_t* Frame::chipHeader(uint32_t* to, int triangles, int texture, bool isSeeThrough, bool leavesDepth) const {
+    to = tag(to, 2, false, -1, 1, AS_REGISTERS);
+    to = put64(put64(to, texture >= 0 ? target_.textures[(size_t)texture] : 0), TEX0);
+    to = put64(put64(to, (uint64_t)target_.depthPage | 1u << 24 | (leavesDepth ? 0 : (uint64_t)1 << 32)), ZBUF);
+    const int prim = A_TRIANGLE | SMOOTH | (texture >= 0 ? +WITH_TEXTURE : 0) | (isSeeThrough ? +BLENDED : 0);
+    return texture >= 0 ? tag(to, triangles * 3, true, prim, 3, 0x412) : tag(to, triangles * 3, true, prim, 2, 0x41);  // place in the texture, color, place and depth
+}
+
+bool Frame::build(const scene::Shape& shape, bool seeThrough, Room& room, std::vector<Batch>& to) const {
+    const uint32_t* const palette = items<uint32_t>(header_->palette.at);
+    const int16_t* const vertices = items<int16_t>(shape.vertices.at);
+    const scene::Face* const faces = items<scene::Face>(shape.faces.at);
+    const scene::FaceUv* const uvs = items<scene::FaceUv>(shape.uvsAt);
+    const scene::Group* const groups = items<scene::Group>(shape.groups.at);
+    for (uint32_t i = 0; i < shape.groups.count; i++) {
+        const scene::Group& group = groups[i];
+        if ((group.isSeeThrough != 0) != seeThrough) continue;
+        const bool isTextured = group.texture >= 0;
+        const int most = isTextured ? TEXTURED_MOST : PLAIN_MOST;
+        for (int done = 0; done < (int)group.faces; done += most) {
+            const int count = (int)group.faces - done < most ? (int)group.faces - done : most;
+            if (!room.hasRoom(256 * 16)) return false;
+            uint32_t* const start = room.next();
+            uint32_t* at = start;
+            *at++ = unpack(V4_32, 5, 4);
+            *at++ = (uint32_t)count;
+            *at++ = 0;
+            *at++ = 0;
+            *at++ = 0;
+            at = chipHeader(at, count, group.texture, seeThrough, !seeThrough);
+            const scene::Face* const first = faces + group.firstFace + done;
+            *at++ = unpack(V4_16, count * 3, VERTICES_AT);
+            int16_t* place = reinterpret_cast<int16_t*>(at);
+            for (int k = 0; k < count; k++) {
+                for (const uint16_t corner : first[k].corners) {
+                    const int16_t* const from = vertices + corner * 3;
+                    place[0] = from[0];
+                    place[1] = from[1];
+                    place[2] = from[2];
+                    place[3] = 0;
+                    place += 4;
+                }
+            }
+            at += count * 6;
+            *at++ = unpack(V4_8, count * 3, VERTICES_AT + count * 3, true);
+            for (int k = 0; k < count; k++) {
+                for (const uint16_t color : first[k].colors) *at++ = rgba(isTextured ? color * 0x10101u : palette[color], first[k].alpha);
+            }
+            if (isTextured) {
+                *at++ = unpack(V2_16, count * 3, VERTICES_AT + count * 6);
+                std::memcpy(at, uvs + group.firstUv + done, (size_t)count * sizeof(scene::FaceUv));
+                at += count * 3;
+            }
+            *at++ = call(isTextured ? programs_.textured : programs_.plain);
+            at = fill(at, start);
+            to.push_back({room.addressOf(start), (int)(at - start) / 4});
+            room.take(at);
+        }
+    }
+    return true;
+}
+
+// Whether some of it may be too close, or outside of what the chip knows; judged by a ball around it
+bool Frame::reachesTooFar(const scene::Placement& placement) const {
+    const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
+    float middle[3], radius = 0;
+    for (int k = 0; k < 3; k++) {
+        middle[k] = (float)(shape.lowest[k] + shape.highest[k]) * 0.5f;
+        radius += (float)(shape.highest[k] - shape.lowest[k]) * 0.5f;  // more than enough
+    }
+    float seen[3];
+    for (int k = 0; k < 3; k++) {
+        const float* const row = placement.toCamera[k];
+        seen[k] = row[0] * middle[0] + row[1] * middle[1] + row[2] * middle[2] + row[3];
+    }
+    const float nearest = seen[2] - radius;
+    if (nearest < NEAREST) return true;
+    const float farthest = nearest * (REACH / 512);
+    return (seen[0] < 0 ? -seen[0] : seen[0]) + radius > farthest || (seen[1] < 0 ? -seen[1] : seen[1]) + radius > farthest;
+}
+
+bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough) {
+    if (reachesTooFar(placement)) return turnHere(room, placement, seeThrough);
+    const std::vector<Batch>* batches = nullptr;
+    if (placement.moves) {
+        anew_.clear();
+        const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
+        // They go right into the chain's memory: a tag at the end leads past them.
+        if (!room.hasRoom(16)) return false;
+        uint32_t* const jump = room.next();
+        room.take(jump + 4);
+        if (!build(shape, seeThrough, room, anew_)) return false;
+        dmaTag(jump, 2, 0, room.addressOf(room.next()), NOTHING, NOTHING);
+        batches = &anew_;
+        for (uint32_t i = 0; i < shape.groups.count; i++) {
+            const scene::Group& group = items<scene::Group>(shape.groups.at)[i];
+            if ((group.isSeeThrough != 0) == seeThrough) counts.movingTriangles += (int)group.faces;
+        }
+    } else {
+        const Built& built = built_[placement.shape];
+        batches = seeThrough ? &built.seeThrough : &built.batches;
+    }
+    // x * z, y * z and depth * z on the picture, and z
+    float columns[4][4];
+    for (int i = 0; i < 4; i++) {
+        const float x = placement.toCamera[0][i], y = placement.toCamera[1][i], z = placement.toCamera[2][i];
+        columns[i][0] = 512 * scaleX_ * x + middleX_ * z;
+        columns[i][1] = 512 * scaleY_ * y + middleY_ * z;
+        columns[i][2] = DEPTH_SCALE * placement.bias * z + (i == 3 ? DEPTH_SCALE : 0);
+        columns[i][3] = z;
+    }
+    if (!room.hasRoom(batches->size() * 96)) return false;
+    uint32_t* at = room.next();
+    for (const Batch& batch : *batches) {
+        at = dmaTag(at, FOLLOWING, 4, 0, NOTHING, unpack(V4_32, 4, 0));
+        std::memcpy(at, columns, sizeof columns);
+        at = dmaTag(at + 16, FROM, batch.quadwords, batch.address, NOTHING, NOTHING);
+        counts.batches++;
+    }
+    room.take(at);
+    return true;
+}
+
+// Triangles that are on the picture already. The chip gets them by way of the unit, too, so that all stays in order.
+bool Frame::copy(Room& room, const scene::Corner* corners, int triangles, int texture, bool isSeeThrough, bool leavesDepth) const {
+    const int most = texture >= 0 ? TEXTURED_MOST : PLAIN_MOST;
+    for (int done = 0; done < triangles; done += most) {
+        const int count = triangles - done < most ? triangles - done : most;
+        if (!room.hasRoom(260 * 16)) return false;
+        uint32_t* const start = room.next();
+        const int fours = (4 + count * (texture >= 0 ? 9 : 6) + 3) / 4;
+        uint32_t* at = dmaTag(start, FOLLOWING, 1 + fours * 4 + 1, 0, NOTHING, unpack(V4_32, 1 + fours * 4, 0));
+        *at++ = (uint32_t)fours;
+        *at++ = 0;
+        *at++ = 0;
+        *at++ = 0;
+        const uint32_t* const end = at + fours * 16;
+        at = chipHeader(at, count, texture, isSeeThrough, leavesDepth);
+        for (int i = 0; i < count * 3; i++) {
+            const scene::Corner& corner = corners[done * 3 + i];
+            if (texture >= 0) at = putFloats(at, corner.s, corner.t, corner.q, 0);
+            for (const uint8_t part : corner.rgba) *at++ = part;
+            *at++ = (uint32_t)toFixed(CHIP_MIDDLE - Target::WIDTH / 2 + corner.x * scaleX_);
+            *at++ = (uint32_t)toFixed(CHIP_MIDDLE - Target::HEIGHT / 2 + corner.y * scaleY_);
+            const float depth = corner.near * DEPTH_SCALE;
+            *at++ = (uint32_t)(depth < 0 ? 0 : depth > 16777215 ? 16777215 : (int)depth) << 4;
+            *at++ = 0;
+        }
+        while (at != end) *at++ = 0;
+        *at++ = call(programs_.copied);
+        *at++ = NOTHING;
+        *at++ = NOTHING;
+        *at++ = NOTHING;
+        room.take(at);
+    }
+    return true;
+}
+
+// What the vector unit does, for a model that has to be cut off
+bool Frame::turnHere(Room& room, const scene::Placement& placement, bool seeThrough) {
+    counts.near++;
+    const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
+    const uint32_t* const palette = items<uint32_t>(header_->palette.at);
+    const int16_t* const vertices = items<int16_t>(shape.vertices.at);
+    struct Seen {
+        float x, y, z, color[4], u, v;
+    };
+    const auto between = [](const Seen& a, const Seen& b, float part) {
+        Seen to;
+        to.x = a.x + (b.x - a.x) * part;
+        to.y = a.y + (b.y - a.y) * part;
+        to.z = a.z + (b.z - a.z) * part;
+        for (int k = 0; k < 4; k++) to.color[k] = a.color[k] + (b.color[k] - a.color[k]) * part;
+        to.u = a.u + (b.u - a.u) * part;
+        to.v = a.v + (b.v - a.v) * part;
+        return to;
+    };
+    for (uint32_t i = 0; i < shape.groups.count; i++) {
+        const scene::Group& group = items<scene::Group>(shape.groups.at)[i];
+        if ((group.isSeeThrough != 0) != seeThrough) continue;
+        cut_.clear();
+        for (uint32_t f = 0; f < group.faces; f++) {
+            const scene::Face& face = items<scene::Face>(shape.faces.at)[group.firstFace + f];
+            Seen corners[8], others[8];
+            int count = 3;
+            for (int k = 0; k < 3; k++) {
+                const int16_t* const from = vertices + face.corners[k] * 3;
+                float seen[3];
+                for (int r = 0; r < 3; r++) {
+                    const float* const row = placement.toCamera[r];
+                    seen[r] = row[0] * (float)from[0] + row[1] * (float)from[1] + row[2] * (float)from[2] + row[3];
+                }
+                Seen& to = corners[k];
+                to.x = seen[0];
+                to.y = seen[1];
+                to.z = seen[2];
+                const uint32_t color = rgba(group.texture >= 0 ? face.colors[k] * 0x10101u : palette[face.colors[k]], face.alpha);
+                for (int c = 0; c < 4; c++) to.color[c] = (float)(color >> c * 8 & 0xFF);
+                to.u = to.v = 0;
+                if (group.texture < 0) continue;
+                const scene::FaceUv& uv = items<scene::FaceUv>(shape.uvsAt)[group.firstUv + f];
+                to.u = (float)uv.uv[k][0] / scene::FaceUv::ONE;
+                to.v = (float)uv.uv[k][1] / scene::FaceUv::ONE;
+            }
+            // From behind?
+            const Seen &a = corners[0], &b = corners[1], &c = corners[2];
+            const float abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z, cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
+            if (b.x * (abY * cbZ - abZ * cbY) + b.y * (abZ * cbX - abX * cbZ) + b.z * (abX * cbY - abY * cbX) <= 0) continue;
+            for (int side = 0; side < 5 && count >= 3; side++) {
+                const auto inside = [side](const Seen& one) {
+                    const float reach = one.z * (REACH / 512);
+                    return side == 0 ? one.z - NEAREST : side == 1 ? reach - one.x : side == 2 ? reach + one.x : side == 3 ? reach - one.y : reach + one.y;
+                };
+                int kept = 0;
+                for (int k = 0; k < count; k++) {
+                    const Seen &from = corners[k], &to = corners[(k + 1) % count];
+                    const float here = inside(from), there = inside(to);
+                    if (here >= 0) others[kept++] = from;
+                    if ((here >= 0) != (there >= 0)) others[kept++] = between(from, to, here / (here - there));
+                }
+                count = kept;
+                for (int k = 0; k < count; k++) corners[k] = others[k];
+            }
+            for (int last = 2; last < count; last++) {
+                for (const int k : {0, last - 1, last}) {
+                    const Seen& from = corners[k];
+                    const float near = 1 / from.z;
+                    scene::Corner to;
+                    to.x = (float)header_->centerX + from.x * 512 * near;
+                    to.y = (float)header_->centerY + from.y * 512 * near;
+                    to.near = near + placement.bias;
+                    for (int c = 0; c < 4; c++) to.rgba[c] = (uint8_t)from.color[c];
+                    to.s = from.u * near;
+                    to.t = from.v * near;
+                    to.q = near;
+                    to.unused = 0;
+                    cut_.push_back(to);
+                }
+            }
+        }
+        if (!cut_.empty() && !copy(room, cut_.data(), (int)cut_.size() / 3, group.texture, seeThrough, !seeThrough)) return false;
+    }
+    return true;
+}
+
+// Up to 247 of them, each a value and its number
+bool Frame::copyRegisters(Room& room, const uint64_t (*registers)[2], int count) const {
+    if (!room.hasRoom(260 * 16)) return false;
+    uint32_t* const start = room.next();
+    const int fours = (1 + count + 3) / 4;
+    uint32_t* at = dmaTag(start, FOLLOWING, 1 + fours * 4 + 1, 0, NOTHING, unpack(V4_32, 1 + fours * 4, 0));
+    *at++ = (uint32_t)fours;
+    *at++ = 0;
+    *at++ = 0;
+    *at++ = 0;
+    const uint32_t* const end = at + fours * 16;
+    at = tag(at, count, true, -1, 1, AS_REGISTERS);
+    for (int i = 0; i < count; i++) at = put64(put64(at, registers[i][0]), registers[i][1]);
+    while (at != end) *at++ = 0;
+    *at++ = call(programs_.copied);
+    *at++ = NOTHING;
+    *at++ = NOTHING;
+    *at++ = NOTHING;
+    room.take(at);
+    return true;
+}
+
+uint32_t Frame::make(Room& room, const Choice& choice) {
+    counts = Counts();
+    if (!isValid_ || !room.hasRoom(64)) return 0;
+    uint32_t* const start = room.next();
+    uint32_t* at = dmaTag(start, FOLLOWING, 1, 0, NOTHING, NOTHING);
+    *at++ = DOUBLE_BUFFER_BASE;
+    *at++ = DOUBLE_BUFFER_OFFSET | 256;
+    *at++ = EVERY_ONE;
+    *at++ = PLAIN_UNPACK;
+    room.take(at);
+
+    const int left = (int)CHIP_MIDDLE - Target::WIDTH / 2, top = (int)CHIP_MIDDLE - Target::HEIGHT / 2;
+    const auto place16 = [](int x, int y) { return (uint64_t)(x * 16) | (uint64_t)(y * 16) << 16; };
+    const uint64_t depth = (uint64_t)target_.depthPage | 1u << 24;
+    const uint64_t before[][2] = {
+        {(uint64_t)choice.picturePage | (uint64_t)(Target::WIDTH / 64) << 16, FRAME},
+        {(uint64_t)(left * 16) | (uint64_t)(top * 16) << 32, XYOFFSET},
+        {(uint64_t)(Target::WIDTH - 1) << 16 | (uint64_t)(Target::HEIGHT - 1) << 48, SCISSOR},
+        {1u << 16 | 1u << 17, TEST},  // depths of all kinds
+        {depth, ZBUF},
+        // What another program may have left there
+        {1, PRMODECONT},
+        {0, SCANMSK},
+        {0, DTHE},
+        {0, PABE},
+        {0, FBA},
+        {1, COLCLAMP},
+        {0, CLAMP},  // textures repeat
+        {0, TEX1},   // and aren't smoothed
+        {0x44, ALPHA},  // (new - old) * alpha / 128 + old
+        {A_SPRITE, PRIM},
+        {0x80000000, RGBAQ},
+        {place16(left, top), XYZ2},
+        {place16(left + Target::WIDTH, top + Target::HEIGHT), XYZ2},
+        {1 | 7 << 1 | 1u << 16 | 2u << 17, TEST},  // no pixels with alpha 0; the nearest is seen
+        {choice.fills ? (uint64_t)(Target::WIDTH - 1) << 16 | (uint64_t)(Target::HEIGHT - 1) << 48 : 0, SCISSOR},
+    };
+    if (!copyRegisters(room, before, (int)(sizeof before / sizeof *before))) return 0;
+
+    const scene::Step* const steps = items<scene::Step>(header_->steps.at);
+    const scene::Placement* const placements = items<scene::Placement>(header_->placements.at);
+    for (uint32_t i = 0; i < header_->steps.count; i++) {
+        const scene::Step& step = steps[i];
+        if (step.kind == scene::Step::TRIANGLES) {
+            if (choice.onlyMoving) continue;
+            if (!copy(room, items<scene::Corner>(header_->corners.at) + step.first * 3, (int)step.count, step.texture, step.isSeeThrough != 0, !step.isGround && !step.isSeeThrough)) return 0;
+            counts.copied += (int)step.count;
+            continue;
+        }
+        const bool seeThrough = step.kind == scene::Step::SEE_THROUGH_PLACEMENTS;
+        for (uint32_t k = step.first; k < step.first + step.count; k++) {
+            if (choice.onlyMoving && !placements[k].moves) continue;
+            const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placements[k].shape];
+            if (!seeThrough) {
+                counts.placements++;
+                counts.moving += placements[k].moves != 0;
+            }
+            for (uint32_t g = 0; g < shape.groups.count; g++) {
+                const scene::Group& group = items<scene::Group>(shape.groups.at)[g];
+                if ((group.isSeeThrough != 0) == seeThrough) counts.triangles += (int)group.faces;
+            }
+            if (!place(room, placements[k], seeThrough)) return 0;
+        }
+    }
+    const uint64_t after[][2] = {
+        {(uint64_t)(Target::WIDTH - 1) << 16 | (uint64_t)(Target::HEIGHT - 1) << 48, SCISSOR},
+        {1, FINISH},
+    };
+    if (!copyRegisters(room, after, 2) || !room.hasRoom(16)) return 0;
+    at = room.next();
+    room.take(dmaTag(at, LAST, 0, 0, NOTHING, NOTHING));
+    return room.addressOf(start);
+}
+
+} // namespace ps2

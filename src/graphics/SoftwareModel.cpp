@@ -599,7 +599,7 @@ void SoftwareModel::handOver(Client& client, const View& view, int64_t key, bool
         isShared |= (vertexY && vertexY == other.vertexY) || (vertexX && vertexX == other.vertexX) || (colorA_ && colorA_ == target->colorA);
     }
     if (!isShared) {
-        client.rasteriser.addModel(Ref<SoftwareModel>(this), view, hasSeeThrough);
+        client.rasteriser.addModel(Ref<SoftwareModel>(this), view, hasSeeThrough, false);
         return;
     }
     const Ref<SoftwareModel> kept = makeRef<SoftwareModel>(*this);
@@ -618,7 +618,7 @@ void SoftwareModel::handOver(Client& client, const View& view, int64_t key, bool
         kept->triangleAlpha = Array<int8_t>(triangleCount);
         copyElements(triangleAlpha, 0, kept->triangleAlpha, 0, triangleCount);
     }
-    client.rasteriser.addModel(kept, view, hasSeeThrough);
+    client.rasteriser.addModel(kept, view, hasSeeThrough, true);
 }
 
 // The colors of a body are the same all the time. A console would keep them as its vector unit wants them; here they have
@@ -630,6 +630,33 @@ void SoftwareModel::copyColorsForUnit() {
         copyElements(*colors, 0, copy, 0, triangleCount);
         *colors = copy;
     }
+}
+
+void SoftwareModel::getVertex(int vertex, int (&to)[3]) const {
+    const bool isPacked = (bool)packedVertices_;
+    to[0] = isPacked ? packedVertices_[vertex * 3] : vertexX[vertex];
+    to[1] = isPacked ? packedVertices_[vertex * 3 + 1] : vertexY[vertex];
+    to[2] = isPacked ? packedVertices_[vertex * 3 + 2] : vertexZ[vertex];
+}
+
+bool SoftwareModel::getShown(int i, ShownTriangle& to) const {
+    needColors();
+    const int kind = kindOf(i);
+    if (kind == HIDDEN) return false;
+    const int first = packedColors_ ? packedColors_[i * 3] : colorA_[i];
+    const int second = kind == FLAT ? first : packedColors_ ? packedColors_[i * 3 + 1] : colorB_[i];
+    const int third = kind == FLAT ? first : packedColors_ ? packedColors_[i * 3 + 2] : colorC_[i];
+    to = {{triangleA_[i], triangleB_[i], triangleC_[i]}, {first & 0xFFFF, second & 0xFFFF, third & 0xFFFF}, triangleAlpha ? triangleAlpha[i] & 0xFF : 0, triangleTextures ? triangleTextures[i] : -1, 0, 0, 0};
+    to.p = to.corners[0];
+    to.m = to.corners[1];
+    to.n = to.corners[2];
+    if (to.texture != -1 && trianglePlanes_ && trianglePlanes_[i] != -1) {
+        const TexturePlane& plane = planes_[trianglePlanes_[i] & 0xFF];
+        to.p = plane.p;
+        to.m = plane.m;
+        to.n = plane.n;
+    }
+    return true;
 }
 
 void SoftwareModel::drawAsUnit(Client& client, const View& view, bool seeThrough) const {

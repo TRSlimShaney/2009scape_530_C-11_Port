@@ -32,7 +32,22 @@ struct ModelView {
         vy = vy * zoom >> 8;
     }
 
-    // Not in the original: the z of that, exactly
+    // Not in the original: all of that at once and exactly, for a vertex and 1
+    void toMatrix(float (&to)[3][4]) const {
+        const float part = 1.0f / 65536, scale = (float)zoom / 256;
+        const float sinPitch = (float)pitchSin * part, cosPitch = (float)pitchCos * part, sinYaw = (float)cameraYawSin * part, cosYaw = (float)cameraYawCos * part;
+        const float sinOwn = isTurned ? (float)yawSin * part : 0, cosOwn = isTurned ? (float)yawCos * part : 1;
+        for (int i = 0; i < 4; i++) {
+            const float beforeX = i == 0, beforeZ = i == 2;
+            const float turnedX = beforeZ * sinOwn + beforeX * cosOwn + (i == 3 ? (float)x : 0), turnedZ = beforeZ * cosOwn - beforeX * sinOwn + (i == 3 ? (float)z : 0);
+            const float height = i == 1 ? 1 : i == 3 ? (float)y : 0, ahead = turnedZ * cosYaw - turnedX * sinYaw;
+            to[0][i] = (turnedZ * sinYaw + turnedX * cosYaw) * scale;
+            to[1][i] = (height * cosPitch - ahead * sinPitch) * scale;
+            to[2][i] = height * sinPitch + ahead * cosPitch;
+        }
+    }
+
+    // The z of that
     float distance(int vx, int vy, int vz) const {
         const float part = 1.0f / 65536;
         const float turnedZ = isTurned ? ((float)vz * (float)yawCos - (float)vx * (float)yawSin) * part : (float)vz;

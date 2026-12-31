@@ -86,11 +86,16 @@ bool ChipFiller::cutToReach(const Picture& picture) {
     return isCut;
 }
 
-void ChipFiller::fill(const Picture& picture, const TriangleList::Triangle& triangle, const Texture& texture, ArrayView<const int> palette) {
+const std::vector<ChipFiller::Vertex>& ChipFiller::outline(const Picture& picture, const TriangleList::Triangle& triangle, ArrayView<const int> palette) {
     Vertex corners[3];
     convert(triangle, palette, picture.centerX, picture.centerY, corners);
     corners_.assign(corners, corners + 3);
     cut += cutToReach(picture);
+    return corners_;
+}
+
+void ChipFiller::fill(const Picture& picture, const TriangleList::Triangle& triangle, const Texture& texture, ArrayView<const int> palette) {
+    outline(picture, triangle, palette);
     for (size_t i = 2; i < corners_.size(); i++) fill(picture, corners_[0], corners_[i - 1], corners_[i], texture, triangle.alpha, triangle.kind != TriangleList::FLAT, triangle.alpha == 0 && !triangle.isGround);
 }
 
