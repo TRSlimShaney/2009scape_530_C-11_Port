@@ -2,6 +2,7 @@
 #define RT4_TILE_H
 
 #include <cstdint>
+#include <new>
 
 #include "core/Object.h"
 #include "core/Owned.h"
@@ -23,7 +24,7 @@ enum Side {
 
 struct Wall : InMapMemory {
     Ref<Entity> primary, secondary;       // the second is for a corner of two walls
-    int primaryFlags = 0, secondaryFlags = 0;  // the Side of each
+    int16_t primaryFlags = 0, secondaryFlags = 0;  // the Side of each
     int xFine = 0, yFine = 0, zFine = 0;
     int64_t key = 0;
 };
@@ -32,10 +33,10 @@ struct WallDecor : InMapMemory {
     static const int DIAGONAL = 256;
 
     Ref<Entity> primary, secondary;  // the second is seen from behind a diagonal wall
-    int flags = 0;     // the Side of the wall, or DIAGONAL
-    int rotation = 0;  // of a diagonal one
+    int16_t flags = 0;     // the Side of the wall, or DIAGONAL
+    int16_t rotation = 0;  // of a diagonal one
     int xFine = 0, yFine = 0, zFine = 0;
-    int xOffset = 0, yOffset = 0;  // away from the wall
+    int16_t xOffset = 0, yOffset = 0;  // away from the wall
     int64_t key = 0;
 };
 
@@ -56,11 +57,11 @@ struct ObjStackEntity : InMapMemory {
 
 // Things that take up one tile or more: objects, people, projectiles
 struct Scenery : Object, InMapMemory {
+    int16_t orientation = 0;
+    int8_t level = 0;
     Ref<Entity> entity;
-    int level = 0;
-    int xMin = 0, xMax = 0, yMin = 0, yMax = 0;  // the tiles, with the last one
+    int16_t xMin = 0, xMax = 0, yMin = 0, yMax = 0;  // the tiles, with the last one
     int xFine = 0, yFine = 0, zFine = 0;
-    int orientation = 0;
     int drawCycle = 0;  // when it was last drawn
     int64_t key = 0;
 
@@ -71,31 +72,52 @@ class Tile : public InMapMemory {
 public:
     static const int MAX_SCENERY = 5;
 
-    // Room for all of it, once there was any
+    // Most tiles that have any have one. There is room for that, or for as many as there can be once there were more.
     class SceneryList {
     public:
-        void makeRoom() { if (room_ == nullptr) room_ = makeOwned<Room>(); }
-        Ref<Scenery>& operator[](int index) const { checkIndex(index, MAX_SCENERY); return room_->things[index]; }
+        SceneryList() {}
+        ~SceneryList() { release(); }
+        SceneryList(const SceneryList&) = delete;
+        SceneryList& operator=(const SceneryList&) = delete;
+
+        void makeRoom(int count) {
+            if (count <= room()) return;
+            const int larger = count == 1 ? 1 : MAX_SCENERY;
+            Ref<Scenery>* const made = static_cast<Ref<Scenery>*>(MapMemory::take(larger * sizeof(Ref<Scenery>)));
+            for (int i = 0; i < larger; i++) new (made + i) Ref<Scenery>(i < room() ? things()[i] : Ref<Scenery>());
+            release();
+            place_ = reinterpret_cast<uintptr_t>(made) | (larger == 1 ? 0 : LARGE);
+        }
+        Ref<Scenery>& operator[](int index) const { checkIndex(index, room()); return things()[index]; }
 
     private:
-        struct Room : InMapMemory { Ref<Scenery> things[MAX_SCENERY]; };
-        Owned<Room> room_;
+        enum : uintptr_t { LARGE = 1 };  // in the lowest bit of the address, which is always 0
+        uintptr_t place_ = 0;
+
+        int room() const { return place_ == 0 ? 0 : (place_ & LARGE) != 0 ? +MAX_SCENERY : 1; }
+        Ref<Scenery>* things() const { return reinterpret_cast<Ref<Scenery>*>(place_ & ~(uintptr_t)LARGE); }
+        void release() {
+            const int count = room();
+            for (int i = 0; i < count; i++) things()[i].~Ref<Scenery>();
+            if (count > 0) MapMemory::give(things(), count * sizeof(Ref<Scenery>));
+            place_ = 0;
+        }
     };
 
-    Tile(int level, int x, int y) : x((int16_t)x), y((int16_t)y), level((int8_t)level), drawLevel((int8_t)level) {}
+    struct Extras : InMapMemory {  // that few have
+        Owned<WallDecor> wallDecor;
+        Owned<GroundDecor> groundDecor;
+        Owned<ObjStackEntity> objStack;
+        Owned<Tile> underBridge;
+    };
+
+    Tile(int level, int x, int y) : x((uint8_t)x), y((uint8_t)y), level((int8_t)level), drawLevel((int8_t)level) {}
 
     // Small numbers: there are more than ten thousand tiles.
-    int16_t x, y;
+    uint8_t x, y;
     int8_t level;      // of its ground
     int8_t drawLevel;  // where it is kept: what is on a bridge is a level lower
 
-    GroundTile::Owner ground;
-    Owned<Wall> wall;
-    Owned<WallDecor> wallDecor;
-    Owned<GroundDecor> groundDecor;
-    Owned<ObjStackEntity> objStack;
-    Owned<Tile> underBridge;
-    SceneryList scenery;
     uint8_t sceneryLen = 0;
     uint8_t scenerySides[MAX_SCENERY] = {};  // on which each goes on to the next tile
     uint8_t allScenerySides = 0;
@@ -103,10 +125,26 @@ public:
     // For SceneRenderer, in this frame. A tile has a first part (ground, walls at the back), its scenery
     // and a last part (walls at the front).
     bool sceneryPending = false;
-    int16_t lateSides = 0;            // on which walls are at the front
+    uint8_t lateSides = 0;            // on which walls are at the front
     // Of the sides that a wall across a corner touches: scenery behind it goes on over some, scenery before it
     // over the others.
-    int16_t sidesBehind = 0, sidesBefore = 0;
+    uint8_t sidesBehind = 0, sidesBefore = 0;
+
+    GroundTile::Owner ground;
+    Owned<Wall> wall;
+    SceneryList scenery;
+    // Or null
+    WallDecor* wallDecor() const { return extras_ == nullptr ? nullptr : extras_->wallDecor.get(); }
+    GroundDecor* groundDecor() const { return extras_ == nullptr ? nullptr : extras_->groundDecor.get(); }
+    ObjStackEntity* objStack() const { return extras_ == nullptr ? nullptr : extras_->objStack.get(); }
+    Tile* underBridge() const { return extras_ == nullptr ? nullptr : extras_->underBridge.get(); }
+    Extras& extras() {  // to change them
+        if (extras_ == nullptr) extras_ = makeOwned<Extras>();
+        return *extras_;
+    }
+
+private:
+    Owned<Extras> extras_;
 };
 
 } // namespace rt4

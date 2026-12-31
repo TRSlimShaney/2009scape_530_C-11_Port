@@ -46,11 +46,11 @@ void forEachPlace(Tile& tile, Use use) {
         use(Place{&wall->primary, wall->key, MapLocs::WALL, false, x, y, x, y});
         use(Place{&wall->secondary, wall->key, MapLocs::WALL, true, x, y, x, y});
     }
-    if (WallDecor* const decor = tile.wallDecor.get()) {
+    if (WallDecor* const decor = tile.wallDecor()) {
         use(Place{&decor->primary, decor->key, MapLocs::WALL_DECOR, false, x, y, x, y});
         use(Place{&decor->secondary, decor->key, MapLocs::WALL_DECOR, true, x, y, x, y});
     }
-    if (GroundDecor* const decor = tile.groundDecor.get()) use(Place{&decor->entity, decor->key, MapLocs::GROUND_DECOR, false, x, y, x, y});
+    if (GroundDecor* const decor = tile.groundDecor()) use(Place{&decor->entity, decor->key, MapLocs::GROUND_DECOR, false, x, y, x, y});
     for (int i = 0; i < tile.sceneryLen; i++) {
         Scenery& it = *tile.scenery[i];
         if (it.isLoc()) use(Place{&it.entity, it.key, MapLocs::SCENERY, false, it.xMin, it.yMin, it.xMax, it.yMax});

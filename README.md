@@ -184,6 +184,7 @@ seconds each. Those that wait stay on the minimap.
 While there is hardly any memory left, whoever is new isn't drawn until the limits have made room, unless they have to do
 with you (`MemoryMeter::hasRoomForModel`).
 SD's minimap is kept in 16-bit colors (`SmallPicture`).
+The ground is kept as the heights and colors of its corners; its triangles are made as it is drawn (`GroundTile::mesh`).
 Animations stay packed as in the files, and a frame is unpacked when it is shown (`AnimFrameset`), in every build.
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed
 to fill them, 64 KB at a time. A PlayStation 2 can give such a list to its graphics chip; here `Rasteriser` fills it in, and

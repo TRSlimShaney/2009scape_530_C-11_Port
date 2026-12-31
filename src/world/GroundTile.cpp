@@ -3,6 +3,7 @@
 #include <new>
 #include <type_traits>
 
+#include "core/ColorUtils.h"
 #include "world/MapMemory.h"
 
 namespace rt4 {
@@ -47,20 +48,40 @@ int valueAt(const GroundTile::Corners& corners, int place) {
 
 void GroundTile::Remover::operator()(GroundTile* tile) const {
     static_assert(std::is_trivially_destructible<GroundTile>::value, "nothing else to do than to give back its place");
-    MapMemory::give(tile, sizeWith(tile->vertexCount, tile->triangleCount));
+    MapMemory::give(tile, sizeOf(tile->shape));
 }
 
-GroundTile::Owner GroundTile::create(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
+GroundTile::Owner GroundTile::create(int shape, int rotation, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
                                      int underlayRgb, int overlayRgb, bool flat) {
+    Owner tile(new (MapMemory::take(sizeOf(shape))) GroundTile(shape, rotation, flat, texture));
+    const auto pack = [](const Corners& from, uint16_t* to) {
+        for (int i = 0; i < 4; i++) to[i] = from.at[i] == colors::NO_COLOR ? (uint16_t)NONE : (uint16_t)from.at[i];
+    };
+    pack(overlay, tile->overlay_);
+    if (shape != PLAIN) pack(underlay, reinterpret_cast<uint16_t*>(tile.get() + 1));
+    for (int i = 0; i < 4; i++) tile->heights_[i] = (int16_t)heights.at[i];
+    for (int i = 0; i < 3; i++) {
+        tile->underlayRgb_[i] = (uint8_t)(underlayRgb >> (16 - 8 * i));
+        tile->overlayRgb_[i] = (uint8_t)(overlayRgb >> (16 - 8 * i));
+    }
+    return tile;
+}
+
+GroundTile::Mesh GroundTile::mesh(int tileX, int tileY) const {
     static const Corners CORNER_X = {{0, 128, 128, 0}}, CORNER_Y = {{0, 0, 128, 128}};
     const Shape& form = SHAPES[shape];
-    const int vertexCount = 4 + form.extraCount;
-    Owner tile(new (MapMemory::take(sizeWith(vertexCount, form.triangleCount)))
-                   GroundTile(shape, rotation, flat, vertexCount, form.triangleCount, underlayRgb, overlayRgb));
-    Vertex* const vertices = const_cast<Vertex*>(tile->vertices());
-    Triangle* const triangles = const_cast<Triangle*>(tile->triangles());
+    const auto unpack = [](const uint16_t* from) {
+        Corners to;
+        for (int i = 0; i < 4; i++) to.at[i] = from[i] == NONE ? (int)colors::NO_COLOR : from[i];
+        return to;
+    };
+    const Corners heights = {{heights_[0], heights_[1], heights_[2], heights_[3]}};
+    const Corners overlay = unpack(overlay_), underlay = shape == PLAIN ? overlay : unpack(reinterpret_cast<const uint16_t*>(this + 1));
+    Mesh mesh;
+    mesh.vertexCount = 4 + form.extraCount;
+    mesh.triangleCount = form.triangleCount;
     int underlayColors[6], overlayColors[6];
-    for (int i = 0; i < vertexCount; i++) {
+    for (int i = 0; i < mesh.vertexCount; i++) {
         int place = i;
         if (i >= 4) {
             const int extra = form.extra[i - 4];
@@ -71,22 +92,22 @@ GroundTile::Owner GroundTile::create(int shape, int rotation, int tileX, int til
             x = (x + 64) / 2;
             y = (y + 64) / 2;
         }
-        vertices[i] = {(int16_t)(tileX * 128 + x), (int16_t)(tileY * 128 + y), valueAt(heights, place)};
+        mesh.vertices[i] = {(int16_t)(tileX * 128 + x), (int16_t)(tileY * 128 + y), valueAt(heights, place)};
         underlayColors[i] = valueAt(underlay, place);
         overlayColors[i] = valueAt(overlay, place);
     }
     for (int i = 0; i < form.triangleCount; i++) {
         const auto& from = form.triangles[i];
-        Triangle& to = triangles[i];
+        Triangle& to = mesh.triangles[i];
         const int vertex[] = {from.a, from.b, from.c};
         for (int j = 0; j < 3; j++) {
             const int v = vertex[j] < 4 ? (vertex[j] - rotation) & 3 : vertex[j];
             to.vertex[j] = (uint8_t)v;
             to.color[j] = from.isOverlay ? overlayColors[v] : underlayColors[v];
         }
-        to.texture = from.isOverlay ? (int16_t)texture : (int16_t)-1;
+        to.texture = from.isOverlay ? texture_ : (int16_t)-1;
     }
-    return tile;
+    return mesh;
 }
 
 } // namespace rt4

@@ -67,7 +67,7 @@ void drawGroundOf(Client& client, ArrayView<int> pixels, int level, int x, int y
     if (tile == nullptr || tile->ground == nullptr) return;
     const GroundTile& ground = *tile->ground;
     const bool isPlain = ground.shape == GroundTile::PLAIN;
-    if (isPlain && ground.overlayRgb == 0) return;
+    if (isPlain && ground.overlayRgb() == 0) return;
     for (int row = 0; row < 4; row++) {
         for (int column = 0; column < 4; column++) {
             int place;  // in the shape, before it was turned
@@ -78,7 +78,7 @@ void drawGroundOf(Client& client, ArrayView<int> pixels, int level, int x, int y
             default: place = column * 4 + 3 - row; break;
             }
             const bool isOverlay = (SHAPES[ground.shape] >> (15 - place) & 1) != 0;
-            if (isOverlay || ground.underlayRgb != 0) pixels[(topOf(y) + row) * SIZE + leftOf(x) + column] = isOverlay ? ground.overlayRgb : ground.underlayRgb;
+            if (isOverlay || ground.underlayRgb() != 0) pixels[(topOf(y) + row) * SIZE + leftOf(x) + column] = isOverlay ? ground.overlayRgb() : ground.underlayRgb();
         }
     }
 }

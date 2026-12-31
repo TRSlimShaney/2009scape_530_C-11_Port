@@ -141,8 +141,8 @@ void addLocs(Client& client, Hidden& my, int x, int y) {
     if (tile == nullptr) return;
     const int middleX = x * 128 + 64, middleY = y * 128 + 64;
     if (tile->wall != nullptr) addLoc(client, my, tile->wall->key, x, y, middleX, middleY, 180, x, y, x + 1, y + 1);
-    if (tile->wallDecor != nullptr) addLoc(client, my, tile->wallDecor->key, x, y, middleX, middleY, 160, x, y, x + 1, y + 1);
-    if (tile->groundDecor != nullptr) addLoc(client, my, tile->groundDecor->key, x, y, middleX, middleY, 40, x, y, x + 1, y + 1);
+    if (tile->wallDecor() != nullptr) addLoc(client, my, tile->wallDecor()->key, x, y, middleX, middleY, 160, x, y, x + 1, y + 1);
+    if (tile->groundDecor() != nullptr) addLoc(client, my, tile->groundDecor()->key, x, y, middleX, middleY, 40, x, y, x + 1, y + 1);
     for (int i = 0; i < tile->sceneryLen; i++) {
         const Ref<Scenery> s = tile->scenery[i];
         if (s != nullptr) addLoc(client, my, s->key, x, y, (s->xMin + s->xMax + 1) * 64, (s->yMin + s->yMax + 1) * 64, 130, s->xMin, s->yMin, s->xMax + 1, s->yMax + 1);

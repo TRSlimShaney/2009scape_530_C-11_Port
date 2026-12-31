@@ -24,27 +24,40 @@ public:
         uint8_t vertex[3];
     };
 
+    struct Mesh {
+        int vertexCount, triangleCount;
+        Vertex vertices[6];  // the first four are the corners
+        Triangle triangles[6];
+    };
+
     struct Remover { void operator()(GroundTile* tile) const; };
     typedef std::unique_ptr<GroundTile, Remover> Owner;
 
     // rotation: in quarters. Of a plain tile only the overlay colors are used.
-    static Owner create(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
+    static Owner create(int shape, int rotation, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
                         int underlayRgb, int overlayRgb, bool flat);
 
-    const uint8_t shape, rotation;
-    const bool flat;  // one texture goes over all of it, whatever its shape
-    const uint8_t vertexCount, triangleCount;
-    const int underlayRgb, overlayRgb;  // on the minimap; 0 is none
+    const uint8_t shape;
+    const uint8_t rotation : 7;
+    const bool flat : 1;  // one texture goes over all of it, whatever its shape
 
-    const Vertex* vertices() const { return reinterpret_cast<const Vertex*>(this + 1); }  // the first four are the corners
-    const Triangle* triangles() const { return reinterpret_cast<const Triangle*>(vertices() + vertexCount); }
+    int underlayRgb() const { return rgbOf(underlayRgb_); }  // on the minimap; 0 is none
+    int overlayRgb() const { return rgbOf(overlayRgb_); }
+    bool isEmpty() const { return shape == PLAIN && overlay_[0] == NONE; }
+    Mesh mesh(int tileX, int tileY) const;
 
 private:
-    GroundTile(int shape, int rotation, bool flat, int vertexCount, int triangleCount, int underlayRgb, int overlayRgb)
-        : shape((uint8_t)shape), rotation((uint8_t)rotation), flat(flat), vertexCount((uint8_t)vertexCount), triangleCount((uint8_t)triangleCount),
-          underlayRgb(underlayRgb), overlayRgb(overlayRgb) {}
-    // There are thousands of them, most with the fewest vertices and triangles: they follow it in the same place of MapMemory.
-    static size_t sizeWith(int vertexCount, int triangleCount) { return sizeof(GroundTile) + vertexCount * sizeof(Vertex) + triangleCount * sizeof(Triangle); }
+    // There are more than ten thousand of them, so the vertices and triangles, which follow from the shape and the corners,
+    // aren't kept. The colors of the underlay come after it in the same place of MapMemory, but not of a plain tile.
+    enum : uint16_t { NONE = 0xFFFF };  // for colors::NO_COLOR. The lightness of a color is never this high.
+    const int16_t texture_;
+    uint8_t underlayRgb_[3], overlayRgb_[3];
+    int16_t heights_[4];
+    uint16_t overlay_[4];
+
+    GroundTile(int shape, int rotation, bool flat, int texture) : shape((uint8_t)shape), rotation((uint8_t)rotation), flat(flat), texture_((int16_t)texture) {}
+    static int rgbOf(const uint8_t (&rgb)[3]) { return rgb[0] << 16 | rgb[1] << 8 | rgb[2]; }
+    static size_t sizeOf(int shape) { return sizeof(GroundTile) + (shape == PLAIN ? 0 : 4 * sizeof(uint16_t)); }
 };
 
 } // namespace rt4
