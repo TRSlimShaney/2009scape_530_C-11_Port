@@ -178,6 +178,7 @@ dragged.
 
 After the login the game starts at once: the button of the welcome screen is pressed for you (`WelcomeScreen`).
 With `sd`, a controller's buttons have a PlayStation's names and shapes.
+The title screen has no Quit and no choice of standard or high detail, and the graphics options leave out what can't be used (`ConsoleMenus`).
 While a map loads, a small box says so; after 0.4 seconds the picture darkens behind a larger one with a bar (`MapLoadingScreen`).
 
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the

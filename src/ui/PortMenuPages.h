@@ -33,6 +33,7 @@ public:
     struct Row {
         std::string label, value, hint;
         bool isUsable = true;
+        bool isOfMode = true;             // or it is for the other kind of graphics, or a window: a console leaves it out
         std::function<void(int)> change;  // to the next or previous (-1) value, with left and right
         std::function<void()> follow;     // to the page it leads to, with right
         std::function<void()> choose;     // with enter; without this that changes it or follows it

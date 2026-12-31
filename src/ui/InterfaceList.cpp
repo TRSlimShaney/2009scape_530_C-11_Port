@@ -1,3 +1,4 @@
+#include "ui/ConsoleMenus.h"
 #include "ui/InterfaceList.h"
 
 #include "ui/LayerParts.h"
@@ -139,6 +140,7 @@ bool InterfaceList::load(int id) {
         }
         checkLayers(components.at(id));
         client_.smaaMenu.addComponents(id);  // not in the original
+        ConsoleMenus::fit(client_, id);
         LayerParts::link(components.at(id));
     }
     my.isLoaded.at(id) = true;

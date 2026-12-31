@@ -20,6 +20,7 @@
 #include "script/ScriptRunner.h"
 #include "ui/Chat.h"
 #include "ui/Component.h"
+#include "ui/MapLoadingScreen.h"
 #include "ui/OpenInterfaces.h"
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
@@ -36,6 +37,7 @@ namespace rt4 {
 bool ClientProt::isForServer(Client& client, const Component& button) {
     enum { LOGOUT = 205 };
     if (button.clientCode == LOGOUT) client.protocol.logoutTimer = 250;
+    client.mapLoadingScreen.clicked(button.id);  // not in the original
     return button.clientCode <= 0 || button.clientCode == LOGOUT;
 }
 

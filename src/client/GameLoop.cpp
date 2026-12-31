@@ -30,6 +30,7 @@
 #include "ui/GameView.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
+#include "ui/MapLoadingScreen.h"
 #include "ui/MiniMap.h"
 #include "ui/HeldItem.h"
 #include "ui/MiniMenu.h"
@@ -208,6 +209,7 @@ void GameLoop::draw() {
     if (client_.miniMenu.isOpen) client_.miniMenu.draw();
     else client_.interfaceDrawing.drawTooltip();
     client_.padFocus.draw();
+    client_.mapLoadingScreen.drawLeaving();
     int cursor = client_.miniMenu.isOpen ? -1 : client_.miniMenu.top().cursor;
     if (cursor == -1) cursor = client_.mouseCursor.ofScripts;
     client_.mouseCursor.show(cursor);

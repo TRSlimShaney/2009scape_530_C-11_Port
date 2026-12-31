@@ -816,6 +816,7 @@ void Client::setState(State next) {
     if (next == LOADING) titleScreen.load(archives.all[Archives::SPRITES]);
     else titleScreen.clear();
     if (isTitle(state) != isTitle(next)) {
+        padFocus.leave();  // or it would go to what is nearest to where it was
         if (isTitle(next)) {
             musicPlayer.groupId = musicPlayer.titleSong;
             if (preferences.musicVolume == 0) midiPlayer.fadeOut();

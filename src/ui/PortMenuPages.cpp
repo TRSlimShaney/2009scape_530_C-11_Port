@@ -60,6 +60,7 @@ void leadsTo(Client& client, Row& row, Pages::Page page) {
 }
 
 void addBack(Client& client, Rows& rows, const std::string& label, const std::string& hint = "") {
+    if (ConsoleProfile::isOn()) rows.erase(std::remove_if(rows.begin(), rows.end(), [](const Row& row) { return !row.isOfMode; }), rows.end());
     rows.push_back(Row(label, "", hint));
     rows.back().choose = [&client] { client.portMenuPages.back(); };
 }
@@ -71,6 +72,7 @@ Row smaaRow(Client& client) {
     preset[0] = (char)std::toupper((unsigned char)preset[0]);
     Row row("SMAA anti-aliasing", !client.gl.enabled ? "High Detail only" : client.smaaMenu.supported() ? preset : "Not supported", "Smooths the edges of the 3D view");
     row.isUsable = client.smaaMenu.supported();
+    row.isOfMode = client.gl.enabled;
     row.change = [&client](int by) { client.smaaMenu.set((platform::Smaa::Preset)step(platform::Smaa::preset(), by, platform::Smaa::ULTRA + 1)); };
     return row;
 }
@@ -83,7 +85,7 @@ Row textureRow(Client& client) {
         if (detail != 1 && client.textureDetail.percentage() < 100) value += " - " + percent(client.textureDetail.percentage());
     }
     Row row("Texture detail", value, "Sharper textures up close, kept on disk once made");
-    row.isUsable = client.gl.enabled;
+    row.isUsable = row.isOfMode = client.gl.enabled;
     row.change = [detail, &client](int by) {
         client.preferences.textureDetail = 1 << step(detail / 2, by, 3);
         client.textureDetail.apply();
@@ -95,6 +97,7 @@ Row textureRow(Client& client) {
 Row scalingRow(Client& client) {
     Row row("SD picture", client.gl.enabled ? "Standard Detail only" : client.preferences.sdScaling ? "Fits the window" : "Original size", "Fits the window: enlarged with sharp-bilinear");
     row.isUsable = !client.gl.enabled;
+    row.isOfMode = !ConsoleProfile::isOn();
     row.change = [&client](int) {
         client.preferences.sdScaling = !client.preferences.sdScaling;
         platform::Scaling::enable(client.preferences.sdScaling);
@@ -113,6 +116,7 @@ Row hudRow(Client& client) {
     Row row("HUD scale", !client.gl.enabled ? "High Detail only" : !isResizable ? "Resizable only" : !hasRoom ? "Needs a larger window" : percent(std::min(client.preferences.hudScale, (int)most)),
             "Larger interfaces and text; the scene keeps its detail");
     row.isUsable = isResizable && hasRoom;
+    row.isOfMode = !ConsoleProfile::isOn();
     row.change = [scales, &client](int by) {
         int at = placeOf(scales, client.preferences.hudScale);
         // from a saved scale the window has no room for, left leads to the largest it has
@@ -202,7 +206,8 @@ bool isShown(Client& client) { return client.state == Client::PLAYING || client.
 
 Row gameRow(Client& client, const std::string& label, bool isHdOnly, const std::string& value, const std::string& hint, const std::function<void(int)>& change) {
     Row row(label, isHdOnly && !client.gl.enabled ? "High Detail only" : value, hint);
-    row.isUsable = isShown(client) && (client.gl.enabled || !isHdOnly);
+    row.isOfMode = client.gl.enabled || !isHdOnly;
+    row.isUsable = isShown(client) && row.isOfMode;
     row.change = change;
     return row;
 }
@@ -238,7 +243,7 @@ Row multisamplingRow(Client& client) {
 Row distanceFogRow(Client& client) {
     Row row("Distance fog", client.gl.enabled ? onOff(client.preferences.distanceFog) : "High Detail only",
             client.preferences.distanceFog ? "Hides where the 3D view ends" : "No fog: where the 3D view ends can be seen");
-    row.isUsable = client.gl.enabled;
+    row.isUsable = row.isOfMode = client.gl.enabled;
     row.change = [&client](int) {
         client.preferences.distanceFog = !client.preferences.distanceFog;
         client.preferences.write();
@@ -282,6 +287,7 @@ Rows sceneRows(Client& client) {
         flagRow(client, "Idle animations", false, client.preferences.manyIdleAnimations, "Many", "Few", "An option of the game that changes nothing"),
         animationRow(client), motionRow(client)};
     rows[0].isUsable = rows[0].isUsable && !isHd;
+    rows[0].isOfMode = rows[3].isOfMode = !isHd;
     rows[1].isUsable = rows[1].isUsable && (isHd || levels);
     if (isHd) rows[3].value = "Always many";
     rows[3].isUsable = rows[3].isUsable && !isHd;
@@ -320,7 +326,7 @@ Rows displayRows(Client& client) {
     rows.back().isUsable = !client.portMenuPages.isFullScreen();
     leadsTo(client, rows.back(), Pages::WINDOW_SIZE);
     if (ConsoleProfile::isOn()) {
-        rows[0].isUsable = false;
+        rows[0].isOfMode = rows[1].isOfMode = false;
         rows.push_back(widescreenRow(client));
         if (ConsoleProfile::isSd()) rows.push_back(chipRow(client));
     }
@@ -330,8 +336,8 @@ Rows displayRows(Client& client) {
 }
 
 Rows settingsRows(Client& client) {
-    Rows rows = {Row("Display", MODES[client.displayMode.getWindowMode()], "Mode, window, brightness, HUD scale, frame rate"),
-                 Row("Graphics", "", "Distance, fog, anti-aliasing, textures, light, shadows"),
+    Rows rows = {Row("Display", MODES[client.displayMode.getWindowMode()], ConsoleProfile::isOn() ? "Widescreen, brightness, frame rate" : "Mode, window, brightness, HUD scale, frame rate"),
+                 Row("Graphics", "", ConsoleProfile::isSd() ? "Distance, textures, shadows" : "Distance, fog, anti-aliasing, textures, light, shadows"),
                  Row("Scene", "", "Levels, roofs, the ground, animations")};
     leadsTo(client, rows[0], Pages::DISPLAY);
     leadsTo(client, rows[1], Pages::GRAPHICS);
