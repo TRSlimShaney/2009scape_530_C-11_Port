@@ -45,6 +45,7 @@
 #include "graphics/SpriteFile.h"
 #include "graphics/Sprites.h"
 #include "graphics/Texture.h"
+#include "world/MapMemory.h"
 #include "../support/JavaText.h"
 
 using namespace rt4;
@@ -335,6 +336,46 @@ void testRareMembers() {
     std::printf("a component has %d bytes\n", (int)sizeof(Component));
 }
 
+// Its places don't overlap, are used again, and all go back in the end.
+void testMapMemory() {
+    const auto expect = [](bool isRight, const char* what) {
+        if (isRight) return;
+        mismatches++;
+        std::printf("map memory: %s\n", what);
+    };
+    expect(MapMemory::objects() == 0 && MapMemory::chunks() == 0, "empty at first");
+    std::vector<std::pair<uint8_t*, size_t>> places;
+    const auto take = [&](size_t size) {
+        uint8_t* const place = static_cast<uint8_t*>(MapMemory::take(size));
+        expect((uintptr_t)place % 8 == 0, "aligned");
+        std::fill(place, place + size, (uint8_t)(places.size() * 7));
+        places.emplace_back(place, size);
+    };
+    const auto areWhole = [&] {
+        for (size_t i = 0; i < places.size(); i++)
+            for (size_t j = 0; j < places[i].second; j++) if (places[i].first[j] != (uint8_t)(i * 7)) return false;
+        return true;
+    };
+    for (int i = 0; i < 5000; i++) take(1 + (size_t)i * 37 % MapMemory::LARGEST);
+    expect(areWhole(), "apart");
+    const int chunks = MapMemory::chunks();
+    for (int i = 0; i < 5000; i += 3) MapMemory::give(places[i].first, places[i].second);
+    for (int i = 0; i < 5000; i += 3) {
+        places[i].first = static_cast<uint8_t*>(MapMemory::take(places[i].second));
+        std::fill(places[i].first, places[i].first + places[i].second, (uint8_t)(i * 7));
+    }
+    expect(areWhole() && MapMemory::chunks() == chunks && MapMemory::objects() == 5000, "used again");
+    for (const auto& place : places) MapMemory::give(place.first, place.second);
+    expect(MapMemory::objects() == 0 && MapMemory::chunks() == 0, "all given back");
+    bool isRefused = false;
+    try {
+        MapMemory::take(MapMemory::LARGEST + 1);
+    } catch (const std::bad_alloc&) {
+        isRefused = true;
+    }
+    expect(isRefused, "too large");
+}
+
 // Pictures with a palette look the same as those they are made of, however they are drawn.
 void testPalettes(Borrowed<Js5> sprites) {
     const int W = 160, H = 120;
@@ -460,6 +501,7 @@ int run(int argc, char** argv) {
     testGroupReader(*js5(23));
     testPackedTiles();
     testRareMembers();
+    testMapMemory();
 
     std::string extra;
     if (std::getline(golden, extra)) { mismatches++; std::printf("golden has more lines\n"); }

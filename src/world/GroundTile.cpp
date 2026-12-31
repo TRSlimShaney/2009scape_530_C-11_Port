@@ -1,5 +1,10 @@
 #include "world/GroundTile.h"
 
+#include <new>
+#include <type_traits>
+
+#include "world/MapMemory.h"
+
 namespace rt4 {
 
 namespace {
@@ -40,13 +45,18 @@ int valueAt(const GroundTile::Corners& corners, int place) {
 
 } // namespace
 
-Owned<GroundTile> GroundTile::create(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
+void GroundTile::Remover::operator()(GroundTile* tile) const {
+    static_assert(std::is_trivially_destructible<GroundTile>::value, "nothing else to do than to give back its place");
+    MapMemory::give(tile, sizeWith(tile->vertexCount, tile->triangleCount));
+}
+
+GroundTile::Owner GroundTile::create(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
                                      int underlayRgb, int overlayRgb, bool flat) {
     static const Corners CORNER_X = {{0, 128, 128, 0}}, CORNER_Y = {{0, 0, 128, 128}};
     const Shape& form = SHAPES[shape];
     const int vertexCount = 4 + form.extraCount;
-    Owned<GroundTile> tile(new (vertexCount * sizeof(Vertex) + form.triangleCount * sizeof(Triangle))
-                               GroundTile(shape, rotation, flat, vertexCount, form.triangleCount, underlayRgb, overlayRgb));
+    Owner tile(new (MapMemory::take(sizeWith(vertexCount, form.triangleCount)))
+                   GroundTile(shape, rotation, flat, vertexCount, form.triangleCount, underlayRgb, overlayRgb));
     Vertex* const vertices = const_cast<Vertex*>(tile->vertices());
     Triangle* const triangles = const_cast<Triangle*>(tile->triangles());
     int underlayColors[6], overlayColors[6];

@@ -90,7 +90,7 @@ bool putOn(Client& client, const Ref<Scenery>& scenery) {
         for (int y = it.yMin; y <= it.yMax; y++) {
             const int sides = (x > it.xMin ? WEST : 0) | (x < it.xMax ? EAST : 0) | (y > it.yMin ? SOUTH : 0) | (y < it.yMax ? NORTH : 0);
             Tile& tile = client.scene.makeTile(it.level, x, y);
-            if (tile.scenery == nullptr) tile.scenery.reset(new Ref<Scenery>[Tile::MAX_SCENERY]);
+            tile.scenery.makeRoom();
             tile.scenery[tile.sceneryLen] = scenery;
             tile.scenerySides[tile.sceneryLen++] = (uint8_t)sides;
             tile.allScenerySides |= (uint8_t)sides;
@@ -375,7 +375,10 @@ bool SceneGraph::hasKey(int level, int x, int y, int64_t key) {
     if (tile->wall != nullptr && tile->wall->key == key) return true;
     if (tile->wallDecor != nullptr && tile->wallDecor->key == key) return true;
     if (tile->groundDecor != nullptr && tile->groundDecor->key == key) return true;
-    return std::any_of(tile->scenery.get(), tile->scenery.get() + tile->sceneryLen, [&](const Ref<Scenery>& scenery) { return scenery->key == key; });
+    for (int i = 0; i < tile->sceneryLen; i++) {
+        if (tile->scenery[i]->key == key) return true;
+    }
+    return false;
 }
 
 void SceneGraph::setWall(int level, int x, int y, int zFine, const Ref<Entity>& primary, const Ref<Entity>& secondary, int primaryFlags, int secondaryFlags, int64_t key) {

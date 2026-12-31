@@ -3,9 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <new>
-
-#include "core/Owned.h"
+#include <memory>
 
 namespace rt4 {
 
@@ -26,10 +24,12 @@ public:
         uint8_t vertex[3];
     };
 
+    struct Remover { void operator()(GroundTile* tile) const; };
+    typedef std::unique_ptr<GroundTile, Remover> Owner;
+
     // rotation: in quarters. Of a plain tile only the overlay colors are used.
-    static Owned<GroundTile> create(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
-                                    int underlayRgb, int overlayRgb, bool flat);
-    static void operator delete(void* block) { ::operator delete(block); }
+    static Owner create(int shape, int rotation, int tileX, int tileY, const Corners& heights, const Corners& underlay, const Corners& overlay, int texture,
+                        int underlayRgb, int overlayRgb, bool flat);
 
     const uint8_t shape, rotation;
     const bool flat;  // one texture goes over all of it, whatever its shape
@@ -43,9 +43,8 @@ private:
     GroundTile(int shape, int rotation, bool flat, int vertexCount, int triangleCount, int underlayRgb, int overlayRgb)
         : shape((uint8_t)shape), rotation((uint8_t)rotation), flat(flat), vertexCount((uint8_t)vertexCount), triangleCount((uint8_t)triangleCount),
           underlayRgb(underlayRgb), overlayRgb(overlayRgb) {}
-    // There are thousands of them, most with the fewest vertices and triangles: they follow it in the same block of memory.
-    static void* operator new(size_t size, size_t more) { return ::operator new(size + more); }
-    static void operator delete(void* block, size_t) { ::operator delete(block); }
+    // There are thousands of them, most with the fewest vertices and triangles: they follow it in the same place of MapMemory.
+    static size_t sizeWith(int vertexCount, int triangleCount) { return sizeof(GroundTile) + vertexCount * sizeof(Vertex) + triangleCount * sizeof(Triangle); }
 };
 
 } // namespace rt4
