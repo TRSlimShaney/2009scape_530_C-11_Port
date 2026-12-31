@@ -69,6 +69,7 @@ public:
 
     void clean();
     void removeOld();
+    void removeUnused();  // bodies not drawn since the last time
     void clear();
     int count();
 };

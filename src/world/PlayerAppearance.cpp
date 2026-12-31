@@ -99,6 +99,8 @@ void PlayerModels::removeOld() {
     my.heads.removeOld();
 }
 
+void PlayerModels::removeUnused() { hidden->bodies.removeUnused(); }
+
 void PlayerModels::clear() {
     Hidden& my = *hidden;
     my.bodies.clear();

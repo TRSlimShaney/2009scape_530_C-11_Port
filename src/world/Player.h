@@ -29,6 +29,7 @@ public:
     int idleSound = -1, crawlSound = -1, walkSound = -1, runSound = -1;
     int soundRadius = 0;
     bool lowDetail = false;  // stands still, in a crowd
+    bool isLeftOut = false, isUnder = false;  // not drawn: for lack of memory, or because another is at the same place (PlayerLimit)
 
     Player();
     ~Player() override;

@@ -32,6 +32,7 @@ public:
         }
         entry->age = 0;
         entry->old = false;
+        entry->used = true;
         entries_.splice(entries_.end(), entries_, entry);
         return entry->value;
     }
@@ -70,6 +71,19 @@ public:
         }
     }
 
+    // Drops what nobody has got since the last time.
+    void removeUnused() {
+        for (typename Entries::iterator it = entries_.begin(); it != entries_.end();) {
+            if (it->used) {
+                it->used = false;
+                ++it;
+            } else {
+                index_.erase(it->key);
+                it = entries_.erase(it);
+            }
+        }
+    }
+
     void clear() {
         index_.clear();
         entries_.clear();
@@ -89,11 +103,12 @@ public:
 
 private:
     struct Entry {
-        Entry(int64_t key, const Value& value) : key(key), value(value), age(0), old(false) {}
+        Entry(int64_t key, const Value& value) : key(key), value(value), age(0), old(false), used(true) {}
         int64_t key;
         Value value;
         int age;
         bool old;
+        bool used;
     };
     typedef std::list<Entry> Entries;  // least recently used first
     typedef std::unordered_map<int64_t, typename Entries::iterator> Index;

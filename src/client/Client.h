@@ -30,6 +30,7 @@ class LocModels;
 class NearModels;
 class CharacterShadow;
 class Crowd;
+class PlayerLimit;
 class SmoothMotion;
 class Occlusion;
 class ShadowMap;
@@ -282,6 +283,7 @@ public:
     Occlusion& occlusion;
     SmoothMotion& smoothMotion;
     Crowd& crowd;
+    PlayerLimit& playerLimit;
     CharacterShadow& characterShadow;
     LocModels& locModels;
     NearModels& nearModels;

@@ -13,6 +13,7 @@
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/Player.h"
+#include "world/PlayerLimit.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
 #include "world/User.h"
@@ -106,11 +107,12 @@ void Crowd::addSelf() {
 }
 
 void Crowd::addPlayers() {
+    client_.playerLimit.choose();  // not in the original
     const auto forEach = [this](const std::function<void(Counts&, const Ref<Player>&, int64_t)>& act) {
         for (int i = 0; i < client_.players.size; i++) {
             const int id = client_.players.ids[i];
             const Ref<Player> player = client_.players.players.at(id);
-            if (player != nullptr && player->isVisible()) act(hidden->counts, player, (int64_t)id << 32);
+            if (player != nullptr && player->isVisible() && !player->isLeftOut && !player->isUnder) act(hidden->counts, player, (int64_t)id << 32);
         }
     };
     forEach([this](Counts& counts, const Ref<Player>& player, int64_t) { count(client_, counts, *player); });

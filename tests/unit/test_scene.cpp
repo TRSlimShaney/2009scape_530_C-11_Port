@@ -84,6 +84,7 @@
 #include "world/Occlusion.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
+#include "world/PlayerLimit.h"
 #include "world/PlayerList.h"
 #include "world/Roofs.h"
 #include "world/SceneRenderer.h"
@@ -1642,6 +1643,90 @@ void testPartAnimation() {
     std::printf("%s parts of a body are animated: %d frames\n", moved == 0 ? "FAIL" : "ok  ", moved);
 }
 
+// Not in the original: who is drawn when there is no room for everybody.
+void testPlayerLimit() {
+    Client& client = theClient();
+    PlayerLimit& limit = client.playerLimit;
+    int wrong = 0;
+    const auto expect = [&wrong](bool isRight, const char* what) {
+        if (!isRight) wrong++, std::printf("FAIL player limit: %s\n", what);
+    };
+    Player& self = *client.players.self;
+    const int faced = self.faceEntity, cycle = client.cycle, size = client.players.size, selfId = client.players.selfId;
+    std::vector<int> ids(client.players.ids.begin(), client.players.ids.begin() + size);
+    const int FIRST = 1000, COUNT = 40;
+    client.players.selfId = 7;
+    client.players.size = COUNT;
+    self.faceEntity = -1;
+    for (int i = 0; i < COUNT; i++) {
+        const Ref<Player> player = makeRef<Player>();
+        player->appearance = makeOwned<PlayerAppearance>();
+        player->xFine = self.xFine + (i + 1) * 128;
+        player->yFine = self.yFine;
+        client.players.players[FIRST + i] = player;
+        client.players.ids[i] = FIRST + i;
+    }
+    const auto at = [&client](int i) -> Player& { return *client.players.players[1000 + i]; };
+    const auto drawn = [&] {
+        int count = 0;
+        for (int i = 0; i < COUNT; i++) count += !at(i).isLeftOut && !at(i).isUnder;
+        return count;
+    };
+    limit.choose(100);
+    expect(drawn() == COUNT, "all with enough room");
+    limit.choose(15);
+    expect(drawn() == 15 && !at(14).isLeftOut && at(15).isLeftOut, "the nearest");
+    at(15).xFine -= 192;  // a little nearer than the last one
+    limit.choose(15);
+    expect(at(15).isLeftOut && !at(14).isLeftOut, "stays the same for a small difference");
+    self.faceEntity = 32768 + FIRST + 39;
+    at(38).faceEntity = 32768 + 7;
+    limit.choose(15);
+    expect(!at(39).isLeftOut && !at(38).isLeftOut && drawn() == 15, "who has to do with the user");
+    self.faceEntity = at(38).faceEntity = -1;
+    client.cycle += 1000;
+    limit.choose(15);
+    expect(!at(39).isLeftOut, "for a while after");
+    client.cycle += 1000;
+    limit.choose(15);
+    expect(at(39).isLeftOut && at(38).isLeftOut && drawn() == 15, "not for ever");
+    for (int i = 0; i < 5; i++) at(i).xFine = self.xFine + 70;  // on their way, together
+    limit.choose(100);
+    expect(drawn() == COUNT - 4 && !at(0).isUnder && at(1).isUnder, "one of those at the same place");
+    self.faceEntity = 32768 + FIRST + 3;
+    limit.choose(100);
+    expect(drawn() == COUNT - 4 && !at(3).isUnder && at(0).isUnder, "the one who has to do with the user");
+    limit.choose(15);
+    expect(drawn() == 15, "the others don't take a place");
+
+    // How it follows the memory
+    const int64_t mb = 1 << 20;
+    limit.choose(30);
+    limit.adjust(8 * mb, 0, mb / 16, 0);
+    expect(limit.limit() == 30 + 64, "grows into half of what is free");
+    expect(limit.adjust(-mb / 4, 0, mb / 16, 1000) && limit.limit() == 94, "tidies up first");
+    limit.adjust(-mb / 4, 0, mb / 16, 1250);
+    expect(limit.limit() == 26, "then draws fewer");
+    limit.choose(limit.limit());
+    limit.adjust(8 * mb, 0, mb / 16, 2000);
+    expect(limit.limit() == 26, "doesn't grow again at once");
+    limit.adjust(8 * mb, 0, mb / 16, 12000);
+    expect(limit.limit() == 26 + 64, "but later");
+    limit.adjust(2 * mb, 30, mb / 16, 12250);
+    expect(limit.limit() == 26, "keeps room for those out of view");
+    for (int i = 0; i < 20; i++) limit.adjust(-9 * mb, 0, mb / 16, 13000);
+    expect(limit.limit() == PlayerLimit::LEAST, "always draws some");
+
+    for (int i = 0; i < COUNT; i++) client.players.players[FIRST + i] = nullptr;
+    std::copy(ids.begin(), ids.end(), client.players.ids.begin());
+    client.players.size = size;
+    client.players.selfId = selfId;
+    client.cycle = cycle;
+    self.faceEntity = faced;
+    failures += wrong;
+    if (wrong == 0) std::printf("ok   player limit\n");
+}
+
 int run(int argc, char** argv) {
     bool isNear = false;  // only the objects near the camera have models, as on a console
     if (argc < 3) {
@@ -2053,6 +2138,7 @@ int run(int argc, char** argv) {
     }
     std::printf("%d lines, %d differ\n", lineNo, failures);
     if (game) testPartAnimation();
+    if (game) testPlayerLimit();
     return failures == 0 ? 0 : 1;
 }
 

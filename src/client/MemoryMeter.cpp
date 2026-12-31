@@ -8,6 +8,8 @@
 #include "core/MemoryUse.h"
 #include "core/MonotonicClock.h"
 #include "graphics/GlCleaner.h"
+#include "world/PlayerLimit.h"
+#include "world/PlayerList.h"
 
 namespace rt4 {
 
@@ -30,8 +32,8 @@ void MemoryMeter::frame() {
     if (time < reportAt_) return;
     reportAt_ = time + 10000;
     const auto mb = [](int64_t bytes) { return (double)bytes / (1 << 20); };
-    std::printf("memory: own %.1f, textures %.1f, geometry %.1f, screen %.1f, total %.1f MB (peak %.1f, room %.0f)\n", mb(use.own), mb(use.textures), mb(use.geometry),
-                mb(use.screen), mb(use.total()), mb(peak), mb(room()));
+    std::printf("memory: own %.1f, textures %.1f, geometry %.1f, screen %.1f, total %.1f MB (peak %.1f, room %.0f), %d of %d other players drawn\n", mb(use.own), mb(use.textures), mb(use.geometry),
+                mb(use.screen), mb(use.total()), mb(peak), mb(room()), client_.playerLimit.drawn(), client_.players.size);
     std::fflush(stdout);
 }
 

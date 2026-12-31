@@ -241,7 +241,7 @@ void forgetMessage(PathingEntity* one) {
 void Overheads::draw(Client& client) {
     std::vector<Message> messages;
     const auto drawPlayer = [&](const Ref<Player>& player, int id) {
-        if (player != nullptr && player->isVisible()) drawPerson(client, *player, player.get(), nullptr, id, messages);
+        if (player != nullptr && player->isVisible() && !player->isLeftOut) drawPerson(client, *player, player.get(), nullptr, id, messages);
     };
     drawPlayer(client.players.self, -1);
     for (int i = 0; i < client.players.size; i++) drawPlayer(client.players.players.at(client.players.ids[i]), client.players.ids[i]);

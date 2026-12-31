@@ -177,7 +177,7 @@ void look(Client& client, Hidden& my) {
     if (hasOption(client.user.options) || usingSomething(client)) {
         for (int i = 0; i < client.players.size; i++) {
             const Ref<Player> player = client.players.players.at(client.players.ids[i]);
-            if (player == nullptr || player == client.players.self || !player->isVisible()) continue;
+            if (player == nullptr || player == client.players.self || !player->isVisible() || player->isLeftOut || player->isUnder) continue;
             const bool enemy = hasOption(client.user.options, LocalizedText::of(Phrase::ATTACK));
             // behind everything else: they stand about where one is busy
             entity(Ref<PathingEntity>(player), (int64_t)client.players.ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);

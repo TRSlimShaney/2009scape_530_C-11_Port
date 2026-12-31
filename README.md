@@ -174,6 +174,9 @@ dragged.
 
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the
 camera comes nearer, and dropped again behind it. HD's models have their vertices and indices in smaller formats. Every five seconds what isn't in use is dropped (`Caches::keepSmall`). Of the groups that the archives have unpacked, only the last eight are kept.
+In a crowd that takes more memory than there is, only the nearest players are drawn, and always those who have to do with
+you: who you fight, follow or trade with, and who does with you (`PlayerLimit`). The others stay on the minimap. Of
+several players at exactly the same place only one is drawn.
 The world map takes less in every build: its files are read bit by bit (`Js5GroupReader`), not 10 MB at once, and its tiles are stored in as few bits as they need (`PackedTiles`).
 
 ### MIDI device
