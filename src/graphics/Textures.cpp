@@ -63,6 +63,11 @@ Ref<GlTexture> Textures::find(int id) {
     return texture;
 }
 
+bool Textures::prepareMedia(int id, const float* brightnesses, int count) {
+    const Ref<GlTexture> texture = find(id);
+    return texture != nullptr && texture->prepareMedia(*this, getSize(id), brightnesses, count);
+}
+
 bool Textures::isReady(int id) {
     const Ref<GlTexture> texture = find(id);
     return texture != nullptr && texture->isReady(*this);
@@ -73,9 +78,11 @@ Array<int> Textures::getPixels(int id) {
     return texture == nullptr ? Array<int>() : texture->getPixels(*this, getSize(id));
 }
 
-Array<int> Textures::getMovingPixels(int id, float brightness) {
+int Textures::source() { return (int)((uint32_t)definitions_.getChecksum() * 31u + (uint32_t)sprites_.getChecksum()); }
+
+Texels Textures::getMovingPixels(int id, float brightness) {
     const Ref<GlTexture> texture = find(id);
-    return texture == nullptr ? Array<int>() : texture->getMovingPixels(*this, getSize(id), brightness);
+    return texture == nullptr ? Texels() : texture->getMovingPixels(*this, getSize(id), brightness);
 }
 
 void Textures::scroll(int time) {

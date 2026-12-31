@@ -58,6 +58,14 @@ void ClientProt::sendButtonClick(Client& client, const Text& opBase, int childId
     client.protocol.outboundBuffer.p2(childId);
 }
 
+void ClientProt::sendPlainClick(Client& client, const Component& button) {
+    enum { OLD_BUTTON = 10, FIRST_OPTION = 155 };
+    Packet& out = client.protocol.outboundBuffer;
+    out.p1isaac(button.isNewer ? FIRST_OPTION : OLD_BUTTON);
+    out.p4(button.id);
+    if (button.isNewer) out.p2(-1);
+}
+
 void ClientProt::sendMovePacket(Client& client, PathFinder::Reason reason) {
     const std::vector<PathFinder::Turn>& path = client.pathFinder.path;
     const int length = std::min((int)path.size(), 25);

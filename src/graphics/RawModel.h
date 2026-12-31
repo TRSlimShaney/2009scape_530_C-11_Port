@@ -11,6 +11,7 @@ namespace rt4 {
 
 class Client;
 class Js5;
+class MediaBytes;
 class Model;
 class SoftwareModel;
 
@@ -72,6 +73,10 @@ public:
     RawModel(const RawModel& other) = default;  // shares everything
 
     static Ref<RawModel> create(Js5& archive, int id);  // null if it isn't there (yet)
+    // Not in the original: as it is kept in MediaFiles.
+    explicit RawModel(MediaBytes& from) { exchange(from); }
+    bool canBeKept() const;
+    void exchange(MediaBytes& with);
 
     // A copy that has its own of what is going to change.
     Ref<RawModel> copy(bool shareVertices, bool shareColors, bool shareTextures) const;

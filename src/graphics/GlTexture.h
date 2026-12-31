@@ -7,6 +7,7 @@
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/Object.h"
+#include "graphics/Texels.h"
 #include "graphics/Texture.h"
 #include "platform/OpenGL.h"
 #include "platform/TextureCache.h"
@@ -46,10 +47,12 @@ public:
 
     bool isReady(Textures& textures) const { return texture_->isReady(textures); }
     Array<int> getPixels(Textures& textures, int size) const;
-    Array<int> getMovingPixels(Textures& textures, int size, float brightness);
+    Texels getMovingPixels(Textures& textures, int size, float brightness);
     void scroll(Client& client, int time);
     bool bind(Client& client, Textures& textures, int size);  // false if it isn't ready
     Array<int8_t> drawRgba(Textures& textures, int size) const;
+
+    bool prepareMedia(Textures& textures, int size, const float* brightnesses, int count);  // not in the original: for rt4-media
 
     const int id;
     std::shared_ptr<platform::TextureCache::Job> enlarging;  // not in the original: TextureDetail's
@@ -59,6 +62,10 @@ public:
 
 private:
     void upload(Client& client, Textures& textures, int size);
+    // Not in the original: as they are kept in MediaFiles. Null or without pixels if they aren't
+    Texels keptPixels(Textures& textures, int size, float brightness) const;
+    Texels keep(Textures& textures, int size, float brightness, const Array<int>& pixels) const;
+    Array<int8_t> keptRgba(Textures& textures, int size) const;  // with the smaller ones after it, if they are drawn
 
     std::unique_ptr<Texture> texture_;
     bool blurred_, transposed_, repeatsX_, repeatsY_;
@@ -66,7 +73,7 @@ private:
     GLenum colorCombine_;
     Mipmaps mipmaps_;
 
-    Array<int> moving_;  // for the software renderer
+    Texels moving_;  // for the software renderer
     float movingBrightness_ = 0.0f;
     bool wasReady_ = false;  // so that it isn't asked each time
     bool drawn_ = false;  // since the last scroll

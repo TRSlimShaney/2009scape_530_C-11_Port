@@ -24,6 +24,7 @@ public:
     // As the server and the scripts know them
     enum Mode { SD, HD_FIXED, HD_RESIZABLE, FULL_SCREEN };
 
+    static const float EXPONENTS[4];  // of the brightness setting, from 1 on
     void useBrightness();  // that the settings ask for
     int getWindowMode();
     // width, height: for full screen. Falls back to another mode when it can't be done.

@@ -150,6 +150,7 @@
 #include "core/MathUtils.h"
 #include "graphics/SimpleModel.h"
 #include "graphics/SimpleModels.h"
+#include "cache/MediaFiles.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareSprite.h"
 #include "ui/LayerParts.h"
@@ -1791,7 +1792,7 @@ void testTriangleList() {
         wrong += added < 1000 || list.bytes() > TriangleList::BYTES || list.textures().size() != 2;
         list.forEach([&](const Triangle& one) {
             wrong += !same(one, all[read % all.size()]);
-            if (one.kind == TriangleList::MODEL_TEXTURE) wrong += list.textures()[one.texture].pixels.data() != others.data();
+            if (one.kind == TriangleList::MODEL_TEXTURE) wrong += list.textures()[one.texture].pixels.colors != others;
             read++;
         });
         wrong += read != added;
@@ -1992,8 +1993,8 @@ bool isSame(const RawModel& a, const RawModel& b) {
 void testKeptModels() {
     Js5& archive = *theClient().interfaces.modelProvider;
     const std::string folder = "test_";
-    const auto open = [&](const char* name) { return makeOwned<FileOnDisk>(folder + name, FileOnDisk::READ_WRITE); };
-    const auto removeAll = [&] { for (const char* const name : {SimpleModels::DATA, SimpleModels::INDEX[0], SimpleModels::INDEX[1], SimpleModels::INDEX[2]}) std::remove((folder + name).c_str()); };
+    const auto open = [&](const char* name, int64_t most) { return makeOwned<FileOnDisk>(folder + name, FileOnDisk::READ_WRITE, most); };
+    const auto removeAll = [&] { for (const char* const name : {MediaFiles::DATA, MediaFiles::INDEX}) std::remove((folder + name).c_str()); };
     int wrong = 0, kept = 0, steps = 0;
     std::vector<int> ids;
     for (int id = 0; id < archive.capacity(); id += 151) {
@@ -2003,13 +2004,15 @@ void testKeptModels() {
     for (int round = 0; round < 3; round++) {  // made by the game, as they were kept, and after damage
         if (round == 0) removeAll();
         if (round == 2) {
-            FileOnDisk file(folder + SimpleModels::DATA, FileOnDisk::READ_WRITE);
+            FileOnDisk file(folder + MediaFiles::DATA, FileOnDisk::READ_WRITE);
             const int8_t damage = 77;
             for (int64_t at = 600; at < file.length(); at += 5000) file.write(at, &damage, 1);
             file.close();
         }
+        MediaFiles media;
+        media.open(open);
+        archive.useMedia(media, 7, MediaFiles::MODEL);
         SimpleModels models;
-        models.open(open);
         for (const int id : ids) for (const bool isFar : {false, true}) if (models.get(archive, id, isFar) == nullptr) wrong++;
         const int all = 2 * (int)ids.size();
         if (round == 0 && models.waiting() != all) wrong++;
@@ -2024,8 +2027,9 @@ void testKeptModels() {
             if (!models.has(archive, id, detail) || !isSame(*found, isWhole ? *whole : *simple)) wrong++;
             if (!isWhole) kept++;
         }
-        models.close();
+        media.close();
     }
+    archive.stopMedia();
     removeAll();
     const bool isRight = wrong == 0 && kept > 100;
     if (!isRight) failures++;

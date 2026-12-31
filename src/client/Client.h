@@ -29,6 +29,8 @@ class Materials;
 class LocModels;
 class NearModels;
 class SimpleModels;
+class MediaFiles;
+class WelcomeScreen;
 class CharacterShadow;
 class Crowd;
 class NpcLimit;
@@ -292,7 +294,9 @@ public:
     CharacterShadow& characterShadow;
     LocModels& locModels;
     NearModels& nearModels;
+    MediaFiles& mediaFiles;
     SimpleModels& simpleModels;
+    WelcomeScreen& welcomeScreen;
     Materials& materials;
     AreaSoundManager& areaSounds;
     SoundPlayer& soundPlayer;

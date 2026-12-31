@@ -196,6 +196,8 @@
 #include "world/LocModels.h"
 #include "world/NearModels.h"
 #include "graphics/SimpleModels.h"
+#include "cache/MediaFiles.h"
+#include "ui/WelcomeScreen.h"
 #include "cache/FileOnDisk.h"
 #include "cache/UserFolder.h"
 #include "graphics/Materials.h"
@@ -336,7 +338,9 @@ struct Client::Parts {
     CharacterShadow characterShadow;
     LocModels locModels;
     NearModels nearModels;
+    MediaFiles mediaFiles;
     SimpleModels simpleModels;
+    WelcomeScreen welcomeScreen;
     Materials materials;
     AreaSoundManager areaSounds;
     SoundPlayer soundPlayer;
@@ -437,6 +441,7 @@ struct Client::Parts {
           characterShadow(client),
           locModels(client),
           nearModels(client),
+          welcomeScreen(client),
           materials(client),
           areaSounds(client),
           soundPlayer(client) {}
@@ -568,7 +573,9 @@ Client::Client()
     , characterShadow(parts_->characterShadow)
     , locModels(parts_->locModels)
     , nearModels(parts_->nearModels)
+    , mediaFiles(parts_->mediaFiles)
     , simpleModels(parts_->simpleModels)
+    , welcomeScreen(parts_->welcomeScreen)
     , materials(parts_->materials)
     , areaSounds(parts_->areaSounds)
     , soundPlayer(parts_->soundPlayer)
@@ -776,7 +783,8 @@ void Client::mainInit() {
     playerModels.useColorsOf(game);
     archives.openFiles(modeWhat + 32);
     if (ConsoleProfile::isOn()) {
-        simpleModels.open([&](const char* name) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, SimpleModels::MOST); });
+        mediaFiles.open([&](const char* name, int64_t most) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, most); });
+        simpleModels.isOn = true;
     }
 }
 
@@ -913,6 +921,7 @@ void Client::mainLoop() {
     const char* const problem = archives.update();
     if (problem != nullptr) fail(problem);
     simpleModels.work();  // not in the original
+    welcomeScreen.update();
     midiPlayer.update();
     keyboard.loop();
     mouse.loop();
@@ -957,7 +966,7 @@ void Client::mainQuit() {
     protocol.socket = nullptr;
     closeAudio();
     if (musicStream != nullptr) musicStream->setOutput(nullptr);  // or a device could go on with its last notes
-    simpleModels.close();
+    mediaFiles.close();
     archives.close();
 }
 

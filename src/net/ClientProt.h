@@ -50,6 +50,7 @@ public:
     };
 
     static bool isForServer(Client& client, const Component& button);  // and not something the client does itself
+    static void sendPlainClick(Client& client, const Component& button);  // not in the original: the first option of any kind of button
     static void sendButtonClick(Client& client, const Text& opBase, int childId, int op, int componentId);
     static void sendMovePacket(Client& client, PathFinder::Reason reason);  // of PathFinder's path
     static void closeWidget(Client& client);

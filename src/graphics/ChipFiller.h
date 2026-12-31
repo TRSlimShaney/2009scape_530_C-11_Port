@@ -30,6 +30,7 @@ public:
     };
     struct Texture {
         const int* texels = nullptr;  // null: none
+        const uint8_t* places = nullptr;  // among these, if there are any (Texels)
         int size = 0;
         bool opaque = true;  // or 0 is see-through
     };

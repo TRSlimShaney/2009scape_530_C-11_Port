@@ -10,6 +10,7 @@
 #include "core/Array.h"
 #include "core/Owned.h"
 #include "core/UniqueArray.h"
+#include "graphics/Texels.h"
 
 namespace rt4 {
 
@@ -120,8 +121,8 @@ private:
     void fillListAsChip();
     void drawTriangle(const Point& a, const Point& b, const Point& c, int rgb);
     void drawGouraudTriangle(const Point& a, const Point& b, const Point& c);
-    void fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel);
-    void drawTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel);
+    void fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Texels& texels, int texture, bool onModel);
+    void drawTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Texels& texels, int texture, bool onModel);
     int origin_ = 0;  // the place of the clip's corner in the pixels
 
     void setEdges();

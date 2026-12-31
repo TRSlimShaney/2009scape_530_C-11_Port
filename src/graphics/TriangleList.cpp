@@ -87,10 +87,10 @@ bool TriangleList::add(const Triangle& triangle) {
     return true;
 }
 
-bool TriangleList::addTextured(Triangle triangle, int id, const Array<int>& pixels) {
+bool TriangleList::addTextured(Triangle triangle, int id, const Texels& pixels) {
     // From the last on, as most are the same as before
     int index = (int)textures_.size() - 1;
-    while (index >= 0 && (textures_[index].id != id || textures_[index].pixels.data() != pixels.data())) index--;
+    while (index >= 0 && (textures_[index].id != id || !textures_[index].pixels.isSame(pixels))) index--;
     if (index < 0 && textures_.size() == MOST_TEXTURES) return false;
     triangle.texture = index < 0 ? (int)textures_.size() : index;
     if (!add(triangle)) return false;

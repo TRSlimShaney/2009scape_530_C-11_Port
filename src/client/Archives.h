@@ -24,6 +24,8 @@ public:
     explicit Archives(Client& client);
     ~Archives();
 
+    static int mediaKind(int archive);  // not in the original: what MediaFiles keeps of it
+
     struct Hidden;
     const std::unique_ptr<Hidden> hidden;  // what only Archives.cpp knows
 

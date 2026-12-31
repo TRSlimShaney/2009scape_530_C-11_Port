@@ -172,6 +172,8 @@ the network take turns. `-Drt4.oneThread=off` gives them the computer's threads 
 without a console profile. The game stands still while it connects to a server, and while the window is
 dragged.
 
+After the login the game starts at once: the button of the welcome screen is pressed for you (`WelcomeScreen`).
+
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the
 camera comes nearer, and dropped again behind it. HD's models have their vertices and indices in smaller formats. Every five seconds what isn't in use is dropped (`Caches::keepSmall`). Of the groups that the archives have unpacked, only the last eight are kept.
 In a crowd that takes more memory than there is, only the nearest players are drawn, and always those who have to do with
@@ -186,19 +188,34 @@ with you (`MemoryMeter::hasRoomForModel`).
 People and animals have simpler models (`SimpleModels`): close by without what would hardly be missed, about a third of
 the triangles, and far from the camera with about half of them. You and those who have to do with you never have the
 second kind. Things that stand by themselves have one, too, but not walls, roofs and what else goes on in its neighbours.
-`rt4-media <folder with main_file_cache.dat2>` makes them ahead of the game, in a few
-seconds, as `simple_models.*` beside the game's files, to be copied to the console's
-hard drive with them. Run again after the game's files have changed, it makes only what is out of date. Without that the
-game does it itself, a little in each cycle, and shows the whole model until then.
 SD's minimap is kept in 16-bit colors (`SmallPicture`).
 The ground is kept as the heights and colors of its corners; its triangles are made as it is drawn (`GroundTile::mesh`).
 Animations stay packed as in the files, and a frame is unpacked when it is shown (`AnimFrameset`), in every build.
+SD's textures have one byte for each pixel and a palette of up to 256 colors of their own (`Texels`), a third of the size.
+Most have no more colors than that; the others look the same but for a few shades.
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed
 to fill them, 64 KB at a time. A PlayStation 2 can give such a list to its graphics chip; here `Rasteriser` fills it in, and
 the picture is the same. How many there are is printed with the memory.
 `-Drt4.chip`, or Drawn by in the F10 menu under Display, fills it as that chip would (`ChipFiller`), to see how it looks
 there: colors are mixed as red, green and blue, and textures are right at every pixel.
 The world map takes less in every build: its files are read bit by bit (`Js5GroupReader`), not 10 MB at once, and its tiles are stored in as few bits as they need (`PackedTiles`).
+
+### Files made ahead for a console
+
+`rt4-media <folder with main_file_cache.dat2>` does ahead of the game what a console would take too long for, and keeps it as
+`console_media.dat` and `console_media.idx` beside the game's files, to be copied to the console's hard drive with them
+(`MediaFiles`). It takes about half a minute on a PC, and the files have about 670 MB: the unpacked game files, the models and
+the simpler ones, the sounds, the textures for SD in every brightness and for HD, and tables. Run again after the game's
+files have changed, it makes only what is out of date, and says how much space the old things still take.
+
+Without them, or where something is missing, damaged or out of date, a client with a console profile makes it itself and
+keeps it for the next time. A client without a console profile doesn't use them.
+
+These can't be made ahead: what depends on a player's clothes and colors, the light on scenery, which depends on the ground
+and on what stands beside it, and the scenery of the maps, whose keys the server only gives in the game (that is kept from the
+first visit on). The numbers are in
+the byte order of a PC, so a Wii will need files that were made for it. When the way in which something is made changes,
+raise its number in `formatOf` in `MediaFiles.cpp`, or the old things stay in use.
 
 ### MIDI device
 

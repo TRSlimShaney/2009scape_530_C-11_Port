@@ -69,8 +69,9 @@ void useSdResources(Client& client) {
 
 } // namespace
 
+const float DisplayMode::EXPONENTS[4] = {0.9f, 0.8f, 0.7f, 0.6f};
+
 void DisplayMode::useBrightness() {
-    static const float EXPONENTS[] = {0.9f, 0.8f, 0.7f, 0.6f};
     const int brightness = client_.preferences.brightness;
     if (client_.gl.enabled && client_.preferences.highDetailLighting) client_.rasteriser.setBrightness(0.7f);
     else if (brightness >= 1 && brightness <= 4) client_.rasteriser.setBrightness(EXPONENTS[brightness - 1]);

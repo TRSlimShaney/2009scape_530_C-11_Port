@@ -9,6 +9,7 @@
 #include "cache/Js5CacheQueue.h"
 #include "cache/Js5CachedResourceProvider.h"
 #include "cache/Js5MasterIndex.h"
+#include "cache/MediaFiles.h"
 #include "cache/Js5NetQueue.h"
 #include "cache/UserFolder.h"
 #include "client/Client.h"
@@ -152,8 +153,13 @@ bool Archives::open() {
         if (KINDS[i].isPrefetched) providers[i]->prefetchAll();
         my.archives[i] = makeOwned<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked, ConsoleProfile::isOn());
         all[i] = my.archives[i];
+        if (client_.mediaFiles.isOpen()) my.archives[i]->useMedia(client_.mediaFiles, i, mediaKind(i));
     }
     return true;
+}
+
+int Archives::mediaKind(int archive) {
+    return archive == MODELS ? MediaFiles::MODEL : archive == SAMPLES ? MediaFiles::SAMPLE : archive == SOUNDS ? MediaFiles::EFFECT : MediaFiles::GROUP + archive;
 }
 
 int Archives::indexPercentage() {

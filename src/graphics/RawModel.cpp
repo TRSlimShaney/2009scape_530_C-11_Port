@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "cache/Js5.h"
+#include "cache/MediaFiles.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/Arrays.h"
@@ -218,8 +219,57 @@ int RawModel::addVertex(const RawModel& from, int vertex, int16_t source) {
 }
 
 Ref<RawModel> RawModel::create(Js5& archive, int id) {
+    MediaFiles* const media = archive.media();
+    const int source = media == nullptr ? 0 : archive.getGroupChecksum(id);
+    if (media != nullptr) {
+        const Array<int8_t> kept = media->read(MediaFiles::MODEL, id, source);
+        if (kept) {
+            MediaBytes from(kept);
+            return makeRef<RawModel>(from);
+        }
+    }
     const Array<int8_t> bytes = archive.fetchFile(id, 0);
-    return bytes ? makeRef<RawModel>(bytes) : Ref<RawModel>();
+    if (!bytes) return nullptr;
+    const Ref<RawModel> model = makeRef<RawModel>(bytes);
+    if (media != nullptr && model->canBeKept()) {
+        MediaBytes out;
+        model->exchange(out);
+        media->write(MediaFiles::MODEL, id, source, out.bytes.data(), (int)out.bytes.size());
+    }
+    return model;
+}
+
+bool RawModel::canBeKept() const {
+    const auto isShort = [](int value) { return value == (int16_t)value; };
+    for (const Array<int>* const values : {&vertexX, &vertexY, &vertexZ, &vertexBones, &triangleBones})
+        if (*values && !std::all_of(values->begin(), values->end(), isShort)) return false;
+    return true;
+}
+
+// Reads or writes, so that the two can't differ.
+void RawModel::exchange(MediaBytes& with) {
+    enum { TYPES = 1, PRIORITIES = 2, ALPHA = 4, TEXTURES = 8, MAPPINGS = 16, TRIANGLE_BONES = 32, VERTEX_BONES = 64 };
+    int32_t counts[5] = {vertexCount, triangleCount, mappings ? mappings.length() : 0, priority,
+                         (triangleTypes ? TYPES : 0) | (trianglePriorities ? PRIORITIES : 0) | (triangleAlpha ? ALPHA : 0) | (triangleTextures ? TEXTURES : 0) |
+                         (triangleMappings ? MAPPINGS : 0) | (triangleBones ? TRIANGLE_BONES : 0) | (vertexBones ? VERTEX_BONES : 0)};
+    with.all(counts, 5);
+    vertexCount = counts[0];
+    triangleCount = counts[1];
+    priority = (int8_t)counts[3];
+    const int has = counts[4];
+    with.allAs<int16_t>(vertexX, vertexCount);
+    with.allAs<int16_t>(vertexY, vertexCount);
+    with.allAs<int16_t>(vertexZ, vertexCount);
+    if (has & VERTEX_BONES) with.allAs<int16_t>(vertexBones, vertexCount);
+    for (Array<uint16_t>* const values : {&triangleA, &triangleB, &triangleC}) with.all(*values, triangleCount);
+    with.all(triangleColors, triangleCount);
+    if (has & TYPES) with.all(triangleTypes, triangleCount);
+    if (has & PRIORITIES) with.all(trianglePriorities, triangleCount);
+    if (has & ALPHA) with.all(triangleAlpha, triangleCount);
+    if (has & TEXTURES) with.all(triangleTextures, triangleCount);
+    if (has & MAPPINGS) with.all(triangleMappings, triangleCount);
+    if (has & TRIANGLE_BONES) with.allAs<int16_t>(triangleBones, triangleCount);
+    if (counts[2] > 0) with.all(mappings, counts[2]);
 }
 
 // The size of each part follows from the numbers at the end of the file.

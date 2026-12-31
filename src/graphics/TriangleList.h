@@ -30,7 +30,7 @@ public:
     };
     struct Texture {
         int id;
-        Array<int> pixels;  // kept, even if Textures lets go of it before the list is filled in
+        Texels pixels;  // kept, even if Textures lets go of it before the list is filled in
     };
 
     TriangleList() : words_(BYTES / 2) {}
@@ -38,7 +38,7 @@ public:
     // False if there is no room: the list has to be emptied first.
     bool add(const Triangle& triangle);
     bool addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Rasteriser::Point& b, const Rasteriser::Point& c, int rgb);  // without a texture
-    bool addTextured(Triangle triangle, int id, const Array<int>& pixels);
+    bool addTextured(Triangle triangle, int id, const Texels& pixels);
     void clear();
     bool empty() const { return used_ == 0; }
     int bytes() const { return used_ * 2; }

@@ -2,6 +2,7 @@
 #define RT4_JS5RESOURCEPROVIDER_H
 
 #include <cstdint>
+#include <functional>
 
 #include "core/Array.h"
 
@@ -20,6 +21,7 @@ public:
     virtual int getPercentageComplete(int group) = 0;
     // Whether fetchGroup can be relied on to have it at once, any number of times: it has been read from the disk, and was sound
     virtual bool isOnDisk(int) const { return false; }
+    std::function<bool(int group)> isElsewhere;  // whether it is kept ready for use (MediaFiles), so that the disk's copy needn't be looked at; may be empty
 };
 
 } // namespace rt4

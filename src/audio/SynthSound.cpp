@@ -5,6 +5,7 @@
 
 #include "audio/SynthInstrument.h"
 #include "cache/Js5.h"
+#include "cache/MediaFiles.h"
 #include "config/GlobalConfig.h"
 #include "core/Array.h"
 #include "core/Buffer.h"
@@ -12,6 +13,8 @@
 namespace rt4 {
 
 namespace {
+
+const int MILLIS_PER_TICK = 20;
 
 int samplesIn(int millis) { return millis * GlobalConfig::AUDIO_SAMPLE_RATE / 1000; }
 
@@ -48,8 +51,36 @@ Ref<PcmSound> SynthSound::toPcmSound() const {
     return makeRef<PcmSound>(GlobalConfig::AUDIO_SAMPLE_RATE, samples, samplesIn(loopStart_), samplesIn(loopEnd_));
 }
 
+Ref<PcmSound> SynthSound::get(Js5& archive, int group, int file, int* ticks) {
+    MediaFiles* const media = file == 0 ? archive.media() : nullptr;
+    if (media == nullptr) {
+        const Owned<SynthSound> sound = create(archive, group, file);
+        if (sound == nullptr) return nullptr;
+        if (ticks != nullptr) *ticks = sound->takeDelay();
+        return sound->toPcmSound();
+    }
+    int delay = 0;
+    const int source = archive.getGroupChecksum(group);
+    Ref<PcmSound> whole = PcmSound::read(*media, MediaFiles::EFFECT, group, source, delay);
+    if (whole == nullptr) {
+        const Owned<SynthSound> sound = create(archive, group, file);
+        if (sound == nullptr) return nullptr;
+        whole = sound->toPcmSound();
+        delay = sound->takeDelay();
+        whole->keep(*media, MediaFiles::EFFECT, group, source, delay);
+    }
+    if (ticks == nullptr) return whole;
+    *ticks = delay;
+    const int silence = std::min(samplesIn(delay * MILLIS_PER_TICK), whole->samples.length());
+    if (silence == 0) return whole;
+    const bool isLoop = whole->start < whole->end;
+    const Array<int8_t> rest(whole->samples.length() - silence);
+    copyElements(whole->samples, silence, rest, 0, rest.length());
+    return makeRef<PcmSound>(whole->rate, rest, whole->start - (isLoop ? silence : 0), whole->end - (isLoop ? silence : 0));
+}
+
 int SynthSound::takeDelay() {
-    const int MILLIS_PER_TICK = 20, NONE = 9999999;
+    const int NONE = 9999999;
     int ticks = NONE;
     for (const auto& instrument : instruments_) ticks = std::min(ticks, instrument->start / MILLIS_PER_TICK);
     if (loopStart_ < loopEnd_) ticks = std::min(ticks, loopStart_ / MILLIS_PER_TICK);

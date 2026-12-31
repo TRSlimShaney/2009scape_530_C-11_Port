@@ -3,18 +3,19 @@
 
 #include <memory>
 
+#include "cache/Js5.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/Object.h"
 #include "core/ObjectCache.h"
 #include "graphics/Materials.h"
+#include "graphics/Texels.h"
 #include "graphics/Texture.h"
 
 namespace rt4 {
 
 class Client;
 class GlTexture;
-class Js5;
 class SolidColorTexture;
 
 // What is known of a texture without its own file
@@ -49,14 +50,18 @@ public:
     void clear();
 
     bool isReady(int id);
+    bool prepareMedia(int id, const float* brightnesses, int count);  // not in the original: for rt4-media
     // 0xRRGGBB, or null if it isn't ready
     Array<int> getPixels(int id);
     // For the software renderer: moved as far as scroll has
-    Array<int> getMovingPixels(int id, float brightness);
+    Texels getMovingPixels(int id, float brightness);
     void scroll(int time);  // those drawn since the last time
     // For OpenGL, with its material; its average color if it isn't ready
     void bind(int id);
 
+    // Not in the original: what the textures are made of, for MediaFiles; null without those
+    MediaFiles* media() const { return definitions_.media(); }
+    int source();
     Js5& definitions() const { return definitions_; }
     Js5& sprites() const { return sprites_; }
 

@@ -134,7 +134,7 @@ void ChipFiller::fill(const Picture& picture, const Vertex& a, const Vertex& b, 
                 if (divisor == 0) continue;
                 const int u = (int)(int64_t)std::floor(s.at(x, y) / divisor * texture.size) & (texture.size - 1);
                 const int v = (int)(int64_t)std::floor(t.at(x, y) / divisor * texture.size) & (texture.size - 1);
-                const int texel = texture.texels[v * texture.size + u];
+                const int pixel = v * texture.size + u, texel = texture.texels[texture.places != nullptr ? texture.places[pixel] : pixel];
                 if (!texture.opaque && texel == 0) continue;
                 for (int i = 0; i < 3; i++) color[i] = std::min((texel >> (16 - 8 * i) & 0xFF) * color[i] >> 7, 255);
             } else if (alpha != 0) {

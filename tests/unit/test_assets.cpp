@@ -50,6 +50,13 @@
 
 using namespace rt4;
 
+#include <cmath>
+#include <functional>
+
+#include "audio/SynthSound.h"
+#include "cache/MediaFiles.h"
+#include "graphics/Texels.h"
+
 namespace {
 
 DiskCache diskCache;
@@ -440,6 +447,115 @@ const int NTEXTS = 4;
 
 const char* step = "start";
 
+// Not in the original: textures with up to 256 colors for the software renderer (Texels), and how far they are off
+void testTexels(Textures& textures, const std::string& images) {
+    struct Worst { double error; int id; };
+    std::vector<Worst> all;
+    int many = 0, wrong = 0;
+    for (int id = 0; id < textures.count(); id++) {
+        const Array<int> pixels = textures.getPixels(id);
+        if (pixels == nullptr) continue;
+        const Texels texels = Texels::ofPixels(pixels);
+        const bool isMany = Texels::countColors(pixels) > 256;
+        double error = 0;
+        for (int i = 0; i < pixels.length(); i++) {
+            const int before = pixels[i], after = texels[i];
+            if ((before == 0) != (after == 0) || (!isMany && before != after)) wrong++;
+            for (int shift = 0; shift <= 16; shift += 8) error += std::pow((before >> shift & 0xFF) - (after >> shift & 0xFF), 2);
+        }
+        if (texels.colors.length() > 256 || texels.length() != pixels.length()) wrong++;
+        many += isMany;
+        all.push_back({std::sqrt(error / pixels.length() / 3), id});
+    }
+    std::sort(all.begin(), all.end(), [](const Worst& a, const Worst& b) { return a.error > b.error; });
+    const bool isRight = wrong == 0 && all[0].error < 6;
+    if (!isRight) mismatches++;
+    std::printf("%s texels: %d of %d textures have more than 256 colors; the worst are %.2f, %.2f and %.2f of 255 off, the middle one %.2f, %d wrong\n", isRight ? "ok  " : "FAIL", many, (int)all.size(),
+                all[0].error, all[1].error, all[2].error, all[all.size() / 2].error, wrong);
+    if (images.empty()) return;
+    const int SHOWN = 12, ZOOM = 3;
+    std::FILE* const f = std::fopen((images + "/texels.ppm").c_str(), "wb");
+    std::fprintf(f, "P6\n%d %d\n255\n", 8 * 64 * ZOOM, SHOWN / 4 * 64 * ZOOM);
+    std::vector<Array<int>> before;
+    std::vector<Texels> after;
+    for (int i = 0; i < SHOWN; i++) {
+        before.push_back(textures.getPixels(all[(size_t)i].id));
+        after.push_back(Texels::ofPixels(before.back()));
+    }
+    for (int y = 0; y < SHOWN / 4 * 64 * ZOOM; y++) {
+        for (int x = 0; x < 8 * 64 * ZOOM; x++) {
+            const int at = y / ZOOM % 64 * 64 + x / ZOOM % 64;
+            const size_t which = (size_t)(y / (64 * ZOOM) * 4 + x / (128 * ZOOM));
+            const int pixel = x / (64 * ZOOM) % 2 == 0 ? before[which][at] : after[which][at];
+            for (int shift : {16, 8, 0}) std::fputc(pixel >> shift & 0xFF, f);
+        }
+    }
+    std::fclose(f);
+}
+
+// Not in the original: what MediaFiles keeps is the same as what it was made from: the first time, from the disk, and after
+// damage.
+void testMedia(const std::string& cache) {
+    const auto open = [](const char* name, int64_t most) { return makeOwned<FileOnDisk>(std::string("test_assets_") + name, FileOnDisk::READ_WRITE, most); };
+    const auto removeAll = [] { for (const char* const name : {MediaFiles::DATA, MediaFiles::INDEX}) std::remove((std::string("test_assets_") + name).c_str()); };
+    const int ARCHIVES[] = {1, 8, 12, 13, 20}, MODELS = 7, WORLD_MAPS = 23, EFFECTS = 4;
+    removeAll();
+    int wrong = 0, things = 0;
+    for (int round = 0; round < 3; round++) {
+        if (round == 2) {
+            FileOnDisk file(std::string("test_assets_") + MediaFiles::DATA, FileOnDisk::READ_WRITE);
+            const int8_t damage = 77;
+            for (int64_t at = 600; at < file.length(); at += 20011) file.write(at, &damage, 1);
+            file.close();
+        }
+        DiskCache plain, kept;
+        plain.open(cache);
+        kept.open(cache);
+        MediaFiles media;
+        media.open(open);
+        const auto both = [&](int archive, const std::function<void(Js5&, Js5&)>& use) {
+            Js5 &before = *plain.archive(archive), &after = *kept.archive(archive);
+            if (!before.isIndexReady() || !after.isIndexReady()) { wrong++; return; }
+            after.useMedia(media, archive, archive == MODELS ? MediaFiles::MODEL : archive == EFFECTS ? MediaFiles::EFFECT : MediaFiles::GROUP + archive);
+            use(before, after);
+        };
+        for (const int archive : ARCHIVES) both(archive, [&](Js5& before, Js5& after) {
+            for (int group = 0; group < before.capacity(); group += 3) for (const int file : before.getFileIds(group)) {
+                const Array<int8_t> a = before.fetchFile(group, file), b = after.fetchFile(group, file);
+                things++;
+                if ((a == nullptr) != (b == nullptr) || (a != nullptr && (a.length() != b.length() || !std::equal(a.begin(), a.end(), b.begin())))) wrong++;
+            }
+        });
+        both(MODELS, [&](Js5& before, Js5& after) {
+            for (int id = 0; id < before.capacity(); id += 53) {
+                std::string a, b;
+                fmt(a, RawModel::create(before, id));
+                fmt(b, RawModel::create(after, id));
+                things++;
+                if (a != b) wrong++;
+            }
+        });
+        both(EFFECTS, [&](Js5& before, Js5& after) {
+            for (int id = 0; id < before.capacity(); id += 97) for (const bool isPlayer : {false, true}) {
+                int a = 0, b = 0;
+                const Ref<PcmSound> one = SynthSound::get(before, id, 0, isPlayer ? &a : nullptr), other = SynthSound::get(after, id, 0, isPlayer ? &b : nullptr);
+                things++;
+                if ((one == nullptr) != (other == nullptr)) { wrong++; continue; }
+                if (one == nullptr) continue;
+                if (a != b || one->rate != other->rate || one->start != other->start || one->end != other->end || one->samples.length() != other->samples.length() ||
+                    !std::equal(one->samples.begin(), one->samples.end(), other->samples.begin())) wrong++;
+            }
+        });
+        const int written = media.written;
+        if (round == 0 ? written < 1000 : round == 1 ? written != 0 : written == 0) wrong++;
+        both(WORLD_MAPS, [&](Js5&, Js5& after) { testGroupReader(after); });
+        media.close();
+    }
+    removeAll();
+    if (wrong > 0) mismatches++;
+    std::printf("%s media files: %d things, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", things, wrong);
+}
+
 int run(int argc, char** argv) {
     rt4::setUpClient();
     if (argc < 3) {
@@ -472,6 +588,11 @@ int run(int argc, char** argv) {
     list("Texture", range(textures), [&](std::string& s, int id) { fmt(s, high->getPixels(id)); });
     Owned<Textures> low = makeOwned<Textures>(theClient(), a[9], a[26], sprites, 20, true);
     list("TextureLow", range(textures), [&](std::string& s, int id) { fmt(s, low->getPixels(id)); });
+
+    step = "texels";
+    testTexels(*low, argc > 3 ? argv[3] : "");
+    step = "media files";
+    testMedia(argv[1]);
 
     step = "fonts";
     theClient().sprites.init(sprites);

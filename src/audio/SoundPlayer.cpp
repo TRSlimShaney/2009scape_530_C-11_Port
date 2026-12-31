@@ -31,7 +31,7 @@ struct Effect {
     int delay;  // cycles
     int range;  // tiles; negative: it comes from no place
     int tileX, tileY;
-    Owned<SynthSound> sound;
+    Ref<PcmSound> sound;
 
     int volume(Client& client) const {
         if (range < 0) return client.preferences.soundEffectVolume;
@@ -46,13 +46,14 @@ struct Effect {
     bool advance(Client& client) {
         if (--delay < -MAX_LATE) return true;
         if (sound == nullptr) {
-            sound = SynthSound::create(client.archives.all[Archives::SOUNDS], id, 0);
+            int ticks = 0;
+            sound = SynthSound::get(client.archives.all[Archives::SOUNDS], id, 0, &ticks);
             if (sound == nullptr) return false;
-            delay += sound->takeDelay();
+            delay += ticks;
         }
         if (delay >= 0) return false;
         const int loudness = volume(client);
-        const Ref<SoundPcmStream> stream = loudness > 0 ? SoundPcmStream::create(sound->toPcmSound(), loudness) : nullptr;
+        const Ref<SoundPcmStream> stream = loudness > 0 ? SoundPcmStream::create(sound, loudness) : nullptr;
         if (stream != nullptr) {
             stream->setLoops(loops - 1);
             client.soundStream->addSubStream(stream);

@@ -85,9 +85,9 @@ struct NpcSound : EntitySound<Npc> {
 typedef EntitySound<Player> PlayerSound;
 
 Ref<SoundPcmStream> play(Client& client, int id, int volume, int loops) {
-    const Owned<SynthSound> sound = SynthSound::create(client.archives.all[Archives::SOUNDS], id, 0);
+    const Ref<PcmSound> sound = SynthSound::get(client.archives.all[Archives::SOUNDS], id, 0, nullptr);
     if (sound == nullptr) return nullptr;
-    const Ref<SoundPcmStream> stream = SoundPcmStream::create(sound->toPcmSound(), volume);
+    const Ref<SoundPcmStream> stream = SoundPcmStream::create(sound, volume);
     if (stream == nullptr) return nullptr;
     stream->setLoops(loops);
     client.soundStream->addSubStream(stream);

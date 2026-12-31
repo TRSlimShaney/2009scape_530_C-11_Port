@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "cache/Js5Compression.h"
 #include "cache/Js5GroupReader.h"
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
+#include "cache/MediaFiles.h"
 #include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/Errors.h"
@@ -27,6 +29,23 @@ Js5::Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discar
     : provider_(provider), discardPacked_(discardPacked), discardUnpacked_(discardUnpacked), rereads_(rereads) {}
 
 Js5::~Js5() = default;
+
+void Js5::useMedia(MediaFiles& files, int archive, int kind) {
+    media_ = &files;
+    mediaKind_ = kind;
+    keepsGroups_ = kind == MediaFiles::GROUP + archive;
+    provider_->isElsewhere = [this](int group) { return isIndexReady() && isInMedia(group); };
+}
+
+void Js5::useMedia(MediaFiles& files, int archive) { useMedia(files, archive, MediaFiles::GROUP + archive); }
+
+void Js5::stopMedia() {
+    media_ = nullptr;
+    keepsGroups_ = false;
+    provider_->isElsewhere = nullptr;
+}
+
+bool Js5::isInMedia(int group) const { return media_ != nullptr && media_->has(mediaKind_, group, index_->groupChecksums.at(group)); }
 
 // ---- What there is -----------------------------------------------------------------------------
 
@@ -85,7 +104,7 @@ Array<int8_t> Js5::packed(int group) const {
     return found == packed_.end() ? Array<int8_t>() : found->second;
 }
 
-bool Js5::isThere(int group) const { return packed_.count(group) != 0 || (rereads_ && provider_->isOnDisk(group)); }
+bool Js5::isThere(int group) const { return packed_.count(group) != 0 || (rereads_ && provider_->isOnDisk(group)) || isInMedia(group); }
 
 bool Js5::isGroupReady(int group) {
     if (!isGroupValid(group)) return false;
@@ -177,12 +196,22 @@ Array<int8_t> Js5::fetchFile(int id) {
 
 std::unique_ptr<Js5GroupReader> Js5::readerOf(int group) {
     if (!isGroupValid(group)) return nullptr;
+    std::vector<int> ids;
+    for (int i = 0; i < index_->groupSizes.at(group); i++) ids.push_back(index_->fileId(group, i));
+    if (keepsGroups_ && ids.size() > 1) {
+        const int source = index_->groupChecksums.at(group), size = media_->lengthOf(mediaKind_, group, source);
+        MediaFiles& media = *media_;
+        const int kind = mediaKind_;
+        try {
+            const auto read = [&media, kind, group, source](int from, void* to, int length) { return media.readPart(kind, group, source, from, to, length); };
+            if (size >= 0) return std::unique_ptr<Js5GroupReader>(new Js5GroupReader(size, ids, read));
+        } catch (const Error&) {  // from the game's files, then
+        }
+    }
     if (packed(group) == nullptr) fetchGroup(group);
     const Array<int8_t> data = packed(group);
     if (rereads_ && provider_->isOnDisk(group)) packed_.erase(group);
     if (data == nullptr) return nullptr;
-    std::vector<int> ids;
-    for (int i = 0; i < index_->groupSizes.at(group); i++) ids.push_back(index_->fileId(group, i));
     try {
         return std::unique_ptr<Js5GroupReader>(new Js5GroupReader(data, ids));
     } catch (const Error&) {
@@ -218,7 +247,8 @@ bool Js5::isUnpacked(int group, int file) const {
     return files != unpacked_.end() && files->second.has(file);
 }
 
-Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
+Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key, bool& isRight) const {
+    isRight = true;
     Array<int8_t> data = packed(group);
     if (!key.empty() && std::any_of(key.begin(), key.end(), [](int part) { return part != 0; })) {
         data = copyOf(data);
@@ -227,6 +257,7 @@ Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
     try {
         return Js5Compression::uncompress(data);
     } catch (const Error& error) {
+        isRight = false;
         std::fprintf(stderr, "Group %d can't be unpacked (%s; %d bytes, checksum %d, should be %d, %s key)\n", group, error.what(), data.length(),
                      Buffer::crc32(data, data.length() - 2), index_->groupChecksums.at(group), key.empty() ? "without a" : "with a");
         return Array<int8_t>{0};
@@ -244,7 +275,7 @@ void Js5::forgetOthers(int group) {
 }
 
 bool Js5::unpack(int group, ArrayView<const int> key) {
-    if (packed(group) == nullptr) return false;
+    if (packed(group) == nullptr && !(keepsGroups_ && isInMedia(group))) return false;
     const int count = index_->groupSizes.at(group);
     Unpacked& files = unpacked_[group];
     files.files.resize((size_t)index_->groupCapacity(group));
@@ -254,12 +285,19 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
     if (isDone) return true;
 
     if (rereads_) forgetOthers(group);
-    const Array<int8_t> data = uncompress(group, key);
+    if (readUnpacked(group, files)) return true;
+    if (packed(group) == nullptr) {
+        unpacked_.erase(group);
+        return false;
+    }
+    bool isRight;
+    const Array<int8_t> data = uncompress(group, key, isRight);
     if (discardPacked_ || (rereads_ && provider_->isOnDisk(group))) packed_.erase(group);
     if (count == 1) {
         files.bytes = data;
         place(0).start = 0;
         place(0).length = data.length();
+        if (isRight) keepUnpacked(group, files);
         return true;
     }
     // The files are cut into stripes: the first part of each file, then the second... At the end are the
@@ -305,7 +343,60 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
         }
     }
     for (int i = 0; i < count; i++) place(i) = places[(size_t)i];
+    if (isRight) keepUnpacked(group, files);
     return true;
+}
+
+// ---- Kept unpacked: the files one after the other, and if there are several, the lengths of all ---
+
+bool Js5::readUnpacked(int group, Unpacked& files) {
+    if (!keepsGroups_) return false;
+    const Array<int8_t> bytes = media_->read(mediaKind_, group, index_->groupChecksums.at(group));
+    if (bytes == nullptr) return false;
+    const int count = index_->groupSizes.at(group);
+    const int lengthsAt = count == 1 ? bytes.length() : bytes.length() - count * 4;
+    if (lengthsAt < 0) return false;
+    int start = 0;
+    for (int i = 0; i < count; i++) {
+        int32_t length = lengthsAt;
+        if (count > 1) std::memcpy(&length, bytes.data() + lengthsAt + i * 4, 4);
+        if (length < 0 || length > lengthsAt - start) return false;
+        Unpacked::Place& place = files.files[(size_t)index_->fileId(group, i)];
+        place.start = start;
+        place.length = length;
+        start += length;
+    }
+    files.bytes = bytes;
+    packed_.erase(group);
+    return true;
+}
+
+bool Js5::prepareMedia(int group) {
+    if (isInMedia(group)) return true;
+    if (!isGroupReady(group)) return false;
+    Unpacked& files = unpacked_[group];
+    files.files.clear();
+    files.files.resize((size_t)index_->groupCapacity(group));
+    const bool isDone = unpack(group, {});
+    unpacked_.erase(group);
+    packed_.erase(group);
+    return isDone;
+}
+
+void Js5::keepUnpacked(int group, const Unpacked& files) {
+    if (!keepsGroups_) return;
+    const int count = index_->groupSizes.at(group);
+    if (count == 1) return media_->write(mediaKind_, group, index_->groupChecksums.at(group), files.bytes.data(), files.bytes.length());
+    std::vector<int8_t> bytes;
+    std::vector<int32_t> lengths;
+    for (int i = 0; i < count; i++) {
+        const Unpacked::Place& place = files.files[(size_t)index_->fileId(group, i)];
+        bytes.insert(bytes.end(), files.bytes.data() + place.start, files.bytes.data() + place.start + place.length);
+        lengths.push_back(place.length);
+    }
+    const int8_t* const first = reinterpret_cast<const int8_t*>(lengths.data());
+    bytes.insert(bytes.end(), first, first + lengths.size() * 4);
+    media_->write(mediaKind_, group, index_->groupChecksums.at(group), bytes.data(), (int)bytes.size());
 }
 
 } // namespace rt4

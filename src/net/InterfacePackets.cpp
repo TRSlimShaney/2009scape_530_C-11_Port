@@ -28,6 +28,7 @@
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
+#include "ui/WelcomeScreen.h"
 
 namespace rt4 {
 
@@ -42,6 +43,7 @@ void openTop(Client& client, Packet& in, int) {
     client.protocol.setVerifyId(in.ig2add());
     client.interfaces.checkId(interface);
     if (reset == 2) client.worldMap.reset();
+    client.welcomeScreen.topOpened();
     client.interfaces.topLevelInterface = interface;
     InterfaceAnimation::restart(client, interface);
     InterfaceLayout::fitAll(client, false);
@@ -54,6 +56,7 @@ void openSub(Client& client, Packet& in, int) {
     client.protocol.setVerifyId(verifyId);
     const OpenInterface* const before = client.interfaces.openInterfaces.get(parent);
     client.interfaces.checkId(interface);
+    if (client.welcomeScreen.skips(interface, parent, type)) return;
     if (before != nullptr) client.interfaces.close(*before, before->interfaceId != interface);
     client.interfaces.open(interface, parent, type);
 }

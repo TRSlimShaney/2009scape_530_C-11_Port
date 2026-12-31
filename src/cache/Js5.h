@@ -15,6 +15,7 @@ namespace rt4 {
 class Js5Index;
 class Js5ResourceProvider;
 class Js5GroupReader;
+class MediaFiles;
 
 // An archive of the cache: numbered groups of numbered files. Some archives have names for them, too.
 //
@@ -26,6 +27,14 @@ public:
     // rereads, not in the original: packed groups that are on disk aren't kept at all, for want of memory.
     Js5(Borrowed<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked, bool rereads = false);
     ~Js5();
+
+    // Not in the original: where its groups are kept ready for use, and which archive this is there. kind: what is made of
+    // a group, if that is kept instead of the group itself.
+    void useMedia(MediaFiles& files, int archive, int kind);
+    void useMedia(MediaFiles& files, int archive);
+    void stopMedia();
+    MediaFiles* media() const { return media_; }  // or null
+    bool prepareMedia(int group);  // for rt4-media: unpacks and keeps it. False if it isn't there
 
     bool isIndexReady();
     int getChecksum();  // throws without the index
@@ -80,12 +89,18 @@ private:
     bool isUnpacked(int group, int file) const;
     bool makeUnpacked(int group, int file, ArrayView<const int> key);
     bool unpack(int group, ArrayView<const int> key);
-    Array<int8_t> uncompress(int group, ArrayView<const int> key) const;
+    bool readUnpacked(int group, Unpacked& files);
+    void keepUnpacked(int group, const Unpacked& files);
+    bool isInMedia(int group) const;
+    Array<int8_t> uncompress(int group, ArrayView<const int> key, bool& isRight) const;
 
     const Borrowed<Js5ResourceProvider> provider_;
     const bool discardPacked_;
     const bool discardUnpacked_;
     const bool rereads_;
+    MediaFiles* media_ = nullptr;
+    int mediaKind_ = 0;
+    bool keepsGroups_ = false;  // in the media files, not what is made of them
     Borrowed<Js5Index> index_;
     // By group, only those that are here
     std::unordered_map<int, Array<int8_t>> packed_;

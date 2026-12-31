@@ -211,6 +211,7 @@ bool Js5CachedResourceProvider::walk(Purpose purpose) {
         const auto isDone = [this, purpose, group] {
             return purpose == VERIFY ? status_[(size_t)group] != UNKNOWN : isSound(group);
         };
+        if (status_[(size_t)group] == UNKNOWN && isElsewhere && isElsewhere(group)) setSound(group, ELSEWHERE);
         if (!isDone()) request(group, purpose);
         return isDone();
     };

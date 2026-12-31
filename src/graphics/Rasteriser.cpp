@@ -1,5 +1,9 @@
 #include "graphics/Rasteriser.h"
 
+#include <cstring>
+
+#include "cache/MediaFiles.h"
+
 #include "client/Client.h"
 #include <algorithm>
 #include <cmath>
@@ -123,13 +127,26 @@ void drawShadedRow(const int* palette, int* pixels, int count, Wrapping color, W
     }
 }
 
+struct Colors {  // of a texture's pixels
+    explicit Colors(const Texels& texels) : colors(texels.colors.data()) {}
+    const int* colors;
+    int operator[](int i) const { return colors[i]; }
+};
+struct PlacedColors {
+    explicit PlacedColors(const Texels& texels) : colors(texels.colors.data()), places(reinterpret_cast<const uint8_t*>(texels.places.data())) {}
+    const int* colors;
+    const uint8_t* places;
+    int operator[](int i) const { return colors[places[i]]; }
+};
+
 // The texture's width and height are 1 << BITS. A place in it is one number: v from bit BITS on, u in
 // the top bits, and below each the part of a pixel.
 template <int BITS, bool OPAQUE>
 struct TextureRow {
     static Wrapping place(int u, int v) { return (Wrapping(u) << (32 - 2 * BITS)) + v; }
 
-    static void draw(int* pixels, const int* texels, int count, Wrapping at, Wrapping step, int light) {
+    template <typename Pixels>
+    static void draw(int* pixels, const Pixels& texels, int count, Wrapping at, Wrapping step, int light) {
         for (int i = 0; i < count; i++, at += step) {
             const int rgb = texels[(at & ((1 << BITS) - 1) << BITS) + ushr(at, 32 - BITS)];
             if (OPAQUE || rgb != 0) pixels[i] = (((Wrapping(rgb & 0xFF00FF) * light) & ~0xFF00FF) + ((Wrapping(rgb & 0xFF00) * light) & 0xFF0000)) >> 8;
@@ -185,8 +202,8 @@ struct TextureMap {
     }
 };
 
-template <int BITS, bool OPAQUE>
-void drawGroundRow(int* pixels, const int* texels, const TextureMap& map, int x, int y, int count, Wrapping light, Wrapping lightStep) {
+template <int BITS, bool OPAQUE, typename Pixels>
+void drawGroundRow(int* pixels, const Pixels& texels, const TextureMap& map, int x, int y, int count, Wrapping light, Wrapping lightStep) {
     typedef TextureRow<BITS, OPAQUE> Row;
     TextureMap::Position position = map.position(x, y);
     const Coordinates start = position.coordinates<BITS>();
@@ -197,8 +214,8 @@ void drawGroundRow(int* pixels, const int* texels, const TextureMap& map, int x,
     for (; count > 0; count -= 8, pixels += 8, light += lightStep * 8, at += step * 8) Row::draw(pixels, texels, std::min(count, 8), at, step, light >> 8);
 }
 
-template <int BITS, bool OPAQUE>
-void drawModelRow(int* pixels, const int* texels, const TextureMap& map, int x, int y, int count, Wrapping light, Wrapping lightStep) {
+template <int BITS, bool OPAQUE, typename Pixels>
+void drawModelRow(int* pixels, const Pixels& texels, const TextureMap& map, int x, int y, int count, Wrapping light, Wrapping lightStep) {
     typedef TextureRow<BITS, OPAQUE> Row;
     TextureMap::Position position = map.position(x, y);
     Coordinates start = position.coordinates<BITS>();
@@ -330,7 +347,8 @@ void Rasteriser::fillListAsChip() {
         ChipFiller::Texture texture;
         if (isTextured) {
             const TriangleList::Texture& from = list_->textures()[each.texture];
-            texture.texels = from.pixels.data();
+            texture.texels = from.pixels.colors.data();
+            texture.places = reinterpret_cast<const uint8_t*>(from.pixels.places.data());
             texture.size = textures->getSize(from.id);
             texture.opaque = textures->info(from.id).opaque;
         }
@@ -406,17 +424,18 @@ void Rasteriser::drawGouraudTriangle(const Point& a, const Point& b, const Point
 
 namespace {
 
-void fillWithTexture(Client& client, const Point& a, const Point& b, const Point& c, const TextureMap& map, ArrayView<const int> texels, int texture, bool onModel, int* pixels) {
+template <typename Pixels>
+void fillWithTexture(Client& client, const Point& a, const Point& b, const Point& c, const TextureMap& map, const Pixels& texels, int texture, bool onModel, int* pixels) {
     const Gradient light(a, b, c, 9);
     if (light.isLine()) return;
     const Rasteriser& rasteriser = client.rasteriser;
     const bool small = rasteriser.textures->getSize(texture) == 64;
     const bool opaque = rasteriser.textures->info(texture).opaque;
-    const auto draw = onModel ? small ? opaque ? drawModelRow<6, true> : drawModelRow<6, false> : opaque ? drawModelRow<7, true> : drawModelRow<7, false>
-                              : small ? opaque ? drawGroundRow<6, true> : drawGroundRow<6, false> : opaque ? drawGroundRow<7, true> : drawGroundRow<7, false>;
+    const auto draw = onModel ? small ? opaque ? drawModelRow<6, true, Pixels> : drawModelRow<6, false, Pixels> : opaque ? drawModelRow<7, true, Pixels> : drawModelRow<7, false, Pixels>
+                              : small ? opaque ? drawGroundRow<6, true, Pixels> : drawGroundRow<6, false, Pixels> : opaque ? drawGroundRow<7, true, Pixels> : drawGroundRow<7, false, Pixels>;
     const int stride = client.raster.width, centerX = rasteriser.centerX, centerY = rasteriser.centerY;
     forRows(a, b, c, rasteriser.width, rasteriser.height, [&](int y, int from, int to) {
-        draw(pixels + y * stride + from, texels.data(), map, from - centerX, y - centerY, to - from, light.at(from, y), light.perPixel());
+        draw(pixels + y * stride + from, texels, map, from - centerX, y - centerY, to - from, light.at(from, y), light.perPixel());
     });
 }
 
@@ -426,11 +445,14 @@ Point withAverageColor(Client& client, const Point& point, int texture) {
 
 } // namespace
 
-void Rasteriser::drawTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel) {
-    fillWithTexture(client_, a, b, c, TextureMap(p, m, n, onModel), texels, texture, onModel, client_.raster.pixels.data() + origin_);
+void Rasteriser::drawTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Texels& texels, int texture, bool onModel) {
+    int* const pixels = client_.raster.pixels.data() + origin_;
+    const TextureMap map(p, m, n, onModel);
+    if (texels.places) fillWithTexture(client_, a, b, c, map, PlacedColors(texels), texture, onModel, pixels);
+    else fillWithTexture(client_, a, b, c, map, Colors(texels), texture, onModel, pixels);
 }
 
-void Rasteriser::fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel) {
+void Rasteriser::fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Texels& texels, int texture, bool onModel) {
     if (!isListing()) return drawTexture(a, b, c, p, m, n, texels, texture, onModel);
     if (isNowhere(a, b, c)) {
         counts.leftOut++;
@@ -441,7 +463,7 @@ void Rasteriser::fillTexture(const Point& a, const Point& b, const Point& c, con
 }
 
 void Rasteriser::fillGroundTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
-    const Array<int> texels = textures->getMovingPixels(texture, brightness_);
+    const Texels texels = textures->getMovingPixels(texture, brightness_);
     if (texels != nullptr) {
         fillTexture(a, b, c, p, m, n, texels, texture, false);
     } else {
@@ -450,7 +472,7 @@ void Rasteriser::fillGroundTexture(const Point& a, const Point& b, const Point& 
 }
 
 void Rasteriser::fillModelTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
-    const Array<int> texels = textures->getMovingPixels(texture, brightness_);
+    const Texels texels = textures->getMovingPixels(texture, brightness_);
     if (texels != nullptr && alpha <= 10) {
         fillTexture(a, b, c, p, m, n, texels, texture, true);
     } else {
@@ -471,8 +493,17 @@ void Rasteriser::fillMask(const Array<int8_t>& pixels, int width, const Point& a
 
 void Rasteriser::setBrightness(float brightness) {
     // As in the original game, it is a little different every time.
-    brightness_ = (float)((double)brightness + randomDouble() * 0.03 - 0.015);
+    // Not on a console, where the colors are kept (MediaFiles).
+    brightness_ = ConsoleProfile::isOn() ? brightness : (float)((double)brightness + randomDouble() * 0.03 - 0.015);
+    MediaFiles& media = client_.mediaFiles;
+    const int id = MediaTables::PALETTE + truncToInt(brightness_ * 100.0f + 0.5f), length = palette.length() * 4;
+    const Array<int8_t> kept = ConsoleProfile::isOn() ? media.read(MediaFiles::TABLE, id, 0) : nullptr;
+    if (kept != nullptr && kept.length() == length) {
+        std::memcpy(palette.data(), kept.data(), (size_t)length);
+        return;
+    }
     makePalette();
+    if (ConsoleProfile::isOn()) media.write(MediaFiles::TABLE, id, 0, palette.data(), length);
 }
 
 void Rasteriser::makePalette() {

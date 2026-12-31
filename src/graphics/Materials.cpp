@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "cache/MediaFiles.h"
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
 #include "core/Array.h"
@@ -99,8 +100,15 @@ Materials::~Materials() = default;
 
 void Materials::prepareNoise() {
     Hidden& my = *hidden;
-    if (my.ridges == nullptr) my.ridges = NoiseVolumes::makeRidges();
-    if (my.streaks == nullptr) my.streaks = NoiseVolumes::makeStreaks();
+    const auto prepare = [this](Array<int8_t>& noise, int id, Array<int8_t> (*make)()) {
+        if (noise != nullptr) return;
+        noise = client_.mediaFiles.read(MediaFiles::TABLE, id, 0);
+        if (noise != nullptr && noise.length() == SIZE * SIZE * SIZE * 2) return;
+        noise = make();
+        client_.mediaFiles.write(MediaFiles::TABLE, id, 0, noise.data(), noise.length());
+    };
+    prepare(my.ridges, MediaTables::RIDGES, NoiseVolumes::makeRidges);
+    prepare(my.streaks, MediaTables::STREAKS, NoiseVolumes::makeStreaks);
 }
 
 void Materials::load() {
