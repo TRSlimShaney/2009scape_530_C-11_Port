@@ -28,6 +28,7 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
     const int count = header.g1();
     values.offset = header.offset + count;
     int origin = -1, usedOrigin = -1;
+    moves.reserve((size_t)std::count_if(bytes.begin() + std::min(3, bytes.length()), bytes.begin() + std::min(3 + count, bytes.length()), [](int8_t has) { return has != 0; }));
     for (int i = 0; i < count; i++) {
         const int type = base->groups.at(i).type;
         if (type == transformation::ORIGIN) origin = i;
@@ -55,15 +56,28 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
     if (values.offset != bytes.length()) throw Error();
 }
 
+Ref<AnimFrame>& RecentFrames::at(int set, int number, bool& isIt) {
+    Place& place = places_[(uint32_t)(set * 37 + number) % PLACES];
+    isIt = place.set == set && place.number == number && place.frame != nullptr;
+    if (!isIt) {
+        place.set = set;
+        place.number = number;
+        place.frame = nullptr;
+    }
+    return place.frame;
+}
+
 namespace {
 
 int baseOf(const Array<int8_t>& frame) { return frame.length() < 2 ? -1 : (frame[0] & 0xFF) << 8 | (frame[1] & 0xFF); }
 
 } // namespace
 
-Ref<AnimFrameset> AnimFrameset::createEmpty(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared) {
+Ref<AnimFrameset> AnimFrameset::createEmpty(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared, const Ref<RecentFrames>& recent) {
     const Ref<AnimFrameset> set(new AnimFrameset());
     set->id_ = id;
+    set->recent_ = recent;
+    if (recent != nullptr) set->recentSet_ = recent->newSet();
     set->packed_ = UniqueArray<Packed>(animsArchive.getGroupCapacity(id));
     std::map<int, int> bases;  // where each is in bases_
     for (const int file : animsArchive.getFileIds(id)) {
@@ -169,9 +183,13 @@ Ref<AnimFrame> AnimFrameset::frame(int number) const {
     last_.number = number;
     last_.frame = nullptr;
     if (packed.length == 0 || packed.start < 0) return nullptr;
+    bool isKept = false;
+    Ref<AnimFrame>* const recent = recent_ == nullptr ? nullptr : &recent_->at(recentSet_, number, isKept);
+    if (isKept) return last_.frame = *recent;
     const Array<int8_t> bytes(packed.length);
     std::copy(bytes_.begin() + packed.start, bytes_.begin() + packed.start + packed.length, bytes.begin());
     last_.frame = makeRef<AnimFrame>(bytes, bases_[packed.base]);
+    if (recent != nullptr) *recent = last_.frame;
     return last_.frame;
 }
 

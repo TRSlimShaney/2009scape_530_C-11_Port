@@ -84,9 +84,11 @@ private:
         Array<int16_t> flats;     // of each triangle, or missing if all have the lights of their vertices
     };
     Ref<PackedToMove> packedToMove_;
+    Ref<PackedToMove> lateColors_;  // of a copy: it has none yet, as they are only needed by drawAsUnit (see needColors)
+    void needColors() const;
 
     void unpackVertices(int* x, int* y, int* z) const;
-    void unpackColors(int* a, int* b, int* c) const;
+    void unpackColors(const PackedToMove& from, int* a, int* b, int* c) const;
     void needUnpacked() const;
     int kindOf(int triangle) const {  // FLAT, HIDDEN or something else
         if (!packedColors_) return colorC_[triangle];
@@ -94,7 +96,7 @@ private:
         return packedColors_.length() == kinds ? 0 : -(packedColors_[kinds + triangle / 8] >> triangle % 8 * 2 & 3);
     }
 
-    Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const;
+    Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool leavesColors = false) const;
 
     virtual void colorsChanged() override { shadesOutdated_ = true; }
     virtual void finishAnimation() override;

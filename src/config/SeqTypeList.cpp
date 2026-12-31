@@ -28,7 +28,8 @@ Ref<AnimFrameset> SeqTypeList::getAnimFrameset(int frame, const SeqType& seq) {
             if (it->second->references() == 1) it = bases_.erase(it);  // no set has it any more
             else ++it;
         }
-        frameset = isConsole ? AnimFrameset::createEmpty(animsArchive, basesArchive, id, &bases_) : AnimFrameset::create(animsArchive, basesArchive, id);
+        if (isConsole && recentFrames_ == nullptr) recentFrames_ = makeRef<RecentFrames>();
+        frameset = isConsole ? AnimFrameset::createEmpty(animsArchive, basesArchive, id, &bases_, recentFrames_) : AnimFrameset::create(animsArchive, basesArchive, id);
         if (frameset == nullptr) return nullptr;
         animFramesets.put(frameset, id);
     }

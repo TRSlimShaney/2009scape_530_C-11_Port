@@ -11,6 +11,7 @@ namespace rt4 {
 
 struct AnimBase;
 class AnimFrameset;
+class RecentFrames;
 class SeqType;
 
 class SeqTypeList : public ConfigList<SeqTypeList, SeqType> {
@@ -38,6 +39,7 @@ private:
     Borrowed<Js5> basesArchive;
     Borrowed<Js5> animsArchive;
     std::map<int, Ref<AnimBase>> bases_;  // of the framesets, on a console
+    Ref<RecentFrames> recentFrames_;      // for the same
 };
 
 extern template class ConfigList<SeqTypeList, SeqType>;

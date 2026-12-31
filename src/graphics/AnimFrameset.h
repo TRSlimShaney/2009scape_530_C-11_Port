@@ -45,6 +45,24 @@ struct AnimFrame : Object {
     AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base);
 };
 
+// Not in the original: the frames that several sets have unpacked last. In a crowd many do the same, but each is at another
+// frame of it.
+class RecentFrames : public Object {
+public:
+    static const int PLACES = 128;  // about 60 KB
+
+    int newSet() { return sets_++; }
+    Ref<AnimFrame>& at(int set, int number, bool& isIt);  // the place for that frame, and whether it is there
+
+private:
+    struct Place {
+        int set = -1, number = -1;
+        Ref<AnimFrame> frame;
+    };
+    Place places_[PLACES];
+    int sets_ = 0;
+};
+
 // The original unpacks all frames at once. Here they stay as they are in the file, which is a third of the size or less, and
 // one is unpacked when it is asked for: most sets have many frames of which few are being shown.
 class AnimFrameset : public Object {
@@ -55,7 +73,7 @@ public:
     static Ref<AnimFrameset> create(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared = nullptr);
     // Not in the original: with none of its frames yet; keep() reads those that are needed. An animation needs a tenth of
     // the frames of its set, as a rule.
-    static Ref<AnimFrameset> createEmpty(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared);
+    static Ref<AnimFrameset> createEmpty(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared, const Ref<RecentFrames>& recent = nullptr);
     bool has(int number) const { return number >= packed_.length() || packed_[number].length == 0 || packed_[number].start >= 0; }  // or there is none
     void keep(Js5& animsArchive, const std::vector<int>& numbers);
     explicit AnimFrameset(const Ref<AnimFrame>& only);
@@ -77,6 +95,8 @@ private:
     int id_ = -1;
     UniqueArray<int8_t> bytes_;
     std::vector<Ref<AnimBase>> bases_;
+    Ref<RecentFrames> recent_;  // or null
+    int recentSet_ = 0;         // its number there
     mutable Unpacked last_, before_;  // the two that were asked for last
 
     AnimFrameset() {}

@@ -171,6 +171,8 @@ Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
     const Ref<SoftwareModel> second = castRef<SoftwareModel>(other);
     needUnpacked();
     second->needUnpacked();
+    needColors();
+    second->needColors();
     const SoftwareModel* const parts[] = {this, second.get()};
     const Ref<SoftwareModel> joined = makeRef<SoftwareModel>();
     SoftwareModel& all = *joined;
@@ -319,7 +321,7 @@ void SoftwareModel::packToMove() {
     }
     packedToMove_ = packed;
     std::vector<int> a(triangleCount), b(triangleCount), c(triangleCount);
-    unpackColors(a.data(), b.data(), c.data());
+    unpackColors(*packedToMove_, a.data(), b.data(), c.data());
     for (int i = 0; i < triangleCount; i++) {
         const bool isSame = c[i] == colorC_[i] && (c[i] == HIDDEN || (a[i] == colorA_[i] && (c[i] == FLAT || b[i] == colorB_[i])));
         if (isSame) continue;
@@ -343,9 +345,9 @@ void SoftwareModel::unpackVertices(int* x, int* y, int* z) const {
     }
 }
 
-void SoftwareModel::unpackColors(int* a, int* b, int* c) const {
-    const int16_t* const lights = packedToMove_->lights.data();
-    const int16_t* const flats = packedToMove_->flats.data();
+void SoftwareModel::unpackColors(const PackedToMove& from, int* a, int* b, int* c) const {
+    const int16_t* const lights = from.lights.data();
+    const int16_t* const flats = from.flats.data();
     for (int i = 0; i < triangleCount; i++) {
         const bool textured = triangleTextures && triangleTextures[i] != -1;
         const int hsl = triangleColors[i] & 0xFFFF;
@@ -371,7 +373,7 @@ Ref<SoftwareModel> SoftwareModel::unpacked() const {
         for (Array<int>* const places : {&it.vertexX, &it.vertexY, &it.vertexZ}) *places = Array<int>(vertexCount);
         for (Array<int>* const colors : {&it.colorA_, &it.colorB_, &it.colorC_}) *colors = Array<int>(triangleCount);
         unpackVertices(it.vertexX.data(), it.vertexY.data(), it.vertexZ.data());
-        unpackColors(it.colorA_.data(), it.colorB_.data(), it.colorC_.data());
+        unpackColors(*packedToMove_, it.colorA_.data(), it.colorB_.data(), it.colorC_.data());
         it.packedToMove_ = nullptr;
         return copy;
     }
@@ -398,7 +400,17 @@ Ref<SoftwareModel> SoftwareModel::unpacked() const {
     return copy;
 }
 
-Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const {
+// Of the copy itself: works out the colors that it was made without.
+void SoftwareModel::needColors() const {
+    if (lateColors_ == nullptr) return;
+    SoftwareModel& it = const_cast<SoftwareModel&>(*this);
+    for (Array<int>* const colors : {&it.colorA_, &it.colorB_, &it.colorC_}) *colors = Array<int>(triangleCount);
+    unpackColors(*lateColors_, it.colorA_.data(), it.colorB_.data(), it.colorC_.data());
+    it.lateColors_ = nullptr;
+}
+
+Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool leavesColors) const {
+    needColors();
     if (!packedToMove_) needUnpacked();
     SoftwareModel& copy = *target.model;
     if (!copy.vertexX || copy.vertexX.length() < vertexCount) {
@@ -423,7 +435,12 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
         if (triangleAlpha) copyElements(triangleAlpha, 0, copy.triangleAlpha, 0, triangleCount);
         else fillSpan(copy.triangleAlpha, 0, triangleCount, (int8_t)0);
     }
-    if (shareColors && !packedToMove_) {
+    copy.lateColors_ = nullptr;
+    if (shareColors && packedToMove_ && leavesColors) {
+        copy.triangleColors = triangleColors;
+        copy.colorA_ = copy.colorB_ = copy.colorC_ = nullptr;
+        copy.lateColors_ = packedToMove_;
+    } else if (shareColors && !packedToMove_) {
         copy.triangleColors = triangleColors;
         copy.colorA_ = colorA_;
         copy.colorB_ = colorB_;
@@ -441,7 +458,7 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
         copy.colorC_ = target.colorC;
         copyElements(triangleColors, 0, copy.triangleColors, 0, triangleCount);
         if (packedToMove_) {
-            unpackColors(copy.colorA_.data(), copy.colorB_.data(), copy.colorC_.data());
+            unpackColors(*packedToMove_, copy.colorA_.data(), copy.colorB_.data(), copy.colorC_.data());
         } else {
             copyElements(colorA_, 0, copy.colorA_, 0, triangleCount);
             copyElements(colorB_, 0, copy.colorB_, 0, triangleCount);
@@ -467,21 +484,22 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
 
 Ref<Model> SoftwareModel::copyForLoc(Client& client, bool shareAlpha, bool shareColors, bool) {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
-    return copyTo(my.locCopy, shareAlpha, shareColors);
+    return copyTo(my.locCopy, shareAlpha, shareColors, client.rasteriser.takesModels());
 }
 
 Ref<Model> SoftwareModel::copyForEntity(Client& client, bool shareAlpha, bool shareColors, bool) {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
-    return copyTo(my.entityCopy, shareAlpha, shareColors);
+    return copyTo(my.entityCopy, shareAlpha, shareColors, client.rasteriser.takesModels());
 }
 
 Ref<Model> SoftwareModel::copyForAnimation(Client& client, bool shareAlpha, bool shareColors, bool) {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
-    return copyTo(my.animationCopy, shareAlpha, shareColors);
+    return copyTo(my.animationCopy, shareAlpha, shareColors, client.rasteriser.takesModels());
 }
 
 Ref<SoftwareModel> SoftwareModel::onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap* above, int x, int y, int z, bool mayChange) {
     needUnpacked();
+    needColors();
     if (!isOnSlope(skew, bounds(), heights, above, x, y, z)) return Ref<SoftwareModel>(this);
     const Bounds box = bounds();
     const Array<int> fromY = vertexY;
@@ -564,6 +582,7 @@ void SoftwareModel::handOver(Client& client, const View& view, int64_t key, bool
     Rasteriser::Counts& counts = client.rasteriser.counts;
     const bool hasSeeThrough = triangleAlpha && std::any_of(triangleAlpha.data(), triangleAlpha.data() + triangleCount, [](int8_t alpha) { return alpha != 0; });
     if (picks) {  // only for what the mouse is on
+        needColors();
         project(client, view);
         for (int i = 0; i < triangleCount; i++) {
             const DrawnVertex &a = my.vertices[triangleA_[i]], &b = my.vertices[triangleB_[i]], &c = my.vertices[triangleC_[i]];
@@ -614,6 +633,7 @@ void SoftwareModel::copyColorsForUnit() {
 }
 
 void SoftwareModel::drawAsUnit(Client& client, const View& view, bool seeThrough) const {
+    needColors();
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     my.clips = project(client, view);
     const DrawnVertex* const vertices = my.vertices.data();
@@ -634,6 +654,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
     View view;
     bool mayPick;
     if (packedToMove_) needUnpacked();
+    if (!client.rasteriser.takesModels()) needColors();
     if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, client.preferences.sdViewDistance(), key > 0)) return;
     if (mayPick && pickable) {
         client.picks.keys.push_back(key);
@@ -646,6 +667,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
 
 // Sets the vertices seen from a camera that looks at x, y, z.
 void SoftwareModel::turnForDrawing(Client& client, int yaw, int roll, int pitch, int x, int y, int z) const {
+    needColors();
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     needUnpacked();
     makeRoom(my, vertexCount, triangleCount);

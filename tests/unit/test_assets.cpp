@@ -599,10 +599,13 @@ void testRecentThings() {
 void testFramesOnDemand(Js5& anims, Js5& bases) {
     int wrong = 0, frames = 0;
     AnimFrameset::Bases shared;
+    const Ref<RecentFrames> recent = makeRef<RecentFrames>();
+    Ref<AnimFrameset> wholeBefore, someBefore;  // to go back and forth between two sets, as in a crowd
+    std::vector<int> before;
     for (int id = 0; id < anims.capacity(); id++) {
         const UniqueArray<int> files = anims.getFileIds(id);
         if (files.empty()) continue;
-        const Ref<AnimFrameset> whole = AnimFrameset::create(anims, bases, id), some = AnimFrameset::createEmpty(anims, bases, id, &shared);
+        const Ref<AnimFrameset> whole = AnimFrameset::create(anims, bases, id), some = AnimFrameset::createEmpty(anims, bases, id, &shared, recent);
         if (whole == nullptr) continue;
         if (some == nullptr) { wrong++; continue; }
         for (const int from : {2, 0, 1}) {  // in three parts
@@ -616,7 +619,18 @@ void testFramesOnDemand(Js5& anims, Js5& bases) {
                 fmt(b, some->frame(number));
                 frames++;
                 if (a != b || !some->has(number)) wrong++;
+                if (before.empty()) continue;
+                const int other = before[(size_t)(frames * 7) % before.size()];
+                a.clear();
+                b.clear();
+                fmt(a, wholeBefore->frame(other));
+                fmt(b, someBefore->frame(other));
+                if (a != b) wrong++;
             }
+            if (from != 1 || numbers.empty()) continue;
+            wholeBefore = whole;
+            someBefore = some;
+            before = numbers;
         }
     }
     if (wrong > 0) mismatches++;
