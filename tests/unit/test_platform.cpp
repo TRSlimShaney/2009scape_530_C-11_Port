@@ -718,6 +718,9 @@ void padSetup() {
     Gamepad::assign(v.buttons);
     Gamepad::press("B", true);
     expect(Gamepad::next(b) && b == Gamepad::A && Gamepad::held(Gamepad::A) && std::string(Gamepad::nameOf(Gamepad::A)) == "B", "B does what A did, and is named for it");
+    Gamepad::nameLikePlayStation(true);
+    expect(std::string(Gamepad::nameOf(Gamepad::A)) == "Circle" && std::string(Gamepad::nameOf(Gamepad::RT)) == "R2", "or as on a PlayStation's");
+    Gamepad::nameLikePlayStation(false);
     Gamepad::press("B", false);
     Gamepad::assign(PadSettings::Values().buttons);
     Gamepad::deadZone(0.5f);

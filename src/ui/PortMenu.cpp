@@ -152,7 +152,7 @@ std::string hintOf(const Row& row) {
     std::string hint = row.hint.empty() ? "Esc: back    F10: close" : row.hint;
     if (!Gamepad::inUse()) return hint;
     // By the controller's names for the keys
-    const std::string NAMES[][2] = {{"Enter:", std::string(Gamepad::nameOf(Gamepad::A)) + ":"}, {"Esc:", std::string(Gamepad::nameOf(Gamepad::B)) + ":"}, {"F10:", "Menu:"}};
+    const std::string NAMES[][2] = {{"Enter:", std::string(Gamepad::nameOf(Gamepad::A)) + ":"}, {"Esc:", std::string(Gamepad::nameOf(Gamepad::B)) + ":"}, {"F10:", std::string(Gamepad::nameOf(Gamepad::MENU)) + ":"}};
     for (const auto& name : NAMES) {
         const size_t at = hint.find(name[0]);
         if (at != std::string::npos) hint.replace(at, name[0].size(), name[1]);

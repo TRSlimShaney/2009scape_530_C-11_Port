@@ -23,7 +23,7 @@ public:
     // Outside the viewport: SD draws only what changed, so there again next time, without this if it is gone.
     static void changed(Client& client, int x, int y, int width, int height);
     static int textWidth(Client& client, const Text& s);
-    // A button by its name on an Xbox controller. Returns its width.
+    // A button by its name, or a PlayStation's by its shape. Returns its width.
     static int button(Client& client, platform::Gamepad::Button button, int x, int y);
     static int buttonWidth(Client& client, platform::Gamepad::Button button);
 };

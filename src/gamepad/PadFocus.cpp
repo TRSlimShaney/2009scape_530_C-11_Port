@@ -471,7 +471,7 @@ void PadFocus::shortcut(int way) {
     if (way < 0 || way > 3) return;
     const PadSettings::Shortcut& s = client_.padSettings.now().shortcuts[way];
     if (s.component == -1) {
-        tell(my, "Hold LT and press the D-pad on an item or a spell to put it here");
+        tell(my, std::string("Hold ") + Gamepad::nameOf(Gamepad::LT) + " and press the D-pad on an item or a spell to put it here");
         return;
     }
     Ref<Component> c;

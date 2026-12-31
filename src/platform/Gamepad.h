@@ -24,6 +24,8 @@ public:
     static void assign(const int shown[BUTTONS]);  // each movable one once, or nothing changes
     static Button shown(Button button);
     static const char* nameOf(Button button);  // as on the controller
+    static void nameLikePlayStation(bool like);  // before the client starts: Cross, L1 and so on in place of the Xbox's
+    static bool isPlayStation();
     static void deadZone(float part);  // of a stick's way
     static void rumble(float strength, int ms);  // of any connected that can
     // Whether a controller was used last, rather than the keyboard or the mouse: for which to name in hints.

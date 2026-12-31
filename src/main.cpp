@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 #include "core/Errors.h"
+#include "platform/Gamepad.h"
 #include "platform/Platform.h"
 #include "config/ConsoleProfile.h"
 #include "core/MemoryUse.h"
@@ -42,6 +43,7 @@ int main(int argc, char** argv) {
     std::string console;
     if (rt4::options::get("rt4.console", console)) {
         rt4::ConsoleProfile::turn(true, console == "sd");
+        platform::Gamepad::nameLikePlayStation(console == "sd");
         std::string view;
         rt4::ConsoleProfile::setLargeView(!rt4::options::get("rt4.sdView", view) || view != "small");
         rt4::MemoryUse::start();

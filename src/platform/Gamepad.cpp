@@ -18,6 +18,8 @@ namespace {
 const float FULL = 0.95f;                            // of a stick's way: worn ones rest off centre and don't reach 1
 const float TRIGGER_ON = 0.5f, TRIGGER_OFF = 0.35f;  // apart, so that one held at the edge doesn't flutter
 
+const char* const PLAYSTATION_NAMES[Gamepad::BUTTONS] = {"Cross", "Circle", "Square", "Triangle", "Select", "Start", "L3", "R3", "L1", "R1", "Up", "Down", "Left", "Right", "L2", "R2"};
+bool g_isPlayStation = false;
 const char* const NAMES[Gamepad::BUTTONS] = {"A", "B", "X", "Y", "View", "Menu", "LS", "RS", "LB", "RB", "Up", "Down", "Left", "Right", "LT", "RT"};
 
 std::mutex g_lock;  // over what follows
@@ -114,7 +116,11 @@ Gamepad::Stick Gamepad::shape(float x, float y) {
     return s;
 }
 
-const char* Gamepad::nameOf(Button button) { return NAMES[shown(button)]; }
+const char* Gamepad::nameOf(Button button) { return (g_isPlayStation ? PLAYSTATION_NAMES : NAMES)[shown(button)]; }
+
+void Gamepad::nameLikePlayStation(bool like) { g_isPlayStation = like; }
+
+bool Gamepad::isPlayStation() { return g_isPlayStation; }
 
 Gamepad::Button Gamepad::shown(Button button) {
     std::lock_guard<std::mutex> l(g_lock);
