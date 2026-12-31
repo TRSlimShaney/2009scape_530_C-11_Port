@@ -22,6 +22,14 @@ public:
 
     // The value put in for the key, which is now the most recently used, or null.
     Value get(int64_t key) {
+        // Often it is the same as the last time, which needs no search (not in the original).
+        if (!entries_.empty() && entries_.back().key == key && entries_.back().value) {
+            Entry& last = entries_.back();
+            last.age = 0;
+            last.old = false;
+            last.used = true;
+            return last.value;
+        }
         const typename Index::iterator found = index_.find(key);
         if (found == index_.end()) return Value();
         const typename Entries::iterator entry = found->second;

@@ -61,6 +61,17 @@ void objectCache() {
     expect(c.get(1) == nullptr && c.get(5) == nullptr && c.size() == 1, "removed and null entries are not there");
     c.clear();
     expect(c.size() == 0 && c.get(4) == nullptr, "cleared");
+    // The one used last is found without a search, and counts as used all the same.
+    c.put(number(1), 1);
+    c.put(number(2), 2);
+    c.removeUnused();
+    for (int round = 0; round < 3; round++) {
+        expect(c.get(2) != nullptr && c.get(2)->value == 2, "the same one again");
+        c.clean(1);
+    }
+    expect(c.size() == 1, "it stays new");
+    c.removeUnused();
+    expect(c.get(1) == nullptr && c.get(2) != nullptr, "and is kept as used");
 }
 
 // Numbers that wrap around, on their own and with ints on either side

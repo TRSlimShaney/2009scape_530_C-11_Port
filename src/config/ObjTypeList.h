@@ -30,6 +30,7 @@ public:
 private:
     friend class ConfigList;
     static constexpr int FILE_BITS = 8;
+    static constexpr int CACHE_SIZE = 256;  // 64 in the original: a crowd wears more kinds, which were read again for each new body
     Ref<ObjType> create(int id);
 
     bool allowMembers = false;
