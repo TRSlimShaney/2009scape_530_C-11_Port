@@ -12,6 +12,7 @@
 #include "ui/OpenInterfaces.h"
 #include "ui/InterfaceInput.h"
 #include "ui/InterfaceList.h"
+#include "ui/LayerParts.h"
 
 namespace rt4 {
 
@@ -90,8 +91,9 @@ void fitIn(Client& client, Component& c, int parentWidth, int parentHeight, bool
 }
 
 void fitLayer(Client& client, const Array<Ref<Component>>& components, int layer, int width, int height, bool runsScripts) {
-    for (const Ref<Component>& component : components) {
-        if (component == nullptr || component->layer != layer) continue;
+    const LayerParts parts(components, layer);
+    for (int i = parts.first(); i != -1; i = parts.after(i)) {
+        const Ref<Component> component = components.at(i);
         Component& c = *component;
         fitIn(client, c, width, height, runsScripts);
         c.scrollX = std::max(std::min(c.scrollX, c.contentWidth - c.width), 0);

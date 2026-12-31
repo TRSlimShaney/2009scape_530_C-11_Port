@@ -28,6 +28,7 @@
 #include "ui/FriendsList.h"
 #include "ui/HeldItem.h"
 #include "ui/InterfaceList.h"
+#include "ui/LayerParts.h"
 #include "ui/Keyboard.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
@@ -322,9 +323,9 @@ bool canDoSomething(Client& client, const Component& c) {
 
 // Those that are in a layer. x, y: its corner
 void updateLayer(Client& client, Hidden& my, const Components components, int layer, const Box& clip, int x, int y) {
-    for (int i = 0; i < components.length(); i++) {
+    const LayerParts parts(components, layer);
+    for (int i = parts.first(); i != -1; i = parts.after(i)) {
         const Ref<Component> component = components.at(i);  // a key that is pressed may close the interface
-        if (component == nullptr || component->layer != layer) continue;
         Component& c = *component;
         if (!canDoSomething(client, c) || (c.isNewer && client.interfaces.isHidden(c))) continue;
         const int left = x + c.x, top = y + c.y, edge = c.type == Component::LINE ? 1 : 0;

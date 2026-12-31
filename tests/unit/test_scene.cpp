@@ -144,6 +144,8 @@
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
+#include "ui/LayerParts.h"
+#include "graphics/KeptArea.h"
 #include "net/ReflectionCheck.h"
 #include "ui/InterfaceDrawing.h"
 #include "script/ClientScript.h"
@@ -1880,6 +1882,68 @@ void testNpcLimit() {
 }
 
 // Not in the original: the minimap in 16-bit colours, against the whole one. Changes the picture that is being drawn on.
+// The order of the components in each layer of all interfaces, against looking through all of them
+void testLayerParts() {
+    InterfaceList& interfaces = theClient().interfaces;
+    int layers = 0, wrong = 0, refused = 0;
+    for (int id = 0; id < interfaces.components.length(); id++) {
+        if (interfaces.interfaceProvider->getGroupCapacity(id) <= 0) continue;
+        bool isThere = false;
+        try {
+            for (int i = 0; i < 100 && !isThere; i++) isThere = interfaces.load(id);
+        } catch (const Error&) {
+            refused++;  // with layers in each other
+        }
+        if (!isThere) continue;
+        const Array<Ref<Component>> all = interfaces.components.at(id);
+        const auto compare = [&](int layer) {
+            const LayerParts parts(all, layer);
+            int at = parts.first();
+            for (int i = 0; i < all.length(); i++) {
+                if (all[i] == nullptr || all[i]->layer != layer) continue;
+                if (at != i) { wrong++; return; }
+                at = parts.after(i);
+            }
+            if (at != -1) wrong++;
+            layers++;
+        };
+        for (int round = 0; round < 2; round++) {
+            compare(-1);
+            for (int i = 0; i < all.length(); i++) if (all[i] != nullptr) compare(all[i]->id);
+            for (int i = 0; i < all.length(); i += 7) all[i] = nullptr;  // as when some of them have gone
+        }
+        interfaces.unload(id);
+    }
+    const bool isRight = layers > 1000 && wrong == 0;
+    if (!isRight) failures++;
+    std::printf("%s layers of interfaces: %d, %d wrong; %d interfaces refused\n", isRight ? "ok  " : "FAIL", layers, wrong, refused);
+}
+
+void testKeptArea() {
+    Client& client = theClient();
+    SoftwareSprite picture(40, 30);
+    Random random(6);
+    for (int& pixel : picture.pixels) pixel = random.nextInt(1 << 24);
+    const Array<int> before = picture.pixels.clone();
+    UniqueArray<int> starts(20), widths(20);
+    for (int i = 0; i < 20; i++) { starts[i] = i % 5; widths[i] = i == 7 ? 0 : 10 + i; }
+    picture.makeTarget(client);
+    KeptArea kept;
+    kept.keep(client.raster, 4, 9, starts, widths, 20);
+    std::fill(picture.pixels.begin(), picture.pixels.end(), -1);
+    kept.show(client.raster, 4, 9, starts, widths, 20);
+    client.raster.frameBuffer->makeTarget();
+    bool isRight = true;
+    for (int y = 0; y < 30; y++)
+        for (int x = 0; x < 40; x++) {
+            const int row = y - 9;
+            const bool isIn = row >= 0 && row < 20 && x >= 4 + starts[row] && x < 4 + starts[row] + widths[row];
+            isRight = isRight && picture.pixels[y * 40 + x] == (isIn ? before[y * 40 + x] : -1);
+        }
+    if (!isRight) failures++;
+    std::printf("%s kept area\n", isRight ? "ok  " : "FAIL");
+}
+
 void testSmallPicture() {
     Client& client = theClient();
     const int SIZE = 128, BORDER = 16, SHOWN = 90;
@@ -2370,6 +2434,8 @@ int run(int argc, char** argv) {
     if (game) testPlayerLimit();
     if (game) testNpcLimit();
     if (game) testSmallPicture();
+    if (game) testKeptArea();
+    if (game) testLayerParts();
     if (game) testTriangleList();
     if (game) testChipFiller();
     return failures == 0 ? 0 : 1;

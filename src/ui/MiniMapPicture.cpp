@@ -183,6 +183,7 @@ void MiniMapPicture::clear() {
 
 bool MiniMapPicture::update(int level) {
     if (level == s_level) return false;
+    timesDrawn_++;
     if (s_unfinished == nullptr) {
         s_unfinished = client_.gl.enabled || sprite == nullptr ? makeRef<SoftwareSprite>(SIZE, SIZE) : castRef<SoftwareSprite>(sprite);
         drawGround(level);

@@ -1,5 +1,7 @@
 #include "ui/InterfaceList.h"
 
+#include "ui/LayerParts.h"
+
 #include "client/Client.h"
 #include <cstdint>
 #include <string>
@@ -137,6 +139,7 @@ bool InterfaceList::load(int id) {
         }
         checkLayers(components.at(id));
         client_.smaaMenu.addComponents(id);  // not in the original
+        LayerParts::link(components.at(id));
     }
     my.isLoaded.at(id) = true;
     return true;

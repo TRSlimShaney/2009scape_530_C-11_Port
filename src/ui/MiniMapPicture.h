@@ -34,10 +34,12 @@ public:
     bool update(int level);  // draws it if it is of another level. False if it wasn't, or if something for it is not there yet.
     void forget();           // the map is another one: update will draw it again
     void clear();            // and there is none until then
+    int timesDrawn() const { return timesDrawn_; }  // changes whenever the picture may have
 
 private:
     Ref<SoftwareSprite> s_unfinished;
     int s_level = -1;  // or -1
+    int timesDrawn_ = 0;
 
     void drawGround(int level);
     void findIcons(int level);

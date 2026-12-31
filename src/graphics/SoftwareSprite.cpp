@@ -108,6 +108,48 @@ void drawAngled(Client& client, const SpriteSize& sprite, const Pixel* pixels, i
     }
 }
 
+// Of a SmallPicture
+struct SmallPixels {
+    const uint16_t* pixels;
+    int width, height, border;  // width and height with the border
+
+    int operator[](int index) const {
+        const int x = index % width - border, y = index / width - border, across = width - 2 * border;
+        if ((uint32_t)x >= (uint32_t)across || (uint32_t)y >= (uint32_t)(height - 2 * border)) return 0;
+        return colorOf(pixels[y * across + x]);
+    }
+
+    static int colorOf(int pixel) {
+        const int red = pixel >> 11, green = pixel >> 5 & 63, blue = pixel & 31;
+        return (red << 3 | red >> 2) << 16 | (green << 2 | green >> 4) << 8 | (blue << 3 | blue >> 2);
+    }
+};
+
+// The pixel at x, y, and those to the right, below, and both
+void takeFour(const int* from, int x, int y, int width, int (&colors)[4]) {
+    const int* const at = from + (x + y * width);
+    colors[0] = at[0];
+    colors[1] = at[1];
+    colors[2] = at[width];
+    colors[3] = at[width + 1];
+}
+void takeFour(const SmallPixels& from, int x, int y, int width, int (&colors)[4]) {
+    const int across = width - 2 * from.border, down = from.height - 2 * from.border, left = x - from.border, top = y - from.border;
+    if ((uint32_t)left < (uint32_t)(across - 1) && (uint32_t)top < (uint32_t)(down - 1)) {
+        const uint16_t* const at = from.pixels + top * across + left;
+        colors[0] = SmallPixels::colorOf(at[0]);
+        colors[1] = SmallPixels::colorOf(at[1]);
+        colors[2] = SmallPixels::colorOf(at[across]);
+        colors[3] = SmallPixels::colorOf(at[across + 1]);
+        return;
+    }
+    const int at = x + y * width;
+    colors[0] = from[at];
+    colors[1] = from[at + 1];
+    colors[2] = from[at + width];
+    colors[3] = from[at + width + 1];
+}
+
 // Walks through a sprite along the rows of a turned area. It stops for good at the first pixel outside
 // the sprite or the screen.
 template <typename Source>
@@ -145,7 +187,8 @@ public:
             if (!inside(at + 1) || !inside(at + width_) || !inside(at + width_ + 1)) return false;
             const int right = (u >> 8) & 0xFF, below = (v >> 8) & 0xFF;
             const int weights[] = {(256 - right) * (256 - below), right * (256 - below), (256 - right) * below, right * below};
-            const int colors[] = {source_[at], source_[at + 1], source_[at + width_], source_[at + width_ + 1]};
+            int colors[4];
+            takeFour(source_, u >> 16, v >> 16, width_, colors);
             int red = 0, green = 0, blue = 0;
             for (int i = 0; i < 4; i++) {
                 red += ((colors[i] >> 16) & 0xFF) * weights[i];
@@ -178,19 +221,6 @@ private:
 TurnedArea<const int*> turnedArea(Client& client, const SoftwareSprite& sprite, int x, int y, Wrapping sine, Wrapping cosine, int aroundX, int aroundY, int middleX, int middleY) {
     return TurnedArea<const int*>(client, sprite.pixels.data(), sprite.pixels.length(), sprite.width, x, y, sine, cosine, aroundX, aroundY, middleX, middleY);
 }
-
-// Of a SmallPicture
-struct SmallPixels {
-    const uint16_t* pixels;
-    int width, height, border;  // width and height with the border
-
-    int operator[](int index) const {
-        const int x = index % width - border, y = index / width - border, across = width - 2 * border;
-        if ((uint32_t)x >= (uint32_t)across || (uint32_t)y >= (uint32_t)(height - 2 * border)) return 0;
-        const int pixel = pixels[y * across + x], red = pixel >> 11, green = pixel >> 5 & 63, blue = pixel & 31;
-        return (red << 3 | red >> 2) << 16 | (green << 2 | green >> 4) << 8 | (blue << 3 | blue >> 2);
-    }
-};
 
 // Finds the colour of a pixel first. One of two bytes has its opacity in the upper one.
 template <typename PutColor>
@@ -336,12 +366,13 @@ void SoftwareSprite::drawRotatedFixed(Client& client, int x, int y, double angle
         if (!area.nearest(0, 20)) return;
 }
 
-void SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
+bool SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     const int sine = (truncToInt(std::sin((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     const int cosine = (truncToInt(std::cos((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     TurnedArea<const int*> area = turnedArea(client, *this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
     for (int row = 0; row < std::min(height, maskStarts.length()); row++, area.nextRow())
-        if (!area.smooth(maskStarts[row], maskWidths[row], true)) return;
+        if (!area.smooth(maskStarts[row], maskWidths[row], true)) return false;
+    return true;
 }
 
 void SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
@@ -363,12 +394,13 @@ SmallPicture::SmallPicture(const SoftwareSprite& from, int border) : width_(from
     }
 }
 
-void SmallPicture::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) const {
+bool SmallPicture::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) const {
     const int sine = (truncToInt(std::sin((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     const int cosine = (truncToInt(std::cos((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     TurnedArea<SmallPixels> area(client, SmallPixels{pixels_.data(), width_, height_, border_}, width_ * height_, width_, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
     for (int row = 0; row < std::min(height, maskStarts.length()); row++, area.nextRow())
-        if (!area.smooth(maskStarts[row], maskWidths[row], true)) return;
+        if (!area.smooth(maskStarts[row], maskWidths[row], true)) return false;
+    return true;
 }
 
 void SoftwareSprite::makeTarget(Client& client) { client.raster.setSize(pixels, width, height); }

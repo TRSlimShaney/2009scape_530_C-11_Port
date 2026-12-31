@@ -51,6 +51,7 @@
 #include "ui/GameView.h"
 #include "ui/HeldItem.h"
 #include "ui/InterfaceList.h"
+#include "ui/LayerParts.h"
 #include "ui/MenuEntries.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
@@ -646,7 +647,11 @@ void drawPlaced(Client& client, Hidden& my, const Placed& p, const Components& s
 // The components that are in another, or -1 for those that are in none. area: of the screen, -1 if each is one.
 void drawLayer(Client& client, Hidden& my, const Components& components, int layer, const Clip& clip, int x, int y, int area) {
     startClip(client, clip);
-    for (const Ref<Component>& component : components) {
+    const LayerParts parts(components, layer);
+    const bool isTop = layer == NO_LAYER;  // where the one that is dragged is drawn, too, which is in another layer
+    const auto after = [&](int i) { return !isTop ? parts.after(i) : i + 1 < components.length() ? i + 1 : -1; };
+    for (int i = isTop ? after(-1) : parts.first(); i != -1; i = after(i)) {
+        const Ref<Component>& component = components.at(i);
         const bool isDragged = component != nullptr && component == client.dragging.component;
         if (component == nullptr || (component->layer != layer && !(layer == NO_LAYER && isDragged))) continue;
         Component& c = *component;

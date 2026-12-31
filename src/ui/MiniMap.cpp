@@ -121,20 +121,6 @@ private:
     Offset turn(const Offset& at) const { return Offset{(Wrapping(at.north) * sin_ + Wrapping(at.east) * cos_) >> 16, (Wrapping(at.north) * cos_ - Wrapping(at.east) * sin_) >> 16}; }
 };
 
-void drawPicture(Client& client, const Component& component, int x, int y) {
-    const int middleX = MiniMapPicture::BORDER + client.players.self->xFine / 32, middleY = MiniMapPicture::SIZE - MiniMapPicture::BORDER - client.players.self->yFine / 32;
-    const Ref<Sprite>& picture = client.miniMapPicture.sprite;
-    if (client.gl.enabled) {
-        castRef<GlSprite>(picture)->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, castRef<GlSprite>(component.getSprite(client, false)));
-    } else if (client.miniMapPicture.small != nullptr) {
-        client.miniMapPicture.small->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, component.clickMask->starts,
-                                                   component.clickMask->widths);
-    } else {
-        castRef<SoftwareSprite>(picture)->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, component.clickMask->starts,
-                                                        component.clickMask->widths);
-    }
-}
-
 void drawEmpty(Client& client, const Component& component, int x, int y) {
     if (!client.gl.enabled) {
         client.raster.clearMasked(x, y, component.clickMask->starts, component.clickMask->widths);
@@ -218,13 +204,42 @@ void MiniMap::drift() {
     if (extraZoom > 10) grow_ = -1;
 }
 
+bool MiniMap::turnPicture(const Component& component, int x, int y, int middleX, int middleY) {
+    const Component::ClickMask& mask = *component.clickMask;
+    const int angle = mapAngle(client_), zoom = extraZoom + 256;
+    if (client_.miniMapPicture.small != nullptr) return client_.miniMapPicture.small->renderRotated(client_, x, y, component.width, component.height, middleX, middleY, angle, zoom, mask.starts, mask.widths);
+    return castRef<SoftwareSprite>(client_.miniMapPicture.sprite)->renderRotated(client_, x, y, component.width, component.height, middleX, middleY, angle, zoom, mask.starts, mask.widths);
+}
+
+void MiniMap::drawPicture(const Component& component, int x, int y) {
+    const Player& self = *client_.players.self;
+    const int middleX = MiniMapPicture::BORDER + self.xFine / 32, middleY = MiniMapPicture::SIZE - MiniMapPicture::BORDER - self.yFine / 32;
+    if (client_.gl.enabled) {
+        castRef<GlSprite>(client_.miniMapPicture.sprite)->renderRotated(client_, x, y, component.width, component.height, middleX, middleY, mapAngle(client_), extraZoom + 256, castRef<GlSprite>(component.getSprite(client_, false)));
+        return;
+    }
+    const Component::ClickMask& mask = *component.clickMask;
+    const int rows = std::min(component.height, mask.starts.length());
+    const Look look = {{client_.miniMapPicture.timesDrawn(), middleX, middleY, mapAngle(client_), extraZoom, component.id, x, y, component.width, rows, client_.raster.width, client_.raster.height}};
+    const bool isSame = look == shown_;
+    if (isSame && isKept_) {
+        kept_.show(client_.raster, x, y, mask.starts, mask.widths, rows);
+        return;
+    }
+    const bool isComplete = turnPicture(component, x, y, middleX, middleY);
+    // The first time that nothing changed: while the player walks, nothing is copied.
+    isKept_ = isSame && isComplete;
+    if (isKept_) kept_.keep(client_.raster, x, y, mask.starts, mask.widths, rows);
+    shown_ = look;
+}
+
 void MiniMap::draw(const Component& component, int x, int y) {
     Raster::setClip(client_, x, y, x + component.width, y + component.height);
     if (hidesMap(client_) || !client_.miniMapPicture.isThere()) {
         drawEmpty(client_, component, x, y);
         return;
     }
-    drawPicture(client_, component, x, y);
+    drawPicture(component, x, y);
     const Dial dial(client_, component, x, y);
     for (const MapLabel& label : client_.mapLoader.labels) if (label.isOnMinimap()) dial.drawLabel(label);
     drawPlaces(client_, dial);

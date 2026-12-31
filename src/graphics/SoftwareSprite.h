@@ -36,7 +36,8 @@ public:
     // Turned by angle (2048 is a full turn) around anchorX, anchorY, which comes to the middle of the
     // area x, y, width, height, and smoothed. zoom: 256 is its own size, more is smaller. The first
     // draws the empty pixels too.
-    void renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
+    // False if it stopped early, at the edge of either picture
+    bool renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
     void renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths);
 
     void makeTarget(Client& client);  // the software renderer draws on it from now on
@@ -64,7 +65,7 @@ class SmallPicture : public Object {
 public:
     SmallPicture(const SoftwareSprite& from, int border);
     // As SoftwareSprite's, the one with a zoom
-    void renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) const;
+    bool renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) const;
 
 private:
     const int width_, height_, border_;

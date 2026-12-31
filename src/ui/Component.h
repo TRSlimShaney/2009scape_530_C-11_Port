@@ -33,10 +33,13 @@ public:
     enum Contents { GAME = 1337, MINI_MAP = 1338, COMPASS = 1339, WORLD_MAP = 1400, WORLD_MAP_OVERVIEW = 1401, FLAMES = 1402, LOGIN_SCENE = 1403, STATISTICS = 1405, CLICK_HINT = 1406 };
     enum ModelKind { NO_MODEL, FROM_CACHE, NPC_HEAD, PLAYER_HEAD, OBJECT, OWN_BODY, NPC_BODY, OTHER_HEAD };
 
+    enum : uint16_t { NONE = 0xFFFF, UNKNOWN = 0xFFFE };  // for firstInside and nextBeside
+
     int id = -1;       // the interface's number and its own in that
     int childId = -1;  // among those that scripts made in the component of that id, or -1
     int type = LAYER;
     bool isNewer = false;
+    uint16_t firstInside = UNKNOWN;  // for LayerParts: the first component in this layer
     int clientCode = 0;
     Array<Ref<Component>> children;  // that scripts made in this one
 
@@ -119,6 +122,7 @@ public:
     int x = 0, y = 0, width = 0, height = 0;
     bool hidden = false;
     bool blocksMouse = false;  // for what is below it
+    uint16_t nextBeside = UNKNOWN;  // for LayerParts: the next one in the same layer
     int contentWidth = 0, contentHeight = 0;  // of a layer that can be scrolled, or 0
     int scrollX = 0, scrollY = 0;
     int area = -1, areaCycle = -1;  // of the screen, and when it was drawn there

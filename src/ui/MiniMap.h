@@ -3,6 +3,8 @@
 
 #include <array>
 
+#include "graphics/KeptArea.h"
+
 #include "ui/HintArrow.h"
 
 namespace rt4 {
@@ -33,6 +35,15 @@ public:
     void addMenuEntries(const Component& component, int mouseX, int mouseY);  // to walk to that point of it
 
 private:
+    // Not in the original: as long as the software renderer's picture stays as it was, it isn't turned again.
+    typedef std::array<int, 12> Look;  // all that it depends on
+    Look shown_{};
+    bool isKept_ = false;
+    KeptArea kept_;
+
+    void drawPicture(const Component& component, int x, int y);
+    bool turnPicture(const Component& component, int x, int y, int middleX, int middleY);  // false if not all of it was drawn
+
     int driftCycles_ = 0, turn_ = 2, grow_ = 1;  // for drift()
 };
 
