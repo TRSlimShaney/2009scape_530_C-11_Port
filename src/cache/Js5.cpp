@@ -145,16 +145,16 @@ bool Js5::makeUnpacked(int group, int file, ArrayView<const int> key) {
 }
 
 Array<int8_t> Js5::peekFile(int group, int file) {
-    return makeUnpacked(group, file, {}) ? unpacked_[group][(size_t)file] : Array<int8_t>();
+    return makeUnpacked(group, file, {}) ? unpacked_[group].file(file) : Array<int8_t>();
 }
 
 Array<int8_t> Js5::fetchFile(int group, int file, ArrayView<const int> key) {
     if (!makeUnpacked(group, file, key)) return nullptr;
-    std::vector<Array<int8_t>>& files = unpacked_[group];
-    const Array<int8_t> data = files[(size_t)file];
+    Unpacked& files = unpacked_[group];
+    const Array<int8_t> data = files.file(file);
     if (discardUnpacked_) {
-        files[(size_t)file] = nullptr;
-        if (std::all_of(files.begin(), files.end(), [](const Array<int8_t>& other) { return other == nullptr; })) unpacked_.erase(group);
+        files.files[(size_t)file].start = -1;
+        if (files.isEmpty()) unpacked_.erase(group);
     }
     return data;
 }
@@ -197,9 +197,22 @@ void Js5::discardUnpacked() {
 
 // ---- Unpacking ---------------------------------------------------------------------------------
 
+Array<int8_t> Js5::Unpacked::file(int number) const {
+    if (!has(number)) return nullptr;
+    const Place& place = files[(size_t)number];
+    if (place.length == bytes.length()) return bytes;  // the only one
+    const Array<int8_t> copy(place.length);
+    copyElements(bytes, place.start, copy, 0, place.length);
+    return copy;
+}
+
+bool Js5::Unpacked::isEmpty() const {
+    return std::all_of(files.begin(), files.end(), [](const Place& place) { return place.start == -1; });
+}
+
 bool Js5::isUnpacked(int group, int file) const {
     const auto files = unpacked_.find(group);
-    return files != unpacked_.end() && !files->second.empty() && files->second[(size_t)file] != nullptr;
+    return files != unpacked_.end() && files->second.has(file);
 }
 
 Array<int8_t> Js5::uncompress(int group, ArrayView<const int> key) const {
@@ -230,18 +243,20 @@ void Js5::forgetOthers(int group) {
 bool Js5::unpack(int group, ArrayView<const int> key) {
     if (packed(group) == nullptr) return false;
     const int count = index_->groupSizes.at(group);
-    std::vector<Array<int8_t>>& files = unpacked_[group];
-    files.resize((size_t)index_->groupCapacities.at(group));
-    const auto file = [&](int i) -> Array<int8_t>& { return files[(size_t)index_->fileId(group, i)]; };
+    Unpacked& files = unpacked_[group];
+    files.files.resize((size_t)index_->groupCapacities.at(group));
+    const auto place = [&](int i) -> Unpacked::Place& { return files.files[(size_t)index_->fileId(group, i)]; };
     bool isDone = true;
-    for (int i = 0; i < count && isDone; i++) isDone = file(i) != nullptr;
+    for (int i = 0; i < count && isDone; i++) isDone = place(i).start != -1;
     if (isDone) return true;
 
     if (rereads_) forgetOthers(group);
     const Array<int8_t> data = uncompress(group, key);
     if (discardPacked_ || (rereads_ && provider_->isOnDisk(group))) packed_.erase(group);
     if (count == 1) {
-        file(0) = data;
+        files.bytes = data;
+        place(0).start = 0;
+        place(0).length = data.length();
         return true;
     }
     // The files are cut into stripes: the first part of each file, then the second... At the end are the
@@ -252,33 +267,41 @@ bool Js5::unpack(int group, ArrayView<const int> key) {
     const int lengthsAt = data.length() - 1 - (int)lengthsSize;
     Buffer buffer(data);
     buffer.offset = lengthsAt;
-    UniqueArray<int> lengths(count);
+    std::vector<Unpacked::Place> places((size_t)count);
     int sum = 0;
     for (int stripe = 0; stripe < stripes; stripe++) {
         int length = 0;
-        for (int& total : lengths) {
+        for (Unpacked::Place& place : places) {
             const int64_t next = (int64_t)length + buffer.g4();
             if (next < 0 || next > lengthsAt - sum) throw Error("Bad length of a file");
             length = (int)next;
-            total += length;
+            place.length += length;
             sum += length;
         }
     }
-    UniqueArray<Array<int8_t>> whole(count);
-    for (int i = 0; i < count; i++) whole.at(i) = Array<int8_t>(lengths[i]);
-    UniqueArray<int> filled(count);
-    buffer.offset = lengthsAt;
-    int from = 0;
-    for (int stripe = 0; stripe < stripes; stripe++) {
-        int length = 0;
-        for (int i = 0; i < count; i++) {
-            length += buffer.g4();
-            copyElements(data, from, whole.at(i), filled.at(i), length);
-            from += length;
-            filled.at(i) += length;
+    int start = 0;
+    for (Unpacked::Place& place : places) {
+        place.start = start;
+        start += place.length;
+    }
+    if (stripes <= 1) {
+        files.bytes = data;  // they are in one piece already
+    } else {
+        files.bytes = Array<int8_t>(sum);
+        std::vector<int> filled((size_t)count);
+        buffer.offset = lengthsAt;
+        int from = 0;
+        for (int stripe = 0; stripe < stripes; stripe++) {
+            int length = 0;
+            for (int i = 0; i < count; i++) {
+                length += buffer.g4();
+                copyElements(data, from, files.bytes, places[(size_t)i].start + filled[(size_t)i], length);
+                from += length;
+                filled[(size_t)i] += length;
+            }
         }
     }
-    for (int i = 0; i < count; i++) file(i) = whole.at(i);
+    for (int i = 0; i < count; i++) place(i) = places[(size_t)i];
     return true;
 }
 

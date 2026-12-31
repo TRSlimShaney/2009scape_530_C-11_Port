@@ -59,6 +59,18 @@ public:
     void discardUnpacked();
 
 private:
+    // The files of a group one after the other. Each is copied out when it is fetched: a group can have hundreds, most of
+    // them smaller than what comes with an array of its own.
+    struct Unpacked {
+        struct Place { int start = -1, length = 0; };  // -1: there is none, or it was fetched and forgotten
+        Array<int8_t> bytes;
+        std::vector<Place> files;  // by their number
+
+        Array<int8_t> file(int number) const;  // or null
+        bool has(int number) const { return !files.empty() && files[(size_t)number].start != -1; }
+        bool isEmpty() const;
+    };
+
     bool isGroupValid(int group);
     bool isFileValid(int group, int file);
     void fetchGroup(int group);
@@ -76,7 +88,7 @@ private:
     Borrowed<Js5Index> index_;
     // By group, only those that are here
     std::unordered_map<int, Array<int8_t>> packed_;
-    std::unordered_map<int, std::vector<Array<int8_t>>> unpacked_;  // and by file
+    std::unordered_map<int, Unpacked> unpacked_;
     std::vector<int> lastUnpacked_;  // which groups, the latest at the end; only if rereads_
 
     void forgetOthers(int group);

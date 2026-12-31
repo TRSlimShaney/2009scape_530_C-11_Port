@@ -52,6 +52,59 @@ void rereads(DiskCache& cache) {
             }
 }
 
+// A group made up here: files 0, 2 and 5, each in two pieces. Its index is as it would be in a cache.
+class PiecesProvider : public Js5ResourceProvider {
+public:
+    PiecesProvider() {
+        Buffer index(100);
+        index.p1(0);  // not packed
+        index.p4(22);
+        index.p1(5);  // the format
+        index.p1(0);  // no names
+        index.p2(1);  // one group, with number 0
+        index.p2(0);
+        index.p4(0);  // its checksum and version
+        index.p4(0);
+        index.p2(3);  // its files, each as the step from the one before
+        index.p2(0);
+        index.p2(2);
+        index.p2(3);
+        index_ = makeOwned<Js5Index>(index.data, Buffer::crc32(index.data, index.data.length()));
+    }
+    Borrowed<Js5Index> fetchIndex() override { return index_; }
+    Array<int8_t> fetchGroup(int) override {
+        const int PIECES[2][3] = {{3, 0, 1}, {2, 4, 0}};
+        Buffer group(100);
+        group.p1(0);
+        group.p4(10 + 24 + 1);
+        for (const int byte : {1, 2, 3, 50, 4, 5, 20, 21, 22, 23}) group.p1(byte);
+        for (const auto& piece : PIECES) for (int i = 0; i < 3; i++) group.p4(piece[i] - (i == 0 ? 0 : piece[i - 1]));
+        group.p1(2);
+        return group.data;
+    }
+    void prefetchGroup(int) override {}
+    int getPercentageComplete(int) override { return 100; }
+
+private:
+    Owned<Js5Index> index_;
+};
+
+void pieces() {
+    for (const bool forgets : {false, true}) {
+        PiecesProvider provider;
+        Js5 archive(Borrowed<Js5ResourceProvider>(&provider), false, forgets);
+        const auto isRight = [&](int file, const std::vector<int8_t>& expected) {
+            const Array<int8_t> data = archive.fetchFile(0, file);
+            return data != nullptr && data.length() == (int)expected.size() && std::equal(expected.begin(), expected.end(), data.begin());
+        };
+        for (int time = 0; time < 2; time++) {
+            if (!isRight(0, {1, 2, 3, 4, 5}) || !isRight(0, {1, 2, 3, 4, 5}) || !isRight(5, {50}) || !isRight(2, {20, 21, 22, 23})) throw Error("Wrong pieces");
+            if (archive.fetchFile(0, 1) != nullptr || archive.fetchFile(0, 6) != nullptr) throw Error("A file that isn't there");
+            archive.discardUnpacked();
+        }
+    }
+}
+
 int64_t crcInts(ArrayView<const int> a) {
     if (a.empty()) return -1;
     Array<int8_t> bytes(a.length() * 4);
@@ -101,6 +154,7 @@ int main(int argc, char** argv) {
         int archives = (int)(diskCache.masterIndex->length() / 6);
         check("cache archives=" + S(archives) + " dat2=" + S(diskCache.data->length()));
         if (part == 0) rereads(diskCache);
+        if (part == 0) pieces();
         for (int archive = 0; archive < archives; archive++) {
             if (files::length(dir + "/main_file_cache.idx" + S(archive)) < 0) {
                 check("A " + S(archive) + " missing");
