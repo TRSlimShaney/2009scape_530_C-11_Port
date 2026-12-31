@@ -1,6 +1,7 @@
 #ifndef RT4_RASTERISER_H
 #define RT4_RASTERISER_H
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -80,12 +81,23 @@ public:
         Rasteriser& rasteriser_;
         const bool isOn_;
     };
+    // Not in the original: none of its pixels are on the picture, or it has none, for certain.
+    bool isNowhere(const Point& a, const Point& b, const Point& c) const {
+        // Farther away the numbers of its sides wrap around, and may end up on the picture.
+        const auto isNear = [](const Point& one) { return one.x >= -16384 && one.x < 16384 && one.y >= -16384 && one.y < 16384; };
+        if (!isNear(a) || !isNear(b) || !isNear(c)) return false;
+        const int left = std::min(std::min(a.x, b.x), c.x), right = std::max(std::max(a.x, b.x), c.x);
+        const int top = std::min(std::min(a.y, b.y), c.y), bottom = std::max(std::max(a.y, b.y), c.y);
+        return right <= 0 || left >= width || bottom <= 0 || top >= height || left == right || top == bottom;
+    }
+
     void mark(int x, int y);  // sets MARK in a pixel, when what was drawn before is there
     static const int MARK = 1 << 24;  // above the colour; whatever is drawn there takes it away
 
     struct Counts {  // of one picture
         int flat = 0, shaded = 0, textured = 0;
         int seeThrough = 0;  // of all these
+        int leftOut = 0;     // because they are nowhere on the picture
         int lists = 0, bytes = 0;
         int textures = 0;    // that the lists have, together
         int triangles() const { return flat + shaded + textured; }

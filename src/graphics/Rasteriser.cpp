@@ -328,12 +328,20 @@ void Rasteriser::mark(int x, int y) {
 
 void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, int rgb) {
     if (!isListing()) return drawTriangle(a, b, c, rgb);
+    if (isNowhere(a, b, c)) {
+        counts.leftOut++;
+        return;
+    }
     const TriangleList::Triangle one = {TriangleList::FLAT, alpha, {a, b, c}, rgb, 0, {}, {}, {}};
     toList([&](TriangleList& list) { return list.add(one); });
 }
 
 void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point& c) {
     if (!isListing()) return drawGouraudTriangle(a, b, c);
+    if (isNowhere(a, b, c)) {
+        counts.leftOut++;
+        return;
+    }
     const TriangleList::Triangle one = {TriangleList::SHADED, alpha, {a, b, c}, 0, 0, {}, {}, {}};
     toList([&](TriangleList& list) { return list.add(one); });
 }
@@ -398,6 +406,10 @@ void Rasteriser::drawTexture(const Point& a, const Point& b, const Point& c, con
 
 void Rasteriser::fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Array<int>& texels, int texture, bool onModel) {
     if (!isListing()) return drawTexture(a, b, c, p, m, n, texels, texture, onModel);
+    if (isNowhere(a, b, c)) {
+        counts.leftOut++;
+        return;
+    }
     const TriangleList::Triangle one = {onModel ? TriangleList::MODEL_TEXTURE : TriangleList::GROUND_TEXTURE, alpha, {a, b, c}, 0, 0, p, m, n};
     toList([&](TriangleList& list) { return list.addTextured(one, texture, texels); });
 }

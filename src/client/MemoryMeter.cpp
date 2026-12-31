@@ -38,8 +38,8 @@ void MemoryMeter::frame() {
                 mb(use.screen), mb(use.total()), mb(peak), mb(room()), client_.playerLimit.drawn(), client_.players.size, client_.playerSight.hidden());
     if (client_.rasteriser.usesList) {
         const Rasteriser::Counts& counts = client_.rasteriser.counts;
-        std::printf("triangles: %d (%d of one colour, %d shaded, %d with a texture; %d see-through), %d KB in %d lists with %d textures\n", counts.triangles(), counts.flat,
-                    counts.shaded, counts.textured, counts.seeThrough, (counts.bytes + 1023) / 1024, counts.lists, counts.textures);
+        std::printf("triangles: %d (%d of one colour, %d shaded, %d with a texture; %d see-through; %d more left out), %d KB in %d lists with %d textures\n", counts.triangles(), counts.flat,
+                    counts.shaded, counts.textured, counts.seeThrough, counts.leftOut, (counts.bytes + 1023) / 1024, counts.lists, counts.textures);
     }
     std::fflush(stdout);
 }
