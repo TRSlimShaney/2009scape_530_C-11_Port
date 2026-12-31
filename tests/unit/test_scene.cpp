@@ -86,6 +86,7 @@
 #include "world/PlayerAppearance.h"
 #include "world/PlayerLimit.h"
 #include "world/PlayerList.h"
+#include "world/PlayerSight.h"
 #include "world/Roofs.h"
 #include "world/SceneRenderer.h"
 #include "world/ShadowMap.h"
@@ -1698,6 +1699,21 @@ void testPlayerLimit() {
     expect(drawn() == COUNT - 4 && !at(3).isUnder && at(0).isUnder, "the one who has to do with the user");
     limit.choose(15);
     expect(drawn() == 15, "the others don't take a place");
+
+    // Behind others
+    PlayerSight::judge(at(20), 2, 24);
+    PlayerSight::judge(at(20), 0, 24);
+    expect(!at(20).isHidden, "not hidden at once");
+    PlayerSight::judge(at(20), 2, 24);
+    expect(at(20).isHidden, "hidden after three frames");
+    limit.choose(100);
+    expect(drawn() == COUNT - 4 && limit.drawn() == COUNT - 5, "who is hidden takes no place");
+    PlayerSight::judge(at(20), 4, 24);
+    expect(at(20).isHidden, "stays hidden for a small difference");
+    PlayerSight::judge(at(20), 5, 24);
+    expect(!at(20).isHidden, "comes out");
+    for (int i = 0; i < 3; i++) PlayerSight::judge(at(20), 0, 5);
+    expect(!at(20).isHidden, "too few points to tell");
 
     // How it follows the memory
     const int64_t mb = 1 << 20;

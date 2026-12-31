@@ -190,6 +190,7 @@
 #include "world/SmoothMotion.h"
 #include "world/Crowd.h"
 #include "world/PlayerLimit.h"
+#include "world/PlayerSight.h"
 #include "world/CharacterShadow.h"
 #include "world/LocModels.h"
 #include "world/NearModels.h"
@@ -326,6 +327,7 @@ struct Client::Parts {
     SmoothMotion smoothMotion;
     Crowd crowd;
     PlayerLimit playerLimit;
+    PlayerSight playerSight;
     CharacterShadow characterShadow;
     LocModels locModels;
     NearModels nearModels;
@@ -424,6 +426,7 @@ struct Client::Parts {
           smoothMotion(client),
           crowd(client),
           playerLimit(client),
+          playerSight(client),
           characterShadow(client),
           locModels(client),
           nearModels(client),
@@ -553,6 +556,7 @@ Client::Client()
     , smoothMotion(parts_->smoothMotion)
     , crowd(parts_->crowd)
     , playerLimit(parts_->playerLimit)
+    , playerSight(parts_->playerSight)
     , characterShadow(parts_->characterShadow)
     , locModels(parts_->locModels)
     , nearModels(parts_->nearModels)

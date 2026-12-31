@@ -37,6 +37,7 @@
 #include "world/Lights.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/PlayerSight.h"
 #include "world/Roofs.h"
 #include "world/SceneGraph.h"
 #include "world/SmoothMotion.h"
@@ -89,6 +90,7 @@ void drawHd(Client& client, const SceneRenderer::Camera& camera) {
     client.materials.setCamera(camera.pitch + more.pitch, camera.yaw + more.yaw, camera.x + more.x, camera.y + more.y, camera.height + more.height);
     client.gl.animationClock = client.cycle;
     client.sceneRenderer.draw(camera, self.xFine >> 7, self.yFine >> 7);
+    client.playerSight.finish();
     client.gameView.isDepthUsed = true;
     client.lights.turnOff();
     client.materials.setCamera(0, 0, 0, 0, 0);
@@ -175,6 +177,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     } else {
         client_.raster.fillRect(x, y, width, height, 0);
         client_.sceneRenderer.draw(camera, client_.players.self->xFine >> 7, client_.players.self->yFine >> 7);
+        client_.playerSight.finish();
     }
     client_.scene.removeMoving();
     Overheads::draw(client_);

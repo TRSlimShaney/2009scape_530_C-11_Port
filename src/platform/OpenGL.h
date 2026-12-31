@@ -36,6 +36,7 @@ const GLenum GL_ALL_ATTRIB_BITS = 0xFFFFF;
 const GLenum GL_ALPHA = 0x1906;
 const GLenum GL_ALPHA_TEST = 0x0BC0;
 const GLenum GL_ALPHA_TEST_FUNC = 0x0BC1;
+const GLenum GL_ALWAYS = 0x0207;
 const GLenum GL_AMBIENT = 0x1200;
 const GLenum GL_AMBIENT_AND_DIFFUSE = 0x1602;
 const GLenum GL_ARRAY_BUFFER = 0x8892;
@@ -143,6 +144,8 @@ const GLenum GL_PROJECTION = 0x1701;
 const GLenum GL_Q = 0x2003;
 const GLenum GL_QUADRATIC_ATTENUATION = 0x1209;
 const GLenum GL_QUADS = 7;
+const GLenum GL_QUERY_RESULT = 0x8866;
+const GLenum GL_QUERY_RESULT_AVAILABLE = 0x8867;
 const GLenum GL_R = 0x2002;
 const GLenum GL_R8 = 0x8229;
 const GLenum GL_READ_BUFFER = 0x0C02;
@@ -160,6 +163,7 @@ const GLenum GL_RGBA = 0x1908;
 const GLenum GL_RGBA8 = 0x8058;
 const GLenum GL_RGB_SCALE = 0x8573;
 const GLenum GL_S = 0x2000;
+const GLenum GL_SAMPLES_PASSED = 0x8914;
 const GLenum GL_SCISSOR_BOX = 0x0C10;
 const GLenum GL_SCISSOR_TEST = 0x0C11;
 const GLenum GL_SMOOTH = 0x1D01;
@@ -235,6 +239,7 @@ const GLenum GL_ZERO = 0;
     X(void, glAlphaFunc, (GLenum func, GLclampf ref)) \
     X(void, glAttachShader, (GLuint program, GLuint shader)) \
     X(void, glBegin, (GLenum mode)) \
+    X(void, glBeginQuery, (GLenum target, GLuint query)) \
     X(void, glBindBuffer, (GLenum target, GLuint buffer)) \
     X(void, glBlitFramebuffer, (GLint fromX, GLint fromY, GLint fromX2, GLint fromY2, GLint toX, GLint toY, GLint toX2, GLint toY2, GLbitfield mask, GLenum filter)) \
     X(void, glBindFramebuffer, (GLenum target, GLuint framebuffer)) \
@@ -283,6 +288,7 @@ const GLenum GL_ZERO = 0;
     X(void, glEnableClientState, (GLenum cap)) \
     X(void, glEnd, ()) \
     X(void, glEndList, ()) \
+    X(void, glEndQuery, (GLenum target)) \
     X(void, glFinish, ()) \
     X(void, glFogf, (GLenum pname, GLfloat param)) \
     X(void, glFogfv, (GLenum pname, const GLfloat* params)) \
@@ -293,6 +299,7 @@ const GLenum GL_ZERO = 0;
     X(void, glGenFramebuffers, (GLsizei n, GLuint* framebuffers)) \
     X(GLuint, glGenLists, (GLsizei range)) \
     X(void, glGenProgramsARB, (GLsizei n, GLuint* programs)) \
+    X(void, glGenQueries, (GLsizei n, GLuint* queries)) \
     X(void, glGenRenderbuffers, (GLsizei n, GLuint* renderbuffers)) \
     X(void, glGenTextures, (GLsizei n, GLuint* textures)) \
     X(void, glGenVertexArrays, (GLsizei n, GLuint* arrays)) \
@@ -302,6 +309,7 @@ const GLenum GL_ZERO = 0;
     X(void, glGetIntegerv, (GLenum pname, GLint* params)) \
     X(void, glGetProgramInfoLog, (GLuint program, GLsizei bufSize, GLsizei* length, GLchar* infoLog)) \
     X(void, glGetProgramiv, (GLuint program, GLenum pname, GLint* params)) \
+    X(void, glGetQueryObjectuiv, (GLuint query, GLenum pname, GLuint* params)) \
     X(void, glGetShaderInfoLog, (GLuint shader, GLsizei bufSize, GLsizei* length, GLchar* infoLog)) \
     X(void, glGetShaderiv, (GLuint shader, GLenum pname, GLint* params)) \
     X(const GLubyte*, glGetString, (GLenum name)) \
@@ -365,6 +373,7 @@ const GLenum GL_ZERO = 0;
     X(void, glUniform4i, (GLint location, GLint v0, GLint v1, GLint v2, GLint v3)) \
     X(void, glUseProgram, (GLuint program)) \
     X(void, glVertex2f, (GLfloat x, GLfloat y)) \
+    X(void, glVertex3f, (GLfloat x, GLfloat y, GLfloat z)) \
     X(void, glVertexPointer, (GLint size, GLenum type, GLsizei stride, const GLvoid* ptr)) \
     X(void, glViewport, (GLint x, GLint y, GLsizei width, GLsizei height))
 

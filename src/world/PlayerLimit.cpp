@@ -73,7 +73,13 @@ void PlayerLimit::choose(int most) {
         if (isMarked || self.faceEntity == 32768 + id || player->faceEntity == 32768 + players.selfId) knownUntil_[id] = client_.cycle + KNOWN_FOR;
         const int64_t x = player->xFine - self.xFine, y = player->yFine - self.yFine;
         int64_t distance = x * x + y * y;
-        if (client_.cycle < knownUntil_[id]) distance = -1;
+        player->isKnown = client_.cycle < knownUntil_[id];
+        if (player->isKnown) player->isHidden = false;
+        if (player->isHidden) {  // takes no memory, but is looked for (PlayerSight)
+            player->isLeftOut = player->isUnder = false;
+            continue;
+        }
+        if (player->isKnown) distance = -1;
         else if (player->isLeftOut) distance += (int64_t)STAYS_WITHIN * STAYS_WITHIN + 2 * STAYS_WITHIN * std::max(std::abs(x), std::abs(y));  // at least, without a root
         candidates_.push_back({player.get(), id, distance});
     }

@@ -29,6 +29,7 @@
 #include "world/NpcList.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
+#include "world/PlayerSight.h"
 #include "world/User.h"
 
 namespace rt4 {
@@ -137,6 +138,10 @@ Ref<Model> Player::getAttachedModel(Client& client) {
 
 void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int height, int y, int64_t key, int level) {
     if (appearance == nullptr) return;
+    const PlayerSight::Place place = {pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y};
+    const bool mayHide = client.playerSight.isOn && this != client.players.self.get() && !isKnown && size == 1 && appearance->npcId == -1 && attachment.entity == nullptr;
+    if (!mayHide) isHidden = false;
+    if (isHidden) return client.playerSight.look(*this, place);
     const BodyPose pose = getPose(client, lowDetail);
     Ref<Model> body = appearance->getBodyModel(client, pose);
     if (body == nullptr) return;
@@ -193,6 +198,7 @@ void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cam
         model->pickable = true;
         model->render(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
     }
+    if (mayHide) client.playerSight.look(*this, place);
 }
 
 } // namespace rt4
