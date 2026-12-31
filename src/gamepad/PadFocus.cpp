@@ -17,6 +17,7 @@
 #include "gamepad/PadWheel.h"
 #include "graphics/GlRenderer.h"
 #include "net/ClientProt.h"
+#include "ui/DisplayMode.h"
 #include "ui/Component.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
@@ -146,7 +147,7 @@ void press(Client& client, Hidden& my, int button, const Spot& at) {
 // Whether it is in the panel the tabs open.
 bool inPanel(Client& client, const Spot& s) {
     if (s.window || s.id >> 16 == client.interfaces.topLevelInterface) return false;
-    if (!client.gl.enabled) return s.x() > 516 && s.y() > 200;
+    if (!client.displayMode.hasHdView()) return s.x() > 516 && s.y() > 200;
     return s.x() > client.canvasWidth - 240 && s.y() > client.canvasHeight - 320;
 }
 
@@ -424,9 +425,9 @@ void PadFocus::openTab(const Text& name, bool panel) {
         my.tab = t.spot;
         enter(my, my.tab, false);
         press(client_, my, 1, my.tab);
-        my.openedTab = client_.gl.enabled && panel;  // there a tab can be closed again
+        my.openedTab = client_.displayMode.hasHdView() && panel;  // there a tab can be closed again
         my.opening = OPEN_TIME;
-        my.again = !client_.gl.enabled || !panel;
+        my.again = !client_.displayMode.hasHdView() || !panel;
         return;
     }
 }

@@ -5,6 +5,7 @@
 
 #include "cache/FileOnDisk.h"
 #include "cache/MediaFiles.h"
+#include "cache/Packing.h"
 #include "core/Arrays.h"
 #include "core/Errors.h"
 
@@ -15,7 +16,7 @@ const char* const PlaceFiles::INDEX = "console_places.idx";
 
 namespace {
 
-const uint32_t MAGIC = 0x31505452;  // RTP1
+const uint32_t MAGIC = 0x33505452;  // RTP3
 
 } // namespace
 
@@ -23,20 +24,23 @@ PlaceFiles::PlaceFiles() = default;
 PlaceFiles::~PlaceFiles() = default;
 
 void PlaceFiles::open(const Open& file, int64_t most) {
-    entries_.clear();
+    most_ = most;
+    squares_.clear();
+    for (Kept& kept : kept_) kept = Kept();
     written = used = 0;
-    data_ = file(DATA, most);
-    index_ = file(INDEX, most);
-    readIndex();
-    if (!entries_.empty()) return;
-    // There is none, or it is from another version, or the packs were full: both afresh
+    data_ = file(DATA, INT64_MAX);
+    index_ = file(INDEX, INT64_MAX);
+    if (readIndex()) return;
+    // There is none, or it is from another version: both afresh
     close();
     file(DATA, 1)->close();
     file(INDEX, 1)->close();
-    data_ = file(DATA, most);
-    index_ = file(INDEX, most);
+    data_ = file(DATA, INT64_MAX);
+    index_ = file(INDEX, INT64_MAX);
     index_->write(0, &MAGIC, 4);
 }
+
+int64_t PlaceFiles::size() const { return data_->length(); }
 
 void PlaceFiles::close() {
     for (Owned<FileOnDisk>* const file : {&data_, &index_}) {
@@ -46,62 +50,103 @@ void PlaceFiles::close() {
     isActive_ = false;
 }
 
-void PlaceFiles::readIndex() {
+bool PlaceFiles::readIndex() {
     try {
         uint32_t magic = 0;
-        if (index_->length() < 4) return;
+        if (index_->length() < 4) return false;
         index_->readFully(0, &magic, 4);
-        if (magic != MAGIC) return;
-        std::vector<Entry> all((size_t)((index_->length() - 4) / (int64_t)sizeof(Entry)));
-        if (!all.empty()) index_->readFully(4, all.data(), (int)(all.size() * sizeof(Entry)));
-        entries_.reserve(all.size());
-        for (size_t i = 0; i < all.size(); i++) {
-            const Entry& entry = all[i];
-            // The numbers have to stay those in the file. A pack that can't be right is made again.
-            const bool isRight = entry.length <= (uint32_t)LONGEST && (int64_t)entry.at * UNIT + entry.length <= data_->length();
-            entries_.push_back({isRight ? entry : Entry{entry.place, 0, 0, 0}, (int)i});
+        if (magic != MAGIC) return false;
+        const int count = (int)((index_->length() - 4) / (int64_t)sizeof(Directory));
+        for (int i = 0; i < count; i++) {
+            int32_t square;
+            index_->readFully(4 + i * (int64_t)sizeof(Directory), &square, 4);
+            squares_.push_back({square, i});
         }
-        std::sort(entries_.begin(), entries_.end(), [](const Kept& a, const Kept& b) { return a.entry.place < b.entry.place; });
-        if (data_->length() == 0) entries_.clear();
+        std::sort(squares_.begin(), squares_.end());
+        return true;
     } catch (const IoError&) {
-        entries_.clear();
+        squares_.clear();
+        return false;
     }
 }
 
-std::vector<PlaceFiles::Kept>::iterator PlaceFiles::entryOf(uint32_t place) {
-    return std::lower_bound(entries_.begin(), entries_.end(), place, [](const Kept& each, uint32_t wanted) { return each.entry.place < wanted; });
+PlaceFiles::Place PlaceFiles::placeOf(What what, int tileX, int tileY) {
+    return {(tileX >> 6 & 0xFF) << 8 | (tileY >> 6 & 0xFF), what == OBJECTS ? (tileX >> 3 & 7) << 3 | (tileY >> 3 & 7) : BLOCKS + (what - TYPES)};
 }
 
-namespace {
+PlaceFiles::Kept* PlaceFiles::directoryOf(int32_t square) {
+    Kept* oldest = &kept_[0];
+    for (Kept& kept : kept_) {
+        if (kept.directory.square == square) {
+            kept.used = ++uses_;
+            return &kept;
+        }
+        if (kept.used < oldest->used) oldest = &kept;
+    }
+    const auto found = std::lower_bound(squares_.begin(), squares_.end(), std::make_pair(square, (int32_t)0));
+    if (found == squares_.end() || found->first != square) return nullptr;
+    *oldest = Kept();
+    Directory directory;
+    index_->readFully(4 + found->second * (int64_t)sizeof(Directory), &directory, (int)sizeof directory);
+    directory.square = square;
+    oldest->directory = directory;
+    oldest->number = found->second;
+    oldest->used = ++uses_;
+    return oldest;
+}
 
-uint32_t numberOf(PlaceFiles::What what, int tileX, int tileY) { return (uint32_t)what << 28 | (uint32_t)(tileX >> 3 & 0x3FFF) << 14 | (uint32_t)(tileY >> 3 & 0x3FFF); }
+PlaceFiles::Entry PlaceFiles::entryOf(const Place& place) {
+    try {
+        const Kept* const kept = directoryOf(place.square);
+        if (kept == nullptr) return Entry();
+        const Entry entry = kept->directory.entries[place.number];
+        // One that can't be right is made again.
+        const bool isRight = entry.length >= 4 && entry.length <= (uint32_t)LONGEST && (int64_t)entry.at * UNIT + entry.length <= data_->length();
+        return isRight ? entry : Entry();
+    } catch (const IoError&) {
+        return Entry();
+    }
+}
 
-} // namespace
+void PlaceFiles::setEntry(const Place& place, const Entry& entry) {
+    Kept* kept = directoryOf(place.square);
+    if (kept == nullptr) {
+        Directory directory;
+        directory.square = place.square;
+        const int number = (int)squares_.size();
+        index_->write(4 + number * (int64_t)sizeof(Directory), &directory, (int)sizeof directory);
+        squares_.insert(std::lower_bound(squares_.begin(), squares_.end(), std::make_pair(place.square, (int32_t)0)), {place.square, number});
+        kept = directoryOf(place.square);
+    }
+    index_->write(4 + kept->number * (int64_t)sizeof(Directory) + 4 + place.number * (int64_t)sizeof(Entry), &entry, (int)sizeof entry);
+    kept->directory.entries[place.number] = entry;
+}
 
 void PlaceFiles::begin(What what, int tileX, int tileY) {
     if (isActive_) end();
     isActive_ = isOpen();
     isRead_ = false;
-    place_ = numberOf(what, tileX, tileY);
+    place_ = placeOf(what, tileX, tileY);
 }
 
-void PlaceFiles::beginWith(What what, int tileX, int tileY) { if (isActive_) others_.push_back(numberOf(what, tileX, tileY)); }
+void PlaceFiles::beginWith(What what, int tileX, int tileY) { if (isActive_) others_.push_back(placeOf(what, tileX, tileY)); }
 
 void PlaceFiles::readPacks() {
     isRead_ = true;
     readPack(place_);
-    for (const uint32_t other : others_) readPack(other);
+    for (const Place& other : others_) readPack(other);
 }
 
-void PlaceFiles::readPack(uint32_t place) {
-    const auto found = entryOf(place);
-    if (found == entries_.end() || found->entry.place != place || found->entry.length < 4) return;
-    const Entry& entry = found->entry;
+void PlaceFiles::readPack(const Place& place) {
+    const Entry entry = entryOf(place);
+    if (entry.length == 0) return;
     const size_t before = things_.size();
     try {
-        const Array<int8_t> bytes((int)entry.length);
+        Array<int8_t> bytes((int)entry.length);
         data_->readFully((int64_t)entry.at * UNIT, bytes.data(), (int)entry.length);
         if (MediaFiles::checkOf(bytes.data(), bytes.length()) != entry.check) return;
+        if (Packing::isPacked(bytes.data(), bytes.length())) bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
+        if (bytes == nullptr) return;
         MediaBytes from(bytes);
         int32_t count = 0;
         from.one(count);
@@ -178,17 +223,20 @@ void PlaceFiles::write() {
     for (const Found& old : things_) if (!isReplaced(old.thing)) out.all(old.pack.data() + old.start, old.thing.length);
     for (const Added& added : added_) if (added.bytes.length() > 0) out.all(added.bytes.data(), added.bytes.length());
 
+    std::vector<int8_t> packed = Packing::pack(out.bytes.data(), (int)length);
+    if (!packed.empty()) {
+        out.bytes.swap(packed);
+        length = (int64_t)out.bytes.size();
+    }
+
     const auto units = [](int64_t bytes) { return (bytes + UNIT - 1) / UNIT; };
     try {
-        auto found = entryOf(place_);
-        const bool isNew = found == entries_.end() || found->entry.place != place_;
-        const bool fits = !isNew && found->entry.length > 0 && units(length) <= units(found->entry.length);
-        const Entry entry = {place_, fits ? found->entry.at : (uint32_t)units(data_->length()), (uint32_t)length, MediaFiles::checkOf(out.bytes.data(), (int)length)};
+        const Entry before = entryOf(place_);
+        const bool fits = before.length > 0 && units(length) <= units(before.length);
+        const Entry entry = {fits ? before.at : (uint32_t)units(data_->length()), (uint32_t)length, MediaFiles::checkOf(out.bytes.data(), (int)length)};
+        if ((int64_t)entry.at * UNIT + length > most_) return;
         data_->write((int64_t)entry.at * UNIT, out.bytes.data(), (int)length);
-        const int number = isNew ? (int)entries_.size() : found->number;
-        index_->write(4 + number * (int64_t)sizeof(Entry), &entry, (int)sizeof(Entry));
-        if (isNew) entries_.insert(found, {entry, number});
-        else found->entry = entry;
+        setEntry(place_, entry);
         written++;
     } catch (const IoError&) {  // the disk or the file is full: it works without
     }

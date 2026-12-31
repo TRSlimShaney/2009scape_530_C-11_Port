@@ -717,7 +717,7 @@ void show(Client& client, bool isEverything) {
     if (client.gl.enabled) {
         client.gl.swapBuffers();
         client.screenAreas.showAll();
-    } else if ((client.state == Client::PLAYING || client.state == Client::TITLE) && client.cheats.rectDebug == 0 && !isEverything) {
+    } else if ((client.state == Client::PLAYING || client.state == Client::TITLE) && client.cheats.rectDebug == 0 && !isEverything && !client.displayMode.hasHdView()) {
         for (int i = 0; i < client.screenAreas.count; i++) {
             ScreenAreas::Area& area = client.screenAreas.all[i];
             if (area.isChanged) client.raster.frameBuffer->show(area.x, area.y, area.width, area.height);
@@ -947,7 +947,7 @@ void Client::mainRedraw() {
     followWindow(*this);
     const bool isEverything = fullRedraw.exchange(false);
     if (isEverything) paintFrameLetterbox();
-    if (gl.enabled) screenAreas.redrawAll();
+    if (displayMode.hasHdView()) screenAreas.redrawAll();
     draw(*this, isEverything);
     if (state != STARTING) show(*this, isEverything);
     if (loading.isDone) Caches::age(*this);

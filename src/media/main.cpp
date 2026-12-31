@@ -1,12 +1,18 @@
 // Makes what a console would take too long for, ahead of the game (cache/MediaFiles.h).
 //
-//   rt4-media <folder with main_file_cache.dat2>
+//   rt4-media <folder with main_file_cache.dat2> [<the server's xteas.json>]
+//
+// With the keys of the maps, which the server has, what stands in each place is made ahead, too (cache/PlaceFiles.h).
 //
 // It is put beside the game's files, to be copied with them to the console's hard drive. What is up to date is left as it
 // is, so that after a change of the game's files little is made.
 #include <cstdio>
 #include <exception>
+#include <cstdlib>
+#include <fstream>
 #include <functional>
+#include <iterator>
+#include <map>
 #include <set>
 #include <string>
 
@@ -15,6 +21,7 @@
 #include "audio/VorbisSound.h"
 #include "cache/DiskCache.h"
 #include "cache/MediaFiles.h"
+#include "cache/Packing.h"
 #include "client/Archives.h"
 #include "client/Client.h"
 #include "config/ConsoleProfile.h"
@@ -35,6 +42,9 @@
 #include "graphics/SoftwareFont.h"
 #include "graphics/Textures.h"
 #include "ui/DisplayMode.h"
+#include "world/LocModels.h"
+#include "world/MapLoader.h"
+#include "world/MapLocs.h"
 
 namespace {
 
@@ -81,6 +91,88 @@ std::set<int> lockedGroups(Js5& maps) {
     return all;
 }
 
+// The keys by the region's number (x << 8 | y), from a file like {"xteas": [{"regionId": "6234", "keys": "1,2,3,4"}, ...]}
+std::map<int, MapLoader::Key> readKeys(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) throw IoError("Can't read " + path);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::map<int, MapLoader::Key> all;
+    // The count numbers after a name, whatever stands between them
+    const auto numbers = [](const std::string& part, const char* name, int* to, int count) {
+        size_t at = part.find(name);
+        if (at == std::string::npos) return false;
+        at += std::string(name).size();
+        for (int i = 0; i < count; i++) {
+            at = part.find_first_of("-0123456789", at);
+            if (at == std::string::npos) return false;
+            char* end;
+            to[i] = (int)std::strtoll(part.c_str() + at, &end, 10);
+            at = (size_t)(end - part.c_str());
+        }
+        return true;
+    };
+    for (size_t end = text.find('}'); end != std::string::npos; end = text.find('}', end + 1)) {
+        const size_t start = text.rfind('{', end);
+        if (start == std::string::npos) continue;
+        const std::string part = text.substr(start, end - start);
+        int region, key[4];
+        if (!numbers(part, "\"regionId\"", &region, 1) || !numbers(part, "\"keys\"", key, 4)) continue;
+        for (int i = 0; i < 4; i++) all[region][i] = key[i];
+    }
+    if (all.empty()) throw IoError(path + " has no keys of maps");
+    return all;
+}
+
+// The packs of all places whose maps can be read
+void makePlaces(Client& client, Js5& maps, const std::string& keyFile) {
+    const std::map<int, MapLoader::Key> keys = readKeys(keyFile);
+    PlaceFiles& places = client.mediaFiles.places;
+    std::map<int, Array<int8_t>> kept;
+    std::set<int> withoutKey, wrong;
+    const auto locsOf = [&](bool isUnderwater) {
+        return [&, isUnderwater](int x, int y) -> Array<int8_t> {
+            if (x < 0 || y < 0 || x > 255 || y > 255) return nullptr;
+            const int group = maps.getGroupId(Text(isUnderwater ? "ul" : "l") + Text::number(x) + "_" + Text::number(y));
+            if (group == -1) return nullptr;
+            const auto found = kept.find(group);
+            if (found != kept.end()) return found->second;
+            const auto key = keys.find(x << 8 | y);
+            Array<int8_t> data = isUnderwater || key == keys.end() ? maps.fetchFile(group, 0) : maps.fetchFile(group, 0, key->second);
+            maps.discardUnpacked(group);
+            // Only what could be unpacked is kept.
+            if (data == nullptr || !client.mediaFiles.has(MediaFiles::GROUP + Archives::MAPS, group, maps.getGroupChecksum(group))) {
+                if (!isUnderwater) (key == keys.end() ? withoutKey : wrong).insert(x << 8 | y);
+                data = nullptr;
+            }
+            return kept[group] = data;
+        };
+    };
+    const int64_t before = places.size();
+    int regions = 0;
+    for (int x = 0; x < 256; x++) {
+        for (int y = 0; y < 256; y++) {
+            for (const bool isUnderwater : {false, true}) {
+                const auto locs = locsOf(isUnderwater);
+                if (locs(x, y) == nullptr) continue;
+                if (!isUnderwater) regions++;
+                MapLocs::makePacks(client, x, y, locs, isUnderwater);
+                client.locModels.clear();
+            }
+        }
+        // Three columns are in use at once.
+        if (x % 4 == 3) kept.clear();
+    }
+    std::printf("%-28s %6d, %6d made, %4d without a key, %d with a wrong one, %.1f MB\n", "map squares", regions, places.written, (int)withoutKey.size(), (int)wrong.size(), (double)(places.size() - before) / 1e6);
+    const auto list = [](const char* what, const std::set<int>& ids) {
+        if (ids.empty()) return;
+        std::printf("%s:", what);
+        for (const int id : ids) std::printf(" %d", id);
+        std::printf("\n");
+    };
+    list("without a key", withoutKey);
+    list("with a wrong key", wrong);
+}
+
 std::set<int> groupsOf(Js5& archive) {
     std::set<int> all;
     for (int group = 0; group < archive.capacity(); group++) if (archive.getGroupCapacity(group) > 0) all.insert(group);
@@ -112,10 +204,11 @@ private:
     MediaFiles& media_;
 };
 
-int run(const std::string& folder) {
+int run(const std::string& folder, const std::string& keyFile) {
     typedef Archives A;
     LocalizedText::setLanguage(0);
     ConsoleProfile::turn(true);
+    Packing::level = 9;
     DiskCache files;
     files.open(folder);
     Borrowed<Js5> all[A::COUNT];
@@ -180,6 +273,13 @@ int run(const std::string& folder) {
         });
     }
     std::printf("%s: %.0f MB\n", MediaFiles::DATA, (double)media.size() / 1e6);
+    if (!keyFile.empty()) {
+        all[A::LOCS]->keepsFilesByPlace = true;
+        client->simpleModels.isOn = true;
+        media.places.open([&](const char* name, int64_t most) { return makeOwned<FileOnDisk>(folder + "/" + name, FileOnDisk::READ_WRITE, most); });
+        makePlaces(*client, all[A::MAPS], keyFile);
+        std::printf("%s: %.0f MB\n", PlaceFiles::DATA, (double)media.places.size() / 1e6);
+    }
     if (media.wasted() > 0) std::printf("%.1f MB of it have been replaced. To be rid of them, delete %s and %s, and run this again.\n", (double)media.wasted() / 1e6, MediaFiles::DATA, MediaFiles::INDEX);
     media.close();
     return 0;
@@ -188,13 +288,13 @@ int run(const std::string& folder) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::fprintf(stderr, "usage: %s <folder with main_file_cache.dat2>\n", argv[0]);
+    if (argc != 2 && argc != 3) {
+        std::fprintf(stderr, "usage: %s <folder with main_file_cache.dat2> [<the server's xteas.json>]\n", argv[0]);
         return 2;
     }
     int code = 1;
     try {
-        code = run(argv[1]);
+        code = run(argv[1], argc == 3 ? argv[2] : "");
     } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4-media: %s\n", e.what());
     }

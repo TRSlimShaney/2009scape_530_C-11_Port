@@ -55,6 +55,7 @@ using namespace rt4;
 
 #include "audio/SynthSound.h"
 #include "cache/MediaFiles.h"
+#include "cache/Packing.h"
 #include "graphics/Texels.h"
 
 namespace {
@@ -495,13 +496,14 @@ void testTexels(Textures& textures, const std::string& images) {
 
 // Not in the original: what MediaFiles keeps is the same as what it was made from: the first time, from the disk, and after
 // damage.
-void testMedia(const std::string& cache) {
+void testMedia(const std::string& cache, bool isPacked) {  // isPacked: at first, as rt4-media does; the game has to read it
     const auto open = [](const char* name, int64_t most) { return makeOwned<FileOnDisk>(std::string("test_assets_") + name, FileOnDisk::READ_WRITE, most); };
     const auto removeAll = [] { for (const char* const name : {MediaFiles::DATA, MediaFiles::INDEX}) std::remove((std::string("test_assets_") + name).c_str()); };
     const int ARCHIVES[] = {1, 8, 12, 13, 20}, MODELS = 7, WORLD_MAPS = 23, EFFECTS = 4;
     removeAll();
     int wrong = 0, things = 0;
     for (int round = 0; round < 3; round++) {
+        Packing::level = isPacked && round == 0 ? 1 : 0;
         if (round == 2) {
             FileOnDisk file(std::string("test_assets_") + MediaFiles::DATA, FileOnDisk::READ_WRITE);
             const int8_t damage = 77;
@@ -553,12 +555,12 @@ void testMedia(const std::string& cache) {
     }
     removeAll();
     if (wrong > 0) mismatches++;
-    std::printf("%s media files: %d things, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", things, wrong);
+    std::printf("%s media files%s: %d things, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", isPacked ? ", packed" : "", things, wrong);
 }
 
 // Not in the original: the packs of places have what they were given, also after a new start, more of it, damage and when they
 // are full.
-void testPlaces() {
+void testPlaces(bool isPacked) {
     const auto open = [](const char* name, int64_t most) { return makeOwned<FileOnDisk>(std::string("test_assets_") + name, FileOnDisk::READ_WRITE, most); };
     const auto removeAll = [] { for (const char* const name : {PlaceFiles::DATA, PlaceFiles::INDEX}) std::remove((std::string("test_assets_") + name).c_str()); };
     removeAll();
@@ -573,7 +575,7 @@ void testPlaces() {
     // How many of a place's things it had, with the others given to it
     const auto visit = [&](PlaceFiles& files, int place, int count, int source) {
         int had = 0;
-        files.begin(PlaceFiles::NEIGHBORS, 3200 + place * 8 % 128, 3200 + place / 16 * 8);
+        files.begin(PlaceFiles::OBJECTS, 3200 + place * 8 % 128, 3200 + place / 16 * 8);
         for (int id = 0; id < count; id++) {
             const Array<int8_t> right = thing(place, id), kept = files.read(3, id, source);
             if (kept == nullptr) { files.add(3, id, source, right); continue; }
@@ -589,21 +591,23 @@ void testPlaces() {
         return had;
     };
     {
+        Packing::level = isPacked ? 1 : 0;
         PlaceFiles files;
         files.open(open);
-        check(visitAll(files, 20, 1) == 0 && files.written == PLACES && files.count() == PLACES, "at first there is nothing");
+        check(visitAll(files, 20, 1) == 0 && files.written == PLACES, "at first there is nothing");
         check(visitAll(files, 20, 1) == PLACES * 20 && files.written == PLACES, "all is there");
         check(visitAll(files, 30, 1) == PLACES * 20 && visitAll(files, 30, 1) == PLACES * 30, "more");
         files.close();
+        Packing::level = 0;
     }
     {
         PlaceFiles files;
         files.open(open);
-        check(files.count() == PLACES && visitAll(files, 30, 1) == PLACES * 30 && files.written == 0, "after a new start");
+        check(visitAll(files, 30, 1) == PLACES * 30 && files.written == 0, "after a new start");
         check(visitAll(files, 30, 2) == 0 && visitAll(files, 30, 2) == PLACES * 30, "from something else");
         files.begin(PlaceFiles::TYPES, 0, 0);  // several at once, and only to read
-        files.beginWith(PlaceFiles::NEIGHBORS, 3200, 3200);
-        files.beginWith(PlaceFiles::NEIGHBORS, 3208, 3200);
+        files.beginWith(PlaceFiles::OBJECTS, 3200, 3200);
+        files.beginWith(PlaceFiles::OBJECTS, 3208, 3200);
         const Array<int8_t> first = files.read(3, 5, 2), missing = files.read(3, 500, 2);
         files.add(3, 500, 2, thing(0, 5));
         const int written = files.written;
@@ -622,17 +626,16 @@ void testPlaces() {
         files.close();
     }
     removeAll();
-    for (int turn = 0; turn < 3; turn++) {  // with room for a few packs only
+    for (int turn = 0; turn < 3; turn++) {  // with room for some of them only
         PlaceFiles files;
         files.open(open, 400 << 10);
-        visitAll(files, 30, 1);
-        visitAll(files, 30, 1);
-        check(files.count() > 5 && files.count() < PLACES, "when full");
+        const int before = visitAll(files, 30, 1), after = visitAll(files, 30, 1);
+        check(before == (turn == 0 ? 0 : after) && after > 5 * 30 && after < PLACES * 30 && files.size() <= 400 << 10, "when full");
         files.close();
     }
     removeAll();
     if (wrong > 0) mismatches++;
-    std::printf("%s packs of places, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", wrong);
+    std::printf("%s packs of places%s, %d wrong\n", wrong == 0 ? "ok  " : "FAIL", isPacked ? ", packed" : "", wrong);
 }
 
 int run(int argc, char** argv) {
@@ -671,8 +674,10 @@ int run(int argc, char** argv) {
     step = "texels";
     testTexels(*low, argc > 3 ? argv[3] : "");
     step = "media files";
-    testMedia(argv[1]);
-    testPlaces();
+    for (const bool isPacked : {false, true}) {
+        testMedia(argv[1], isPacked);
+        testPlaces(isPacked);
+    }
 
     step = "fonts";
     theClient().sprites.init(sprites);

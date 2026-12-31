@@ -101,7 +101,7 @@ void GameShell::placeCanvas(int mode) {
     const platform::Window::Size size = window()->size();
     frameWidth = size.width;
     frameHeight = size.height;
-    const bool isFixed = mode < 2;
+    const bool isFixed = mode < 2 && !ConsoleProfile::isWide();
     canvasWidth = isFixed ? 765 : frameWidth;
     canvasHeight = isFixed ? 503 : frameHeight;
     leftMargin = isFixed ? (frameWidth - 765) / 2 : 0;
@@ -115,11 +115,14 @@ void GameShell::useConsolePicture() {
     const platform::Window::Size shape = ConsoleProfile::isWide() ? platform::Window::Size{16, 9} : platform::Window::Size{4, 3};
     // At least as large as the picture on both sides
     const int least = std::max(ConsoleProfile::height(), (ConsoleProfile::width() * shape.height + shape.width - 1) / shape.width);
-    const int height = std::max(mainWindow->shownSize().height, ConsoleProfile::isWide() ? +ConsoleProfile::HEIGHT : least);
+    const int height = std::max(mainWindow->shownSize().height, ConsoleProfile::isWide() && !ConsoleProfile::isSd() ? +ConsoleProfile::HEIGHT : least);
     mainWindow->setPicture({ConsoleProfile::width(), ConsoleProfile::height()}, shape, !ConsoleProfile::isSd(),
                            ConsoleProfile::isSd() ? platform::Window::Size{ConsoleProfile::SD_OUTPUT_WIDTH, ConsoleProfile::SD_OUTPUT_HEIGHT} : platform::Window::Size{0, 0});
     mainWindow->setSize((height * shape.width + shape.height - 1) / shape.height, height);
     updateCanvasSize();
+    // The software renderer's picture has the canvas's size.
+    const Owned<FrameBuffer>& picture = client_.raster.frameBuffer;
+    if (ConsoleProfile::isSd() && picture != nullptr && (picture->width != canvasWidth || picture->height != canvasHeight)) client_.raster.frameBuffer = FrameBuffer::create(client_, canvasWidth, canvasHeight);
 }
 
 void GameShell::updateCanvasSize() {

@@ -3,7 +3,8 @@
 // drawn. rt4-media makes it all. What is missing, or was made from something that has changed since, the game makes as
 // without these files, and keeps for the next time.
 //
-// console_media.dat has the things one after the other, each in one piece, so that it takes a single read.
+// console_media.dat has the things one after the other, each in one piece, so that it takes a single read. Most are packed
+// (Packing).
 // console_media.idx says where they are: MAGIC, then for each kind the places of its PAGES pages, then the pages, each with
 // PER_PAGE entries. The numbers are in the byte order of the computer: a big-endian console, such as the Wii, needs files
 // that were made for it.
@@ -53,7 +54,7 @@ public:
     bool has(int kind, int id, int source);
     Array<int8_t> read(int kind, int id, int source);  // null if there is none that is up to date and sound
     void write(int kind, int id, int source, const void* bytes, int length);
-    bool isInPlace(int kind, int id, int source);  // whether the pack of the place has all that is read for it
+    int lengthInPlace(int kind, int id, int source);  // in the pack of the place; -1 if that hasn't got it
     // For what is too large to have in memory, a part at a time. It isn't checked for damage.
     int lengthOf(int kind, int id, int source);  // -1 if there is none
     bool readPart(int kind, int id, int source, int from, void* to, int length);
@@ -65,11 +66,13 @@ public:
 private:
     static const int PAGES = 256, PER_PAGE = 256;
     static const int UNIT = 16;  // bytes: where a thing can begin
+    static const uint32_t IS_PACKED = 0x80000000;
     struct Entry {
-        uint32_t at, length;  // in units, from 1 on; 0 is none
+        uint32_t at, length;  // in units, from 1 on; 0 is none. In bytes, with IS_PACKED if Packing made it smaller
         int32_t source;
         uint32_t check;
     };
+    static int bytesOf(const Entry& entry) { return (int)(entry.length & ~IS_PACKED); }  // in the file
 
     Owned<FileOnDisk> data_, index_;
     std::vector<uint32_t> pages_;  // 0: there is none

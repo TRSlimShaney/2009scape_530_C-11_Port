@@ -275,7 +275,7 @@ int countMissingFiles(Client& client, Hidden& my) {
 int countMissingModels(Client& client, const Region& region, const Array<int8_t>& locs) {
     if (locs == nullptr) return 0;
     PlaceFiles& places = client.mediaFiles.places;
-    if (!client.scene.dynamicMapRegion) places.begin(locs == region.underwaterLocs.data ? PlaceFiles::WATER_TYPES : PlaceFiles::TYPES, region.x * 64, region.y * 64);
+    if (!client.scene.dynamicMapRegion) places.begin(locs == region.underwaterLocs.data ? PlaceFiles::WATER_SQUARE : PlaceFiles::TYPES, region.x * 64, region.y * 64);
     // Any tile of a map that is put together may be used.
     const int fromX = client.scene.dynamicMapRegion ? 10 : region.tileX(client), fromY = client.scene.dynamicMapRegion ? 10 : region.tileY(client);
     int missing = 0, id = -1;

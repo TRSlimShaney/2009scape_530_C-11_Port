@@ -27,6 +27,9 @@ public:
     static const float EXPONENTS[4];  // of the brightness setting, from 1 on
     void useBrightness();  // that the settings ask for
     int getWindowMode();
+    // Whether the scene is as in HD: below the interfaces, and seen from farther away in a large window
+    bool hasHdView();
+    int modeInGame();  // getWindowMode, but on the login screen already that of the game
     // width, height: for full screen. Falls back to another mode when it can't be done.
     void setWindowMode(bool replaceCanvas, int newMode, int width, int height);
     int64_t canvasReplaceTime = 0;  // when the window's new size is settled and needs that; 0 for never

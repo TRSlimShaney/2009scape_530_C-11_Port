@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <map>
 #include <vector>
 
 #include "audio/MixerPcmStream.h"
@@ -47,7 +48,7 @@ struct Effect {
         if (--delay < -MAX_LATE) return true;
         if (sound == nullptr) {
             int ticks = 0;
-            sound = SynthSound::get(client.archives.all[Archives::SOUNDS], id, 0, &ticks);
+            sound = client.soundPlayer.get(id, &ticks);
             if (sound == nullptr) return false;
             delay += ticks;
         }
@@ -66,6 +67,11 @@ struct Effect {
 
 struct SoundPlayer::Hidden {
     std::vector<Effect> waiting;
+    struct Shared {
+        Ref<PcmSound> sound;
+        int ticks;
+    };
+    std::map<int, Shared> shared;  // by the sound's number * 2, + 1 without the silence
 };
 
 namespace {
@@ -101,6 +107,25 @@ void SoundPlayer::playSeqSound(int yFine, const Ref<SeqType>& seqType, int xFine
     const int range = effect[0] & 0x1F;
     if (range != 0) playAt((xFine - 64) / 128, (yFine - 64) / 128, range, loops, id, 0);
     else if (self) play(loops, id, 0);
+}
+
+Ref<PcmSound> SoundPlayer::get(int id, int* ticks) {
+    Js5& archive = client_.archives.all[Archives::SOUNDS];
+    if (archive.media() == nullptr) return SynthSound::get(archive, id, 0, ticks);
+    std::map<int, Hidden::Shared>& shared = hidden->shared;
+    const int key = id * 2 + (ticks != nullptr);
+    const auto found = shared.find(key);
+    if (found != shared.end()) {
+        if (ticks != nullptr) *ticks = found->second.ticks;
+        return found->second.sound;
+    }
+    for (auto it = shared.begin(); it != shared.end();) {
+        if (it->second.sound->references() == 1) it = shared.erase(it);  // nobody else has it any more
+        else ++it;
+    }
+    const Ref<PcmSound> sound = SynthSound::get(archive, id, 0, ticks);
+    if (sound != nullptr) shared[key] = {sound, ticks == nullptr ? 0 : *ticks};
+    return sound;
 }
 
 void SoundPlayer::clear() { Hidden& my = *hidden; my.waiting.clear(); }

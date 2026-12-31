@@ -1,6 +1,7 @@
 #include "config/SeqTypeList.h"
 
 #include "config/ConfigList.inl"
+#include "config/ConsoleProfile.h"
 #include "config/SeqType.h"
 #include "core/Object.h"
 #include "graphics/AnimFrameset.h"
@@ -19,7 +20,11 @@ void SeqTypeList::init(Js5& basesJs5, Js5& seqJs5, Js5& animsJs5) {
 Ref<AnimFrameset> SeqTypeList::getAnimFrameset(int id) {
     Ref<AnimFrameset> frameset = animFramesets.get(id);
     if (frameset == nullptr) {
-        frameset = AnimFrameset::create(animsArchive, basesArchive, id);
+        for (auto it = bases_.begin(); it != bases_.end();) {
+            if (it->second->references() == 1) it = bases_.erase(it);  // no set has it any more
+            else ++it;
+        }
+        frameset = AnimFrameset::create(animsArchive, basesArchive, id, ConsoleProfile::isOn() ? &bases_ : nullptr);
         if (frameset != nullptr) animFramesets.put(frameset, id);
     }
     return frameset;

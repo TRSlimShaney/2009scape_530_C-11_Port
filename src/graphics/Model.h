@@ -105,12 +105,12 @@ protected:
             a = (T)turned;
         }
     };
-    virtual void turnNormals(ArrayView<const int>, int, const Rotation&) {}
+    virtual void turnNormals(ArrayView<const uint8_t>, int, const Rotation&) {}
 
     enum : int { ALL_PARTS = 65535 };
     // Calls it with the number of every vertex of these bones that is part of a model in the mask.
     template <typename Function>
-    void forVertices(ArrayView<const int> bones, int mask, Function function) const {
+    void forVertices(ArrayView<const uint8_t> bones, int mask, Function function) const {
         const int16_t* const sources = mask == ALL_PARTS ? nullptr : vertexSources.data();
         for (const int bone : bones) {
             if (bone >= boneVertices.length()) continue;
@@ -128,6 +128,7 @@ protected:
         int x, y, z;
         int depth;              // of its middle, from the camera
         int nearest, farthest;  // depth of the box around it
+        int zoom;               // Rasteriser's
 
         // From a place in the model to one seen from the camera
         void apply(int& vx, int& vy, int& vz) const {
@@ -141,6 +142,9 @@ protected:
             const Wrapping ahead = (fromZ * cameraYawCos - fromX * cameraYawSin) >> 16;
             vy = (fromY * pitchCos - ahead * pitchSin) >> 16;
             vz = (fromY * pitchSin + ahead * pitchCos) >> 16;
+            if (zoom == 256) return;
+            vx = vx * zoom >> 8;
+            vy = vy * zoom >> 8;
         }
     };
     // Sets the view. False if nothing of the model can be on the screen. mayPick: whether the pointer
@@ -153,10 +157,10 @@ private:
     struct Frames;
     bool startAnimation(Client& client);
     void applyFrames(Client& client, const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix);
-    void transform(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
+    void transform(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
     void transformAll(Client& client, int type, int x, int y, int z);
-    void transformByMatrix(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix);
-    template <typename Function> bool forTriangles(ArrayView<const int> bones, int mask, Function function) const;
+    void transformByMatrix(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, int mask, const int* matrix);
+    template <typename Function> bool forTriangles(ArrayView<const uint8_t> bones, int mask, Function function) const;
     void addAlpha(int triangle, int amount);
     void addColor(int triangle, int hue, int saturation, int lightness);
 };

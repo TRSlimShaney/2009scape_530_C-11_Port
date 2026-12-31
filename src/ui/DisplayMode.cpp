@@ -22,6 +22,7 @@
 #include "ui/LoadingBar.h"
 #include "ui/MiniMenu.h"
 #include "ui/InterfaceLayout.h"
+#include "net/LoginManager.h"
 #include "ui/ScreenAreas.h"
 #include "world/SceneGraph.h"
 
@@ -91,7 +92,19 @@ typedef DisplayMode::Hidden Hidden;
 DisplayMode::DisplayMode(Client& client) : client_(client), hidden(new Hidden()) {}
 DisplayMode::~DisplayMode() = default;
 
+namespace {
+
+// The login screen stays SD's: HD's is made to lie over a part of the world.
+bool usesLargeView(Client& client) { return ConsoleProfile::hasLargeView() && client.interfaces.topLevelInterface != client.login.loginScreenId; }
+
+} // namespace
+
+bool DisplayMode::hasHdView() { return client_.gl.enabled || usesLargeView(client_); }
+
+int DisplayMode::modeInGame() { return ConsoleProfile::hasLargeView() ? +HD_RESIZABLE : getWindowMode(); }
+
 int DisplayMode::getWindowMode() {
+    if (usesLargeView(client_)) return HD_RESIZABLE;  // the server and the scripts choose the interfaces by it
     Hidden& my = *hidden;
     if (client_.fullScreenWindow != nullptr) return FULL_SCREEN;
     if (!client_.gl.enabled) return SD;
@@ -101,7 +114,7 @@ int DisplayMode::getWindowMode() {
 void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int height) {
     canvasReplaceTime = 0;
     if (ConsoleProfile::isOn()) newMode = ConsoleProfile::isSd() ? SD : HD_RESIZABLE;  // the ones that fit its picture
-    const int mode = getWindowMode();
+    const int mode = ConsoleProfile::hasLargeView() ? (int)SD : getWindowMode();
     if (newMode == FULL_SCREEN || mode == FULL_SCREEN) replaceCanvas = true;
     const bool isRendererNew = (mode != SD) != (newMode != SD) || (replaceCanvas && newMode != SD);
     change(replaceCanvas, newMode, isRendererNew, mode, width, height);

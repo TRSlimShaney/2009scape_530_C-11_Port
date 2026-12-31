@@ -4,13 +4,15 @@
 // The game writes a pack the first time it makes the scenery of a place, and again when something is missing in it. Between
 // begin and end, MediaFiles and Js5 take from the pack what is in it, and give it what is not.
 //
-// console_places.dat has the packs. console_places.idx says where they are: MAGIC, then an entry for each. When the first is
-// full, both are started afresh with the next game.
+// console_places.dat has the packs. console_places.idx says where they are: MAGIC, then a directory for each square of 64 x 64
+// tiles, with an entry for each of its packs. Only the directories used last are in memory: the world has a great many packs.
+// rt4-media can make them all if it has the keys of the maps.
 #ifndef RT4_PLACEFILES_H
 #define RT4_PLACEFILES_H
 
 #include <cstdint>
 #include <functional>
+#include <utility>
 #include <vector>
 
 #include "core/Array.h"
@@ -22,12 +24,13 @@ class FileOnDisk;
 
 class PlaceFiles {
 public:
-    // Of the objects in a block of 8 x 8 tiles; of those around it that they touch; and the types in a square of 64 x 64
-    enum What { OBJECTS, NEIGHBORS, TYPES, WATER_TYPES };
+    // Of the objects in a block of 8 x 8 tiles and those around it that they touch. Of a square of 64 x 64 tiles: the types
+    // alone, for the minimap, which needs those of several at once; and all that loading it takes, also for what is underwater.
+    enum What { OBJECTS, TYPES, SQUARE, WATER_SQUARE };
     enum : int { FILE = 1000 };  // a kind of thing, next to those of MediaFiles: a file of an archive (its number is added)
     static const char* const DATA;
     static const char* const INDEX;
-    static const int64_t MOST = INT64_C(256) << 20;
+    static const int64_t MOST = (INT64_C(4) << 30) - 1;  // what the file systems of the consoles can have in a file. When it is full, no more are kept.
 
     typedef std::function<Owned<FileOnDisk>(const char* name, int64_t most)> Open;
 
@@ -44,7 +47,7 @@ public:
     bool isActive() const { return isActive_; }
     // Whether it is known what the pack has: it is only read once something of it is needed.
     bool isRead() const { return isRead_; }
-    bool isNew() { const auto found = entryOf(place_); return found == entries_.end() || found->entry.place != place_; }
+    bool isNew() { return entryOf(place_).length == 0; }
 
     // source: a checksum of what the thing is made from
     int lengthOf(int kind, int id, int source);  // -1 if the pack hasn't got it
@@ -52,19 +55,29 @@ public:
     void add(int kind, int id, int source, const Array<int8_t>& bytes);
 
     int written = 0, used = 0;  // packs, since they were opened
-    int count() const { return (int)entries_.size(); }
+    int64_t size() const;  // bytes, of the packs
 
 private:
-    static const int UNIT = 4096;  // bytes: where a pack can begin
+    static const int UNIT = 512;  // bytes: where a pack can begin
     static const int LONGEST = 4 << 20;
+    static const int BLOCKS = 64, ENTRIES = BLOCKS + 3;  // of a square; the last are those of all of it
+    static const int KEPT_DIRECTORIES = 9;
+    struct Place {
+        int32_t square;  // x << 8 | y
+        int number;      // of the entry
+    };
     struct Entry {
-        uint32_t place;
-        uint32_t at, length;  // in units, and in bytes
+        uint32_t at, length;  // in units, and in bytes as it is in the file, perhaps packed (Packing); 0 is none
         uint32_t check;
     };
-    struct Kept {  // an entry, and where it is in the file
-        Entry entry;
-        int number;
+    struct Directory {
+        int32_t square = -1;
+        Entry entries[ENTRIES] = {};
+    };
+    struct Kept {
+        Directory directory;
+        int number = -1;  // in the file
+        int64_t used = 0;
     };
     struct Thing {
         int32_t kind, id, source, length;
@@ -80,18 +93,24 @@ private:
     };
 
     Owned<FileOnDisk> data_, index_;
-    std::vector<Kept> entries_;  // by the place
+    std::vector<std::pair<int32_t, int32_t>> squares_;  // and the numbers of their directories, in order
+    Kept kept_[KEPT_DIRECTORIES];
+    int64_t uses_ = 0;
+    int64_t most_ = 0;
 
     bool isActive_ = false, isRead_ = false;
-    uint32_t place_ = 0;
-    std::vector<uint32_t> others_;  // after beginWith
+    Place place_{-1, 0};
+    std::vector<Place> others_;  // after beginWith
     std::vector<Found> things_;     // of the packs
     std::vector<Added> added_;
 
-    std::vector<Kept>::iterator entryOf(uint32_t place);
-    void readIndex();
+    static Place placeOf(What what, int tileX, int tileY);
+    Kept* directoryOf(int32_t square);  // null if there is none
+    Entry entryOf(const Place& place);
+    void setEntry(const Place& place, const Entry& entry);
+    bool readIndex();
     void readPacks();
-    void readPack(uint32_t place);
+    void readPack(const Place& place);
     int find(int kind, int id, int source);  // in things_, or -1
     void write();
 };

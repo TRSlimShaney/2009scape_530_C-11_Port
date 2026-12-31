@@ -38,6 +38,9 @@ public:
     int centerX = 0, centerY = 0;  // what the camera looks at
     int screenLowerX = 0, screenUpperX = 0, screenLowerY = 0, screenUpperY = 0;  // the edges, from there
     int screenMargin = 0;  // what is this far outside may still be seen, as OpenGL's view is more exact than the numbers here
+    // Not in the original: how much larger SD's scene is drawn than at 512 pixels for each unit at a distance of one, times 256.
+    int zoom = 256;
+    int zoomed(int across) const { return zoom == 256 ? across : (int)((int64_t)across * zoom >> 8); }  // or down
     void prepare();
     void setCenter(int x, int y);  // on the whole picture
     void resetCenter();            // to the middle of the clip

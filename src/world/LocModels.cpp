@@ -256,7 +256,9 @@ void LocModels::keepSources(const LocType& type, int shape) {
     const bool isSimple = client_.simpleModels.isOn && type.mayBeSimple(shape);
     for (const int number : modelsOf(type, shape)) {
         const int id = number & 0xFFFF, source = client_.locTypes.modelsArchive->getGroupChecksum(id);
-        if (!(isSimple && media.isInPlace(MediaFiles::SCENERY_MODEL, id, source)) && !media.isInPlace(MediaFiles::MODEL, id, source)) load(client_, id, isSimple);
+        // An empty simpler one says that the whole one is used.
+        const int simple = isSimple ? media.lengthInPlace(MediaFiles::SCENERY_MODEL, id, source) : 0;
+        if (simple == -1 || (simple == 0 && media.lengthInPlace(MediaFiles::MODEL, id, source) == -1)) load(client_, id, isSimple);
     }
 }
 

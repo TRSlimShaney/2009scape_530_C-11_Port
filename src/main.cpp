@@ -41,6 +41,8 @@ int main(int argc, char** argv) {
     std::string console;
     if (rt4::options::get("rt4.console", console)) {
         rt4::ConsoleProfile::turn(true, console == "sd");
+        std::string view;
+        rt4::ConsoleProfile::setLargeView(!rt4::options::get("rt4.sdView", view) || view != "small");
         rt4::MemoryUse::start();
         rt4::OneThread::turn(true);
     }

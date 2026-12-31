@@ -1,6 +1,7 @@
 #include "ui/InterfaceLayout.h"
 
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include <algorithm>
 
 #include "client/GameShell.h"
@@ -77,6 +78,12 @@ int keepWithin(int place, int length, int parent) {
 void setPlace(Client& client, Component& c, int parentWidth, int parentHeight) {
     c.x = placeOf(c.xMode, c.baseX, parentWidth, c.width);
     c.y = placeOf(c.yMode, c.baseY, parentHeight, c.height);
+    // Not in the original: on a wider picture (ConsoleProfile::isWide) the login screen's torches are not at its edges, but as far
+    // from its middle as ever.
+    if (c.clientCode == Component::FLAMES && client.canvasWidth > ConsoleProfile::SD_WIDTH) {
+        const int wider = client.canvasWidth - ConsoleProfile::SD_WIDTH, left = wider / 2;
+        c.x += c.x + c.width / 2 < parentWidth / 2 ? left : left - wider;
+    }
     if (!isTested(client, c)) return;
     c.x = keepWithin(c.x, c.width, parentWidth);
     c.y = keepWithin(c.y, c.height, parentHeight);

@@ -2,6 +2,7 @@
 #define RT4_ANIMFRAMESET_H
 
 #include <cstdint>
+#include <map>
 #include <vector>
 
 #include "core/Array.h"
@@ -22,7 +23,7 @@ struct AnimBase : Object {
         int type;  // of transformation
         bool movesShadow;
         int parts;  // of a body that have it, a bit each
-        UniqueArray<int> bones;
+        UniqueArray<uint8_t> bones;
     };
     const int id;
     UniqueArray<Group> groups;
@@ -48,7 +49,10 @@ struct AnimFrame : Object {
 // one is unpacked when it is asked for: most sets have many frames of which few are being shown.
 class AnimFrameset : public Object {
 public:
-    static Ref<AnimFrameset> create(Js5& animsArchive, Js5& basesArchive, int id);  // null if it isn't there (yet)
+    typedef std::map<int, Ref<AnimBase>> Bases;  // by their id
+    // Null if it isn't there (yet). shared: not in the original, where each set has its own bases. Those of people are nearly
+    // always the same.
+    static Ref<AnimFrameset> create(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared = nullptr);
     explicit AnimFrameset(const Ref<AnimFrame>& only);
 
     int length() const { return packed_.length(); }

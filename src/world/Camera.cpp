@@ -10,6 +10,7 @@
 #include "core/Random.h"
 #include "gamepad/PadSky.h"
 #include "graphics/GlRenderer.h"
+#include "ui/DisplayMode.h"
 #include "ui/GameView.h"
 #include "ui/InterfaceInput.h"
 #include "ui/Keyboard.h"
@@ -166,7 +167,7 @@ Camera::Exact exactView(Client& client, Hidden& my) {
 
 double distanceBehind(Client& client, double pitch, int viewportHeight) {
     const double distance = 600 + pitch * 3;
-    if (!client.gl.enabled) return distance;
+    if (!client.displayMode.hasHdView()) return distance;
     // Farther away in a large window
     const int part = std::min(std::max(viewportHeight - 334, 0), 100), least = client.gameView.limits.minDistance, most = client.gameView.limits.maxDistance;
     return (part * (most - least) / 100 + least) * distance / 256;

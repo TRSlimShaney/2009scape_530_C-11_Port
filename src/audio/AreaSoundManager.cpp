@@ -5,7 +5,7 @@
 
 #include "audio/MixerPcmStream.h"
 #include "audio/SoundPcmStream.h"
-#include "audio/SynthSound.h"
+#include "audio/SoundPlayer.h"
 #include "cache/Js5.h"
 #include "client/Archives.h"
 #include "client/Client.h"
@@ -85,7 +85,7 @@ struct NpcSound : EntitySound<Npc> {
 typedef EntitySound<Player> PlayerSound;
 
 Ref<SoundPcmStream> play(Client& client, int id, int volume, int loops) {
-    const Ref<PcmSound> sound = SynthSound::get(client.archives.all[Archives::SOUNDS], id, 0, nullptr);
+    const Ref<PcmSound> sound = client.soundPlayer.get(id, nullptr);
     if (sound == nullptr) return nullptr;
     const Ref<SoundPcmStream> stream = SoundPcmStream::create(sound, volume);
     if (stream == nullptr) return nullptr;

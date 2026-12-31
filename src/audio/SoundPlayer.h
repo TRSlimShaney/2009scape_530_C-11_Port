@@ -3,6 +3,7 @@
 
 #include <memory>
 
+#include "audio/PcmSound.h"
 #include "core/Object.h"
 
 namespace rt4 {
@@ -27,6 +28,11 @@ public:
     // The sound that an animation has for a frame
     void playSeqSound(int yFine, const Ref<SeqType>& seqType, int xFine, bool self, int frame);
     void clear();
+
+    // A sound effect, or null as long as it isn't there. ticks: if not null, gets how long it is silent at first, which is then
+    // left out. Not in the original: on a console those that are waiting or being played are shared, as many people often make
+    // the same sound at once.
+    Ref<PcmSound> get(int id, int* ticks);
 
     void update();  // every cycle
 };

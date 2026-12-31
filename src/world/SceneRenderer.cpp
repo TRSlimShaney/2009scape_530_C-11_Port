@@ -123,8 +123,8 @@ bool isColumnInView(Client& client, Hidden& my, int x, int y, int viewDistance) 
     int distance[2], screenX[2], screenY[2];
     for (int i = 0; i < 2; i++) {
         distance[i] = std::max<int>((heights[i] * my.sinPitch + ahead * my.cosPitch) >> 16, 1);
-        screenX[i] = divide(across << 9, distance[i]);
-        screenY[i] = divide(((heights[i] * my.cosPitch - ahead * my.sinPitch) >> 16) << 9, distance[i]);
+        screenX[i] = divide(client.rasteriser.zoomed(across) << 9, distance[i]);
+        screenY[i] = divide(client.rasteriser.zoomed((heights[i] * my.cosPitch - ahead * my.sinPitch) >> 16) << 9, distance[i]);
     }
     const auto areOutside = [](const int* values, int min, int max) { return std::max(values[0], values[1]) < min || std::min(values[0], values[1]) > max; };
     const int margin = client.rasteriser.screenMargin;
@@ -240,10 +240,10 @@ void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int
     for (int i = 0; i < mesh.vertexCount; i++) {
         const GroundTile::Vertex& vertex = mesh.vertices[i];
         const Wrapping dx = vertex.x - my.camera.x, dy = vertex.y - my.camera.y, down = vertex.height - my.camera.height;
-        const Wrapping across = (dy * my.sinYaw + dx * my.cosYaw) >> 16, ahead = (dy * my.cosYaw - dx * my.sinYaw) >> 16;
+        const Wrapping across = client.rasteriser.zoomed((dy * my.sinYaw + dx * my.cosYaw) >> 16), ahead = (dy * my.cosYaw - dx * my.sinYaw) >> 16;
         const int distance = (down * my.sinPitch + ahead * my.cosPitch) >> 16;
         if (distance < NEAREST) return;
-        const int below = (down * my.cosPitch - ahead * my.sinPitch) >> 16;
+        const int below = client.rasteriser.zoomed((down * my.cosPitch - ahead * my.sinPitch) >> 16);
         seen[i] = {client.rasteriser.centerX + divide(across << 9, distance), client.rasteriser.centerY + divide(below << 9, distance), {across, below, distance}};
     }
     client.rasteriser.alpha = 0;

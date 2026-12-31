@@ -110,20 +110,26 @@ void NearModels::make(const std::vector<std::pair<int, int>>& blocks) {
     };
     std::map<Ref<Entity>*, Made> made;
     std::set<std::vector<int>> tiles;  // in the order in which the light is spread
-    // What each block is made of comes from the disk in one piece, and so does what is around it.
+    // What each block is made of comes from the disk in one piece, with what is around it.
     PlaceFiles& places = client_.mediaFiles.places;
     std::vector<std::pair<int64_t, bool>> ofPlace;
-    const auto begin = [&](PlaceFiles::What what, int block) {
-        const int x = blocks[(size_t)block].first * BLOCK, y = blocks[(size_t)block].second * BLOCK;
-        if (!client_.scene.dynamicMapRegion) places.begin(what, client_.camera.originX + x, client_.camera.originY + y);
-    };
     const auto end = [&] {
         if (places.isActive() && (places.isRead() || places.isNew())) for (const auto& one : ofPlace) MapLocs::keepSources(client_, one.first, one.second);
         ofPlace.clear();
         places.end();
     };
+    // The two passes below use the same pack: for a single block it is only read once.
+    int packOf = -1;
+    const auto begin = [&](int block) {
+        if (block == packOf) return;
+        end();
+        packOf = block;
+        const int x = blocks[(size_t)block].first * BLOCK, y = blocks[(size_t)block].second * BLOCK;
+        if (!client_.scene.dynamicMapRegion) places.begin(PlaceFiles::OBJECTS, client_.camera.originX + x, client_.camera.originY + y);
+    };
     const auto put = [&](const Place& place, int level, bool isNeeded) {
         if (*place.entity == nullptr || made.count(place.entity) != 0) return false;
+        if (!isNeeded && !MapLocs::sharesLight(client_, place.key)) return false;
         const Ref<Entity> model = MapLocs::makeModel(client_, place.key, level, place.isSecond);
         if (places.isActive()) ofPlace.push_back({place.key, place.isSecond});
         if (model == nullptr) return false;
@@ -149,7 +155,7 @@ void NearModels::make(const std::vector<std::pair<int, int>>& blocks) {
     std::vector<Merging> merging;
     for (int number = 0; number < (int)blocks.size(); number++) {
         const std::pair<int, int>& block = blocks[(size_t)number];
-        begin(PlaceFiles::OBJECTS, number);
+        begin(number);
         isThere_[block.first][block.second] = true;
         this->made++;
         for (int level = 0; level < 4; level++) {
@@ -163,15 +169,9 @@ void NearModels::make(const std::vector<std::pair<int, int>>& blocks) {
                 }
             }
         }
-        end();
     }
-    int current = -1;
     for (const Merging& one : merging) {
-        if (one.block != current) {
-            end();
-            current = one.block;
-            begin(PlaceFiles::NEIGHBORS, current);
-        }
+        begin(one.block);
         const Place& place = one.place;
         for (int level = std::max(one.level - 1, 0); level <= std::min(one.level + 1, 3); level++) {
             for (int x = std::max(place.xMin - 1, 0); x <= std::min(place.xMax + 1, SIZE - 1); x++) {

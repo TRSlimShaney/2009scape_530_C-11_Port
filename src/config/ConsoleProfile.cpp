@@ -16,6 +16,7 @@ const char* const WIDE = "widescreen=on";
 bool ConsoleProfile::isOn_ = false;
 bool ConsoleProfile::isSd_ = false;
 bool ConsoleProfile::isWide_ = false;
+bool ConsoleProfile::hasLargeView_ = false;
 
 void ConsoleProfile::load() { isWide_ = PortFile::read(FILE_NAME).find(WIDE) != std::string::npos; }
 void ConsoleProfile::save() { PortFile::write(FILE_NAME, isWide_ ? std::string(WIDE) + "\n" : "widescreen=off\n"); }

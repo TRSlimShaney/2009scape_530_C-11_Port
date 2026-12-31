@@ -467,7 +467,7 @@ void GlModel::createBones() {
     triangleBones_ = nullptr;
 }
 
-void GlModel::turnNormals(ArrayView<const int> bones, int mask, const Rotation& rotation) {
+void GlModel::turnNormals(ArrayView<const uint8_t> bones, int mask, const Rotation& rotation) {
     if (!normals_.x) return;
     forVertices(bones, mask, [&](int vertex) {
         forCorners(vertex, [&](int corner) { rotation.apply(normals_.x[corner], normals_.y[corner], normals_.z[corner]); });

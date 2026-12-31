@@ -1,12 +1,15 @@
 #ifndef RT4_SEQTYPELIST_H
 #define RT4_SEQTYPELIST_H
 
+#include <map>
+
 #include "config/ConfigList.h"
 #include "config/GlobalConfig.h"
 #include "core/Object.h"
 
 namespace rt4 {
 
+struct AnimBase;
 class AnimFrameset;
 class SeqType;
 
@@ -32,6 +35,7 @@ private:
     ObjectCache<Ref<AnimFrameset>> animFramesets{100};
     Borrowed<Js5> basesArchive;
     Borrowed<Js5> animsArchive;
+    std::map<int, Ref<AnimBase>> bases_;  // of the framesets, on a console
 };
 
 extern template class ConfigList<SeqTypeList, SeqType>;

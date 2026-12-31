@@ -182,10 +182,10 @@ void Model::finishAnimation() {
 
 // True if these bones have any triangles, in the mask or not.
 template <typename Function>
-bool Model::forTriangles(ArrayView<const int> bones, int mask, Function function) const {
+bool Model::forTriangles(ArrayView<const uint8_t> bones, int mask, Function function) const {
     const int16_t* const sources = mask == ALL_PARTS ? nullptr : triangleSources.data();
     bool any = false;
-    for (const int bone : bones) {
+    for (const uint8_t bone : bones) {
         if (bone >= boneTriangles.length()) continue;
         for (const int triangle : boneTriangles[bone]) {
             any = true;
@@ -201,7 +201,7 @@ Model::Rotation::Rotation(int angleX, int angleY, int angleZ)
       sinY_(MathUtils::sin.at(angleY)), cosY_(MathUtils::cos.at(angleY)),
       sinZ_(MathUtils::sin.at(angleZ)), cosZ_(MathUtils::cos.at(angleZ)) {}
 
-void Model::transform(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
+void Model::transform(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
     const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     int* const xs = vertexX.data();
@@ -272,7 +272,7 @@ void Model::transform(Client& client, int type, ArrayView<const int> bones, int 
 // Turns or scales a part that was put on the model with a matrix, as if it hadn't been: it is taken off
 // with the matrix the other way around, transformed, and put back on. In the matrix are nine numbers
 // that turn it, three to add after that, and three to add after turning it back.
-void Model::transformByMatrix(Client& client, int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix) {
+void Model::transformByMatrix(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, int mask, const int* matrix) {
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     const Point on = {matrix[9] << bits, matrix[10] << bits, matrix[11] << bits};
     const Point off = {matrix[12] << bits, matrix[13] << bits, matrix[14] << bits};
@@ -424,15 +424,17 @@ bool Model::isVisible(Client& client, View& view, bool& mayPick, int yaw, int pi
     view.nearest = view.depth + ((Wrapping(-radius) * pitchCos + Wrapping(box.minY) * pitchSin) >> 16);
     if (view.nearest >= maxDepth) return false;
     const Wrapping middleX = (wideZ * cameraYawSin + wideX * cameraYawCos) >> 16;
-    const int left = (middleX - radius) << 9, right = (middleX + radius) << 9;
+    const auto onPicture = [&](int across) { return Wrapping(client.rasteriser.zoomed(across)) << 9; };
+    const int left = onPicture(middleX - radius), right = onPicture(middleX + radius);
     const int margin = client.rasteriser.screenMargin;
     if (right / view.farthest <= client.rasteriser.screenLowerX - margin || left / view.farthest >= client.rasteriser.screenUpperX + margin) return false;
     const Wrapping middleY = (wideY * pitchCos - ahead * pitchSin) >> 16;
-    const int bottom = (middleY + ((Wrapping(radius) * pitchSin + Wrapping(box.maxY) * pitchCos) >> 16)) << 9;
+    const int bottom = onPicture(middleY + ((Wrapping(radius) * pitchSin + Wrapping(box.maxY) * pitchCos) >> 16));
     if (bottom / view.farthest <= client.rasteriser.screenLowerY - margin) return false;
-    const int top = (middleY + ((Wrapping(-radius) * pitchSin + Wrapping(box.minY) * pitchCos) >> 16)) << 9;
+    const int top = onPicture(middleY + ((Wrapping(-radius) * pitchSin + Wrapping(box.minY) * pitchCos) >> 16));
     if (top / view.farthest >= client.rasteriser.screenUpperY + margin) return false;
 
+    view.zoom = client.rasteriser.zoom;
     view.isTurned = yaw != 0;
     view.yawSin = MathUtils::sin.at(yaw);
     view.yawCos = MathUtils::cos.at(yaw);

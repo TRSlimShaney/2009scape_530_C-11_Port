@@ -16,9 +16,9 @@ AnimBase::AnimBase(int id, const Array<int8_t>& bytes) : id(id) {
     for (Group& group : groups) group.type = buffer.g1();
     for (Group& group : groups) group.movesShadow = buffer.g1() == 1;
     for (Group& group : groups) group.parts = buffer.g2();
-    for (Group& group : groups) group.bones = UniqueArray<int>(buffer.g1());
+    for (Group& group : groups) group.bones = UniqueArray<uint8_t>(buffer.g1());
     for (Group& group : groups) {
-        for (int& bone : group.bones) bone = buffer.g1();
+        for (uint8_t& bone : group.bones) bone = (uint8_t)buffer.g1();
     }
 }
 
@@ -55,7 +55,7 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
     if (values.offset != bytes.length()) throw Error();
 }
 
-Ref<AnimFrameset> AnimFrameset::create(Js5& animsArchive, Js5& basesArchive, int id) {
+Ref<AnimFrameset> AnimFrameset::create(Js5& animsArchive, Js5& basesArchive, int id, Bases* shared) {
     const auto baseOf = [](const Array<int8_t>& frame) { return frame.length() < 2 ? -1 : (frame[0] & 0xFF) << 8 | (frame[1] & 0xFF); };
     const UniqueArray<int> files = animsArchive.getFileIds(id);
     bool isReady = true;  // asks for everything
@@ -74,7 +74,11 @@ Ref<AnimFrameset> AnimFrameset::create(Js5& animsArchive, Js5& basesArchive, int
             const int baseId = baseOf(bytes);
             if (bases.count(baseId) == 0) {
                 bases[baseId] = (int)set->bases_.size();
-                set->bases_.push_back(makeRef<AnimBase>(baseId, basesArchive.peekFile(baseId, 0)));
+                Ref<AnimBase> made;
+                if (shared != nullptr && shared->count(baseId) != 0) made = shared->at(baseId);
+                else made = makeRef<AnimBase>(baseId, basesArchive.peekFile(baseId, 0));
+                if (shared != nullptr) (*shared)[baseId] = made;
+                set->bases_.push_back(made);
             }
             const int base = bases[baseId];
             AnimFrame(bytes, set->bases_[base]);  // throws if it is damaged

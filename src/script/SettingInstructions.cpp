@@ -262,7 +262,9 @@ const ScriptInstruction WINDOW[] = {
         s.client.gameView.limits.maxFov = std::max(orDefault(n[3], 32767), s.client.gameView.limits.minFov);
     }},
     {6203, [](ScriptRun& s) {
-        s.client.gameView.fit(0, 0, s.client.interfaces.gameViewportComponent->width, s.client.interfaces.gameViewportComponent->height, false);
+        // HD has one since the login screen. SD (ConsoleProfile::hasLargeView) has none yet, but will soon have one as large as the canvas.
+        const Ref<Component>& view = s.client.interfaces.gameViewportComponent;
+        s.client.gameView.fit(0, 0, view == nullptr ? s.client.canvasWidth : view->width, view == nullptr ? s.client.canvasHeight : view->height, false);
         s.push(s.client.gameView.width);
         s.push(s.client.gameView.height);
     }},

@@ -90,6 +90,7 @@ public:
     bool active = true;
     bool dynamic = false;
     int anim = -1;
+    bool changes() const { return anim != -1 || variants || dynamic; }  // so that it is a Loc in the scene
     bool hasanimation = false;
     bool allowrandomizedanimation = true;
 

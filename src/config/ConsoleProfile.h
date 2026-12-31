@@ -11,7 +11,8 @@ class Preferences;
 class ConsoleProfile {
 public:
     static const int WIDTH = 640, HEIGHT = 480;        // of the picture
-    static const int SD_WIDTH = 765, SD_HEIGHT = 503;  // SD's, the only size it has
+    static const int SD_WIDTH = 765, SD_HEIGHT = 503;  // SD's: the original has no layout for less
+    static const int SD_WIDE_WIDTH = 894;              // as high, at 16:9
     static const int SD_OUTPUT_WIDTH = 512, SD_OUTPUT_HEIGHT = 448;  // the PlayStation 2's: its graphics chip makes SD's picture smaller
     // MB. The Xbox's, which its graphics share, or the PlayStation 2's, which has 4 more for the screen; and how many of
     // them are for the system, the program and its stacks: a guess
@@ -20,20 +21,25 @@ public:
 
     static bool isOn() { return isOn_; }
     static bool isSd() { return isOn_ && isSd_; }
-    static int width() { return isSd_ ? SD_WIDTH : WIDTH; }
+    static int width() { return !isSd_ ? WIDTH : isWide() ? SD_WIDE_WIDTH : SD_WIDTH; }
     static int height() { return isSd_ ? SD_HEIGHT : HEIGHT; }
     static void turn(bool on, bool sd = false) { isOn_ = on; isSd_ = on && sd; }  // before the client starts
+    // SD with the interfaces of a resizable window, which lie over a scene as large as the picture
+    static bool hasLargeView() { return isSd() && hasLargeView_; }
+    static void setLargeView(bool large) { hasLargeView_ = large; }  // before the client starts
     static void apply(Preferences& preferences);  // after they are read
 
     // Anamorphic: the picture has as many pixels, but is laid out for a television that shows it at 16:9. Kept in a file
-    // of its own. Not for SD, whose layout has one size.
-    static bool isWide() { return isOn_ && !isSd_ && isWide_; }
+    // of its own. SD draws a wider scene, and the PlayStation 2's chip makes it as narrow as the other. Not for SD's own
+    // interfaces, whose layout has one size.
+    static bool canBeWide() { return isOn_ && (!isSd_ || hasLargeView_); }
+    static bool isWide() { return canBeWide() && isWide_; }
     static void setWide(bool wide) { isWide_ = wide; }
     static void load();
     static void save();
 
 private:
-    static bool isOn_, isSd_, isWide_;
+    static bool isOn_, isSd_, isWide_, hasLargeView_;
 };
 
 } // namespace rt4

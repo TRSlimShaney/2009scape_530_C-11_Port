@@ -2,6 +2,8 @@
 
 #include "client/Client.h"
 #include <algorithm>
+#include <set>
+#include <vector>
 
 #include "audio/AreaSoundManager.h"
 #include "cache/MediaFiles.h"
@@ -110,7 +112,7 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
     const auto blockWall = [&] {
         if (blocks) collision->setWall(x, y, shape, rotation, type->blockrange, true);
     };
-    const bool changes = type->anim != -1 || type->variants || type->dynamic;
+    const bool changes = type->changes();
     const auto build = [&](const Part& part) -> Ref<Entity> {
         if (changes) return makeRef<Loc>(client, id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
         const LocModel built = client.locModels.getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
@@ -295,6 +297,8 @@ Ref<Entity> MapLocs::makeModel(Client& client, int64_t key, int groundLevel, boo
     return client.locModels.getStill(*type, part.shape, part.rotation, site, site.heightsAbove, true, false, nullptr).entity;
 }
 
+bool MapLocs::sharesLight(Client& client, int64_t key) { return client.locTypes.get(idOf(key))->computeVertexColors; }
+
 void MapLocs::keepSources(Client& client, int64_t key, bool isSecond) {
     const int id = idOf(key);
     client.locTypes.keepSource(id);
@@ -304,7 +308,7 @@ void MapLocs::keepSources(Client& client, int64_t key, bool isSecond) {
 
 void MapLocs::load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {
     PlaceFiles& places = client.mediaFiles.places;
-    places.begin(terrain.underwater ? PlaceFiles::WATER_TYPES : PlaceFiles::TYPES, client.camera.originX + regionX, client.camera.originY + regionY);
+    places.begin(terrain.underwater ? PlaceFiles::WATER_SQUARE : PlaceFiles::SQUARE, client.camera.originX + regionX, client.camera.originY + regionY);
     forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) { loadOne(client, terrain, level, regionX + x, regionY + y, id, shape, rotation); });
     if (places.isActive() && (places.isRead() || places.isNew())) {  // those that were still here, too
         int last = -1;
@@ -314,6 +318,97 @@ void MapLocs::load(Client& client, Terrain& terrain, const Array<int8_t>& data, 
         });
     }
     places.end();
+}
+
+void MapLocs::makePacks(Client& client, int regionX, int regionY, const LocsOf& locsOf, bool isUnderwater) {
+    const int REGION = 64, BLOCK = 8;
+    struct Found {
+        int id, shape, rotation, level;
+        int xMin, yMin, xMax, yMax;
+        bool merges;
+    };
+    PlaceFiles& places = client.mediaFiles.places;
+    const auto keep = [&](int id, const Found& it) {
+        const Parts parts = partsOf(it.shape, it.rotation);
+        for (int i = 0; i < parts.count; i++) client.locModels.keepSources(*client.locTypes.get(id), parts.part[i].shape);
+    };
+    // With those that it may turn into
+    const auto forEachType = [&](int id, const std::function<void(int)>& use) {
+        use(id);
+        for (const int other : client.locTypes.get(id)->variants.ids) if (other != -1) use(other);
+    };
+    const auto keepTypes = [&](int id) { forEachType(id, [&](int one) { client.locTypes.keepSource(one); }); };
+    std::vector<Found> all;
+    for (int aroundX = -1; aroundX <= 1; aroundX++) {
+        for (int aroundY = -1; aroundY <= 1; aroundY++) {
+            if (isUnderwater && (aroundX != 0 || aroundY != 0)) continue;
+            const Array<int8_t> data = locsOf(regionX + aroundX, regionY + aroundY);
+            if (data == nullptr) continue;
+            forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) {
+                const Ref<LocType> type = client.locTypes.get(id);
+                const bool turned = rotation % 2 != 0, isScenery = layerOf(shape) == SCENERY && (shape == LocType::CENTREPIECE_STRAIGHT || shape == LocType::CENTREPIECE_DIAGONAL);
+                x += aroundX * REGION;
+                y += aroundY * REGION;
+                const int width = isScenery ? (turned ? type->length : type->width) : 1, length = isScenery ? (turned ? type->width : type->length) : 1;
+                all.push_back({id, shape, rotation, level, x, y, x + width - 1, y + length - 1, type->computeVertexColors});
+            });
+        }
+    }
+    const auto isOwn = [](const Found& it) { return it.xMin >= 0 && it.yMin >= 0 && it.xMin < REGION && it.yMin < REGION; };
+
+    std::set<std::pair<int, int>> kept;
+    if (!isUnderwater) {
+        places.begin(PlaceFiles::TYPES, regionX * REGION, regionY * REGION);
+        for (const Found& it : all) if (isOwn(it) && kept.insert({it.id, 0}).second) keepTypes(it.id);
+        places.end();
+        kept.clear();
+    }
+    // Load needs the models, too, for their heights.
+    places.begin(isUnderwater ? PlaceFiles::WATER_SQUARE : PlaceFiles::SQUARE, regionX * REGION, regionY * REGION);
+    for (const Found& it : all) {
+        if (!isOwn(it) || !kept.insert({it.id, it.shape}).second) continue;
+        keepTypes(it.id);
+        forEachType(it.id, [&](int id) { keep(id, it); });
+    }
+    places.end();
+    if (isUnderwater) return;
+
+    // Those that can be touched, by the tiles they take up, with one more around the region
+    const int ACROSS = REGION + 2;
+    std::vector<std::vector<int>> touched((size_t)(4 * ACROSS * ACROSS));
+    const auto at = [&](int level, int x, int y) -> std::vector<int>& { return touched[(size_t)((level * ACROSS + x + 1) * ACROSS + y + 1)]; };
+    std::vector<int> own[BLOCK][BLOCK];
+    for (size_t i = 0; i < all.size(); i++) {
+        const Found& it = all[i];
+        if (client.locTypes.get(it.id)->changes()) continue;  // they are made when they are drawn
+        if (isOwn(it)) own[it.xMin / BLOCK][it.yMin / BLOCK].push_back((int)i);
+        if (layerOf(it.shape) == WALL_DECOR) continue;
+        for (int x = std::max(it.xMin, -1); x <= std::min(it.xMax, REGION); x++)
+            for (int y = std::max(it.yMin, -1); y <= std::min(it.yMax, REGION); y++) at(it.level, x, y).push_back((int)i);
+    }
+    for (int blockX = 0; blockX < BLOCK; blockX++) {
+        for (int blockY = 0; blockY < BLOCK; blockY++) {
+            std::set<int> needed(own[blockX][blockY].begin(), own[blockX][blockY].end());
+            for (const int i : own[blockX][blockY]) {
+                const Found& it = all[(size_t)i];
+                if (!it.merges) continue;
+                for (int level = std::max(it.level - 1, 0); level <= std::min(it.level + 1, 3); level++)
+                    for (int x = it.xMin - 1; x <= std::min(it.xMax + 1, REGION); x++)
+                        for (int y = it.yMin - 1; y <= std::min(it.yMax + 1, REGION); y++) needed.insert(at(level, x, y).begin(), at(level, x, y).end());
+            }
+            if (needed.empty()) continue;
+            places.begin(PlaceFiles::OBJECTS, regionX * REGION + blockX * BLOCK, regionY * REGION + blockY * BLOCK);
+            kept.clear();
+            for (const int i : needed) {
+                const Found& it = all[(size_t)i];
+                if (!kept.insert({it.id, it.shape}).second && it.merges) continue;
+                client.locTypes.keepSource(it.id);
+                // Of what doesn't share its light, only the type is looked at.
+                if (it.merges || (it.xMin / BLOCK == blockX && it.yMin / BLOCK == blockY && isOwn(it))) keep(it.id, it);
+            }
+            places.end();
+        }
+    }
 }
 
 void MapLocs::loadChunk(Client& client, Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk) {

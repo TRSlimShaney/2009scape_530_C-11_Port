@@ -132,7 +132,7 @@ void sendLogin(Client& client) {
     out.p1(client.login.loginType);
     out.p1(client.advertSuppressed ? 1 : 0);
     out.p1(1);
-    out.p1(client.displayMode.getWindowMode());
+    out.p1(client.displayMode.modeInGame());
     out.p2(client.canvasWidth);
     out.p2(client.canvasHeight);
     out.p1(client.preferences.antiAliasingMode);

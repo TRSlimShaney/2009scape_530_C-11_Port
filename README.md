@@ -159,8 +159,12 @@ Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 
 television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences.
 
 `-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
-picture is SD's 765 x 503, which is then made smaller to the 512 x 448 that a PlayStation 2 sends to the television, and
-there is no widescreen.
+picture is SD's 765 x 503, which is then made smaller to the 512 x 448 that a PlayStation 2 sends to the television. With
+Widescreen it is 894 x 503, made smaller to the same 512 x 448, which the television stretches to 16:9.
+
+Its interfaces are those of a resizable window: the scene fills the whole picture, and the chat, the minimap and the tabs lie
+over it (`ConsoleProfile::hasLargeView`). `-Drt4.sdView=small` beside it gives SD's usual ones around a small scene, without
+widescreen.
 
 The letters of the high detail profile are smoothed when they are made smaller, without a shader, which the Wii lacks.
 
@@ -204,7 +208,7 @@ The world map takes less in every build: its files are read bit by bit (`Js5Grou
 
 `rt4-media <folder with main_file_cache.dat2>` does ahead of the game what a console would take too long for, and keeps it as
 `console_media.dat` and `console_media.idx` beside the game's files, to be copied to the console's hard drive with them
-(`MediaFiles`). It takes about half a minute on a PC, and the files have about 670 MB: the unpacked game files, the models and
+(`MediaFiles`). It takes about half a minute on a PC, and the files have about 220 MB: the unpacked game files, the models and
 the simpler ones, the sounds, the textures for SD in every brightness and for HD, and tables. Run again after the game's
 files have changed, it makes only what is out of date, and says how much space the old things still take.
 
@@ -213,14 +217,21 @@ keeps it for the next time. A client without a console profile doesn't use them.
 
 A hard drive takes some ten milliseconds to get anywhere, however little it reads there. So what the objects in a block of
 8 x 8 tiles are made of is also kept in one piece, and so are the types of all objects in a square of the map, for loading it
-and for the minimap (`PlaceFiles`). The game writes these packs on the first visit to a place, as `console_places.dat` and
-`console_places.idx`, because only then does it have the map. They have up to 256 MB, and are started afresh when they are full.
+and for the minimap (`PlaceFiles`), in `console_places.dat` and `console_places.idx`. The maps are locked, and only a server
+has their keys, so `rt4-media` needs its file with them to make these packs for the whole world:
+
+    rt4-media <folder with main_file_cache.dat2> <the server's data/configs/xteas.json>
+
+That takes some thirty seconds more and gives 400 MB. It lists the map squares for which there is no key or a wrong one. Without
+the keys, or for those squares, the game writes the packs itself on the first visit to a place.
 Groups that were sound once aren't read to the end again at every start.
 
+`rt4-media` packs all this with zstd (`Packing`), to a third of the size; its level is set in `src/media/main.cpp`. The files
+of the world map stay as they are, because parts of them are read. What the game makes itself it keeps unpacked, since
+packing takes over a megabyte of memory. Unpacking takes about 160 KB.
+
 These can't be made ahead: what depends on a player's clothes and colors, the light on scenery, which depends on the ground
-and on what stands beside it, and the scenery of the maps, whose keys the server only gives in the game (that is kept from the
-first visit on). The numbers are in
-the byte order of a PC, so a Wii will need files that were made for it. When the way in which something is made changes,
+and on what stands beside it. The numbers are in the byte order of a PC, so a Wii will need files that were made for it. When the way in which something is made changes,
 raise its number in `formatOf` in `MediaFiles.cpp`, or the old things stay in use.
 
 ### MIDI device

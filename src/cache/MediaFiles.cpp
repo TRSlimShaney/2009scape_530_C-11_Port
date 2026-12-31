@@ -4,6 +4,7 @@
 #include <mutex>
 
 #include "cache/FileOnDisk.h"
+#include "cache/Packing.h"
 
 namespace rt4 {
 
@@ -21,9 +22,12 @@ int formatOf(int kind) {
     }
 }
 
-const uint32_t MAGIC = 0x324D5452;  // RTM2
+const uint32_t MAGIC = 0x334D5452;  // RTM3
 const int64_t MOST = INT64_C(2) << 30;
 const int LONGEST = 64 << 20;
+
+// Of the world maps a part is read at a time, which can't be done if they are packed.
+bool isReadInParts(int kind) { return kind == MediaFiles::GROUP + 23; }
 
 int stamp(int kind, int source) { return (int)((uint32_t)source ^ (uint32_t)formatOf(kind) * 0x9E3779B1u); }
 
@@ -126,7 +130,7 @@ MediaFiles::Entry MediaFiles::find(int kind, int id, int source) {
         const Entry* const found = entryOf(kind, id);
         if (found == nullptr) return Entry();
         const Entry entry = *found;
-        const bool isRight = entry.at != 0 && entry.source == stamp(kind, source) && entry.length <= (uint32_t)LONGEST && (int64_t)entry.at * UNIT + entry.length <= data_->length();
+        const bool isRight = entry.at != 0 && entry.source == stamp(kind, source) && bytesOf(entry) <= LONGEST && (int64_t)entry.at * UNIT + bytesOf(entry) <= data_->length();
         return isRight ? entry : Entry();
     } catch (const IoError&) {
         return Entry();
@@ -149,13 +153,18 @@ Array<int8_t> MediaFiles::read(int kind, int id, int source) {
     std::lock_guard<std::mutex> lock(data_->mutex);
     const Entry entry = find(kind, id, source);
     if (entry.at == 0) return nullptr;
-    const Array<int8_t> bytes((int)entry.length);
+    Array<int8_t> bytes(bytesOf(entry));
     try {
-        if (entry.length > 0) data_->readFully((int64_t)entry.at * UNIT, bytes.data(), (int)entry.length);
+        if (bytes.length() > 0) data_->readFully((int64_t)entry.at * UNIT, bytes.data(), bytes.length());
     } catch (const IoError&) {
         return nullptr;
     }
-    if (checkOf(bytes.data(), (int)entry.length) == entry.check) {
+    bool isSound = checkOf(bytes.data(), bytes.length()) == entry.check;
+    if (isSound && (entry.length & IS_PACKED) != 0) {
+        bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
+        isSound = bytes != nullptr;
+    }
+    if (isSound) {
         if (isByPlace) places.add(kind, id, stamp(kind, source), bytes);
         return bytes;
     }
@@ -167,23 +176,20 @@ Array<int8_t> MediaFiles::read(int kind, int id, int source) {
     return nullptr;
 }
 
-bool MediaFiles::isInPlace(int kind, int id, int source) {
-    const int length = places.lengthOf(kind, id, stamp(kind, source));
-    return length > 0 || (length == 0 && kind != SCENERY_MODEL);
-}
+int MediaFiles::lengthInPlace(int kind, int id, int source) { return places.lengthOf(kind, id, stamp(kind, source)); }
 
 int MediaFiles::lengthOf(int kind, int id, int source) {
     if (!isOpen()) return -1;
     std::lock_guard<std::mutex> lock(data_->mutex);
     const Entry entry = find(kind, id, source);
-    return entry.at == 0 ? -1 : (int)entry.length;
+    return entry.at == 0 || (entry.length & IS_PACKED) != 0 ? -1 : (int)entry.length;
 }
 
 bool MediaFiles::readPart(int kind, int id, int source, int from, void* to, int length) {
     if (!isOpen()) return false;
     std::lock_guard<std::mutex> lock(data_->mutex);
     const Entry entry = find(kind, id, source);
-    if (entry.at == 0 || from < 0 || length < 0 || (int64_t)from + length > entry.length) return false;
+    if (entry.at == 0 || (entry.length & IS_PACKED) != 0 || from < 0 || length < 0 || (int64_t)from + length > entry.length) return false;
     try {
         if (length > 0) data_->readFully((int64_t)entry.at * UNIT + from, to, length);
         return true;
@@ -194,6 +200,13 @@ bool MediaFiles::readPart(int kind, int id, int source, int from, void* to, int 
 
 void MediaFiles::write(int kind, int id, int source, const void* bytes, int length) {
     if (!isOpen() || length > LONGEST || kind < 0 || kind >= KINDS || id < 0 || id >= PAGES * PER_PAGE) return;
+    uint32_t flag = 0;
+    const std::vector<int8_t> packed = isReadInParts(kind) ? std::vector<int8_t>() : Packing::pack(bytes, length);
+    if (!packed.empty()) {
+        bytes = packed.data();
+        length = (int)packed.size();
+        flag = IS_PACKED;
+    }
     std::lock_guard<std::mutex> lock(data_->mutex);
     try {
         if (pageOf(kind, id) == 0) {
@@ -207,10 +220,10 @@ void MediaFiles::write(int kind, int id, int source, const void* bytes, int leng
         const Entry before = *entryOf(kind, id);
         const int64_t at = (data_->length() + UNIT - 1) / UNIT * UNIT;
         // The thing first: if the power goes, there is no entry for half of one.
-        const Entry entry = {(uint32_t)(at / UNIT), (uint32_t)length, stamp(kind, source), checkOf(bytes, length)};
+        const Entry entry = {(uint32_t)(at / UNIT), (uint32_t)length | flag, stamp(kind, source), checkOf(bytes, length)};
         if (length > 0) data_->write(at, bytes, length);
         setEntry(kind, id, entry);
-        if (before.at != 0) wasted_ += before.length;
+        if (before.at != 0) wasted_ += bytesOf(before);
         written++;
     } catch (const IoError&) {  // the disk is full: it works without
     }

@@ -1,5 +1,7 @@
 #include "ui/GameView.h"
 
+#include "ui/DisplayMode.h"
+
 #include <cmath>
 #include <algorithm>
 
@@ -105,7 +107,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
     y = top;
     width = std::max(boxWidth, 1);
     height = std::max(boxHeight, 1);
-    if (!client_.gl.enabled) {
+    if (!client_.displayMode.hasHdView()) {
         zoom = 256;
     } else {
         const auto limitZoom = [this](int value) { return value < limits.minZoom ? (int)limits.minZoom : value > limits.maxZoom ? (int)limits.maxZoom : value; };
@@ -117,7 +119,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
             if (factor > limits.maxZoom) {
                 factor = limits.maxZoom;
                 const int bar = (width - divide(height * 512 * factor, limits.minFov * 334)) / 2;
-                if (paintsBars) {
+                if (paintsBars && client_.gl.enabled) {
                     client_.glRaster.resetClip();
                     client_.glRaster.fillRect(x, y, bar, height, 0);
                     client_.glRaster.fillRect(x + width - bar, y, bar, height, 0);
@@ -130,7 +132,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
             if (factor < limits.minZoom) {
                 factor = limits.minZoom;
                 const int bar = (height - divide(width * 334 * limits.maxFov, factor * 512)) / 2;
-                if (paintsBars) {
+                if (paintsBars && client_.gl.enabled) {
                     client_.glRaster.resetClip();
                     client_.glRaster.fillRect(x, y, width, bar, 0);
                     client_.glRaster.fillRect(x, y + height - bar, width, bar, 0);
@@ -169,6 +171,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         client_.raster.setClip(x, y, x + width, y + height);
         client_.rasteriser.prepare();
         client_.rasteriser.screenMargin = 0;
+        client_.rasteriser.zoom = zoom;
     }
     preparePicking(client_);
     const SceneRenderer::Camera camera = {client_.camera.view.x, client_.camera.view.y, client_.camera.view.height, client_.camera.view.pitch, client_.camera.view.yaw};
@@ -178,6 +181,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         client_.raster.fillRect(x, y, width, height, 0);
         client_.sceneRenderer.draw(camera, client_.players.self->xFine >> 7, client_.players.self->yFine >> 7);
         client_.playerSight.finish();
+        client_.rasteriser.zoom = 256;  // of the models in interfaces
     }
     client_.scene.removeMoving();
     Overheads::draw(client_);
