@@ -156,7 +156,7 @@ objects, textures, models and the screen, against the 54 MB that are left of the
 off for the system and the program. The computer's graphics driver, SDL and other libraries are not counted.
 
 Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 640 x 480 pixels, but is laid out for a
-television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences.
+television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences, as is the frame rate limit: 15, 20 or 30 with `sd`.
 
 `-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
 picture is SD's 765 x 503, which is then made smaller to the 512 x 448 that a PlayStation 2 sends to the television. With
@@ -208,7 +208,7 @@ Most have no more colors than that; the others look the same but for a few shade
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed
 to fill them, 64 KB at a time. A PlayStation 2 can give such a list to its graphics chip; here `Rasteriser` fills it in, and
 the picture is the same. How many there are is printed with the memory.
-`-Drt4.chip`, or Drawn by in the F10 menu under Display, fills it as that chip would (`ChipFiller`), to see how it looks
+`-Drt4.chip` fills it as that chip would (`ChipFiller`), to see how it looks
 there: colors are mixed as red, green and blue, and textures are right at every pixel.
 `-Drt4.depth` is a trial of more than that: whole models are handed over, as to a PlayStation 2's vector unit, and a depth for
 each pixel tells what is in front, so that the processor neither turns nor sorts their triangles. In a crowd's fight that

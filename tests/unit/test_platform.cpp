@@ -379,6 +379,15 @@ void consoleProfile() {
     ConsoleProfile::turn(true, true);
     ConsoleProfile::apply(p);
     expect(p.windowMode == 0 && !ConsoleProfile::isWide() && ConsoleProfile::width() == 765 && ConsoleProfile::memory() == 32, "SD for a smaller console");
+    ConsoleProfile::read("widescreen=on\nframeLimit=20\n");
+    ConsoleProfile::apply(p);
+    expect(p.frameLimit == 20 && ConsoleProfile::settings() == "widescreen=on\nframeLimit=20\n", "its frame rate is kept");
+    ConsoleProfile::read("widescreen=on\nframeLimit=60\n");
+    ConsoleProfile::apply(p);
+    expect(p.frameLimit == 30, "and is 30 at most in SD");
+    ConsoleProfile::read("widescreen=on\n");
+    ConsoleProfile::apply(p);
+    expect(p.frameLimit == 30, "30 if none is kept");
     ConsoleProfile::turn(false);
     expect(!ConsoleProfile::isWide(), "wide only on a console");
     ConsoleProfile::setWide(false);

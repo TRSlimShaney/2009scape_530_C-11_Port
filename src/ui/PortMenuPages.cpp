@@ -165,12 +165,18 @@ Row distanceRow(Client& client) {
 }
 
 Row frameLimitRow(Client& client) {
-    static const int LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
+    static const std::vector<int> USUAL = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
+    static const std::vector<int> SMALL = {15, 20, 30};  // for a PlayStation 2
+    const std::vector<int>& limits = ConsoleProfile::isSd() ? SMALL : USUAL;
     const int limit = client.preferences.frameLimit;
     Row row("Frame rate limit", limit == 0 ? "Display (" + std::to_string(GameShell::displayFps()) + ")" : limit == PortMenu::UNLIMITED ? "Unlimited" : std::to_string(limit),
             "The most frames drawn each second");
-    row.change = [limit, &client](int by) {
-        client.preferences.frameLimit = LIMITS[step(placeOf(LIMITS, limit), by, (int)(sizeof LIMITS / sizeof *LIMITS))];
+    row.change = [limit, &limits, &client](int by) {
+        client.preferences.frameLimit = limits[(size_t)step(placeOf(limits, limit), by, (int)limits.size())];
+        if (ConsoleProfile::isOn()) {
+            ConsoleProfile::setFrameLimit(client.preferences.frameLimit);
+            ConsoleProfile::save();
+        }
         client.configureTargetFPS();
         client.preferences.write();
     };
@@ -308,13 +314,6 @@ Row widescreenRow(Client& client) {
     return row;
 }
 
-// Only in SD's console profile, for this session
-Row chipRow(Client& client) {
-    Row row("Drawn by", client.rasteriser.fillsAsChip ? "PS2 chip (preview)" : "Processor", "How a PlayStation 2's graphics chip would fill the scene");
-    row.change = [&client](int) { client.rasteriser.fillsAsChip = !client.rasteriser.fillsAsChip; };
-    return row;
-}
-
 // ---- The first page, and the display's ---------------------------------------------------------
 
 const char* const MODES[] = {"Standard detail", "High detail, small", "High detail, resizable", "Full screen"};  // DisplayMode::Mode
@@ -328,7 +327,6 @@ Rows displayRows(Client& client) {
     if (ConsoleProfile::isOn()) {
         rows[0].isOfMode = rows[1].isOfMode = false;
         rows.push_back(widescreenRow(client));
-        if (ConsoleProfile::isSd()) rows.push_back(chipRow(client));
     }
     for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), frameLimitRow(client)}) rows.push_back(row);
     addBack(client, rows, "Back");
@@ -342,7 +340,7 @@ Rows settingsRows(Client& client) {
     leadsTo(client, rows[0], Pages::DISPLAY);
     leadsTo(client, rows[1], Pages::GRAPHICS);
     leadsTo(client, rows[2], Pages::SCENE);
-    rows.push_back(midiRow(client));
+    if (!ConsoleProfile::isOn()) rows.push_back(midiRow(client));  // the devices are a computer's
 
     const int server = client.servers.chosen();
     const std::string name = server == ServerList::DEFAULT ? "Default" : client.servers.servers()[(size_t)server].name;

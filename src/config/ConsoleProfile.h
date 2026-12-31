@@ -4,6 +4,8 @@
 #ifndef RT4_CONSOLEPROFILE_H
 #define RT4_CONSOLEPROFILE_H
 
+#include <string>
+
 namespace rt4 {
 
 class Preferences;
@@ -35,11 +37,16 @@ public:
     static bool canBeWide() { return isOn_ && (!isSd_ || hasLargeView_); }
     static bool isWide() { return canBeWide() && isWide_; }
     static void setWide(bool wide) { isWide_ = wide; }
+    // Preferences::frameLimit, which is kept in the same file: 15, 20 or 30 in SD
+    static void setFrameLimit(int limit) { frameLimit_ = limit; }
+    static void read(const std::string& settings);
+    static std::string settings();
     static void load();
     static void save();
 
 private:
     static bool isOn_, isSd_, isWide_, hasLargeView_;
+    static int frameLimit_;
 };
 
 } // namespace rt4
