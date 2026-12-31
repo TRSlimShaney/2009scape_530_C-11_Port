@@ -617,6 +617,11 @@ void padFocus() {
     expect(PadFocus::nearest(r, r[3], Overlay::RIGHT) == 12 && PadFocus::nearest(r, r[12], Overlay::LEFT) == 11, "across a gap, and back");
     r.erase(r.begin() + 9);
     expect(PadFocus::nearest(r, r[5], Overlay::DOWN) != -1, "past an empty place");
+
+    const PadFocus::Rect item = {100, 100, 132, 132}, high = {100, 5, 132, 37}, bank = {50, 20, 500, 330}, talk = {0, 340, 510, 475}, all = {0, 0, 765, 503};
+    expect(PadFocus::labelTop(item, nullptr, 17, 503) == 76 && PadFocus::labelTop(high, nullptr, 17, 503) == 44, "a label above, or below");
+    expect(PadFocus::labelTop(item, &bank, 17, 503) == 337 && PadFocus::labelTop(item, &talk, 17, 503) == 316, "a label outside of the window");
+    expect(PadFocus::labelTop(item, &all, 17, 503) == 76, "a label in a window without room around it");
 }
 
 // The keyboard's pages, the wheel's parts and the shortcuts' file.

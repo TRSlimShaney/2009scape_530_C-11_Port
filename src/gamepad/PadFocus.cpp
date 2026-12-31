@@ -49,6 +49,7 @@ struct Spot {
     PadFocus::Rect rect;
     int id, child, slot;  // of the component, of one it made, and of an inventory; -1 for none
     bool window, item;
+    PadFocus::Rect windowRect;  // if it is in one
     Ref<Component> scroller;
     bool is(const Spot& o) const { return id == o.id && child == o.child && slot == o.slot; }
     int x() const { return (rect.left + rect.right) / 2; }
@@ -70,7 +71,7 @@ void point(Client& client, int x, int y) {
 
 struct PadFocus::Hidden {
     std::vector<Spot> spots, found;
-    int depth = 0;  // in windows, while drawing
+    std::vector<PadFocus::Rect> inside;  // the windows it is in, while drawing
     bool active = false, windowMode = false, dismissed = false;
     Spot at;
     std::vector<Tab> tabs, foundTabs;  // the buttons round the screen
@@ -228,7 +229,8 @@ void note(Client& client, Hidden& my, const Ref<Component>& c, int slot, const P
     s.id = c->id;
     s.child = c->childId;
     s.slot = slot;
-    s.window = my.depth > 0;
+    s.window = !my.inside.empty();
+    if (s.window) s.windowRect = my.inside.back();
     s.item = slot != -1 || c->objId != -1;
     Ref<Component> up = c;
     for (int i = 0; i < 10 && up != nullptr && up->layer != -1; i++) {
@@ -263,7 +265,7 @@ void drawFocus(Client& client, Hidden& my) {
         auto part = [&](Gamepad::Button b, const Text& s) { return PadDraw::buttonWidth(client, b) + gap + PadDraw::textWidth(client, s); };
         const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
         int x = std::max(6, std::min((r.left + r.right - width) / 2, client.canvasWidth - width - 6));
-        const int y = r.top - PadDraw::HEIGHT - 9 >= 0 ? r.top - PadDraw::HEIGHT - 7 : r.bottom + 7;
+        const int y = PadFocus::labelTop(r, my.at.window ? &my.at.windowRect : nullptr, PadDraw::HEIGHT, client.canvasHeight);
         PadDraw::fill(client, x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 200);
         my.drawn = PadFocus::Rect{std::min(my.drawn.left, x - 4), std::min(my.drawn.top, y - 3), std::max(my.drawn.right, x + width + 4), std::max(my.drawn.bottom, y + PadDraw::HEIGHT + 3)};
         auto show = [&](Gamepad::Button b, const Text& s, int colour) {
@@ -284,6 +286,17 @@ PadFocus::PadFocus(Client& client) : client_(client), hidden(new Hidden()) {}
 PadFocus::~PadFocus() = default;
 
 bool PadFocus::active() { Hidden& my = *hidden; return my.active && watching(client_); }
+
+int PadFocus::labelTop(const Rect& at, const Rect* window, int height, int canvasHeight) {
+    const int GAP = 7, EDGE = 9;
+    if (window != nullptr) {
+        const bool fitsAbove = window->top - height - EDGE >= 0, fitsBelow = window->bottom + GAP + height + 3 <= canvasHeight;
+        const bool isLow = window->top + window->bottom > canvasHeight;  // below it are the chat's buttons
+        if (fitsAbove && (isLow || !fitsBelow)) return window->top - height - GAP;
+        if (fitsBelow) return window->bottom + GAP;
+    }
+    return at.top - height - EDGE >= 0 ? at.top - height - GAP : at.bottom + GAP;
+}
 
 int PadFocus::nearest(const std::vector<Rect>& all, const Rect& from, int way) {
     const bool level = way == Overlay::LEFT || way == Overlay::RIGHT, onward = way == Overlay::RIGHT || way == Overlay::DOWN;
@@ -315,13 +328,14 @@ void PadFocus::begin() {
     Hidden& my = *hidden;
     if (!watching(client_) || client_.miniMenu.isOpen) return;
     my.found.clear();
-    my.depth = 0;
+    my.inside.clear();
     my.foundInventory = false;
     my.foundTabs.clear();
     my.foundAreas.clear();
 }
 
-void PadFocus::window(bool entered) { Hidden& my = *hidden; my.depth += entered ? 1 : -1; }
+void PadFocus::enterWindow(const Rect& rect) { hidden->inside.push_back(rect); }
+void PadFocus::leaveWindow() { if (!hidden->inside.empty()) hidden->inside.pop_back(); }
 
 void PadFocus::cover(int left, int top, int right, int bottom) {
     Hidden& my = *hidden;
@@ -338,7 +352,7 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
     if (!watching(client_) || client_.miniMenu.isOpen) return;
     if (c->id >> 16 == INVENTORY) my.foundInventory = true;
     if (c->type == Component::LAYER && c->contentHeight > c->height && right - left > 8 && bottom - top > 8)
-        my.foundAreas.push_back(Area{Rect{left, top, right, bottom}, c->id, my.depth > 0});
+        my.foundAreas.push_back(Area{Rect{left, top, right, bottom}, c->id, !my.inside.empty()});
     if (c->clientCode == Component::GAME || c->clientCode == Component::LOGIN_SCENE || c->clientCode == Component::MINI_MAP || c->clientCode == Component::WORLD_MAP) return;
     if (c->type == Component::INVENTORY) {
         const bool carrying = my.pressed && my.pressedFor > CARRY_AFTER;
@@ -358,7 +372,7 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
     }
     if (!usable(client_, c)) return;
     note(client_, my, c, -1, Rect{left, top, right, bottom});
-    if (my.depth > 0 || !c->isNewer || c->id >> 16 != client_.interfaces.topLevelInterface || my.found.empty()) return;
+    if (!my.inside.empty() || !c->isNewer || c->id >> 16 != client_.interfaces.topLevelInterface || my.found.empty()) return;
     const Text op = client_.interfaces.getOp(*c, 0);
     if (op != nullptr) my.foundTabs.push_back(Tab{my.found.back(), op});
 }

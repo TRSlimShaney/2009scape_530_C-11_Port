@@ -21,6 +21,7 @@
 #include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
 #include "graphics/Sprites.h"
+#include "platform/Gamepad.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
 #include "ui/Dragging.h"
@@ -85,8 +86,8 @@ void doTop(Client& client) {
 // An option that should not be done by accident: a click opens the menu.
 bool isTopLater(Client& client) { return client.miniMenu.size() > 0 && client.miniMenu.entries.back().action % MenuActions::LATER == MenuActions::LATER_OPTION; }
 
-// Some users want that always.
-bool opensOnClick(Client& client) { return client.varps.mouseButtons == 1; }
+// Some users want that always, because their mouse has one button. A gamepad has another for the menu.
+bool opensOnClick(Client& client) { return client.varps.mouseButtons == 1 && !platform::Gamepad::inUse(); }
 
 int widthOfAll(Client& client) {
     int width = client.fonts.b12Full->getStringWidth(LocalizedText::of(Phrase::CHOOSE_OPTION));

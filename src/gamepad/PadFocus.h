@@ -42,13 +42,18 @@ public:
     // For InterfaceDrawing, as it draws.
     void begin();
     void end();
-    void window(bool entered);  // a dialogue, a bank and so on, and all in it
+    void enterWindow(const Rect& rect);  // a dialogue, a bank and so on, and all in it
+    void leaveWindow();
     void cover(int left, int top, int right, int bottom);  // what is under it can't be clicked
     void found(const Ref<Component>& component, int x, int y, int left, int top, int right, int bottom);
     void draw();  // over all of them
 
     // Which of some is next from one that way, or -1.
     static int nearest(const std::vector<Rect>& all, const Rect& from, int way);
+
+    // The top of a label of some height for what is at a place: above that or below, but for something in a window (null: it
+    // isn't in one) outside of the window, if there is room, so that it covers nothing in there.
+    static int labelTop(const Rect& at, const Rect* window, int height, int canvasHeight);
 };
 
 } // namespace rt4

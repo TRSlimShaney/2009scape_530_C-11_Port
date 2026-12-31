@@ -595,10 +595,10 @@ void drawChildren(Client& client, Hidden& my, const Placed& p, const Components&
         if (isWindow) {
             if (!client.miniMenu.isOpen && visible.hasMouse(client) && !client.cheats.qaOpTest) client.miniMenu.clear();
             client.padFocus.cover(visible.left, visible.top, visible.right, visible.bottom);
-            client.padFocus.window(true);
+            client.padFocus.enterWindow({visible.left, visible.top, visible.right, visible.bottom});
         }
         drawInterface(client, my, opened->interfaceId, visible, p.x, p.y, p.area);
-        if (isWindow) client.padFocus.window(false);
+        if (isWindow) client.padFocus.leaveWindow();
     }
     startClip(client, p.clip);
 }
