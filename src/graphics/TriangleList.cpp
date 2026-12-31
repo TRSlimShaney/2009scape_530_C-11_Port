@@ -39,13 +39,34 @@ bool hasTexture(int kind) { return kind == TriangleList::GROUND_TEXTURE || kind 
 
 } // namespace
 
-bool TriangleList::add(const Triangle& triangle) {
+bool TriangleList::addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Rasteriser::Point& b, const Rasteriser::Point& c, int rgb) {
     if (used_ + LONGEST > words_.length()) return false;
-    const bool isMark = triangle.kind == MARK, isFlat = triangle.kind == FLAT;
+    const auto isWide = [](const Rasteriser::Point& one) { return one.x != (int16_t)one.x || one.y != (int16_t)one.y; };
+    const auto isWideColor = [](const Rasteriser::Point& one) { return one.color != (uint16_t)one.color; };
+    const bool wide = isWide(a) || isWide(b) || isWide(c) || (!isFlat && (isWideColor(a) || isWideColor(b) || isWideColor(c)));
+    Writer to(&words_[used_]);
+    to.put16((isFlat ? +FLAT : +SHADED) | (wide ? +IS_WIDE : 0) | alpha << 8);
+    for (const Rasteriser::Point* const corner : {&a, &b, &c}) {
+        to.put(corner->x, wide);
+        to.put(corner->y, wide);
+    }
+    if (isFlat) {
+        to.put32(rgb);
+    } else {
+        for (const Rasteriser::Point* const corner : {&a, &b, &c}) to.put(corner->color, wide);
+    }
+    used_ = (int)(to.at() - words_.data());
+    return true;
+}
+
+bool TriangleList::add(const Triangle& triangle) {
+    if (triangle.kind == FLAT || triangle.kind == SHADED) return addPlain(triangle.kind == FLAT, triangle.alpha, triangle.corners[0], triangle.corners[1], triangle.corners[2], triangle.rgb);
+    if (used_ + LONGEST > words_.length()) return false;
+    const bool isMark = triangle.kind == MARK;
     bool wide = false;
     for (int i = 0; i < (isMark ? 1 : 3); i++) {
         const Rasteriser::Point& corner = triangle.corners[i];
-        wide |= corner.x != (int16_t)corner.x || corner.y != (int16_t)corner.y || (!isFlat && !isMark && corner.color != (uint16_t)corner.color);
+        wide |= corner.x != (int16_t)corner.x || corner.y != (int16_t)corner.y || (!isMark && corner.color != (uint16_t)corner.color);
     }
     Writer to(&words_[used_]);
     to.put16(triangle.kind | (wide ? +IS_WIDE : 0) | triangle.alpha << 8);
@@ -53,8 +74,7 @@ bool TriangleList::add(const Triangle& triangle) {
         to.put(triangle.corners[i].x, wide);
         to.put(triangle.corners[i].y, wide);
     }
-    if (isFlat) to.put32(triangle.rgb);
-    for (int i = 0; !isFlat && !isMark && i < 3; i++) to.put(triangle.corners[i].color, wide);
+    for (int i = 0; !isMark && i < 3; i++) to.put(triangle.corners[i].color, wide);
     if (hasTexture(triangle.kind)) {
         to.put16(triangle.texture);
         for (const Rasteriser::Place* const place : {&triangle.p, &triangle.m, &triangle.n}) {

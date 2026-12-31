@@ -354,24 +354,22 @@ void Rasteriser::mark(int x, int y) {
 
 // ---- triangles -----------------------------------------------------------------------------
 
-void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, int rgb) {
+void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, int rgb, bool isInside) {
     if (!isListing()) return drawTriangle(a, b, c, rgb);
-    if (isNowhere(a, b, c)) {
+    if (!isInside && isNowhere(a, b, c)) {
         counts.leftOut++;
         return;
     }
-    const TriangleList::Triangle one = {TriangleList::FLAT, alpha, {a, b, c}, rgb, 0, {}, {}, {}};
-    toList([&](TriangleList& list) { return list.add(one); });
+    toList([&](TriangleList& list) { return list.addPlain(true, alpha, a, b, c, rgb); });
 }
 
-void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point& c) {
+void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point& c, bool isInside) {
     if (!isListing()) return drawGouraudTriangle(a, b, c);
-    if (isNowhere(a, b, c)) {
+    if (!isInside && isNowhere(a, b, c)) {
         counts.leftOut++;
         return;
     }
-    const TriangleList::Triangle one = {TriangleList::SHADED, alpha, {a, b, c}, 0, 0, {}, {}, {}};
-    toList([&](TriangleList& list) { return list.add(one); });
+    toList([&](TriangleList& list) { return list.addPlain(false, alpha, a, b, c, 0); });
 }
 
 void Rasteriser::drawTriangle(const Point& a, const Point& b, const Point& c, int rgb) {

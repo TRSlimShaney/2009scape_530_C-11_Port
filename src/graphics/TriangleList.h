@@ -37,6 +37,7 @@ public:
 
     // False if there is no room: the list has to be emptied first.
     bool add(const Triangle& triangle);
+    bool addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Rasteriser::Point& b, const Rasteriser::Point& c, int rgb);  // without a texture
     bool addTextured(Triangle triangle, int id, const Array<int>& pixels);
     void clear();
     bool empty() const { return used_ == 0; }

@@ -55,6 +55,7 @@ enum : int { LOW_GROUPS = 10, GROUPS = 12 };  // of triangles, by priority
 struct SoftwareModelWork::Hidden {
     std::vector<DrawnVertex> vertices;
     bool clips;  // whether vertices can be behind the camera
+    bool isInside = false;  // all of it is on the picture
     std::vector<DrawnTriangle> triangles;
     Depths depths;
     UniqueArray<int> keys, values;
@@ -531,6 +532,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
     const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     DrawnVertex* const vertices = my.vertices.data();
     bool anyBehind = false;
+    int left = 0, right = 0, top = 0, bottom = 0;  // of the picture, with what is outside
     const int16_t* const packed = packedVertices_.data();
     for (int i = 0; i < vertexCount; i++) {
         DrawnVertex& vertex = vertices[i];
@@ -548,10 +550,15 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
         if (vertex.z >= NEAR_DEPTH) {
             vertex.screenX = centerX + (vertex.x << 9) / vertex.z;
             vertex.screenY = centerY + (vertex.y << 9) / vertex.z;
+            left = std::min(left, vertex.screenX);
+            right = std::max(right, vertex.screenX);
+            top = std::min(top, vertex.screenY);
+            bottom = std::max(bottom, vertex.screenY);
         } else {
             anyBehind = true;
         }
     }
+    my.isInside = !anyBehind && left == 0 && top == 0 && right <= client.rasteriser.width && bottom <= client.rasteriser.height;
     drawTriangles(client, key, mayPick, view.depth - view.nearest, view.farthest - view.nearest + 2, anyBehind);
 }
 
@@ -591,6 +598,7 @@ void SoftwareModel::turnForDrawing(Client& client, int yaw, int roll, int pitch,
 void SoftwareModel::draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     turnForDrawing(client, yaw, roll, pitch, x, y, z);
+    my.isInside = false;
     DrawnVertex* const vertices = my.vertices.data();
     const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     for (int i = 0; i < vertexCount; i++) {
@@ -607,6 +615,7 @@ void SoftwareModel::drawWithoutPerspective(Client& client, int yaw, int roll, in
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     if (zoom == 0) return;
     turnForDrawing(client, yaw, roll, pitch, x, y, z);
+    my.isInside = false;
     DrawnVertex* const vertices = my.vertices.data();
     const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     for (int i = 0; i < vertexCount; i++) {
@@ -629,14 +638,21 @@ void SoftwareModel::drawTriangles(Client& client, int64_t key, bool picks, int d
     int* const firsts = my.depths.first;
     int* const lasts = my.depths.last;
     int* const nexts = my.depths.next.data();
-    if (!sortsByQuicksort) std::fill(firsts, firsts + MAX_DEPTHS, -1);
+    if (!sortsByQuicksort) std::fill(firsts, firsts + std::max(maxDepth, 0), -1);
+    // Without priorities no triangle counts for the order of the others, so those that are nowhere needn't be sorted.
+    const bool leavesOut = !priorities_ && !sortsByQuicksort && !my.isInside;
+    const auto pointOf = [](const DrawnVertex& vertex) -> Rasteriser::Point { return {vertex.screenX, vertex.screenY, 0}; };
+    const auto* const cornersA = triangleA_.data();
+    const auto* const cornersB = triangleB_.data();
+    const auto* const cornersC = triangleC_.data();
     const int pointX = client.picks.x + client.rasteriser.centerX, pointY = client.picks.y + client.rasteriser.centerY;
     for (int i = 0; i < triangleCount; i++) {
         if (kindOf(i) == HIDDEN) continue;
-        const DrawnVertex& a = vertices[triangleA_[i]];
-        const DrawnVertex& b = vertices[triangleB_[i]];
-        const DrawnVertex& c = vertices[triangleC_[i]];
-        if (mayBeBehind && (a.z < NEAR_DEPTH || b.z < NEAR_DEPTH || c.z < NEAR_DEPTH)) {
+        const DrawnVertex& a = vertices[cornersA[i]];
+        const DrawnVertex& b = vertices[cornersB[i]];
+        const DrawnVertex& c = vertices[cornersC[i]];
+        const bool isCut = mayBeBehind && (a.z < NEAR_DEPTH || b.z < NEAR_DEPTH || c.z < NEAR_DEPTH);
+        if (isCut) {
             const Wrapping abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z;
             const Wrapping cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
             const Wrapping normalX = abY * cbZ - abZ * cbY;
@@ -657,6 +673,11 @@ void SoftwareModel::drawTriangles(Client& client, int64_t key, bool picks, int d
         }
         const int index = depth + depthOffset;
         if (index < 0 || index >= MAX_DEPTHS) return;
+        if (index >= maxDepth) continue;
+        if (leavesOut && !isCut && client.rasteriser.isNowhere(pointOf(a), pointOf(b), pointOf(c))) {
+            client.rasteriser.counts.leftOut++;
+            continue;
+        }
         if (firsts[index] == -1) firsts[index] = i;
         else nexts[lasts[index]] = i;
         lasts[index] = i;
@@ -674,6 +695,11 @@ void SoftwareModel::drawTriangles(Client& client, int64_t key, bool picks, int d
         }
         sortByKeyDescending(my.keys, my.values, count);
         for (int i = 0; i < count; i++) my.triangles[i] = {my.values[i], my.keys[i]};
+    } else if (!priorities_) {
+        for (int depth = maxDepth - 1; depth >= 0; depth--) {
+            for (int i = firsts[depth]; i != -1; i = nexts[i]) drawTriangle(client, i);
+        }
+        return;
     } else {
         for (int depth = maxDepth - 1; depth >= 0; depth--) {
             for (int i = firsts[depth]; i != -1; i = nexts[i]) my.triangles.push_back({i, depth});
@@ -732,6 +758,14 @@ void SoftwareModel::drawTriangle(Client& client, int i) const {
     const int first = packed ? packed[0] : colorA_[i];
     const int colors[] = {first, flat ? first : packed ? packed[1] : colorB_[i], flat ? first : packed ? packed[2] : colorC_[i]};
 
+    const int16_t texture = triangleTextures ? triangleTextures[i] : (int16_t)-1;
+    if (!my.clips && texture == -1) {  // most of them
+        const auto corner = [&](int at) -> Rasteriser::Point { return {vertices[at]->screenX, vertices[at]->screenY, colors[at] & 0xFFFF}; };
+        if (flat) rasteriser.fillTriangle(corner(0), corner(1), corner(2), rasteriser.palette[first & 0xFFFF], my.isInside);
+        else rasteriser.fillGouraudTriangle(corner(0), corner(1), corner(2), my.isInside);
+        return;
+    }
+
     // What is too close to the camera is cut off, which can leave four corners.
     Rasteriser::Point corners[4];
     int count = 0;
@@ -756,7 +790,6 @@ void SoftwareModel::drawTriangle(Client& client, int i) const {
     }
     if (count < 3) return;
 
-    const int16_t texture = triangleTextures ? triangleTextures[i] : (int16_t)-1;
     const DrawnVertex* p = vertices[0];
     const DrawnVertex* m = vertices[1];
     const DrawnVertex* n = vertices[2];

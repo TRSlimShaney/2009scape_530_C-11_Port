@@ -58,8 +58,9 @@ public:
         int x, y, z;
     };
 
-    void fillTriangle(const Point& a, const Point& b, const Point& c, int rgb);  // the points' colors don't count
-    void fillGouraudTriangle(const Point& a, const Point& b, const Point& c);    // these are places in the palette
+    void fillTriangle(const Point& a, const Point& b, const Point& c, int rgb, bool isInside = false);  // the points' colors don't count
+    void fillGouraudTriangle(const Point& a, const Point& b, const Point& c, bool isInside = false);    // these are places in the palette
+    // isInside: it can't be isNowhere.
     // The points' colors are how light it is there. The texture's corners are at p, m (to the right) and
     // n (down). On the ground it is only right at both ends of a line of pixels; on models at every
     // eighth pixel too.
