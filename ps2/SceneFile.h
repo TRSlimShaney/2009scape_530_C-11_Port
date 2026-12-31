@@ -14,7 +14,7 @@ struct Part {
 };
 
 struct Header {
-    static const uint32_t MAGIC = 0x53345452, VERSION = 1;  // "RT4S"
+    static const uint32_t MAGIC = 0x53345452, VERSION = 2;  // "RT4S"
 
     uint32_t magic, version;
     int32_t width, height;      // of the picture
@@ -25,8 +25,9 @@ struct Header {
     Part placements;            // Placement
     Part corners;               // Corner
     Part steps;                 // Step
+    Part poses;                 // Pose
     uint32_t bytes;             // of the whole file
-    uint32_t unused;
+    uint32_t unused[3];
 };
 
 struct Texture {
@@ -87,6 +88,24 @@ struct Step {  // in the order they are drawn
     int32_t texture;        // of triangles, or -1
     uint32_t isGround;      // of triangles: they leave no depth
     uint32_t isSeeThrough;  // of triangles
+};
+
+// How a model was animated for the scene: once for each animation, so that some have several. For measuring how long that
+// takes; the shapes are as they were afterwards.
+struct Pose {
+    uint32_t vertices;
+    uint32_t beforeAt, afterAt;  // int16_t[3] of each
+    uint32_t bonesAt;            // uint16_t: the block of a BoneGroups
+    uint32_t sourcesAt;          // int16_t of each vertex, or 0
+    Part changes;                // Change
+    uint32_t unused;
+};
+
+struct Change {  // as posing::transform takes it
+    int32_t type, x, y, z;
+    int32_t mask;
+    uint32_t bonesAt, bones;  // uint8_t
+    uint32_t matrixAt;        // int32_t[15], or 0
 };
 
 } // namespace scene

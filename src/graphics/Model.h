@@ -9,6 +9,7 @@
 #include "core/UniqueArray.h"
 #include "graphics/Mesh.h"
 #include "graphics/ModelView.h"
+#include "graphics/Posing.h"
 
 namespace rt4 {
 
@@ -31,6 +32,7 @@ public:
     }
     bool operator==(std::nullptr_t) const { return data_ == nullptr; }
     explicit operator bool() const { return (bool)data_; }
+    const uint16_t* data() const { return data_.data(); }
 
 private:
     Array<uint16_t> data_;
@@ -84,42 +86,13 @@ protected:
     virtual void colorsChanged() {}
     virtual void finishAnimation();
 
-    // Around the z axis, then x, then y
-    class Rotation {
-    public:
-        Rotation(int angleX, int angleY, int angleZ);
-        template <typename T>
-        void apply(T& x, T& y, T& z) const {
-            if (hasZ_) turn(x, y, sinZ_, cosZ_);
-            if (hasX_) turn(z, y, sinX_, cosX_);
-            if (hasY_) turn(x, z, sinY_, cosY_);
-        }
-
-    private:
-        bool hasX_, hasY_, hasZ_;
-        int sinX_, cosX_, sinY_, cosY_, sinZ_, cosZ_;
-
-        template <typename T>
-        static void turn(T& a, T& b, int sin, int cos) {
-            const int turned = (Wrapping(b) * sin + Wrapping(a) * cos + 32767) >> 16;
-            b = (T)(int)((Wrapping(b) * cos + 32767 - Wrapping(a) * sin) >> 16);
-            a = (T)turned;
-        }
-    };
+    typedef posing::Rotation Rotation;
     virtual void turnNormals(ArrayView<const uint8_t>, int, const Rotation&) {}
 
-    enum : int { ALL_PARTS = 65535 };
+    enum : int { ALL_PARTS = posing::ALL_PARTS };
     // Calls it with the number of every vertex of these bones that is part of a model in the mask.
     template <typename Function>
-    void forVertices(ArrayView<const uint8_t> bones, int mask, Function function) const {
-        const int16_t* const sources = mask == ALL_PARTS ? nullptr : vertexSources.data();
-        for (const int bone : bones) {
-            if (bone >= boneVertices.length()) continue;
-            for (const int vertex : boneVertices[bone]) {
-                if (!sources || (mask & sources[vertex]) != 0) function(vertex);
-            }
-        }
-    }
+    void forVertices(ArrayView<const uint8_t> bones, int mask, Function function) const { posing::forVertices(body(), bones, mask, function); }
 
     typedef ModelView View;
     // Sets the view. False if nothing of the model can be on the screen. mayPick: whether the pointer
@@ -130,11 +103,12 @@ protected:
 private:
 
     struct Frames;
+    posing::Body body() const { return {vertexX.data(), vertexY.data(), vertexZ.data(), boneVertices.data(), vertexSources.data()}; }
     bool startAnimation(Client& client);
+    void endAnimation(Client& client);
     void applyFrames(Client& client, const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix);
     void transform(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
     void transformAll(Client& client, int type, int x, int y, int z);
-    void transformByMatrix(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, int mask, const int* matrix);
     template <typename Function> bool forTriangles(ArrayView<const uint8_t> bones, int mask, Function function) const;
     void addAlpha(int triangle, int amount);
     void addColor(int triangle, int hue, int saturation, int lightness);

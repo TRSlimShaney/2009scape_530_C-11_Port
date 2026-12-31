@@ -6,6 +6,7 @@
 //
 // Anything a real one would trip over, as far as it is known here, stops it with a message.
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -15,6 +16,7 @@
 #include <vector>
 
 #include "Frame.h"
+#include "Poses.h"
 
 namespace {
 
@@ -531,6 +533,18 @@ int main(int argc, char** argv) {
     std::printf("%lld triangles drawn, %lld seen from behind; %lld pixels; %lld KB to the chip; %u textures\n", chip.triangles, chip.notDrawn, chip.pixels, chip.taken * 16 >> 10, header.textures.count);
     std::printf("the unit: %.2f million cycles, %.2f of them waiting; %.1f ms at 294.9 MHz; %lld KB to it, at least %.1f ms\n", (double)unit.cycles / 1e6, (double)(unit.waited) / 1e6, (double)unit.cycles / 294912, input.words * 4 >> 10, (double)input.words * 4 / 2.4e6);
     std::printf("memory: %zu KB kept, %zu KB for the frame\n", kept.used() >> 10, room.used() >> 10);
+
+    ps2::Poses poses(scene);
+    if (poses.count() != 0) {
+        double best = 1e9;
+        for (int i = 0; i < 200; i++) {
+            const auto start = std::chrono::steady_clock::now();
+            poses.run();
+            best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        }
+        std::printf("animating: %d poses of %d corners in all, %d changes; %.3f ms on this PC; %d came out wrong\n", poses.count(), poses.vertices, poses.changes, best, poses.wrong());
+        if (poses.wrong() != 0) fail("a pose is wrong", poses.wrong());
+    }
 
     std::FILE* const to = std::fopen(argv[3], "wb");
     if (to == nullptr) fail(argv[3]);

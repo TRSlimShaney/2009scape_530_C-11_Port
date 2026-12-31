@@ -12,6 +12,7 @@
 #include "graphics/AnimFrameset.h"
 #include "graphics/AnimLoop.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/SceneSaver.h"
 #include "graphics/ModelPicks.h"
 
 namespace rt4 {
@@ -22,21 +23,6 @@ using namespace transformation;
 namespace {
 
 enum : int { SUBPIXEL_BITS = 4 };  // of a GlModel that is being animated
-
-int divide15(int value) { return (value + 16384) >> 15; }
-
-struct Point {
-    int x, y, z;
-};
-
-// Three rows of three, times 32768, and what comes out times that again.
-Point multiply(const int* m, const Point& p) {
-    return {divide15(m[0] * p.x + m[1] * p.y + m[2] * p.z), divide15(m[3] * p.x + m[4] * p.y + m[5] * p.z), divide15(m[6] * p.x + m[7] * p.y + m[8] * p.z)};
-}
-Point multiplyTransposed(const int* m, const Point& p) {
-    return {divide15(m[0] * p.x + m[3] * p.y + m[6] * p.z), divide15(m[1] * p.x + m[4] * p.y + m[7] * p.z), divide15(m[2] * p.x + m[5] * p.y + m[8] * p.z)};
-}
-Point add(const Point& a, const Point& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
 
 // The angle from a to b the short way around a circle of this size.
 int shortWay(int a, int b, int circle) {
@@ -66,7 +52,7 @@ void Model::applyAnimation(Client& client, const Ref<AnimFrameset>& frameset1, i
 void Model::applyMaskedAnimation(Client& client, const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix) {
     if (frame1 == -1 || !startAnimation(client)) return;
     applyFrames(client, Frames(frameset1, frame1, frameset2, frame2, time, duration), {}, false, turnNormals, partMask, matrix);
-    finishAnimation();
+    endAnimation(client);
 }
 
 void Model::applyDualAnimation(Client& client, const Ref<AnimFrameset>& framesetA1, int frameA1, const Ref<AnimFrameset>& framesetA2, int frameA2, int timeA, int durationA,
@@ -83,7 +69,7 @@ void Model::applyDualAnimation(Client& client, const Ref<AnimFrameset>& frameset
     applyFrames(client, framesA, second, false, turnNormals, ALL_PARTS, {});
     client.pivot.x = client.pivot.y = client.pivot.z = 0;
     applyFrames(client, framesB, second, true, turnNormals, ALL_PARTS, {});
-    finishAnimation();
+    endAnimation(client);
 }
 
 void Model::applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frameset, int frameIndex) {
@@ -97,7 +83,7 @@ void Model::applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frames
         if (move.origin != -1) transformAll(client, ORIGIN, 0, 0, 0);
         transformAll(client, group.type, move.x, move.y, move.z);
     }
-    finishAnimation();
+    endAnimation(client);
 }
 
 // The filter, if there is one, leaves out the transformations for which it doesn't have filterValue.
@@ -166,7 +152,13 @@ bool Model::startAnimation(Client& client) {
         }
     }
     client.pivot.x = client.pivot.y = client.pivot.z = 0;
+    if (SceneSaver* const saver = client.rasteriser.saver()) saver->beginPose(body(), vertexCount);
     return true;
+}
+
+void Model::endAnimation(Client& client) {
+    finishAnimation();
+    if (SceneSaver* const saver = client.rasteriser.saver()) saver->endPose(body(), vertexCount);
 }
 
 void Model::finishAnimation() {
@@ -195,139 +187,19 @@ bool Model::forTriangles(ArrayView<const uint8_t> bones, int mask, Function func
     return any;
 }
 
-Model::Rotation::Rotation(int angleX, int angleY, int angleZ)
-    : hasX_(angleX != 0), hasY_(angleY != 0), hasZ_(angleZ != 0),
-      sinX_(MathUtils::sin.at(angleX)), cosX_(MathUtils::cos.at(angleX)),
-      sinY_(MathUtils::sin.at(angleY)), cosY_(MathUtils::cos.at(angleY)),
-      sinZ_(MathUtils::sin.at(angleZ)), cosZ_(MathUtils::cos.at(angleZ)) {}
-
 void Model::transform(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
-    const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
-    const int bits = gl_ ? SUBPIXEL_BITS : 0;
-    int* const xs = vertexX.data();
-    int* const ys = vertexY.data();
-    int* const zs = vertexZ.data();
-    if (type == ORIGIN) {
-        int count = 0;
-        int sumX = 0, sumY = 0, sumZ = 0;
-        forVertices(bones, mask, [&](int i) {
-            sumX += xs[i];
-            sumY += ys[i];
-            sumZ += zs[i];
-            count++;
-        });
-        client.pivot.x = x << bits;
-        client.pivot.y = y << bits;
-        client.pivot.z = z << bits;
-        if (count == 0) return;
-        client.pivot.x += sumX / count;
-        client.pivot.y += sumY / count;
-        client.pivot.z += sumZ / count;
-        if (mask != ALL_PARTS) client.pivot.isNew = true;
-    } else if (type == MOVE) {
-        Point by = {x, y, z};
-        if (matrix) by = multiply(matrix, by);
-        by = {by.x << bits, by.y << bits, by.z << bits};
-        forVertices(bones, mask, [&](int i) {
-            xs[i] += by.x;
-            ys[i] += by.y;
-            zs[i] += by.z;
-        });
-    } else if (type == ROTATE || type == SCALE) {
-        const int originX = client.pivot.x, originY = client.pivot.y, originZ = client.pivot.z;
-        if (matrix) {
-            transformByMatrix(client, type, bones, x, y, z, mask, matrix);
-        } else if (type == ROTATE) {
-            const Rotation rotation(x, y, z);
-            forVertices(bones, mask, [&](int i) {
-                int atX = xs[i] - originX, atY = ys[i] - originY, atZ = zs[i] - originZ;
-                rotation.apply(atX, atY, atZ);
-                xs[i] = atX + originX;
-                ys[i] = atY + originY;
-                zs[i] = atZ + originZ;
-            });
-            if (turnNormals) this->turnNormals(bones, mask, rotation);
-        } else if (gl_) {
-            forVertices(bones, mask, [&](int i) {
-                xs[i] = (Wrapping(xs[i] - originX) * x >> 7) + originX;
-                ys[i] = (Wrapping(ys[i] - originY) * y >> 7) + originY;
-                zs[i] = (Wrapping(zs[i] - originZ) * z >> 7) + originZ;
-            });
-        } else {
-            forVertices(bones, mask, [&](int i) {
-                xs[i] = (int)(Wrapping(xs[i] - originX) * x) / 128 + originX;
-                ys[i] = (int)(Wrapping(ys[i] - originY) * y) / 128 + originY;
-                zs[i] = (int)(Wrapping(zs[i] - originZ) * z) / 128 + originZ;
-            });
-        }
-    } else if (type == ALPHA) {
+    if (type == ALPHA) {
         if (boneTriangles == nullptr || triangleAlpha == nullptr) return;
         if (forTriangles(bones, mask, [&](int i) { addAlpha(i, x); })) alphaChanged();
     } else if (type == COLOR) {
         if (boneTriangles == nullptr) return;
         if (forTriangles(bones, mask, [&](int i) { addColor(i, x, y, z); })) colorsChanged();
-    }
-}
-
-// Turns or scales a part that was put on the model with a matrix, as if it hadn't been: it is taken off
-// with the matrix the other way around, transformed, and put back on. In the matrix are nine numbers
-// that turn it, three to add after that, and three to add after turning it back.
-void Model::transformByMatrix(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, int mask, const int* matrix) {
-    const int bits = gl_ ? SUBPIXEL_BITS : 0;
-    const Point on = {matrix[9] << bits, matrix[10] << bits, matrix[11] << bits};
-    const Point off = {matrix[12] << bits, matrix[13] << bits, matrix[14] << bits};
-    Point origin = {client.pivot.x, client.pivot.y, client.pivot.z};
-    if (client.pivot.isNew) {
-        origin = add(multiplyTransposed(matrix, origin), off);
-        client.pivot.x = origin.x;
-        client.pivot.y = origin.y;
-        client.pivot.z = origin.z;
-        client.pivot.isNew = false;
-    }
-    int change[9] = {};
-    if (type == ROTATE) {
-        const int sinX = MathUtils::sin.at(x) >> 1, cosX = MathUtils::cos.at(x) >> 1;
-        const int sinY = MathUtils::sin.at(y) >> 1, cosY = MathUtils::cos.at(y) >> 1;
-        const int sinZ = MathUtils::sin.at(z) >> 1, cosZ = MathUtils::cos.at(z) >> 1;
-        const int sinXcosZ = divide15(sinX * cosZ), sinXsinZ = divide15(sinX * sinZ);
-        change[0] = divide15(cosY * cosZ + sinY * sinXsinZ);
-        change[1] = divide15(-cosY * sinZ + sinY * sinXcosZ);
-        change[2] = divide15(sinY * cosX);
-        change[3] = divide15(cosX * sinZ);
-        change[4] = divide15(cosX * cosZ);
-        change[5] = -sinX;
-        change[6] = divide15(-sinY * cosZ + cosY * sinXsinZ);
-        change[7] = divide15(sinY * sinZ + cosY * sinXcosZ);
-        change[8] = divide15(cosY * cosX);
     } else {
-        change[0] = (x << 15) >> 7;
-        change[4] = (y << 15) >> 7;
-        change[8] = (z << 15) >> 7;
+        const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
+        if (SceneSaver* const saver = client.rasteriser.saver()) saver->addTransform(type, bones, x, y, z, mask, matrix);
+        posing::transform(body(), client.pivot, type, bones, x, y, z, mask, matrix, gl_ ? SUBPIXEL_BITS : 0);
+        if (type == ROTATE && matrix == nullptr && turnNormals) this->turnNormals(bones, mask, Rotation(x, y, z));
     }
-    // All of it as one matrix, and one step to add
-    const Point pivot = add(multiply(change, {-origin.x, -origin.y, -origin.z}), origin);
-    const Point step = add(multiply(matrix, add(multiply(change, off), pivot)), on);
-    int offAndChanged[9], all[9];
-    for (int row = 0; row < 3; row++) {
-        for (int column = 0; column < 3; column++) {
-            int sum = 0;
-            for (int i = 0; i < 3; i++) sum += change[row * 3 + i] * matrix[column * 3 + i];
-            offAndChanged[row * 3 + column] = divide15(sum);
-        }
-    }
-    for (int row = 0; row < 3; row++) {
-        for (int column = 0; column < 3; column++) {
-            int sum = 0;
-            for (int i = 0; i < 3; i++) sum += matrix[row * 3 + i] * offAndChanged[i * 3 + column];
-            all[row * 3 + column] = divide15(sum);
-        }
-    }
-    forVertices(bones, mask, [&](int i) {
-        const Point moved = add(multiply(all, {vertexX[i], vertexY[i], vertexZ[i]}), step);
-        vertexX[i] = moved.x;
-        vertexY[i] = moved.y;
-        vertexZ[i] = moved.z;
-    });
 }
 
 // The same for the whole model.

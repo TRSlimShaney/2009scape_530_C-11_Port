@@ -27,6 +27,9 @@ int16_t toUv(double value) { return (int16_t)std::min(std::max(std::floor(value 
 
 } // namespace
 
+SceneSaver::SceneSaver(Client& client, const std::string& path) : client_(client), path_(path) {}
+SceneSaver::~SceneSaver() {}
+
 int SceneSaver::textureOf(const Texels& texels, bool isOpaque) {
     for (size_t i = 0; i < textures_.size(); i++) {
         if (textures_[i].isSame(texels)) return (int)i;
@@ -150,6 +153,40 @@ void SceneSaver::addTriangle(const TriangleList::Triangle& triangle, const std::
     step({scene::Step::TRIANGLES, first, count, texture, triangle.isGround, triangle.alpha != 0});
 }
 
+namespace {
+
+std::vector<int16_t> packed(const posing::Body& body, int vertices) {
+    std::vector<int16_t> all;
+    for (int i = 0; i < vertices; i++) {
+        all.push_back((int16_t)body.x[i]);
+        all.push_back((int16_t)body.y[i]);
+        all.push_back((int16_t)body.z[i]);
+    }
+    return all;
+}
+
+} // namespace
+
+void SceneSaver::beginPose(const posing::Body& body, int vertices) {
+    Pose pose;
+    pose.before = packed(body, vertices);
+    const int bones = body.bones[0];
+    pose.bones.assign(body.bones, body.bones + 2 + bones + body.bones[1 + bones]);
+    if (body.sources != nullptr) pose.sources.assign(body.sources, body.sources + vertices);
+    poses_.push_back(pose);
+}
+
+void SceneSaver::addTransform(int type, ArrayView<const uint8_t> bones, int x, int y, int z, int mask, const int* matrix) {
+    if (poses_.empty()) return;
+    Pose::Change change = {{type, x, y, z, mask, 0, (uint32_t)bones.length(), 0}, std::vector<uint8_t>(bones.begin(), bones.end()), {}};
+    if (matrix != nullptr) change.matrix.assign(matrix, matrix + 15);
+    poses_.back().changes.push_back(change);
+}
+
+void SceneSaver::endPose(const posing::Body& body, int vertices) {
+    if (!poses_.empty()) poses_.back().after = packed(body, vertices);
+}
+
 bool SceneSaver::writePicture(const int* pixels, int stride) const {
     std::FILE* const to = std::fopen((path_ + ".ppm").c_str(), "wb");
     if (to == nullptr) return false;
@@ -205,6 +242,20 @@ bool SceneSaver::write() {
     header.placements = putAll(placements_.data(), placements_.size(), sizeof(scene::Placement));
     header.corners = putAll(corners_.data(), corners_.size(), sizeof(scene::Corner));
     header.steps = putAll(steps_.data(), steps_.size(), sizeof(scene::Step));
+    std::vector<scene::Pose> poses;
+    for (Pose& each : poses_) {
+        std::vector<scene::Change> changes;
+        for (Pose::Change& change : each.changes) {
+            change.numbers.bonesAt = put(change.bones.data(), change.bones.size());
+            change.numbers.matrixAt = change.matrix.empty() ? 0 : put(change.matrix.data(), change.matrix.size() * 4);
+            changes.push_back(change.numbers);
+        }
+        scene::Pose pose = {(uint32_t)each.before.size() / 3, put(each.before.data(), each.before.size() * 2), put(each.after.data(), each.after.size() * 2), put(each.bones.data(), each.bones.size() * 2), 0, {}, 0};
+        if (!each.sources.empty()) pose.sourcesAt = put(each.sources.data(), each.sources.size() * 2);
+        pose.changes = putAll(changes.data(), changes.size(), sizeof(scene::Change));
+        poses.push_back(pose);
+    }
+    header.poses = putAll(poses.data(), poses.size(), sizeof(scene::Pose));
     file.resize((file.size() + 15) & ~(size_t)15);
     header.bytes = (uint32_t)file.size();
     std::memcpy(file.data(), &header, sizeof header);

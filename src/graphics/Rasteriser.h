@@ -95,6 +95,7 @@ public:
     void addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough, bool moves);  // moves: it was made for this frame
     // Writes the next scene that is drawn to a file. False if it isn't drawn with whole models.
     bool saveScene(const std::string& path);
+    SceneSaver* saver() const { return saver_.get(); }  // null unless a scene is being saved
     Texels texelsOf(int texture);  // that are drawn, or null if they aren't ready
     class Listing {
     public:

@@ -17,6 +17,7 @@
 #include <timer.h>
 
 #include "Frame.h"
+#include "Poses.h"
 
 extern "C" {
 extern const uint8_t sceneFile[];
@@ -217,6 +218,12 @@ public:
         together(frame, rooms, all, FRAMES, false);
         const uint32_t both = (cpu_ticks() - start) / FRAMES;
 
+        ps2::Poses poses(file_);
+        poses.run();  // the first one doesn't count
+        const uint32_t startPoses = cpu_ticks();
+        for (int i = 0; i < POSE_ROUNDS; i++) poses.run();
+        const uint32_t posing = (cpu_ticks() - startPoses) / POSE_ROUNDS;
+
         line("ONE SCENE OF THE GAME, %d X %d", Target::WIDTH, Target::HEIGHT);
         line("%d MODELS, %d MOVE, %d CUT OFF", counts.placements, counts.moving, counts.near);
         line("%d TRIANGLES, %d OF THEM MOVE", counts.triangles, counts.movingTriangles);
@@ -232,12 +239,14 @@ public:
         line("  PREPARING             %s MS", inMs(ofMoving.make));
         line("  DRAWING               %s MS", inMs(ofMoving.draw));
         line(" ");
+        line("ANIMATING %d POSES     %s MS", poses.count(), inMs(posing));
+        line("  %d CORNERS, %d CHANGES, %d WRONG", poses.vertices, poses.changes, poses.wrong());
         line("MEMORY: %d KB KEPT, %d KB A FRAME", (int)(kept.used() >> 10), (int)(roomUsed >> 10));
         together(frame, rooms, all, 0, true);
     }
 
 private:
-    static const int FRAMES = 60;
+    static const int FRAMES = 60, POSE_ROUNDS = 20;
     static const size_t KEPT = 5 << 20, ROOM = 4 << 20;
     const uint8_t* const file_;
     Text text_;

@@ -20,6 +20,9 @@ What it shows, for each frame:
 - Without filling: the same, but the chip may only touch one pixel. What is left is the vector unit and the way to the chip.
 - Both at once: the next frame is prepared while one is drawn. This is the frame rate that this part alone allows.
 - Only what moves: the same for the figures alone, to tell what one more of them costs.
+- Animating: every animation that the client applied for this scene, with the client's own code (`src/graphics/Posing`):
+  the vertices are unpacked, moved and packed again. The results have to be the same as the client's; "wrong" counts those
+  that aren't. It is not part of the times above. Choosing the frames and unpacking them from their file isn't in it.
 
 If it stops with a message, the numbers in it say where.
 
