@@ -44,10 +44,32 @@ struct AnimFrame : Object {
     AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base);
 };
 
-struct AnimFrameset : Object {
-    UniqueArray<Ref<AnimFrame>> frames;  // some may be null
-
+// The original unpacks all frames at once. Here they stay as they are in the file, which is a third of the size or less, and
+// one is unpacked when it is asked for: most sets have many frames of which few are being shown.
+class AnimFrameset : public Object {
+public:
     static Ref<AnimFrameset> create(Js5& animsArchive, Js5& basesArchive, int id);  // null if it isn't there (yet)
+    explicit AnimFrameset(const Ref<AnimFrame>& only);
+
+    int length() const { return packed_.length(); }
+    Ref<AnimFrame> frame(int number) const;  // may be null
+
+private:
+    struct Packed {
+        int start = 0;
+        uint16_t length = 0;  // 0: there is none
+        uint16_t base = 0;    // in bases_
+    };
+    struct Unpacked {
+        int number = -1;
+        Ref<AnimFrame> frame;
+    };
+    UniqueArray<Packed> packed_;
+    UniqueArray<int8_t> bytes_;
+    std::vector<Ref<AnimBase>> bases_;
+    mutable Unpacked last_, before_;  // the two that were asked for last
+
+    AnimFrameset() {}
 };
 
 } // namespace rt4

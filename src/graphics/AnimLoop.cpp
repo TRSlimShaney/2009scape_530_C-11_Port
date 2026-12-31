@@ -90,10 +90,7 @@ Ref<AnimFrameset> continueLoop(const std::vector<Ref<AnimFrame>>& loop) {
         }
     }
     if (next == nullptr) return nullptr;
-    const Ref<AnimFrameset> frameset = makeRef<AnimFrameset>();
-    frameset->frames = UniqueArray<Ref<AnimFrame>>(1);
-    frameset->frames[0] = next;
-    return frameset;
+    return makeRef<AnimFrameset>(next);
 }
 
 } // namespace rt4

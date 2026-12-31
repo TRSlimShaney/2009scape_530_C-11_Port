@@ -1,7 +1,7 @@
 // The fields of models and animations, as tools/java-oracle/AssetOracle.java prints them.
 
 static void dump_AnimFrameset(std::string& s, const rt4::Ref<rt4::AnimFrameset>& o) {
-    s += "frames="; fmt(s, o->frames);
+    s += "frames="; { rt4::UniqueArray<rt4::Ref<rt4::AnimFrame>> frames(o->length()); for (int i = 0; i < frames.length(); i++) frames[i] = o->frame(i); fmt(s, frames); }
 }
 
 // Changed by hand: an AnimFrame and an AnimBase are lists of structs now, and not an array for each member.

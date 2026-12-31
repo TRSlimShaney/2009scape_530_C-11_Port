@@ -7,7 +7,7 @@
 
 namespace rt4 {
 
-struct AnimFrameset;
+class AnimFrameset;
 class SeqType;
 
 class SeqTypeList : public ConfigList<SeqTypeList, SeqType> {

@@ -48,12 +48,12 @@ int shortWay(int a, int b, int circle) {
 
 struct Model::Frames {
     const AnimBase* base;
-    const AnimFrame* first;
-    const AnimFrame* second;  // or null
+    Ref<AnimFrame> first;
+    Ref<AnimFrame> second;  // or null
     int time, duration;
 
     Frames(const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, const AnimBase* sharedBase = nullptr)
-        : first(frameset1->frames[frame1].get()), second(frameset2 ? frameset2->frames[frame2].get() : nullptr), time(time), duration(duration) {
+        : first(frameset1->frame(frame1)), second(frameset2 ? frameset2->frame(frame2) : nullptr), time(time), duration(duration) {
         base = sharedBase ? sharedBase : first->base.get();
         if (second && second->base.get() != base) second = nullptr;
     }
@@ -88,7 +88,8 @@ void Model::applyDualAnimation(Client& client, const Ref<AnimFrameset>& frameset
 
 void Model::applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frameset, int frameIndex) {
     if (frameIndex == -1 || !startAnimation(client)) return;
-    const AnimFrame& frame = *frameset->frames[frameIndex];
+    const Ref<AnimFrame> held = frameset->frame(frameIndex);
+    const AnimFrame& frame = *held;
     const AnimBase& base = *frame.base;
     for (const AnimFrame::Move& move : frame.moves) {
         const AnimBase::Group& group = base.groups[move.group];

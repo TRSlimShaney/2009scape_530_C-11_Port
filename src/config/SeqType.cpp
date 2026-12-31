@@ -30,8 +30,8 @@ struct FrameId {
 
     FrameId() {}
     FrameId(Client& client, int id) : frameset(client.seqTypes.getAnimFrameset(id >> 16)), frame(id & 0xFFFF) {}
-    bool changesAlpha() const { return frameset != nullptr && frameset->frames[frame]->changesAlpha; }
-    bool changesColors() const { return frameset != nullptr && frameset->frames[frame]->changesColors; }
+    bool changesAlpha() const { return frameset != nullptr && frameset->frame(frame)->changesAlpha; }
+    bool changesColors() const { return frameset != nullptr && frameset->frame(frame)->changesColors; }
 };
 
 // An entity can have a second set of frames, which moves other parts of it.
@@ -73,7 +73,7 @@ Ref<Model> SeqType::animateLoc(Client& client, const Ref<Model>& model, int fram
     Ref<AnimFrameset> next;
     if (tweens(client) && !client.config.keepsMistakes && frame == frames.length() - 1 && nextFrame == frames.length() - replayoff) {
         const FrameId now(client, frames[frame]);
-        if (now.frameset != nullptr) next = afterLoop(client, now.frameset->frames[now.frame]->base.get());
+        if (now.frameset != nullptr) next = afterLoop(client, now.frameset->frame(now.frame)->base.get());
     }
     return animate(client, *this, model, client.gl.enabled ? &Model::copyForEntity : &Model::copyForLoc, frame, nextFrame, time, quarters & 3, false, next);
 }
@@ -83,8 +83,8 @@ Ref<AnimFrameset> SeqType::afterLoop(Client& client, const AnimBase* base) const
     std::vector<Ref<AnimFrame>> loop;
     for (int i = frames.length() - replayoff; i < frames.length(); i++) {
         const FrameId id(client, frames[i]);
-        if (id.frameset == nullptr || id.frameset->frames[id.frame] == nullptr) return nullptr;  // not loaded yet
-        loop.push_back(id.frameset->frames[id.frame]);
+        if (id.frameset == nullptr || id.frameset->frame(id.frame) == nullptr) return nullptr;  // not loaded yet
+        loop.push_back(id.frameset->frame(id.frame));
     }
     afterLoop_ = continueLoop(loop);
     afterLoopOf_ = base;

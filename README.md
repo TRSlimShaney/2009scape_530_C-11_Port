@@ -178,6 +178,7 @@ In a crowd that takes more memory than there is, only the nearest players are dr
 you: who you fight, follow or trade with, and who does with you (`PlayerLimit`). The others stay on the minimap. Of
 several players at exactly the same place only one is drawn, and none of whom a tenth or less can be seen behind other
 people and things (`PlayerSight`), unless they have to do with you.
+Animations stay packed as in the files, and a frame is unpacked when it is shown (`AnimFrameset`), in every build.
 SD's scene isn't filled in as it is drawn, but listed (`TriangleList`): the triangles in their order, with all that is needed
 to fill them, 64 KB at a time. A PlayStation 2 can give such a list to its graphics chip; here `Rasteriser` fills it in, and
 the picture is the same. How many there are is printed with the memory.

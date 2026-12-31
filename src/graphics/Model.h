@@ -12,7 +12,7 @@
 namespace rt4 {
 
 class Client;
-struct AnimFrameset;
+class AnimFrameset;
 
 // The vertices or triangles of each bone. They are in one block, which begins with how many bones there are and where each
 // begins (and the last ends): a model of a player has hundreds.

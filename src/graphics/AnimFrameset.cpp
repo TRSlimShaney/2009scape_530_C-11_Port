@@ -1,5 +1,6 @@
 #include "graphics/AnimFrameset.h"
 
+#include <algorithm>
 #include <map>
 
 #include "core/ErrorLog.h"
@@ -64,20 +65,52 @@ Ref<AnimFrameset> AnimFrameset::create(Js5& animsArchive, Js5& basesArchive, int
     }
     if (!isReady) return nullptr;
     try {
-        std::map<int, Ref<AnimBase>> bases;
-        const Ref<AnimFrameset> frameset = makeRef<AnimFrameset>();
-        frameset->frames = UniqueArray<Ref<AnimFrame>>(animsArchive.getGroupCapacity(id));
+        std::map<int, int> bases;  // where each is in bases_
+        const Ref<AnimFrameset> set(new AnimFrameset());
+        set->packed_ = UniqueArray<Packed>(animsArchive.getGroupCapacity(id));
+        std::vector<int8_t> all;
         for (const int file : files) {
             const Array<int8_t> bytes = animsArchive.fetchFile(id, file);
-            Ref<AnimBase>& base = bases[baseOf(bytes)];
-            if (base == nullptr) base = makeRef<AnimBase>(baseOf(bytes), basesArchive.peekFile(baseOf(bytes), 0));
-            frameset->frames[file] = makeRef<AnimFrame>(bytes, base);
+            const int baseId = baseOf(bytes);
+            if (bases.count(baseId) == 0) {
+                bases[baseId] = (int)set->bases_.size();
+                set->bases_.push_back(makeRef<AnimBase>(baseId, basesArchive.peekFile(baseId, 0)));
+            }
+            const int base = bases[baseId];
+            AnimFrame(bytes, set->bases_[base]);  // throws if it is damaged
+            if (bytes.length() > 65535) throw Error();
+            Packed& packed = set->packed_[file];
+            packed.start = (int)all.size();
+            packed.length = (uint16_t)bytes.length();
+            packed.base = (uint16_t)base;
+            all.insert(all.end(), bytes.begin(), bytes.end());
         }
-        return frameset;
+        set->bytes_ = UniqueArray<int8_t>((int)all.size());
+        std::copy(all.begin(), all.end(), set->bytes_.begin());
+        return set;
     } catch (const Error& e) {
         reportError(e);
         return nullptr;
     }
+}
+
+AnimFrameset::AnimFrameset(const Ref<AnimFrame>& only) : packed_(1) {
+    last_.number = 0;
+    last_.frame = only;
+}
+
+Ref<AnimFrame> AnimFrameset::frame(int number) const {
+    const Packed& packed = packed_[number];
+    if (last_.number == number) return last_.frame;
+    std::swap(last_, before_);
+    if (last_.number == number) return last_.frame;
+    last_.number = number;
+    last_.frame = nullptr;
+    if (packed.length == 0) return nullptr;
+    const Array<int8_t> bytes(packed.length);
+    std::copy(bytes_.begin() + packed.start, bytes_.begin() + packed.start + packed.length, bytes.begin());
+    last_.frame = makeRef<AnimFrame>(bytes, bases_[packed.base]);
+    return last_.frame;
 }
 
 } // namespace rt4

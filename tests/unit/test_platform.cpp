@@ -204,7 +204,7 @@ void loops() {
         }
         const Ref<AnimFrameset> after = continueLoop(loop);
         if (after == nullptr) return -1;
-        const std::vector<AnimFrame::Move>& moves = after->frames[0]->moves;
+        const std::vector<AnimFrame::Move> moves = after->frame(0)->moves;
         return moves.size() == 1 && moves[0].group == 1 && moves[0].y == 0 && loop[0]->moves.size() == (values[0] != 0 ? 1u : 0u) ? (int)moves[0].x : -2;
     };
     const Ref<AnimBase> turning = baseOf(transformation::ROTATE), sliding = baseOf(transformation::MOVE);

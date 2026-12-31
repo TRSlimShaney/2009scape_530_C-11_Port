@@ -29,8 +29,8 @@ struct Changes {
 
     void add(const Ref<AnimFrameset>& frameset, int frame) {
         if (frameset == nullptr) return;
-        alpha |= frameset->frames[frame]->changesAlpha;
-        colors |= frameset->frames[frame]->changesColors;
+        alpha |= frameset->frame(frame)->changesAlpha;
+        colors |= frameset->frame(frame)->changesColors;
     }
 };
 

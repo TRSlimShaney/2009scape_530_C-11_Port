@@ -101,7 +101,7 @@ Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
         frame = id & 0xFFFF;
     }
     const bool isAnimated = frameset != nullptr;
-    model = model->copyForAnimation(client_, !isAnimated || !frameset->frames[frame]->changesAlpha, !isAnimated || !frameset->frames[frame]->changesColors, true);
+    model = model->copyForAnimation(client_, !isAnimated || !frameset->frame(frame)->changesAlpha, !isAnimated || !frameset->frame(frame)->changesColors, true);
     model->resize((maxX - minX) / 2, 128, (maxZ - minZ) / 2);
     model->translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     if (isAnimated) model->applyShadowAnimation(client_, frameset, frame);
