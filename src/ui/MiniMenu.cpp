@@ -298,7 +298,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     Ref<Font> font = const_cast<Component*>(component)->getFont(client_, client_.sprites.nameIcons);
     if (font == nullptr) font = client_.fonts.b12Full;
     UniqueArray<int> drawn(4);
-    font->renderIrregular(client_, text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, random, tooltipSeed, drawn);
+    font->renderIrregular(client_, text, left, top, c.width, c.height, c.color, c.look->shadowColor, c.halign, c.valign, random, tooltipSeed, drawn);
     client_.screenAreas.redraw(drawn[0], drawn[1], drawn[2], drawn[3]);
 }
 

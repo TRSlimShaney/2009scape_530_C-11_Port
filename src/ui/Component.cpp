@@ -80,7 +80,7 @@ struct Allowed {
 } // namespace
 
 
-Component::Component() : text(""), optionBase("") {}
+Component::Component() : text("") {}
 Component::Older::Older() : option(LocalizedText::of(Phrase::OK)) {}
 
 // ---- From the cache ----------------------------------------------------------------------------
@@ -236,13 +236,13 @@ void Component::decodeNewer(Buffer& in) {
     }
     if (type == SPRITE) {
         spriteId = in.g4();
-        angle2d = in.g2();
+        look.set(&Look::angle2d, in.g2());
         const int flags = in.g1();
         isTiled = (flags & 1) != 0;
         hasAlpha = (flags & 2) != 0;
         alpha = in.g1();
-        outlineThickness = in.g1();
-        shadowColor = in.g4();
+        look.set(&Look::outlineThickness, in.g1());
+        look.set(&Look::shadowColor, in.g4());
         vFlip = readFlag(in);
         hFlip = readFlag(in);
     }
@@ -277,9 +277,9 @@ void Component::decodeNewer(Buffer& in) {
         alpha = in.g1();
     }
     if (type == LINE) {
-        lineWidth = in.g1();
+        look.set(&Look::lineWidth, in.g1());
         color = in.g4();
-        lineFlipped = readFlag(in);
+        look.set(&Look::lineFlipped, readFlag(in));
     }
     const int allowed = in.g3();
 
@@ -296,7 +296,7 @@ void Component::decodeNewer(Buffer& in) {
         keys->codes.at(key) = in.g1b();
         keys->modifiers.at(key) = in.g1b();
     }
-    optionBase = in.gjstr();
+    handling.set(&Handling::optionBase, in.gjstr());
     const int counts = in.g1(), opCount = counts & 0xF, cursorCount = counts >> 4;
     if (opCount > 0) {
         ops = UniqueArray<Text>(opCount);
@@ -305,12 +305,12 @@ void Component::decodeNewer(Buffer& in) {
     // There are two of these at most, and there is only room up to the first.
     for (int i = 0; i < std::min(cursorCount, 2); i++) {
         const int index = in.g1();
-        if (i == 0) makeRoom(opCursors, index, -1);
-        opCursors.at(index) = in.g2();
+        if (i == 0) makeRoom(handling.edit().opCursors, index, -1);
+        handling.edit().opCursors.at(index) = in.g2();
     }
-    dragDeadzone = in.g1();
-    dragDeadtime = in.g1();
-    dragRenderBehavior = readFlag(in);
+    handling.set(&Handling::dragDeadzone, in.g1());
+    handling.set(&Handling::dragDeadtime, in.g1());
+    handling.set(&Handling::dragRenderBehavior, readFlag(in));
     use.set(&Use::verb, in.gjstr());
     int targetParam = -1;
     if (ServerActiveProperties(allowed, -1).getTargetMask() != 0) {
@@ -352,8 +352,9 @@ void Component::setOp(const Text& op, int index) {
 }
 
 void Component::setOpCursor(int index, int cursor) {
-    makeRoom(opCursors, index, opCursors.empty() ? 0 : -1);
-    opCursors.at(index) = cursor;
+    UniqueArray<int>& cursors = handling.edit().opCursors;
+    makeRoom(cursors, index, cursors.empty() ? 0 : -1);
+    cursors.at(index) = cursor;
 }
 
 Component::Point Component::slotPosition(int slot) const {
@@ -410,7 +411,7 @@ Ref<Sprite> Component::getSprite(Client& client, bool active) const {
     client.componentAssets.loadFailed = false;
     const int sprite = active ? older->activeSpriteId : spriteId;
     if (sprite == -1) return nullptr;
-    const int64_t key = (int64_t)sprite + ((int64_t)hasAlpha << 35) + ((int64_t)outlineThickness << 36) + ((int64_t)vFlip << 38) + ((int64_t)hFlip << 39) + ((int64_t)shadowColor << 40);
+    const int64_t key = (int64_t)sprite + ((int64_t)hasAlpha << 35) + ((int64_t)look->outlineThickness << 36) + ((int64_t)vFlip << 38) + ((int64_t)hFlip << 39) + ((int64_t)look->shadowColor << 40);
     const Ref<Sprite> known = client.componentAssets.sprites.get(key);
     if (known != nullptr) return known;
     const SpriteFile file(client.interfaces.spriteProvider, sprite);
@@ -419,10 +420,10 @@ Ref<Sprite> Component::getSprite(Client& client, bool active) const {
     if (client.componentAssets.loadFailed) return nullptr;
     if (vFlip) made->flipVertical();
     if (hFlip) made->flipHorizontal();
-    if (outlineThickness > 0) made->pad(outlineThickness);
-    if (outlineThickness >= 1) made->drawOutline(1);
-    if (outlineThickness >= 2) made->drawOutline(0xFFFFFF);
-    if (shadowColor != 0) made->drawShadow(shadowColor);
+    if (look->outlineThickness > 0) made->pad(look->outlineThickness);
+    if (look->outlineThickness >= 1) made->drawOutline(1);
+    if (look->outlineThickness >= 2) made->drawOutline(0xFFFFFF);
+    if (look->shadowColor != 0) made->drawShadow(look->shadowColor);
     const Ref<Sprite> found = client.gl.enabled ? Sprite::forRenderer(client, made) : made->withPalette();
     client.componentAssets.sprites.put(found, key);
     return found;

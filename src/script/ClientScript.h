@@ -1,6 +1,7 @@
 #ifndef RT4_CLIENTSCRIPT_H
 #define RT4_CLIENTSCRIPT_H
 
+#include <cstdint>
 #include <unordered_map>
 
 #include "core/Array.h"
@@ -19,9 +20,10 @@ public:
     Text name;
     int intArgs = 0, stringArgs = 0;
     int intLocals = 0, stringLocals = 0;
-    UniqueArray<int> opcodes;
-    UniqueArray<int> intOperands;
-    UniqueArray<Text> stringOperands;
+    enum { PUSH_STRING = 3 };  // the only instruction with a text
+    UniqueArray<uint16_t> opcodes;
+    UniqueArray<int> intOperands;  // of PUSH_STRING: which of the texts
+    UniqueArray<Text> texts;
     UniqueArray<SwitchTable> switchTables;
 };
 

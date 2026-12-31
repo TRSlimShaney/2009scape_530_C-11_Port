@@ -2,6 +2,8 @@
 
 #include "client/Client.h"
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 #include "cache/Js5.h"
 #include "client/Archives.h"
@@ -15,7 +17,7 @@ namespace rt4 {
 
 namespace {
 
-enum { PUSH_STRING = 3, RETURN = 21, POP_INT = 38, POP_STRING = 39, FIRST_COMMAND = 100 };
+enum { RETURN = 21, POP_INT = 38, POP_STRING = 39, FIRST_COMMAND = 100 };
 
 // What an instruction with a small operand, or none, has in the file is one byte.
 bool hasShortOperand(int opcode) { return opcode == RETURN || opcode == POP_INT || opcode == POP_STRING || opcode >= FIRST_COMMAND; }
@@ -61,14 +63,21 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
 
     in.offset = 0;
     script->name = in.fastgjstr();
-    script->opcodes = UniqueArray<int>(count);
+    script->opcodes = UniqueArray<uint16_t>(count);
     script->intOperands = UniqueArray<int>(count);
-    script->stringOperands = UniqueArray<Text>(count);
+    std::vector<Text> texts;
     for (int i = 0; in.offset < instructionsEnd; i++) {
-        const int opcode = script->opcodes.at(i) = in.g2();
-        if (opcode == PUSH_STRING) script->stringOperands.at(i) = in.gjstr();
-        else script->intOperands.at(i) = hasShortOperand(opcode) ? in.g1() : in.g4();
+        const int opcode = in.g2();
+        script->opcodes.at(i) = (uint16_t)opcode;
+        if (opcode == ClientScript::PUSH_STRING) {
+            script->intOperands.at(i) = (int)texts.size();
+            texts.push_back(in.gjstr());
+        } else {
+            script->intOperands.at(i) = hasShortOperand(opcode) ? in.g1() : in.g4();
+        }
     }
+    script->texts = UniqueArray<Text>((int)texts.size());
+    std::move(texts.begin(), texts.end(), script->texts.begin());
     return script;
 }
 

@@ -127,7 +127,7 @@ void ScriptRun::push(const Text& text) {
 }
 
 int ScriptRun::operand() const { return at_.script->intOperands.at(at_.instruction); }
-const Text& ScriptRun::textOperand() const { return at_.script->stringOperands.at(at_.instruction); }
+const Text& ScriptRun::textOperand() const { return at_.script->texts.at(operand()); }
 Ref<Component>& ScriptRun::active() const { return client.scriptStacks.hidden->activeComponents[operand() == 1 ? 0 : 1]; }
 
 void ScriptRun::setArguments(const HookRequest& request) {
@@ -137,7 +137,7 @@ void ScriptRun::setArguments(const HookRequest& request) {
     for (int i = 1; i < request.arguments.length(); i++) {
         const ScriptValue& given = request.arguments[i];
         if (given.isText()) {
-            textVariable(texts++) = given.text == "event_opbase" ? request.opBase : given.text;
+            textVariable(texts++) = given.text() == "event_opbase" ? request.opBase : given.text();
         } else if (given.isNumber()) {
             int value = given.number;
             switch (value) {

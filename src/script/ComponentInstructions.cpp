@@ -125,6 +125,10 @@ template <int Component::* FIELD> void setNumber(ScriptRun& s, C c) {
     (*c).*FIELD = s.number();
     s.client.interfaces.redraw(*c);
 }
+template <int Component::Look::* FIELD> void setLook(ScriptRun& s, C c) {
+    c->look.set(FIELD, s.number());
+    s.client.interfaces.redraw(*c);
+}
 template <bool Component::* FIELD> void setFlag(ScriptRun& s, C c) {
     (*c).*FIELD = s.flag();
     s.client.interfaces.redraw(*c);
@@ -198,8 +202,8 @@ const ComponentInstruction LOOKS[] = {
     }},
     {1004, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        c->aspectWidth = n[0];
-        c->aspectHeight = n[1];
+        c->look.set(&Component::Look::aspectWidth, n[0]);
+        c->look.set(&Component::Look::aspectHeight, n[1]);
         resized(s.client, c);
     }},
     {1005, [](ScriptRun& s, C c) { c->blocksMouse = s.flag(); }},
@@ -215,9 +219,9 @@ const ComponentInstruction LOOKS[] = {
     }},
     {1102, setFlag<&Component::filled>},
     {1103, setNumber<&Component::alpha>},
-    {1104, setNumber<&Component::lineWidth>},
+    {1104, setLook<&Component::Look::lineWidth>},
     {1105, setNumber<&Component::spriteId>},
-    {1106, setNumber<&Component::angle2d>},
+    {1106, setLook<&Component::Look::angle2d>},
     {1107, setFlag<&Component::isTiled>},
     {1108, [](ScriptRun& s, C c) { setModel(s.client, c, 1, s.number()); }},
     {1109, [](ScriptRun& s, C c) {
@@ -263,8 +267,8 @@ const ComponentInstruction LOOKS[] = {
         s.client.interfaces.redraw(*c);
     }},
     {1115, setFlag<&Component::shadowed>},
-    {1116, setNumber<&Component::outlineThickness>},
-    {1117, setNumber<&Component::shadowColor>},
+    {1116, setLook<&Component::Look::outlineThickness>},
+    {1117, setLook<&Component::Look::shadowColor>},
     {1118, setFlag<&Component::vFlip>},
     {1119, setFlag<&Component::hFlip>},
     {1120, [](ScriptRun& s, C c) {
@@ -302,13 +306,13 @@ const ComponentInstruction DEEDS[] = {
     }},
     {1301, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        c->dragParentId = n[0];
-        c->dragParentChild = n[1];
+        c->handling.set(&Component::Handling::dragParentId, n[0]);
+        c->handling.set(&Component::Handling::dragParentChild, n[1]);
     }},
-    {1302, [](ScriptRun& s, C c) { c->dragRenderBehavior = s.flag(); }},
-    {1303, [](ScriptRun& s, C c) { c->dragDeadzone = s.number(); }},
-    {1304, [](ScriptRun& s, C c) { c->dragDeadtime = s.number(); }},
-    {1305, [](ScriptRun& s, C c) { c->optionBase = s.text(); }},
+    {1302, [](ScriptRun& s, C c) { c->handling.set(&Component::Handling::dragRenderBehavior, s.flag()); }},
+    {1303, [](ScriptRun& s, C c) { c->handling.set(&Component::Handling::dragDeadzone, s.number()); }},
+    {1304, [](ScriptRun& s, C c) { c->handling.set(&Component::Handling::dragDeadtime, s.number()); }},
+    {1305, [](ScriptRun& s, C c) { c->handling.set(&Component::Handling::optionBase, s.text()); }},
     {1306, [](ScriptRun& s, C c) { c->use.set(&Component::Use::verb, s.text()); }},
     {1307, [](ScriptRun&, C c) { c->ops.clear(); }},
     {1308, [](ScriptRun& s, C c) {
@@ -420,7 +424,7 @@ const ComponentInstruction QUESTIONS[] = {
         const int option = s.number() - 1;
         s.push(!c->ops.empty() && option < c->ops.length() && c->ops.at(option) != nullptr ? c->ops.at(option) : Text(""));
     }},
-    {1802, [](ScriptRun& s, C c) { s.push(c->optionBase == nullptr ? Text("") : c->optionBase); }},
+    {1802, [](ScriptRun& s, C c) { s.push(c->handling->optionBase == nullptr ? Text("") : c->handling->optionBase); }},
 };
 
 } // namespace

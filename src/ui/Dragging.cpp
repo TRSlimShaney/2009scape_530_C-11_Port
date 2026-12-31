@@ -30,7 +30,7 @@ Ref<Component> areaByServer(Client& client, const Component& component) {
 
 Ref<Component> areaOf(Client& client, const Component& component) {
     const Ref<Component> area = areaByServer(client, component);
-    return area != nullptr ? area : client.interfaces.getComponent(component.dragParentId, component.dragParentChild);
+    return area != nullptr ? area : client.interfaces.getComponent(component.handling->dragParentId, component.handling->dragParentChild);
 }
 
 int within(int value, int start, int length, int itemLength) {
@@ -123,7 +123,7 @@ void Dragging::update() {
 
     const Point at = position();
     const int moved = std::max(std::abs(at.x - my.component.x), std::abs(at.y - my.component.y));
-    if (cycles > component->dragDeadtime && moved > component->dragDeadzone) hasMoved = true;
+    if (cycles > component->handling->dragDeadtime && moved > component->handling->dragDeadzone) hasMoved = true;
 
     const int x = at.x - my.area.x + area->scrollX, y = at.y - my.area.y + area->scrollY;
     if (hasMoved && component->scripts.has(ScriptCalls::DRAG_START)) runHook(client_, component, component->scripts.get(ScriptCalls::DRAG_START), nullptr, x, y);

@@ -77,11 +77,10 @@ Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
     s->intLocals = intLocals;
     s->intArgs = intArgs;
     const int n = (int)code.size();
-    s->opcodes = UniqueArray<int>(n);
+    s->opcodes = UniqueArray<uint16_t>(n);
     s->intOperands = UniqueArray<int>(n);
-    s->stringOperands = UniqueArray<Text>(n);
     for (int i = 0; i < n; i++) {
-        s->opcodes.at(i) = code.at((size_t)i).first;
+        s->opcodes.at(i) = (uint16_t)code.at((size_t)i).first;
         s->intOperands.at(i) = code.at((size_t)i).second;
     }
     return s;
@@ -260,16 +259,14 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
             Ref<ClientScript> turn = assemble(0, 0, code);
             retarget(m, *turn);
             const int n = cached->opcodes.length();
-            UniqueArray<int> opcodes(TURN + n), ints(TURN + n);
-            UniqueArray<Text> strings(TURN + n);
+            UniqueArray<uint16_t> opcodes(TURN + n);
+            UniqueArray<int> ints(TURN + n);
             for (int i = 0; i < TURN + n; i++) {
                 opcodes.at(i) = i < TURN ? turn->opcodes.at(i) : cached->opcodes.at(i - TURN);
                 ints[i] = i < TURN ? turn->intOperands.at(i) : cached->intOperands.at(i - TURN);
-                if (i >= TURN) strings.at(i) = cached->stringOperands.at(i - TURN);
             }
             cached->opcodes = std::move(opcodes);
             cached->intOperands = std::move(ints);
-            cached->stringOperands = std::move(strings);
         }
     }
     return cached;

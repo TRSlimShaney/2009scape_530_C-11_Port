@@ -63,7 +63,7 @@ void Selection::pick(const Component& picked) {
     client_.miniMenu.defaultCursor = defaultCursor;
     verb = verbOf(*component);
     if (verb == nullptr) verb = "Null";
-    name = (component->isNewer ? component->optionBase : "<col=00ff00>" + component->use->name) + "<col=ffffff>";
+    name = (component->isNewer ? component->handling->optionBase : "<col=00ff00>" + component->use->name) + "<col=ffffff>";
     client_.interfaces.redraw(*component);
 }
 

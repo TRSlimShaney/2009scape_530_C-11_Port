@@ -287,9 +287,9 @@ void drawRectangle(Client& client, const Placed& p) {
 void drawLine(Client& client, const Placed& p) {
     const Component& c = *p.component;
     int from = p.y, to = p.y + c.height;
-    if (c.lineFlipped) std::swap(from, to);
-    if (c.lineWidth == 1) Raster::drawLine(client, p.x, from, p.x + c.width, to, c.color);
-    else Raster::drawThickLine(client, p.x, from, p.x + c.width, to, c.color, c.lineWidth);
+    if (c.look->lineFlipped) std::swap(from, to);
+    if (c.look->lineWidth == 1) Raster::drawLine(client, p.x, from, p.x + c.width, to, c.color);
+    else Raster::drawThickLine(client, p.x, from, p.x + c.width, to, c.color, c.look->lineWidth);
 }
 
 // Millions are green, thousands white.
@@ -345,8 +345,8 @@ void drawTiles(Client& client, const Placed& p, const Ref<Sprite>& sprite) {
             if (repeated != nullptr) {
                 if (p.transparency == 0) repeated->renderTiled(client, x, y, acrossAtOnce, downAtOnce);
                 else repeated->renderTiledAlpha(client, x, y, p.opacity(), acrossAtOnce, downAtOnce);
-            } else if (c.angle2d != 0 && !client.gl.enabled) {
-                sprite->renderAngled(client, x + width / 2, y + height / 2, c.angle2d, 4096);
+            } else if (c.look->angle2d != 0 && !client.gl.enabled) {
+                sprite->renderAngled(client, x + width / 2, y + height / 2, c.look->angle2d, 4096);
             } else if (p.transparency == 0) {
                 sprite->render(client, x, y);
             } else {
@@ -362,12 +362,12 @@ void drawSprite(Client& client, const Placed& p) {
     Ref<Sprite> sprite;
     if (!c.isNewer) sprite = c.getSprite(client, OldScripts::isActive(client, c));
     else if (c.objId == -1) sprite = c.getSprite(client, false);
-    else sprite = ObjPicture::get(client, c.outlineThickness, c.objId, c.objDrawText, c.objCount, c.shadowColor);
+    else sprite = ObjPicture::get(client, c.look->outlineThickness, c.objId, c.objDrawText, c.objCount, c.look->shadowColor);
 
     if (sprite == nullptr) redrawIfFailed(client, p.component);
     else if (!c.isNewer) sprite->render(client, p.x, p.y);
     else if (c.isTiled) drawTiles(client, p, sprite);
-    else if (c.angle2d != 0) sprite->renderAngled(client, p.x + c.width / 2, p.y + c.height / 2, c.angle2d, divide(c.width * 4096, sprite->innerWidth));
+    else if (c.look->angle2d != 0) sprite->renderAngled(client, p.x + c.width / 2, p.y + c.height / 2, c.look->angle2d, divide(c.width * 4096, sprite->innerWidth));
     else if (p.transparency != 0) sprite->renderAlpha(client, p.x, p.y, c.width, c.height, p.opacity());
     else if (sprite->innerWidth == c.width && sprite->innerHeight == c.height) sprite->render(client, p.x, p.y);
     else sprite->renderResized(client, p.x, p.y, c.width, c.height);
@@ -660,7 +660,7 @@ void drawLayer(Client& client, Hidden& my, const Components& components, int lay
         Placed placed{component, x + c.x, y + c.y, clip, clip, c.area, c.alpha, scrolled};
         if (client.cheats.qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || client.interfaces.getServerActiveProperties(*component).events != 0)) placed.transparency = 127;
         if (isDragged) {
-            if (layer != NO_LAYER && !c.dragRenderBehavior) {
+            if (layer != NO_LAYER && !c.handling->dragRenderBehavior) {
                 my.dragged.components = components;
                 my.dragged.x = x;
                 my.dragged.y = y;
@@ -671,7 +671,7 @@ void drawLayer(Client& client, Hidden& my, const Components& components, int lay
                 placed.x = at.x;
                 placed.y = at.y;
             }
-            if (!c.dragRenderBehavior) placed.transparency = 128;
+            if (!c.handling->dragRenderBehavior) placed.transparency = 128;
         }
         if (c.type != Component::INVENTORY) {
             const int edge = c.type == Component::LINE ? 1 : 0;

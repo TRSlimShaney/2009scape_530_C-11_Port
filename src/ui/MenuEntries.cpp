@@ -307,8 +307,8 @@ void addOptions(Client& client, const Component& c, const ServerActiveProperties
         const Text op = client.interfaces.getOp(c, i);
         if (op == nullptr) continue;
         const bool isOn = properties.isButtonEnabled(i) || c.scripts.has(ScriptCalls::OPTION_CLICK);
-        const int cursor = isOn && !c.opCursors.empty() && i < c.opCursors.length() ? c.opCursors.at(i) : -1;
-        client.miniMenu.add(Entry(op, c.optionBase, action, i + 1, c.childId, c.id, cursor));
+        const int cursor = isOn && !c.handling->opCursors.empty() && i < c.handling->opCursors.length() ? c.handling->opCursors.at(i) : -1;
+        client.miniMenu.add(Entry(op, c.handling->optionBase, action, i + 1, c.childId, c.id, cursor));
     }
 }
 
@@ -321,12 +321,12 @@ void MenuEntries::addComponent(Client& client, const Component& c, int mouseX, i
     if (!c.isNewer) return;
     if (client.selection.kind == Selection::COMPONENT) {
         if (!properties.isUseTarget() || !client.selection.isUsableOn(Selection::COMPONENTS)) return;
-        client.miniMenu.add(Entry(client.selection.verb, client.selection.name + ONTO + c.optionBase, A::COMPONENT_ON_COMPONENT, 0, c.childId, c.id, client.selection.cursor));
+        client.miniMenu.add(Entry(client.selection.verb, client.selection.name + ONTO + c.handling->optionBase, A::COMPONENT_ON_COMPONENT, 0, c.childId, c.id, client.selection.cursor));
         return;
     }
     addOptions(client, c, properties, 5, 9, A::LATER_OPTION);
     const Text verb = client.selection.verbOf(c);
-    if (verb != nullptr) client.miniMenu.add(Entry(verb, c.optionBase, A::USE_COMPONENT, 0, c.childId, c.id));
+    if (verb != nullptr) client.miniMenu.add(Entry(verb, c.handling->optionBase, A::USE_COMPONENT, 0, c.childId, c.id));
     addOptions(client, c, properties, 0, 4, A::OPTION);
     if (properties.isResumePauseButtonEnabled()) client.miniMenu.add(Entry(LocalizedText::of(Phrase::CONTINUE), "", A::CONTINUE, 0, c.childId, c.id));
 }

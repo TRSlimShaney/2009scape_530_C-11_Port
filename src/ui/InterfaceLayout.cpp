@@ -57,8 +57,8 @@ void setSize(Client& client, Component& c, int parentWidth, int parentHeight) {
         if (c.widthMode == OF_CELLS) c.width = lengthOfCells(c.baseWidth, isText ? 115 : 32, c.items->marginX);
         if (c.heightMode == OF_CELLS) c.height = lengthOfCells(c.baseHeight, isText ? 12 : 32, c.items->marginY);
     }
-    if (c.widthMode == OF_OTHER_SIDE) c.width = divide(c.aspectWidth * c.height, c.aspectHeight);
-    if (c.heightMode == OF_OTHER_SIDE) c.height = divide(c.aspectHeight * c.width, c.aspectWidth);
+    if (c.widthMode == OF_OTHER_SIDE) c.width = divide(c.look->aspectWidth * c.height, c.look->aspectHeight);
+    if (c.heightMode == OF_OTHER_SIDE) c.height = divide(c.look->aspectHeight * c.width, c.look->aspectWidth);
     if (!isTested(client, c)) return;
     if (c.height < 5 && c.width < 5) {
         c.height = c.width = 5;

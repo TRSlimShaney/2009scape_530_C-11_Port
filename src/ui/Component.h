@@ -88,6 +88,22 @@ public:
         UniqueArray<int> varpTriggers, varcTriggers, varcstrTriggers, inventoryTriggers, statTriggers;  // the ones its scripts are for
         int varpsSeen = 0, varcsSeen = 0, varcstrsSeen = 0, inventoriesSeen = 0, statsSeen = 0;
     };
+    struct Look {
+        int lineWidth = 1;
+        bool lineFlipped = false;
+        int angle2d = 0;
+        int outlineThickness = 0, shadowColor = 0;
+        int aspectWidth = 1, aspectHeight = 1;
+    };
+    struct Handling {
+        Text optionBase = "";        // what its ops are for
+        UniqueArray<int> opCursors;  // the mouse's, while one of the ops is on top
+        int dragDeadzone = 0, dragDeadtime = 0;       // so far or long isn't dragging yet
+        bool dragRenderBehavior = false;              // it stays within its layer, and isn't see-through
+        int dragParentId = -1, dragParentChild = -1;  // what it can be dragged in, if a script says so
+    };
+    Rare<Look> look;
+    Rare<Handling> handling;
     Rare<ModelView> model;
     Rare<Items> items;
     Rare<Older> older;
@@ -100,7 +116,6 @@ public:
     int layer = -1;
     int baseX = 0, baseY = 0, baseWidth = 0, baseHeight = 0;
     int8_t xMode = 0, yMode = 0, widthMode = 0, heightMode = 0;  // what those stand for: see InterfaceLayout
-    int aspectWidth = 1, aspectHeight = 1;
     int x = 0, y = 0, width = 0, height = 0;
     bool hidden = false;
     bool blocksMouse = false;  // for what is below it
@@ -112,8 +127,6 @@ public:
     int color = 0;
     int alpha = 0;
     bool filled = false;
-    int lineWidth = 1;
-    bool lineFlipped = false;
 
     Text text;
     int font = -1;
@@ -121,10 +134,7 @@ public:
     bool shadowed = false;
 
     int spriteId = -1;
-    int angle2d = 0;
     bool hasAlpha = false, isTiled = false, vFlip = false, hFlip = false;
-    int outlineThickness = 0;
-    int shadowColor = 0;
 
     int objId = -1, objCount = 0;  // an item it shows
     bool objDrawText = true;
@@ -132,11 +142,6 @@ public:
     // ---- What the user can do with it ----
     ServerActiveProperties properties;  // unless the server has said something else
     UniqueArray<Text> ops;         // of a newer one
-    UniqueArray<int> opCursors;    // the mouse's, while one of the ops is on top
-    Text optionBase;         // what they are for
-    int dragDeadzone = 0, dragDeadtime = 0;       // so far or long isn't dragging yet
-    bool dragRenderBehavior = false;              // it stays within its layer, and isn't see-through
-    int dragParentId = -1, dragParentChild = -1;  // what it can be dragged in, if a script says so
     bool isHeld = false, isHovered = false;       // by the mouse, as its scripts know
 
     // ---- Newer ones: scripts for when something happens ----
