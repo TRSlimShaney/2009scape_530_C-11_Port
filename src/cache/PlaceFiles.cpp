@@ -27,7 +27,7 @@ void PlaceFiles::open(const Open& file, int64_t most) {
     most_ = most;
     squares_.clear();
     for (Kept& kept : kept_) kept = Kept();
-    written = used = reused = 0;
+    written = used = reused = readBefore = 0;
     data_ = file(DATA, INT64_MAX);
     index_ = file(INDEX, INT64_MAX);
     if (readIndex()) return;
@@ -144,11 +144,20 @@ Array<int8_t> PlaceFiles::bytesOf(const Place& place, const Entry& entry) {
         reused++;
         return pack.bytes;
     }
-    const Array<int8_t> bytes((int)entry.length);
-    data_->readFully((int64_t)entry.at * UNIT, bytes.data(), (int)entry.length);
+    Array<int8_t> bytes;
+    int done = 0;
+    if (ahead_.bytes != nullptr && ahead_.place.square == place.square && ahead_.place.number == place.number) {  // only the rest is missing
+        if (ahead_.entry.at == entry.at && ahead_.entry.length == entry.length && ahead_.entry.check == entry.check) {
+            bytes = ahead_.bytes;
+            done = aheadDone_;
+        }
+        ahead_ = KeptPack();
+    }
+    if (bytes == nullptr) bytes = Array<int8_t>((int)entry.length);
+    data_->readFully((int64_t)entry.at * UNIT + done, bytes.data() + done, (int)entry.length - done);
     if (MediaFiles::checkOf(bytes.data(), bytes.length()) != entry.check) return nullptr;
     const bool isOfSquare = place.number == BLOCKS + (SQUARE - TYPES) || place.number == BLOCKS + (WATER_SQUARE - TYPES);
-    if (isOfSquare && std::find(keptSquares_.begin(), keptSquares_.end(), place.square) != keptSquares_.end() && hasRoom && hasRoom(bytes.length())) {
+    if (isOfSquare && isWanted(place.square) && hasRoom && hasRoom(bytes.length())) {
         packs_.erase(std::remove_if(packs_.begin(), packs_.end(), [&](const KeptPack& old) { return old.place.square == place.square && old.place.number == place.number; }), packs_.end());
         packs_.push_back({place, entry, bytes});
     }
@@ -157,13 +166,79 @@ Array<int8_t> PlaceFiles::bytesOf(const Place& place, const Entry& entry) {
 
 void PlaceFiles::keepSquares(const std::vector<int32_t>& squares) {
     keptSquares_ = squares;
-    packs_.erase(std::remove_if(packs_.begin(), packs_.end(), [&](const KeptPack& pack) { return std::find(squares.begin(), squares.end(), pack.place.square) == squares.end(); }), packs_.end());
+    nextSquares_.clear();
+    isShort_ = false;
+    dropOthers();
+}
+
+void PlaceFiles::forgetKept() {
+    packs_.clear();
+    ahead_ = KeptPack();
+    isShort_ = true;
+}
+
+void PlaceFiles::keepNext(const std::vector<int32_t>& squares) {
+    if (squares == nextSquares_) return;
+    nextSquares_ = squares;
+    dropOthers();
+}
+
+bool PlaceFiles::isWanted(int32_t square) const {
+    return std::find(keptSquares_.begin(), keptSquares_.end(), square) != keptSquares_.end() || std::find(nextSquares_.begin(), nextSquares_.end(), square) != nextSquares_.end();
+}
+
+void PlaceFiles::dropOthers() {
+    const auto isOther = [this](const KeptPack& pack) { return !isWanted(pack.place.square); };
+    packs_.erase(std::remove_if(packs_.begin(), packs_.end(), isOther), packs_.end());
+    if (ahead_.bytes != nullptr && isOther(ahead_)) ahead_ = KeptPack();
+}
+
+bool PlaceFiles::isKept(const Place& place) const {
+    return std::any_of(packs_.begin(), packs_.end(), [&](const KeptPack& pack) { return pack.place.square == place.square && pack.place.number == place.number; });
+}
+
+void PlaceFiles::readAhead(int bytes) {
+    if (!isOpen() || isActive_ || isShort_) return;
+    if (ahead_.bytes == nullptr) {
+        for (size_t i = 0; i < nextSquares_.size(); i++) {
+            const Place place = {nextSquares_[i], BLOCKS + (SQUARE - TYPES)};
+            if (isKept(place)) continue;
+            const Entry entry = entryOf(place);
+            if (entry.length == 0) continue;
+            if (!hasRoom || !hasRoom((int)entry.length)) {
+                isShort_ = true;
+                return;
+            }
+            ahead_ = {place, entry, Array<int8_t>((int)entry.length)};
+            aheadDone_ = 0;
+            break;
+        }
+        if (ahead_.bytes == nullptr) return;
+    }
+    const int length = std::min(bytes, ahead_.bytes.length() - aheadDone_);
+    bool isSound = true;
+    try {
+        data_->readFully((int64_t)ahead_.entry.at * UNIT + aheadDone_, ahead_.bytes.data() + aheadDone_, length);
+        aheadDone_ += length;
+        if (aheadDone_ < ahead_.bytes.length()) return;
+        isSound = MediaFiles::checkOf(ahead_.bytes.data(), ahead_.bytes.length()) == ahead_.entry.check;
+    } catch (const IoError&) {
+        isSound = false;
+    }
+    if (isSound) {
+        packs_.push_back(ahead_);
+        readBefore++;
+    } else {  // it is made again when it is needed
+        nextSquares_.erase(std::remove(nextSquares_.begin(), nextSquares_.end(), ahead_.place.square), nextSquares_.end());
+        isShort_ = true;
+    }
+    ahead_ = KeptPack();
 }
 
 int64_t PlaceFiles::keptBytes() const {
     int64_t all = 0;
     for (const KeptPack& pack : packs_) all += pack.bytes.length();
-    return all;
+    return all + (ahead_.bytes == nullptr ? 0 : ahead_.bytes.length());
 }
 
 void PlaceFiles::readPack(const Place& place) {

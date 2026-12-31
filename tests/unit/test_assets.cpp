@@ -722,7 +722,21 @@ void testPlaces(bool isPacked) {
         check(readSquares(20) == 1 && readSquares(20) == 2, "the squares that stay");
         readSquares(25);  // writes them anew
         check(readSquares(25) == 0 && readSquares(25) == 2, "squares that were written again");
+        files.keepSquares({idOf(50)});
+        files.keepNext({idOf(51), idOf(52), idOf(60)});  // there is nothing of the last
+        for (int i = 0; i < 1000 && files.readBefore == 0; i++) files.readAhead(1000);
+        files.readAhead(1000);  // a part of the next
+        check(files.readBefore == 1 && readSquares(25) == 1 && readSquares(25) == 3, "read ahead");
+        files.keepSquares({});
+        files.keepSquares({idOf(50)});
+        files.keepNext({idOf(51), idOf(52)});
+        for (int i = 0; i < 1000; i++) files.readAhead(1000);
+        check(files.readBefore == 3 && readSquares(25) == 2, "read ahead, all");
+        files.keepNext({idOf(52)});
+        check(readSquares(25) == 2, "no longer next");
         files.forgetKept();
+        for (int i = 0; i < 1000; i++) files.readAhead(1000);
+        check(files.readBefore == 3 && files.keptBytes() == 0, "read ahead without memory");
         hasRoom = false;
         check(readSquares(25) == 0 && readSquares(25) == 0 && files.keptBytes() == 0, "kept without room");
         files.close();

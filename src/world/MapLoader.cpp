@@ -219,6 +219,30 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     client_.effects.clear();
 }
 
+void MapLoader::readAhead() {
+    const int EDGE = 16, BEFORE = 20;  // tiles: where the server sends the next map, and how long before that it begins
+    const int PART = 8192;             // bytes in each cycle: 0.4 MB a second
+    PlaceFiles& places = client_.mediaFiles.places;
+    if (!places.isOpen() || client_.scene.dynamicMapRegion || client_.players.self == nullptr) return;
+    const int x = client_.players.self->steps[0].x, y = client_.players.self->steps[0].y;
+    // The next map has the player's zone in its middle.
+    const auto nextZone = [&](int at, int now) {
+        if (at < EDGE + BEFORE) return now - 6 + (EDGE - 1) / 8;
+        if (at >= SIZE - EDGE - BEFORE) return now - 6 + (SIZE - EDGE) / 8;
+        return -1;
+    };
+    const int zoneX = client_.scene.centralZoneX, zoneY = client_.scene.centralZoneY;
+    const int nextX = nextZone(x, zoneX), nextY = nextZone(y, zoneY);
+    std::vector<int32_t> squares;
+    const auto add = [&](int squareX, int squareY) { squares.push_back(squareX << 8 | squareY); };
+    if (nextX != -1) forEachRegionAround(nextX, zoneY - 6 + y / 8, add);
+    if (nextY != -1) forEachRegionAround(zoneX - 6 + x / 8, nextY, add);
+    std::sort(squares.begin(), squares.end());
+    squares.erase(std::unique(squares.begin(), squares.end()), squares.end());
+    places.keepNext(squares);
+    places.readAhead(PART);
+}
+
 void MapLoader::updateLevel() {
     if (!client_.scene.allLevelsAreVisible() && client_.scene.centralPlane != client_.user.plane) {
         moveTo(client_.user.plane, client_.scene.centralZoneX, client_.scene.centralZoneY, client_.players.self->steps[0].x, client_.players.self->steps[0].y);

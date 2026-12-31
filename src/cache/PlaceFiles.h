@@ -57,12 +57,17 @@ public:
     // The next map has these squares (x << 8 | y), and what was read for all of a square is kept in memory while it is on the map:
     // where the player walks on, about half of the squares stay. Only as long as hasRoom(bytes) says so.
     void keepSquares(const std::vector<int32_t>& squares);
-    void forgetKept() { packs_.clear(); }
+    void forgetKept();
+    // The map after that may have these, too. What isn't kept of them yet is read by readAhead, a part of so many bytes at a
+    // time, so that no frame has to wait for it. After forgetKept that is over until the next keepSquares.
+    void keepNext(const std::vector<int32_t>& squares);
+    void readAhead(int bytes);
     int64_t keptBytes() const;
     std::function<bool(int)> hasRoom;
 
     int written = 0, used = 0;  // packs, since they were opened
     int reused = 0;             // of these, from memory
+    int readBefore = 0;         // packs that readAhead has got
     int64_t size() const;  // bytes, of the packs
 
 private:
@@ -114,8 +119,11 @@ private:
     bool isActive_ = false, isRead_ = false;
     Place place_{-1, 0};
     std::vector<Place> others_;  // after beginWith
-    std::vector<int32_t> keptSquares_;
+    std::vector<int32_t> keptSquares_, nextSquares_;
     std::vector<KeptPack> packs_;
+    KeptPack ahead_;      // is being read; without bytes there is none
+    int aheadDone_ = 0;   // bytes of it
+    bool isShort_ = false;  // of memory, since keepSquares
     std::vector<Found> things_;     // of the packs
     std::vector<Added> added_;
 
@@ -127,6 +135,9 @@ private:
     void readPacks();
     void readPack(const Place& place);
     Array<int8_t> bytesOf(const Place& place, const Entry& entry);  // null if they are damaged
+    bool isKept(const Place& place) const;
+    bool isWanted(int32_t square) const;  // of keptSquares_ or nextSquares_
+    void dropOthers();
     int find(int kind, int id, int source);  // in things_, or -1
     void write();
 };

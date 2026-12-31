@@ -937,7 +937,10 @@ void Client::mainLoop() {
         mapLoader.update();
     }
     if (state == TITLE) updateTitle(*this);
-    else if (state == PLAYING) gameLoop.update();
+    else if (state == PLAYING) {
+        gameLoop.update();
+        if (state == PLAYING && ConsoleProfile::isOn()) mapLoader.readAhead();
+    }
     else if (state == RECONNECTING) updateReconnecting(*this);
 }
 

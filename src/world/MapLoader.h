@@ -61,6 +61,9 @@ public:
     void begin();   // forgets how much was missing
     int getPercent();  // of what was missing that is there now; -1 if nothing was
 
+    // Not in the original: near the edge, where the server is about to send the next map, a console begins to read what that
+    // has and this one hasn't.
+    void readAhead();
     void updateLevel();  // loads or draws what another level needs
 
     void readGround(Terrain& terrain);
