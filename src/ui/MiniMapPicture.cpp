@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "config/ConsoleProfile.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/MsiType.h"
@@ -170,12 +171,14 @@ int iconOf(Client& client, const LocType& type) {
 } // namespace
 
 MiniMapPicture::MiniMapPicture(Client& client) : client_(client) {}
+MiniMapPicture::~MiniMapPicture() = default;
 
 void MiniMapPicture::forget() { s_level = -1; }
 
 void MiniMapPicture::clear() {
     forget();
     sprite = nullptr;
+    small = nullptr;
 }
 
 bool MiniMapPicture::update(int level) {
@@ -194,6 +197,8 @@ bool MiniMapPicture::update(int level) {
     if (client_.gl.enabled) {
         std::replace(s_unfinished->pixels.begin(), s_unfinished->pixels.end(), 0, 1);  // 0 is see-through
         sprite = makeRef<GlSprite>(client_, *s_unfinished);
+    } else if (ConsoleProfile::isSd()) {
+        small = makeRef<SmallPicture>(*s_unfinished, BORDER);
     } else {
         sprite = s_unfinished;
     }

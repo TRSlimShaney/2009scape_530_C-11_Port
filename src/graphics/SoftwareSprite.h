@@ -1,6 +1,8 @@
 #ifndef RT4_SOFTWARESPRITE_H
 #define RT4_SOFTWARESPRITE_H
 
+#include <cstdint>
+
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "graphics/Sprite.h"
@@ -54,6 +56,19 @@ public:
 
 private:
     void resize(int left, int top, int newWidth, int newHeight);
+};
+
+// Not in the original: a picture in 16-bit colours (565), for a console. Only what is inside its border is kept; the border
+// is black.
+class SmallPicture : public Object {
+public:
+    SmallPicture(const SoftwareSprite& from, int border);
+    // As SoftwareSprite's, the one with a zoom
+    void renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) const;
+
+private:
+    const int width_, height_, border_;
+    UniqueArray<uint16_t> pixels_;
 };
 
 // One whose pixels have an opacity: 0xAARRGGBB

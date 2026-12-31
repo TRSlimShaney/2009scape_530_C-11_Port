@@ -10,6 +10,7 @@ namespace rt4 {
 
 class Client;
 class LocType;
+class SmallPicture;
 class SoftwareSprite;
 
 // The ground, walls and scenery of the minimap, that are drawn once for each level of the loaded map
@@ -19,12 +20,15 @@ class MiniMapPicture {
 
 public:
     explicit MiniMapPicture(Client& client);
+    ~MiniMapPicture();
 
     static const int SIZE = 512, BORDER = 48;  // of pixels. A tile has 4 by 4 of them.
 
     struct Icon { int loc, x, y; };  // and its tile
 
-    Ref<Sprite> sprite;  // null until it has been drawn
+    Ref<Sprite> sprite;       // null until it has been drawn
+    Ref<SmallPicture> small;  // instead of it in the console profile of SD
+    bool isThere() const { return sprite != nullptr || small != nullptr; }
     std::vector<Icon> icons;
 
     bool update(int level);  // draws it if it is of another level. False if it wasn't, or if something for it is not there yet.

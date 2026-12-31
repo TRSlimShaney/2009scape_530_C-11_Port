@@ -126,6 +126,9 @@ void drawPicture(Client& client, const Component& component, int x, int y) {
     const Ref<Sprite>& picture = client.miniMapPicture.sprite;
     if (client.gl.enabled) {
         castRef<GlSprite>(picture)->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, castRef<GlSprite>(component.getSprite(client, false)));
+    } else if (client.miniMapPicture.small != nullptr) {
+        client.miniMapPicture.small->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, component.clickMask->starts,
+                                                   component.clickMask->widths);
     } else {
         castRef<SoftwareSprite>(picture)->renderRotated(client, x, y, component.width, component.height, middleX, middleY, mapAngle(client), client.miniMap.extraZoom + 256, component.clickMask->starts,
                                                         component.clickMask->widths);
@@ -217,7 +220,7 @@ void MiniMap::drift() {
 
 void MiniMap::draw(const Component& component, int x, int y) {
     Raster::setClip(client_, x, y, x + component.width, y + component.height);
-    if (hidesMap(client_) || client_.miniMapPicture.sprite == nullptr) {
+    if (hidesMap(client_) || !client_.miniMapPicture.isThere()) {
         drawEmpty(client_, component, x, y);
         return;
     }

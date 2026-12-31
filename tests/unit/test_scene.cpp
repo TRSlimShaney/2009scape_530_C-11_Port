@@ -143,6 +143,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
+#include "graphics/SoftwareSprite.h"
 #include "net/ReflectionCheck.h"
 #include "ui/InterfaceDrawing.h"
 #include "script/ClientScript.h"
@@ -1878,6 +1879,33 @@ void testNpcLimit() {
     if (wrong == 0) std::printf("ok   npc limit\n");
 }
 
+// Not in the original: the minimap in 16-bit colours, against the whole one. Changes the picture that is being drawn on.
+void testSmallPicture() {
+    Client& client = theClient();
+    const int SIZE = 128, BORDER = 16, SHOWN = 90;
+    SoftwareSprite whole(SIZE, SIZE);
+    Random random(5);
+    for (int y = BORDER; y < SIZE - BORDER; y++)
+        for (int x = BORDER; x < SIZE - BORDER; x++) whole.pixels[y * SIZE + x] = random.nextInt(1 << 24);
+    const SmallPicture small(whole, BORDER);
+    UniqueArray<int> starts(SHOWN), widths(SHOWN);
+    std::fill(widths.begin(), widths.end(), SHOWN);
+    SoftwareSprite expected(SHOWN, SHOWN), found(SHOWN, SHOWN);
+    int most = 0;
+    for (int angle = 0; angle < 2048; angle += 97) {
+        expected.makeTarget(client);
+        whole.renderRotated(client, 0, 0, SHOWN, SHOWN, 60, 70, angle, 200 + angle / 16, starts, widths);
+        found.makeTarget(client);
+        small.renderRotated(client, 0, 0, SHOWN, SHOWN, 60, 70, angle, 200 + angle / 16, starts, widths);
+        for (int i = 0; i < SHOWN * SHOWN; i++)
+            for (int shift = 0; shift <= 16; shift += 8) most = std::max(most, std::abs((expected.pixels[i] >> shift & 0xFF) - (found.pixels[i] >> shift & 0xFF)));
+    }
+    client.raster.frameBuffer->makeTarget();
+    const bool isRight = most > 0 && most <= 5;
+    if (!isRight) failures++;
+    std::printf("%s small picture: %d of 255 off at most\n", isRight ? "ok  " : "FAIL", most);
+}
+
 // Not in the original: ChipFiller on what can be worked out by hand.
 void testChipFiller() {
     const int SIZE = 64;
@@ -2341,6 +2369,7 @@ int run(int argc, char** argv) {
     if (game) testPartAnimation();
     if (game) testPlayerLimit();
     if (game) testNpcLimit();
+    if (game) testSmallPicture();
     if (game) testTriangleList();
     if (game) testChipFiller();
     return failures == 0 ? 0 : 1;
