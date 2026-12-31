@@ -33,8 +33,11 @@ Js5::~Js5() = default;
 void Js5::useMedia(MediaFiles& files, int archive, int kind) {
     media_ = &files;
     mediaKind_ = kind;
+    archive_ = archive;
     keepsGroups_ = kind == MediaFiles::GROUP + archive;
-    provider_->isElsewhere = [this](int group) { return isIndexReady() && isInMedia(group); };
+    // What was sound once isn't read to the end again at each start. It still is when it is used.
+    provider_->isElsewhere = [this](int group) { return isIndexReady() && (isInMedia(group) || media_->has(MediaFiles::SOUND_GROUP + archive_, group, index_->groupChecksums.at(group))); };
+    provider_->foundSound = [this](int group) { media_->write(MediaFiles::SOUND_GROUP + archive_, group, index_->groupChecksums.at(group), nullptr, 0); };
 }
 
 void Js5::useMedia(MediaFiles& files, int archive) { useMedia(files, archive, MediaFiles::GROUP + archive); }
@@ -43,6 +46,7 @@ void Js5::stopMedia() {
     media_ = nullptr;
     keepsGroups_ = false;
     provider_->isElsewhere = nullptr;
+    provider_->foundSound = nullptr;
 }
 
 bool Js5::isInMedia(int group) const { return media_ != nullptr && media_->has(mediaKind_, group, index_->groupChecksums.at(group)); }
@@ -171,6 +175,14 @@ Array<int8_t> Js5::peekFile(int group, int file) {
 }
 
 Array<int8_t> Js5::fetchFile(int group, int file, ArrayView<const int> key) {
+    if (keepsFilesByPlace && media_ != nullptr && media_->places.isActive() && isFileValid(group, file)) {
+        const int id = group << 16 | file, source = index_->groupChecksums.at(group);
+        Array<int8_t> data = media_->places.read(PlaceFiles::FILE + archive_, id, source);
+        if (data != nullptr) return data;
+        data = peekFile(group, file);
+        if (data != nullptr) media_->places.add(PlaceFiles::FILE + archive_, id, source, data);
+        return data;
+    }
     if (!makeUnpacked(group, file, key)) return nullptr;
     Unpacked& files = unpacked_[group];
     const Array<int8_t> data = files.file(file);
@@ -369,6 +381,16 @@ bool Js5::readUnpacked(int group, Unpacked& files) {
     files.bytes = bytes;
     packed_.erase(group);
     return true;
+}
+
+bool Js5::markSound(int group) {
+    if (!isIndexReady() || !isGroupReady(group)) return false;
+    const Array<int8_t> data = packed(group);
+    const int checksum = index_->groupChecksums.at(group);
+    const bool isSound = data != nullptr && data.length() > 2 && Buffer::crc32(data, data.length() - 2) == checksum;
+    if (isSound) media_->write(MediaFiles::SOUND_GROUP + archive_, group, checksum, nullptr, 0);
+    packed_.erase(group);
+    return isSound;
 }
 
 bool Js5::prepareMedia(int group) {

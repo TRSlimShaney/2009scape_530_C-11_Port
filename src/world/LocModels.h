@@ -39,6 +39,9 @@ public:
     // The entity is only good until the next one is made.
     LocModel getMoving(const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, const AnimationFrame& at, bool castsShadow, const Ref<SoftwareIndexedSprite>& spareShadow);
 
+    // For the pack of a place (PlaceFiles), which has to have what this is made of even if it is still here
+    void keepSources(const LocType& type, int shape);
+
     void clear();
     void clearStill();    // those that don't move
     void clearSources();  // what they are made of

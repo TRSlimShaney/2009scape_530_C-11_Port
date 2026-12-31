@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "audio/AreaSoundManager.h"
+#include "cache/MediaFiles.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/Preferences.h"
@@ -12,6 +13,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/SoftwareIndexedSprite.h"
+#include "world/Camera.h"
 #include "world/CollisionMap.h"
 #include "world/Loc.h"
 #include "world/LocModels.h"
@@ -293,8 +295,25 @@ Ref<Entity> MapLocs::makeModel(Client& client, int64_t key, int groundLevel, boo
     return client.locModels.getStill(*type, part.shape, part.rotation, site, site.heightsAbove, true, false, nullptr).entity;
 }
 
+void MapLocs::keepSources(Client& client, int64_t key, bool isSecond) {
+    const int id = idOf(key);
+    client.locTypes.keepSource(id);
+    const Parts parts = partsOf((int)key >> 14 & 31, (int)key >> 20 & 3);
+    client.locModels.keepSources(*client.locTypes.get(id), parts.part[isSecond].shape);
+}
+
 void MapLocs::load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {
+    PlaceFiles& places = client.mediaFiles.places;
+    places.begin(terrain.underwater ? PlaceFiles::WATER_TYPES : PlaceFiles::TYPES, client.camera.originX + regionX, client.camera.originY + regionY);
     forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) { loadOne(client, terrain, level, regionX + x, regionY + y, id, shape, rotation); });
+    if (places.isActive() && (places.isRead() || places.isNew())) {  // those that were still here, too
+        int last = -1;
+        forEach(data, [&](int id, int, int, int, int, int) {
+            if (id != last) client.locTypes.keepSource(id);
+            last = id;
+        });
+    }
+    places.end();
 }
 
 void MapLocs::loadChunk(Client& client, Terrain& terrain, const Array<int8_t>& data, const MapPart& chunk) {

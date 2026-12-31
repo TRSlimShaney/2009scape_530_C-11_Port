@@ -21,14 +21,16 @@ int formatOf(int kind) {
     }
 }
 
-const uint32_t MAGIC = 0x314D5452;  // RTM1
+const uint32_t MAGIC = 0x324D5452;  // RTM2
 const int64_t MOST = INT64_C(2) << 30;
 const int LONGEST = 64 << 20;
 
 int stamp(int kind, int source) { return (int)((uint32_t)source ^ (uint32_t)formatOf(kind) * 0x9E3779B1u); }
 
-// Finds what a disk has damaged, or didn't write to the end. Four bytes at a time: a CRC would take longer than the reading.
-uint32_t checkOf(const void* bytes, int length) {
+} // namespace
+
+// Four bytes at a time: a CRC would take longer than the reading.
+uint32_t MediaFiles::checkOf(const void* bytes, int length) {
     const uint8_t* at = static_cast<const uint8_t*>(bytes);
     uint32_t sum = (uint32_t)length + 1;
     for (; length >= 4; length -= 4, at += 4) {
@@ -39,8 +41,6 @@ uint32_t checkOf(const void* bytes, int length) {
     for (; length > 0; length--, at++) sum = ((sum << 5 | sum >> 27) ^ *at) * 0x9E3779B1u;
     return sum ^ sum >> 15;
 }
-
-} // namespace
 
 MediaFiles::MediaFiles() = default;
 MediaFiles::~MediaFiles() = default;
@@ -80,6 +80,7 @@ bool MediaFiles::readPages() {
 }
 
 void MediaFiles::close() {
+    places.close();
     for (Owned<FileOnDisk>* const file : {&data_, &index_}) {
         if (*file != nullptr) (*file)->close();
         *file = nullptr;
@@ -140,6 +141,11 @@ bool MediaFiles::has(int kind, int id, int source) {
 
 Array<int8_t> MediaFiles::read(int kind, int id, int source) {
     if (!isOpen()) return nullptr;
+    const bool isByPlace = (kind == MODEL || kind == SCENERY_MODEL) && places.isActive();
+    if (isByPlace) {
+        const Array<int8_t> bytes = places.read(kind, id, stamp(kind, source));
+        if (bytes != nullptr) return bytes;
+    }
     std::lock_guard<std::mutex> lock(data_->mutex);
     const Entry entry = find(kind, id, source);
     if (entry.at == 0) return nullptr;
@@ -149,13 +155,21 @@ Array<int8_t> MediaFiles::read(int kind, int id, int source) {
     } catch (const IoError&) {
         return nullptr;
     }
-    if (checkOf(bytes.data(), (int)entry.length) == entry.check) return bytes;
+    if (checkOf(bytes.data(), (int)entry.length) == entry.check) {
+        if (isByPlace) places.add(kind, id, stamp(kind, source), bytes);
+        return bytes;
+    }
     // It is made again, and until then not looked for here.
     try {
         setEntry(kind, id, Entry());
     } catch (const IoError&) {
     }
     return nullptr;
+}
+
+bool MediaFiles::isInPlace(int kind, int id, int source) {
+    const int length = places.lengthOf(kind, id, stamp(kind, source));
+    return length > 0 || (length == 0 && kind != SCENERY_MODEL);
 }
 
 int MediaFiles::lengthOf(int kind, int id, int source) {

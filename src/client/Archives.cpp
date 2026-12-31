@@ -154,6 +154,7 @@ bool Archives::open() {
         my.archives[i] = makeOwned<Js5>(providers[i], !KINDS[i].keepsPacked, !KINDS[i].keepsUnpacked, ConsoleProfile::isOn());
         all[i] = my.archives[i];
         if (client_.mediaFiles.isOpen()) my.archives[i]->useMedia(client_.mediaFiles, i, mediaKind(i));
+        my.archives[i]->keepsFilesByPlace = i == LOCS;
     }
     return true;
 }

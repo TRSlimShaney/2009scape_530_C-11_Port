@@ -172,6 +172,12 @@ int run(const std::string& folder) {
         std::set<int> groups = groupsOf(all[i]);
         if (i == A::MAPS) for (const int locked : lockedGroups(all[i])) groups.erase(locked);
         maker.run(("files of archive " + std::to_string(i)).c_str(), groups, [&](int group) { return all[i]->prepareMedia(group); });
+        if (i != A::MAPS) continue;
+        std::set<int> locked;
+        for (const int group : lockedGroups(all[i])) if (group != -1) locked.insert(group);
+        maker.run("locked maps, only checked", locked, [&](int group) {
+            return media.has(MediaFiles::SOUND_GROUP + i, group, all[i]->getGroupChecksum(group)) || all[i]->markSound(group);
+        });
     }
     std::printf("%s: %.0f MB\n", MediaFiles::DATA, (double)media.size() / 1e6);
     if (media.wasted() > 0) std::printf("%.1f MB of it have been replaced. To be rid of them, delete %s and %s, and run this again.\n", (double)media.wasted() / 1e6, MediaFiles::DATA, MediaFiles::INDEX);

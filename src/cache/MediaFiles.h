@@ -18,6 +18,7 @@
 #include "core/Array.h"
 #include "core/Errors.h"
 #include "core/Owned.h"
+#include "cache/PlaceFiles.h"
 
 namespace rt4 {
 
@@ -30,7 +31,7 @@ struct MediaTables {
 
 class MediaFiles {
 public:
-    enum Kind { NEAR_MODEL, FAR_MODEL, SCENERY_MODEL, MODEL, SAMPLE, EFFECT, SD_TEXTURE, HD_TEXTURE, TABLE, GROUP, KINDS = GROUP + 28 };  // GROUP + the archive
+    enum Kind { NEAR_MODEL, FAR_MODEL, SCENERY_MODEL, MODEL, SAMPLE, EFFECT, SD_TEXTURE, HD_TEXTURE, TABLE, GROUP, SOUND_GROUP = GROUP + 28, KINDS = SOUND_GROUP + 28 };  // GROUP + the archive: unpacked. SOUND_GROUP + the archive: nothing, the group on the disk was found to be sound
     static const char* const DATA;  // the names of the files
     static const char* const INDEX;
 
@@ -38,6 +39,11 @@ public:
 
     MediaFiles();
     ~MediaFiles();
+
+    PlaceFiles places;  // closed with this
+
+    // Finds what a disk has damaged, or didn't write to the end
+    static uint32_t checkOf(const void* bytes, int length);
 
     void open(const Open& file);
     void close();
@@ -47,6 +53,7 @@ public:
     bool has(int kind, int id, int source);
     Array<int8_t> read(int kind, int id, int source);  // null if there is none that is up to date and sound
     void write(int kind, int id, int source, const void* bytes, int length);
+    bool isInPlace(int kind, int id, int source);  // whether the pack of the place has all that is read for it
     // For what is too large to have in memory, a part at a time. It isn't checked for damage.
     int lengthOf(int kind, int id, int source);  // -1 if there is none
     bool readPart(int kind, int id, int source, int from, void* to, int length);

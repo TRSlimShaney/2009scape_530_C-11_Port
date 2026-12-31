@@ -10,6 +10,7 @@
 #include "client/Archives.h"
 #include "client/Caches.h"
 #include "client/GameShell.h"
+#include "cache/MediaFiles.h"
 #include "client/Client.h"
 #include "config/GlobalConfig.h"
 #include "config/LocType.h"
@@ -225,6 +226,16 @@ void MapLoader::updateLevel() {
 
 // ---- Getting the files ----------------------------------------------------------------------
 
+void MapLoader::beginTypes() {
+    PlaceFiles& places = client_.mediaFiles.places;
+    if (client_.scene.dynamicMapRegion) return;
+    for (const Region& region : regions) {
+        if (region.locs.group == -1) continue;
+        if (places.isActive()) places.beginWith(PlaceFiles::TYPES, region.x * 64, region.y * 64);
+        else places.begin(PlaceFiles::TYPES, region.x * 64, region.y * 64);
+    }
+}
+
 void MapLoader::begin() { Hidden& my = *hidden; my.files = my.models = Missing(); }
 
 int MapLoader::getPercent() {
@@ -263,6 +274,8 @@ int countMissingFiles(Client& client, Hidden& my) {
 
 int countMissingModels(Client& client, const Region& region, const Array<int8_t>& locs) {
     if (locs == nullptr) return 0;
+    PlaceFiles& places = client.mediaFiles.places;
+    if (!client.scene.dynamicMapRegion) places.begin(locs == region.underwaterLocs.data ? PlaceFiles::WATER_TYPES : PlaceFiles::TYPES, region.x * 64, region.y * 64);
     // Any tile of a map that is put together may be used.
     const int fromX = client.scene.dynamicMapRegion ? 10 : region.tileX(client), fromY = client.scene.dynamicMapRegion ? 10 : region.tileY(client);
     int missing = 0, id = -1;
@@ -283,6 +296,7 @@ int countMissingModels(Client& client, const Region& region, const Array<int8_t>
             if (!type->isReady(client)) missing++;
         }
     }
+    places.end();
     return missing;
 }
 

@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "cache/Js5.h"
+#include "cache/MediaFiles.h"
 #include "client/Client.h"
 #include "config/Animation.h"
 #include "config/LocType.h"
@@ -247,6 +249,15 @@ LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, cons
     }
     result.entity = model;
     return result;
+}
+
+void LocModels::keepSources(const LocType& type, int shape) {
+    MediaFiles& media = client_.mediaFiles;
+    const bool isSimple = client_.simpleModels.isOn && type.mayBeSimple(shape);
+    for (const int number : modelsOf(type, shape)) {
+        const int id = number & 0xFFFF, source = client_.locTypes.modelsArchive->getGroupChecksum(id);
+        if (!(isSimple && media.isInPlace(MediaFiles::SCENERY_MODEL, id, source)) && !media.isInPlace(MediaFiles::MODEL, id, source)) load(client_, id, isSimple);
+    }
 }
 
 void LocModels::clear() {

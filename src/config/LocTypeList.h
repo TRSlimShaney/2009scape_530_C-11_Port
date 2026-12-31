@@ -21,6 +21,7 @@ public:
     void init(Js5& locsJs5, Js5& modelsJs5);
     // Off on a free world, where members' things show and do less.
     void setAllowMembers(bool allow);
+    void keepSource(int id) { fetch(id); }  // not in the original: for the pack of a place (PlaceFiles), which gets it by that
     void clear();
     void clean();
     void removeOld();

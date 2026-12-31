@@ -211,6 +211,12 @@ files have changed, it makes only what is out of date, and says how much space t
 Without them, or where something is missing, damaged or out of date, a client with a console profile makes it itself and
 keeps it for the next time. A client without a console profile doesn't use them.
 
+A hard drive takes some ten milliseconds to get anywhere, however little it reads there. So what the objects in a block of
+8 x 8 tiles are made of is also kept in one piece, and so are the types of all objects in a square of the map, for loading it
+and for the minimap (`PlaceFiles`). The game writes these packs on the first visit to a place, as `console_places.dat` and
+`console_places.idx`, because only then does it have the map. They have up to 256 MB, and are started afresh when they are full.
+Groups that were sound once aren't read to the end again at every start.
+
 These can't be made ahead: what depends on a player's clothes and colors, the light on scenery, which depends on the ground
 and on what stands beside it, and the scenery of the maps, whose keys the server only gives in the game (that is kept from the
 first visit on). The numbers are in

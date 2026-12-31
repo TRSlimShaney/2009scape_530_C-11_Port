@@ -22,6 +22,7 @@ public:
     // Whether fetchGroup can be relied on to have it at once, any number of times: it has been read from the disk, and was sound
     virtual bool isOnDisk(int) const { return false; }
     std::function<bool(int group)> isElsewhere;  // whether it is kept ready for use (MediaFiles), so that the disk's copy needn't be looked at; may be empty
+    std::function<void(int group)> foundSound;    // told of each that was read from the disk to see if it is; may be empty
 };
 
 } // namespace rt4

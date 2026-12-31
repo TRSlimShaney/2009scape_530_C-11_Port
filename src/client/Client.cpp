@@ -784,6 +784,7 @@ void Client::mainInit() {
     archives.openFiles(modeWhat + 32);
     if (ConsoleProfile::isOn()) {
         mediaFiles.open([&](const char* name, int64_t most) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, most); });
+        mediaFiles.places.open([&](const char* name, int64_t most) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, most); });
         simpleModels.isOn = true;
     }
 }

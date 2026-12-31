@@ -42,6 +42,9 @@ public:
     };
     std::vector<Region> regions;
 
+    // Not in the original: until places.end() the types of all objects on the map come from its packs (PlaceFiles).
+    void beginTypes();
+
     // For a map put together from others' parts (SceneGraph::dynamicMapRegion): what each zone of a level
     // is, or -1 for nothing. Bits: 1-2 rotation, 3-13 y and 14-23 x of the zone, 24-25 level.
     int parts[4][13][13]{};

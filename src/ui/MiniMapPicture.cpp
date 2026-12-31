@@ -1,5 +1,6 @@
 #include "ui/MiniMapPicture.h"
 
+#include "cache/MediaFiles.h"
 #include "client/Client.h"
 #include <algorithm>
 #include <cstdint>
@@ -19,6 +20,7 @@
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
+#include "world/MapLoader.h"
 #include "world/CollisionMap.h"
 #include "world/MapLocs.h"
 #include "world/PathFinder.h"
@@ -184,6 +186,7 @@ void MiniMapPicture::clear() {
 bool MiniMapPicture::update(int level) {
     if (level == s_level) return false;
     timesDrawn_++;
+    client_.mapLoader.beginTypes();
     if (s_unfinished == nullptr) {
         s_unfinished = client_.gl.enabled || sprite == nullptr ? makeRef<SoftwareSprite>(SIZE, SIZE) : castRef<SoftwareSprite>(sprite);
         drawGround(level);
@@ -191,6 +194,7 @@ bool MiniMapPicture::update(int level) {
     }
     s_unfinished->makeTarget(client_);
     const bool isFinished = drawLocs(level);
+    client_.mediaFiles.places.end();
     if (client_.gl.enabled) client_.raster.pixels = nullptr;
     else client_.raster.frameBuffer->makeTarget();
     if (!isFinished) return false;

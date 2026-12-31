@@ -34,6 +34,8 @@ public:
     void useMedia(MediaFiles& files, int archive);
     void stopMedia();
     MediaFiles* media() const { return media_; }  // or null
+    bool keepsFilesByPlace = false;  // whether its files are kept in the packs of places (PlaceFiles), too
+    bool markSound(int group);     // for rt4-media: that the game needn't see if it is, for one that can't be unpacked
     bool prepareMedia(int group);  // for rt4-media: unpacks and keeps it. False if it isn't there
 
     bool isIndexReady();
@@ -99,7 +101,7 @@ private:
     const bool discardUnpacked_;
     const bool rereads_;
     MediaFiles* media_ = nullptr;
-    int mediaKind_ = 0;
+    int mediaKind_ = 0, archive_ = 0;
     bool keepsGroups_ = false;  // in the media files, not what is made of them
     Borrowed<Js5Index> index_;
     // By group, only those that are here

@@ -145,6 +145,7 @@ Ref<Js5Request> Js5CachedResourceProvider::request(int group, Purpose purpose) {
             retry(group, request);
             return nullptr;
         }
+        if (foundSound && status_[(size_t)group] == UNKNOWN) foundSound(group);
         setSound(group, SOUND);
     } else {
         if (!sound) {

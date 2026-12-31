@@ -41,6 +41,8 @@ public:
 
     // As it was when the map was loaded, from its key in the scene, but without the light of what it touches. groundLevel:
     // whose ground it is on. isSecond: of two models. Null without one.
+    // For the pack of a place (PlaceFiles): what makeModel needs, even if it is still here
+    static void keepSources(Client& client, int64_t key, bool isSecond);
     static Ref<Entity> makeModel(Client& client, int64_t key, int groundLevel, bool isSecond);
 
     // What is there goes away; an id of -1 leaves it empty.
