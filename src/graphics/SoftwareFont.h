@@ -17,6 +17,10 @@ public:
 
     SoftwareFont(const Array<int8_t>& data, const SpriteFile& sprites);
 
+    // Not in the original: each pixel as a square of two by two, by either renderer, and without tags. y: the baseline
+    int doubledWidth(const Text& text) const;
+    void renderDoubled(Client& client, const Text& text, int x, int y, int color) const;
+
 protected:
     virtual void drawGlyph(Client& client, int character, int x, int y, int color, int alpha) override;
 

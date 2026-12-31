@@ -428,6 +428,12 @@ void PadFocus::leave() {
     my.afterScroll = -1;
 }
 
+void PadFocus::moveTo(int id) {
+    Hidden& my = *hidden;
+    for (const Spot& s : my.spots)
+        if (s.id == id) return enter(my, s, my.windowMode);
+}
+
 bool PadFocus::map() { Hidden& my = *hidden; return my.map && active(); }
 
 void PadFocus::openTab(const Text& name, bool panel) {
@@ -578,7 +584,10 @@ void PadFocus::button(Gamepad::Button button) {
     Hidden& my = *hidden;
     if (my.opening > 0.0) return;
     switch (button) {
-        case Gamepad::A: press(client_, my, 1, my.at); return;
+        case Gamepad::A:
+            press(client_, my, 1, my.at);
+            if (login(client_) && client_.padKeys.isField(my.at.id)) client_.padKeys.open();  // it may be typed in already
+            return;
         case Gamepad::X:
             if (!login(client_)) press(client_, my, 2, my.at);
             return;

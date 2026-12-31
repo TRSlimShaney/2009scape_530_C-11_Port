@@ -5,6 +5,7 @@
 
 #include "cache/Js5.h"
 #include "core/Array.h"
+#include "graphics/Raster.h"
 #include "graphics/SoftwareBlit.h"
 #include "graphics/SpriteFile.h"
 
@@ -36,6 +37,31 @@ void SoftwareFont::drawGlyph(Client& client, int character, int x, int y, int co
     };
     if (client.raster.lineMaskStarts.empty()) blit::copy(client, pixels, glyph.width, glyph.height, x, y, put);
     else blit::copyMasked(client, pixels, glyph.width, glyph.height, x, y, client.raster.lineMaskStarts, client.raster.lineMaskWidths, put);
+}
+
+int SoftwareFont::doubledWidth(const Text& text) const {
+    int width = 0;
+    for (int i = 0; i < text.length(); i++) width += 2 * advance(i == 0 ? 0 : text.charAt(i - 1), text.charAt(i));
+    return width;
+}
+
+void SoftwareFont::renderDoubled(Client& client, const Text& text, int x, int y, int color) const {
+    for (int i = 0; i < text.length(); i++) {
+        const int character = text.charAt(i), previous = i == 0 ? 0 : text.charAt(i - 1);
+        const Glyph& glyph = glyphs_[character];
+        const int left = x + 2 * (kerning(previous, character) + glyph.xOffset), top = y + 2 * (glyph.yOffset - lineHeight);
+        const int8_t* pixel = pixels_[character].data();
+        for (int row = 0; row < glyph.height; row++) {
+            int start = 0;  // of those side by side
+            for (int column = 0; column <= glyph.width; column++) {
+                if (column < glyph.width && pixel[column] != 0) continue;
+                if (column > start) Raster::fillRect(client, left + 2 * start, top + 2 * row, 2 * (column - start), 2, color);
+                start = column + 1;
+            }
+            pixel += glyph.width;
+        }
+        x += 2 * advance(previous, character);
+    }
 }
 
 } // namespace rt4

@@ -317,6 +317,7 @@ void PadControls::frame(double seconds) {
     seconds = std::min(seconds, 0.1);  // after a long wait
     // at play, and with the camera the player's own rather than a scene's
     const bool playing = client_.state == Client::PLAYING, ownCamera = playing && client_.camera.mode == Camera::FOLLOW;
+    client_.padKeys.follow();
     bool used = false;
     Gamepad::Button button;
     while (Gamepad::next(button)) {

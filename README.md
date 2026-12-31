@@ -119,7 +119,7 @@ A uses it, X lists its options, the right stick scrolls and B closes. Hold A on 
 another place. Hold LT and point the left stick to open another side tab; LT with the D-pad, on an item or a
 spell, puts it on the D-pad for use from the world. An item or a spell being used goes on to what the world's target is; B stops that. View opens the world map (left stick moves it, LB and RB
 zoom), and held, a keyboard for the chat; Y opens that keyboard in windows and at the login screen, and it comes
-by itself when an amount or a name is asked for. F10 (or Menu), Gamepad: the left stick's two ways, the camera,
+by itself when an amount, a name or the login is asked for. F10 (or Menu), Gamepad: the left stick's two ways, the camera,
 the dead zone, vibration when hurt, and which button does what. In the world, the right stick turns and tilts the
 camera, and clicked faces north; Menu opens the F10 menu, where the D-pad or the left stick, A and B do what
 the arrows, Enter and Esc do.

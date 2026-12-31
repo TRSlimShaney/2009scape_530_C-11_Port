@@ -23,9 +23,14 @@ public:
 
     static const int ROWS = 4, COLUMNS = 10;
 
+    // The name and the password at the login screen, by the number that its scripts have for them
+    enum Field { NO_FIELD, NAME, PASSWORD };
+
     bool active();
     void open();
     void close();
+    bool isField(int component);  // that is clicked for one
+    void follow();  // each frame: opens it when one of the login screen's fields is to be filled in
     void move(int way);  // an Overlay::Key
     void button(platform::Gamepad::Button button);
     void draw();
