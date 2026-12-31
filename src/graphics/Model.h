@@ -14,6 +14,27 @@ namespace rt4 {
 class Client;
 struct AnimFrameset;
 
+// The vertices or triangles of each bone. They are in one block, which begins with how many bones there are and where each
+// begins (and the last ends): a model of a player has hundreds.
+class BoneGroups {
+public:
+    BoneGroups() {}
+    BoneGroups(std::nullptr_t) {}
+    BoneGroups(ArrayView<const int> bones, int count);  // the bone of each
+
+    int length() const { return data_[0]; }
+    ArrayView<const uint16_t> operator[](int bone) const {
+        const uint16_t* const data = data_.data();
+        const int first = data[1 + bone], end = data[2 + bone];
+        return ArrayView<const uint16_t>(data + 2 + data[0] + first, end > first ? end - first : 0);
+    }
+    bool operator==(std::nullptr_t) const { return data_ == nullptr; }
+    explicit operator bool() const { return (bool)data_; }
+
+private:
+    Array<uint16_t> data_;
+};
+
 // A lit model that can be moved and drawn, for the software renderer (SoftwareModel) or OpenGL
 // (GlModel).
 class Model : public Mesh {
@@ -23,7 +44,7 @@ public:
 
     bool pickable = false;  // the box around it is good enough, no matter where the triangles are
     // By the number of the bone (the groups of an AnimBase refer to these). Missing if it has none.
-    Array<Array<int>> boneVertices, boneTriangles;
+    BoneGroups boneVertices, boneTriangles;
     Array<int16_t> vertexSources, triangleSources;  // see RawModel; missing if it wasn't put together
     Array<int8_t> triangleAlpha;  // 0 is opaque
     Array<int16_t> triangleColors, triangleTextures;
@@ -98,8 +119,6 @@ protected:
             }
         }
     }
-
-    static Array<Array<int>> groupByBone(ArrayView<const int> bones, int count);
 
     // Where the model is on the screen
     struct View {

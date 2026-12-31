@@ -14,6 +14,8 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
+#include "graphics/SoftwareModel.h"
+#include "world/NearModels.h"
 
 namespace rt4 {
 
@@ -61,6 +63,10 @@ Ref<Model> NpcType::getBodyModel(Client& client, const BodyPose& pose) {
         colors.apply(client, *whole);
         model = whole->createModel(client, ambient + 64, contrast + 850, -30, -50, -30);
         if (client.gl.enabled) castRef<GlModel>(model)->release(client, 0, true);
+        if (client.nearModels.isOn()) {
+            if (client.gl.enabled) castRef<GlModel>(model)->packToMove();
+            else castRef<SoftwareModel>(model)->packToMove();
+        }
         client.npcTypes.models.put(model, id);
     }
     Ref<Model> body = animateBody(client, model, pose, bas.get(), client.npcTypes.hasAnimationFailed);

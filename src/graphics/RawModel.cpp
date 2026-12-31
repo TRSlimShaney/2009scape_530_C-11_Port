@@ -193,6 +193,10 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
             mapping.shiftU = mapping.shiftV = 0;  // the game loses these
         }
     }
+    // Not in the original: gives back the room for the vertices that several triangles share.
+    if (vertexCount == vertexX.length()) return;
+    for (Array<int>* const values : {&vertexX, &vertexY, &vertexZ, &vertexBones}) *values = copyOf(*values, vertexCount);
+    vertexSources = copyOf(vertexSources, vertexCount);
 }
 
 int RawModel::addVertex(const RawModel& from, int vertex, int16_t source) {

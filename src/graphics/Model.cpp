@@ -390,24 +390,25 @@ void Model::addColor(int triangle, int hue, int saturation, int lightness) {
     color = (int16_t)(newHue << 10 | newSaturation << 7 | newLightness);
 }
 
-Array<Array<int>> Model::groupByBone(ArrayView<const int> bones, int count) {
-    int sizes[256] = {};
+BoneGroups::BoneGroups(ArrayView<const int> bones, int count) {
+    int next[256] = {};
     int last = 0;
     for (int i = 0; i < count; i++) {
         const int bone = bones[i] & 0xFF;
-        sizes[bone]++;
+        next[bone]++;
         last = std::max(last, bone);
     }
-    Array<Array<int>> groups(last + 1);
+    data_ = Array<uint16_t>(last + 3 + count);
+    data_[0] = (uint16_t)(last + 1);
+    int start = 0;
     for (int bone = 0; bone <= last; bone++) {
-        groups[bone] = Array<int>(sizes[bone]);
-        sizes[bone] = 0;
+        const int size = next[bone];
+        next[bone] = start;
+        data_[1 + bone] = (uint16_t)start;
+        start += size;
     }
-    for (int i = 0; i < count; i++) {
-        const int bone = bones[i] & 0xFF;
-        groups[bone][sizes[bone]++] = i;
-    }
-    return groups;
+    data_[last + 2] = (uint16_t)start;
+    for (int i = 0; i < count; i++) data_[last + 3 + next[bones[i] & 0xFF]++] = (uint16_t)i;
 }
 
 bool Model::isVisible(Client& client, View& view, bool& mayPick, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int maxDepth, bool wantsPick) {

@@ -79,8 +79,8 @@ SoftwareModelWork::~SoftwareModelWork() = default;
 
 SoftwareModel::SoftwareModel(Client& client, RawModel& raw, int ambient, int contrast, int lightX, int lightY, int lightZ) : Model(false) {
     raw.calculateNormals();
-    if (raw.vertexBones) boneVertices = groupByBone(raw.vertexBones, raw.vertexCount);
-    if (raw.triangleBones) boneTriangles = groupByBone(raw.triangleBones, raw.triangleCount);
+    if (raw.vertexBones) boneVertices = BoneGroups(raw.vertexBones, raw.vertexCount);
+    if (raw.triangleBones) boneTriangles = BoneGroups(raw.triangleBones, raw.triangleCount);
     vertexCount = raw.vertexCount;
     triangleCount = raw.triangleCount;
     vertexX = raw.vertexX;
@@ -277,10 +277,102 @@ void SoftwareModel::pack(Packing& packing) {
     triangleColors = vertexSources = triangleSources = nullptr;
 }
 
+// The three corners of a triangle at a vertex have the same light, so that it is kept once.
+void SoftwareModel::packToMove() {
+    if (isPacked() || vertexCount == 0) return;
+    for (const Array<int>& places : {vertexX, vertexY, vertexZ})
+        for (int i = 0; i < vertexCount; i++)
+            if (places[i] != (int16_t)places[i]) return;
+    const auto hasTexture = [this](int i) { return triangleTextures && triangleTextures[i] != -1; };
+    bool isTextured = false, isSmooth = true;
+    for (int i = 0; i < triangleCount; i++) {
+        isTextured |= hasTexture(i);
+        isSmooth &= colorC_[i] != FLAT && colorC_[i] != HIDDEN;
+    }
+    const Ref<PackedToMove> packed = makeRef<PackedToMove>();
+    packed->vertices = Array<int16_t>(vertexCount * 3);
+    packed->lights = Array<int16_t>(vertexCount);
+    if (!isSmooth) packed->flats = Array<int16_t>(triangleCount);
+    for (int i = 0; i < vertexCount; i++) {
+        packed->vertices[i * 3] = (int16_t)vertexX[i];
+        packed->vertices[i * 3 + 1] = (int16_t)vertexY[i];
+        packed->vertices[i * 3 + 2] = (int16_t)vertexZ[i];
+    }
+    // The light with a texture has been limited, so the other comes later
+    for (const bool textured : {true, false}) {
+        for (int i = 0; i < triangleCount; i++) {
+            if (hasTexture(i) != textured) continue;
+            const auto lightOf = [textured](int color) { return (int16_t)(textured ? color : color >> 17); };
+            if (colorC_[i] == HIDDEN) {
+                packed->flats[i] = PackedToMove::NOTHING;
+            } else if (colorC_[i] == FLAT) {
+                packed->flats[i] = !textured && colorA_[i] == 128 ? +PackedToMove::BLACK : lightOf(colorA_[i]);
+            } else {
+                if (packed->flats) packed->flats[i] = PackedToMove::OF_VERTICES;
+                packed->lights[triangleA_[i]] = lightOf(colorA_[i]);
+                packed->lights[triangleB_[i]] = lightOf(colorB_[i]);
+                packed->lights[triangleC_[i]] = lightOf(colorC_[i]);
+            }
+        }
+    }
+    packedToMove_ = packed;
+    std::vector<int> a(triangleCount), b(triangleCount), c(triangleCount);
+    unpackColors(a.data(), b.data(), c.data());
+    for (int i = 0; i < triangleCount; i++) {
+        const bool isSame = c[i] == colorC_[i] && (c[i] == HIDDEN || (a[i] == colorA_[i] && (c[i] == FLAT || b[i] == colorB_[i])));
+        if (isSame) continue;
+        packedToMove_ = nullptr;  // it was lit in another way
+        return;
+    }
+    vertexX = vertexY = vertexZ = nullptr;
+    colorA_ = colorB_ = colorC_ = nullptr;
+    if (isTextured) return;
+    triangleTextures = nullptr;
+    trianglePlanes_ = nullptr;
+    planes_ = nullptr;
+}
+
+void SoftwareModel::unpackVertices(int* x, int* y, int* z) const {
+    const int16_t* from = packedToMove_->vertices.data();
+    for (int i = 0; i < vertexCount; i++) {
+        x[i] = *from++;
+        y[i] = *from++;
+        z[i] = *from++;
+    }
+}
+
+void SoftwareModel::unpackColors(int* a, int* b, int* c) const {
+    const int16_t* const lights = packedToMove_->lights.data();
+    const int16_t* const flats = packedToMove_->flats.data();
+    for (int i = 0; i < triangleCount; i++) {
+        const bool textured = triangleTextures && triangleTextures[i] != -1;
+        const int hsl = triangleColors[i] & 0xFFFF;
+        const auto shade = [=](int light) { return textured ? colors::clampLightness(light) : light * (1 << 17) | colors::shade(hsl, light); };
+        const int flat = flats != nullptr ? flats[i] : +PackedToMove::OF_VERTICES;
+        if (flat == PackedToMove::OF_VERTICES) {
+            a[i] = shade(lights[triangleA_[i]]);
+            b[i] = shade(lights[triangleB_[i]]);
+            c[i] = shade(lights[triangleC_[i]]);
+        } else {
+            a[i] = flat == PackedToMove::NOTHING ? 0 : flat == PackedToMove::BLACK ? 128 : shade(flat);
+            b[i] = 0;
+            c[i] = flat == PackedToMove::NOTHING ? HIDDEN : FLAT;
+        }
+    }
+}
+
 Ref<SoftwareModel> SoftwareModel::unpacked() const {
     const Ref<SoftwareModel> copy = makeRef<SoftwareModel>(*this);
     if (!isPacked()) return copy;
     SoftwareModel& it = *copy;
+    if (packedToMove_) {
+        for (Array<int>* const places : {&it.vertexX, &it.vertexY, &it.vertexZ}) *places = Array<int>(vertexCount);
+        for (Array<int>* const colors : {&it.colorA_, &it.colorB_, &it.colorC_}) *colors = Array<int>(triangleCount);
+        unpackVertices(it.vertexX.data(), it.vertexY.data(), it.vertexZ.data());
+        unpackColors(it.colorA_.data(), it.colorB_.data(), it.colorC_.data());
+        it.packedToMove_ = nullptr;
+        return copy;
+    }
     it.vertexX = Array<int>(vertexCount);
     it.vertexY = Array<int>(vertexCount);
     it.vertexZ = Array<int>(vertexCount);
@@ -305,7 +397,7 @@ Ref<SoftwareModel> SoftwareModel::unpacked() const {
 }
 
 Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors) const {
-    needUnpacked();
+    if (!packedToMove_) needUnpacked();
     SoftwareModel& copy = *target.model;
     if (!copy.vertexX || copy.vertexX.length() < vertexCount) {
         copy.vertexX = Array<int>(vertexCount + 100);
@@ -314,9 +406,13 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
     }
     copy.vertexCount = vertexCount;
     copy.triangleCount = triangleCount;
-    copyElements(vertexX, 0, copy.vertexX, 0, vertexCount);
-    copyElements(vertexY, 0, copy.vertexY, 0, vertexCount);
-    copyElements(vertexZ, 0, copy.vertexZ, 0, vertexCount);
+    if (packedToMove_) {
+        unpackVertices(copy.vertexX.data(), copy.vertexY.data(), copy.vertexZ.data());
+    } else {
+        copyElements(vertexX, 0, copy.vertexX, 0, vertexCount);
+        copyElements(vertexY, 0, copy.vertexY, 0, vertexCount);
+        copyElements(vertexZ, 0, copy.vertexZ, 0, vertexCount);
+    }
     if (shareAlpha) {
         copy.triangleAlpha = triangleAlpha;
     } else {
@@ -325,7 +421,7 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
         if (triangleAlpha) copyElements(triangleAlpha, 0, copy.triangleAlpha, 0, triangleCount);
         else fillSpan(copy.triangleAlpha, 0, triangleCount, (int8_t)0);
     }
-    if (shareColors) {
+    if (shareColors && !packedToMove_) {
         copy.triangleColors = triangleColors;
         copy.colorA_ = colorA_;
         copy.colorB_ = colorB_;
@@ -342,9 +438,13 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
         copy.colorB_ = target.colorB;
         copy.colorC_ = target.colorC;
         copyElements(triangleColors, 0, copy.triangleColors, 0, triangleCount);
-        copyElements(colorA_, 0, copy.colorA_, 0, triangleCount);
-        copyElements(colorB_, 0, copy.colorB_, 0, triangleCount);
-        copyElements(colorC_, 0, copy.colorC_, 0, triangleCount);
+        if (packedToMove_) {
+            unpackColors(copy.colorA_.data(), copy.colorB_.data(), copy.colorC_.data());
+        } else {
+            copyElements(colorA_, 0, copy.colorA_, 0, triangleCount);
+            copyElements(colorB_, 0, copy.colorB_, 0, triangleCount);
+            copyElements(colorC_, 0, copy.colorC_, 0, triangleCount);
+        }
     }
     copy.triangleA_ = triangleA_;
     copy.triangleB_ = triangleB_;
@@ -421,6 +521,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     View view;
     bool mayPick;
+    if (packedToMove_) needUnpacked();
     if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, client.preferences.sdViewDistance(), key > 0)) return;
     if (mayPick && pickable) {
         client.picks.keys.push_back(key);

@@ -73,6 +73,9 @@ public:
     // now: without waiting for it to be drawn. What is let go can't be changed any more.
     void release(Client& client, int parts, bool now);
 
+    // Not in the original: makes one smaller that is only used by way of copyForEntity and the like, such as a body.
+    void packToMove();
+
     // Its shadow on the ground, from the light of the area, in eighths; in this sprite if it is large
     // enough.
     Ref<SoftwareIndexedSprite> createShadow(Client& client, const Ref<SoftwareIndexedSprite>& reusable);
@@ -93,8 +96,9 @@ private:
     int cornerCount_ = 0;
     // The corners of vertex i are in vertexCorners_, plus 1, from vertexStarts_[i] on; up to a 0 or the
     // start of the next.
-    Array<int> vertexStarts_;
+    Array<uint16_t> vertexStarts_;
     Array<int16_t> vertexCorners_;
+    Array<int16_t> packedVertices_;  // x, y and z of each instead of those of Mesh, in one that is only used by way of copyForEntity
     Array<int16_t> triangleA_, triangleB_, triangleC_;
     Array<int> textureStarts_;  // the first triangle of each run with the same texture, and the end
     Array<float> cornerU_, cornerV_;
@@ -130,7 +134,7 @@ private:
 
     template <typename Function> void forCorners(int vertex, Function function) const;
     int cornerWithNormal(int vertex) const;
-    int addCorner(int vertex, int64_t kind, std::vector<int64_t>& kinds);
+    int addCorner(int start, int64_t kind, std::vector<int16_t>& corners, std::vector<int64_t>& kinds);
     int invalidParts() const;
     void forget(int parts);
     void pack(Client& client, int parts, bool stream);

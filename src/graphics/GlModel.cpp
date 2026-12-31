@@ -104,12 +104,12 @@ GlModel::GlModel(Client& client, RawModel& raw, int ambient, int contrast, bool 
 
     // The triangles to draw, sorted so that the ones that can be drawn together are.
     std::vector<int> seen;
-    vertexStarts_ = Array<int>(raw.vertexCount + 1);
+    std::vector<int> starts(raw.vertexCount + 1);
     for (int i = 0; i < raw.triangleCount; i++) {
         if (raw.triangleTypes && raw.triangleTypes[i] == RawModel::HIDDEN) continue;
         if (textureOf(i) != -1 && client.rasteriser.textures->info(textureOf(i) & 0xFFFF).flipped) continue;
         seen.push_back(i);
-        for (const int vertex : {raw.triangleA[i], raw.triangleB[i], raw.triangleC[i]}) vertexStarts_[vertex]++;
+        for (const int vertex : {raw.triangleA[i], raw.triangleB[i], raw.triangleC[i]}) starts[vertex]++;
     }
     triangleCount = (int)seen.size();
     std::vector<int64_t> keys(triangleCount);
@@ -135,12 +135,12 @@ GlModel::GlModel(Client& client, RawModel& raw, int ambient, int contrast, bool 
     vertexSources = raw.vertexSources;
     vertexBones_ = raw.vertexBones;
     int cornerPlaces = 0;
-    for (int& start : vertexStarts_) {
+    for (int& start : starts) {
         const int count = start;
         start = cornerPlaces;
         cornerPlaces += count;
     }
-    vertexCorners_ = Array<int16_t>(cornerPlaces);
+    std::vector<int16_t> corners(cornerPlaces);
     triangleA_ = Array<int16_t>(triangleCount);
     triangleB_ = Array<int16_t>(triangleCount);
     triangleC_ = Array<int16_t>(triangleCount);
@@ -188,10 +188,10 @@ GlModel::GlModel(Client& client, RawModel& raw, int ambient, int contrast, bool 
         }
         const int64_t kind = ((int64_t)colorKind << 32) + placeKind;
         const int vertices[3] = {raw.triangleA[triangle], raw.triangleB[triangle], raw.triangleC[triangle]};
-        int16_t* const corners[3] = {&triangleA_[i], &triangleB_[i], &triangleC_[i]};
+        int16_t* const cornersOf[3] = {&triangleA_[i], &triangleB_[i], &triangleC_[i]};
         for (int j = 0; j < 3; j++) {
-            const int corner = addCorner(vertices[j], kind + at.moved[j], kinds);
-            *corners[j] = (int16_t)corner;
+            const int corner = addCorner(starts[vertices[j]], kind + at.moved[j], corners, kinds);
+            *cornersOf[j] = (int16_t)corner;
             if (corner < (int)faces.size()) continue;
             const Normal& normal = flat ? raw.triangleNormals[triangle] : raw.vertexNormals[vertices[j]];
             normalX.push_back((int16_t)normal.x);
@@ -207,17 +207,31 @@ GlModel::GlModel(Client& client, RawModel& raw, int ambient, int contrast, bool 
     normals_ = {toArray(normalX), toArray(normalY), toArray(normalZ), toArray(faces)};
     cornerU_ = toArray(cornerU);
     cornerV_ = toArray(cornerV);
+
+    // Not in the original, which keeps a place for each triangle at a vertex: only the ones that are used, and the 0 after them.
+    vertexStarts_ = Array<uint16_t>(vertexCount + 1);
+    int kept = 0;
+    for (int i = 0; i < vertexCount; i++) {
+        vertexStarts_[i] = (uint16_t)kept;
+        for (int from = starts[i]; from < starts[i + 1]; from++) {
+            corners[kept++] = corners[from];
+            if (corners[kept - 1] == 0) break;
+        }
+    }
+    vertexStarts_[vertexCount] = (uint16_t)kept;
+    corners.resize(kept);
+    vertexCorners_ = toArray(corners);
 }
 
 // The corner of this kind; a new one if the vertex has none yet.
-int GlModel::addCorner(int vertex, int64_t kind, std::vector<int64_t>& kinds) {
-    int i = vertexStarts_[vertex];
-    while (vertexCorners_[i] != 0) {
-        if (kinds[i] == kind) return vertexCorners_[i] - 1;
+int GlModel::addCorner(int start, int64_t kind, std::vector<int16_t>& corners, std::vector<int64_t>& kinds) {
+    int i = start;
+    while (corners[i] != 0) {
+        if (kinds[i] == kind) return corners[i] - 1;
         i++;
     }
     kinds[i] = kind;
-    vertexCorners_[i] = (int16_t)++cornerCount_;
+    corners[i] = (int16_t)++cornerCount_;
     return cornerCount_ - 1;
 }
 
@@ -278,9 +292,18 @@ Ref<Model> GlModel::copyTo(Client& client, CopyTarget& target, bool shareAlpha, 
         copy.vertexY = Array<int>(vertexCount + 100);
         copy.vertexZ = Array<int>(vertexCount + 100);
     }
-    copyElements(vertexX, 0, copy.vertexX, 0, vertexCount);
-    copyElements(vertexY, 0, copy.vertexY, 0, vertexCount);
-    copyElements(vertexZ, 0, copy.vertexZ, 0, vertexCount);
+    if (packedVertices_) {
+        const int16_t* from = packedVertices_.data();
+        for (int i = 0; i < vertexCount; i++) {
+            copy.vertexX[i] = *from++;
+            copy.vertexY[i] = *from++;
+            copy.vertexZ[i] = *from++;
+        }
+    } else {
+        copyElements(vertexX, 0, copy.vertexX, 0, vertexCount);
+        copyElements(vertexY, 0, copy.vertexY, 0, vertexCount);
+        copyElements(vertexZ, 0, copy.vertexZ, 0, vertexCount);
+    }
     copy.vertexBuffer_ = target.vertexBuffer;
     copy.verticesChanged();
     if (shareAlpha) {
@@ -438,8 +461,8 @@ void GlModel::putOnTerrain(int skew, int amount, const Bounds& original, const H
 }
 
 void GlModel::createBones() {
-    if (vertexBones_) boneVertices = groupByBone(vertexBones_, vertexCount);
-    if (triangleBones_) boneTriangles = groupByBone(triangleBones_, triangleCount);
+    if (vertexBones_) boneVertices = BoneGroups(vertexBones_, vertexCount);
+    if (triangleBones_) boneTriangles = BoneGroups(triangleBones_, triangleCount);
     vertexBones_ = nullptr;
     triangleBones_ = nullptr;
 }
@@ -546,6 +569,20 @@ void GlModel::release(Client& client, int parts, bool now) {
         boneVertices = nullptr;
         boneTriangles = nullptr;
     }
+}
+
+void GlModel::packToMove() {
+    if (!vertexX) return;
+    for (const Array<int>& places : {vertexX, vertexY, vertexZ})
+        for (int i = 0; i < vertexCount; i++)
+            if (places[i] != (int16_t)places[i]) return;
+    packedVertices_ = Array<int16_t>(vertexCount * 3);
+    for (int i = 0; i < vertexCount; i++) {
+        packedVertices_[i * 3] = (int16_t)vertexX[i];
+        packedVertices_[i * 3 + 1] = (int16_t)vertexY[i];
+        packedVertices_[i * 3 + 2] = (int16_t)vertexZ[i];
+    }
+    vertexX = vertexY = vertexZ = nullptr;
 }
 
 struct GlModelWork::Hidden {

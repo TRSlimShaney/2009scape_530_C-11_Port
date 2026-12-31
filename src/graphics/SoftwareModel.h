@@ -44,8 +44,11 @@ public:
         std::map<std::array<const void*, 3>, Array<uint16_t>> colors;
     };
     void pack(Packing& packing);
-    bool isPacked() const { return (bool)packedVertices_; }
+    bool isPacked() const { return packedVertices_ || packedToMove_; }
     Ref<SoftwareModel> unpacked() const;  // a copy, or this one. The colours can't be changed any more.
+
+    // The same for one that is only used by way of copyForLoc and the like, such as a body: it can be animated in every way.
+    void packToMove();
 
 private:
     enum : int { FLAT = -1, HIDDEN = -2 };  // instead of a colour C
@@ -70,6 +73,19 @@ private:
     Array<int16_t> packedVertices_;
     Array<uint16_t> packedColors_;
 
+    // Of one packed to move, instead of the vertices and the colours
+    struct PackedToMove : Object {
+        // Instead of the light on a FLAT triangle, which has 15 bits
+        enum : int16_t { OF_VERTICES = INT16_MIN, NOTHING, BLACK };
+
+        Array<int16_t> vertices;  // x, y and z of each
+        Array<int16_t> lights;    // on each vertex
+        Array<int16_t> flats;     // of each triangle, or missing if all have the lights of their vertices
+    };
+    Ref<PackedToMove> packedToMove_;
+
+    void unpackVertices(int* x, int* y, int* z) const;
+    void unpackColors(int* a, int* b, int* c) const;
     void needUnpacked() const;
     int kindOf(int triangle) const {  // FLAT, HIDDEN or something else
         if (!packedColors_) return colorC_[triangle];

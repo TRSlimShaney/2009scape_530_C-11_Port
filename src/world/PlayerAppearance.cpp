@@ -16,6 +16,8 @@
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/RawModel.h"
+#include "graphics/SoftwareModel.h"
+#include "world/NearModels.h"
 #include "world/PlayerColors.h"
 
 namespace rt4 {
@@ -192,6 +194,10 @@ Ref<Model> PlayerAppearance::makeBody(Client& client, const Parts& parts) const 
     recolor(client, *whole);
     const Ref<Model> model = whole->createModel(client, 64, 850, -30, -50, -30);
     if (client.gl.enabled) castRef<GlModel>(model)->release(client, GlModel::NORMALS, true);
+    if (client.nearModels.isOn()) {
+        if (client.gl.enabled) castRef<GlModel>(model)->packToMove();
+        else castRef<SoftwareModel>(model)->packToMove();
+    }
     return model;
 }
 
@@ -222,6 +228,7 @@ Ref<Model> PlayerAppearance::getBodyModel(Client& client, const BodyPose& pose) 
     }
     const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : client.basTypes.get(basId_);
     const Ref<Model> animated = animateBody(client, model, pose, bas.get(), my.hasAnimationFailed);
+    if (animated == nullptr && client.nearModels.isOn()) return model->copyForEntity(client, true, true, true);  // it may be packed
     return animated == nullptr ? model : animated;
 }
 
