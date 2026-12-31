@@ -3,11 +3,11 @@
 
 #include "core/Array.h"
 #include "core/UniqueArray.h"
+#include "world/Npc.h"
 
 namespace rt4 {
 
 class Client;
-class Npc;
 
 class NpcList {
     Client& client_;

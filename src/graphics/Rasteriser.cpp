@@ -282,7 +282,7 @@ Rasteriser::Listing::Listing(Rasteriser& rasteriser) : rasteriser_(rasteriser), 
     rasteriser_.counts = Counts();
     if (!rasteriser_.chip_) rasteriser_.chip_.reset(new ChipFiller());
     rasteriser_.list_->hasDepths = rasteriser_.chip_->usesDepth = rasteriser_.usesDepth && rasteriser_.fillsAsChip;
-    if (rasteriser_.chip_->usesDepth) rasteriser_.chip_->clearDepths(rasteriser_.width * rasteriser_.height);
+    if (rasteriser_.chip_->usesDepth && !rasteriser_.leavesOut) rasteriser_.chip_->clearDepths(rasteriser_.width * rasteriser_.height);
     if (rasteriser_.saveTo_.empty() || !rasteriser_.chip_->usesDepth) return;
     rasteriser_.saver_.reset(new SceneSaver(rasteriser_.client_, rasteriser_.saveTo_));
     rasteriser_.saveTo_.clear();
@@ -329,6 +329,13 @@ void Rasteriser::fillList() {
     counts.lists++;
     counts.bytes += list_->bytes();
     counts.textures += (int)list_->textures().size();
+    if (leavesOut) {
+        list_->clear();
+        if (late_) late_->clear();
+        models_.clear();
+        modelsFilled_ = unitAt_ = 0;
+        return;
+    }
     if (fillsAsChip) return fillListAsChip();
     const int alphaNow = alpha;
     int* const pixels = client_.raster.pixels.data() + origin_;

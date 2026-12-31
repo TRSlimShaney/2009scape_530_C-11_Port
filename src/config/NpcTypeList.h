@@ -3,10 +3,10 @@
 
 #include "config/ConfigList.h"
 #include "core/Object.h"
+#include "graphics/Model.h"
 
 namespace rt4 {
 
-class Model;
 class NpcType;
 
 class NpcTypeList : public ConfigList<NpcTypeList, NpcType> {

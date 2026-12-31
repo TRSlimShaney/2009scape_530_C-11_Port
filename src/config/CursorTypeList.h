@@ -3,11 +3,11 @@
 
 #include "config/ConfigList.h"
 #include "core/Object.h"
+#include "graphics/SoftwareSprite.h"
 
 namespace rt4 {
 
 class CursorType;
-class SoftwareSprite;
 
 class CursorTypeList : public ConfigList<CursorTypeList, CursorType> {
 public:

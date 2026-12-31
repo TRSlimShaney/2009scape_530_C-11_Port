@@ -2,15 +2,15 @@
 #define RT4_PLAYERLIST_H
 
 #include "core/Array.h"
+#include "core/Buffer.h"
 #include "core/Owned.h"
-#include "core/UniqueArray.h"
 #include "core/Text.h"
+#include "core/UniqueArray.h"
+#include "world/Player.h"
 
 namespace rt4 {
 
 class Client;
-class Buffer;
-class Player;
 
 class PlayerList {
     Client& client_;

@@ -2,7 +2,7 @@
 // large a block is, so nothing is kept beside it.
 #include <cstdlib>
 #include <new>
-#if defined(_WIN32) || defined(__linux__)
+#if defined(_WIN32) || defined(__linux__) || defined(_EE)
 #include <malloc.h>
 #elif defined(__APPLE__)
 #include <malloc/malloc.h>
@@ -17,7 +17,7 @@ size_t sizeOf(void* block) {
     return _msize(block);
 #elif defined(__APPLE__)
     return malloc_size(block);
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(_EE)
     return malloc_usable_size(block);
 #else
     (void)block;

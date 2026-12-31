@@ -2,15 +2,15 @@
 #define RT4_OBJTYPELIST_H
 
 #include "config/ConfigList.h"
-#include "core/UniqueArray.h"
 #include "core/Text.h"
+#include "core/UniqueArray.h"
+#include "graphics/Model.h"
+#include "graphics/Sprite.h"
 
 namespace rt4 {
 
-class Model;
 class ObjType;
 class SoftwareFont;
-class Sprite;
 
 class ObjTypeList : public ConfigList<ObjTypeList, ObjType> {
 public:

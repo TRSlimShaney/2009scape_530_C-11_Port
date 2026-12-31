@@ -3,11 +3,11 @@
 
 #include "config/ConfigList.h"
 #include "core/Object.h"
+#include "graphics/SoftwareIndexedSprite.h"
 
 namespace rt4 {
 
 class MsiType;
-class SoftwareIndexedSprite;
 
 class MsiTypeList : public ConfigList<MsiTypeList, MsiType> {
 public:

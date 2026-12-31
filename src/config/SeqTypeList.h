@@ -6,11 +6,11 @@
 #include "config/ConfigList.h"
 #include "config/GlobalConfig.h"
 #include "core/Object.h"
+#include "graphics/AnimFrameset.h"
 
 namespace rt4 {
 
 struct AnimBase;
-class AnimFrameset;
 class RecentFrames;
 class SeqType;
 

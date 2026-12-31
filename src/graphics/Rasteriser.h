@@ -86,6 +86,7 @@ public:
     // start go by way of a TriangleList. They are on the picture when it is gone.
     bool usesList;  // in SD's console profile it is
     bool fillsAsChip = false;  // the list, with ChipFiller
+    bool leavesOut = false;    // for ps2/client: what the list has is thrown away, as a console's own chips would draw it
     // And a trial: the list has the depth of each triangle, and most models as a whole. A PlayStation 2's vector unit would
     // turn those and hand their triangles to the chip in any order; here SoftwareModel::drawAsUnit does. Needs the other two.
     bool usesDepth = false;

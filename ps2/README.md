@@ -39,3 +39,9 @@ nearly: its vector unit rounds in its own way.
 
 In `vu1.vsm` a triangle takes about 33 of the unit's cycles: it turns each corner once, and then joins them.
 Triangles seen from behind are sent and turned, too, and only then left out.
+
+## The client itself
+
+`client/` runs the real client on the console, to see how long its logic and its interface take. It logs in to a server that is only a recording, stands in a crowd and in a fight, and shows the times. Nothing of the scene is drawn but a last picture, and there is no sound: `client/Layer.cpp` has what the client needs of the system, and most of it does nothing. The clock is not a real one, so the client does the same on every computer: the check value of the console has to be the one of the PC.
+
+`client/build.sh` tells how to build it. It runs the test on the PC first, which also finds out which parts of the game's files it needs; these go into the program.
