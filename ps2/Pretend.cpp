@@ -545,6 +545,11 @@ int main(int argc, char** argv) {
         }
         std::printf("animating: %d poses of %d corners in all, %d changes; %.3f ms on this PC; %d came out wrong\n", poses.count(), poses.vertices, poses.changes, best, poses.wrong());
         if (poses.wrong() != 0) fail("a pose is wrong", poses.wrong());
+        const auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < 200; i++) poses.runByParts();
+        const double byParts = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 200;
+        const ps2::Poses::Difference difference = poses.difference();
+        std::printf("by parts: %.3f ms; %d vertices are elsewhere, %d by more than 1, by %d at most; %d poses can't be done that way\n", byParts, difference.other, difference.more, difference.most, difference.asBefore);
     }
 
     std::FILE* const to = std::fopen(argv[3], "wb");

@@ -17,13 +17,13 @@ flags="-std=c++11 -O2 -G0 -D_EE -Wall -Wextra -fno-exceptions -fno-rtti -I$sdk/e
 client="$here/../src/graphics/Posing.cpp $here/../src/core/MathUtils.cpp $here/Errors.cpp"
 dvp-as "$here/vu1.vsm" -o vu1.o
 if [ -n "$CXX" ]; then
-    $CXX -std=c++11 -O2 -I"$here/../src" "$here/Pretend.cpp" "$here/Frame.cpp" "$here/Poses.cpp" $client -o pretend.exe
+    $CXX -std=c++11 -O2 -I"$here/../src" "$here/Pretend.cpp" "$here/Frame.cpp" "$here/Poses.cpp" "$here/Parts.cpp" $client -o pretend.exe
     ./pretend.exe scene.rt4s vu1.o pretend.ppm
 fi
 # The client's own code for animating may throw, unlike the rest.
-for file in "$here/Poses.cpp" $client; do mips64r5900el-ps2-elf-g++ -std=c++11 -O2 -G0 -D_EE -Wall -Wextra -Wno-unused-parameter -I"$here/../src" -c "$file"; done
+for file in "$here/Poses.cpp" "$here/Parts.cpp" $client; do mips64r5900el-ps2-elf-g++ -std=c++11 -O2 -G0 -D_EE -Wall -Wextra -Wno-unused-parameter -I"$here/../src" -c "$file"; done
 for name in main Frame; do mips64r5900el-ps2-elf-g++ $flags -c "$here/$name.cpp" -o $name.o; done
 mips64r5900el-ps2-elf-gcc -G0 -c "$here/scene.S" -o scene.o -Wa,-I.
-mips64r5900el-ps2-elf-g++ -T"$sdk/ee/startup/linkfile" -O2 -o scene-test.elf main.o Frame.o Poses.o Posing.o MathUtils.o Errors.o scene.o vu1.o -L"$sdk/ee/lib" -Wl,-zmax-page-size=128 -ldebug -ldraw -lgraph -ldma
+mips64r5900el-ps2-elf-g++ -T"$sdk/ee/startup/linkfile" -O2 -o scene-test.elf main.o Frame.o Poses.o Parts.o Posing.o MathUtils.o Errors.o scene.o vu1.o -L"$sdk/ee/lib" -Wl,-zmax-page-size=128 -ldebug -ldraw -lgraph -ldma
 mips64r5900el-ps2-elf-strip --strip-all scene-test.elf
 ls -l scene-test.elf

@@ -32,5 +32,10 @@ channel, the way to the chip, the chip, the unit's state, and the tag that was b
 vertices are unpacked, moved and packed again. The results have to be the same as the client's; "wrong" counts those that
 aren't. It is not part of the times above. Choosing the frames and unpacking them from their file isn't in it.
 
+"By parts" is a faster way (`Parts`): the changes of the animation are put together in one matrix for each part of the model,
+and vector unit 0 then turns each vertex once. The client rounds after each change, so that some vertices come out elsewhere,
+by a few of the 128 units that a tile has. What `pretend` says about that on the PC is what the console should show, or
+nearly: its vector unit rounds in its own way.
+
 In `vu1.vsm` a triangle takes about 33 of the unit's cycles: it turns each corner once, and then joins them.
 Triangles seen from behind are sent and turned, too, and only then left out.

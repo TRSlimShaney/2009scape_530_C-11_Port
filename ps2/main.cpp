@@ -302,12 +302,18 @@ public:
         const uint32_t startPoses = cpu_ticks();
         for (int i = 0; i < POSE_ROUNDS; i++) poses.run();
         const uint32_t posing = (cpu_ticks() - startPoses) / POSE_ROUNDS;
+        poses.runByParts();
+        const uint32_t startParts = cpu_ticks();
+        for (int i = 0; i < POSE_ROUNDS; i++) poses.runByParts();
+        const uint32_t byParts = (cpu_ticks() - startParts) / POSE_ROUNDS;
+        const ps2::Poses::Difference difference = poses.difference();
         make(frame, rooms[0], all);
         const Frame::Counts counts = frame.counts;
         line("%d MODELS, %d MOVE, %d CUT OFF, %d BATCHES", counts.placements, counts.moving, counts.near, counts.batches);
         line("%d TRIANGLES, %d MOVE, %d CORNERS WRITTEN", counts.triangles, counts.movingTriangles, counts.corners);
         line("CUT OFF: %d TRIANGLES, %d LEFT OUT", counts.turned, counts.leftOut);
         line("%d POSES %s MS, %d CORNERS, %d WRONG", poses.count(), inMs(posing), poses.vertices, poses.wrong());
+        line("  BY PARTS %s MS, %d ELSEWHERE, BY %d AT MOST", inMs(byParts), difference.other, difference.most);
         line("KEPT AT %06X, FRAMES AT %06X AND %06X", (unsigned)kept.addressOf(kept.start()), (unsigned)rooms[0].addressOf(rooms[0].start()), (unsigned)rooms[1].addressOf(rooms[1].start()));
         forGood(frame, isSafe ? (slow ? &waiting : &all) : nullptr, way);
     }

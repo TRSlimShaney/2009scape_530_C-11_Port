@@ -1,6 +1,7 @@
 #include "Poses.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 
 #include "graphics/Posing.h"
@@ -19,6 +20,9 @@ Poses::Poses(const void* file)
     y_.resize(most);
     z_.resize(most);
     results_.resize((size_t)vertices * 3);
+    byParts_.resize((size_t)vertices);
+    parts_.reserve((size_t)count_);
+    for (int i = 0; i < count_; i++) parts_.emplace_back(items<int16_t>(poses_[i].beforeAt), (int)poses_[i].vertices, items<uint16_t>(poses_[i].bonesAt), items<int16_t>(poses_[i].sourcesAt));
 }
 
 void Poses::run() {
@@ -45,6 +49,37 @@ void Poses::run() {
             *to++ = (int16_t)z[v];
         }
     }
+}
+
+void Poses::runByParts() {
+    Vertex* to = byParts_.data();
+    for (int i = 0; i < count_; i++) {
+        const scene::Pose& pose = poses_[i];
+        const scene::Change* const changes = items<scene::Change>(pose.changes.at);
+        if (Parts::canPose(changes, (int)pose.changes.count)) parts_[(size_t)i].pose(file_, changes, (int)pose.changes.count, to);
+        to += pose.vertices;
+    }
+}
+
+Poses::Difference Poses::difference() const {
+    Difference all;
+    const Vertex* from = byParts_.data();
+    for (int i = 0; i < count_; i++) {
+        const scene::Pose& pose = poses_[i];
+        const int16_t* right = items<int16_t>(pose.afterAt);
+        if (!Parts::canPose(items<scene::Change>(pose.changes.at), (int)pose.changes.count)) {
+            all.asBefore++;
+            from += pose.vertices;
+            continue;
+        }
+        for (uint32_t v = 0; v < pose.vertices; v++, from++, right += 3) {
+            const int most = std::max(std::abs(from->x - right[0]), std::max(std::abs(from->y - right[1]), std::abs(from->z - right[2])));
+            all.most = std::max(all.most, most);
+            all.other += most != 0;
+            all.more += most > 1;
+        }
+    }
+    return all;
 }
 
 int Poses::wrong() const {
