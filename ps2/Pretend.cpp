@@ -530,7 +530,7 @@ int main(int argc, char** argv) {
     if (!input.isEmpty() || !chip.isFinished) fail("it never ends");
 
     const ps2::Frame::Counts& counts = frame.counts;
-    std::printf("%d models, %d of them moving, %d turned by the processor; %d triangles to the unit, %d of them move, with %d corners written anew; %d copied, %d batches\n", counts.placements, counts.moving, counts.near, counts.triangles, counts.movingTriangles, counts.corners, counts.copied, counts.batches);
+    std::printf("%d models, %d of them moving, %d turned by the processor; %d triangles to the unit, %d of them move, with %d corners written anew; %d copied, %d batches; the processor cut %d, left out %d\n", counts.placements, counts.moving, counts.near, counts.triangles, counts.movingTriangles, counts.corners, counts.copied, counts.batches, counts.turned, counts.leftOut);
     std::printf("%lld triangles drawn, %lld seen from behind; %lld pixels; %lld KB to the chip; %u textures\n", chip.triangles, chip.notDrawn, chip.pixels, chip.taken * 16 >> 10, header.textures.count);
     std::printf("the unit: %.2f million cycles, %.2f of them waiting; %.1f ms at 294.9 MHz; %lld KB to it, at least %.1f ms\n", (double)unit.cycles / 1e6, (double)(unit.waited) / 1e6, (double)unit.cycles / 294912, input.words * 4 >> 10, (double)input.words * 4 / 2.4e6);
     std::printf("memory: %zu KB kept, %zu KB for the frame\n", kept.used() >> 10, room.used() >> 10);

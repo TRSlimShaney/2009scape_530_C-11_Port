@@ -48,6 +48,8 @@ struct Batch {  // some triangles of a shape, as the vector unit takes them afte
     int quadwords;
     uint32_t firstCorner;  // of Built::corners, for a model that moves
     int corners;           // or 0 if they are in it already
+    uint32_t group, firstFace;  // of the shape
+    int faces;
 };
 
 class Frame {
@@ -68,7 +70,9 @@ public:
 
     struct Counts {
         int placements = 0, moving = 0;
-        int near = 0;              // that the processor had to turn, as they reach out of what the chip knows
+        int near = 0;              // that reach out of what the chip knows
+        int turned = 0;            // triangles of those that the processor had to turn and cut off
+        int leftOut = 0;           // triangles of those that are beside the picture
         int triangles = 0;         // handed to the vector unit
         int movingTriangles = 0;   // of what moves
         int corners = 0;           // that were written for this frame
@@ -99,13 +103,21 @@ private:
     std::vector<Built> built_;
     std::vector<Batch> anew_;
     std::vector<scene::Corner> cut_;
+    struct Seen {
+        float x, y, z;    // before the camera
+        uint8_t tooFar;   // a bit for each side where it reaches out of what the chip knows, or is too close
+        uint8_t beside;   // and of the picture
+    };
+    std::vector<Seen> seen_;  // the vertices of a model that reaches too far
     bool waits_ = false, cutsOff_ = true;  // of Choice
 
     bool buildShared(const scene::Shape& shape, bool moves, Room& room, Built& to) const;
     bool buildSeeThrough(const scene::Shape& shape, Room& room, std::vector<Batch>& to) const;
     bool place(Room& room, const scene::Placement& placement, bool seeThrough);
     bool reachesTooFar(const scene::Placement& placement) const;
-    bool turnHere(Room& room, const scene::Placement& placement, bool seeThrough);
+    void look(const scene::Placement& placement);
+    void cut(const scene::Placement& placement, const scene::Group& group, uint32_t firstFace, int faces);
+    bool copyCut(Room& room, int texture, bool seeThrough);
     bool copy(Room& room, const scene::Corner* corners, int triangles, int texture, bool isSeeThrough, bool leavesDepth) const;
     uint32_t* chipHeader(uint32_t* to, int triangles, int texture, bool isSeeThrough, bool leavesDepth) const;
     bool copyRegisters(Room& room, const uint64_t (*registers)[2], int count) const;

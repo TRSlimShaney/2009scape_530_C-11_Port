@@ -21,7 +21,8 @@ over until the graphics chip has filled the last triangle.
 4. The vector unit only gets a batch when the chip has all of the one before.
 5. The chip may only touch one pixel. What is left is the vector unit and the way to the chip.
 6. Only the figures that move.
-7. Without the models that the processor has to turn, as they reach out of what the chip knows: what those cost.
+7. Without the models that reach out of what the chip knows: what those cost. The processor only cuts off those of their
+   triangles that are in a batch which does reach out, and leaves out the batches beside the picture.
 8. The vector unit does its work, but sends nothing to the chip.
 
 A way that stops shows the frame and the place in its chain (the numbers of the hardware are below: the unit's input, its DMA

@@ -168,7 +168,7 @@ bool Frame::buildShared(const scene::Shape& shape, bool moves, Room& room, Built
             }
             *at++ = call(programs_.shared);
             at = fill(at, start);
-            to.batches.push_back({room.addressOf(start), (int)(at - start) / 4, (uint32_t)firstCorner, moves ? corners : 0});
+            to.batches.push_back({room.addressOf(start), (int)(at - start) / 4, (uint32_t)firstCorner, moves ? corners : 0, i, group.firstFace + (uint32_t)done, count});
             room.take(at);
         }
     }
@@ -223,7 +223,7 @@ bool Frame::buildSeeThrough(const scene::Shape& shape, Room& room, std::vector<B
             }
             *at++ = call(isTextured ? programs_.textured : programs_.plain);
             at = fill(at, start);
-            to.push_back({room.addressOf(start), (int)(at - start) / 4, 0, 0});
+            to.push_back({room.addressOf(start), (int)(at - start) / 4, 0, 0, i, group.firstFace + (uint32_t)done, count});
             room.take(at);
         }
     }
@@ -250,10 +250,24 @@ bool Frame::reachesTooFar(const scene::Placement& placement) const {
 }
 
 bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough) {
-    if (reachesTooFar(placement)) return !cutsOff_ || turnHere(room, placement, seeThrough);
+    const bool isNear = reachesTooFar(placement);
+    if (isNear) {
+        if (!cutsOff_) return true;
+        counts.near++;
+        look(placement);
+    }
     const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
     const Built& built = built_[placement.shape];
     const std::vector<Batch>* batches = seeThrough ? &built.seeThrough : &built.batches;
+    if (isNear && seeThrough) {  // little, and in order
+        for (uint32_t i = 0; i < shape.groups.count; i++) {
+            const scene::Group& group = items<scene::Group>(shape.groups.at)[i];
+            if (group.isSeeThrough == 0) continue;
+            cut(placement, group, group.firstFace, (int)group.faces);
+            if (!copyCut(room, group.texture, true)) return false;
+        }
+        return true;
+    }
     if (placement.moves && seeThrough) {
         anew_.clear();
         // They go right into the chain's memory: a tag at the end leads past them.
@@ -282,7 +296,32 @@ bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough
     if (!room.hasRoom(batches->size() * (112 + SHARED_CORNERS * 8))) return false;
     uint32_t* at = room.next();
     const int16_t* const vertices = items<int16_t>(shape.vertices.at);
+    int cutTexture = -1;
     for (const Batch& batch : *batches) {
+        if (isNear) {  // only what does reach out is the processor's
+            const scene::Group& group = items<scene::Group>(shape.groups.at)[batch.group];
+            const int known = (int)built.corners.size(), last = &batch == &batches->back() ? known : (int)(&batch)[1].firstCorner;
+            uint8_t tooFar = 0, beside = 0xFF;
+            for (int i = (int)batch.firstCorner; i < last; i++) {
+                const Seen& seen = seen_[built.corners[(size_t)i]];
+                tooFar |= seen.tooFar;
+                beside &= seen.beside;
+            }
+            if (beside != 0) {
+                counts.leftOut += batch.faces;
+                continue;
+            }
+            if (!cut_.empty() && (tooFar == 0 || group.texture != cutTexture)) {  // in the order of the batches
+                room.take(at);
+                if (!copyCut(room, cutTexture, false) || !room.hasRoom(batches->size() * (112 + SHARED_CORNERS * 8))) return false;
+                at = room.next();
+            }
+            if (tooFar != 0) {
+                cutTexture = group.texture;
+                cut(placement, group, batch.firstFace, batch.faces);
+                continue;
+            }
+        }
         at = dmaTag(at, FOLLOWING, 4 + (batch.corners == 0 ? 0 : batch.corners / 2 + 1), 0, NOTHING, unpack(V4_32, 4, 0));
         std::memcpy(at, columns, sizeof columns);
         at += 16;
@@ -298,7 +337,7 @@ bool Frame::place(Room& room, const scene::Placement& placement, bool seeThrough
         counts.batches++;
     }
     room.take(at);
-    return true;
+    return cut_.empty() || copyCut(room, cutTexture, false);
 }
 
 // Triangles that are on the picture already. The chip gets them by way of the unit, too, so that all stays in order.
@@ -336,17 +375,38 @@ bool Frame::copy(Room& room, const scene::Corner* corners, int triangles, int te
     return true;
 }
 
-// What the vector unit does, for a model that has to be cut off
-bool Frame::turnHere(Room& room, const scene::Placement& placement, bool seeThrough) {
-    counts.near++;
+// Where the vertices of a model are that reaches out of what the chip knows
+void Frame::look(const scene::Placement& placement) {
     const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
+    const int16_t* from = items<int16_t>(shape.vertices.at);
+    const float (&rows)[3][4] = placement.toCamera;
+    const float reach = REACH / 512;
+    const float left = (float)header_->centerX / 512, right = (float)(header_->width - header_->centerX) / 512;
+    const float above = (float)header_->centerY / 512, below = (float)(header_->height - header_->centerY) / 512;
+    seen_.resize(shape.vertices.count);
+    cut_.clear();
+    for (Seen& to : seen_) {
+        const float x = (float)from[0], y = (float)from[1], z = (float)from[2];
+        from += 3;
+        to.x = rows[0][0] * x + rows[0][1] * y + rows[0][2] * z + rows[0][3];
+        to.y = rows[1][0] * x + rows[1][1] * y + rows[1][2] * z + rows[1][3];
+        to.z = rows[2][0] * x + rows[2][1] * y + rows[2][2] * z + rows[2][3];
+        const float farthest = to.z * reach;
+        const int isClose = to.z < NEAREST;
+        to.tooFar = (uint8_t)(isClose | (to.x > farthest) << 1 | (to.x < -farthest) << 2 | (to.y > farthest) << 3 | (to.y < -farthest) << 4);
+        to.beside = (uint8_t)(isClose | (to.x > to.z * right) << 1 | (to.x < -to.z * left) << 2 | (to.y > to.z * below) << 3 | (to.y < -to.z * above) << 4);
+    }
+}
+
+// What the vector unit does, for triangles that may have to be cut off. They go to cut_.
+void Frame::cut(const scene::Placement& placement, const scene::Group& group, uint32_t firstFace, int faces) {
     const uint32_t* const palette = items<uint32_t>(header_->palette.at);
-    const int16_t* const vertices = items<int16_t>(shape.vertices.at);
-    struct Seen {
+    const scene::Shape& shape = items<scene::Shape>(header_->shapes.at)[placement.shape];
+    struct Corner {
         float x, y, z, color[4], u, v;
     };
-    const auto between = [](const Seen& a, const Seen& b, float part) {
-        Seen to;
+    const auto between = [](const Corner& a, const Corner& b, float part) {
+        Corner to;
         to.x = a.x + (b.x - a.x) * part;
         to.y = a.y + (b.y - a.y) * part;
         to.z = a.z + (b.z - a.z) * part;
@@ -355,72 +415,70 @@ bool Frame::turnHere(Room& room, const scene::Placement& placement, bool seeThro
         to.v = a.v + (b.v - a.v) * part;
         return to;
     };
-    for (uint32_t i = 0; i < shape.groups.count; i++) {
-        const scene::Group& group = items<scene::Group>(shape.groups.at)[i];
-        if ((group.isSeeThrough != 0) != seeThrough) continue;
-        cut_.clear();
-        for (uint32_t f = 0; f < group.faces; f++) {
-            const scene::Face& face = items<scene::Face>(shape.faces.at)[group.firstFace + f];
-            Seen corners[8], others[8];
-            int count = 3;
-            for (int k = 0; k < 3; k++) {
-                const int16_t* const from = vertices + face.corners[k] * 3;
-                float seen[3];
-                for (int r = 0; r < 3; r++) {
-                    const float* const row = placement.toCamera[r];
-                    seen[r] = row[0] * (float)from[0] + row[1] * (float)from[1] + row[2] * (float)from[2] + row[3];
-                }
-                Seen& to = corners[k];
-                to.x = seen[0];
-                to.y = seen[1];
-                to.z = seen[2];
-                const uint32_t color = rgba(group.texture >= 0 ? face.colors[k] * 0x10101u : palette[face.colors[k]], face.alpha);
-                for (int c = 0; c < 4; c++) to.color[c] = (float)(color >> c * 8 & 0xFF);
-                to.u = to.v = 0;
-                if (group.texture < 0) continue;
-                const scene::FaceUv& uv = items<scene::FaceUv>(shape.uvsAt)[group.firstUv + f];
-                to.u = (float)uv.uv[k][0] / scene::FaceUv::ONE;
-                to.v = (float)uv.uv[k][1] / scene::FaceUv::ONE;
+    counts.turned += faces;
+    for (uint32_t f = firstFace; f < firstFace + (uint32_t)faces; f++) {
+        const scene::Face& face = items<scene::Face>(shape.faces.at)[f];
+        const Seen &a = seen_[face.corners[0]], &b = seen_[face.corners[1]], &c = seen_[face.corners[2]];
+        if ((a.beside & b.beside & c.beside) != 0) continue;
+        // From behind?
+        const float abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z, cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
+        if (b.x * (abY * cbZ - abZ * cbY) + b.y * (abZ * cbX - abX * cbZ) + b.z * (abX * cbY - abY * cbX) <= 0) continue;
+        Corner corners[8], others[8];
+        int count = 3;
+        for (int k = 0; k < 3; k++) {
+            const Seen& seen = seen_[face.corners[k]];
+            Corner& to = corners[k];
+            to.x = seen.x;
+            to.y = seen.y;
+            to.z = seen.z;
+            const uint32_t color = rgba(group.texture >= 0 ? face.colors[k] * 0x10101u : palette[face.colors[k]], face.alpha);
+            for (int part = 0; part < 4; part++) to.color[part] = (float)(color >> part * 8 & 0xFF);
+            to.u = to.v = 0;
+            if (group.texture < 0) continue;
+            const scene::FaceUv& uv = items<scene::FaceUv>(shape.uvsAt)[group.firstUv + f - group.firstFace];
+            to.u = (float)uv.uv[k][0] / scene::FaceUv::ONE;
+            to.v = (float)uv.uv[k][1] / scene::FaceUv::ONE;
+        }
+        const int tooFar = a.tooFar | b.tooFar | c.tooFar;
+        for (int side = 0; side < 5 && count >= 3; side++) {
+            if ((tooFar >> side & 1) == 0) continue;
+            const auto inside = [side](const Corner& one) {
+                const float reach = one.z * (REACH / 512);
+                return side == 0 ? one.z - NEAREST : side == 1 ? reach - one.x : side == 2 ? reach + one.x : side == 3 ? reach - one.y : reach + one.y;
+            };
+            int kept = 0;
+            for (int k = 0; k < count; k++) {
+                const Corner &from = corners[k], &to = corners[k + 1 == count ? 0 : k + 1];
+                const float here = inside(from), there = inside(to);
+                if (here >= 0) others[kept++] = from;
+                if ((here >= 0) != (there >= 0)) others[kept++] = between(from, to, here / (here - there));
             }
-            // From behind?
-            const Seen &a = corners[0], &b = corners[1], &c = corners[2];
-            const float abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z, cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
-            if (b.x * (abY * cbZ - abZ * cbY) + b.y * (abZ * cbX - abX * cbZ) + b.z * (abX * cbY - abY * cbX) <= 0) continue;
-            for (int side = 0; side < 5 && count >= 3; side++) {
-                const auto inside = [side](const Seen& one) {
-                    const float reach = one.z * (REACH / 512);
-                    return side == 0 ? one.z - NEAREST : side == 1 ? reach - one.x : side == 2 ? reach + one.x : side == 3 ? reach - one.y : reach + one.y;
-                };
-                int kept = 0;
-                for (int k = 0; k < count; k++) {
-                    const Seen &from = corners[k], &to = corners[(k + 1) % count];
-                    const float here = inside(from), there = inside(to);
-                    if (here >= 0) others[kept++] = from;
-                    if ((here >= 0) != (there >= 0)) others[kept++] = between(from, to, here / (here - there));
-                }
-                count = kept;
-                for (int k = 0; k < count; k++) corners[k] = others[k];
-            }
-            for (int last = 2; last < count; last++) {
-                for (const int k : {0, last - 1, last}) {
-                    const Seen& from = corners[k];
-                    const float near = 1 / from.z;
-                    scene::Corner to;
-                    to.x = (float)header_->centerX + from.x * 512 * near;
-                    to.y = (float)header_->centerY + from.y * 512 * near;
-                    to.near = near + placement.bias;
-                    for (int c = 0; c < 4; c++) to.rgba[c] = (uint8_t)from.color[c];
-                    to.s = from.u * near;
-                    to.t = from.v * near;
-                    to.q = near;
-                    to.unused = 0;
-                    cut_.push_back(to);
-                }
+            count = kept;
+            for (int k = 0; k < count; k++) corners[k] = others[k];
+        }
+        for (int last = 2; last < count; last++) {
+            for (const int k : {0, last - 1, last}) {
+                const Corner& from = corners[k];
+                const float near = 1 / from.z;
+                scene::Corner to;
+                to.x = (float)header_->centerX + from.x * 512 * near;
+                to.y = (float)header_->centerY + from.y * 512 * near;
+                to.near = near + placement.bias;
+                for (int part = 0; part < 4; part++) to.rgba[part] = (uint8_t)from.color[part];
+                to.s = from.u * near;
+                to.t = from.v * near;
+                to.q = near;
+                to.unused = 0;
+                cut_.push_back(to);
             }
         }
-        if (!cut_.empty() && !copy(room, cut_.data(), (int)cut_.size() / 3, group.texture, seeThrough, !seeThrough)) return false;
     }
-    return true;
+}
+
+bool Frame::copyCut(Room& room, int texture, bool seeThrough) {
+    const bool isDone = cut_.empty() || copy(room, cut_.data(), (int)cut_.size() / 3, texture, seeThrough, !seeThrough);
+    cut_.clear();
+    return isDone;
 }
 
 // Up to 200 of them, each a value and its number
