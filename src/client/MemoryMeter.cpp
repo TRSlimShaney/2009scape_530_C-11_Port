@@ -52,6 +52,7 @@ void MemoryMeter::frame() {
         const Rasteriser::Counts& counts = client_.rasteriser.counts;
         std::printf("triangles: %d (%d of one colour, %d shaded, %d with a texture; %d see-through; %d more left out), %d KB in %d lists with %d textures\n", counts.triangles(), counts.flat,
                     counts.shaded, counts.textured, counts.seeThrough, counts.leftOut, (counts.bytes + 1023) / 1024, counts.lists, counts.textures);
+        if (client_.rasteriser.usesDepth) std::printf("handed over as a whole: %d models with %d triangles drawn, %d KB copied; %d models with see-through parts\n", counts.models, counts.modelTriangles, counts.copied >> 10, counts.withSeeThrough);
         if (client_.rasteriser.fillsAsChip) std::printf("as the chip fills them: %d pixels, %d triangles cut\n", counts.chipPixels, counts.chipCut);
     }
     std::fflush(stdout);

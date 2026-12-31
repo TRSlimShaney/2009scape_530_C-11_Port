@@ -45,7 +45,7 @@ bool TriangleList::addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, 
     const auto isWideColor = [](const Rasteriser::Point& one) { return one.color != (uint16_t)one.color; };
     const bool wide = isWide(a) || isWide(b) || isWide(c) || (!isFlat && (isWideColor(a) || isWideColor(b) || isWideColor(c)));
     Writer to(&words_[used_]);
-    to.put16((isFlat ? +FLAT : +SHADED) | (wide ? +IS_WIDE : 0) | alpha << 8);
+    to.put16((isFlat ? +FLAT : +SHADED) | (wide ? +IS_WIDE : 0) | (isGround ? +IS_GROUND : 0) | alpha << 8);
     for (const Rasteriser::Point* const corner : {&a, &b, &c}) {
         to.put(corner->x, wide);
         to.put(corner->y, wide);
@@ -54,6 +54,10 @@ bool TriangleList::addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, 
         to.put32(rgb);
     } else {
         for (const Rasteriser::Point* const corner : {&a, &b, &c}) to.put(corner->color, wide);
+    }
+    if (hasDepths) {
+        for (const Rasteriser::Point* const corner : {&a, &b, &c}) to.put16(corner->depth);
+        to.put16((int)(bias * 16));
     }
     used_ = (int)(to.at() - words_.data());
     return true;
@@ -69,7 +73,7 @@ bool TriangleList::add(const Triangle& triangle) {
         wide |= corner.x != (int16_t)corner.x || corner.y != (int16_t)corner.y || (!isMark && corner.color != (uint16_t)corner.color);
     }
     Writer to(&words_[used_]);
-    to.put16(triangle.kind | (wide ? +IS_WIDE : 0) | triangle.alpha << 8);
+    to.put16(triangle.kind | (wide ? +IS_WIDE : 0) | (isGround ? +IS_GROUND : 0) | triangle.alpha << 8);
     for (int i = 0; i < (isMark ? 1 : 3); i++) {
         to.put(triangle.corners[i].x, wide);
         to.put(triangle.corners[i].y, wide);
@@ -83,7 +87,18 @@ bool TriangleList::add(const Triangle& triangle) {
             to.put32(place->z);
         }
     }
+    if (hasDepths && !isMark) {
+        for (const Rasteriser::Point& corner : triangle.corners) to.put16(corner.depth);
+        to.put16((int)(bias * 16));
+    }
     used_ = (int)(to.at() - words_.data());
+    return true;
+}
+
+bool TriangleList::addModels(int end) {
+    if (used_ + LONGEST > words_.length()) return false;
+    words_[used_++] = MODELS;
+    words_[used_++] = (uint16_t)end;
     return true;
 }
 
@@ -104,6 +119,12 @@ TriangleList::Triangle TriangleList::read(int& at) const {
     Triangle triangle = {};
     triangle.kind = (Kind)(first & 7);
     triangle.alpha = first >> 8;
+    triangle.isGround = (first & IS_GROUND) != 0;
+    if (triangle.kind == MODELS) {
+        triangle.rgb = from.get16();
+        at = (int)(from.at() - words_.data());
+        return triangle;
+    }
     const bool wide = (first & IS_WIDE) != 0, isMark = triangle.kind == MARK, isFlat = triangle.kind == FLAT;
     for (int i = 0; i < (isMark ? 1 : 3); i++) {
         triangle.corners[i].x = from.getPlace(wide);
@@ -118,6 +139,10 @@ TriangleList::Triangle TriangleList::read(int& at) const {
             place->y = from.get32();
             place->z = from.get32();
         }
+    }
+    if (hasDepths && !isMark) {
+        for (Rasteriser::Point& corner : triangle.corners) corner.depth = from.get16();
+        triangle.bias = (int16_t)from.get16();
     }
     at = (int)(from.at() - words_.data());
     return triangle;

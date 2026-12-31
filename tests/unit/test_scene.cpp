@@ -1760,6 +1760,32 @@ void testPlayerLimit() {
     if (wrong == 0) std::printf("ok   player limit\n");
 }
 
+// Not in the original: with depths the nearest is seen in whatever order they come, unless it is the ground.
+void testChipDepths() {
+    typedef TriangleList::Triangle Triangle;
+    const std::vector<int> palette(65536, 0);
+    const auto triangle = [](int rgb, int depth, int alpha, bool isGround) {
+        return Triangle{TriangleList::FLAT, alpha, {{0, 0, 0, depth * 16}, {40, 0, 0, depth * 16}, {0, 40, 0, depth * 16}}, rgb, 0, {}, {}, {}, isGround, 0};
+    };
+    const auto draw = [&](const std::vector<Triangle>& all) {
+        std::vector<int> pixels(32 * 32, 0);
+        ChipFiller chip;
+        chip.usesDepth = true;
+        chip.clearDepths(32 * 32);
+        for (const Triangle& one : all) chip.fill({pixels.data(), 32, 32, 32, 16, 16}, one, ChipFiller::Texture(), ArrayView<const int>(palette.data(), 65536));
+        return pixels[5 * 32 + 5];
+    };
+    const Triangle front = triangle(0xFF, 500, 0, false), back = triangle(0xFF00, 501, 0, false), ground = triangle(0xFF0000, 400, 0, true), glass = triangle(0xFFFFFF, 450, 128, false);
+    int wrong = 0;
+    wrong += draw({front, back}) != 0xFF || draw({back, front}) != 0xFF;
+    wrong += draw({back, ground}) != 0xFF0000 || draw({ground, back}) != 0xFF00;  // hides what was behind it, but nothing that comes later
+    wrong += draw({glass, back}) != 0xFF00;  // leaves no depth, so it has to come last
+    wrong += draw({back, glass}) == 0xFF00 || draw({back, glass}) == 0xFFFFFF;
+    failures += wrong;
+    if (wrong == 0) std::printf("ok   depths of the chip\n");
+    else std::printf("FAIL depths of the chip: %d\n", wrong);
+}
+
 // Not in the original: what goes into a list comes out of it.
 void testTriangleList() {
     typedef TriangleList::Triangle Triangle;
@@ -1767,13 +1793,13 @@ void testTriangleList() {
     int wrong = 0;
     const int away = 1 << 20, most = std::numeric_limits<int>::max(), least = std::numeric_limits<int>::min();
     const std::vector<Triangle> all = {
-        {TriangleList::FLAT, 0, {{1, 2, 0}, {-3, 4, 0}, {32767, -32768, 0}}, 0xFEDCBA, 0, {}, {}, {}},
-        {TriangleList::FLAT, 254, {{1, 2, 0}, {-3, away, 0}, {5, 6, 0}}, 1, 0, {}, {}, {}},
-        {TriangleList::SHADED, 255, {{1, 2, 0}, {3, 4, 65535}, {5, 6, 127}}, 0, 0, {}, {}, {}},
-        {TriangleList::SHADED, 1, {{-away, 2, 3}, {3, 4, colors::NO_COLOR}, {5, 6, -1}}, 0, 0, {}, {}, {}},
-        {TriangleList::GROUND_TEXTURE, 0, {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, 0, 0, {most, least, 0}, {-1, 1, away}, {70000, -70000, 5}},
-        {TriangleList::MODEL_TEXTURE, 10, {{-1, -2, 126}, {4, 5, 2}, {7, 8, 64}}, 0, 0, {1, 2, 3}, {4, 5, 6}, {7, 8, 9}},
-        {TriangleList::MARK, 0, {{764, 502, 0}, {}, {}}, 0, 0, {}, {}, {}},
+        {TriangleList::FLAT, 0, {{1, 2, 0}, {-3, 4, 0}, {32767, -32768, 0}}, 0xFEDCBA, 0, {}, {}, {}, false, 0},
+        {TriangleList::FLAT, 254, {{1, 2, 0}, {-3, away, 0}, {5, 6, 0}}, 1, 0, {}, {}, {}, false, 0},
+        {TriangleList::SHADED, 255, {{1, 2, 0}, {3, 4, 65535}, {5, 6, 127}}, 0, 0, {}, {}, {}, false, 0},
+        {TriangleList::SHADED, 1, {{-away, 2, 3}, {3, 4, colors::NO_COLOR}, {5, 6, -1}}, 0, 0, {}, {}, {}, false, 0},
+        {TriangleList::GROUND_TEXTURE, 0, {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, 0, 0, {most, least, 0}, {-1, 1, away}, {70000, -70000, 5}, false, 0},
+        {TriangleList::MODEL_TEXTURE, 10, {{-1, -2, 126}, {4, 5, 2}, {7, 8, 64}}, 0, 0, {1, 2, 3}, {4, 5, 6}, {7, 8, 9}, false, 0},
+        {TriangleList::MARK, 0, {{764, 502, 0}, {}, {}}, 0, 0, {}, {}, {}, false, 0},
     };
     const auto same = [](const Triangle& a, const Triangle& b) {
         const auto place = [](const Rasteriser::Place& one, const Rasteriser::Place& other) { return one.x == other.x && one.y == other.y && one.z == other.z; };
@@ -2226,13 +2252,13 @@ void testChipFiller() {
     const ChipFiller::Texture none;
     // Two halves of a square that is larger than the picture, and than the chip's reach
     const int far0 = -9000, far1 = 9000;
-    chip.fill(picture, {TriangleList::FLAT, 0, {{far0, far0, 0}, {far0, far1, 0}, {far1, far1, 0}}, 0x204060, 0, {}, {}, {}}, none, palette);
-    chip.fill(picture, {TriangleList::FLAT, 0, {{far0, far0, 0}, {far1, far1, 0}, {far1, far0, 0}}, 0x204060, 0, {}, {}, {}}, none, palette);
+    chip.fill(picture, {TriangleList::FLAT, 0, {{far0, far0, 0}, {far0, far1, 0}, {far1, far1, 0}}, 0x204060, 0, {}, {}, {}, false, 0}, none, palette);
+    chip.fill(picture, {TriangleList::FLAT, 0, {{far0, far0, 0}, {far1, far1, 0}, {far1, far0, 0}}, 0x204060, 0, {}, {}, {}, false, 0}, none, palette);
     expect(std::count(pixels.begin(), pixels.end(), 0x204060) == SIZE * SIZE && chip.pixels == SIZE * SIZE, "every pixel once");
     expect(chip.cut == 2, "cut at the chip's reach");
-    chip.fill(picture, {TriangleList::FLAT, 128, {{0, 0, 0}, {0, 200, 0}, {200, 0, 0}}, 0x60A0E0, 0, {}, {}, {}}, none, palette);
+    chip.fill(picture, {TriangleList::FLAT, 128, {{0, 0, 0}, {0, 200, 0}, {200, 0, 0}}, 0x60A0E0, 0, {}, {}, {}, false, 0}, none, palette);
     expect(at(10, 10) == 0x4070A0, "half see-through");
-    chip.fill(picture, {TriangleList::SHADED, 0, {{0, 0, 0}, {0, 64, 0}, {64, 0, 128}}, 0, 0, {}, {}, {}}, none, palette);
+    chip.fill(picture, {TriangleList::SHADED, 0, {{0, 0, 0}, {0, 64, 0}, {64, 0, 128}}, 0, 0, {}, {}, {}, false, 0}, none, palette);
     expect(at(0, 0) == 0 && std::abs(at(32, 10) - 64) <= 1, "mixes the corners");
     // A texture that lies just in front of the camera, each texel on one pixel
     std::vector<int> texels(SIZE * SIZE);
@@ -2240,7 +2266,7 @@ void testChipFiller() {
     ChipFiller::Texture texture;
     texture.texels = texels.data();
     texture.size = SIZE;
-    const TriangleList::Triangle flat = {TriangleList::MODEL_TEXTURE, 0, {{0, 0, 128}, {0, 128, 128}, {128, 0, 128}}, 0, 0, {-32, -32, 512}, {32, -32, 512}, {-32, 32, 512}};
+    const TriangleList::Triangle flat = {TriangleList::MODEL_TEXTURE, 0, {{0, 0, 128}, {0, 128, 128}, {128, 0, 128}}, 0, 0, {-32, -32, 512}, {32, -32, 512}, {-32, 32, 512}, false, 0};
     chip.fill(picture, flat, texture, palette);
     int differing = 0;
     for (int y = 0; y < SIZE; y++)
@@ -2682,6 +2708,7 @@ int run(int argc, char** argv) {
     if (game && !hd) testKeptModels();
     if (game) testLayerParts();
     if (game) testTriangleList();
+    testChipDepths();
     if (game) testChipFiller();
     return failures == 0 ? 0 : 1;
 }

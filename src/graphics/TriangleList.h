@@ -18,7 +18,7 @@ public:
     static const int BYTES = 64 * 1024;
     static const int MOST_TEXTURES = 32;  // in one list
 
-    enum Kind { FLAT, SHADED, GROUND_TEXTURE, MODEL_TEXTURE, MARK };
+    enum Kind { FLAT, SHADED, GROUND_TEXTURE, MODEL_TEXTURE, MARK, MODELS };  // MODELS: those of Rasteriser up to a number come here
 
     struct Triangle {
         Kind kind;
@@ -27,6 +27,8 @@ public:
         int rgb;                        // of a FLAT one
         int texture;                    // its place in textures()
         Rasteriser::Place p, m, n;      // where the texture's corners are
+        bool isGround;                  // Rasteriser::isGround
+        int16_t bias;                   // 16 times Rasteriser::depthBias, if it has depths
     };
     struct Texture {
         int id;
@@ -34,10 +36,14 @@ public:
     };
 
     TriangleList() : words_(BYTES / 2) {}
+    bool hasDepths = false;
+    float bias = 0;  // of what is added
+    bool isGround = false;  // the same
 
     // False if there is no room: the list has to be emptied first.
     bool add(const Triangle& triangle);
     bool addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Rasteriser::Point& b, const Rasteriser::Point& c, int rgb);  // without a texture
+    bool addModels(int end);
     bool addTextured(Triangle triangle, int id, const Texels& pixels);
     void clear();
     bool empty() const { return used_ == 0; }
@@ -52,7 +58,7 @@ public:
 private:
     // Of each: its kind, IS_WIDE and alpha; x and y of the corners; their colours, or rgb; and with a texture its number and
     // the three places. IS_WIDE: the corners take 32 bits, not 16.
-    enum { IS_WIDE = 8, LONGEST = 1 + 2 * 9 + 1 + 2 * 9 };
+    enum { IS_WIDE = 8, IS_GROUND = 16, LONGEST = 1 + 2 * 9 + 1 + 2 * 9 + 8 };
 
     UniqueArray<uint16_t> words_;
     int used_ = 0;

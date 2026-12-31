@@ -14,7 +14,7 @@ float mix(float from, float to, float part) { return from + (to - from) * part; 
 
 ChipFiller::Vertex between(const ChipFiller::Vertex& a, const ChipFiller::Vertex& b, float part) {
     return {mix(a.x, b.x, part), mix(a.y, b.y, part), mix(a.red, b.red, part), mix(a.green, b.green, part), mix(a.blue, b.blue, part),
-            mix(a.s, b.s, part), mix(a.t, b.t, part), mix(a.q, b.q, part)};
+            mix(a.s, b.s, part), mix(a.t, b.t, part), mix(a.q, b.q, part), mix(a.near, b.near, part)};
 }
 
 int toByte(double value) { return std::min(std::max((int)value, 0), 255); }
@@ -33,7 +33,7 @@ void ChipFiller::convert(const TriangleList::Triangle& triangle, ArrayView<const
     for (int i = 0; i < 3; i++) {
         const Rasteriser::Point& corner = triangle.corners[i];
         Vertex& vertex = to[i];
-        vertex = {(float)corner.x, (float)corner.y, 0, 0, 0, 0, 0, 1};
+        vertex = {(float)corner.x, (float)corner.y, 0, 0, 0, 0, 0, 1, corner.depth > 0 ? 16.0f / (float)corner.depth + (float)triangle.bias / 16 / 9e6f : 0};
         if (textured) {
             vertex.red = vertex.green = vertex.blue = (float)std::min(std::max(corner.color, 0), 255);
             continue;
@@ -91,12 +91,12 @@ void ChipFiller::fill(const Picture& picture, const TriangleList::Triangle& tria
     convert(triangle, palette, picture.centerX, picture.centerY, corners);
     corners_.assign(corners, corners + 3);
     cut += cutToReach(picture);
-    for (size_t i = 2; i < corners_.size(); i++) fill(picture, corners_[0], corners_[i - 1], corners_[i], texture, triangle.alpha, triangle.kind != TriangleList::FLAT);
+    for (size_t i = 2; i < corners_.size(); i++) fill(picture, corners_[0], corners_[i - 1], corners_[i], texture, triangle.alpha, triangle.kind != TriangleList::FLAT, triangle.alpha == 0 && !triangle.isGround);
 }
 
 // Pixels whose middle is inside, or on a left or top side. The middle is taken half a pixel to the left, which on average
 // gives those that Rasteriser fills.
-void ChipFiller::fill(const Picture& picture, const Vertex& a, const Vertex& b, const Vertex& c, const Texture& texture, int alpha, bool shaded) {
+void ChipFiller::fill(const Picture& picture, const Vertex& a, const Vertex& b, const Vertex& c, const Texture& texture, int alpha, bool shaded, bool leavesDepth) {
     const double area = ((double)b.x - a.x) * ((double)c.y - a.y) - ((double)c.x - a.x) * ((double)b.y - a.y);
     if (area == 0) return;
     const auto plane = [&](float ofA, float ofB, float ofC) {
@@ -105,7 +105,7 @@ void ChipFiller::fill(const Picture& picture, const Vertex& a, const Vertex& b, 
         return Plane{ofA - perX * a.x - perY * a.y, perX, perY};
     };
     const Plane red = plane(a.red, b.red, c.red), green = plane(a.green, b.green, c.green), blue = plane(a.blue, b.blue, c.blue);
-    const Plane s = plane(a.s, b.s, c.s), t = plane(a.t, b.t, c.t), q = plane(a.q, b.q, c.q);
+    const Plane s = plane(a.s, b.s, c.s), t = plane(a.t, b.t, c.t), q = plane(a.q, b.q, c.q), near = plane(a.near, b.near, c.near);
     const int source = (256 - alpha) >> 1;  // of 128, as the chip has it
     const Vertex* const all[3] = {&a, &b, &c};
     const int top = std::max((int)std::ceil(std::min({a.y, b.y, c.y})), 0), bottom = std::min((int)std::ceil(std::max({a.y, b.y, c.y})), picture.height);
@@ -123,6 +123,12 @@ void ChipFiller::fill(const Picture& picture, const Vertex& a, const Vertex& b, 
         const int start = (int)std::ceil(std::max(left - 0.5, 0.0)), end = (int)std::ceil(std::min(right - 0.5, (double)picture.width));
         int* const row = picture.pixels + y * picture.stride;
         for (int x = start; x < end; x++) {
+            uint32_t depth = 0;
+            uint32_t* const nearest = usesDepth ? &depths_[(size_t)(y * picture.width + x)] : nullptr;
+            if (nearest != nullptr) {
+                depth = (uint32_t)(std::min(std::max(near.at(x, y) * 32, 0.0), 0.999999) * 16777215);
+                if (depth < *nearest) continue;
+            }
             int color[3] = {(int)a.red, (int)a.green, (int)a.blue};
             if (shaded) {
                 color[0] = toByte(red.at(x, y));
@@ -143,6 +149,7 @@ void ChipFiller::fill(const Picture& picture, const Vertex& a, const Vertex& b, 
                     color[i] = std::min(std::max(((color[i] - under) * source >> 7) + under, 0), 255);
                 }
             }
+            if (nearest != nullptr && leavesDepth) *nearest = depth;
             row[x] = color[0] << 16 | color[1] << 8 | color[2];
             pixels++;
         }

@@ -18,6 +18,7 @@
 #include "core/Random.h"
 #include "graphics/ChipFiller.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/SoftwareModel.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Textures.h"
 #include "graphics/TriangleList.h"
@@ -278,6 +279,9 @@ Rasteriser::Listing::Listing(Rasteriser& rasteriser) : rasteriser_(rasteriser), 
     if (!rasteriser_.list_) rasteriser_.list_.reset(new TriangleList());
     rasteriser_.listPicture_ = rasteriser_.client_.raster.pixels.data();
     rasteriser_.counts = Counts();
+    if (!rasteriser_.chip_) rasteriser_.chip_.reset(new ChipFiller());
+    rasteriser_.list_->hasDepths = rasteriser_.chip_->usesDepth = rasteriser_.usesDepth && rasteriser_.fillsAsChip;
+    if (rasteriser_.chip_->usesDepth) rasteriser_.chip_->clearDepths(rasteriser_.width * rasteriser_.height);
 }
 
 Rasteriser::Listing::~Listing() {
@@ -291,6 +295,21 @@ bool Rasteriser::isListing() const { return listPicture_ != nullptr && client_.r
 
 template <typename Add>
 void Rasteriser::toList(Add add) {
+    list_->bias = depthBias;
+    list_->isGround = isGround && list_->hasDepths;
+    if (list_->hasDepths && modelsFilled_ != models_.size() && !isUnit_) {  // those before it come first
+        if (!list_->addModels((int)models_.size())) fillList();
+        else modelsFilled_ = models_.size();
+    }
+    if (list_->hasDepths && alpha != 0) {
+        if (!late_) late_.reset(new TriangleList());
+        late_->hasDepths = true;
+        late_->bias = depthBias;
+        if (add(*late_)) return;
+        fillList();
+        add(*late_);
+        return;
+    }
     if (add(*list_)) return;
     fillList();
     add(*list_);
@@ -298,7 +317,7 @@ void Rasteriser::toList(Add add) {
 
 // As they would have been drawn at once
 void Rasteriser::fillList() {
-    if (list_->empty()) return;
+    if (list_->empty() && models_.empty() && (!late_ || late_->empty())) return;
     counts.lists++;
     counts.bytes += list_->bytes();
     counts.textures += (int)list_->textures().size();
@@ -325,6 +344,7 @@ void Rasteriser::fillList() {
                 drawTexture(a, b, c, each.p, each.m, each.n, texture.pixels, texture.id, each.kind == TriangleList::MODEL_TEXTURE);
                 break;
             }
+            case TriangleList::MODELS: break;  // only with fillsAsChip
             case TriangleList::MARK: pixels[a.y * client_.raster.width + a.x] |= MARK; break;
         }
     });
@@ -333,20 +353,45 @@ void Rasteriser::fillList() {
 }
 
 void Rasteriser::fillListAsChip() {
-    if (!chip_) chip_.reset(new ChipFiller());
     chip_->pixels = chip_->cut = 0;
+    fillAsChip(*list_);
+    fillModels(models_.size());
+    isUnit_ = true;
+    const int alphaNow = alpha;
+    for (const WholeModel& each : models_) {
+        if (!each.hasSeeThrough) continue;
+        depthBias = each.bias;
+        counts.withSeeThrough++;
+        each.model->drawAsUnit(client_, each.view, true);
+    }
+    alpha = alphaNow;
+    isUnit_ = false;
+    models_.clear();
+    modelsFilled_ = unitAt_ = 0;
+    if (late_ && !late_->empty()) {
+        counts.bytes += late_->bytes();
+        fillAsChip(*late_);
+        late_->clear();
+    }
+    counts.chipPixels += chip_->pixels;
+    counts.chipCut += chip_->cut;
+    list_->clear();
+}
+
+void Rasteriser::fillAsChip(const TriangleList& list) {
     const ChipFiller::Picture picture = {client_.raster.pixels.data() + origin_, client_.raster.width, width, height, centerX, centerY};
-    list_->forEach([&](const TriangleList::Triangle& each) {
+    list.forEach([&](const TriangleList::Triangle& each) {
         if (each.kind == TriangleList::MARK) {
             picture.pixels[each.corners[0].y * picture.stride + each.corners[0].x] |= MARK;
             return;
         }
+        if (each.kind == TriangleList::MODELS) return fillModels((size_t)each.rgb);
         const bool isTextured = each.kind == TriangleList::GROUND_TEXTURE || each.kind == TriangleList::MODEL_TEXTURE;
         (isTextured ? counts.textured : each.kind == TriangleList::FLAT ? counts.flat : counts.shaded)++;
         counts.seeThrough += each.alpha != 0;
         ChipFiller::Texture texture;
         if (isTextured) {
-            const TriangleList::Texture& from = list_->textures()[each.texture];
+            const TriangleList::Texture& from = list.textures()[each.texture];
             texture.texels = from.pixels.colors.data();
             texture.places = reinterpret_cast<const uint8_t*>(from.pixels.places.data());
             texture.size = textures->getSize(from.id);
@@ -354,9 +399,37 @@ void Rasteriser::fillListAsChip() {
         }
         chip_->fill(picture, each, texture, palette);
     });
-    counts.chipPixels += chip_->pixels;
-    counts.chipCut += chip_->cut;
-    list_->clear();
+}
+
+void Rasteriser::addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough) { models_.push_back({model, view, depthBias, hasSeeThrough}); }
+
+void Rasteriser::fillModels(size_t end) {
+    isUnit_ = true;
+    const int alphaNow = alpha;
+    for (; unitAt_ < end; unitAt_++) {
+        const WholeModel& each = models_[unitAt_];
+        depthBias = each.bias;
+        counts.models++;
+        each.model->drawAsUnit(client_, each.view, false);
+    }
+    alpha = alphaNow;
+    isUnit_ = false;
+}
+
+void Rasteriser::toChip(int kind, const Point& a, const Point& b, const Point& c, int rgb, const Place* places, int texture, const Texels* texels) {
+    TriangleList::Triangle one = {(TriangleList::Kind)kind, alpha, {a, b, c}, rgb, 0, {}, {}, {}, false, (int16_t)(depthBias * 16)};
+    ChipFiller::Texture from;
+    if (places != nullptr) {
+        one.p = places[0];
+        one.m = places[1];
+        one.n = places[2];
+        from.texels = texels->colors.data();
+        from.places = reinterpret_cast<const uint8_t*>(texels->places.data());
+        from.size = textures->getSize(texture);
+        from.opaque = textures->info(texture).opaque;
+    }
+    counts.modelTriangles++;
+    chip_->fill({client_.raster.pixels.data() + origin_, client_.raster.width, width, height, centerX, centerY}, one, from, palette);
 }
 
 void Rasteriser::mark(int x, int y) {
@@ -374,6 +447,7 @@ void Rasteriser::mark(int x, int y) {
 
 void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, int rgb, bool isInside) {
     if (!isListing()) return drawTriangle(a, b, c, rgb);
+    if (isUnit_) return toChip(TriangleList::FLAT, a, b, c, rgb, nullptr, 0, nullptr);
     if (!isInside && isNowhere(a, b, c)) {
         counts.leftOut++;
         return;
@@ -383,6 +457,7 @@ void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, in
 
 void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point& c, bool isInside) {
     if (!isListing()) return drawGouraudTriangle(a, b, c);
+    if (isUnit_) return toChip(TriangleList::SHADED, a, b, c, 0, nullptr, 0, nullptr);
     if (!isInside && isNowhere(a, b, c)) {
         counts.leftOut++;
         return;
@@ -440,7 +515,7 @@ void fillWithTexture(Client& client, const Point& a, const Point& b, const Point
 }
 
 Point withAverageColor(Client& client, const Point& point, int texture) {
-    return {point.x, point.y, colors::shade(client.rasteriser.textures->info(texture).averageColor, point.color)};
+    return {point.x, point.y, colors::shade(client.rasteriser.textures->info(texture).averageColor, point.color), point.depth};
 }
 
 } // namespace
@@ -454,11 +529,15 @@ void Rasteriser::drawTexture(const Point& a, const Point& b, const Point& c, con
 
 void Rasteriser::fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Texels& texels, int texture, bool onModel) {
     if (!isListing()) return drawTexture(a, b, c, p, m, n, texels, texture, onModel);
+    if (isUnit_) {
+        const Place places[] = {p, m, n};
+        return toChip(TriangleList::MODEL_TEXTURE, a, b, c, 0, places, texture, &texels);
+    }
     if (isNowhere(a, b, c)) {
         counts.leftOut++;
         return;
     }
-    const TriangleList::Triangle one = {onModel ? TriangleList::MODEL_TEXTURE : TriangleList::GROUND_TEXTURE, alpha, {a, b, c}, 0, 0, p, m, n};
+    const TriangleList::Triangle one = {onModel ? TriangleList::MODEL_TEXTURE : TriangleList::GROUND_TEXTURE, alpha, {a, b, c}, 0, 0, p, m, n, false, 0};
     toList([&](TriangleList& list) { return list.addTextured(one, texture, texels); });
 }
 

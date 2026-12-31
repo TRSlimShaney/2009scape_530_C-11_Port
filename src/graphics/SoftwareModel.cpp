@@ -35,6 +35,7 @@ struct DrawnVertex {
     int x, y, z;           // seen from the camera
     int screenX, screenY;  // if z >= NEAR_DEPTH
     int depth;             // from the middle of the model
+    int distance;          // Rasteriser::Point::depth
 };
 
 // Its triangles that can be seen, from back to front
@@ -518,22 +519,16 @@ void SoftwareModel::finishAnimation() {
     }
 }
 
-void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
+// Where its vertices are on the picture
+bool SoftwareModel::project(Client& client, const View& view) const {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
-    View view;
-    bool mayPick;
-    if (packedToMove_) needUnpacked();
-    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, client.preferences.sdViewDistance(), key > 0)) return;
-    if (mayPick && pickable) {
-        client.picks.keys.push_back(key);
-        mayPick = false;
-    }
     makeRoom(my, vertexCount, triangleCount);
     const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     DrawnVertex* const vertices = my.vertices.data();
     bool anyBehind = false;
     int left = 0, right = 0, top = 0, bottom = 0;  // of the picture, with what is outside
     const int16_t* const packed = packedVertices_.data();
+    const bool usesDepth = client.rasteriser.usesDepth;
     for (int i = 0; i < vertexCount; i++) {
         DrawnVertex& vertex = vertices[i];
         if (packed != nullptr) {
@@ -545,6 +540,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
             vertex.y = vertexY[i];
             vertex.z = vertexZ[i];
         }
+        if (usesDepth) vertex.distance = std::min(std::max((int)(view.distance(vertex.x, vertex.y, vertex.z) * 16), 0), 65535);
         view.apply(vertex.x, vertex.y, vertex.z);
         vertex.depth = vertex.z - view.depth;
         if (vertex.z >= NEAR_DEPTH) {
@@ -559,6 +555,92 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
         }
     }
     my.isInside = !anyBehind && left == 0 && top == 0 && right <= client.rasteriser.width && bottom <= client.rasteriser.height;
+    return anyBehind;
+}
+
+// Not in the original: gives the model to Rasteriser as a whole (see usesDepth).
+void SoftwareModel::handOver(Client& client, const View& view, int64_t key, bool picks) {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
+    Rasteriser::Counts& counts = client.rasteriser.counts;
+    const bool hasSeeThrough = triangleAlpha && std::any_of(triangleAlpha.data(), triangleAlpha.data() + triangleCount, [](int8_t alpha) { return alpha != 0; });
+    if (picks) {  // only for what the mouse is on
+        project(client, view);
+        for (int i = 0; i < triangleCount; i++) {
+            const DrawnVertex &a = my.vertices[triangleA_[i]], &b = my.vertices[triangleB_[i]], &c = my.vertices[triangleC_[i]];
+            if (kindOf(i) == HIDDEN || a.z < NEAR_DEPTH || b.z < NEAR_DEPTH || c.z < NEAR_DEPTH) continue;
+            if (!isNearTriangle(client.picks.x + client.rasteriser.centerX, client.picks.y + client.rasteriser.centerY, a.screenX, a.screenY, b.screenX, b.screenY, c.screenX, c.screenY)) continue;
+            client.picks.keys.push_back(key);
+            break;
+        }
+    }
+    // What moves is in memory that the next one uses again.
+    bool isShared = false;
+    for (const CopyTarget* const target : {&my.locCopy, &my.entityCopy, &my.animationCopy}) {
+        const SoftwareModel& other = *target->model;
+        isShared |= (vertexY && vertexY == other.vertexY) || (vertexX && vertexX == other.vertexX) || (colorA_ && colorA_ == target->colorA);
+    }
+    if (!isShared) {
+        client.rasteriser.addModel(Ref<SoftwareModel>(this), view, hasSeeThrough);
+        return;
+    }
+    const Ref<SoftwareModel> kept = makeRef<SoftwareModel>(*this);
+    if (!packedVertices_) {
+        kept->packedVertices_ = Array<int16_t>(vertexCount * 3);
+        int16_t* to = kept->packedVertices_.data();
+        for (int i = 0; i < vertexCount; i++) {
+            *to++ = (int16_t)vertexX[i];
+            *to++ = (int16_t)vertexY[i];
+            *to++ = (int16_t)vertexZ[i];
+        }
+        counts.copied += vertexCount * 6;
+    }
+    kept->copyColorsForUnit();
+    if (hasSeeThrough) {
+        kept->triangleAlpha = Array<int8_t>(triangleCount);
+        copyElements(triangleAlpha, 0, kept->triangleAlpha, 0, triangleCount);
+    }
+    client.rasteriser.addModel(kept, view, hasSeeThrough);
+}
+
+// The colors of a body are the same all the time. A console would keep them as its vector unit wants them; here they have
+// been unpacked for this frame, and have to be copied.
+void SoftwareModel::copyColorsForUnit() {
+    if (!colorA_) return;
+    for (Array<int>* const colors : {&colorA_, &colorB_, &colorC_}) {
+        const Array<int> copy(triangleCount);
+        copyElements(*colors, 0, copy, 0, triangleCount);
+        *colors = copy;
+    }
+}
+
+void SoftwareModel::drawAsUnit(Client& client, const View& view, bool seeThrough) const {
+    SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
+    my.clips = project(client, view);
+    const DrawnVertex* const vertices = my.vertices.data();
+    for (int i = 0; i < triangleCount; i++) {
+        if (kindOf(i) == HIDDEN || (triangleAlpha && triangleAlpha[i] != 0) != seeThrough) continue;
+        const DrawnVertex &a = vertices[triangleA_[i]], &b = vertices[triangleB_[i]], &c = vertices[triangleC_[i]];
+        if (!my.clips || (a.z >= NEAR_DEPTH && b.z >= NEAR_DEPTH && c.z >= NEAR_DEPTH)) {
+            if (Wrapping(a.screenX - b.screenX) * (c.screenY - b.screenY) - Wrapping(a.screenY - b.screenY) * (c.screenX - b.screenX) <= 0) continue;
+        } else {
+            const Wrapping abX = a.x - b.x, abY = a.y - b.y, abZ = a.z - b.z, cbX = c.x - b.x, cbY = c.y - b.y, cbZ = c.z - b.z;
+            if (b.x * (abY * cbZ - abZ * cbY) + b.y * (abZ * cbX - abX * cbZ) + b.z * (abX * cbY - abY * cbX) <= 0) continue;
+        }
+        drawTriangle(client, i);
+    }
+}
+
+void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
+    View view;
+    bool mayPick;
+    if (packedToMove_) needUnpacked();
+    if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, client.preferences.sdViewDistance(), key > 0)) return;
+    if (mayPick && pickable) {
+        client.picks.keys.push_back(key);
+        mayPick = false;
+    }
+    if (client.rasteriser.takesModels()) return handOver(client, view, key, mayPick);
+    const bool anyBehind = project(client, view);
     drawTriangles(client, key, mayPick, view.depth - view.nearest, view.farthest - view.nearest + 2, anyBehind);
 }
 
@@ -641,7 +723,7 @@ void SoftwareModel::drawTriangles(Client& client, int64_t key, bool picks, int d
     if (!sortsByQuicksort) std::fill(firsts, firsts + std::max(maxDepth, 0), -1);
     // Without priorities no triangle counts for the order of the others, so those that are nowhere needn't be sorted.
     const bool leavesOut = !priorities_ && !sortsByQuicksort && !my.isInside;
-    const auto pointOf = [](const DrawnVertex& vertex) -> Rasteriser::Point { return {vertex.screenX, vertex.screenY, 0}; };
+    const auto pointOf = [](const DrawnVertex& vertex) -> Rasteriser::Point { return {vertex.screenX, vertex.screenY, 0, 0}; };
     const auto* const cornersA = triangleA_.data();
     const auto* const cornersB = triangleB_.data();
     const auto* const cornersC = triangleC_.data();
@@ -760,7 +842,7 @@ void SoftwareModel::drawTriangle(Client& client, int i) const {
 
     const int16_t texture = triangleTextures ? triangleTextures[i] : (int16_t)-1;
     if (!my.clips && texture == -1) {  // most of them
-        const auto corner = [&](int at) -> Rasteriser::Point { return {vertices[at]->screenX, vertices[at]->screenY, colors[at] & 0xFFFF}; };
+        const auto corner = [&](int at) -> Rasteriser::Point { return {vertices[at]->screenX, vertices[at]->screenY, colors[at] & 0xFFFF, vertices[at]->distance}; };
         if (flat) rasteriser.fillTriangle(corner(0), corner(1), corner(2), rasteriser.palette[first & 0xFFFF], my.isInside);
         else rasteriser.fillGouraudTriangle(corner(0), corner(1), corner(2), my.isInside);
         return;
@@ -773,7 +855,7 @@ void SoftwareModel::drawTriangle(Client& client, int i) const {
     for (int at = 0; at < 3; at++) {
         const DrawnVertex& vertex = *vertices[at];
         if (!clips || vertex.z >= NEAR_DEPTH) {
-            corners[count++] = {vertex.screenX, vertex.screenY, colors[at] & 0xFFFF};
+            corners[count++] = {vertex.screenX, vertex.screenY, colors[at] & 0xFFFF, vertex.distance};
             continue;
         }
         const auto cut = [&](int other) {
@@ -783,7 +865,7 @@ void SoftwareModel::drawTriangle(Client& client, int i) const {
             const Wrapping part = (NEAR_DEPTH - vertex.z) * MathUtils::reciprocal16[end.z - vertex.z];
             const int x = vertex.x + (((end.x - vertex.x) * part) >> 16);
             const int y = vertex.y + (((end.y - vertex.y) * part) >> 16);
-            corners[count++] = {rasteriser.centerX + (x << 9) / NEAR_DEPTH, rasteriser.centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16)};
+            corners[count++] = {rasteriser.centerX + (x << 9) / NEAR_DEPTH, rasteriser.centerY + (y << 9) / NEAR_DEPTH, color + ((((colors[other] & 0xFFFF) - color) * part) >> 16), NEAR_DEPTH * 16};
         };
         cut((at + 2) % 3);
         cut((at + 1) % 3);

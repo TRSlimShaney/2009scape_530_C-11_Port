@@ -207,6 +207,10 @@ to fill them, 64 KB at a time. A PlayStation 2 can give such a list to its graph
 the picture is the same. How many there are is printed with the memory.
 `-Drt4.chip`, or Drawn by in the F10 menu under Display, fills it as that chip would (`ChipFiller`), to see how it looks
 there: colors are mixed as red, green and blue, and textures are right at every pixel.
+`-Drt4.depth` is a trial of more than that: whole models are handed over, as to a PlayStation 2's vector unit, and a depth for
+each pixel tells what is in front, so that the processor neither turns nor sorts their triangles. In a crowd's fight that
+halves its time for the scene. The ground leaves no depth, so that what lies on it is always seen, and what is see-through
+comes last. Figures that stand in each other look different: the nearer part of each is seen, not the one drawn last.
 The world map takes less in every build: its files are read bit by bit (`Js5GroupReader`), not 10 MB at once, and its tiles are stored in as few bits as they need (`PackedTiles`).
 
 ### Files made ahead for a console

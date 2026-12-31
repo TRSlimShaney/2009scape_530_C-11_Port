@@ -10,6 +10,8 @@
 #include "core/Array.h"
 #include "core/Owned.h"
 #include "core/UniqueArray.h"
+#include "core/Object.h"
+#include "graphics/ModelView.h"
 #include "graphics/Texels.h"
 
 namespace rt4 {
@@ -17,6 +19,7 @@ namespace rt4 {
 class Client;
 class ChipFiller;
 class Textures;
+class SoftwareModel;
 class TriangleList;
 
 // Fills triangles on the picture of SoftwareRaster, inside the clip it had at the last "prepare".
@@ -57,6 +60,10 @@ public:
     struct Point {
         int x, y;
         int color;
+        int depth;  // not in the original: how far away it is in 16ths, if usesDepth
+
+        Point() : x(0), y(0), color(0), depth(0) {}
+        Point(int x, int y, int color, int depth = 0) : x(x), y(y), color(color), depth(depth) {}
     };
     struct Place {  // seen from the camera
         int x, y, z;
@@ -77,6 +84,13 @@ public:
     // start go by way of a TriangleList. They are on the picture when it is gone.
     bool usesList;  // in SD's console profile it is
     bool fillsAsChip = false;  // the list, with ChipFiller
+    // And a trial: the list has the depth of each triangle, and most models as a whole. A PlayStation 2's vector unit would
+    // turn those and hand their triangles to the chip in any order; here SoftwareModel::drawAsUnit does. Needs the other two.
+    bool usesDepth = false;
+    float depthBias = 0;  // of what is drawn next: how much nearer it counts, at 3000 (as GlRenderer::setDepthBias)
+    bool isGround = false;  // what is drawn next leaves no depth: whatever comes later and stands on it is before it
+    bool takesModels() const { return usesDepth && fillsAsChip && isListing(); }
+    void addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough);
     class Listing {
     public:
         explicit Listing(Rasteriser& rasteriser);
@@ -108,20 +122,35 @@ public:
         int leftOut = 0;     // because they are nowhere on the picture
         int lists = 0, bytes = 0;
         int textures = 0;    // that the lists have, together
+        int models = 0, modelTriangles = 0;  // that were handed over as a whole
+        int copied = 0;      // bytes of those that move
+        int withSeeThrough = 0;
         int triangles() const { return flat + shaded + textured; }
     };
     Counts counts;  // of the last one with a list
 
 private:
     float brightness_ = 1.0f;
-    std::unique_ptr<TriangleList> list_;
+    std::unique_ptr<TriangleList> list_, late_;  // late_: with depths, what is see-through, which comes when all else is there
     std::unique_ptr<ChipFiller> chip_;
+    struct WholeModel {
+        Ref<SoftwareModel> model;
+        ModelView view;
+        float bias;
+        bool hasSeeThrough;  // drawn when all else is there, in the order of the models
+    };
+    std::vector<WholeModel> models_;
+    bool isUnit_ = false;  // what is filled goes to the chip at once
+    void toChip(int kind, const Point& a, const Point& b, const Point& c, int rgb, const Place* places, int texture, const Texels* texels);  // of a TriangleList
+    void fillModels(size_t end);
+    size_t modelsFilled_ = 0, unitAt_ = 0;  // up to where they are in the list, and are filled
     const int* listPicture_ = nullptr;  // null if the triangles are drawn at once
 
     bool isListing() const;
     template <typename Add> void toList(Add add);
     void fillList();
     void fillListAsChip();
+    void fillAsChip(const TriangleList& list);
     void drawTriangle(const Point& a, const Point& b, const Point& c, int rgb);
     void drawGouraudTriangle(const Point& a, const Point& b, const Point& c);
     void fillTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, const Texels& texels, int texture, bool onModel);

@@ -8,6 +8,7 @@
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "graphics/Mesh.h"
+#include "graphics/ModelView.h"
 
 namespace rt4 {
 
@@ -120,33 +121,7 @@ protected:
         }
     }
 
-    // Where the model is on the screen
-    struct View {
-        bool isTurned;
-        int yawSin, yawCos;
-        int pitchSin, pitchCos, cameraYawSin, cameraYawCos;
-        int x, y, z;
-        int depth;              // of its middle, from the camera
-        int nearest, farthest;  // depth of the box around it
-        int zoom;               // Rasteriser's
-
-        // From a place in the model to one seen from the camera
-        void apply(int& vx, int& vy, int& vz) const {
-            if (isTurned) {
-                const Wrapping fromX = vx, fromZ = vz;
-                vz = (fromZ * yawCos - fromX * yawSin) >> 16;
-                vx = (fromZ * yawSin + fromX * yawCos) >> 16;
-            }
-            const Wrapping fromX = vx + x, fromY = vy + y, fromZ = vz + z;
-            vx = (fromZ * cameraYawSin + fromX * cameraYawCos) >> 16;
-            const Wrapping ahead = (fromZ * cameraYawCos - fromX * cameraYawSin) >> 16;
-            vy = (fromY * pitchCos - ahead * pitchSin) >> 16;
-            vz = (fromY * pitchSin + ahead * pitchCos) >> 16;
-            if (zoom == 256) return;
-            vx = vx * zoom >> 8;
-            vy = vy * zoom >> 8;
-        }
-    };
+    typedef ModelView View;
     // Sets the view. False if nothing of the model can be on the screen. mayPick: whether the pointer
     // is inside the box around it.
     bool isVisible(Client& client, View& view, bool& mayPick, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int maxDepth, bool wantsPick);

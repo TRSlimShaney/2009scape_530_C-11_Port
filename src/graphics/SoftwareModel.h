@@ -35,6 +35,7 @@ public:
 
     virtual void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane) override;
     virtual void draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
+    void drawAsUnit(Client& client, const View& view, bool seeThrough) const;  // by Rasteriser::fillModels
     void drawWithoutPerspective(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int zoom);
 
     // Not in the original: makes it smaller, for one that stands on the map and is only rendered from now on. What several
@@ -99,6 +100,9 @@ private:
     virtual void finishAnimation() override;
 
     void turnForDrawing(Client& client, int yaw, int roll, int pitch, int x, int y, int z) const;
+    bool project(Client& client, const View& view) const;  // sets the vertices; true if some are behind the camera
+    void copyColorsForUnit();
+    void handOver(Client& client, const View& view, int64_t key, bool picks);
     void drawTriangles(Client& client, int64_t key, bool picks, int depthOffset, int maxDepth, bool mayBeBehind) const;
     void drawSorted(Client& client) const;
     void drawTriangle(Client& client, int triangle) const;

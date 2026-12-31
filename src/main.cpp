@@ -49,6 +49,8 @@ int main(int argc, char** argv) {
     }
     std::string chip;
     const bool fillsAsChip = rt4::options::get("rt4.chip", chip);
+    std::string depth;
+    const bool usesDepth = rt4::options::get("rt4.depth", depth);
     std::string oneThread;
     std::string samples;
     rt4::PcmSound::packsSamples = !rt4::options::get("rt4.samples", samples) || samples != "whole";
@@ -71,7 +73,8 @@ int main(int argc, char** argv) {
     rt4::Owned<rt4::Client> client;
     try {
         client = rt4::makeOwned<rt4::Client>();
-        client->rasteriser.fillsAsChip = fillsAsChip;
+        client->rasteriser.fillsAsChip = fillsAsChip || usesDepth;
+        client->rasteriser.usesDepth = usesDepth;
         client->start(rest);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());

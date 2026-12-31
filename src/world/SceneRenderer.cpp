@@ -194,6 +194,7 @@ void setDepthLayer(Hidden& my, float layer) { my.depthLayer = layer; }
 
 void applyDepthLayer(Client& client, Hidden& my) {
     if (client.gl.enabled) client.gl.setDepthLayer(my.depthLayer);
+    else client.rasteriser.depthBias = my.depthLayer * 1.5f;
 }
 
 void lightFrom(Client& client, int level, int x, int y) {
@@ -232,6 +233,9 @@ bool isClicked(Client& client, const Seen& a, const Seen& b, const Seen& c) {
 }
 
 // In HD, and where it is hidden, this only looks for the click: GlTile draws the ground.
+// Not in the original: with depths the ground counts as somewhat farther away, for what lies on it.
+int deeper(const Seen& corner) { return std::min((corner.place.z + corner.place.z / 64 + 2) * 16, 65535); }
+
 void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int y, bool isHidden) {
     const bool isDrawn = !client.gl.enabled && !isHidden;
     if (!isDrawn && !client.tilePick.isPending) return;
@@ -247,6 +251,8 @@ void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int
         seen[i] = {client.rasteriser.centerX + divide(across << 9, distance), client.rasteriser.centerY + divide(below << 9, distance), {across, below, distance}};
     }
     client.rasteriser.alpha = 0;
+    applyDepthLayer(client, my);
+    client.rasteriser.isGround = true;
     for (int i = 0; i < mesh.triangleCount; i++) {
         const GroundTile::Triangle& triangle = mesh.triangles[i];
         const Seen &a = seen[triangle.vertex[0]], &b = seen[triangle.vertex[1]], &c = seen[triangle.vertex[2]];
@@ -260,14 +266,15 @@ void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int
             if (color[0] == colors::NO_COLOR) continue;
         } else if (client.preferences.manyGroundTextures) {
             const Seen &p = ground.flat ? seen[0] : a, &m = ground.flat ? seen[1] : b, &n = ground.flat ? seen[3] : c;
-            client.rasteriser.fillGroundTexture({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]}, p.place, m.place, n.place, triangle.texture);
+            client.rasteriser.fillGroundTexture({a.x, a.y, color[0], deeper(a)}, {b.x, b.y, color[1], deeper(b)}, {c.x, c.y, color[2], deeper(c)}, p.place, m.place, n.place, triangle.texture);
             continue;
         } else {
             const int average = client.rasteriser.textures->info(triangle.texture).averageColor;
             for (int& corner : color) corner = colors::shade(average, corner);
         }
-        client.rasteriser.fillGouraudTriangle({a.x, a.y, color[0]}, {b.x, b.y, color[1]}, {c.x, c.y, color[2]});
+        client.rasteriser.fillGouraudTriangle({a.x, a.y, color[0], deeper(a)}, {b.x, b.y, color[1], deeper(b)}, {c.x, c.y, color[2], deeper(c)});
     }
+    client.rasteriser.isGround = false;
 }
 
 // On a bridge, what is below it is drawn first.
@@ -551,8 +558,8 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
         const int index = indexOf(tile.drawLevel, tile.x, tile.y);
         if (!isPending(index)) continue;
         float depthLayer = 0.0f;
-        if (client_.gl.enabled) {
-            if (my.underwater) setWater(client_, my, tile);
+        if (client_.gl.enabled || client_.rasteriser.usesDepth) {
+            if (my.underwater && client_.gl.enabled) setWater(client_, my, tile);
             depthLayer = my.underwater ? 201.5f : depthLayerOf(tile.level);
             setDepthLayer(my, depthLayer);
         }
