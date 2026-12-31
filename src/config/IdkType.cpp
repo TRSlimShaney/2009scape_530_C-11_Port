@@ -5,6 +5,7 @@
 #include "config/IdkTypeList.h"
 #include "core/Buffer.h"
 #include "graphics/RawModel.h"
+#include "graphics/SimpleModels.h"
 
 namespace rt4 {
 
@@ -29,11 +30,11 @@ void IdkType::decodeField(int field, Buffer& buffer) {
 bool IdkType::isBodyModelReady(Client& client) const { return models.empty() || areReady(client, models); }
 bool IdkType::isHeadModelReady(Client& client) const { return areReady(client, headModels); }
 
-Ref<RawModel> IdkType::getBodyModel(Client& client) const {
+Ref<RawModel> IdkType::getBodyModel(Client& client, bool isFar) const {
     if (models.empty()) return nullptr;
     const int count = models.length();
     UniqueArray<Ref<RawModel>> parts(count);
-    for (int i = 0; i < count; i++) parts[i] = RawModel::create(client.idkTypes.modelsArchive, models.at(i));
+    for (int i = 0; i < count; i++) parts[i] = client.simpleModels.get(client.idkTypes.modelsArchive, models.at(i), isFar);
     const Ref<RawModel> whole = count == 1 ? parts[0] : makeRef<RawModel>(parts, count);
     colors.applyWithoutPalette(client, *whole);
     return whole;

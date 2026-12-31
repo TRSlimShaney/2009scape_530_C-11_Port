@@ -23,7 +23,7 @@ public:
     // Both also start to load what is missing.
     bool isBodyModelReady(Client& client) const;
     bool isHeadModelReady(Client& client) const;
-    Ref<RawModel> getBodyModel(Client& client) const;
+    Ref<RawModel> getBodyModel(Client& client, bool isFar = false) const;
     Ref<RawModel> getHeadModel(Client& client) const;
 
 protected:

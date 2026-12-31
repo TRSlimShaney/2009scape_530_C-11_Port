@@ -28,6 +28,7 @@ class AreaSoundManager;
 class Materials;
 class LocModels;
 class NearModels;
+class SimpleModels;
 class CharacterShadow;
 class Crowd;
 class NpcLimit;
@@ -291,6 +292,7 @@ public:
     CharacterShadow& characterShadow;
     LocModels& locModels;
     NearModels& nearModels;
+    SimpleModels& simpleModels;
     Materials& materials;
     AreaSoundManager& areaSounds;
     SoundPlayer& soundPlayer;

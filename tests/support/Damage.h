@@ -22,13 +22,15 @@
 #include <windows.h>
 #endif
 
-#include "../unit/DiskCache.h"
+#include "cache/DiskCache.h"
 #include "cache/Js5Compression.h"
 #include "core/Errors.h"
 #include "core/Random.h"
 #include "platform/Net.h"
 
 namespace {
+
+using namespace rt4;
 
 // Changes one to four bytes, or more
 void damage(int8_t* bytes, int length, Random& random, int atLeast = 1) {

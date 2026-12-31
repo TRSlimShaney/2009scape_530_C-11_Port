@@ -17,7 +17,6 @@
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/RawModel.h"
-#include "graphics/SimpleModel.h"
 #include "graphics/SoftwareModel.h"
 #include "world/NearModels.h"
 #include "world/PlayerColors.h"
@@ -30,7 +29,6 @@ const int PlayerAppearance::FEATURE_PARTS[FEATURES] = {8, 11, 4, 6, 9, 7, 10, 0}
 
 namespace {
 
-const int FAR_PERCENT = 30;  // of the triangles
 const int64_t FAR_KEY = 0x4641524641524641;  // tells those models from the others
 
 class Crc64 {
@@ -193,13 +191,12 @@ Ref<Model> PlayerAppearance::makeBody(Client& client, const Parts& parts, bool i
     UniqueArray<Ref<RawModel>> models((int)parts.size());
     for (int i = 0; i < models.length(); i++) {
         const int id = parts[i] & ID;
-        if ((parts[i] & OBJ) != 0) models.at(i) = client.objTypes.get(id)->getBodyModel(client, gender);
-        else if ((parts[i] & KIT) != 0) models.at(i) = client.idkTypes.get(id)->getBodyModel(client);
+        if ((parts[i] & OBJ) != 0) models.at(i) = client.objTypes.get(id)->getBodyModel(client, gender, isFar);
+        else if ((parts[i] & KIT) != 0) models.at(i) = client.idkTypes.get(id)->getBodyModel(client, isFar);
         if (bas != nullptr && models.at(i) != nullptr) bas->parts[i].place(*models.at(i));
     }
-    Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
+    const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
     recolor(client, *whole);
-    if (isFar) whole = SimpleModel::make(*whole, FAR_PERCENT);
     const Ref<Model> model = whole->createModel(client, 64, 850, -30, -50, -30);
     if (client.gl.enabled) castRef<GlModel>(model)->release(client, GlModel::NORMALS, true);
     if (client.nearModels.isOn()) {

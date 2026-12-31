@@ -29,6 +29,7 @@ public:
 
     bool isIndexReady();
     int getChecksum();  // throws without the index
+    int getGroupChecksum(int group);  // not in the original. 0 if there is no such group
     int capacity();     // one more than the highest number of a group; -1 without the index
     int getGroupCapacity(int group);
     UniqueArray<int> getFileIds(int group);

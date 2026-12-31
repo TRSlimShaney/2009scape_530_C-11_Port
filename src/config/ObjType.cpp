@@ -12,6 +12,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
+#include "graphics/SimpleModels.h"
 #include "graphics/SoftwareModel.h"
 
 namespace rt4 {
@@ -195,13 +196,14 @@ Ref<RawModel> ObjType::getHeadModel(Client& client, bool female) const {
     return whole;
 }
 
-Ref<RawModel> ObjType::getBodyModel(Client& client, bool female) const {
+Ref<RawModel> ObjType::getBodyModel(Client& client, bool female, bool isFar) const {
+    const auto load = [&](int id) { return client.simpleModels.get(client.objTypes.modelsArchive, id, isFar); };
     const Worn& worn = wornBy(female);
     if (worn.body[0] == -1) return nullptr;
-    Ref<RawModel> whole = load(client, worn.body[0]);
+    Ref<RawModel> whole = load(worn.body[0]);
     if (worn.body[1] != -1) {  // the third is only for things that have a second
         const bool hasThird = worn.body[2] != -1;
-        const UniqueArray<Ref<RawModel>> parts{whole, load(client, worn.body[1]), hasThird ? load(client, worn.body[2]) : Ref<RawModel>()};
+        const UniqueArray<Ref<RawModel>> parts{whole, load(worn.body[1]), hasThird ? load(worn.body[2]) : Ref<RawModel>()};
         whole = makeRef<RawModel>(parts, hasThird ? 3 : 2);
     }
     if (worn.x != 0 || worn.y != 0 || worn.z != 0) whole->translate(worn.x, worn.y, worn.z);

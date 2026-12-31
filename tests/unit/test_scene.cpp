@@ -36,7 +36,7 @@
 #include "../support/OriginalNames.h"
 #include "core/Errors.h"
 #include "client/GameLoop.h"
-#include "DiskCache.h"
+#include "cache/DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
 #include "config/BasTypeList.h"
@@ -46,6 +46,7 @@
 #include "config/IdkType.h"
 #include "config/IdkTypeList.h"
 #include "config/LightTypeList.h"
+#include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
@@ -86,6 +87,7 @@
 #include "world/NpcList.h"
 #include "world/Occlusion.h"
 #include "world/Player.h"
+#include "world/MapLocs.h"
 #include "world/PlayerAppearance.h"
 #include "world/NpcLimit.h"
 #include "world/PlayerLimit.h"
@@ -147,6 +149,7 @@
 #include "graphics/SoftwareRaster.h"
 #include "core/MathUtils.h"
 #include "graphics/SimpleModel.h"
+#include "graphics/SimpleModels.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareSprite.h"
 #include "ui/LayerParts.h"
@@ -1924,7 +1927,154 @@ void testLayerParts() {
     std::printf("%s layers of interfaces: %d, %d wrong; %d interfaces refused\n", isRight ? "ok  " : "FAIL", layers, wrong, refused);
 }
 
-// Not in the original: players with fewer triangles (SimpleModel), beside the whole ones
+// Not in the original: NPCs with fewer triangles (SimpleModel) beside the whole ones, each kind whole, for near and for far away, still and walking, near and far
+void testSimpleNpcs(const std::string& images) {
+    Client& client = theClient();
+    const int kinds[] = {1, 9, 49, 73, 81, 82, 83, 84, 90, 100, 111, 112, 117, 178, 708, 941};
+    const int COLUMN = 90, ROW = 400, COLUMNS = 18;
+    SoftwareSprite sheet(COLUMN * COLUMNS, ROW * 3);
+    sheet.makeTarget(client);
+    std::fill(sheet.pixels.begin(), sheet.pixels.end(), 0x606858);
+    int wrong = 0, sum[3] = {0, 0, 0};  // whole, simple for near and for far away
+    for (int i = 0; i < 48; i++) {
+        const Ref<NpcType> type = client.npcTypes.get(kinds[i / 3]);
+        client.simpleModels.isOn = i % 3 > 0;
+        client.npcTypes.models.clear();
+        const int step = type->bastypeid == -1 ? -1 : client.basTypes.get(type->bastypeid)->walk.ahead;
+        const Ref<SeqType> walk = step == -1 ? Ref<SeqType>() : client.seqTypes.get(step);
+        BodyPose pose;
+        pose.isFar = i % 3 == 2;
+        int triangles = 0;
+        for (int row = 0; row < 3; row++) {
+            if (row == 1 && walk != nullptr) { pose.movement.seq = walk.get(); pose.movement.frame = 2; pose.movement.nextFrame = -1; }
+            Ref<Model> body;
+            for (int j = 0; j < 100 && body == nullptr; j++) body = type->getBodyModel(client, pose);
+            if (body == nullptr) { wrong++; break; }
+            triangles = body->triangleCount;
+            const int left = i % COLUMNS * COLUMN, top = i / COLUMNS * ROW + row * 160;
+            client.raster.setClip(left, top, left + COLUMN, top + (row < 2 ? 160 : 80));
+            client.rasteriser.prepare();
+            client.rasteriser.resetCenter();
+            const int distance = (row < 2 ? 750 : 1700) * type->size;
+            body->draw(client, 1800, 0, 128, 0, 100 * type->size + (MathUtils::sin.at(128) * distance >> 16), MathUtils::cos.at(128) * distance >> 16, -1);
+        }
+        sum[i % 3] += triangles;
+        std::printf("%s%s: %d%s", i % 3 == 0 ? "     " : ", ", i % 3 == 0 ? type->name.toUtf8().c_str() : i % 3 == 1 ? "near" : "far", triangles, i % 3 == 2 ? "\n" : "");
+    }
+    client.simpleModels.isOn = false;
+    client.npcTypes.models.clear();
+    if (!images.empty()) {
+        std::FILE* const f = std::fopen((images + "/npcs.ppm").c_str(), "wb");
+        std::fprintf(f, "P6\n%d %d\n255\n", sheet.width, sheet.height);
+        for (int pixel : sheet.pixels) for (int shift : {16, 8, 0}) std::fputc(pixel >> shift & 0xFF, f);
+        std::fclose(f);
+    }
+    client.raster.frameBuffer->makeTarget();
+    client.rasteriser.prepare();
+    client.rasteriser.resetCenter();
+    const bool isRight = wrong == 0 && sum[2] < sum[1] && sum[1] < sum[0] && sum[2] * 100 < sum[0] * 60;
+    if (!isRight) failures++;
+    std::printf("%s simple NPCs: %d near and %d far for %d, %d wrong\n", isRight ? "ok  " : "FAIL", sum[1], sum[2], sum[0], wrong);
+}
+
+template <typename T>
+bool same(const Array<T>& x, const Array<T>& y) { return (bool)x == (bool)y && (!x || (x.length() == y.length() && std::equal(x.begin(), x.end(), y.begin()))); }
+
+bool isSame(const RawModel& a, const RawModel& b) {
+    return a.vertexCount == b.vertexCount && a.triangleCount == b.triangleCount && a.priority == b.priority && same(a.vertexX, b.vertexX) && same(a.vertexY, b.vertexY) && same(a.vertexZ, b.vertexZ) &&
+           same(a.vertexBones, b.vertexBones) && same(a.triangleA, b.triangleA) && same(a.triangleB, b.triangleB) && same(a.triangleC, b.triangleC) && same(a.triangleColors, b.triangleColors) &&
+           same(a.triangleTypes, b.triangleTypes) && same(a.trianglePriorities, b.trianglePriorities) && same(a.triangleAlpha, b.triangleAlpha) && same(a.triangleTextures, b.triangleTextures) &&
+           same(a.triangleMappings, b.triangleMappings) && same(a.triangleBones, b.triangleBones) && (a.mappings ? a.mappings.length() : 0) == (b.mappings ? b.mappings.length() : 0);
+}
+
+// Not in the original: the simple models on the hard drive come back as they were made, and what is missing or damaged is made
+// while the game goes on
+void testKeptModels() {
+    Js5& archive = *theClient().interfaces.modelProvider;
+    const std::string folder = "test_";
+    const auto open = [&](const char* name) { return makeOwned<FileOnDisk>(folder + name, FileOnDisk::READ_WRITE); };
+    const auto removeAll = [&] { for (const char* const name : {SimpleModels::DATA, SimpleModels::INDEX[0], SimpleModels::INDEX[1], SimpleModels::INDEX[2]}) std::remove((folder + name).c_str()); };
+    int wrong = 0, kept = 0, steps = 0;
+    std::vector<int> ids;
+    for (int id = 0; id < archive.capacity(); id += 151) {
+        const Ref<RawModel> whole = RawModel::create(archive, id);
+        if (whole != nullptr && whole->triangleCount > 0) ids.push_back(id);
+    }
+    for (int round = 0; round < 3; round++) {  // made by the game, as they were kept, and after damage
+        if (round == 0) removeAll();
+        if (round == 2) {
+            FileOnDisk file(folder + SimpleModels::DATA, FileOnDisk::READ_WRITE);
+            const int8_t damage = 77;
+            for (int64_t at = 600; at < file.length(); at += 5000) file.write(at, &damage, 1);
+            file.close();
+        }
+        SimpleModels models;
+        models.open(open);
+        for (const int id : ids) for (const bool isFar : {false, true}) if (models.get(archive, id, isFar) == nullptr) wrong++;
+        const int all = 2 * (int)ids.size();
+        if (round == 0 && models.waiting() != all) wrong++;
+        if (round == 1 && models.waiting() != 0) wrong++;
+        if (round == 2 && (models.waiting() == 0 || models.waiting() == all)) wrong++;
+        for (; models.waiting() > 0; steps++) models.work();
+        for (int i = 0; i < all; i++) {
+            const int id = ids[i / 2];
+            const SimpleModel::Detail detail = i % 2 == 0 ? SimpleModel::CLOSE_BY : SimpleModel::FAR_AWAY;
+            const Ref<RawModel> whole = RawModel::create(archive, id), simple = SimpleModel::make(*whole, detail), found = models.get(archive, id, i % 2 == 1);
+            const bool isWhole = simple->triangleCount * 10 >= whole->triangleCount * 9;
+            if (!models.has(archive, id, detail) || !isSame(*found, isWhole ? *whole : *simple)) wrong++;
+            if (!isWhole) kept++;
+        }
+        models.close();
+    }
+    removeAll();
+    const bool isRight = wrong == 0 && kept > 100;
+    if (!isRight) failures++;
+    std::printf("%s kept models: %d of %d, %d wrong, %d steps\n", isRight ? "ok  " : "FAIL", kept / 3, 2 * (int)ids.size(), wrong, steps);
+}
+
+// The same for things that stand by themselves, whole and simple
+void testSimpleScenery(const std::string& images) {
+    Client& client = theClient();
+    const int kinds[] = {24266, 24265, 1278, 34384, 1171, 34383, 1276, 23987, 1393, 1309, 23983, 36068, 1392, 1281, 1299, 884, 34588, 36231, 1189, 1017, 36230, 348, 1018, 11743};
+    const int SIZE = 200, COLUMNS = 8;
+    SoftwareSprite sheet(SIZE * COLUMNS, SIZE * 6);
+    sheet.makeTarget(client);
+    std::fill(sheet.pixels.begin(), sheet.pixels.end(), 0x606858);
+    int wrong = 0, whole = 0, simple = 0;
+    for (int i = 0; i < 48; i++) {
+        const Ref<LocType> type = client.locTypes.get(kinds[i / 2]);
+        client.simpleModels.isOn = i % 2 == 1;
+        client.locModels.clear();
+        LocSite site(client, *type, 0, 52, 52, 0);
+        const Ref<Entity> entity = client.locModels.getStill(*type, LocType::CENTREPIECE_STRAIGHT, 0, site, nullptr, false, false, nullptr).entity;
+        if (entity == nullptr) { wrong++; continue; }
+        SoftwareModel& model = *castRef<SoftwareModel>(entity);
+        (i % 2 == 1 ? simple : whole) += model.triangleCount;
+        const int left = i % COLUMNS * SIZE, top = i / COLUMNS * SIZE;
+        client.raster.setClip(left, top, left + SIZE, top + SIZE);
+        client.rasteriser.prepare();
+        client.rasteriser.resetCenter();
+        const Bounds& bounds = model.bounds();
+        const int distance = std::max(300, std::max((int)bounds.radius * 2, -bounds.minY) * 3);
+        model.draw(client, 200, 0, 200, 0, -bounds.minY / 2 + (MathUtils::sin.at(200) * distance >> 16), MathUtils::cos.at(200) * distance >> 16, -1);
+        std::printf("%s%d%s", i % 2 == 0 ? ("     " + type->name.toUtf8() + ": ").c_str() : " to ", model.triangleCount, i % 2 == 1 ? "\n" : "");
+    }
+    client.simpleModels.isOn = false;
+    if (!images.empty()) {
+        std::FILE* const f = std::fopen((images + "/scenery.ppm").c_str(), "wb");
+        std::fprintf(f, "P6\n%d %d\n255\n", sheet.width, sheet.height);
+        for (int pixel : sheet.pixels) for (int shift : {16, 8, 0}) std::fputc(pixel >> shift & 0xFF, f);
+        std::fclose(f);
+    }
+    client.raster.frameBuffer->makeTarget();
+    client.rasteriser.prepare();
+    client.rasteriser.resetCenter();
+    const bool isRight = wrong == 0 && simple < whole;
+    if (!isRight) failures++;
+    std::printf("%s simple scenery: %d triangles for %d, %d wrong\n", isRight ? "ok  " : "FAIL", simple, whole, wrong);
+}
+
+// The same for players
 void testSimpleModels(const std::string& images) {
     Client& client = theClient();
     const int OBJ = PlayerAppearance::OBJ;
@@ -1934,9 +2084,9 @@ void testSimpleModels(const std::string& images) {
         {false, {{0, 1163}, {1, 1007}, {4, 1127}, {7, 1079}, {5, 1201}, {3, 1333}, {10, 4131}, {6, 0}, {8, 0}, {11, 0}}},
         {false, {{4, 1135}, {7, 1099}, {3, 861}, {9, 1065}, {10, 1061}}},
         {true, {{4, 1127}, {7, 1093}, {3, 1319}, {1, 1023}, {6, 0}}}};
-    int wrong = 0, whole = 0, simple = 0;
+    int wrong = 0, sum[3] = {0, 0, 0};
     const int COLUMN = 90;
-    SoftwareSprite sheet(COLUMN * 10, 560);
+    SoftwareSprite sheet(COLUMN * 15, 560);
     sheet.makeTarget(client);
     std::fill(sheet.pixels.begin(), sheet.pixels.end(), 0x606858);
     int column = 0;
@@ -1945,13 +2095,15 @@ void testSimpleModels(const std::string& images) {
         for (const auto& one : outfit.worn) parts[one.first] = one.second == 0 ? 0 : OBJ | one.second;
         PlayerAppearance look;
         look.set(client, {{3, 7, 11, 2, 1}}, -1, outfit.female, parts, -1);
-        for (const bool isFar : {false, true}) {
+        for (int kind = 0; kind < 3; kind++) {
             BodyPose pose;
-            pose.isFar = isFar;
+            pose.isFar = kind == 2;
+            client.simpleModels.isOn = kind > 0;
+            client.playerModels.clear();
             Ref<Model> body;
             for (int i = 0; i < 100 && body == nullptr; i++) body = look.getBodyModel(client, pose);
             if (body == nullptr) { wrong++; continue; }
-            (isFar ? simple : whole) += body->triangleCount;
+            sum[kind] += body->triangleCount;
             for (int row = 0; row < 4; row++) {
                 const Ref<SeqType> walk = client.seqTypes.get(819);
                 if (row == 1 || row == 3) { pose.action.seq = walk.get(); pose.action.frame = row * 2; pose.action.nextFrame = -1; }
@@ -1966,6 +2118,8 @@ void testSimpleModels(const std::string& images) {
             column++;
         }
     }
+    client.simpleModels.isOn = false;
+    client.playerModels.clear();
     // And all kinds of models
     Js5& archive = *client.interfaces.modelProvider;
     int tried = 0;
@@ -1997,9 +2151,9 @@ void testSimpleModels(const std::string& images) {
     client.raster.frameBuffer->makeTarget();
     client.rasteriser.prepare();
     client.rasteriser.resetCenter();
-    const bool isRight = wrong == 0 && simple * 100 < whole * 40;
+    const bool isRight = wrong == 0 && sum[2] < sum[1] && sum[1] < sum[0] && sum[2] * 100 < sum[0] * 50;
     if (!isRight) failures++;
-    std::printf("%s simple models: %d triangles for %d; %d others, %d wrong\n", isRight ? "ok  " : "FAIL", simple, whole, tried, wrong);
+    std::printf("%s simple models: %d near and %d far for %d; %d others, %d wrong\n", isRight ? "ok  " : "FAIL", sum[1], sum[2], sum[0], tried, wrong);
 }
 
 void testKeptArea() {
@@ -2519,6 +2673,9 @@ int run(int argc, char** argv) {
     if (game) testSmallPicture();
     if (game) testKeptArea();
     if (game && !hd) testSimpleModels(images);
+    if (game && !hd) testSimpleNpcs(images);
+    if (game && !hd) testSimpleScenery(images);
+    if (game && !hd) testKeptModels();
     if (game) testLayerParts();
     if (game) testTriangleList();
     if (game) testChipFiller();

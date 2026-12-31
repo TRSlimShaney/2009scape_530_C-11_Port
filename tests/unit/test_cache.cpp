@@ -13,7 +13,7 @@
 #include <thread>
 
 #include "../support/OriginalNames.h"
-#include "DiskCache.h"
+#include "cache/DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"

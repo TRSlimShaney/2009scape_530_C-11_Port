@@ -44,6 +44,8 @@ int Js5::getChecksum() {
     return index_->checksum;
 }
 
+int Js5::getGroupChecksum(int group) { return isGroupValid(group) ? index_->groupChecksums.at(group) : 0; }
+
 int Js5::capacity() { return isIndexReady() ? index_->capacity : -1; }
 int Js5::getGroupCapacity(int group) { return isGroupValid(group) ? index_->groupCapacity(group) : 0; }
 

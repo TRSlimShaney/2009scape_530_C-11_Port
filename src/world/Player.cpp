@@ -6,7 +6,6 @@
 #include "audio/AreaSoundManager.h"
 #include "client/Client.h"
 #include "config/BasType.h"
-#include "config/ConsoleProfile.h"
 #include "config/NpcType.h"
 #include "config/NpcTypeList.h"
 #include "config/ObjType.h"
@@ -34,13 +33,6 @@
 #include "world/User.h"
 
 namespace rt4 {
-
-namespace {
-
-// From the camera, where 128 is a tile. A player is about 65 pixels tall there. The gap keeps one from changing back and forth.
-const float FAR_FROM = 1600, NOT_FAR_BELOW = 1450;
-
-} // namespace
 
 Player::Player() = default;
 Player::~Player() = default;
@@ -151,11 +143,7 @@ void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cam
     if (isHidden) return client.playerSight.look(*this, place);
     BodyPose pose = getPose(client, lowDetail);
     pose.waitsForRoom = this != client.players.self.get() && !isKnown;
-    if (ConsoleProfile::isOn()) {
-        const float distance = std::sqrt((float)x * x + (float)height * height + (float)y * y);
-        isFar = this != client.players.self.get() && !isKnown && distance > (isFar ? NOT_FAR_BELOW : FAR_FROM);
-        pose.isFar = isFar;
-    }
+    pose.isFar = isFarAway(pose.waitsForRoom, x, height, y, (float)getSize(client));
     Ref<Model> body = appearance->getBodyModel(client, pose);
     if (body == nullptr) return;
     minY = body->getMinY();

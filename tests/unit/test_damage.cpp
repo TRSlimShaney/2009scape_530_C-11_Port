@@ -13,7 +13,7 @@
 
 #include "../support/TheClient.h"
 #include "../support/Damage.h"
-#include "DiskCache.h"
+#include "cache/DiskCache.h"
 #include "audio/MidiInstrument.h"
 #include "audio/MidiPcmStream.h"
 #include "audio/PcmSound.h"

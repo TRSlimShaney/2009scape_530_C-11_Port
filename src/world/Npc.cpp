@@ -1,5 +1,6 @@
 #include "world/Npc.h"
 
+#include <algorithm>
 #include <cstdint>
 
 #include "client/Client.h"
@@ -45,6 +46,7 @@ void Npc::render(Client& client, int yaw, int pitchSin, int pitchCos, int camera
     if (type == nullptr) return;
     BodyPose pose = getPose(client, false);
     pose.waitsForRoom = !isKnown;
+    pose.isFar = isFarAway(!isKnown, x, height, y, type->size * std::max(128, std::max(type->resizeX, type->resizeY)) / 128.0f);
     Ref<Model> body = type->getBodyModel(client, pose);
     if (body == nullptr) return;
     minY = body->getMinY();

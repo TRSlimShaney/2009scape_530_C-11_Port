@@ -61,8 +61,8 @@ struct BodyPose {
 
     AnimationFrame action, movement;
     const Animation* parts = nullptr;  // animations of some parts only, PARTS of them; may be missing
-    bool isFar = false;         // nor this: a simpler model is enough (SimpleModel)
     bool waitsForRoom = false;  // not in the original: there may be no model yet for lack of memory (MemoryMeter)
+    bool isFar = false;         // nor this: a simpler model is enough (SimpleModel)
 };
 
 // A copy of the model in that pose, or null if nothing moves. bas (or null) tells how its parts were placed.

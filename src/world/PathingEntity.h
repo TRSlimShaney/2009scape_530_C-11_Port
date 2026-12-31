@@ -119,6 +119,8 @@ protected:
 
     // For drawing it
     BodyPose getPose(Client& client, bool isSimple) const;
+    // Not in the original: whether a simpler model is enough from the camera, on a console. size: in players
+    bool isFarAway(bool mayBe, int x, int height, int y, float size);
     void lean(Client& client, Model& model);
     struct Slope {
         int pitch = 0, roll = 0, height = 0;
@@ -129,6 +131,7 @@ protected:
     static void drawFlat(Client& client, Model& model, int pitchSin, int pitchCos, int yawSin, int yawCos, int x, int height, int y, int level);
 
 private:
+    bool wasFar_ = false;
     // Goes from one angle to another ever faster, and slows down in time
     struct Swing {
         int target = 0, angle = 0;

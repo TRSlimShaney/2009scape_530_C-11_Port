@@ -73,7 +73,7 @@ public:
     bool isHeadModelReady(Client& client, bool female) const;
     bool isWearModelReady(Client& client, bool female) const;
     Ref<RawModel> getHeadModel(Client& client, bool female) const;
-    Ref<RawModel> getBodyModel(Client& client, bool female) const;
+    Ref<RawModel> getBodyModel(Client& client, bool female, bool isFar = false) const;
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

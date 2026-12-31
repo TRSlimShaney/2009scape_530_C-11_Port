@@ -15,6 +15,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
+#include "graphics/SimpleModels.h"
 #include "graphics/SoftwareModel.h"
 #include "world/NearModels.h"
 
@@ -28,6 +29,8 @@ bool areReady(Client& client, ArrayView<const int> models) {
     for (const int model : models) isReady &= model == -1 || client.npcTypes.modelsArchive->isFileReady(model, 0);
     return isReady;
 }
+
+const int64_t FAR_KEY = (int64_t)1 << 32;  // tells the simpler models from the others
 
 } // namespace
 
@@ -48,14 +51,15 @@ Ref<Model> NpcType::getBodyModel(Client& client, const BodyPose& pose) {
         return now == nullptr ? Ref<Model>() : now->getBodyModel(client, pose);
     }
     const Ref<BasType> bas = bastypeid == -1 ? Ref<BasType>() : client.basTypes.get(bastypeid);
-    Ref<Model> model = client.npcTypes.models.get(id);
+    const int64_t key = pose.isFar ? id | FAR_KEY : id;
+    Ref<Model> model = client.npcTypes.models.get(key);
     if (model == nullptr) {
         if (!areReady(client, models) || (pose.waitsForRoom && !client.memoryMeter.hasRoomForModel())) return nullptr;
         const int count = models.length();
         UniqueArray<Ref<RawModel>> parts(count);
         for (int i = 0; i < count; i++) {
             if (models.at(i) == -1) continue;
-            parts[i] = RawModel::create(client.npcTypes.modelsArchive, models.at(i));
+            parts[i] = client.simpleModels.get(client.npcTypes.modelsArchive, models.at(i), pose.isFar);
             if (parts[i] == nullptr) continue;
             if (!modelOffsets.empty() && !modelOffsets.at(i).empty()) parts[i]->translate(modelOffsets.at(i)[0], modelOffsets.at(i)[1], modelOffsets.at(i)[2]);
             if (bas != nullptr && i < BodyPose::PARTS) bas->parts[i].place(*parts[i]);
@@ -68,7 +72,7 @@ Ref<Model> NpcType::getBodyModel(Client& client, const BodyPose& pose) {
             if (client.gl.enabled) castRef<GlModel>(model)->packToMove();
             else castRef<SoftwareModel>(model)->packToMove();
         }
-        client.npcTypes.models.put(model, id);
+        client.npcTypes.models.put(model, key);
     }
     Ref<Model> body = animateBody(client, model, pose, bas.get(), client.npcTypes.hasAnimationFailed);
     if (body == nullptr) body = model->copyForEntity(client, true, true, true);

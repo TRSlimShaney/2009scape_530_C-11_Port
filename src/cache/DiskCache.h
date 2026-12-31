@@ -1,6 +1,7 @@
-// Reads the archives of a cache folder straight from the disk, without the client's download queues.
-#ifndef RT4_TESTS_DISKCACHE_H
-#define RT4_TESTS_DISKCACHE_H
+// Reads the archives of a cache folder straight from the disk, without the client's download queues: for rt4-media and
+// the tests.
+#ifndef RT4_DISKCACHE_H
+#define RT4_DISKCACHE_H
 
 #include <cstdint>
 #include <map>
@@ -16,9 +17,7 @@
 #include "core/Owned.h"
 #include "core/Buffer.h"
 
-namespace {
-
-using namespace rt4;
+namespace rt4 {
 
 class DiskProvider : public Js5ResourceProvider {
 public:
@@ -92,6 +91,6 @@ private:
     std::vector<Owned<Js5>> archives_;
 };
 
-} // namespace
+} // namespace rt4
 
 #endif

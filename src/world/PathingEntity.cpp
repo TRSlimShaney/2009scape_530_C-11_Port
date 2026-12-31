@@ -8,6 +8,7 @@
 #include "client/Client.h"
 #include "config/BasType.h"
 #include "config/BasTypeList.h"
+#include "config/ConsoleProfile.h"
 #include "config/SeqTypeList.h"
 #include "config/SpotAnimType.h"
 #include "config/SpotAnimTypeList.h"
@@ -475,6 +476,15 @@ void PathingEntity::lean(Client& client, Model& model) {
     turn(roll_.angle, &Model::rotateZ);
     pitch_.update(leans ? bas->pitch.angle : 0, bas->pitch.acceleration, bas->pitch.maxSpeed);
     turn(pitch_.angle, &Model::rotateX);
+}
+
+bool PathingEntity::isFarAway(bool mayBe, int x, int height, int y, float size) {
+    // Where 128 is a tile. A player is about 65 pixels tall there. The gap keeps one from changing back and forth.
+    const float FAR_FROM = 1600, NOT_FAR_BELOW = 1450;
+    if (!ConsoleProfile::isOn()) return false;
+    const float distance = std::sqrt((float)x * x + (float)height * height + (float)y * y);
+    wasFar_ = mayBe && distance > (wasFar_ ? NOT_FAR_BELOW : FAR_FROM) * size;
+    return wasFar_;
 }
 
 PathingEntity::Slope PathingEntity::slopeAt(Client& client, int yaw) const {

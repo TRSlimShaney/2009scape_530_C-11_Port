@@ -67,6 +67,11 @@ public:
     // How it looks
     bool takesLastModels = false;  // of several lists in the file, while it is read: they are for when upper floors are hidden
     UniqueArray<int> models;
+    // Not in the original: whether it can have a simpler model on a console (SimpleModels) when it stands like this. Only
+    // what stands by itself can: not what goes on in its neighbours, in shape or light, or follows the ground.
+    bool mayBeSimple(int shape) const {
+        return (shape == CENTREPIECE_STRAIGHT || shape == CENTREPIECE_DIAGONAL || shape == GROUNDDECOR) && !computeVertexColors && hillskewType == 0;
+    }
     UniqueArray<int> shapes;  // the one each model is for; null: all of them are for a centrepiece
     ModelColors colors;
     int resizex = 128, resizey = 128, resizez = 128;

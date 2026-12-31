@@ -17,7 +17,7 @@
 #include "core/Array.h"
 #include "core/QuickExit.h"
 #include "core/Errors.h"
-#include "DiskCache.h"
+#include "cache/DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
 #include "core/Buffer.h"

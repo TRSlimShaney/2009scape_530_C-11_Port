@@ -1,6 +1,8 @@
 #include "graphics/SimpleModel.h"
 
 #include <algorithm>
+#include <climits>
+#include <cstdlib>
 #include <cmath>
 #include <queue>
 #include <vector>
@@ -55,15 +57,46 @@ public:
         for (int v = 0; v < model.vertexCount; v++) choose(v, false);
     }
 
-    void run(int target) {
+    // Merges at most that many; whether there is nothing left to do.
+    // Leaves what has a color of its own as it is: where two colors meet, and small spots.
+    // And no part of the surface may lose more of its area than this: the blade of a sword has little to lose.
+    void looksClose(float mostLost, bool keepsEnds) {
+        if (keepsEnds) for (int v : ends_) isFixed_[v] = true;
+        mostLost_ = mostLost;
+        areas_.resize(model_.vertexCount);
+        for (int v = 0; v < model_.vertexCount; v++) for (int i : trianglesOf_[v]) areas_[v].all += areaOf(corners_[i]);
+        const int count = model_.triangleCount, SPOT = 12;
+        std::vector<int> spots(count), sizes(count, 1);
+        for (int i = 0; i < count; i++) spots[i] = i;
+        const auto spotOf = [&](int i) { while (spots[i] != i) i = spots[i] = spots[spots[i]]; return i; };
+        for (int v = 0; v < model_.vertexCount; v++) {
+            const std::vector<int>& around = trianglesOf_[v];
+            for (size_t i = 1; i < around.size(); i++) {
+                for (size_t j = 0; j < i; j++) {
+                    if (looksDifferent(around[i], around[j])) { isFixed_[v] = true; continue; }
+                    const int a = spotOf(around[i]), b = spotOf(around[j]);
+                    if (a != b) spots[a] = b, sizes[b] += sizes[a];
+                }
+            }
+        }
+        for (int i = 0; i < count; i++) if (sizes[spotOf(i)] <= SPOT) for (int v : corners_[i].at) isFixed_[v] = true;
+        next_ = std::priority_queue<Candidate>();
+        for (int v = 0; v < model_.vertexCount; v++) choose(v, false);
+    }
+
+    // It stops at that many triangles, or before anything that costs more.
+    bool run(int target, float dearest, int most) {
         while (left_ > target && !next_.empty()) {
+            if (most-- == 0) return false;
             const Candidate one = next_.top();
+            if (one.cost > dearest) return true;
             next_.pop();
             if (one.to != best_[one.from].to || one.cost != best_[one.from].cost) continue;  // it has changed since
             // Whether it may be is only looked at now, as that takes longest and most are never merged.
             if (mayMerge(one.from, one.to)) merge(one.from, one.to);
             else if (!best_[one.from].isChecked) choose(one.from, true);
         }
+        return true;
     }
 
     Ref<RawModel> result() const {
@@ -129,9 +162,13 @@ private:
     std::vector<std::vector<int>> trianglesOf_;
     std::vector<Merge> best_;
     std::priority_queue<Candidate> next_;
+    std::vector<int> ends_;                       // where the surface ends
     std::vector<int> changed_, lost_;             // while one is merged
     std::vector<bool> isFixed_;                   // the corners of textures
     std::vector<bool> isMerged_;                  // with another one
+    struct Area { float all = 0, lost = 0; };
+    std::vector<Area> areas_;                     // around each vertex and those merged with it; empty if it doesn't matter
+    float mostLost_ = 0;
     int left_ = 0;                                // triangles
 
     template <typename T>
@@ -145,6 +182,20 @@ private:
     bool isGone(int triangle) const { const Corners& c = corners_[triangle]; return c.at[0] == c.at[1] || c.at[1] == c.at[2] || c.at[0] == c.at[2]; }
     Vector place(int v) const { return {(float)model_.vertexX[v], (float)model_.vertexY[v], (float)model_.vertexZ[v]}; }
     Vector normal(const Corners& c) const { return cross(place(c.at[1]) - place(c.at[0]), place(c.at[2]) - place(c.at[0])); }
+
+    float areaOf(const Corners& c) const { const Vector n = normal(c); return std::sqrt(dot(n, n)); }
+
+    // How much the surface around it gets smaller, or larger
+    float areaLost(int from, int to) const {
+        float change = 0;
+        for (int i : trianglesOf_[from]) {
+            Corners c = corners_[i];
+            change += areaOf(c);
+            std::replace(c.at, c.at + 3, from, to);
+            change -= areaOf(c);
+        }
+        return std::abs(change);
+    }
 
     void addPlanes() {
         // Where the surface or a color ends, there is a plane across it, too, so that the edge stays where it is.
@@ -163,6 +214,7 @@ private:
             const Edge& edge = edges[first];
             for (last = first + 1; last < edges.size() && edges[last].isSame(edge);) last++;
             const bool isBorder = last - first != 2 || model_.triangleColors[edge.triangle] != model_.triangleColors[edges[first + 1].triangle];
+            if (last - first == 1) ends_.insert(ends_.end(), {edge.low, edge.high});
             if (!isBorder) continue;
             const Vector from = place(edge.low), along = place(edge.high) - from;
             for (size_t i = first; i < last; i++) {
@@ -174,11 +226,20 @@ private:
         }
     }
 
+    // Of colors as the game has them: 6 bits hue, 3 saturation, 7 lightness
+    bool looksDifferent(int a, int b) const {
+        const int one = model_.triangleColors[a] & 0xFFFF, other = model_.triangleColors[b] & 0xFFFF;
+        const int hue = std::abs((one >> 10) - (other >> 10)), saturation = std::abs((one >> 7 & 7) - (other >> 7 & 7)), light = std::abs((one & 127) - (other & 127));
+        const bool hasTextures = (bool)model_.triangleTextures;
+        return light > 14 || std::min(hue, 64 - hue) > 4 || saturation > 3 || (hasTextures && model_.triangleTextures[a] != model_.triangleTextures[b]);
+    }
+
     bool moveTogether(int a, int b) const {
         return (!model_.vertexBones || model_.vertexBones[a] == model_.vertexBones[b]) && (!model_.vertexSources || model_.vertexSources[a] == model_.vertexSources[b]);
     }
 
     bool mayMerge(int from, int to) const {
+        if (!areas_.empty() && areas_[from].lost + areas_[to].lost + areaLost(from, to) > mostLost_ * (areas_[from].all + areas_[to].all)) return false;
         for (int i : trianglesOf_[from]) {
             Corners c = corners_[i];
             if (std::find(c.at, c.at + 3, to) != c.at + 3) continue;
@@ -212,6 +273,10 @@ private:
 
     void merge(int from, int to) {
         planes_[to].add(planes_[from]);
+        if (!areas_.empty()) {
+            areas_[to].lost += areas_[from].lost + areaLost(from, to);
+            areas_[to].all += areas_[from].all;
+        }
         lost_.clear();
         for (int i : trianglesOf_[from]) {
             if (isGone(i)) continue;
@@ -255,12 +320,42 @@ private:
     }
 };
 
+const float MOST_LOST = 0.06f;  // of the area, close by
+
+// What may be lost: about a pixel far away, over the surface around a vertex, which is larger on something large. There a
+// pixel is some 3 units on a person. What is larger is only simple from farther away, where a pixel is more units.
+float limitOf(const RawModel& model, SimpleModel::Detail detail) {
+    const float NEAR_LIMIT = 4000, FAR_LIMIT = 3000, PERSON = 160;
+    float farthest = PERSON * PERSON;  // from the middle of its feet
+    for (int v = 0; v < model.vertexCount; v++) farthest = std::max(farthest, (float)model.vertexX[v] * model.vertexX[v] + (float)model.vertexY[v] * model.vertexY[v] + (float)model.vertexZ[v] * model.vertexZ[v]);
+    const float size = farthest / (PERSON * PERSON);
+    return detail == SimpleModel::FAR_AWAY ? FAR_LIMIT * size * size : NEAR_LIMIT * size;
+}
+
 } // namespace
 
 Ref<RawModel> SimpleModel::make(const RawModel& model, int percent) {
     Simplifier simplifier(model);
-    simplifier.run(model.triangleCount * percent / 100);
+    simplifier.run(model.triangleCount * percent / 100, INFINITY, INT_MAX);
     return simplifier.result();
 }
+
+Ref<RawModel> SimpleModel::make(const RawModel& model, Detail detail) {
+    Simplifier simplifier(model);
+    if (detail != FAR_AWAY) simplifier.looksClose(MOST_LOST, detail == SCENERY);
+    simplifier.run(0, limitOf(model, detail), INT_MAX);
+    return simplifier.result();
+}
+
+struct SimpleModel::Maker::Hidden {
+    Simplifier simplifier;
+    const float limit;
+    Hidden(const RawModel& model, Detail detail) : simplifier(model), limit(limitOf(model, detail)) { if (detail != FAR_AWAY) simplifier.looksClose(MOST_LOST, detail == SCENERY); }
+};
+
+SimpleModel::Maker::Maker(const Ref<RawModel>& model, Detail detail) : model_(model), hidden_(new Hidden(*model, detail)) {}
+SimpleModel::Maker::~Maker() = default;
+bool SimpleModel::Maker::work(int most) { return hidden_->simplifier.run(0, hidden_->limit, most); }
+Ref<RawModel> SimpleModel::Maker::result() const { return hidden_->simplifier.result(); }
 
 } // namespace rt4

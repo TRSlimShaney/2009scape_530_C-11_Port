@@ -195,6 +195,9 @@
 #include "world/CharacterShadow.h"
 #include "world/LocModels.h"
 #include "world/NearModels.h"
+#include "graphics/SimpleModels.h"
+#include "cache/FileOnDisk.h"
+#include "cache/UserFolder.h"
 #include "graphics/Materials.h"
 #include "audio/AreaSoundManager.h"
 #include "net/PublicServer.h"
@@ -333,6 +336,7 @@ struct Client::Parts {
     CharacterShadow characterShadow;
     LocModels locModels;
     NearModels nearModels;
+    SimpleModels simpleModels;
     Materials materials;
     AreaSoundManager areaSounds;
     SoundPlayer soundPlayer;
@@ -564,6 +568,7 @@ Client::Client()
     , characterShadow(parts_->characterShadow)
     , locModels(parts_->locModels)
     , nearModels(parts_->nearModels)
+    , simpleModels(parts_->simpleModels)
     , materials(parts_->materials)
     , areaSounds(parts_->areaSounds)
     , soundPlayer(parts_->soundPlayer)
@@ -770,6 +775,9 @@ void Client::mainInit() {
     }
     playerModels.useColorsOf(game);
     archives.openFiles(modeWhat + 32);
+    if (ConsoleProfile::isOn()) {
+        simpleModels.open([&](const char* name) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, SimpleModels::MOST); });
+    }
 }
 
 // ---- what it is doing --------------------------------------------------------------------------
@@ -904,6 +912,7 @@ void Client::mainLoop() {
     if (++cycle % 1000 == 1) seedTooltips(*this);
     const char* const problem = archives.update();
     if (problem != nullptr) fail(problem);
+    simpleModels.work();  // not in the original
     midiPlayer.update();
     keyboard.loop();
     mouse.loop();
@@ -948,6 +957,7 @@ void Client::mainQuit() {
     protocol.socket = nullptr;
     closeAudio();
     if (musicStream != nullptr) musicStream->setOutput(nullptr);  // or a device could go on with its last notes
+    simpleModels.close();
     archives.close();
 }
 

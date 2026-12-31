@@ -19,7 +19,7 @@
 #include "../support/TheClient.h"
 #include "../support/OriginalNames.h"
 #include "core/Errors.h"
-#include "DiskCache.h"
+#include "cache/DiskCache.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
 #include "client/GameShell.h"

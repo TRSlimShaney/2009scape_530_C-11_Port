@@ -183,6 +183,13 @@ share one model and its animations: the nearest kinds and those you fight or tal
 seconds each. Those that wait stay on the minimap.
 While there is hardly any memory left, whoever is new isn't drawn until the limits have made room, unless they have to do
 with you (`MemoryMeter::hasRoomForModel`).
+People and animals have simpler models (`SimpleModels`): close by without what would hardly be missed, about a third of
+the triangles, and far from the camera with about half of them. You and those who have to do with you never have the
+second kind. Things that stand by themselves have one, too, but not walls, roofs and what else goes on in its neighbours.
+`rt4-media <folder with main_file_cache.dat2>` makes them ahead of the game, in a few
+seconds, as `simple_models.*` beside the game's files, to be copied to the console's
+hard drive with them. Run again after the game's files have changed, it makes only what is out of date. Without that the
+game does it itself, a little in each cycle, and shows the whole model until then.
 SD's minimap is kept in 16-bit colors (`SmallPicture`).
 The ground is kept as the heights and colors of its corners; its triangles are made as it is drawn (`GroundTile::mesh`).
 Animations stay packed as in the files, and a frame is unpacked when it is shown (`AnimFrameset`), in every build.

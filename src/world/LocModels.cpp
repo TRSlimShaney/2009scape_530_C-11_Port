@@ -10,6 +10,7 @@
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/RawModel.h"
+#include "graphics/SimpleModels.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareModel.h"
 #include "world/MapLocs.h"
@@ -69,15 +70,22 @@ namespace {
 
 typedef LocModels::Hidden Hidden;
 
+const int64_t SIMPLE_KEY = INT64_C(1) << 61;  // tells the simpler models from the others
+
+Ref<RawModel> load(Client& client, int id, bool isSimple) {
+    Js5& models = *client.locTypes.modelsArchive;
+    return isSimple ? client.simpleModels.get(models, id & 0xFFFF, SimpleModel::SCENERY) : RawModel::create(models, id & 0xFFFF);
+}
+
 Ref<RawModel> makeRawModel(Client& client, Hidden& my, const LocType& type, int shape, int rotation) {
     const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
-    const bool isMirror = isMirrored(type, shape, rotation);
+    const bool isMirror = isMirrored(type, shape, rotation), isSimple = client.simpleModels.isOn && type.mayBeSimple(shape);
     const Ref<RawModel> source = putTogether(ids, [&](int id) {
-        const int64_t key = id + (isMirror ? 65536 : 0);
+        const int64_t key = id + (isMirror ? 65536 : 0) + (isSimple ? SIMPLE_KEY : 0);
         Ref<RawModel> part = castRef<RawModel>(my.sources.get(key));
         if (part == nullptr) {
-            part = RawModel::create(client.locTypes.modelsArchive, id & 0xFFFF);
+            part = load(client, id, isSimple);
             if (part == nullptr) return part;
             if (isMirror) part->mirrorZ();
             my.sources.put(part, key);
@@ -109,10 +117,12 @@ Ref<GlModel> makeGlModel(Client& client, Hidden& my, const LocType& type, int sh
     const int ambient = ambientOf(type), contrast = contrastOf(type);
     int64_t key = 0;
     for (const int id : ids) key = key * INT64_C(67783) + id;
+    const bool isSimple = client.simpleModels.isOn && type.mayBeSimple(shape);
     if (moves) key = type.shapes.empty() ? ~key : key + 65536;
+    if (isSimple) key ^= SIMPLE_KEY;
     Ref<GlModel> source = castRef<GlModel>(my.sources.get(key));
     if (source == nullptr) {
-        const Ref<RawModel> raw = putTogether(ids, [&client](int id) { return RawModel::create(client.locTypes.modelsArchive, id & 0xFFFF); });
+        const Ref<RawModel> raw = putTogether(ids, [&](int id) { return load(client, id, isSimple); });
         if (raw == nullptr) return nullptr;
         source = makeRef<GlModel>(client, *raw, ambient, contrast, moves);
         my.sources.put(source, key);
