@@ -52,7 +52,7 @@ private:
 
     void updateChecksum(Client& client);
     void recolor(Client& client, RawModel& model) const;
-    Ref<Model> makeBody(Client& client, const Parts& parts) const;
+    Ref<Model> makeBody(Client& client, const Parts& parts, bool isFar) const;
 };
 
 // The bodies and heads that were made last, and the colors that there are

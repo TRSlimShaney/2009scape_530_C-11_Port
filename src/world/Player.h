@@ -31,6 +31,7 @@ public:
     bool lowDetail = false;  // stands still, in a crowd
     bool isKnown = false;    // has to do with the user (PlayerLimit)
     bool isHidden = false;   // behind others or things, and not drawn (PlayerSight)
+    bool isFar = false;     // nor this: from the camera, on a console, so that a simpler model is enough
     int framesHidden = 0;
     bool isLeftOut = false, isUnder = false;  // not drawn: for lack of memory, or because another is at the same place (PlayerLimit)
 

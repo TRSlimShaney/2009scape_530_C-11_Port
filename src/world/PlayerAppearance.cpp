@@ -17,6 +17,7 @@
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/RawModel.h"
+#include "graphics/SimpleModel.h"
 #include "graphics/SoftwareModel.h"
 #include "world/NearModels.h"
 #include "world/PlayerColors.h"
@@ -28,6 +29,9 @@ const int PlayerAppearance::FEMALE_FEATURES[FEATURES] = {7, 8, 9, 10, 11, 12, 13
 const int PlayerAppearance::FEATURE_PARTS[FEATURES] = {8, 11, 4, 6, 9, 7, 10, 0};
 
 namespace {
+
+const int FAR_PERCENT = 30;  // of the triangles
+const int64_t FAR_KEY = 0x4641524641524641;  // tells those models from the others
 
 class Crc64 {
 public:
@@ -184,7 +188,7 @@ void PlayerAppearance::recolor(Client& client, RawModel& model) const {
     }
 }
 
-Ref<Model> PlayerAppearance::makeBody(Client& client, const Parts& parts) const {
+Ref<Model> PlayerAppearance::makeBody(Client& client, const Parts& parts, bool isFar) const {
     const Ref<BasType> bas = basId_ == -1 ? Ref<BasType>() : client.basTypes.get(basId_);
     UniqueArray<Ref<RawModel>> models((int)parts.size());
     for (int i = 0; i < models.length(); i++) {
@@ -193,8 +197,9 @@ Ref<Model> PlayerAppearance::makeBody(Client& client, const Parts& parts) const 
         else if ((parts[i] & KIT) != 0) models.at(i) = client.idkTypes.get(id)->getBodyModel(client);
         if (bas != nullptr && models.at(i) != nullptr) bas->parts[i].place(*models.at(i));
     }
-    const Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
+    Ref<RawModel> whole = makeRef<RawModel>(models, models.length());
     recolor(client, *whole);
+    if (isFar) whole = SimpleModel::make(*whole, FAR_PERCENT);
     const Ref<Model> model = whole->createModel(client, 64, 850, -30, -50, -30);
     if (client.gl.enabled) castRef<GlModel>(model)->release(client, GlModel::NORMALS, true);
     if (client.nearModels.isOn()) {
@@ -219,13 +224,14 @@ Ref<Model> PlayerAppearance::getBodyModel(Client& client, const BodyPose& pose) 
         hold(5, pose.action.seq->mainhand, 32);
         hold(3, pose.action.seq->offhand, 0);
     }
+    if (pose.isFar) key ^= FAR_KEY;
     Ref<Model> model = my.bodies.get(key);
     if (model == nullptr && (!isBodyReady(client, parts, gender) || (pose.waitsForRoom && !client.memoryMeter.hasRoomForModel()))) {
         if (lastKey_ != -1) model = my.bodies.get(lastKey_);
         if (model == nullptr) return nullptr;
     }
     if (model == nullptr) {
-        model = makeBody(client, parts);
+        model = makeBody(client, parts, pose.isFar);
         my.bodies.put(model, key);
         lastKey_ = key;
     }

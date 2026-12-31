@@ -13,6 +13,8 @@
 //
 // --smaa with --hd --game turns SMAA on, for looking at the pictures: the golden is without it.
 // With an image directory, writes every view as [hd-]<pass>-view<N>.ppm (compare with the oracle's).
+#include <set>
+#include <array>
 #include <algorithm>
 #include <cstdint>
 #include <chrono>
@@ -143,6 +145,9 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
+#include "core/MathUtils.h"
+#include "graphics/SimpleModel.h"
+#include "graphics/RawModel.h"
 #include "graphics/SoftwareSprite.h"
 #include "ui/LayerParts.h"
 #include "graphics/KeptArea.h"
@@ -1919,6 +1924,84 @@ void testLayerParts() {
     std::printf("%s layers of interfaces: %d, %d wrong; %d interfaces refused\n", isRight ? "ok  " : "FAIL", layers, wrong, refused);
 }
 
+// Not in the original: players with fewer triangles (SimpleModel), beside the whole ones
+void testSimpleModels(const std::string& images) {
+    Client& client = theClient();
+    const int OBJ = PlayerAppearance::OBJ;
+    struct Outfit { bool female; std::vector<std::pair<int, int>> worn; };  // part, item
+    const Outfit outfits[] = {
+        {false, {}}, {true, {{4, 577}, {7, 1011}, {0, 579}, {3, 1387}}},
+        {false, {{0, 1163}, {1, 1007}, {4, 1127}, {7, 1079}, {5, 1201}, {3, 1333}, {10, 4131}, {6, 0}, {8, 0}, {11, 0}}},
+        {false, {{4, 1135}, {7, 1099}, {3, 861}, {9, 1065}, {10, 1061}}},
+        {true, {{4, 1127}, {7, 1093}, {3, 1319}, {1, 1023}, {6, 0}}}};
+    int wrong = 0, whole = 0, simple = 0;
+    const int COLUMN = 90;
+    SoftwareSprite sheet(COLUMN * 10, 560);
+    sheet.makeTarget(client);
+    std::fill(sheet.pixels.begin(), sheet.pixels.end(), 0x606858);
+    int column = 0;
+    for (const Outfit& outfit : outfits) {
+        PlayerAppearance::Parts parts = PlayerAppearance::usualParts(client, outfit.female);
+        for (const auto& one : outfit.worn) parts[one.first] = one.second == 0 ? 0 : OBJ | one.second;
+        PlayerAppearance look;
+        look.set(client, {{3, 7, 11, 2, 1}}, -1, outfit.female, parts, -1);
+        for (const bool isFar : {false, true}) {
+            BodyPose pose;
+            pose.isFar = isFar;
+            Ref<Model> body;
+            for (int i = 0; i < 100 && body == nullptr; i++) body = look.getBodyModel(client, pose);
+            if (body == nullptr) { wrong++; continue; }
+            (isFar ? simple : whole) += body->triangleCount;
+            for (int row = 0; row < 4; row++) {
+                const Ref<SeqType> walk = client.seqTypes.get(819);
+                if (row == 1 || row == 3) { pose.action.seq = walk.get(); pose.action.frame = row * 2; pose.action.nextFrame = -1; }
+                else pose.action.seq = nullptr;
+                const Ref<Model> drawn = look.getBodyModel(client, pose);
+                client.raster.setClip(column * COLUMN, row < 2 ? row * 200 : 400 + (row - 2) * 80, (column + 1) * COLUMN, row < 2 ? (row + 1) * 200 : 480 + (row - 2) * 80);
+                client.rasteriser.prepare();
+                client.rasteriser.resetCenter();
+                const int distance = row < 2 ? 600 : 1900;
+                drawn->draw(client, 1800, 0, 128, 0, 100 + (MathUtils::sin.at(128) * distance >> 16), MathUtils::cos.at(128) * distance >> 16, -1);
+            }
+            column++;
+        }
+    }
+    // And all kinds of models
+    Js5& archive = *client.interfaces.modelProvider;
+    int tried = 0;
+    for (int id = 0; id < archive.capacity(); id += 7) {
+        const Ref<RawModel> model = RawModel::create(archive, id);
+        if (model == nullptr || model->triangleCount == 0) continue;
+        tried++;
+        for (const int percent : {30, 0}) {
+            const Ref<RawModel> less = SimpleModel::make(*model, percent);
+            const auto at = [](const Mesh& mesh, int i) { return std::array<int, 3>{{mesh.vertexX.at(i), mesh.vertexY.at(i), mesh.vertexZ.at(i)}}; };
+            std::set<std::array<int, 3>> places;
+            for (int i = 0; i < model->vertexCount; i++) places.insert(at(*model, i));
+            bool isGood = less->triangleCount <= model->triangleCount && less->vertexCount <= model->vertexCount;
+            for (int i = 0; i < less->vertexCount; i++) isGood = isGood && places.count(at(*less, i)) == 1;
+            for (int i = 0; i < less->triangleCount; i++)
+                for (const int corner : {less->triangleA.at(i), less->triangleB.at(i), less->triangleC.at(i)}) isGood = isGood && corner < less->vertexCount;
+            if (!isGood || less->triangleA.length() != less->triangleCount || less->triangleColors.length() != less->triangleCount) wrong++;
+            less->createModel(client, 64, 850, -30, -50, -30);
+        }
+    }
+    if (tried < 100) wrong++;
+
+    if (!images.empty()) {
+        std::FILE* const f = std::fopen((images + "/simple.ppm").c_str(), "wb");
+        std::fprintf(f, "P6\n%d %d\n255\n", sheet.width, sheet.height);
+        for (int pixel : sheet.pixels) for (int shift : {16, 8, 0}) std::fputc(pixel >> shift & 0xFF, f);
+        std::fclose(f);
+    }
+    client.raster.frameBuffer->makeTarget();
+    client.rasteriser.prepare();
+    client.rasteriser.resetCenter();
+    const bool isRight = wrong == 0 && simple * 100 < whole * 40;
+    if (!isRight) failures++;
+    std::printf("%s simple models: %d triangles for %d; %d others, %d wrong\n", isRight ? "ok  " : "FAIL", simple, whole, tried, wrong);
+}
+
 void testKeptArea() {
     Client& client = theClient();
     SoftwareSprite picture(40, 30);
@@ -2435,6 +2518,7 @@ int run(int argc, char** argv) {
     if (game) testNpcLimit();
     if (game) testSmallPicture();
     if (game) testKeptArea();
+    if (game && !hd) testSimpleModels(images);
     if (game) testLayerParts();
     if (game) testTriangleList();
     if (game) testChipFiller();
