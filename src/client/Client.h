@@ -55,6 +55,7 @@ class PadWheel;
 class PadWalk;
 class PadTargets;
 class PadSky;
+class MapLoadingScreen;
 class PadSettings;
 class PadQueue;
 class PadKeys;
@@ -269,6 +270,7 @@ public:
     PadQueue& padQueue;
     PadSettings& padSettings;
     PadSky& padSky;
+    MapLoadingScreen& mapLoadingScreen;
     PadTargets& padTargets;
     PadWalk& padWalk;
     PadWheel& padWheel;

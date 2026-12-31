@@ -177,6 +177,7 @@ without a console profile. The game stands still while it connects to a server, 
 dragged.
 
 After the login the game starts at once: the button of the welcome screen is pressed for you (`WelcomeScreen`).
+While a map loads, a small box says so; after 0.4 seconds the picture darkens behind a larger one with a bar (`MapLoadingScreen`).
 
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the
 camera comes nearer, and dropped again behind it. HD's models have their vertices and indices in smaller formats. Every five seconds what isn't in use is dropped (`Caches::keepSmall`). Of the groups that the archives have unpacked, only the last eight are kept.

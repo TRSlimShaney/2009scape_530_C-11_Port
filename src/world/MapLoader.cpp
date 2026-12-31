@@ -28,6 +28,7 @@
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
 #include "ui/MapList.h"
+#include "ui/MapLoadingScreen.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMapPicture.h"
 #include "ui/WorldMap.h"
@@ -60,6 +61,10 @@ typedef MapLoader::Region Region;
 typedef MapLoader::File File;
 
 const int SIZE = SceneGraph::SIZE;
+
+// How much of the loading each is on a console, for MapLoadingScreen: getting the files; then putting the objects on the map, for
+// which most of what is needed is read; and the rest is light and shadow.
+const double FILES = 0.15, OBJECTS = 0.7;
 
 // How much is missing, now and at most. The files come first, then the models.
 struct Missing {
@@ -173,7 +178,8 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     client_.scene.centralPlane = plane;
     if (client_.scene.allLevelsAreVisible()) client_.scene.centralPlane = 0;
     client_.setState(isLoginScreen ? Client::LOADING_TITLE_MAP : Client::LOADING_MAP);
-    client_.fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING));
+    if (client_.mapLoadingScreen.isUsed()) client_.mapLoadingScreen.draw();
+    else client_.fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING));
 
     // Everything is moved along with the map's origin.
     const int newOriginX = (zoneX - 6) * 8, newOriginY = (zoneY - 6) * 8;
@@ -422,6 +428,7 @@ void makeMap(Client& client, Hidden& my) {
     }
     client.roofs.reset();
     client.locChanges.redo();
+    client.mapLoadingScreen.progress(1);
     Caches::clear(client);  // so that no model is still to be changed
     if (!client.gl.enabled) client.scene.packModels();
 }
@@ -432,6 +439,7 @@ void MapLoader::update() {
     Hidden& my = *hidden;
     ClientProt::ping(client_, false);
     my.files.set(countMissingFiles(client_, my));
+    client_.mapLoadingScreen.progress(FILES * my.files.percent() / 100);
     if (my.files.now > 0) return;
     int models = 0;
     for (const Region& region : regions) {
@@ -439,8 +447,10 @@ void MapLoader::update() {
         if (client_.gl.enabled) models += countMissingModels(client_, region, region.underwaterLocs.data);
     }
     my.models.set(models);
+    client_.mapLoadingScreen.progress(FILES * (50 + my.models.percent()) / 100);
     if (models > 0) return;
-    if (my.files.waited || my.models.waited) client_.fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
+    if (client_.mapLoadingScreen.isUsed()) client_.mapLoadingScreen.progress(FILES);
+    else if (my.files.waited || my.models.waited) client_.fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
     makeMap(client_, my);
     if (client_.mainWindow != nullptr && client_.protocol.socket != nullptr && client_.state == Client::LOADING_MAP) {
         client_.protocol.outboundBuffer.p1isaac(20);
@@ -450,6 +460,7 @@ void MapLoader::update() {
     if (client_.state == Client::LOADING_TITLE_MAP) {
         client_.setState(Client::TITLE);
     } else {
+        client_.mapLoadingScreen.end();
         client_.setState(Client::PLAYING);
         if (client_.protocol.socket != nullptr) client_.protocol.outboundBuffer.p1isaac(110);
     }
@@ -509,8 +520,18 @@ void MapLoader::readLocs(Terrain& terrain) {
         });
         return;
     }
+    PlaceFiles& places = client_.mediaFiles.places;
+    int number = 0;
+    const auto progress = [&](double ofRegion) { client_.mapLoadingScreen.progress(FILES + OBJECTS * (number + ofRegion) / (double)regions.size()); };
+    const struct Restore {
+        PlaceFiles& places;
+        ~Restore() { places.onPart = nullptr; }
+    } restore = {places};
+    if (client_.mapLoadingScreen.isUsed()) places.onPart = [&](int done, int length) { progress(0.8 * done / length); };
     for (const Region& region : regions) {
         if ((region.*file).data != nullptr) MapLocs::load(client_, terrain, (region.*file).data, region.tileX(client_), region.tileY(client_));
+        progress(1);
+        number++;
     }
 }
 

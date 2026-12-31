@@ -181,7 +181,13 @@ Array<int8_t> PlaceFiles::bytesOf(const Place& place, const Entry& entry) {
         ahead_ = KeptPack();
     }
     if (bytes == nullptr) bytes = Array<int8_t>((int)entry.length);
-    data_->readFully((int64_t)entry.at * UNIT + done, bytes.data() + done, (int)entry.length - done);
+    const int PART = 32 << 10;
+    while (done < bytes.length()) {
+        const int part = onPart ? std::min(bytes.length() - done, +PART) : bytes.length() - done;
+        data_->readFully((int64_t)entry.at * UNIT + done, bytes.data() + done, part);
+        done += part;
+        if (onPart) onPart(done, bytes.length());
+    }
     if (MediaFiles::checkOf(bytes.data(), bytes.length()) != entry.check) return nullptr;
     const bool isOfSquare = place.number == BLOCKS + (SQUARE - TYPES) || place.number == BLOCKS + (WATER_SQUARE - TYPES);
     if (isOfSquare && isWanted(place.square) && hasRoom && hasRoom(bytes.length())) {

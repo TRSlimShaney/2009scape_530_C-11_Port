@@ -70,6 +70,8 @@ public:
     int64_t keptBytes() const;
     std::function<bool(int)> hasRoom;
 
+    std::function<void(int done, int length)> onPart;  // told of each part that has been read of a long pack; may be empty
+
     int written = 0, used = 0;  // packs, since they were opened
     int reused = 0;             // of these, from memory
     int readBefore = 0;         // packs that readAhead has got

@@ -77,6 +77,7 @@
 #include "config/ConsoleProfile.h"
 #include "platform/Overlay.h"
 #include "platform/Text.h"
+#include "ui/MapLoadingScreen.h"
 #include "ui/ScreenAreas.h"
 #include "ui/Selection.h"
 #include "ui/SmaaMenu.h"
@@ -313,6 +314,7 @@ struct Client::Parts {
     PadQueue padQueue;
     PadSettings padSettings;
     PadSky padSky;
+    MapLoadingScreen mapLoadingScreen;
     PadTargets padTargets;
     PadWalk padWalk;
     PadWheel padWheel;
@@ -417,6 +419,7 @@ struct Client::Parts {
           padQueue(client),
           padSettings(client),
           padSky(client),
+          mapLoadingScreen(client),
           padTargets(client),
           padWalk(client),
           padWheel(client),
@@ -548,6 +551,7 @@ Client::Client()
     , padQueue(parts_->padQueue)
     , padSettings(parts_->padSettings)
     , padSky(parts_->padSky)
+    , mapLoadingScreen(parts_->mapLoadingScreen)
     , padTargets(parts_->padTargets)
     , padWalk(parts_->padWalk)
     , padWheel(parts_->padWheel)
@@ -702,6 +706,10 @@ void draw(Client& client, bool isEverything) {
         case Client::TITLE: client.titleScreen.draw(); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
+            if (client.mapLoadingScreen.isUsed()) {
+                client.mapLoadingScreen.draw();
+                break;
+            }
             const int percent = client.mapLoader.getPercent();
             client.fonts.drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
             break;
@@ -802,6 +810,7 @@ void Client::setState(State next) {
     }
     if (next == LOADING_MAP || next == LOADING_TITLE_MAP) {
         mapLoader.begin();
+        mapLoadingScreen.begin();
         worldMap.clear(true);
     }
     if (next == LOADING) titleScreen.load(archives.all[Archives::SPRITES]);
@@ -949,6 +958,7 @@ void Client::mainRedraw() {
     if (state == FAILED) return;
     if (midiPlayer.startIfLoaded() && midiPlayer.jingle && musicChannel_ != nullptr) musicChannel_->discardQueued();
     followWindow(*this);
+    if (welcomeScreen.keepsPicture()) return;  // not in the original
     const bool isEverything = fullRedraw.exchange(false);
     if (isEverything) paintFrameLetterbox();
     if (displayMode.hasHdView()) screenAreas.redrawAll();
