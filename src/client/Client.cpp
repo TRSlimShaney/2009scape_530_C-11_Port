@@ -703,11 +703,27 @@ void followWindow(Client& client) {
     }
 }
 
+// The console's graphics chip, if there is one and it draws this: then always all of the picture. Not in the original
+ChipPainter* painterNow(Client& client) {
+    const bool isDrawn = client.state == Client::TITLE || (client.state == Client::PLAYING && client.displayMode.hasHdView());
+    return isDrawn && !client.gl.enabled ? client.raster.screenPainter : nullptr;
+}
+
+template <typename Draw>
+void withPainter(Client& client, bool isFlat, const Draw& draw) {
+    ChipPainter* const painter = painterNow(client);
+    if (painter != nullptr) painter->begin(client.raster.width, client.raster.height, isFlat);
+    client.raster.paintWith(painter);
+    draw();
+    client.raster.paintWith(nullptr);
+    if (painter != nullptr) painter->end();
+}
+
 void draw(Client& client, bool isEverything) {
     switch (client.state) {
         case Client::STARTING: StartupBar::draw(client, isEverything, LocalizedText::of(Phrase::GAME0_LOADING), client.loading.text, client.loading.percentage); break;
         case Client::LOADING: LoadingBar::render(client, false, client.fonts.b12Full); break;
-        case Client::TITLE: client.titleScreen.draw(); break;
+        case Client::TITLE: withPainter(client, true, [&] { client.titleScreen.draw(); }); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
             if (client.mapLoadingScreen.isUsed()) {
@@ -718,15 +734,7 @@ void draw(Client& client, bool isEverything) {
             client.fonts.drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
             break;
         }
-        case Client::PLAYING: {
-            ChipPainter* const painter = client.displayMode.hasHdView() && !client.gl.enabled ? client.raster.screenPainter : nullptr;
-            if (painter != nullptr) painter->begin(client.raster.width, client.raster.height);
-            client.raster.paintWith(painter);
-            client.gameLoop.draw();
-            client.raster.paintWith(nullptr);
-            if (painter != nullptr) painter->end();
-            break;
-        }
+        case Client::PLAYING: withPainter(client, false, [&] { client.gameLoop.draw(); }); break;
         case Client::RECONNECTING: client.fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::CONLOST) + "<br>" + LocalizedText::of(Phrase::ATTEMPT_TO_REESTABLISH)); break;
         case Client::FAILED: break;
     }
@@ -737,7 +745,7 @@ void show(Client& client, bool isEverything) {
     if (client.gl.enabled) {
         client.gl.swapBuffers();
         client.screenAreas.showAll();
-    } else if ((client.state == Client::PLAYING || client.state == Client::TITLE) && client.cheats.rectDebug == 0 && !isEverything && !client.displayMode.hasHdView()) {
+    } else if ((client.state == Client::PLAYING || client.state == Client::TITLE) && client.cheats.rectDebug == 0 && !isEverything && !client.displayMode.hasHdView() && painterNow(client) == nullptr) {
         for (int i = 0; i < client.screenAreas.count; i++) {
             ScreenAreas::Area& area = client.screenAreas.all[i];
             if (area.isChanged) client.raster.frameBuffer->show(area.x, area.y, area.width, area.height);
@@ -975,7 +983,7 @@ void Client::mainRedraw() {
     if (welcomeScreen.keepsPicture()) return;  // not in the original
     const bool isEverything = fullRedraw.exchange(false);
     if (isEverything) paintFrameLetterbox();
-    if (displayMode.hasHdView()) screenAreas.redrawAll();
+    if (displayMode.hasHdView() || painterNow(*this) != nullptr) screenAreas.redrawAll();
     draw(*this, isEverything);
     if (state != STARTING) show(*this, isEverything);
     if (loading.isDone) Caches::age(*this);

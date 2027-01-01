@@ -36,7 +36,8 @@ inline uint32_t pixelOf(const ChipPainter::Source& source, int at, int& opacity)
             opacity = color != 0 || source.isWhole ? 128 : 0;
             return (uint32_t)color;
         }
-        case Source::OPACITIES: {
+        case Source::OPACITIES:
+        case Source::GLOW: {
             const uint32_t color = (uint32_t)static_cast<const int*>(source.pixels)[at];
             byAlpha((int)(color >> 24));
             return color;
@@ -114,8 +115,8 @@ void ChipPainter::setTexture(bool isMap) {
     usesMap_ = isMap;
     const uint64_t page = (uint64_t)(isMap ? places_.map : places_.atlas) * 32, width = (uint64_t)(isMap ? MAP_SIZE : ATLAS_WIDTH) / 64;
     // As large as it is wide, multiplied with the color and the opacity
-    const uint64_t size = isMap ? 8 : 9;
-    set(TEX0, page | width << 14 | (uint64_t)(isMap ? 2 : 0) << 20 | size << 26 | size << 30 | (uint64_t)1 << 34);
+    const uint64_t size = isMap ? 8 : 9, height = atlasHeight_ > ATLAS_WIDTH ? size + 1 : size;
+    set(TEX0, page | width << 14 | (uint64_t)(isMap ? 2 : 0) << 20 | size << 26 | height << 30 | (uint64_t)1 << 34);
 }
 
 void ChipPainter::setScissor(const Clip& clip) {
@@ -143,12 +144,15 @@ void ChipPainter::corner(float x, float y, float u, float v) {
     corner(x, y);
 }
 
-void ChipPainter::begin(int width, int height) {
+void ChipPainter::begin(int width, int height, bool isLarge) {
     width_ = width;
     height_ = height;
     const float scaleX = (float)shownWidth_ / (float)width, scaleY = (float)shownHeight_ / (float)height;
-    if (scaleX != scaleX_ || scaleY != scaleY_) {
+    const int atlasHeight = isLarge ? LARGE_HEIGHT : ATLAS_HEIGHT;
+    if (scaleX != scaleX_ || scaleY != scaleY_ || atlasHeight != atlasHeight_) {
         clearAtlas();
+        map_ = Map();
+        atlasHeight_ = atlasHeight;
     }
     scaleX_ = scaleX;
     scaleY_ = scaleY;
@@ -229,11 +233,11 @@ void ChipPainter::drawScene(int x, int y, int width, int height) {
 // As high up as it goes, on what is there already
 bool ChipPainter::takeRoom(int width, int height, Spot& spot) {
     const int columns = (width + STEP - 1) / STEP;
-    int best = ATLAS_HEIGHT, at = -1;
+    int best = atlasHeight_, at = -1;
     for (int from = 0; from + columns <= COLUMNS; from++) {
         int top = 0;
         for (int i = from; i < from + columns && top < best; i++) top = std::max<int>(top, filledTo_[i]);
-        if (top >= best || top + height > ATLAS_HEIGHT) continue;
+        if (top >= best || top + height > atlasHeight_) continue;
         best = top;
         at = from;
     }
@@ -261,7 +265,7 @@ void ChipPainter::copy(const Source& source, int left, int top, int width, int h
         for (int x = 0; x < width; x++) {
             int opacity;
             const uint32_t color = pixelOf(source, from + x, opacity);
-            if (opacity == 0) hasEmpty = true;
+            if (opacity == 0 && source.kind != Source::GLOW) hasEmpty = true;
             else to[x] = (color >> 16 & 0xFF) | (color & 0xFF00) | (color & 0xFF) << 16 | (uint32_t)opacity << 24;
         }
     }
@@ -323,6 +327,11 @@ void ChipPainter::fillEmpty(const Source& source, int toWidth, int toHeight) {
         }
         made_.swap(filled_);
     }
+}
+
+// What the chip mixes in at the picture's edge is what is there.
+void ChipPainter::repeatEdges(int toWidth, int toHeight) {
+    const int stride = toWidth + 2 * GAP;
     for (int y = GAP; y < toHeight + GAP; y++) {
         made_[(size_t)(y * stride)] = made_[(size_t)(y * stride + 1)];
         made_[(size_t)(y * stride + stride - 1)] = made_[(size_t)(y * stride + stride - 2)];
@@ -369,6 +378,7 @@ ChipPainter::Spot ChipPainter::place(const Source& source, int column, int row, 
     if (shared != spots_.end() && briefOnes_[placeKey] == key) return shared->second;
     if (toWidth == width && toHeight == height) copy(source, left, top, width, height);
     else shrink(source, left, top, width, height, toWidth, toHeight);
+    repeatEdges(toWidth, toHeight);
     Spot spot;
     if (shared != spots_.end()) {
         spot = {(uint16_t)(shared->second.x - GAP), (uint16_t)(shared->second.y - GAP), (uint16_t)(toWidth + 2 * GAP), (uint16_t)(toHeight + 2 * GAP)};
@@ -424,7 +434,7 @@ const ChipPainter::Narrow& ChipPainter::narrowOf(const Source& source) {
     Narrow& narrow = narrows_[source.id];
     if (narrow.isKnown) return narrow;
     narrow.isKnown = true;
-    const int size = source.kind == Source::COLORS || source.kind == Source::OPACITIES ? 4 : source.kind == Source::PLACES_OPACITIES ? 2 : 1, stride = source.width * size;
+    const int size = source.kind <= Source::GLOW ? 4 : source.kind == Source::PLACES_OPACITIES ? 2 : 1, stride = source.width * size;
     const uint8_t* const pixels = static_cast<const uint8_t*>(source.pixels);
     int from = 0, best = 0, length = 0;
     for (int x = 1; x <= source.width; x++) {
@@ -479,6 +489,17 @@ void ChipPainter::draw(const Clip& clip, const Source& source, float x, float y,
         const Narrow& narrow = narrowOf(source);
         if (narrow.left > 0) return drawNarrow(clip, source, narrow, x - u, y, height, u, u2, v, v2, alpha, tint);
     }
+    if (source.kind == Source::MASK && !isOwnSize_ && left == x && top == y && right == x + width && bottom == y + height && width == (float)source.width && height == (float)source.height && source.width <= PART && source.height <= PART) {
+        // A whole letter, made smaller: on whole pixels, or its thin lines would be lost between them
+        const Spot spot = place(source, 0, 0, true);
+        const float shownX = (float)toShown(x * scaleX_), shownY = (float)toShown(y * scaleY_);
+        counts.pictures++;
+        noScissor();
+        useSprites(SPRITE | TEXTURED | BLENDED | BY_PIXEL);
+        corner(shownX, shownY, spot.x, spot.y);
+        corner(shownX + (float)spot.width, shownY + (float)spot.height, (float)(spot.x + spot.width), (float)(spot.y + spot.height));
+        return;
+    }
     const float stepU = (u2 - u) / width, stepV = (v2 - v) / height;
     const auto columnOf = [](float at) { return (int)at / PART; };
     const float fromU = u + (left - x) * stepU, toU = u + (right - x) * stepU, fromV = v + (top - y) * stepV, toV = v + (bottom - y) * stepV;
@@ -486,7 +507,7 @@ void ChipPainter::draw(const Clip& clip, const Source& source, float x, float y,
     noScissor();
     for (int row = firstRow; row <= lastRow; row++) {
         for (int column = firstColumn; column <= lastColumn; column++) {
-            const Spot spot = place(source, column, row, true);
+            const Spot spot = place(source, column, row, source.kind != Source::GLOW);
             const int partWidth = std::min<int>(source.width - column * PART, PART), partHeight = std::min<int>(source.height - row * PART, PART);
             // The part of the area that this has
             float fromX = left, untilX = right, fromY = top, untilY = bottom;

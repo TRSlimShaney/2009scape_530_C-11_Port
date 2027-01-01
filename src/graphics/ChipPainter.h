@@ -28,10 +28,10 @@ public:
     };
     // Where things are in the chip's memory, in pages of 2048 words
     struct Places {
-        int atlas;  // ATLAS_WIDTH * ATLAS_HEIGHT words
+        int atlas;  // ATLAS_WIDTH * ATLAS_HEIGHT words, or LARGE_HEIGHT; then the map's place and that of the depths are in it
         int map;    // MAP_SIZE * MAP_SIZE half words
     };
-    enum { ATLAS_WIDTH = 512, ATLAS_HEIGHT = 448, MAP_SIZE = 256 };
+    enum { ATLAS_WIDTH = 512, ATLAS_HEIGHT = 448, LARGE_HEIGHT = 960, MAP_SIZE = 256 };
 
     ChipPainter(Chip& chip, int width, int height, const Places& places);  // the size that the television shows
 
@@ -43,6 +43,7 @@ public:
         enum Kind {
             COLORS,           // int: 0xRRGGBB, 0 is see-through
             OPACITIES,        // int: 0xAARRGGBB
+            GLOW,             // the same, with a color also where the opacity is 0; never made smaller
             PLACES,           // uint8_t: among the colors, of which 0 is see-through
             PLACES_OPACITIES, // uint16_t: the same with an opacity in the upper byte
             INDEXED,          // uint8_t: among the colors, and place 0 is see-through
@@ -58,7 +59,7 @@ public:
     };
 
     // Everything is in pixels of the large picture, of width by height.
-    void begin(int width, int height);
+    void begin(int width, int height, bool isLarge = false);  // isLarge: with the large atlas, for a picture with neither a scene nor a map
     void end();
     void flush();  // sends what there is so far
 
@@ -94,7 +95,7 @@ private:
     Chip& chip_;
     const int shownWidth_, shownHeight_;
     const Places places_;
-    int width_ = 1, height_ = 1;
+    int width_ = 1, height_ = 1, atlasHeight_ = ATLAS_HEIGHT;
     float scaleX_ = 1, scaleY_ = 1;
 
     std::vector<uint64_t> words_;
@@ -149,6 +150,7 @@ private:
     Spot place(const Source& source, int column, int row, bool isSmaller);
     void copy(const Source& source, int left, int top, int width, int height);
     void fillEmpty(const Source& source, int width, int height);
+    void repeatEdges(int width, int height);
     void shrink(const Source& source, int left, int top, int width, int height, int toWidth, int toHeight);
     void upload(int page, int bufferWidth, bool isHalf, int x, int y, int width, int height, const void* pixels);
 };

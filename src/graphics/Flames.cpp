@@ -9,6 +9,7 @@
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/Random.h"
+#include "graphics/ChipPainter.h"
 #include "graphics/SoftwareBlit.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareSprite.h"
@@ -26,6 +27,7 @@ struct Flames::Hidden {
     int runesId;
     UniqueArray<Ref<SoftwareIndexedSprite>> runes;
     Ref<SoftwareSprite> picture;
+    PictureId id;  // for a graphics chip: of what "picture" has now
     int updates = 0;  // since the last time it was drawn
     std::vector<int> heat;     // 0 to 255
     std::vector<int> cooling;  // how fast each place cools down; it moves up with the flames
@@ -78,13 +80,32 @@ void makeCooling(Hidden& my, const SoftwareIndexedSprite* rune) {
             if (rune->pixels[y * rune->width + x] != 0) my.cooling[(rune->yOffset + y + 16) * WIDTH + rune->xOffset + x + 16] = 0;
 }
 
-// Each of count values becomes the average of those up to radius from it; the next one is step further on.
-void blur(const int* from, int* to, int count, int step, int radius) {
+// Divides by 3 or more: the same as value / divisor for up to 3000, without the processor's slow division
+struct Divided {
+    int factor;
+    explicit Divided(int divisor) : factor(((1 << 20) + divisor - 1) / divisor) {}
+    int operator()(int value) const { return value * factor >> 20; }
+};
+
+// Each of a row's values becomes the average of those up to radius from it.
+void blurRow(const int* from, int* to, int radius) {
+    const Divided average(radius * 2 + 1);
     int sum = 0;
-    for (int i = -radius; i < count; i++) {
-        if (i + radius < count) sum += from[(i + radius) * step];
-        if (i - radius - 1 >= 0) sum -= from[(i - radius - 1) * step];
-        if (i >= 0) to[i * step] = sum / (radius * 2 + 1);
+    for (int i = -radius; i < WIDTH; i++) {
+        if (i + radius < WIDTH) sum += from[i + radius];
+        if (i - radius - 1 >= 0) sum -= from[i - radius - 1];
+        if (i >= 0) to[i] = average(sum);
+    }
+}
+
+// The same for the columns: all of them together, row by row, as a console's cache has no room for a column
+void blurColumns(const int* from, int* to, int radius) {
+    const Divided average(radius * 2 + 1);
+    int sums[WIDTH] = {};
+    for (int i = -radius; i < HEIGHT; i++) {
+        if (i + radius < HEIGHT) for (int x = 0; x < WIDTH; x++) sums[x] += from[(i + radius) * WIDTH + x];
+        if (i - radius - 1 >= 0) for (int x = 0; x < WIDTH; x++) sums[x] -= from[(i - radius - 1) * WIDTH + x];
+        if (i >= 0) for (int x = 0; x < WIDTH; x++) to[i * WIDTH + x] = average(sums[x]);
     }
 }
 
@@ -98,8 +119,10 @@ void burn(Client& client, Hidden& my, int updates) {
 
     // The heat goes up a row with each update, and new heat comes in at the bottom.
     const int kept = HEIGHT - updates;
-    for (int i = 0; i < kept * WIDTH; i++)
-        my.heat[i] = std::max(my.heat[i + updates * WIDTH] - updates * my.cooling[(my.coolingOffset + i) & (SIZE - 1)] / 6, 0);
+    const Divided sixth(6);
+    int* const heat = my.heat.data();
+    const int* const cooling = my.cooling.data();
+    for (int i = 0; i < kept * WIDTH; i++) heat[i] = std::max(heat[i + updates * WIDTH] - sixth(updates * cooling[(my.coolingOffset + i) & (SIZE - 1)]), 0);
     for (int y = kept; y < HEIGHT; y++)
         for (int x = 0; x < WIDTH; x++) {
             const bool hot = truncToInt(randomDouble() * 100.0) < 50;
@@ -121,9 +144,12 @@ void burn(Client& client, Hidden& my, int updates) {
         my.heat[y * WIDTH + x] = 192;
     }
     std::vector<int> rows(SIZE);
-    for (int y = 0; y < HEIGHT; y++) blur(&my.heat[y * WIDTH], &rows[y * WIDTH], WIDTH, 1, radius);
-    for (int x = 0; x < WIDTH; x++) blur(&rows[x], &my.heat[x], HEIGHT, WIDTH, radius);
+    for (int y = 0; y < HEIGHT; y++) blurRow(&my.heat[y * WIDTH], &rows[y * WIDTH], radius);
+    blurColumns(rows.data(), my.heat.data(), radius);
 }
+
+// How far a row of the picture is to the right
+int shiftOf(const Hidden& my, int row) { return std::max((HEIGHT - 1 - row) * my.shifts[row + 1] / HEIGHT, 0); }
 
 } // namespace
 
@@ -155,13 +181,31 @@ void Flames::update() { Hidden& my = *hidden; my.updates++; }
 void Flames::render(int x, int y) {
     Hidden& my = *hidden;
     if (my.picture == nullptr) return;
-    if (my.updates > 0) burn(client_, my, my.updates);
+    const bool isNew = my.updates > 0;
+    if (isNew) burn(client_, my, my.updates);
     my.updates = 0;
+    if (ChipPainter* const chip = client_.raster.chip()) {  // not in the original; the weights below are what it mixes with. Half the size is enough for it
+        if (isNew) {
+            my.id.changed();
+            int* to = my.picture->pixels.data();
+            for (int row = 0; row < HEIGHT - 2; row += 2) {
+                const int shift = shiftOf(my, row);
+                for (int i = 0; i < WIDTH; i += 2) {
+                    const int heat = i < WIDTH - shift ? my.heat[row * WIDTH + shift + i] : 0;
+                    *to++ = my.colors[heat] | (heat != 0 ? (int)((uint32_t)std::min(heat + 18, 255) << 24) : 0);
+                }
+            }
+        }
+        const ChipPainter::Source source = {my.id.get(), ChipPainter::Source::GLOW, WIDTH / 2, HEIGHT / 2 - 1, my.picture->pixels.data(), nullptr, false, true};
+        const ChipPainter::Clip clip = {client_.raster.clipLeft, client_.raster.clipTop, client_.raster.clipRight, client_.raster.clipBottom};
+        chip->draw(clip, source, (float)x, (float)y, (float)WIDTH, (float)(HEIGHT - 2), 0, 0, (float)(WIDTH / 2), (float)(HEIGHT / 2 - 1));
+        return;
+    }
     for (int row = 0; row < HEIGHT - 2; row++) {
         const int* const screen = blit::targetRow(client_, x, y + row);
         int* const to = my.picture->pixels.data() + row * WIDTH;
         std::copy(screen, screen + WIDTH, to);
-        const int shift = std::max((HEIGHT - 1 - row) * my.shifts[row + 1] / HEIGHT, 0);
+        const int shift = shiftOf(my, row);
         for (int i = 0; i < WIDTH - shift; i++) {
             const int heat = my.heat[row * WIDTH + shift + i];
             if (heat != 0) to[i] = blit::mix(my.colors[heat], std::min(heat + 18, 255), to[i], std::min(238 - heat, 255));
