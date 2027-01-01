@@ -11,6 +11,13 @@
 #include "ui/InterfaceLayout.h"
 #include "ui/InterfaceList.h"
 #include "ui/OpenInterfaces.h"
+#include "graphics/Font.h"
+#include "graphics/Model.h"
+#include "graphics/SoftwareRaster.h"
+#include "graphics/SoftwareSprite.h"
+#include "graphics/Sprite.h"
+#include "graphics/SpriteFile.h"
+#include "ui/ComponentAssets.h"
 
 namespace rt4 {
 
@@ -18,7 +25,7 @@ namespace {
 
 // The interfaces, and the parts of the first
 enum { TOP = 746, CHAT_BUTTONS = 751, CHAT = 752, CHAT_LINES = 137 };
-enum { WINDOW = 6, MAP = 7, UNDER_MAP_FIRST = 17, UNDER_MAP_LAST = 19, BUTTONS = 23, TABS = 24, LAST_TAB = 69, CHAT_BOX = 70, PRIVATE = 71, OTHER_PRIVATE = 72, PANEL = 73, STATISTICS = 1, FIRST_POINTS = 13, MAP_BUTTON = 109 };
+enum { SCENE = 0, WINDOW = 6, MAP = 7, UNDER_MAP_FIRST = 17, UNDER_MAP_LAST = 19, BUTTONS = 23, TABS = 24, LAST_TAB = 69, CHAT_BOX = 70, PRIVATE = 71, OTHER_PRIVATE = 72, PANEL = 73, STATISTICS = 1, FIRST_POINTS = 13, MAP_BUTTON = 109 };
 const int TAB_LAYERS[] = {25, 40, 55};
 
 const int WIDTH = ConsoleProfile::SD_OUTPUT_WIDTH, HEIGHT = ConsoleProfile::SD_OUTPUT_HEIGHT, INNER = WIDTH - 2 * NativeLayout::EDGE;
@@ -49,6 +56,12 @@ bool s_wasAsking = false, s_hadWindow = false, s_hasMap = true;
 bool hasCover() { return s_hadWindow || s_wasAsking; }  // where the panel would be
 bool s_isPanelIn = false, s_wasInPanel = false;  // over that; and whether the pointer went there since
 
+// Of the icons on the tabs, whose own pictures aren't in the middle of their stones: in one row that shows.
+int tooFarRight(int number) {
+    enum { SWORDS = 56, SKILLS = 57, ARMOR = 60, PRAYER = 61, CLAN = 66 };
+    return number == SKILLS ? 2 : number == SWORDS || number == ARMOR || number == PRAYER || number == CLAN ? 1 : 0;
+}
+
 int panelLeft() { return WIDTH - NativeLayout::EDGE - 200; }
 
 } // namespace
@@ -56,7 +69,9 @@ int panelLeft() { return WIDTH - NativeLayout::EDGE - 200; }
 void NativeLayout::setSize(Component& c) {
     const int number = numberOf(c);
     if (isIn(c, TOP)) {
-        if (number == TABS || isTabLayer(number)) {
+        if (number == SCENE) {
+            c.height = SCENE_HEIGHT;
+        } else if (number == TABS || isTabLayer(number)) {
             c.width = 2 * TWO_ROWS;
             c.height = TAB_ROW;
         } else if (number == BUTTONS) {
@@ -83,6 +98,7 @@ void NativeLayout::setPlace(Component& c, int parentHeight) {
         if (number > TABS && number <= LAST_TAB && !isTabLayer(number)) {  // the lower row comes to the right of the upper
             c.x = TWO_ROWS - c.width - c.baseX;
             c.y = 2 * TAB_ROW - c.height - c.baseY;
+            c.x -= tooFarRight(number);
             if (c.y + c.height / 2 < TAB_ROW) return;
             c.x += TWO_ROWS;
             c.y -= TAB_ROW;
@@ -160,6 +176,26 @@ void NativeLayout::update(Client& client) {
     s_hasMap = hasMap;
     InterfaceLayout::fitAll(client, true);
 }
+
+void NativeLayout::drawBackground(Client& client, int x, int y, int width) {
+    const int BROWN = 897;  // what the game has behind some of its windows
+    Ref<Sprite> tile = client.componentAssets.sprites.get(BROWN);  // kept as if a component had it, as some have
+    if (tile == nullptr) {
+        const Ref<SoftwareSprite> made = SpriteFile(client.interfaces.spriteProvider, BROWN).softwareSprite();
+        if (made == nullptr) return client.raster.fillRect(x, y, width, COVERED, 0);  // isn't there yet
+        tile = made->withPalette();
+        client.componentAssets.sprites.put(tile, BROWN);
+    }
+    for (int down = 0; down < COVERED; down += tile->innerHeight) {
+        for (int across = 0; across < width; across += tile->innerWidth) tile->render(client, x + across, y + down);
+    }
+    client.raster.fillRect(x, y, width, 1, 0x0F0D0A);  // and an edge
+    client.raster.fillRect(x, y + 1, width, 1, 0x5D5040);
+}
+
+bool NativeLayout::hasMap() { return s_hasMap && !s_hadWindow; }
+int NativeLayout::rightOfHints() { return WIDTH - EDGE - (s_hadWindow ? 0 : +MAP_WIDTH); }
+int NativeLayout::bottomOfPoints() { return s_hadWindow ? 0 : +MAP_BUTTON_SIZE; }
 
 bool NativeLayout::slideIn(Client& client) {
     if (!ConsoleProfile::isNative() || !hasCover() || s_isPanelIn) return false;

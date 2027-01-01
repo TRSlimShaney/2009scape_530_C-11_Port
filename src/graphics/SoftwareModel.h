@@ -45,6 +45,15 @@ public:
     };
     bool getShown(int triangle, ShownTriangle& to) const;
     void getVertex(int vertex, int (&to)[3]) const;
+    void getVertices(int16_t* to) const;  // three of each
+    // Of what it is made. What has the same is the same model, but for its vertices if they move. Not if it is only for one picture.
+    struct Identity {
+        const void *triangles, *colors, *vertices, *alpha, *textures;  // vertices: null if they move
+        bool operator==(const Identity& other) const { return triangles == other.triangles && colors == other.colors && vertices == other.vertices && alpha == other.alpha && textures == other.textures; }
+    };
+    // Of a model that moves only the kinds of transparency count, and not how strong it is.
+    bool getIdentity(Client& client, Identity& to) const;  // false: for one picture
+    Ref<SoftwareModel> keptForIdentity() const;            // so that nothing else gets the same
     void drawWithoutPerspective(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int zoom);
 
     // Not in the original: makes it smaller, for one that stands on the map and is only rendered from now on. What several
@@ -77,6 +86,7 @@ private:
     Array<int8_t> trianglePlanes_;  // -1: the texture's corners are the triangle's
     Array<TexturePlane> planes_;
     bool shadesOutdated_ = false;
+    bool isForOnePicture_ = false;  // not in the original: put together for it
 
     // Of a packed one, instead of the vertices and the colours: x, y and z of each vertex; the three colours of each triangle,
     // without the light, and if there are others than smooth ones two bits for each: 1 is FLAT, 2 is HIDDEN.

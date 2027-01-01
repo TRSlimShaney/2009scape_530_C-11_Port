@@ -9,6 +9,7 @@
 
 namespace disk {
 extern int missing, written;  // reads of what isn't in the pack; writes, which go nowhere
+extern bool keepsAll;  // or a part of the pack goes when it was read as often as on the PC
 void useFolder(const std::string& folder);
 void usePack(const uint8_t* pack);  // copies it: it may lie where the heap comes later. A part gives its memory back when it was read as often as on the PC.
 std::vector<uint8_t> makePack();    // of what was read since useFolder

@@ -85,6 +85,11 @@ Texels Textures::getMovingPixels(int id, float brightness) {
     return texture == nullptr ? Texels() : texture->getMovingPixels(*this, getSize(id), brightness);
 }
 
+bool Textures::moves(int id) {
+    const Ref<GlTexture> texture = find(id);
+    return texture != nullptr && texture->moves();
+}
+
 void Textures::scroll(int time) {
     textures_->forEach([time, this](const Ref<GlTexture>& texture) { texture->scroll(client_, time); });
 }

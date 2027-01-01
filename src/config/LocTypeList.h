@@ -22,6 +22,7 @@ public:
     // Off on a free world, where members' things show and do less.
     void setAllowMembers(bool allow);
     void keepSource(int id) { fetch(id); }  // not in the original: for the pack of a place (PlaceFiles), which gets it by that
+    int version = 0;  // not in the original: another after a clear(), when what was read of them may no longer be so
     void clear();
     void clean();
     void removeOld();

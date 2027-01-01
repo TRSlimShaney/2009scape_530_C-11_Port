@@ -28,20 +28,24 @@ void ChipScreen::send(const uint64_t* words, int count) {
             for (int i = 0; i < loops; i++, words += 2) set((int)words[1], words[0]);
         } else if (format == 2) {
             words += 2;
-            const uint64_t to = registers_[0x50], size = registers_[0x52], from = registers_[0x51];
-            const bool isHalf = (to >> 56 & 63) == 2;
-            const int base = (int)(to >> 32 & 0x3FFF) * 64, stride = (int)(to >> 48 & 63) * 64, across = (int)(size & 0xFFF), left = (int)(from >> 32 & 0x7FF), top = (int)(from >> 48 & 0x7FF);
-            for (int i = 0; i < loops * (isHalf ? 8 : 4) && sent_ < toSend_; i++, sent_++) {
-                const size_t at = (size_t)((top + sent_ / across) * stride + left + sent_ % across);
-                if (isHalf) reinterpret_cast<uint16_t*>(&memory_.at((size_t)base))[at] = reinterpret_cast<const uint16_t*>(words)[i];
-                else memory_.at((size_t)base + at) = reinterpret_cast<const uint32_t*>(words)[i];
-            }
+            transfer(words, loops);
             words += loops * 2;
         } else {
             throw StateError();
         }
     }
     if (words != end) throw StateError();
+}
+
+void ChipScreen::transfer(const uint64_t* words, int count) {
+    const uint64_t to = registers_[0x50], size = registers_[0x52], from = registers_[0x51];
+    const bool isHalf = (to >> 56 & 63) == 2;
+    const int base = (int)(to >> 32 & 0x3FFF) * 64, stride = (int)(to >> 48 & 63) * 64, across = (int)(size & 0xFFF), left = (int)(from >> 32 & 0x7FF), top = (int)(from >> 48 & 0x7FF);
+    for (int i = 0; i < count * (isHalf ? 8 : 4) && sent_ < toSend_; i++, sent_++) {
+        const size_t at = (size_t)((top + sent_ / across) * stride + left + sent_ % across);
+        if (isHalf) reinterpret_cast<uint16_t*>(&memory_.at((size_t)base))[at] = reinterpret_cast<const uint16_t*>(words)[i];
+        else memory_.at((size_t)base + at) = reinterpret_cast<const uint32_t*>(words)[i];
+    }
 }
 
 void ChipScreen::set(int address, uint64_t value) {

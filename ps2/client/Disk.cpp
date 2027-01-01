@@ -49,6 +49,7 @@ void put(std::vector<uint8_t>& to, uint32_t number) { for (int i = 0; i < 4; i++
 } // namespace
 
 int missing = 0, written = 0;
+bool keepsAll = false;
 
 void useFolder(const std::string& folder) { s_folder = folder; }
 
@@ -154,7 +155,7 @@ static int read(int index, int64_t position, void* to, int length) {
         throw rt4::IoError(file.name + " was read there more often than on the PC");
     }
     std::memcpy(to, part.bytes + ((uint32_t)position - part.from), (size_t)length);
-    if (--part.reads == 0) {
+    if (part.reads > 0 && --part.reads == 0 && !keepsAll) {
         std::free(part.bytes);
         part.bytes = nullptr;
     }

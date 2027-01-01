@@ -3,7 +3,7 @@
 // drawn of the scene but a last picture: the console's own chips would do that (../main.cpp measures them), and not this.
 //
 // On the PC the same program makes the pack of the game's files first (see build.sh):
-//   client-test <recording> <pack> [<folder with the cache>]
+//   client-test <recording> <pack> <vu1.o> [<folder with the cache>]
 #include <cerrno>
 #include <cstdarg>
 #include <cstdio>
@@ -12,9 +12,11 @@
 #include <exception>
 #include <malloc.h>
 
+#include "Chain.h"
 #include "Clocks.h"
 #include "Disk.h"
 #include "Layer.h"
+#include "Live.h"
 #include "Recording.h"
 #include "Samples.h"
 #include "Screen.h"
@@ -51,6 +53,7 @@
 extern "C" {
 extern char _ftext[], _etext[];  // where the program is
 extern const uint8_t recordingFile[], recordingEnd[], packFile[];
+extern const char RealTime[];  // its address is 1 or 0: build.sh makes the program both ways
 }
 #endif
 
@@ -70,7 +73,9 @@ uint32_t s_started = 0;                  // the television's pictures when the f
 ChipPainter::Counts s_all;               // of all pictures that are timed
 int s_pictures = 0;
 uint64_t s_took = 0;                     // since then, by the processor's clock
-ChipPainter* s_painter = nullptr;
+bool s_isOn = false;                     // the game has the television
+ps2::Pieces::Counts s_pieces;
+const char* s_programs = nullptr;        // the file with the vector unit's, on a PC
 int s_slow[clocks::PHASES] = {};         // pictures that took longer than SLOW_AFTER
 const uint32_t SLOW_AFTER = 200;         // milliseconds
 int s_people[clocks::PHASES] = {}, s_npcs[clocks::PHASES] = {};
@@ -84,12 +89,21 @@ void say(const char* format, ...) {
     va_list all;
     va_start(all, format);
 #ifdef _EE
-    scr_vprintf(format, all);
+    if (!s_isOn) scr_vprintf(format, all);
 #else
     std::vprintf(format, all);
     std::fflush(stdout);
 #endif
     va_end(all);
+}
+
+// The television shows text again, and no longer the game.
+void backToText() {
+#ifdef _EE
+    samples::whenTimer = nullptr;
+    if (s_isOn) init_scr();
+#endif
+    s_isOn = false;
 }
 
 #ifdef _EE
@@ -111,6 +125,7 @@ void startAnew() {
 }
 
 int crashed(EE_RegFrame* registers) {
+    samples::whenTimer = nullptr;
     init_scr();
     scr_printf("\n\n  THE CLIENT CRASHED\n\n  cause %08X  at %08X  address %08X\n  from %08X  stack %08X\n  a0 %08X  a1 %08X  v0 %08X  v1 %08X\n", (unsigned)registers->cause, (unsigned)registers->epc, (unsigned)registers->badvaddr,
                (unsigned)registers->ra[0], (unsigned)registers->sp[0], (unsigned)registers->a0[0], (unsigned)registers->a1[0], (unsigned)registers->v0[0], (unsigned)registers->v1[0]);
@@ -162,7 +177,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
 
 // Two groups of functions beside each other, those with the most samples first
 void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
-    say("\n  THE CLIENT 7: %s\n  %-34s%s\n", title, leftName, rightName);
+    say("\n  THE CLIENT 9: %s\n  %-34s%s\n", title, leftName, rightName);
     const int ROWS = 22;  // a television shows 28 lines in all
     static samples::Share shares[2][ROWS];
     for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
@@ -191,8 +206,31 @@ void waitSeconds(uint32_t seconds) {
 
 #endif
 
+// In real time the game goes as fast as it should, and leaves out pictures for it. Then it isn't the same each time, so the
+// times and the check value are those of the other way, where each picture is 20 milliseconds of the game or a little more.
+#ifdef _EE
+bool isRealTime() { return reinterpret_cast<uintptr_t>(RealTime) == 1; }  // not "!= 0": for the compiler nothing is at 0
+#else
+bool isRealTime() { return std::getenv("REAL_TIME") != nullptr; }
+#endif
+
+void showCounts() {
+    const Live& live = screen::scene();
+    const int pictures = std::max(s_pictures, 1), scenes = std::max<int>(1, (int)live.counts.scenes);
+    say("\n  THE CLIENT 9: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
+    say("    at most                         %d, %d were too much for one go\n", (int)(chain::counts.most >> 10), (int)chain::counts.split);
+    say("    of the interface                %d, for %d parts of pictures\n", s_all.words / pictures / 64, s_all.pictures / pictures);
+    say("    its pictures were sent again    %d times\n", s_all.cleared);
+    say("  models in each picture            %d, in %d batches\n", (int)live.counts.models / scenes, s_pieces.batches / scenes);
+    say("  triangles by the processor        %d, and %d of the models'\n", s_pieces.copied / scenes, s_pieces.turned / scenes);
+    say("  models made in all                %d, and %d for one picture\n", (int)live.counts.made, (int)live.counts.forOne);
+    say("  KB of models kept                 %d, %d at most\n", (int)(live.counts.kept >> 10), (int)(live.counts.mostKept >> 10));
+    say("  textures of the scene             %d, sent %d times, no room %d times\n", live.textures(), (int)live.counts.uploads, (int)(live.counts.emptied + live.counts.tooLarge));
+    if (!s_errors.empty()) say("\n%s", s_errors.c_str());
+}
+
 void showResults() {
-    say("\n  THE CLIENT 7: milliseconds, %dx%d\n  %-21s%8s  %8s  %8s\n", s_width, s_height, "", "quiet", "crowd", "fight");
+    say("\n  THE CLIENT 9: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};
@@ -208,19 +246,25 @@ void showResults() {
     line("interface", clocks::HUD, false, frames);
     line("minimap", clocks::MINIMAP, false, frames);
     line("making models", clocks::MODELS, false, frames);
+    line("animating them", clocks::POSING, false, frames);
     line("scene", clocks::SCENE, false, frames);
+    line("for the vector unit", clocks::CHAIN, false, frames);
     line("the rest", clocks::FRAME, false, frames);
+    line("waiting for the chip", clocks::WAITING, false, frames);
     sum("together", frames);
-    line("posing, client's way", clocks::POSING, false, frames);
+    say("  %-21s", "PICTURES A SECOND");
+    for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) {  // with the steps, of which there are 50 a second
+        const int64_t rate = frames[phase] <= 0 ? 0 : (2000 - steps[phase]) * 500 / frames[phase];
+        say("%8d.%d", (int)(rate / 10), (int)(rate % 10));
+    }
+    say("\n");
     worst("longest", &clocks::Times::worstFrame);
-    if (!s_errors.empty()) say("\n%s", s_errors.c_str());
     say("  %-21s", "slow ones");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%8d  ", s_slow[phase]);
     say("\n  memory: %d KB used, %d at most, %d reads outside the pack\n", (int)(MemoryUse::bytes() >> 10), (int)(s_heapPeak >> 10), disk::missing);
     say("  check %08X:", (unsigned)s_hash);
     for (const uint32_t hash : s_hashes) say(" %04X", (unsigned)((hash >> 16 ^ hash) & 0xFFFF));
     const int tenths = (int)(s_took / clocks::ticksPerMillisecond() / 100), television = (int)((uint64_t)(samples::televised() - s_started) * 1001 / 6000);
-    say("\n  chip: %d KB a picture, %d shapes, %d parts of pictures, %d KB copied, %d times full", s_all.words / std::max(s_pictures, 1) / 64, s_all.fills / std::max(s_pictures, 1), s_all.pictures / std::max(s_pictures, 1), s_all.uploaded >> 10, s_all.cleared);
     say("\n  all of it: %d.%d seconds, by the television %d.%d\n", tenths / 10, tenths % 10, television / 10, television % 10);
 #ifndef _EE
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("steps %u, pictures %u, list %u, posing %u\n", clocks::all[phase].steps, clocks::all[phase].frames, clocks::all[phase].calls[clocks::TRIANGLES], clocks::all[phase].calls[clocks::POSING]);
@@ -236,14 +280,15 @@ void showResults() {
 #ifdef _EE
 
 void showPages() {
-    for (int page = 0;; page = (page + 1) % 3) {
+    for (int page = 0;; page = (page + 1) % 4) {
         init_scr();
         scr_setCursor(0);
         if (page == 0) showResults();
-        else if (page == 1) showFunctions("the scene, percent", samples::SCENE, "scene", samples::MODELS, "making models");
-        else showFunctions("the interface, percent", samples::HUD, "interface", samples::SLOW, "slow pictures, everything");
-        say("  page %d of 3; samples by %s, %d elsewhere", page + 1, samples::source(), samples::lost());
-        waitSeconds(page == 0 ? 30 : 25);
+        else if (page == 1) showCounts();
+        else if (page == 2) showFunctions("the scene, percent", samples::SCENE, "scene", samples::MODELS, "making models");
+        else showFunctions("the interface, percent", samples::HUD, "interface", samples::CHAIN, "for the vector unit");
+        say("  page %d of 4; samples by %s, %d elsewhere", page + 1, samples::source(), samples::lost());
+        waitSeconds(page == 0 ? 30 : 20);
     }
 }
 
@@ -258,7 +303,7 @@ void show(const int* pixels, int width, int height) {
 }
 
 void noteCounts() {
-    const ChipPainter::Counts& counts = s_painter->counts;
+    const ChipPainter::Counts& counts = screen::painter().counts;
     static int last = -1;
     if (counts.words != last && counts.words != 0) {
         s_pictures++;
@@ -267,9 +312,25 @@ void noteCounts() {
         s_all.uploaded += counts.uploaded;
         s_all.words += counts.words;
         s_all.cleared += counts.cleared;
+        const ps2::Pieces::Counts& pieces = screen::scene().pieces();
+        s_pieces.batches = pieces.batches;
+        s_pieces.copied = pieces.copied;
+        s_pieces.turned = pieces.turned;
     }
     last = counts.words;
 }
+
+#ifndef _EE
+int64_t s_endAt = 0;
+
+void savePicture(const char* path) {
+    std::FILE* const to = std::fopen(path, "wb");
+    if (to == nullptr) return;
+    std::fprintf(to, "P6\n%d %d\n255\n", s_width, s_height);
+    for (int i = 0; i < s_width * s_height; i++) for (int k = 16; k >= 0; k -= 8) std::fputc(s_picture[i] >> k & 0xFF, to);
+    std::fclose(to);
+}
+#endif
 
 void idle() {
     Client& client = *s_client;
@@ -318,30 +379,49 @@ void idle() {
         s_people[phase] = client.players.size + 1;
         s_npcs[phase] = client.npcs.size;
     }
-    // The pictures that are timed go to the graphics chip. Then comes one of the software renderer, whose pixels can be looked
-    // at, and a last one of both.
+    // The pictures that are timed go to the graphics chip. Then comes one of the software renderer without the scene, whose pixels
+    // can be looked at, and a last one of the chip.
     if (clocks::phase != clocks::START && client.raster.screenPainter == nullptr) {
-        screen::turnOn();
-        client.raster.screenPainter = s_painter;
+        layer::isReal = disk::keepsAll = isRealTime();
+        screen::start(client, s_programs);
+        s_isOn = true;
+#ifdef _EE
+        samples::whenTimer = chain::poll;
+#endif
+        client.raster.screenPainter = &screen::painter();
+        client.rasteriser.taker = &screen::scene();
     }
     if (clocks::phase != clocks::START) noteCounts();
     if (hashedAt == 0 && time > FROM[clocks::FIGHT] + LENGTH) {
         hashedAt = layer::now;
+        layer::isReal = false;
         client.raster.screenPainter = nullptr;
+        client.rasteriser.taker = nullptr;
     } else if (endAt == 0 && hashedAt != 0 && layer::now - hashedAt > 100000000) {
         endAt = layer::now;
+        chain::drawsAll = true;
         s_hash = 2166136261u;
         for (uint32_t& hash : s_hashes) hash = s_hash;
-        for (int i = 0; i < s_width * s_height; i++) {
+        for (int i = s_width * 40; i < s_width * s_height; i++) {  // not the hint at the top, whose letters the time of day moves
             const uint32_t color = (uint32_t)(s_picture[i] & 0xFFFFFF);
             uint32_t& part = s_hashes[i / s_width * 2 / s_height * 3 + i % s_width * 3 / s_width];
             part = (part ^ color) * 16777619u;
             s_hash = (s_hash ^ color) * 16777619u;
         }
-        client.rasteriser.leavesOut = client.rasteriser.fillsAsChip = client.rasteriser.usesDepth = false;  // and now one picture with everything
-        client.raster.screenPainter = s_painter;
-        screen::hasScene = true;
+        client.raster.screenPainter = &screen::painter();
+        client.rasteriser.taker = &screen::scene();
+#ifndef _EE
+    } else if (s_endAt == 0 && endAt != 0 && layer::now - endAt > 100000000) {  // and all of it by the software renderer, to compare
+        s_endAt = layer::now;
+        screen::save("client-test.ppm");
+        client.rasteriser.leavesOut = client.rasteriser.fillsAsChip = client.rasteriser.usesDepth = false;
+        client.raster.screenPainter = nullptr;
+        client.rasteriser.taker = nullptr;
+    } else if (s_endAt != 0 && layer::now - s_endAt > 100000000) {
+        savePicture("client-soft.ppm");
+#else
     } else if (endAt != 0 && layer::now - endAt > 100000000) {
+#endif
         layer::finish(0);
     }
     samples::begin();
@@ -363,6 +443,7 @@ std::vector<uint8_t> wholeFile(const char* path) {
 namespace layer {
 void finish(int) {
     if (s_hash == 0) {  // before the end
+        backToText();
 #ifdef _EE
         const struct mallinfo heap = mallinfo();
         say("\n  THE CLIENT STOPPED\n  state %d, %d ms, %d KB used, heap %d KB with %d in use\n", s_client->state, (int)s_player->gameTime(), (int)(MemoryUse::bytes() >> 10), (int)(heap.arena >> 10), (int)(heap.uordblks >> 10));
@@ -373,9 +454,10 @@ void finish(int) {
     }
 #ifdef _EE
     waitSeconds(15);  // the last picture is on the television
+    backToText();
     showPages();
 #else
-    screen::save("client-test.ppm");
+    showCounts();
     showResults();
 #endif
     waitForGood();
@@ -419,13 +501,14 @@ int main(int argc, char** argv) {
     disk::usePack(packFile);
     options::set("clientHomeOverride", "pack/");
 #else
-    if (argc < 3) return 1;
+    if (argc < 4) return 1;
+    s_programs = argv[3];
     recording::Player player(wholeFile(argv[1]));
     std::vector<uint8_t> pack;
-    if (argc > 3) {
+    if (argc > 4) {
         s_gather = argv[2];
-        disk::useFolder(argv[3]);
-        options::set("clientHomeOverride", argv[3]);
+        disk::useFolder(argv[4]);
+        options::set("clientHomeOverride", argv[4]);
     } else {
         pack = wholeFile(argv[2]);
         disk::usePack(pack.data());
@@ -434,6 +517,7 @@ int main(int argc, char** argv) {
     }
 #endif
     std::set_terminate([] {
+        backToText();
         say("\n  THE CLIENT GAVE UP\n");
         try {
             if (std::current_exception()) std::rethrow_exception(std::current_exception());
@@ -457,7 +541,8 @@ int main(int argc, char** argv) {
     s_client = client.get();
     client->rasteriser.fillsAsChip = client->rasteriser.usesDepth = client->rasteriser.leavesOut = true;
     client->playerSight.isOn = false;  // it looks at the picture, which isn't there: everybody counts as seen
-    s_painter = &screen::start(*client);
+    layer::hasController = true;
+    chain::reserve();
     client->start({});
     layer::finish(1);
 }

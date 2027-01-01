@@ -55,6 +55,7 @@ public:
     Array<int> getPixels(int id);
     // For the software renderer: moved as far as scroll has
     Texels getMovingPixels(int id, float brightness);
+    bool moves(int id);  // not in the original
     void scroll(int time);  // those drawn since the last time
     // For OpenGL, with its material; its average color if it isn't ready
     void bind(int id);

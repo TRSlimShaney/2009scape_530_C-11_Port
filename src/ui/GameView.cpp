@@ -34,6 +34,7 @@
 #include "ui/MiniMap.h"
 #include "ui/MenuEntries.h"
 #include "ui/MiniMenu.h"
+#include "ui/NativeLayout.h"
 #include "ui/Overheads.h"
 #include "ui/InterfaceInput.h"
 #include "world/Camera.h"
@@ -116,6 +117,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
     if (!client_.displayMode.hasHdView()) {
         zoom = 256;
     } else {
+        const int height = this->height + (ConsoleProfile::isNative() ? NativeLayout::COVERED : 0);  // not in the original: things are as large as without what covers it
         const int seen = width * 256 / across(256);  // how wide it looks
         const auto limitZoom = [this](int value) { return value < limits.minZoom ? (int)limits.minZoom : value > limits.maxZoom ? (int)limits.maxZoom : value; };
         const int part = std::min(std::max(height - 334, 0), 100);
@@ -145,7 +147,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
                     client_.glRaster.fillRect(x, y + height - bar, width, bar, 0);
                 }
                 y += bar;
-                height -= bar * 2;
+                this->height -= bar * 2;
             }
         }
         zoom = factor * height / 334;
@@ -193,6 +195,11 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         client_.playerSight.finish();
         client_.raster.paintWith(chip);
         if (chip != nullptr) chip->drawScene(x, y, width, height);  // not in the original
+        if (ConsoleProfile::isNative()) {  // what shows between the buttons and beside them
+            client_.raster.setClip(x, y + height, x + width, y + height + NativeLayout::COVERED);
+            NativeLayout::drawBackground(client_, x, y + height, width);
+            client_.raster.setClip(x, y, x + width, y + height);
+        }
         client_.rasteriser.zoom = client_.rasteriser.zoomAcross = 256;  // of the models in interfaces
     }
     client_.scene.removeMoving();

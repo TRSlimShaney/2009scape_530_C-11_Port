@@ -14,12 +14,13 @@ struct Function {
     const char* name;
 };
 
-enum Group { SCENE, MODELS, HUD, MINIMAP, SLOW, STEPS, GROUPS };  // SLOW: whatever ran in a picture that took very long
+enum Group { SCENE, MODELS, HUD, MINIMAP, CHAIN, SLOW, STEPS, GROUPS };  // SLOW: whatever ran in a picture that took very long
 
 void start();              // the timer, and the television's pictures
 const char* source();      // how the functions are found, which start() tries out
 uint32_t televised();      // the television's pictures since start
 void take(uint32_t at);    // one sample: this address runs
+extern void (*whenTimer)();  // is called each time, out of the interrupt
 void begin();              // of a picture
 void end(bool isCounted, bool isSlow);  // of it: its samples are counted then
 int total(Group group);

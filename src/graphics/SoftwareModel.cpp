@@ -13,6 +13,7 @@
 #include "core/ColorUtils.h"
 #include "core/MathUtils.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/SceneTaker.h"
 #include "graphics/RawModel.h"
 #include "graphics/Textures.h"
 #include "graphics/ModelPicks.h"
@@ -176,6 +177,7 @@ Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
     const SoftwareModel* const parts[] = {this, second.get()};
     const Ref<SoftwareModel> joined = makeRef<SoftwareModel>();
     SoftwareModel& all = *joined;
+    all.isForOnePicture_ = true;
     bool priorities = false, alpha = false, textures = false, planes = false;
     int planeCount = 0;
     all.priority_ = -1;
@@ -580,7 +582,8 @@ bool SoftwareModel::project(Client& client, const View& view) const {
 void SoftwareModel::handOver(Client& client, const View& view, int64_t key, bool picks) {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     Rasteriser::Counts& counts = client.rasteriser.counts;
-    const bool hasSeeThrough = triangleAlpha && std::any_of(triangleAlpha.data(), triangleAlpha.data() + triangleCount, [](int8_t alpha) { return alpha != 0; });
+    SceneTaker* const taker = client.rasteriser.taker;
+    const bool hasSeeThrough = taker == nullptr && triangleAlpha && std::any_of(triangleAlpha.data(), triangleAlpha.data() + triangleCount, [](int8_t alpha) { return alpha != 0; });
     if (picks) {  // only for what the mouse is on
         needColors();
         project(client, view);
@@ -592,6 +595,7 @@ void SoftwareModel::handOver(Client& client, const View& view, int64_t key, bool
             break;
         }
     }
+    if (taker != nullptr) return taker->addModel(*this, view, client.rasteriser.depthBias);
     // What moves is in memory that the next one uses again.
     bool isShared = false;
     for (const CopyTarget* const target : {&my.locCopy, &my.entityCopy, &my.animationCopy}) {
@@ -637,6 +641,53 @@ void SoftwareModel::getVertex(int vertex, int (&to)[3]) const {
     to[0] = isPacked ? packedVertices_[vertex * 3] : vertexX[vertex];
     to[1] = isPacked ? packedVertices_[vertex * 3 + 1] : vertexY[vertex];
     to[2] = isPacked ? packedVertices_[vertex * 3 + 2] : vertexZ[vertex];
+}
+
+void SoftwareModel::getVertices(int16_t* to) const {
+    if (packedVertices_) {
+        std::copy(packedVertices_.data(), packedVertices_.data() + vertexCount * 3, to);
+        return;
+    }
+    const int *x = vertexX.data(), *y = vertexY.data(), *z = vertexZ.data();
+    for (int i = 0; i < vertexCount; i++, to += 3) {
+        to[0] = (int16_t)x[i];
+        to[1] = (int16_t)y[i];
+        to[2] = (int16_t)z[i];
+    }
+}
+
+bool SoftwareModel::getIdentity(Client& client, Identity& to) const {
+    if (isForOnePicture_) return false;
+    const SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
+    bool moves = false;
+    const void* alpha = triangleAlpha.data();
+    for (const CopyTarget* const target : {&my.locCopy, &my.entityCopy, &my.animationCopy}) {
+        if (colorA_ && colorA_ == target->colorA) return false;
+        if (triangleAlpha && triangleAlpha == target->alpha) alpha = nullptr;
+        const SoftwareModel& other = *target->model;
+        moves |= (vertexY && vertexY == other.vertexY) || (vertexX && vertexX == other.vertexX);
+    }
+    if (triangleAlpha && alpha == nullptr) {  // is written over for the next model, so what is in it counts
+        uint32_t all = 2166136261u;
+        for (int i = 0; i < triangleCount; i++) {
+            const int one = triangleAlpha[i] & 0xFF;
+            all = (all ^ (uint32_t)(!moves ? one : one == 0 ? 0 : one <= 10 ? 1 : 2)) * 16777619u;  // ten: see SceneShape
+        }
+        alpha = reinterpret_cast<const void*>((uintptr_t)(all | 1));  // no array is at an odd place
+    }
+    to = {triangleA_.data(), lateColors_ != nullptr ? static_cast<const void*>(lateColors_.get()) : packedColors_ ? static_cast<const void*>(packedColors_.data()) : colorA_.data(),
+          moves ? nullptr : packedVertices_ ? static_cast<const void*>(packedVertices_.data()) : vertexY.data(), alpha, triangleTextures.data()};
+    return true;
+}
+
+Ref<SoftwareModel> SoftwareModel::keptForIdentity() const {
+    const Ref<SoftwareModel> kept = makeRef<SoftwareModel>(*this);
+    kept->boneVertices = kept->boneTriangles = nullptr;
+    if (triangleAlpha) {
+        kept->triangleAlpha = Array<int8_t>(triangleCount);
+        copyElements(triangleAlpha, 0, kept->triangleAlpha, 0, triangleCount);
+    }
+    return kept;
 }
 
 bool SoftwareModel::getShown(int i, ShownTriangle& to) const {

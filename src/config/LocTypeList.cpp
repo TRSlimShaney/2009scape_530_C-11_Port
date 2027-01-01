@@ -41,6 +41,7 @@ void LocTypeList::setAllowMembers(bool allow) {
 }
 
 void LocTypeList::clear() {
+    version++;
     ConfigList::clear();
     client_.locModels.clear();
 }

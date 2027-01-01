@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "Clocks.h"
 #include "Layer.h"
 #include "core/Files.h"
 #include "core/MonotonicClock.h"
@@ -25,9 +26,26 @@
 
 namespace layer {
 int64_t now = 1000000000LL * 1000;  // nanoseconds
+bool isReal = false;
 void (*whenIdle)() = nullptr;
+
+// What went by since the last time; less than the counter of ticks goes around in
+void followClock() {
+    static uint32_t last = 0;
+    static int64_t left = 0;
+    static bool wasReal = false;
+    const uint32_t ticks = clocks::ticks();
+    if (isReal && wasReal) {
+        left += (int64_t)(uint32_t)(ticks - last) * 1000000;
+        now += left / clocks::ticksPerMillisecond();
+        left %= clocks::ticksPerMillisecond();
+    }
+    wasReal = isReal;
+    last = ticks;
+}
 void (*whenShown)(const int*, int, int) = nullptr;
 platform::WindowListener* listener = nullptr;
+bool hasController = false;
 }
 
 namespace rt4 {
@@ -51,7 +69,10 @@ void Network::openBrowser(const std::string&) {}
 
 bool init() { return true; }
 void runEventLoop() { exit(0); }
-void catchUp() { if (layer::whenIdle != nullptr) layer::whenIdle(); }
+void catchUp() {
+    layer::followClock();
+    if (layer::whenIdle != nullptr) layer::whenIdle();
+}
 void post(const std::function<void()>& fn) { fn(); }
 void exit(int code) { layer::finish(code); }
 void restartOnExit() {}
@@ -59,7 +80,11 @@ void keepArguments(char**) {}
 void startAgainIfAsked() {}
 void noteFrame() {}
 void allowPlayedInput(bool) {}
-void sleep(int64_t milliseconds) { layer::now += std::max<int64_t>(milliseconds, 1) * 1000000; }
+void sleep(int64_t milliseconds) {
+    const int64_t until = layer::now + std::max<int64_t>(milliseconds, 1) * 1000000;
+    if (!layer::isReal) layer::now = until;
+    while (layer::now < until) layer::followClock();
+}
 int displayRefreshRate() { return 60; }
 void displayArea(int& width, int& height) { width = 1920; height = 1080; }
 std::vector<DisplayModeInfo> displayModes() { return std::vector<DisplayModeInfo>(); }
@@ -107,7 +132,7 @@ void Gamepad::nameLikePlayStation(bool) {}
 bool Gamepad::isPlayStation() { return true; }
 void Gamepad::deadZone(float) {}
 void Gamepad::rumble(float, int) {}
-bool Gamepad::inUse() { return false; }
+bool Gamepad::inUse() { return layer::hasController; }
 bool Gamepad::held(Button) { return false; }
 bool Gamepad::next(Button&) { return false; }
 Gamepad::Stick Gamepad::leftStick() { return {0, 0}; }

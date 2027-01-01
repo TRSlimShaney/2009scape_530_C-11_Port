@@ -12,13 +12,17 @@ class Component;
 
 class NativeLayout {
 public:
-    enum { EDGE = 16 };
+    enum { EDGE = 16, COVERED = 64, SCENE_HEIGHT = 448 - COVERED };  // COVERED: the lines at the bottom, from the end of the chat box, where no scene is drawn: the tabs and the chat buttons are there
 
     // After InterfaceLayout has done so by the game's own rules
     static void setSize(Component& component);
     static void setPlace(Component& component, int parentHeight);
     static void update(Client& client);  // once a cycle: what changes with the windows and the chat's questions
     static bool slideIn(Client& client);  // the panel, if it waits beside a window or a question
+    static void drawBackground(Client& client, int x, int y, int width);  // of the tabs and the chat buttons, where the scene ends
+    static bool hasMap();
+    static int rightOfHints();   // up to where there is room at the top, beside the minimap or what is there without it
+    static int bottomOfPoints();  // and where there is room below the points
     static bool isOfChat(int interface);
 };
 

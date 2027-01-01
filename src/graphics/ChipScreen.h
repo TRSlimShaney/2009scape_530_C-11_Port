@@ -28,7 +28,7 @@ public:
     int pixel(int x, int y) const { return (int)toRgb(memory_[(size_t)(y * width + x)]); }
     int64_t filled = 0;  // pixels so far
 
-private:
+protected:
     Client& client_;
     std::vector<uint32_t> memory_;  // without the chip's own order of what is in a page
     uint64_t registers_[128] = {};
@@ -40,7 +40,8 @@ private:
     int toSend_ = 0, sent_ = 0;  // pixels of a transfer
 
     static uint32_t toRgb(uint32_t color) { return (color & 0xFF) << 16 | (color & 0xFF00) | (color >> 16 & 0xFF); }
-    void set(int address, uint64_t value);
+    virtual void set(int address, uint64_t value);
+    virtual void transfer(const uint64_t* words, int count);  // the pixels of an upload
     void put(int x, int y, float u, float v);
     uint32_t texel(int u, int v) const;
     void sprite(const Corner& a, const Corner& b);

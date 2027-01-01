@@ -6,7 +6,6 @@
 #include <cstring>
 
 #include "client/Client.h"
-#include "core/ColorUtils.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/Textures.h"
@@ -17,20 +16,12 @@ namespace {
 
 const float BIAS_UNIT = 1.0f / 9e6f;  // of Rasteriser::depthBias, as ChipFiller has it
 
-struct Vector {
-    double x, y, z;
-};
-Vector operator-(const Vector& a, const Vector& b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-double dot(const Vector& a, const Vector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-
-int16_t toUv(double value) { return (int16_t)std::min(std::max(std::floor(value * scene::FaceUv::ONE + 0.5), -32768.0), 32767.0); }
-
 } // namespace
 
 SceneSaver::SceneSaver(Client& client, const std::string& path) : client_(client), path_(path) {}
 SceneSaver::~SceneSaver() {}
 
-int SceneSaver::textureOf(const Texels& texels, bool isOpaque) {
+int SceneSaver::textureOf(int, const Texels& texels, bool isOpaque) {
     for (size_t i = 0; i < textures_.size(); i++) {
         if (textures_[i].isSame(texels)) return (int)i;
     }
@@ -55,70 +46,9 @@ scene::Step& SceneSaver::step(const scene::Step& next) {
 int SceneSaver::shapeOf(const Ref<SoftwareModel>& model) {
     const auto known = shapeOf_.find(model.get());
     if (known != shapeOf_.end()) return known->second;
-    Shape shape = {};
-    std::fill(shape.head.lowest, shape.head.lowest + 3, INT16_MAX);
-    std::fill(shape.head.highest, shape.head.highest + 3, INT16_MIN);
-    const auto vertex = [&](int i) {
-        int place[3];
-        model->getVertex(i, place);
-        return Vector{(double)place[0], (double)place[1], (double)place[2]};
-    };
-    for (int i = 0; i < model->vertexCount; i++) {
-        int place[3];
-        model->getVertex(i, place);
-        for (int k = 0; k < 3; k++) {
-            shape.vertices.push_back((int16_t)place[k]);
-            shape.head.lowest[k] = std::min(shape.head.lowest[k], (int16_t)place[k]);
-            shape.head.highest[k] = std::max(shape.head.highest[k], (int16_t)place[k]);
-        }
-    }
-    struct Drawn {
-        bool isSeeThrough;
-        int texture;
-        scene::Face face;
-        scene::FaceUv uv;
-    };
-    std::vector<Drawn> all;
-    Textures& textures = *client_.rasteriser.textures;
-    for (int i = 0; i < model->triangleCount; i++) {
-        SoftwareModel::ShownTriangle from;
-        if (!model->getShown(i, from)) continue;
-        Drawn drawn = {from.alpha != 0, -1, {}, {}};
-        drawn.face.alpha = (uint16_t)from.alpha;
-        for (int k = 0; k < 3; k++) {
-            drawn.face.corners[k] = (uint16_t)from.corners[k];
-            drawn.face.colors[k] = (uint16_t)from.colors[k];
-        }
-        if (from.texture != -1) {
-            const Texels texels = from.alpha <= 10 ? client_.rasteriser.texelsOf(from.texture) : Texels();
-            if (texels != nullptr) {
-                drawn.texture = textureOf(texels, textures.info(from.texture).opaque);
-                // Where the corners are between those of the texture, seen from straight above them. SD looks from the camera
-                // instead, which is the same for all that lie in the texture's plane.
-                const Vector p = vertex(from.p), right = vertex(from.m) - p, down = vertex(from.n) - p;
-                const double rr = dot(right, right), dd = dot(down, down), rd = dot(right, down), whole = rr * dd - rd * rd;
-                for (int k = 0; k < 3 && whole != 0; k++) {
-                    const Vector corner = vertex(from.corners[k]) - p;
-                    const double alongRight = dot(corner, right), alongDown = dot(corner, down);
-                    drawn.uv.uv[k][0] = toUv((alongRight * dd - alongDown * rd) / whole);
-                    drawn.uv.uv[k][1] = toUv((alongDown * rr - alongRight * rd) / whole);
-                }
-                for (uint16_t& light : drawn.face.colors) light = std::min(light, (uint16_t)255);
-            } else {
-                for (uint16_t& color : drawn.face.colors) color = (uint16_t)colors::shade(textures.info(from.texture).averageColor, color);
-            }
-        }
-        all.push_back(drawn);
-    }
-    std::stable_sort(all.begin(), all.end(), [](const Drawn& a, const Drawn& b) { return a.isSeeThrough != b.isSeeThrough ? b.isSeeThrough : a.texture < b.texture; });
-    for (const Drawn& each : all) {
-        if (shape.groups.empty() || shape.groups.back().texture != each.texture || (shape.groups.back().isSeeThrough != 0) != each.isSeeThrough) {
-            shape.groups.push_back({each.texture, (uint32_t)shape.faces.size(), 0, (uint32_t)shape.uvs.size(), each.isSeeThrough});
-        }
-        shape.groups.back().faces++;
-        shape.faces.push_back(each.face);
-        if (each.texture != -1) shape.uvs.push_back(each.uv);
-    }
+    Shape shape = {SceneShape(client_, *model, *this), {}};
+    std::copy(shape.shape.lowest, shape.shape.lowest + 3, shape.head.lowest);
+    std::copy(shape.shape.highest, shape.shape.highest + 3, shape.head.highest);
     shapes_.push_back(shape);
     kept_.push_back(model);
     return shapeOf_[model.get()] = (int)shapes_.size() - 1;
@@ -126,7 +56,7 @@ int SceneSaver::shapeOf(const Ref<SoftwareModel>& model) {
 
 void SceneSaver::addModel(const Ref<SoftwareModel>& model, const ModelView& view, float bias, bool moves, bool seeThrough) {
     const uint32_t shape = (uint32_t)shapeOf(model);
-    const std::vector<scene::Group>& groups = shapes_[shape].groups;
+    const std::vector<scene::Group>& groups = shapes_[shape].shape.groups;
     if (!std::any_of(groups.begin(), groups.end(), [&](const scene::Group& each) { return (each.isSeeThrough != 0) == seeThrough; })) return;
     scene::Placement placement = {};
     view.toMatrix(placement.toCamera);
@@ -139,7 +69,7 @@ void SceneSaver::addModel(const Ref<SoftwareModel>& model, const ModelView& view
 
 void SceneSaver::addTriangle(const TriangleList::Triangle& triangle, const std::vector<ChipFiller::Vertex>& outline, const Texels& texels, bool isOpaque) {
     if (outline.size() < 3) return;
-    const int texture = texels != nullptr ? textureOf(texels, isOpaque) : -1;
+    const int texture = texels != nullptr ? textureOf(-1, texels, isOpaque) : -1;
     const uint32_t first = (uint32_t)(corners_.size() / 3), count = (uint32_t)outline.size() - 2;
     const auto add = [&](const ChipFiller::Vertex& from) {
         scene::Corner to = {from.x, from.y, from.near, {(uint8_t)from.red, (uint8_t)from.green, (uint8_t)from.blue, (uint8_t)((256 - triangle.alpha) >> 1)}, from.s, from.t, from.q, 0};
@@ -232,10 +162,10 @@ bool SceneSaver::write() {
     header.textures = putAll(textures.data(), textures.size(), sizeof(scene::Texture));
     std::vector<scene::Shape> shapes;
     for (Shape& each : shapes_) {
-        each.head.vertices = {put(each.vertices.data(), each.vertices.size() * 2), (uint32_t)each.vertices.size() / 3};
-        each.head.faces = putAll(each.faces.data(), each.faces.size(), sizeof(scene::Face));
-        each.head.groups = putAll(each.groups.data(), each.groups.size(), sizeof(scene::Group));
-        each.head.uvsAt = put(each.uvs.data(), each.uvs.size() * sizeof(scene::FaceUv));
+        each.head.vertices = {put(each.shape.vertices.data(), each.shape.vertices.size() * 2), (uint32_t)each.shape.vertices.size() / 3};
+        each.head.faces = putAll(each.shape.faces.data(), each.shape.faces.size(), sizeof(scene::Face));
+        each.head.groups = putAll(each.shape.groups.data(), each.shape.groups.size(), sizeof(scene::Group));
+        each.head.uvsAt = put(each.shape.uvs.data(), each.shape.uvs.size() * sizeof(scene::FaceUv));
         shapes.push_back(each.head);
     }
     header.shapes = putAll(shapes.data(), shapes.size(), sizeof(scene::Shape));

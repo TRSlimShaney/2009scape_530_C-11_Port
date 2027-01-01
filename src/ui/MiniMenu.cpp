@@ -33,6 +33,8 @@
 #include "ui/Selection.h"
 #include "ui/InterfaceInput.h"
 #include "ui/ScreenAreas.h"
+#include "config/ConsoleProfile.h"
+#include "ui/NativeLayout.h"
 
 namespace rt4 {
 
@@ -178,14 +180,36 @@ void drawStyled(Client& client, Hidden& my) {
     }
 }
 
-Text tooltipText(Client& client) {
+Text moreOptionsText(Client& client) { return Text::number(client.miniMenu.size() - 2) + LocalizedText::of(Phrase::MOREOPTIONS); }
+
+Text tooltipText(Client& client, bool tellsMore = true) {
     const int size = client.miniMenu.size();
     Text text;
     if (size < 2 && client.selection.kind == Selection::ITEM) text = LocalizedText::of(Phrase::USE) + LocalizedText::of(Phrase::MINISEPARATOR) + client.selection.itemName + " ->";
     else if (size < 2 && client.selection.kind == Selection::COMPONENT) text = client.selection.verb + LocalizedText::of(Phrase::MINISEPARATOR) + client.selection.name + " ->";
     else text = client.miniMenu.top().text();
-    if (size > 2) text = text + "<col=ffffff> / " + Text::number(size - 2) + LocalizedText::of(Phrase::MOREOPTIONS);
+    if (size > 2 && tellsMore) text = text + "<col=ffffff> / " + moreOptionsText(client);
     return text;
+}
+
+// Not in the original: in lines that end before what is at the right. What more there is has a line of its own then.
+std::vector<Text> tooltipLines(Client& client, int width) {
+    const Font& font = *client.fonts.b12Full;
+    const auto fits = [&](const Text& text) { return font.getStringWidth(text) + text.length() / 3 <= width; };  // with its random gaps
+    const Text whole = tooltipText(client);
+    if (fits(whole)) return {whole};
+    const Text option = tooltipText(client, false);
+    std::vector<Text> lines = {option};
+    if (!fits(option)) lines = font.splitParagraph(option, width - option.length() / 3);
+    std::string color;  // goes on in the next line
+    for (Text& line : lines) {
+        line = Text(color) + line;
+        const std::string all = line.bytes();
+        const size_t at = all.rfind("<col="), end = all.rfind("</col>");
+        color = at == std::string::npos || (end != std::string::npos && end > at) ? std::string() : all.substr(at, all.find('>', at) + 1 - at);
+    }
+    if (client.miniMenu.size() > 2) lines.push_back(moreOptionsText(client));
+    return lines;
 }
 
 } // namespace
@@ -289,6 +313,13 @@ void MiniMenu::draw() {
 
 void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     if (size() < 2 && client_.selection.kind == Selection::NONE) return;
+    if (component == nullptr && ConsoleProfile::isNative()) {
+        for (const Text& line : tooltipLines(client_, NativeLayout::rightOfHints() - left - 4)) {
+            client_.fonts.b12Full->renderIrregular(client_, line, left + 4, top + LINE_HEIGHT, random, tooltipSeed);
+            top += LINE_HEIGHT;
+        }
+        return;
+    }
     const Text text = tooltipText(client_);
     if (component == nullptr) {
         const int more = client_.fonts.b12Full->renderIrregular(client_, text, left + 4, top + LINE_HEIGHT, random, tooltipSeed);

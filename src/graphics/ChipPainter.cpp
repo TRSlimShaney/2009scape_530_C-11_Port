@@ -141,6 +141,11 @@ void ChipPainter::begin(int width, int height) {
     scaleX_ = scaleX;
     scaleY_ = scaleY;
     counts = Counts();
+    setUp();
+}
+
+// What the chip has to know before all else, as the scene uses it in its own way
+void ChipPainter::setUp() {
     hasColor_ = false;
     isScissored_ = true;
     set(PRMODECONT, 1);
@@ -201,6 +206,7 @@ void ChipPainter::drawScene(int x, int y, int width, int height) {
     if (left >= right || top >= bottom) return;
     flush();
     chip_.drawScene(left, top, right - left, bottom - top);
+    setUp();
 }
 
 // ---- the atlas -----------------------------------------------------------------------------

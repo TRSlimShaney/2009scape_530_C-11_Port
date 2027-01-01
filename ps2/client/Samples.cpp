@@ -31,15 +31,18 @@ const char* s_source = "nothing";
 int groupOf(int part) {
     switch (part) {
         case clocks::SCENE: case clocks::TRIANGLES: return SCENE;
-        case clocks::MODELS: return MODELS;
+        case clocks::MODELS: case clocks::POSING: return MODELS;
         case clocks::HUD: case clocks::FRAME: return HUD;
         case clocks::MINIMAP: return MINIMAP;
-        case clocks::POSING: return -1;  // is known, and done another way later
+        case clocks::CHAIN: return CHAIN;
+        case clocks::WAITING: return -1;
         default: return STEPS;
     }
 }
 
 } // namespace
+
+void (*whenTimer)() = nullptr;
 
 void take(uint32_t at) {
     if (s_count < MOST) s_taken[s_count] = at | (uint32_t)clocks::current() << 25;
@@ -122,6 +125,7 @@ s32 onTimer(s32, void*, void* given) {
     } else if (s_from != NEITHER) {
         take(from[s_from] & 0x1FFFFFF);
     }
+    if (whenTimer != nullptr) whenTimer();
     ExitHandler();
     return 0;
 }

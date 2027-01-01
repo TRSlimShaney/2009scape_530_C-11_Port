@@ -59,6 +59,7 @@ public:
     // Everything is in pixels of the large picture, of width by height.
     void begin(int width, int height);
     void end();
+    void flush();  // sends what there is so far
 
     void fill(const Clip& clip, int x, int y, int width, int height, int rgb, int alpha = 256);
     void drawLine(const Clip& clip, int x1, int y1, int x2, int y2, int rgb);
@@ -114,7 +115,7 @@ private:
 
     void set(int address, uint64_t value);
     void closeTag();
-    void flush();
+    void setUp();
     void setColor(int rgb, int alpha);
     void setTexture(bool isMap);
     void setScissor(const Clip& clip);

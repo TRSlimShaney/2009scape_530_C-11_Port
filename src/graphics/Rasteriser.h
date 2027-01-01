@@ -21,6 +21,7 @@ class Client;
 class ChipFiller;
 class Textures;
 class SceneSaver;
+class SceneTaker;
 class SoftwareModel;
 class TriangleList;
 
@@ -88,12 +89,14 @@ public:
     // start go by way of a TriangleList. They are on the picture when it is gone.
     bool usesList;  // in SD's console profile it is
     bool fillsAsChip = false;  // the list, with ChipFiller
+    SceneTaker* taker = nullptr;  // takes the scene at once, without a list. Needs usesDepth and fillsAsChip.
     bool leavesOut = false;    // for ps2/client: what the list has is thrown away, as a console's own chips would draw it
     // And a trial: the list has the depth of each triangle, and most models as a whole. A PlayStation 2's vector unit would
     // turn those and hand their triangles to the chip in any order; here SoftwareModel::drawAsUnit does. Needs the other two.
     bool usesDepth = false;
     float depthBias = 0;  // of what is drawn next: how much nearer it counts, at 3000 (as GlRenderer::setDepthBias)
     bool isGround = false;  // what is drawn next leaves no depth: whatever comes later and stands on it is before it
+    bool isTaken() const { return taker != nullptr && isListing(); }
     bool takesModels() const { return usesDepth && fillsAsChip && isListing(); }
     void addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough, bool moves);  // moves: it was made for this frame
     // Writes the next scene that is drawn to a file. False if it isn't drawn with whole models.

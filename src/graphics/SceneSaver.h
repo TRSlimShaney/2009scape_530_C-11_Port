@@ -12,6 +12,7 @@
 #include "graphics/ChipFiller.h"
 #include "graphics/ModelView.h"
 #include "graphics/Posing.h"
+#include "graphics/SceneShape.h"
 #include "graphics/Texels.h"
 #include "graphics/TriangleList.h"
 #include "ps2/SceneFile.h"
@@ -21,7 +22,7 @@ namespace rt4 {
 class Client;
 class SoftwareModel;
 
-class SceneSaver {
+class SceneSaver : private SceneShape::Places {
 public:
     SceneSaver(Client& client, const std::string& path);
     ~SceneSaver();
@@ -37,10 +38,7 @@ public:
 
 private:
     struct Shape {
-        std::vector<int16_t> vertices;
-        std::vector<scene::Face> faces;
-        std::vector<scene::FaceUv> uvs;
-        std::vector<scene::Group> groups;
+        SceneShape shape;
         scene::Shape head;
     };
 
@@ -67,7 +65,7 @@ private:
     std::vector<scene::Corner> corners_;
     std::vector<scene::Step> steps_;
 
-    int textureOf(const Texels& texels, bool isOpaque);
+    virtual int textureOf(int id, const Texels& texels, bool isOpaque) override;
     int shapeOf(const Ref<SoftwareModel>& model);
     scene::Step& step(const scene::Step& next);
 };

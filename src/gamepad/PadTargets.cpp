@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
 #include "core/Arithmetic.h"
 #include "core/Array.h"
@@ -38,6 +39,8 @@
 #include "world/Tile.h"
 #include "world/User.h"
 #include "graphics/ModelPicks.h"
+#include "config/ConsoleProfile.h"
+#include "ui/NativeLayout.h"
 
 namespace rt4 {
 
@@ -69,6 +72,11 @@ struct PadTargets::Hidden {
     double east = 0.0, north = 1.0;
     int x = -1, y = -1;  // the target's label on the canvas
     int left = 0, top = 0, width = 0, height = 0;
+    // What can be done with each kind of scenery. All that is about is looked at for each picture, which is more than the
+    // list of types keeps on a console: it would read their files again and again.
+    enum Use : uint8_t { VARIES = 1, HAS_OPTIONS = 2, CLOSES = 4, TAKES_ITEMS = 8 };
+    std::unordered_map<int, uint8_t> uses;
+    int usesVersion = -1;
 };
 
 namespace {
@@ -124,16 +132,35 @@ void add(Client& client, Hidden& my, int64_t key, Kind kind, int x0, int y0, int
     else my.near.push_back(t);
 }
 
+int useOf(const LocType* type) {
+    static const Text CLOSE = "Close";
+    if (type == nullptr) return 0;
+    return (hasOption(type->ops) ? Hidden::HAS_OPTIONS : 0) | (hasOption(type->ops, CLOSE) ? Hidden::CLOSES : 0) | (type->interactable != 0 ? Hidden::TAKES_ITEMS : 0);
+}
+
+int useOf(Client& client, Hidden& my, int id) {
+    if (my.usesVersion != client.locTypes.version) {
+        my.usesVersion = client.locTypes.version;
+        my.uses.clear();
+    }
+    const auto known = my.uses.find(id);
+    if (known != my.uses.end() && known->second != Hidden::VARIES) return known->second;
+    const Ref<LocType> type = client.locTypes.get(id);
+    if (type != nullptr && type->variants) {  // what it is now can change at any time
+        my.uses[id] = Hidden::VARIES;
+        return useOf(type->getVariant(client).get());
+    }
+    if (my.uses.size() > 1000) my.uses.clear();
+    return my.uses[id] = (uint8_t)useOf(type.get());
+}
+
 void addLoc(Client& client, Hidden& my, int64_t key, int x, int y, int xFine, int yFine, int above, int x0, int y0, int x1, int y1) {
     if (key == 0 || (((int)key >> 29) & 3) != LOC) return;
     // scenery is on each of its tiles
     if (((int)key & 0x7F) != x || ((int)key >> 7 & 0x7F) != y) return;
-    Ref<LocType> type = client.locTypes.get((int)ushr64(key, 32) & 2147483647);
-    if (type != nullptr && type->variants) type = type->getVariant(client);
-    if (type == nullptr) return;
-    static const Text CLOSE = "Close";
-    if (!hasOption(type->ops) && !(usingSomething(client) && type->interactable != 0)) return;
-    add(client, my, key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, hasOption(type->ops, CLOSE) ? 3.0 : 0.5);
+    const int use = useOf(client, my, (int)ushr64(key, 32) & 2147483647);
+    if ((use & Hidden::HAS_OPTIONS) == 0 && !(usingSomething(client) && (use & Hidden::TAKES_ITEMS) != 0)) return;
+    add(client, my, key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, (use & Hidden::CLOSES) != 0 ? 3.0 : 0.5);
 }
 
 void addLocs(Client& client, Hidden& my, int x, int y) {
@@ -271,8 +298,11 @@ void label(Client& client, Hidden& my) {
     const int gap = 5, width = PadDraw::buttonWidth(client, Gamepad::A) + gap + PadDraw::textWidth(client, what)
                                 + (later ? gap + PadDraw::textWidth(client, LATER) : 0)
                                 + (more ? gap * 3 + PadDraw::buttonWidth(client, Gamepad::X) + gap + PadDraw::textWidth(client, MORE) : 0);
-    int x = std::max(my.left + 6, std::min(my.x - width / 2, my.left + my.width - width - 6));
-    const int y = std::max(my.top + 24, std::min(my.y - PadDraw::HEIGHT, my.top + my.height - PadDraw::HEIGHT - 6));
+    // Not over the points at the top of the small layout, nor behind its minimap while that is there
+    const bool isNative = ConsoleProfile::isNative();
+    const int right = isNative && NativeLayout::hasMap() ? NativeLayout::rightOfHints() : my.left + my.width, highest = isNative ? std::max(NativeLayout::bottomOfPoints() + 4, 24) : 24;
+    int x = std::max(my.left + 6, std::min(my.x - width / 2, right - width - 6));
+    const int y = std::max(my.top + highest, std::min(my.y - PadDraw::HEIGHT, my.top + my.height - PadDraw::HEIGHT - 6));
     PadDraw::fill(client, x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 120);
     x += PadDraw::button(client, Gamepad::A, x, y) + gap;
     PadDraw::text(client, what, x, y, 0xFFFFFF);

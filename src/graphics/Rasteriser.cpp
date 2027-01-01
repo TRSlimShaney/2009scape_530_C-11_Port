@@ -18,6 +18,7 @@
 #include "core/Random.h"
 #include "graphics/ChipFiller.h"
 #include "graphics/SceneSaver.h"
+#include "graphics/SceneTaker.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/SoftwareRaster.h"
@@ -280,6 +281,10 @@ Rasteriser::Listing::Listing(Rasteriser& rasteriser) : rasteriser_(rasteriser), 
     if (!rasteriser_.list_) rasteriser_.list_.reset(new TriangleList());
     rasteriser_.listPicture_ = rasteriser_.client_.raster.pixels.data();
     rasteriser_.counts = Counts();
+    if (rasteriser_.taker != nullptr) {
+        rasteriser_.taker->begin();
+        return;
+    }
     if (!rasteriser_.chip_) rasteriser_.chip_.reset(new ChipFiller());
     rasteriser_.list_->hasDepths = rasteriser_.chip_->usesDepth = rasteriser_.usesDepth && rasteriser_.fillsAsChip;
     if (rasteriser_.chip_->usesDepth && !rasteriser_.leavesOut) rasteriser_.chip_->clearDepths(rasteriser_.width * rasteriser_.height);
@@ -290,6 +295,11 @@ Rasteriser::Listing::Listing(Rasteriser& rasteriser) : rasteriser_(rasteriser), 
 
 Rasteriser::Listing::~Listing() {
     if (!isOn_) return;
+    if (rasteriser_.taker != nullptr) {
+        rasteriser_.taker->end();
+        rasteriser_.listPicture_ = nullptr;
+        return;
+    }
     rasteriser_.fillList();
     rasteriser_.listPicture_ = nullptr;
     if (!rasteriser_.saver_) return;
@@ -463,6 +473,7 @@ void Rasteriser::mark(int x, int y) {
         client_.raster.pixels[origin_ + y * client_.raster.width + x] |= MARK;
         return;
     }
+    if (taker != nullptr) return;
     TriangleList::Triangle one = {};
     one.kind = TriangleList::MARK;
     one.corners[0] = {x, y, 0};
@@ -478,6 +489,7 @@ void Rasteriser::fillTriangle(const Point& a, const Point& b, const Point& c, in
         counts.leftOut++;
         return;
     }
+    if (taker != nullptr) return taker->addPlain(true, alpha, a, b, c, rgb, depthBias, isGround);
     toList([&](TriangleList& list) { return list.addPlain(true, alpha, a, b, c, rgb); });
 }
 
@@ -488,6 +500,7 @@ void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point
         counts.leftOut++;
         return;
     }
+    if (taker != nullptr) return taker->addPlain(false, alpha, a, b, c, 0, depthBias, isGround);
     toList([&](TriangleList& list) { return list.addPlain(false, alpha, a, b, c, 0); });
 }
 
@@ -563,7 +576,8 @@ void Rasteriser::fillTexture(const Point& a, const Point& b, const Point& c, con
         counts.leftOut++;
         return;
     }
-    const TriangleList::Triangle one = {onModel ? TriangleList::MODEL_TEXTURE : TriangleList::GROUND_TEXTURE, alpha, {a, b, c}, 0, 0, p, m, n, false, 0};
+    const TriangleList::Triangle one = {onModel ? TriangleList::MODEL_TEXTURE : TriangleList::GROUND_TEXTURE, alpha, {a, b, c}, 0, 0, p, m, n, isGround, 0};
+    if (taker != nullptr) return taker->addTextured(one, texture, texels, depthBias);
     toList([&](TriangleList& list) { return list.addTextured(one, texture, texels); });
 }
 

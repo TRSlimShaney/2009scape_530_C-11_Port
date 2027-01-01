@@ -8,7 +8,7 @@ namespace clocks {
 
 enum Part {
     STEP, PACKETS, PLAYERS, NPCS, SCRIPTS,                             // of the game's steps, 50 each second
-    FRAME, HUD, MINIMAP, SCENE, MODELS, POSING, TRIANGLES,             // of each picture
+    FRAME, HUD, MINIMAP, SCENE, MODELS, POSING, TRIANGLES, CHAIN, WAITING,  // of each picture
     PARTS
 };
 enum Phase { START, QUIET, CROWD, FIGHT, PHASES };

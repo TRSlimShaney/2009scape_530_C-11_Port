@@ -1,0 +1,28 @@
+// Not in the original: takes SD's scene while the client draws it, for a console whose own chips draw it (ps2/client/Live). Rasteriser
+// hands over whole models, and the triangles between them, in the order that they are drawn, from back to front.
+#ifndef RT4_SCENETAKER_H
+#define RT4_SCENETAKER_H
+
+#include "graphics/ModelView.h"
+#include "graphics/Texels.h"
+#include "graphics/TriangleList.h"
+
+namespace rt4 {
+
+class SoftwareModel;
+
+class SceneTaker {
+public:
+    virtual ~SceneTaker() {}
+    virtual void begin() = 0;
+    // A model may be in memory that the next one uses again: nothing of it can be kept without a copy, but for what it
+    // doesn't change (SoftwareModel::Identity).
+    virtual void addModel(SoftwareModel& model, const ModelView& view, float bias) = 0;
+    virtual void addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Rasteriser::Point& b, const Rasteriser::Point& c, int rgb, float bias, bool isGround) = 0;
+    virtual void addTextured(const TriangleList::Triangle& triangle, int texture, const Texels& texels, float bias) = 0;
+    virtual void end() = 0;
+};
+
+} // namespace rt4
+
+#endif

@@ -42,12 +42,17 @@ Triangles seen from behind are sent and turned, too, and only then left out.
 
 ## The client itself
 
-`client/` runs the real client on the console, to see how long its logic and its interface take. It logs in to a server that is only a recording, stands in a crowd and in a fight, and shows the times. Nothing of the scene is drawn but a last picture, and there is no sound: `client/Layer.cpp` has what the client needs of the system, and most of it does nothing. The clock is not a real one, so the client does the same on every computer: the check value of the console has to be the one of the PC.
+`client/` runs the real client on the console, to see how long its logic and its interface take. It logs in to a server that is only a recording, stands in a crowd and in a fight, and shows the times. There is no sound: `client/Layer.cpp` has what the client needs of the system, and most of it does nothing. The clock is not a real one, so the client does the same on every computer: the check value of the console has to be the one of the PC.
 
-`client/build.sh` tells how to build it. It runs the test on the PC first, which also finds out which parts of the game's files it needs; these go into the program.
+`client/build.sh` tells how to build it. It makes two programs: `client-test.elf`, in which the game looks as if in slow motion, since each picture is 20 milliseconds or a little more of it, and `client-real-time.elf`, in which it goes as fast as it should and leaves out pictures. The times and the check value are those of the first. It runs the test on the PC first, which also finds out which parts of the game's files it needs; these go into the program.
 
-A timer also looks about a thousand times a second at which function the console is in (`client/Samples.cpp`). The results are three pages that take turns: the times, the functions of the scene and of making models, and those of the interface and of the pictures that took longer than 200 milliseconds.
+A timer also looks about a thousand times a second at which function the console is in (`client/Samples.cpp`). The results are four pages that take turns: the times, how much there was to draw, the functions of the scene and of making models, and those of the interface and of the pictures that took longer than 200 milliseconds.
 
 What is not the scene is drawn by the graphics chip, at the television's 512 x 448: `src/graphics/ChipPainter` makes what the chip reads, and `client/Screen.cpp` sends it. On a PC `src/graphics/ChipScreen` stands for the chip; `-Drt4.console=sd -Drt4.native` shows the whole game that way.
+
+The scene goes to the chip by way of vector unit 1, as in the first test, but each picture's scene and interface are one chain for the DMA controller (`client/Chain.cpp`). There is room for two: while one is drawn, the client makes the next. `client/Live.cpp` keeps each model the way the vector unit takes it, for as long as it is on the picture, and only writes what changes: where it is, and the corners of what moves. A model that is new, or too near, costs the processor more. On a PC `client/SceneChip.cpp` and `Hardware.h` stand for the chip and the vector unit, and the test leaves `client-test.ppm` (by the chip) and `client-soft.ppm` (by the software renderer, a little later) there.
+
+"Waiting for the chip" in the results is the time in which the processor was done and the picture before wasn't. "Pictures a second" has the steps of the game in it, of which there are always 50 a second.
+
 
 The interfaces are laid out for those 512 x 448 pixels (`src/ui/NativeLayout`), so that text stays sharp: the tabs in one row, a lower chat, and nothing of importance in the 16 pixels at each side, which a television may not show. The minimap is there while the right stick's button is held, or always, if the menu says so; without a controller, as in this test, it is always there.

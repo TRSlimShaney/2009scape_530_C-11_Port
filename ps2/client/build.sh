@@ -19,7 +19,7 @@ export forConsole="$common -G0 -D_EE -ffunction-sections -fdata-sections -I$sdk/
 
 # Files.cpp, Random.cpp, MonotonicClock.cpp and FileOnDisk.cpp have others here in their place.
 for folder in core cache config audio graphics graphics/ops world net ui script gamepad client; do ls "$root/src/$folder/"*.cpp; done | grep -v 'core/Files\.cpp\|core/Random\.cpp\|core/MonotonicClock\.cpp\|FileOnDisk\.cpp' > sources
-ls "$root/src/CountedHeap.cpp" "$root/ps2/client/"*.cpp "$root/ps2/client/"*.c "$root/third_party/zlib/"*.c "$root/third_party/zstd/"*/*.c >> sources
+ls "$root/src/CountedHeap.cpp" "$root/ps2/Frame.cpp" "$root/ps2/client/"*.cpp "$root/ps2/client/"*.c "$root/third_party/zlib/"*.c "$root/third_party/zstd/"*/*.c >> sources
 compile() {
     name=$(echo "${2#"$root/"}" | tr / _).o
     case $1,$2 in
@@ -34,11 +34,12 @@ export -f compile 2>/dev/null || { echo "run it with bash"; exit 1; }
 for kind in pc ee; do xargs -P "${JOBS:-8}" -I{} bash -c "compile $kind {}" < sources; done
 
 case $(uname) in MINGW*|MSYS*) system=-ldbghelp;; *) system=-lpthread;; esac
+"$PS2DEV/dvp/bin/dvp-as" "$root/ps2/vu1.vsm" -o vu1.o
 printf '#include <stdint.h>\nconst uint32_t functionCount = 0;\nconst struct { uint32_t at; const char* name; } functions[1] = {{0, 0}};\nchar _ftext[1], _etext[1];\n' > none.c
 $CXX -x c none.c -c -o pc/none.o
 $CXX pc/*.o -o client-test.exe $system
-./client-test.exe recording pack "$cache/" > gather.txt
-./client-test.exe recording pack > check.txt
+./client-test.exe recording pack vu1.o "$cache/" > gather.txt
+./client-test.exe recording pack vu1.o > check.txt
 tail -6 check.txt
 grep -q ', 0 reads outside the pack' check.txt
 
@@ -50,7 +51,7 @@ sed -e 's/^\( *\)text PT_LOAD.*/&\n  pack PT_LOAD;/' \
 mips64r5900el-ps2-elf-gcc -G0 -c "$root/ps2/client/data.S" -o ee/data.o -Wa,-I.
 packAt=$(printf 0x%x $(( (0x1F00000 - $(wc -c < pack)) & ~127 )))
 wrapped=$({ sed -n 's/^TIMED([A-Z]*, \([_A-Za-z0-9]*\))$/\1/p; s/.*__real_\(_Z[_A-Za-z0-9]*\).*/\1/p' "$root/ps2/client/Clocks.cpp"; sed -n 's/^extern "C".* __wrap_\([_A-Za-z0-9]*\)(.*/\1/p' "$root/ps2/client/main.cpp"; } | sort -u | sed 's/^/-Wl,--wrap=/')
-link() { mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o client-test.elf ee/*.o -L"$sdk/ee/lib" -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--defsym=PACK_AT=$packAt $wrapped -ldebug -leedebug -ldraw -lgraph -ldma; }
+link() { mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o client-test.elf ee/*.o vu1.o -L"$sdk/ee/lib" -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--defsym=PACK_AT=$packAt -Wl,--defsym=RealTime=${realTime:-0} $wrapped -ldebug -leedebug -ldraw -lgraph -ldma; }
 # Twice: the second time with the names of the functions, which come after them in the program and so don't move them.
 echo 'const unsigned functionCount = 0; const struct { unsigned at; const char* name; } functions[1];' > functions.c
 mips64r5900el-ps2-elf-gcc -G0 -c functions.c -o ee/functions.o
@@ -68,4 +69,11 @@ link
 mips64r5900el-ps2-elf-nm -n client-test.elf | grep -i ' [tw] ' > again.txt
 grep -i ' [tw] ' names.txt | cmp - again.txt
 mips64r5900el-ps2-elf-strip --strip-all client-test.elf
-ls -l client-test.elf
+cp client-test.elf client-steady.elf
+# And once more for a game that goes as fast as it should (isRealTime in main.cpp)
+realTime=1 link
+mips64r5900el-ps2-elf-strip --strip-all client-test.elf
+mv client-test.elf client-real-time.elf
+mv client-steady.elf client-test.elf
+! cmp -s client-test.elf client-real-time.elf || { echo "the two programs are the same"; exit 1; }
+ls -l client-test.elf client-real-time.elf
