@@ -19,6 +19,7 @@
 #include "client/Client.h"
 #include "config/ConsoleProfile.h"
 #include "core/ErrorLog.h"
+#include "core/Files.h"
 #include "core/MemoryUse.h"
 #include "core/OneThread.h"
 #include "core/Options.h"
@@ -53,8 +54,8 @@ void tell(const char* text) {
 
 [[noreturn]] void stop(const char* why) {
     init_scr();
-    tell("");
-    tell("THE CLIENT STOPPED");
+    tell("\n\n");  // below what a television may cut off
+    tell("THE CLIENT STOPPED\n");
     tell(why);
     if (!lastError().empty()) tell(("The last error: " + lastError()).c_str());
     for (;;) SleepThread();
@@ -124,6 +125,11 @@ int main(int argc, char** argv) {
     tell(("The game is in " + folder).c_str());
     drive::useFolder(folder);
     chdir(folder.c_str());  // for config.json
+    for (const char* const name : {"console_media.dat", "console_places.dat", "simple_models.dat"}) {  // without them it would have to make all of it as it goes
+        std::FILE* const file = files::open(std::string("cache/runescape/") + name, "rb");
+        if (file == nullptr) stop((std::string("cache/runescape/") + name + " isn't there. On a computer, rt4-media makes it from the game's files: see README.md.").c_str());
+        std::fclose(file);
+    }
     options::set("clientHomeOverride", folder);
     modules::loadDevices();
     ticks::start();
