@@ -3,6 +3,7 @@
 
 #include <vector>
 
+#include "core/Array.h"
 #include "core/Object.h"
 #include "core/Owned.h"
 
@@ -23,10 +24,14 @@ public:
     ~Js5MasterIndex();
 
     bool isReady();  // asks for the list until it has come
+    // Not in the original: makes the list from the indexes on the drive, as if the server had just these. False if one is missing.
+    bool makeFrom(Cache& masterCache, int archives);
     Js5CachedResourceProvider& getResourceProvider(int archive, Borrowed<Cache> cache, Borrowed<Cache> masterCache);
     void processResourceProviders();
 
 private:
+    void use(const Array<int8_t>& list);
+
     const Borrowed<Js5NetQueue> netQueue_;
     const Borrowed<Js5CacheQueue> cacheQueue_;
     Ref<Js5NetRequest> request_;

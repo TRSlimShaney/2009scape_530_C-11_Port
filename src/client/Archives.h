@@ -41,6 +41,7 @@ public:
     void openFiles(int cacheId);
     bool open();  // false until the server's list of them has come
     int indexPercentage();
+    bool isWithoutServer() const;  // a console that has reached none
     const char* update();  // once each cycle; gives what is wrong if there is no use in going on
     void close();
 

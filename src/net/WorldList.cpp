@@ -204,6 +204,14 @@ int WorldList::fetch() {
     }
 }
 
+void WorldList::haveOnly(int id) {
+    countries.assign(1, Country());
+    World& world = hidden->worlds[id];
+    world.id = minId = maxId = id;
+    world.flags = World::MEMBERS;
+    sorted.assign(1, &world);
+}
+
 const World* WorldList::find(int id) {
     Hidden& my = *hidden;
     const auto world = my.worlds.find(id);

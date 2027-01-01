@@ -99,6 +99,7 @@ void start() {
     at(MODE) = 0x2 | 0x40 | 0x80 | 0x100 | 0xC00;  // starts again at COMPARE, and interrupts there
 }
 
+int gameThread() { return s_game; }
 bool isGameThread() { return s_game < 0 || GetThreadId() == s_game; }
 
 void startThread(void (*run)(), int stack, int priority) {

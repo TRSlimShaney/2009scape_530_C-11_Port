@@ -4,6 +4,7 @@
 #include "cache/Cache.h"
 #include "cache/Js5CacheQueue.h"
 #include "cache/Js5CachedResourceProvider.h"
+#include "cache/Js5Index.h"
 #include "cache/Js5NetQueue.h"
 #include "cache/Js5NetRequest.h"
 #include "core/Buffer.h"
@@ -30,8 +31,30 @@ bool Js5MasterIndex::isReady() {
         request_ = netQueue_->read(255, 0, 255, true);
     }
     if (request_->incomplete) return false;
-    buffer_ = makeOwned<Buffer>(request_->getData());
-    providers_.resize((size_t)((buffer_->data.length() - START) / ENTRY));
+    use(request_->getData());
+    return true;
+}
+
+void Js5MasterIndex::use(const Array<int8_t>& list) {
+    buffer_ = makeOwned<Buffer>(list);
+    providers_.resize((size_t)((list.length() - START) / ENTRY));
+}
+
+bool Js5MasterIndex::makeFrom(Cache& masterCache, int archives) {
+    Buffer list(START + archives * ENTRY);
+    list.offset = START;
+    try {
+        for (int i = 0; i < archives; i++) {
+            const Array<int8_t> data = masterCache.read(i);
+            if (data == nullptr) return false;
+            const int checksum = Buffer::crc32(data, data.length());
+            list.p4(checksum);
+            list.p4(Js5Index(data, checksum).version);
+        }
+    } catch (const Error&) {
+        return false;
+    }
+    use(list.data);
     return true;
 }
 

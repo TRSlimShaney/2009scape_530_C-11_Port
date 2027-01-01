@@ -34,6 +34,7 @@ const struct {
     {1, true, true, false},  {1, true, true, false}, {1, false, true, false},  {1, true, true, false},  {1, true, true, false},  {1, false, true, false}, {1, true, true, false}};
 const int COMPUTER_ID = 24;  // bytes
 const int REVISION = 530;
+const int PATIENCE = 1500;  // cycles between two tries when it goes on without the server
 
 // What the server answers, or what went wrong
 enum Response { NONE = -1, OUT_OF_DATE = 6, FULL = 7, FULL_TOO = 9, CANT_CONNECT = 1000, NO_ANSWER = 1001, BROKEN = 1002 };
@@ -48,6 +49,7 @@ struct Archives::Hidden {
     Owned<Cache> masterCache, caches[Archives::COUNT];
     Owned<Js5CacheQueue> cacheQueue;
     Owned<Js5MasterIndex> masterIndex;  // and what gets each archive
+    bool isWithoutServer = false;       // the list is of what the drive has
     Owned<Js5> archives[Archives::COUNT];
     // The connection until the queue has it
     Step step = CONNECT;
@@ -116,8 +118,9 @@ const char* checkErrors(Client& client, Hidden& my) {
         my.delay = std::min(250 * (errors - 1), 3000);
         client.gameServer.switchPort();
         if (errors >= 2 && response == OUT_OF_DATE) return "js5connect_outofdate";
+        if (my.isWithoutServer) my.delay = PATIENCE;
         if (errors >= 4 && response == NONE) return "js5crc";
-        if (errors >= 4 && (client.state == Client::STARTING || client.state == Client::LOADING)) {
+        if (!my.isWithoutServer && errors >= 4 && (client.state == Client::STARTING || client.state == Client::LOADING)) {
             if (response == FULL || response == FULL_TOO) return "js5connect_full";
             return response > 0 ? "js5connect" : "js5io";
         }
@@ -146,7 +149,12 @@ void Archives::openFiles(int cacheId) {
 bool Archives::open() {
     Hidden& my = *hidden;
     if (my.masterIndex == nullptr) my.masterIndex = makeOwned<Js5MasterIndex>(netQueue, my.cacheQueue);
-    if (!my.masterIndex->isReady()) return false;
+    if (!my.masterIndex->isReady()) {
+        // Not in the original: a console that reaches no server goes on with what its drive has, as far as that goes.
+        if (!ConsoleProfile::isOn() || netQueue->errors < 2 || !my.masterIndex->makeFrom(*my.masterCache, COUNT)) return false;
+        my.isWithoutServer = true;
+        my.delay = PATIENCE;
+    }
     for (int i = 0; i < COUNT; i++) {
         if (my.data != nullptr) my.caches[i] = makeOwned<Cache>(i, my.data, my.indexFiles[i], 1000000);
         providers[i] = my.masterIndex->getResourceProvider(i, my.caches[i], my.masterCache);
@@ -158,6 +166,8 @@ bool Archives::open() {
     }
     return true;
 }
+
+bool Archives::isWithoutServer() const { return hidden->isWithoutServer; }
 
 int Archives::mediaKind(int archive) {
     return archive == MODELS ? MediaFiles::MODEL : archive == SAMPLES ? MediaFiles::SAMPLE : archive == SOUNDS ? MediaFiles::EFFECT : MediaFiles::GROUP + archive;

@@ -54,6 +54,7 @@
 #include "core/Owned.h"
 
 #include "config/ConsoleProfile.h"
+#include "world/User.h"
 
 namespace rt4 {
 
@@ -216,6 +217,10 @@ bool fetchInterfaces(Client& client, Text& text) {
 }
 
 bool fetchWorlds(Client& client, Text& text) {
+    if (client.archives.isWithoutServer()) {  // not in the original
+        client.worlds.haveOnly(client.user.worldId);
+        return true;
+    }
     const int answer = client.worlds.fetch();
     if (answer == -1) text = phrase(Phrase::MAINLOAD135);
     else if (answer == 7 || answer == 9) client.fail("worldlistfull");

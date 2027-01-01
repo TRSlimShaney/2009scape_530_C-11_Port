@@ -4,7 +4,9 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <kernel.h>
@@ -14,7 +16,9 @@
 #include <sys/select.h>
 #include <unistd.h>
 
+#include "Ticks.h"
 #include "core/Errors.h"
+#include "core/PortFile.h"
 #include "platform/Net.h"
 
 extern "C" int _ps2sdk_ioctl(int file, int request, void* data);  // ps2sdkapi.h doesn't say that it is C
@@ -27,23 +31,65 @@ namespace {
 enum { LWIP_SOCKET_LEVEL = 0xFFF, LWIP_WITHOUT_WAITING = 8 };
 
 const int MOST_WAIT = 30;     // seconds, for what should come
-const int MOST_CONNECT = 10;  // the game stands still meanwhile
+const int MOST_CONNECT = 10;
+
+// The kit's threads for the internet would come after the game's, which doesn't pause while it loads. So the game's is the last one
+// while they start, and then they are put before it.
+struct GameWaits {
+    GameWaits() { ChangeThreadPriority(ticks::gameThread(), 125); }
+    ~GameWaits();
+};
+
+GameWaits::~GameWaits() {
+    for (int thread = 1; thread < 256; thread++) {
+        ee_thread_status_t status;
+        if (thread == ticks::gameThread() || ReferThreadStatus(thread, &status) < 0 || status.status == THS_DORMANT) continue;
+        if (status.current_priority < ticks::GAME_PRIORITY || status.current_priority > 126) continue;  // the last one is the kernel's own
+        std::printf("internet: thread %d had priority %d\n", thread, status.current_priority);
+        ChangeThreadPriority(thread, ticks::CONNECTING_PRIORITY - 1);
+    }
+    ChangeThreadPriority(ticks::gameThread(), ticks::GAME_PRIORITY);
+}
+
+// What network.txt says, such as "address=192.168.1.50"; 0 if it doesn't
+in_addr_t wantedAddress(const std::string& text, const std::string& name) {
+    const size_t at = text.find(name + "=");
+    unsigned a, b, c, d;
+    if (at == std::string::npos || std::sscanf(text.c_str() + at + name.size() + 1, "%u.%u.%u.%u", &a, &b, &c, &d) != 4) return 0;
+    return htonl(a << 24 | b << 16 | c << 8 | d);
+}
 
 // Tried again at the next connection if it doesn't work: the cable may have been put in since.
 void ensureStarted() {
-    static bool isLoaded = false, isReady = false;
+    static std::mutex mutex;
+    std::lock_guard<std::mutex> lock(mutex);
+    static bool isLoaded = false, isReady = false, isMissing = false;
     if (isReady) return;
+    if (isMissing) throw rt4::IoError("no network adapter");
+    const GameWaits waits;
     if (!isLoaded) {
         const int result = init_network_driver(true);
         std::printf("internet: modules: %d\n", result);
-        if (result != EEIP_INIT_STATUS_OK) throw rt4::IoError("no network adapter");
+        isMissing = result != EEIP_INIT_STATUS_OK;  // another try would say that all is well
+        if (isMissing) throw rt4::IoError("no network adapter");
         isLoaded = true;
     }
     eeip_network_config_t wanted;
     eeip_network_config_default_dhcp(&wanted);
+    const std::string text = rt4::PortFile::read("network.txt");
+    wanted.ip.addr = wantedAddress(text, "address");
+    if (wanted.ip.addr != 0) {
+        wanted.use_dhcp = false;
+        wanted.netmask.addr = wantedAddress(text, "mask");
+        wanted.gateway.addr = wantedAddress(text, "gateway");
+        if (wanted.netmask.addr == 0) wanted.netmask.addr = htonl(0xFFFFFF00);
+    }
     const int result = configure_eeip_network(&wanted);
     std::printf("internet: address: %d\n", result);
     if (result != EEIP_NET_STATUS_OK) throw rt4::IoError("no network");
+    ip_addr_t names = {};
+    names.addr = wantedAddress(text, "names");
+    if (!wanted.use_dhcp) dns_setserver(0, &names);
     isReady = true;
 }
 
@@ -154,7 +200,16 @@ std::string inNumbers(uint32_t address) {  // the first number highest
 
 } // namespace
 
-void Network::start(const std::function<void()>& job) { job(); }
+// An address takes some seconds, and a connection that nobody answers too: the game goes on meanwhile.
+// Before the game's thread, which doesn't pause at all while it loads.
+void Network::start(const std::function<void()>& job) {
+    ChangeThreadPriority(ticks::gameThread(), 125);  // or the new one wouldn't even begin
+    std::thread([job] {
+        ChangeThreadPriority(GetThreadId(), ticks::CONNECTING_PRIORITY);
+        ChangeThreadPriority(ticks::gameThread(), ticks::GAME_PRIORITY);
+        job();
+    }).detach();
+}
 
 std::unique_ptr<Socket> Network::connect(const std::string& host, int port) {
     ensureStarted();

@@ -15,8 +15,12 @@
 #include "../support/OriginalNames.h"
 #include "cache/DiskCache.h"
 #include "cache/Js5.h"
+#include "cache/Js5CacheQueue.h"
+#include "cache/Js5CachedResourceProvider.h"
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
+#include "cache/Js5MasterIndex.h"
+#include "cache/Js5NetQueue.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/Base37.h"
@@ -50,6 +54,24 @@ void rereads(DiskCache& cache) {
                 if (one == nullptr || other == nullptr || one.length() != other.length() || !std::equal(one.data(), one.data() + one.length(), other.data())) throw Error("Another file");
                 if (time == 0 && file % 50 != 0) break;
             }
+}
+
+// A console without a server makes the list of archives itself. Every index has to be taken as the right one then.
+void listFromDrive(DiskCache& cache, int archives) {
+    Cache indexes(255, cache.data, cache.masterIndex, 500000);
+    int present = 0;
+    while (present < archives && indexes.read(present) != nullptr) present++;
+    const Owned<Js5NetQueue> server = makeOwned<Js5NetQueue>();
+    const Owned<Js5CacheQueue> drive = makeOwned<Js5CacheQueue>();
+    Js5MasterIndex list(server, drive);
+    if (list.isReady()) throw Error("A list from nowhere");
+    if (present < archives && list.makeFrom(indexes, archives)) throw Error("A list of what isn't there");
+    if (!list.makeFrom(indexes, present) || !list.isReady()) throw Error("No list");
+    for (int i = 0; i < present; i++) {
+        Cache groups(i, cache.data, cache.file("idx" + S(i)), 1000000);
+        if (list.getResourceProvider(i, Borrowed<Cache>(&groups), Borrowed<Cache>(&indexes)).fetchIndex() == nullptr) throw Error("Another index");
+    }
+    drive->quit();
 }
 
 // A group made up here: files 0, 2 and 5, each in two pieces. Its index is as it would be in a cache.
@@ -155,6 +177,7 @@ int main(int argc, char** argv) {
         check("cache archives=" + S(archives) + " dat2=" + S(diskCache.data->length()));
         if (part == 0) rereads(diskCache);
         if (part == 0) pieces();
+        if (part == 0) listFromDrive(diskCache, archives);
         for (int archive = 0; archive < archives; archive++) {
             if (files::length(dir + "/main_file_cache.idx" + S(archive)) < 0) {
                 check("A " + S(archive) + " missing");

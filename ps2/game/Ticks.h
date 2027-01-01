@@ -9,10 +9,11 @@
 namespace ticks {
 
 // The lower, the more important
-enum { CONTROLLER_PRIORITY = 20, SENDING_PRIORITY = 24, MIXING_PRIORITY = 40, GAME_PRIORITY = 80 };
+enum { CONTROLLER_PRIORITY = 20, SENDING_PRIORITY = 24, MIXING_PRIORITY = 40, CONNECTING_PRIORITY = 60, GAME_PRIORITY = 80 };
 
 void start();                         // out of the game's thread
 bool isGameThread();
+int gameThread();
 void startThread(void (*run)(), int stack, int priority);
 enum Kind { EVERY_PICTURE, SOON, SAFELY };  // of the television, 60 or 50 a second; 200 a second; the same, but see above
 void wait(Kind kind);                 // until the next one. Only one thread can wait for each

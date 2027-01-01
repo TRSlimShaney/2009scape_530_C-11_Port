@@ -46,6 +46,7 @@ public:
 
     // Every cycle until it's done. -1: not yet, 0: done, otherwise what went wrong
     int fetch();
+    void haveOnly(int id);  // not in the original: a list without a server, of that one world
 
     const World* find(int id);  // null if there is none
     const Country& countryOf(const World& world);
