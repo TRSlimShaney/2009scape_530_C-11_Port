@@ -148,7 +148,7 @@ Live::Model* Live::find(SoftwareModel& model, bool& moves) {
         dropAll();
     }
     const Ref<SoftwareModel> kept = model.keptForIdentity();
-    const SceneShape shape(client_, *kept, *this);
+    SceneShape shape(client_, *kept, *this);
     if (shape.faces.empty()) return nullptr;
     if (!isKept || !shape.isComplete || flickers(identity)) {  // into the chain itself, which passes it over
         counts.forOne++;
@@ -188,6 +188,10 @@ Live::Model* Live::find(SoftwareModel& model, bool& moves) {
         }
         made->from = model.keptForIdentity();  // not "kept", which has worked out its colors
         made->used = picture_;
+        if (moves && made->hasSeeThrough) {  // as addModel() needs it
+            made->shape.reset(new SceneShape(std::move(shape)));
+            made->shapeUsed = picture_;
+        }
         counts.made++;
         counts.kept += made->bytes;
         counts.mostKept = std::max(counts.mostKept, counts.kept);
