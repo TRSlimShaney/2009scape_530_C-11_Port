@@ -154,6 +154,7 @@ void ChipPainter::begin(int width, int height) {
     scaleY_ = scaleY;
     isOwnSize_ = scaleX == 1 && scaleY == 1;
     counts = Counts();
+    if (narrows_.size() > 32) narrows_.clear();
     setUp();
 }
 
@@ -417,6 +418,55 @@ void ChipPainter::drawOwnSize(const Source& source, float left, float top, float
     counts.pictures++;
 }
 
+// Where a wide picture has the longest run of equal columns, if that is most of it. Three of them stay, so that the one between
+// has its like on both sides, where the chip mixes in some of it.
+const ChipPainter::Narrow& ChipPainter::narrowOf(const Source& source) {
+    Narrow& narrow = narrows_[source.id];
+    if (narrow.isKnown) return narrow;
+    narrow.isKnown = true;
+    const int size = source.kind == Source::COLORS || source.kind == Source::OPACITIES ? 4 : source.kind == Source::PLACES_OPACITIES ? 2 : 1, stride = source.width * size;
+    const uint8_t* const pixels = static_cast<const uint8_t*>(source.pixels);
+    int from = 0, best = 0, length = 0;
+    for (int x = 1; x <= source.width; x++) {
+        bool isEqual = x < source.width;
+        for (int y = 0; isEqual && y < source.height; y++) isEqual = std::memcmp(pixels + y * stride + x * size, pixels + y * stride + (x - 1) * size, (size_t)size) == 0;
+        if (isEqual) continue;
+        if (x - from > length) {
+            best = from;
+            length = x - from;
+        }
+        from = x;
+    }
+    if (length < source.width / 2) return narrow;
+    narrow.left = best + 1;
+    narrow.middle = length - 2;
+    narrow.width = source.width - length + 3;
+    narrow.pixels.resize((size_t)(narrow.width * source.height * size));
+    uint8_t* to = narrow.pixels.data();
+    for (int y = 0; y < source.height; y++) {
+        const uint8_t* const row = pixels + y * stride;
+        const int before = (narrow.left + 1) * size, after = narrow.width * size - before;
+        std::memcpy(to, row, (size_t)before);
+        std::memcpy(to + before, row + stride - after, (size_t)after);
+        to += before + after;
+    }
+    return narrow;
+}
+
+// "x" is where the source's own left edge would be.
+void ChipPainter::drawNarrow(const Clip& clip, const Source& source, const Narrow& narrow, float x, float y, float height, float u, float u2, float v, float v2, int alpha, int tint) {
+    Source part = source;
+    part.id = narrow.id.get();
+    part.width = narrow.width;
+    part.pixels = narrow.pixels.data();
+    const float left = (float)narrow.left, middle = (float)narrow.middle, right = left + middle;
+    const float until = std::min(u2, left), from = std::max(u, right);
+    draw(clip, part, x + u, y, until - u, height, u, v, until, v2, alpha, tint);
+    const float first = std::max(u, left), last = std::min(u2, right);
+    draw(clip, part, x + first, y, last - first, height, left, v, left + 1, v2, alpha, tint);
+    draw(clip, part, x + from, y, u2 - from, height, from - middle + 1, v, u2 - middle + 1, v2, alpha, tint);
+}
+
 void ChipPainter::draw(const Clip& clip, const Source& source, float x, float y, float width, float height, float u, float v, float u2, float v2, int alpha, int tint) {
     if (width <= 0 || height <= 0 || alpha <= 0) return;
     const float left = std::max(x, (float)clip.left), top = std::max(y, (float)clip.top), right = std::min(x + width, (float)clip.right), bottom = std::min(y + height, (float)clip.bottom);
@@ -424,6 +474,10 @@ void ChipPainter::draw(const Clip& clip, const Source& source, float x, float y,
     setColor(source.kind == Source::MASK ? tint : (tint >> 1 & 0x7F7F7F) + (tint >> 7 & 0x010101), alpha);
     if (isOwnSize_ && u2 - u == width && v2 - v == height && source.width <= PART && source.height <= PART && !source.isBrief && u >= 0 && v >= 0 && u2 <= (float)source.width && v2 <= (float)source.height && clip.left >= 0 && clip.top >= 0) {
         return drawOwnSize(source, left, top, right, bottom, u - x, v - y);
+    }
+    if (isOwnSize_ && source.width > PART && u2 - u == width && v2 - v == height && !source.isBrief) {
+        const Narrow& narrow = narrowOf(source);
+        if (narrow.left > 0) return drawNarrow(clip, source, narrow, x - u, y, height, u, u2, v, v2, alpha, tint);
     }
     const float stepU = (u2 - u) / width, stepV = (v2 - v) / height;
     const auto columnOf = [](float at) { return (int)at / PART; };

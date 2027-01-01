@@ -115,6 +115,13 @@ private:
         Known() {}
         Known(uint32_t id, const Spot& spot) : id(id), spot(spot) {}
     } known_[KNOWN];  // some of them, to be found faster
+    struct Narrow {  // a wide picture without most of its middle, which is the same all along
+        bool isKnown = false;
+        int left = 0, middle = 0, width = 0;  // columns: before the middle, or 0 if it isn't such a picture; in the middle; and of the picture without it
+        PictureId id;
+        std::vector<uint8_t> pixels;
+    };
+    std::unordered_map<uint32_t, Narrow> narrows_;  // by the picture's id
     enum { STEP = 4, COLUMNS = ATLAS_WIDTH / STEP };
     uint16_t filledTo_[COLUMNS] = {};  // how far down the atlas is used
     std::vector<uint32_t> made_, filled_;
@@ -135,6 +142,8 @@ private:
     void corner(float x, float y);
     void corner(float x, float y, float u, float v);
     void drawOwnSize(const Source& source, float left, float top, float right, float bottom, float toU, float toV);
+    const Narrow& narrowOf(const Source& source);
+    void drawNarrow(const Clip& clip, const Source& source, const Narrow& narrow, float x, float y, float height, float u, float u2, float v, float v2, int alpha, int tint);
     bool takeRoom(int width, int height, Spot& spot);
     void clearAtlas();
     Spot place(const Source& source, int column, int row, bool isSmaller);
