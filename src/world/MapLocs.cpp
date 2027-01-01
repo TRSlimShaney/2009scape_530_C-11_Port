@@ -7,6 +7,8 @@
 
 #include "audio/AreaSoundManager.h"
 #include "cache/MediaFiles.h"
+#include "client/MemoryMeter.h"
+#include "config/ConsoleProfile.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/Preferences.h"
@@ -306,10 +308,28 @@ void MapLocs::keepSources(Client& client, int64_t key, bool isSecond) {
     client.locModels.keepSources(*client.locTypes.get(id), parts.part[isSecond].shape);
 }
 
+namespace {
+const int MODELS_KEPT = 768 << 10;  // bytes, of those that the objects of a square are made from, on a console
+}
+
 void MapLocs::load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {
     PlaceFiles& places = client.mediaFiles.places;
     places.begin(terrain.underwater ? PlaceFiles::WATER_SQUARE : PlaceFiles::SQUARE, client.camera.originX + regionX, client.camera.originY + regionY);
-    forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) { loadOne(client, terrain, level, regionX + x, regionY + y, id, shape, rotation); });
+    int lastId = -1;
+    int64_t atLeast = INT64_MAX;  // bytes in use after the models were last forgotten
+    forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) {
+        if (id != lastId && ConsoleProfile::isOn()) {
+            // All objects of a kind come together, so that what was made for the kinds before is hardly needed again.
+            const int64_t inUse = client.memoryMeter.now().total();
+            atLeast = std::min(atLeast, inUse);
+            if (inUse - atLeast > MODELS_KEPT) {
+                client.locModels.clear();
+                atLeast = client.memoryMeter.now().total();
+            }
+        }
+        lastId = id;
+        loadOne(client, terrain, level, regionX + x, regionY + y, id, shape, rotation);
+    });
     if (places.isActive() && (places.isRead() || places.isNew())) {  // those that were still here, too
         int last = -1;
         forEach(data, [&](int id, int, int, int, int, int) {

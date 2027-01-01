@@ -1,12 +1,13 @@
 #include "cache/RecentThings.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace rt4 {
 
-RecentThings::Head RecentThings::headAt(int64_t place) const {
+RecentThings::Head RecentThings::headAt(const Place& place) {
     Head head;
-    std::memcpy(&head, memory_.begin() + place % size_, sizeof head);
+    std::memcpy(&head, place.block->memory.begin() + place.at, sizeof head);
     return head;
 }
 
@@ -18,51 +19,56 @@ bool RecentThings::has(int64_t key, int source) const {
 Array<int8_t> RecentThings::get(int64_t key, int source, bool& isPacked) {
     const auto found = places_.find(key);
     if (found == places_.end()) return nullptr;
-    const int64_t place = found->second;
+    const Place place = found->second;
     const Head head = headAt(place);
     if (head.source != source) return nullptr;
     const Array<int8_t> bytes(head.length);
-    std::memcpy(bytes.data(), memory_.begin() + place % size_ + sizeof head, (size_t)head.length);
+    std::memcpy(bytes.data(), place.block->memory.begin() + place.at + sizeof head, (size_t)head.length);
     isPacked = head.isPacked != 0;
-    if (next_ - place > size_ / 4 * 3) put(key, source, isPacked, bytes);
+    if (blocks_.size() > 1 && numbers_ - place.block->number >= (int64_t)blocks_.size() * 3 / 4) put(key, source, isPacked, bytes);
     return bytes;
 }
 
-// The next one is in one piece: if there isn't enough up to the end, that is left empty.
-void RecentThings::makeRoom(int taken) {
-    const int left = size_ - (int)(next_ % size_);
-    const auto drop = [this](int64_t end) {
-        while (oldest_ < next_ && oldest_ + size_ < end) {
-            const Head head = headAt(oldest_);
-            const auto found = places_.find(head.key);
-            if (found != places_.end() && found->second == oldest_) places_.erase(found);
-            oldest_ += head.taken;
-        }
-    };
-    if (left >= taken) return drop(next_ + taken);
-    drop(next_ + left);
-    if (left >= (int)sizeof(Head)) {
-        const Head empty = {-1, 0, 0, left, 0};
-        std::memcpy(memory_.begin() + next_ % size_, &empty, sizeof empty);
+// Forgets what is in it, except where a newer one of the same has taken its place.
+void RecentThings::empty(Block& block) {
+    for (int at = 0; at < block.used;) {
+        const Head head = headAt({&block, at});
+        const auto found = places_.find(head.key);
+        if (found != places_.end() && found->second.block == &block && found->second.at == at) places_.erase(found);
+        at += lengthWithHead(head.length);
     }
-    next_ += left;
-    drop(next_ + taken);
+    block.used = 0;
+}
+
+void RecentThings::nextBlock() {
+    const int count = blocks();
+    if (count < least_ || (count < most_ && hasRoom && hasRoom(BLOCK))) {
+        blocks_.emplace_back(new Block());
+    } else {
+        empty(*blocks_.front());
+        std::rotate(blocks_.begin(), blocks_.begin() + 1, blocks_.end());
+    }
+    blocks_.back()->number = ++numbers_;
 }
 
 void RecentThings::put(int64_t key, int source, bool isPacked, const Array<int8_t>& bytes) {
-    if (bytes.length() > LONGEST || LONGEST * 4 > size_) return;
-    if (memory_.length() == 0) memory_ = UniqueArray<int8_t>(size_);
-    // At least a head is left at the end of the memory, or nothing.
-    int taken = ((int)sizeof(Head) + bytes.length() + ALIGNMENT - 1) & ~(ALIGNMENT - 1);
-    const int left = size_ - (int)(next_ % size_);
-    if (left >= taken && left - taken < (int)sizeof(Head)) taken = left;
-    makeRoom(taken);
-    const Head head = {key, source, bytes.length(), taken, isPacked};
-    int8_t* const to = memory_.begin() + next_ % size_;
+    if (bytes.length() > LONGEST || least_ < 1) return;
+    const int taken = lengthWithHead(bytes.length());
+    if (blocks_.empty() || blocks_.back()->used + taken > BLOCK) nextBlock();
+    Block& block = *blocks_.back();
+    const Head head = {key, source, bytes.length(), isPacked, 0};
+    int8_t* const to = block.memory.begin() + block.used;
     std::memcpy(to, &head, sizeof head);
     std::memcpy(to + sizeof head, bytes.data(), (size_t)bytes.length());
-    places_[key] = next_;
-    next_ += taken;
+    places_[key] = {&block, block.used};
+    block.used += taken;
+}
+
+void RecentThings::giveBack() {
+    const int more = blocks() - least_;
+    if (more <= 0) return;
+    for (int i = 0; i < more; i++) empty(*blocks_[(size_t)i]);
+    blocks_.erase(blocks_.begin(), blocks_.begin() + more);
 }
 
 } // namespace rt4

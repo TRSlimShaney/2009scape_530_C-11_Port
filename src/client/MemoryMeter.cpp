@@ -42,6 +42,7 @@ void MemoryMeter::frame() {
     if (!MemoryUse::isCounted()) return;
     if (client_.mediaFiles.places.keptBytes() > 0 && !hasRoomToKeep(0)) client_.mediaFiles.places.forgetKept();
     const Use use = now();
+    if (room() - use.total() < kept() * 2) client_.mediaFiles.keepLess();
     peak = std::max(peak, use.total() - use.own + std::max(use.own, MemoryUse::takePeak()));
     const int64_t time = MonotonicClock::currentTimeMillis();
     if (time < reportAt_) return;

@@ -58,7 +58,8 @@ void MediaFiles::open(const Open& file) {
     index_ = file(INDEX, MOST);
     wasted_ = 0;
     written = 0;
-    for (Page& page : kept_) page = Page();
+    parts_.assign((size_t)KEPT_PARTS, Part());
+    kept_.assign((size_t)KEPT_PARTS * PER_PART, Entry());
     pages_.assign((size_t)(KINDS * PAGES), 0);
     if (data_->length() > 0 && readPages()) return;
     if (data_->length() > 0 || index_->length() > 0) {  // not ours, or from another version: both afresh
@@ -104,24 +105,25 @@ uint32_t MediaFiles::pageOf(int kind, int id) const {
 }
 
 MediaFiles::Entry* MediaFiles::entryOf(int kind, int id) {
-    const uint32_t at = pageOf(kind, id);
-    if (at == 0) return nullptr;
-    Page* page = &kept_[0];
-    for (Page& each : kept_) {
+    const uint32_t page = pageOf(kind, id);
+    if (page == 0) return nullptr;
+    const uint32_t at = page + (uint32_t)(id % PER_PAGE / PER_PART * PER_PART) * (uint32_t)sizeof(Entry);
+    Part* part = &parts_[0];
+    for (Part& each : parts_) {
         if (each.at == at) {
-            page = &each;
+            part = &each;
             break;
         }
-        if (each.used < page->used) page = &each;
+        if (each.used < part->used) part = &each;
     }
-    if (page->at != at) {
-        page->at = 0;
-        page->entries.resize((size_t)PER_PAGE);
-        index_->readFully(at, page->entries.data(), PER_PAGE * (int)sizeof(Entry));
-        page->at = at;
+    Entry* const entries = &kept_[(size_t)(part - parts_.data()) * PER_PART];
+    if (part->at != at) {
+        part->at = 0;
+        index_->readFully(at, entries, PER_PART * (int)sizeof(Entry));
+        part->at = at;
     }
-    page->used = ++uses_;
-    return &page->entries[(size_t)(id % PER_PAGE)];
+    part->used = ++uses_;
+    return &entries[id % PER_PART];
 }
 
 void MediaFiles::setEntry(int kind, int id, const Entry& entry) {
@@ -186,6 +188,12 @@ Array<int8_t> MediaFiles::read(int kind, int id, int source) {
     } catch (const IoError&) {
     }
     return nullptr;
+}
+
+void MediaFiles::keepLess() {
+    if (!isOpen()) return;
+    std::lock_guard<std::mutex> lock(data_->mutex);
+    recent_.giveBack();
 }
 
 int MediaFiles::lengthInPlace(int kind, int id, int source) { return places.lengthOf(kind, id, stamp(kind, source)); }

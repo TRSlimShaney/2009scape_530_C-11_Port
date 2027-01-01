@@ -823,6 +823,7 @@ void Client::mainInit() {
     if (ConsoleProfile::isOn()) {
         mediaFiles.open([&](const char* name, int64_t most) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, most); });
         mediaFiles.places.hasRoom = [this](int bytes) { return memoryMeter.hasRoomToKeep(bytes); };
+        mediaFiles.keepMoreIf([this](int bytes) { return state != LOADING_MAP && state != LOADING_TITLE_MAP && memoryMeter.hasRoomToKeep(bytes); });
         mediaFiles.places.open([&](const char* name, int64_t most) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, most); });
         simpleModels.isOn = true;
     }

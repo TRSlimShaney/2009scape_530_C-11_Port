@@ -46,6 +46,9 @@ public:
 
     PlaceFiles places;  // closed with this
 
+    void keepMoreIf(std::function<bool(int bytes)> hasRoom) { recent_.hasRoom = std::move(hasRoom); }  // in memory, of what was read last
+    void keepLess();                                                                                   // when memory is short
+
     // Finds what a disk has damaged, or didn't write to the end
     static uint32_t checkOf(const void* bytes, int length);
 
@@ -79,17 +82,18 @@ private:
 
     Owned<FileOnDisk> data_, index_;
     std::vector<uint32_t> pages_;  // 0: there is none
-    // The pages used last. A hard drive takes some ten milliseconds to get anywhere, so an entry shouldn't take a read of its own.
-    struct Page {
-        uint32_t at = 0;
-        int64_t used = 0;
-        std::vector<Entry> entries;
+    // The parts of pages used last. A hard drive takes some ten milliseconds to get anywhere, so an entry shouldn't take a read
+    // of its own; but those that are needed are far apart, so that small parts do better than whole pages.
+    static const int PER_PART = 32, KEPT_PARTS = 256;
+    struct Part {
+        uint32_t at;  // in the index, or 0
+        uint32_t used;
     };
-    static const int KEPT_PAGES = 8;  // of 4 KB
-    Page kept_[KEPT_PAGES];
-    int64_t uses_ = 0;
+    std::vector<Part> parts_;
+    std::vector<Entry> kept_;  // PER_PART for each
+    uint32_t uses_ = 0;
     int64_t wasted_ = 0;
-    RecentThings recent_{512 << 10};
+    RecentThings recent_{8, 24};
     static int64_t keyOf(int kind, int id) { return (int64_t)kind << 32 | (uint32_t)id; }
 
     bool readPages();

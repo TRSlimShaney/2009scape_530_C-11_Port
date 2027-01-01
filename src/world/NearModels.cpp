@@ -229,7 +229,12 @@ void NearModels::prepare(int fromX, int toX, int fromY, int toY) {
     }
     if (blocks.empty() && nearest <= AHEAD) blocks.push_back(next);  // only one in a frame
     if (!blocks.empty()) {
-        make(blocks);
+        // After a map was loaded there are many at once, and what all of them are made from would be a lot of memory.
+        const size_t atOnce = ConsoleProfile::isSd() ? 6 : blocks.size();
+        for (size_t from = 0; from < blocks.size(); from += atOnce) {
+            if (from > 0) client_.locModels.clearSources();
+            make(std::vector<std::pair<int, int>>(blocks.begin() + (ptrdiff_t)from, blocks.begin() + (ptrdiff_t)std::min(from + atOnce, blocks.size())));
+        }
     } else if (hasSources_) {
         client_.locModels.clearSources();
         hasSources_ = false;

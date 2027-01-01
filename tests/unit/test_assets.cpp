@@ -569,8 +569,9 @@ void testMedia(const std::string& cache, bool isPacked) {  // isPacked: at first
 // Not in the original: what was read last is what was put in, and there is always as much as fits.
 void testRecentThings() {
     int wrong = 0, had = 0;
-    const int SIZE = 64 << 10;
-    RecentThings recent(SIZE);
+    bool hasRoom = false;
+    RecentThings recent(1, 3);
+    recent.hasRoom = [&hasRoom](int) { return hasRoom; };
     std::map<int, int> versions;
     unsigned random = 1;
     const auto next = [&random](int below) { random = random * 1103515245 + 12345; return (int)(random >> 16) % below; };
@@ -578,6 +579,12 @@ void testRecentThings() {
     for (int i = 0; i < 40000; i++) {
         const int id = i % 3 == 0 ? next(8) : next(200), version = versions[id];  // some are used often
         bool isPacked = false;
+        hasRoom = i % 10000 > 5000;
+        if (i % 10000 == 9999) {
+            wrong += recent.blocks() != 3;
+            recent.giveBack();
+            wrong += recent.blocks() != 1;
+        }
         const Array<int8_t> kept = recent.get(id, version, isPacked);
         if (recent.get(id, version + 1, isPacked) != nullptr) wrong++;
         if (kept != nullptr) {
