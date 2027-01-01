@@ -119,6 +119,15 @@ bool Live::build(const SceneShape& shape, bool moves, ps2::Room& room, Model& to
     return pieces_.buildShared(from, moves, room, to.built) && (moves || pieces_.buildSeeThrough(from, room, to.built.seeThrough));
 }
 
+// Into the chain itself, which passes it over
+bool Live::buildInChain(const SceneShape& shape) {
+    uint32_t* before = nullptr;
+    if (!ps2::Pieces::jump(chain::room(), before)) return false;
+    const bool isBuilt = build(shape, false, chain::room(), forOne_);
+    ps2::Pieces::land(chain::room(), before);
+    return isBuilt;
+}
+
 // Flames are seen through differently in each picture. To keep them all would only drive out the rest.
 bool Live::flickers(const Identity& identity) const {
     if (identity.alpha == nullptr) return false;
@@ -150,18 +159,13 @@ Live::Model* Live::find(SoftwareModel& model, bool& moves) {
     const Ref<SoftwareModel> kept = model.keptForIdentity();
     SceneShape shape(client_, *kept, *this);
     if (shape.faces.empty()) return nullptr;
-    if (!isKept || !shape.isComplete || flickers(identity)) {  // into the chain itself, which passes it over
+    if (!isKept || !shape.isComplete || flickers(identity)) {
         counts.forOne++;
         moves = false;
         for (int tries = 0; tries < 2; tries++) {
-            uint32_t* before = nullptr;
-            if (ps2::Pieces::jump(chain::room(), before)) {
-                const bool isBuilt = build(shape, false, chain::room(), forOne_);
-                ps2::Pieces::land(chain::room(), before);
-                if (isBuilt) {
-                    forOne_.shape.reset(new SceneShape(shape));
-                    return &forOne_;
-                }
+            if (buildInChain(shape)) {
+                forOne_.shape.reset(new SceneShape(shape));
+                return &forOne_;
             }
             split();
         }
@@ -203,7 +207,7 @@ Live::Model* Live::find(SoftwareModel& model, bool& moves) {
     return nullptr;
 }
 
-void Live::place(const ps2::Shape& shape, const Model& model, const scene::Placement& placement, ps2::Pieces::Reach reach, bool seeThrough) {
+void Live::place(ps2::Shape shape, const Model& model, const scene::Placement& placement, ps2::Pieces::Reach reach, bool seeThrough) {
     for (int tries = 0; tries < 2; tries++) {
         ps2::Room& room = chain::room();
         uint32_t* before = nullptr;
@@ -223,6 +227,10 @@ void Live::place(const ps2::Shape& shape, const Model& model, const scene::Place
         }
         if (isPlaced) return;
         split();  // what was done is done again, in the same place
+        if (&model == &forOne_) {  // it was in the chain that is gone, whose memory is the one after this one's
+            if (!buildInChain(*forOne_.shape)) break;
+            shape.groups = forOne_.groups.data();
+        }
     }
     counts.tooLarge++;
 }
@@ -355,6 +363,7 @@ void Live::upload(const Slot& slot, size_t number) {
     to += length / 8;
     registers(1);
     set(0x3F, 0);
+    if (!chain::room().hasRoom((size_t)(to - packet) * 8 + 16)) split();  // or it would be sent without what is seen through
     chain::direct(packet, (int)(to - packet) / 2);
     const uint64_t power = size == 64 ? 6 : 7;
     pieces_.setTexture(number, pixelsAt | (uint64_t)2 << 14 | (uint64_t)0x13 << 20 | power << 26 | power << 30 | (uint64_t)1 << 34 | colorsAt << 37 | (uint64_t)1 << 61);

@@ -99,9 +99,10 @@ private:
     void useTexture(Slot& slot);
     void upload(const Slot& slot, size_t number);
     bool build(const rt4::SceneShape& shape, bool moves, ps2::Room& room, Model& to);
+    bool buildInChain(const rt4::SceneShape& shape);
     Model* find(rt4::SoftwareModel& model, bool& moves);
     bool flickers(const Identity& identity) const;
-    void place(const ps2::Shape& shape, const Model& model, const scene::Placement& placement, ps2::Pieces::Reach reach, bool seeThrough);
+    void place(ps2::Shape shape, const Model& model, const scene::Placement& placement, ps2::Pieces::Reach reach, bool seeThrough);
     void add(const Run& run, scene::Corner (&corners)[3]);
     void closeRun();
     void copy(const Run& run, const scene::Corner* corners, size_t count);

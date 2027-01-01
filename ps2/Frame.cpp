@@ -352,8 +352,10 @@ bool Pieces::place(Room& room, const Shape& shape, const Built& built, const sce
         anew_.clear();
         // They go right into the chain's memory: a tag leads past them.
         uint32_t* before;
-        if (!jump(room, before) || !buildSeeThrough(shape, room, anew_)) return false;
-        land(room, before);
+        if (!jump(room, before)) return false;
+        const bool isBuilt = buildSeeThrough(shape, room, anew_);
+        land(room, before);  // in any case: what is there is sent, too
+        if (!isBuilt) return false;
         batches = &anew_;
     }
     if (placement.moves) {
