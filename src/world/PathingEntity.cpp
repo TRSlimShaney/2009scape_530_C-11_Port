@@ -262,7 +262,9 @@ void PathingEntity::walk(Client& client) {
 
 void PathingEntity::lookAt(int x, int y) {
     const int dx = xFine - x, dy = yFine - y;
-    if (dx != 0 || dy != 0) targetAngle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047;
+    if (dx == 0 && dy == 0) return;
+    if (dx != looked_.dx || dy != looked_.dy) looked_ = {dx, dy, truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 2047};  // most stand still while they look
+    targetAngle = looked_.angle;
 }
 
 void PathingEntity::turn(Client& client) {

@@ -154,6 +154,9 @@ private:
     int yaw_ = 0, yawTarget_ = 0, yawVelocity_ = 0;
     int yawTurned_ = 0, yawMiddle_ = 0;
     bool yawSpeedsUp_ = false;
+    struct {
+        int dx, dy, angle;
+    } looked_ = {0, 0, 0};  // from what lookAt() had last, and the angle for that
 
     bool isSelf(Client& client) const;
     void playSound(Client& client, const Ref<SeqType>& seq, int frame) const;
