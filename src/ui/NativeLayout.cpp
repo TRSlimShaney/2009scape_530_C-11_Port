@@ -39,14 +39,17 @@ int numberOf(const Component& c) { return c.id & 0xFFFF; }
 bool isIn(const Component& c, int interface) { return c.id >> 16 == interface && c.childId == -1; }
 bool isTabLayer(int number) { return std::find(std::begin(TAB_LAYERS), std::end(TAB_LAYERS), number) != std::end(TAB_LAYERS); }
 
+bool isWindowOpen(Client& client) { return client.interfaces.openInterfaces.get(TOP << 16 | WINDOW) != nullptr; }
+
 // The chat's frame is only there while it asks something or someone speaks, and that needs all of the room.
+// The tutorial's texts only tell something, and would cover the buttons of a window.
 bool isAsking(Client& client) {
-    const int FRAME = 2;
+    const int FRAME = 2, SPEECH = 12, TUTORIAL = 372;
+    const OpenInterface* const speech = client.interfaces.openInterfaces.get(CHAT << 16 | SPEECH);
+    if (speech != nullptr && speech->interfaceId == TUTORIAL && isWindowOpen(client)) return false;
     const Ref<Component> frame = client.interfaces.getComponent(CHAT << 16 | FRAME);
     return frame != nullptr && !frame->hidden;
 }
-
-bool isWindowOpen(Client& client) { return client.interfaces.openInterfaces.get(TOP << 16 | WINDOW) != nullptr; }
 
 // Without a controller there is no button to hold.
 bool isMapWanted(Client& client) { return ConsoleProfile::hasMapAlways() || !platform::Gamepad::inUse() || client.padControls.wantsMap(); }
