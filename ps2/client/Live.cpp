@@ -116,8 +116,6 @@ bool Live::build(const SceneShape& shape, bool moves, ps2::Room& room, Model& to
         (group.isSeeThrough != 0 ? to.hasSeeThrough : to.hasOpaque) = true;
         if (group.texture >= 0) to.textures.push_back(group.texture);
     }
-    std::copy(shape.lowest, shape.lowest + 3, to.lowest);
-    std::copy(shape.highest, shape.highest + 3, to.highest);
     return pieces_.buildShared(from, moves, room, to.built) && (moves || pieces_.buildSeeThrough(from, room, to.built.seeThrough));
 }
 
@@ -201,7 +199,7 @@ Live::Model* Live::find(SoftwareModel& model, bool& moves) {
     return nullptr;
 }
 
-void Live::place(const ps2::Shape& shape, const Model& model, const scene::Placement& placement, bool seeThrough) {
+void Live::place(const ps2::Shape& shape, const Model& model, const scene::Placement& placement, ps2::Pieces::Reach reach, bool seeThrough) {
     for (int tries = 0; tries < 2; tries++) {
         ps2::Room& room = chain::room();
         uint32_t* before = nullptr;
@@ -210,7 +208,7 @@ void Live::place(const ps2::Shape& shape, const Model& model, const scene::Place
             continue;
         }
         const uint32_t start = room.addressOf(room.next());
-        const bool isPlaced = pieces_.place(room, shape, model.built, placement, seeThrough);
+        const bool isPlaced = pieces_.place(room, shape, model.built, placement, reach, seeThrough);
         if (seeThrough) {
             uint32_t* const last = room.next();  // leads to the next of its kind, which isn't known yet
             room.take(dmaJump(last, 0));
@@ -235,21 +233,28 @@ void Live::linkLate() {
 
 void Live::addModel(SoftwareModel& model, const ModelView& view, float bias) {
     const Scope scope(clocks::CHAIN);
+    if (model.triangleCount == 0) return;
+    scene::Placement placement = {};
+    view.toMatrix(placement.toCamera);
+    placement.bias = bias * BIAS_UNIT;
+    ps2::Shape shape = {};
+    const Bounds& box = model.bounds();
+    const int lowest[3] = {box.minX, box.minY, box.minZ}, highest[3] = {box.maxX, box.maxY, box.maxZ};
+    std::copy(lowest, lowest + 3, shape.lowest);
+    std::copy(highest, highest + 3, shape.highest);
+    const ps2::Pieces::Reach reach = pieces_.reachOf(shape, placement);
+    if (reach == ps2::Pieces::BESIDE) return;
     closeRun();
     bool moves;
     Model* const found = find(model, moves);
     if (found == nullptr) return;
     counts.models++;
-    scene::Placement placement = {};
-    view.toMatrix(placement.toCamera);
-    placement.bias = bias * BIAS_UNIT;
     placement.moves = moves;
-    ps2::Shape shape = {nullptr, (uint32_t)model.vertexCount, nullptr, nullptr, found->groups.data(), (uint32_t)found->groups.size(), {}, {}, moves ? 4 : 3};
+    shape.vertexCount = (uint32_t)model.vertexCount;
+    shape.groups = found->groups.data();
+    shape.groupCount = (uint32_t)found->groups.size();
+    shape.step = moves ? 4 : 3;
     if (moves) {
-        const Bounds& box = model.bounds();
-        const int lowest[3] = {box.minX, box.minY, box.minZ}, highest[3] = {box.maxX, box.maxY, box.maxZ};
-        std::copy(lowest, lowest + 3, shape.lowest);
-        std::copy(highest, highest + 3, shape.highest);
         const uint64_t* vertices = model.packedToShow();
         if (vertices == nullptr) {
             if ((int)vertices_.size() < model.vertexCount) vertices_.resize((size_t)model.vertexCount);
@@ -257,11 +262,8 @@ void Live::addModel(SoftwareModel& model, const ModelView& view, float bias) {
             vertices = vertices_.data();
         }
         shape.vertices = reinterpret_cast<const int16_t*>(vertices);
-    } else {
-        std::copy(found->lowest, found->lowest + 3, shape.lowest);
-        std::copy(found->highest, found->highest + 3, shape.highest);
     }
-    if ((moves && found->hasSeeThrough) || pieces_.reachesTooFar(shape, placement)) {
+    if ((moves && found->hasSeeThrough) || reach == ps2::Pieces::TOO_FAR) {
         if (!found->shape) {
             const Ref<SoftwareModel> unpacked = makeRef<SoftwareModel>(*found->from);
             found->shape.reset(new SceneShape(client_, *unpacked, *this));
@@ -278,8 +280,8 @@ void Live::addModel(SoftwareModel& model, const ModelView& view, float bias) {
         shape.uvs = found->shape->uvs.data();
         if (!moves) shape.vertices = found->shape->vertices.data();
     }
-    if (found->hasOpaque) place(shape, *found, placement, false);
-    if (found->hasSeeThrough) place(shape, *found, placement, true);
+    if (found->hasOpaque) place(shape, *found, placement, reach, false);
+    if (found->hasSeeThrough) place(shape, *found, placement, reach, true);
 }
 
 // ---- textures ------------------------------------------------------------------------------

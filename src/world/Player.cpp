@@ -17,6 +17,7 @@
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Rasteriser.h"
 #include "graphics/SoftwareModel.h"
 #include "net/HostName.h"
 #include "ui/MiniMap.h"
@@ -176,9 +177,17 @@ void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cam
     slope.apply(*body);
     Ref<Model> spotModel = lowDetail ? Ref<Model>() : getSpotModel(client, slope);
     const Ref<Model> attached = getAttachedModel(client);
+    const auto show = [&](Model& model) {
+        model.pickable = true;
+        model.render(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
+    };
     if (!client.gl.enabled) {
-        if (spotModel != nullptr) body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
-        spotModel = nullptr;
+        // Joined, their triangles are sorted together. Not in the original: what has depths for that gets them one by one.
+        const bool joins = !client.rasteriser.takesModels();
+        if (joins && spotModel != nullptr) {
+            body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
+            spotModel = nullptr;
+        }
         if (attached != nullptr) {  // which HD never draws
             const int dx = attachment.xFine - xFine, dy = attachment.yFine - yFine, up = attachment.height - tileHeight;
             // Turned back, because the body is turned as it is drawn
@@ -189,15 +198,14 @@ void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cam
             };
             attached->translate(dx, up, dy);
             turn(targetAngle);
-            body = castRef<SoftwareModel>(body)->joinedWith(attached);
+            if (joins) body = castRef<SoftwareModel>(body)->joinedWith(attached);
+            else show(*attached);
             turn(-targetAngle & 2047);
             attached->translate(-dx, -up, -dy);
         }
     }
     for (const Ref<Model>& model : {body, spotModel}) {
-        if (model == nullptr) continue;
-        model->pickable = true;
-        model->render(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, height, y, key, level);
+        if (model != nullptr) show(*model);
     }
     if (mayHide) client.playerSight.look(*this, place);
 }

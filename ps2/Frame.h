@@ -93,10 +93,15 @@ public:
     bool buildShared(const Shape& shape, bool moves, Room& room, Built& to) const;
     bool buildSeeThrough(const Shape& shape, Room& room, std::vector<Batch>& to) const;
     // False if there wasn't enough room.
-    bool place(Room& room, const Shape& shape, const Built& built, const scene::Placement& placement, bool seeThrough);
+    enum Reach {
+        WITHIN,    // what the chip knows
+        TOO_FAR,   // or too close: some of it may have to be cut off
+        BESIDE     // the picture, all of it
+    };
+    Reach reachOf(const Shape& shape, const scene::Placement& placement) const;  // by its box
+    bool place(Room& room, const Shape& shape, const Built& built, const scene::Placement& placement, Reach reach, bool seeThrough);
     bool copy(Room& room, const scene::Corner* corners, int triangles, int texture, bool isSeeThrough, bool leavesDepth) const;
     bool copyRegisters(Room& room, const uint64_t (*registers)[2], int count) const;
-    bool reachesTooFar(const Shape& shape, const scene::Placement& placement) const;
     static bool jump(Room& room, uint32_t*& from);  // what comes next is passed over, until land() says where it goes on
     static void land(Room& room, uint32_t* from);
     static void finish(Room& room);  // the chain ends here

@@ -60,7 +60,6 @@ private:
         size_t bytes = 0;
         std::vector<scene::Group> groups;
         std::vector<int> textures;  // places in slots_
-        int16_t lowest[3], highest[3];
         bool hasOpaque = false, hasSeeThrough = false;
         std::unique_ptr<rt4::SceneShape> shape;  // only while the processor needs it: it is near, or moves and is seen through
         uint32_t used = 0, shapeUsed = 0;  // in which picture
@@ -102,7 +101,7 @@ private:
     bool build(const rt4::SceneShape& shape, bool moves, ps2::Room& room, Model& to);
     Model* find(rt4::SoftwareModel& model, bool& moves);
     bool flickers(const Identity& identity) const;
-    void place(const ps2::Shape& shape, const Model& model, const scene::Placement& placement, bool seeThrough);
+    void place(const ps2::Shape& shape, const Model& model, const scene::Placement& placement, ps2::Pieces::Reach reach, bool seeThrough);
     void add(const Run& run, scene::Corner (&corners)[3]);
     void closeRun();
     void copy(const Run& run, const scene::Corner* corners, size_t count);

@@ -182,7 +182,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
 
 // Two groups of functions beside each other, those with the most samples first
 void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
-    say("\n  THE CLIENT 14: %s\n  %-34s%s\n", title, leftName, rightName);
+    say("\n  THE CLIENT 15: %s\n  %-34s%s\n", title, leftName, rightName);
     const int ROWS = 22;  // a television shows 28 lines in all
     static samples::Share shares[2][ROWS];
     for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
@@ -222,7 +222,7 @@ bool isRealTime() { return std::getenv("REAL_TIME") != nullptr; }
 void showCounts() {
     const Live& live = screen::scene();
     const int pictures = std::max(s_pictures, 1), scenes = std::max<int>(1, (int)live.counts.scenes);
-    say("\n  THE CLIENT 14: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
+    say("\n  THE CLIENT 15: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
     say("    at most                         %d, %d were too much for one go\n", (int)(chain::counts.most >> 10), (int)chain::counts.split);
     say("    of the interface                %d, for %d parts of pictures\n", s_all.words / pictures / 64, s_all.pictures / pictures);
     say("    its pictures were sent again    %d times\n", s_all.cleared);
@@ -238,7 +238,7 @@ void showCounts() {
 }
 
 void showResults() {
-    say("\n  THE CLIENT 14: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
+    say("\n  THE CLIENT 15: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};

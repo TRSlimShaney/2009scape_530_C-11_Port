@@ -63,16 +63,33 @@ uint32_t* fill(uint32_t* to, const uint32_t* start) {  // to a whole number of q
     return to;
 }
 
-// "to" is at a multiple of 8 if there are four numbers of each.
+typedef uint64_t __attribute__((may_alias)) Whole;  // a corner: four numbers
+
+// Two of them to a multiple of 16
+inline void putPair(Whole* to, uint64_t first, uint64_t second) {
+#ifdef _EE
+    __asm__("pcpyld $8, %1, %0\n\tsq $8, %2" : : "r"(first), "r"(second), "m"(*reinterpret_cast<Whole (*)[2]>(to)) : "$8", "memory");
+#else
+    to[0] = first;
+    to[1] = second;
+#endif
+}
+
+// How many there are is always even. "to" is at a multiple of 16 if there are four numbers of each.
 uint32_t* putCorners(uint32_t* to, const int16_t* vertices, int step, const uint16_t* corners, int count) {
     if (step == 4) {
-        typedef uint64_t __attribute__((may_alias)) Whole;
         const Whole* const from = reinterpret_cast<const Whole*>(vertices);
         Whole* whole = reinterpret_cast<Whole*>(to);
-        for (const uint16_t* const end = corners + count; corners < end; corners += 2, whole += 2) {  // they are always even
-            const uint64_t first = from[corners[0]], second = from[corners[1]];
-            whole[0] = first;
-            whole[1] = second;
+        const uint16_t* const end = corners + count;
+        if ((count & 2) != 0) {
+            putPair(whole, from[corners[0]], from[corners[1]]);
+            corners += 2;
+            whole += 2;
+        }
+        for (; corners < end; corners += 4, whole += 4) {
+            const uint64_t first = from[corners[0]], second = from[corners[1]], third = from[corners[2]], fourth = from[corners[3]];
+            putPair(whole, first, second);
+            putPair(whole + 2, third, fourth);
         }
         return to + count * 2;
     }
@@ -243,7 +260,16 @@ bool Pieces::buildSeeThrough(const Shape& shape, Room& room, std::vector<Batch>&
             const scene::Face* const first = faces + group.firstFace + done;
             *at++ = unpack(V4_16, count * 3, VERTICES_AT);
             int16_t* place = reinterpret_cast<int16_t*>(at);
-            for (int k = 0; k < count; k++) {
+            if (shape.step == 4) {
+                const Whole* const from = reinterpret_cast<const Whole*>(vertices);
+                Whole* whole = reinterpret_cast<Whole*>(at);  // at a multiple of 8
+                for (int k = 0; k < count; k++, whole += 3) {
+                    const uint64_t one = from[first[k].corners[0]], two = from[first[k].corners[1]], three = from[first[k].corners[2]];
+                    whole[0] = one;
+                    whole[1] = two;
+                    whole[2] = three;
+                }
+            } else for (int k = 0; k < count; k++) {
                 for (const uint16_t corner : first[k].corners) {
                     const int16_t* const from = vertices + corner * shape.step;
                     place[0] = from[0];
@@ -256,7 +282,8 @@ bool Pieces::buildSeeThrough(const Shape& shape, Room& room, std::vector<Batch>&
             at += count * 6;
             *at++ = unpack(V4_8, count * 3, VERTICES_AT + count * 3, true);
             for (int k = 0; k < count; k++) {
-                for (const uint16_t color : first[k].colors) *at++ = rgba(isTextured ? color * 0x10101u : palette[color], first[k].alpha);
+                const uint32_t alpha = rgba(0, first[k].alpha);
+                for (const uint16_t color : first[k].colors) *at++ = alpha | (isTextured ? color * 0x10101u : rgba(palette[color], 256));
             }
             if (isTextured) {
                 *at++ = unpack(V2_16, count * 3, VERTICES_AT + count * 6);
@@ -272,26 +299,40 @@ bool Pieces::buildSeeThrough(const Shape& shape, Room& room, std::vector<Batch>&
     return true;
 }
 
-// Whether some of it may be too close, or outside of what the chip knows; judged by a ball around it
-bool Pieces::reachesTooFar(const Shape& shape, const scene::Placement& placement) const {
-    float middle[3], radius = 0;
+Pieces::Reach Pieces::reachOf(const Shape& shape, const scene::Placement& placement) const {
+    const float (&rows)[3][4] = placement.toCamera;
+    float middle[3], half[3];
     for (int k = 0; k < 3; k++) {
         middle[k] = (float)(shape.lowest[k] + shape.highest[k]) * 0.5f;
-        radius += (float)(shape.highest[k] - shape.lowest[k]) * 0.5f;  // more than enough
+        half[k] = (float)(shape.highest[k] - shape.lowest[k]) * 0.5f;
     }
-    float seen[3];
-    for (int k = 0; k < 3; k++) {
-        const float* const row = placement.toCamera[k];
-        seen[k] = row[0] * middle[0] + row[1] * middle[1] + row[2] * middle[2] + row[3];
+    // Of sign * (x or y) - slope * z, where z is 0 or more on the picture: that of the box's middle, and how much less or more
+    // the corner has where it is least or most
+    float most, least;
+    const auto measure = [&](const float* row, float sign, float slope) {
+        const float a = sign * row[0] - slope * rows[2][0], b = sign * row[1] - slope * rows[2][1], c = sign * row[2] - slope * rows[2][2];
+        const float at = a * middle[0] + b * middle[1] + c * middle[2] + (sign * row[3] - slope * rows[2][3]);
+        const float around = (a < 0 ? -a : a) * half[0] + (b < 0 ? -b : b) * half[1] + (c < 0 ? -c : c) * half[2];
+        most = at + around;
+        least = at - around;
+    };
+    measure(rows[2], 1, 0);
+    if (most < NEAREST) return BESIDE;
+    bool isTooFar = least < NEAREST;
+    const float slopes[4] = {(float)(width_ - centerX_) / 512, (float)centerX_ / 512, (float)(height_ - centerY_) / 512, (float)centerY_ / 512};  // to the right, left, below and above
+    for (int side = 0; side < 4; side++) {
+        measure(rows[side / 2], side % 2 == 0 ? 1.0f : -1.0f, slopes[side]);
+        if (least > 1) return BESIDE;
+        if (most <= 0 || isTooFar) continue;  // all of it is on the picture's side
+        measure(rows[side / 2], side % 2 == 0 ? 1.0f : -1.0f, REACH / 512);
+        isTooFar = most > 0;
     }
-    const float nearest = seen[2] - radius;
-    if (nearest < NEAREST) return true;
-    const float farthest = nearest * (REACH / 512);
-    return (seen[0] < 0 ? -seen[0] : seen[0]) + radius > farthest || (seen[1] < 0 ? -seen[1] : seen[1]) + radius > farthest;
+    return isTooFar ? TOO_FAR : WITHIN;
 }
 
-bool Pieces::place(Room& room, const Shape& shape, const Built& built, const scene::Placement& placement, bool seeThrough) {
-    const bool isNear = reachesTooFar(shape, placement);
+bool Pieces::place(Room& room, const Shape& shape, const Built& built, const scene::Placement& placement, Reach reach, bool seeThrough) {
+    if (reach == BESIDE) return true;
+    const bool isNear = reach == TOO_FAR;
     if (isNear) {
         if (!cutsOff_) return true;
         counts.near++;
@@ -624,7 +665,7 @@ uint32_t Frame::make(Room& room, const Choice& choice) {
                 const scene::Group& group = shape.groups[g];
                 if ((group.isSeeThrough != 0) == seeThrough) counts.triangles += (int)group.faces;
             }
-            if (!place(room, shape, built_[placements[k].shape], placements[k], seeThrough)) return 0;
+            if (!place(room, shape, built_[placements[k].shape], placements[k], reachOf(shape, placements[k]), seeThrough)) return 0;
         }
     }
     const uint64_t after[][2] = {

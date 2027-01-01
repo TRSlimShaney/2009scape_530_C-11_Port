@@ -9,6 +9,7 @@
 #include "config/Preferences.h"
 #include "core/Object.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Rasteriser.h"
 #include "graphics/SoftwareModel.h"
 #include "world/CharacterShadow.h"
 
@@ -60,7 +61,7 @@ void Npc::render(Client& client, int yaw, int pitchSin, int pitchCos, int camera
     const Slope slope = slopeAt(client, yaw);
     slope.apply(*body);
     Ref<Model> spotModel = getSpotModel(client, slope);
-    if (!client.gl.enabled && spotModel != nullptr) {
+    if (!client.gl.enabled && !client.rasteriser.takesModels() && spotModel != nullptr) {  // to be sorted together
         body = castRef<SoftwareModel>(body)->joinedWith(spotModel);
         spotModel = nullptr;
     }
