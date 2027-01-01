@@ -45,7 +45,7 @@ public:
     };
     bool getShown(int triangle, ShownTriangle& to) const;
     void getVertex(int vertex, int (&to)[3]) const;
-    void getVertices(int16_t* to) const;  // three of each
+    void getVertices(uint64_t* to) const;  // x, y, z and 0 of each, in 16 bits
     // Of what it is made. What has the same is the same model, but for its vertices if they move. Not if it is only for one picture.
     struct Identity {
         const void *triangles, *colors, *vertices, *alpha, *textures;  // vertices: null if they move

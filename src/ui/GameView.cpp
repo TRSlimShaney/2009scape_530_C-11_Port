@@ -152,6 +152,12 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
         }
         zoom = factor * height / 334;
     }
+    if (ConsoleProfile::isNative()) {  // not in the original: a television doesn't show its picture's edges
+        x += NativeLayout::SCENE_EDGE;
+        width = std::max(width - 2 * NativeLayout::SCENE_EDGE, 1);
+        y += NativeLayout::SCENE_EDGE;
+        height = std::max(height - NativeLayout::SCENE_EDGE, 1);
+    }
     width = (int16_t)width;
     height = (int16_t)height;
 }
@@ -196,7 +202,13 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         client_.raster.paintWith(chip);
         if (chip != nullptr) chip->drawScene(x, y, width, height);  // not in the original
         if (ConsoleProfile::isNative()) {  // what shows between the buttons and beside them
-            client_.raster.setClip(x, y + height, x + width, y + height + NativeLayout::COVERED);
+            const int right = left + boxWidth, end = y + height + NativeLayout::COVERED, lower = end - NativeLayout::SCENE_EDGE;
+            client_.raster.setClip(left, top, right, end);
+            client_.raster.fillRect(left, top, boxWidth, y - top, 0);
+            client_.raster.fillRect(left, y, x - left, lower - y, 0);
+            client_.raster.fillRect(x + width, y, right - x - width, lower - y, 0);
+            client_.raster.fillRect(left, lower, boxWidth, end - lower, 0);
+            client_.raster.setClip(x, y + height, x + width, lower);
             NativeLayout::drawBackground(client_, x, y + height, width);
             client_.raster.setClip(x, y, x + width, y + height);
         }

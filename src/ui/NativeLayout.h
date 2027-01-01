@@ -1,7 +1,7 @@
 // Not in the original: the large view's interfaces at the pixels of a PlayStation 2's television, 512 by 448. The game's own
 // layout is for 765 by 503 at least. Here the tabs are a single row at the bottom, the chat is lower and a little narrower, and
 // the tabs' panel lies over the chat. A window is as wide as the picture: while there is one, the
-// minimap and the chat make room, and the panel waits at the right until the pointer or a controller goes there. What matters is kept away from the edges at the sides, which a television doesn't show.
+// minimap and the chat make room, and the panel waits at the right until the pointer or a controller goes there. What matters is kept away from the edges, which a television doesn't show.
 #ifndef RT4_UI_NATIVELAYOUT_H
 #define RT4_UI_NATIVELAYOUT_H
 
@@ -12,7 +12,10 @@ class Component;
 
 class NativeLayout {
 public:
-    enum { EDGE = 16, COVERED = 64, SCENE_HEIGHT = 448 - COVERED };  // COVERED: the lines at the bottom, from the end of the chat box, where no scene is drawn: the tabs and the chat buttons are there
+    // EDGE: what a television may not show at each of the four sides. SCENE_EDGE: most televisions show a part of that, so the
+    // scene and what is behind the tabs only end this far from the sides. COVERED: the lines at the bottom, from the end of the chat box,
+    // where no scene is drawn: the tabs and the chat buttons are there.
+    enum { EDGE = 16, SCENE_EDGE = 8, COVERED = 64 + EDGE, SCENE_HEIGHT = 448 - COVERED };
 
     // After InterfaceLayout has done so by the game's own rules
     static void setSize(Component& component);

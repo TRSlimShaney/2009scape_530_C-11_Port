@@ -9,6 +9,7 @@
 #include "graphics/ChipFiller.h"
 #include "graphics/ChipPainter.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/SoftwareRaster.h"
 #include "graphics/Textures.h"
 
 using namespace rt4;
@@ -38,7 +39,7 @@ void Live::begin() {
     const Scope scope(clocks::CHAIN);
     painter_.flush();  // what comes before it
     const Rasteriser& rasteriser = client_.rasteriser;
-    pieces_.look(rasteriser.width, rasteriser.height, rasteriser.centerX, rasteriser.centerY, reinterpret_cast<const uint32_t*>(rasteriser.palette.data()));
+    pieces_.lookAtPart(client_.raster.clipLeft, client_.raster.clipTop, rasteriser.width, rasteriser.height, rasteriser.centerX, rasteriser.centerY, reinterpret_cast<const uint32_t*>(rasteriser.palette.data()));
     ps2::Pieces::Choice choice;
     choice.picturePage = page;
     if (!pieces_.setUpChip(chain::room(), choice)) {
@@ -106,7 +107,7 @@ void Live::dropAll() {
 }
 
 bool Live::build(const SceneShape& shape, bool moves, ps2::Room& room, Model& to) {
-    const ps2::Shape from = {shape.vertices.data(), (uint32_t)shape.vertices.size() / 3, shape.faces.data(), shape.uvs.data(), shape.groups.data(), (uint32_t)shape.groups.size(), {}, {}};
+    const ps2::Shape from = {shape.vertices.data(), (uint32_t)shape.vertices.size() / 3, shape.faces.data(), shape.uvs.data(), shape.groups.data(), (uint32_t)shape.groups.size(), {}, {}, 3};
     to.built = ps2::Built();
     to.groups = shape.groups;
     to.textures.clear();
@@ -243,15 +244,15 @@ void Live::addModel(SoftwareModel& model, const ModelView& view, float bias) {
     view.toMatrix(placement.toCamera);
     placement.bias = bias * BIAS_UNIT;
     placement.moves = moves;
-    ps2::Shape shape = {nullptr, (uint32_t)model.vertexCount, nullptr, nullptr, found->groups.data(), (uint32_t)found->groups.size(), {}, {}};
+    ps2::Shape shape = {nullptr, (uint32_t)model.vertexCount, nullptr, nullptr, found->groups.data(), (uint32_t)found->groups.size(), {}, {}, moves ? 4 : 3};
     if (moves) {
         const Bounds& box = model.bounds();
         const int lowest[3] = {box.minX, box.minY, box.minZ}, highest[3] = {box.maxX, box.maxY, box.maxZ};
         std::copy(lowest, lowest + 3, shape.lowest);
         std::copy(highest, highest + 3, shape.highest);
-        if ((int)vertices_.size() < model.vertexCount * 3) vertices_.resize((size_t)model.vertexCount * 3);
+        if ((int)vertices_.size() < model.vertexCount) vertices_.resize((size_t)model.vertexCount);
         model.getVertices(vertices_.data());
-        shape.vertices = vertices_.data();
+        shape.vertices = reinterpret_cast<const int16_t*>(vertices_.data());
     } else {
         std::copy(found->lowest, found->lowest + 3, shape.lowest);
         std::copy(found->highest, found->highest + 3, shape.highest);
@@ -378,6 +379,13 @@ void Live::add(const Run& run, scene::Corner (&corners)[3]) {
     // The chip knows 2047 pixels to each side of the picture's middle.
     const float middleX = (float)(client_.rasteriser.width / 2), middleY = (float)(client_.rasteriser.height / 2), REACH = 2000;
     const auto inside = [&](const scene::Corner& one, int side) { return side == 0 ? one.x - middleX + REACH : side == 1 ? REACH - one.x + middleX : side == 2 ? one.y - middleY + REACH : REACH - one.y + middleY; };
+    bool isWhole = true;
+    for (const scene::Corner& one : corners) isWhole &= std::fabs(one.x - middleX) <= REACH && std::fabs(one.y - middleY) <= REACH;
+    if (isWhole) {  // nearly always
+        to->insert(to->end(), corners, corners + 3);
+        if (run.isSeeThrough) lateRuns_.back().corners += 3;
+        return;
+    }
     scene::Corner all[8], others[8];
     std::copy(corners, corners + 3, all);
     int count = 3;

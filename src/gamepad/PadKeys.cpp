@@ -15,6 +15,7 @@
 #include "graphics/Fonts.h"
 #include "graphics/SoftwareFont.h"
 #include "net/LoginManager.h"
+#include "ui/NativeLayout.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 
@@ -134,7 +135,7 @@ void PadKeys::draw() {
     };
     const int line = my.field != NO_FIELD ? key.line : 0;
     const int width = COLUMNS * (key.width + GAP) - GAP + PAD * 2, height = line + ROWS * (key.height + GAP) + PAD * 2 + PadDraw::HEIGHT * 2 + 6;
-    const int margin = client_.state == Client::PLAYING ? 168 : isLarge ? 24 : 8;  // above the chat, or what a television shows
+    const int margin = client_.state == Client::PLAYING ? 168 + (ConsoleProfile::isNative() ? +NativeLayout::EDGE : 0) : isLarge ? 24 : 8;  // above the chat, or what a television shows
     const int left = (client_.canvasWidth - width) / 2, top = client_.canvasHeight - height - margin, keysTop = top + PAD + line;
     PadDraw::fill(client_, left, top, width, height, 0x14181C, 235);
     PadDraw::frame(client_, left, top, width, height, 0x606468);

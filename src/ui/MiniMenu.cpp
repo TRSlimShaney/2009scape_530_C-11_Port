@@ -269,8 +269,9 @@ void MiniMenu::open() {
     isOpen = true;
     width = widthOfAll(client_);
     height = heightOfAll(client_);
-    x = std::max(std::min(client_.interfaceInput.mouseX - width / 2, client_.canvasWidth - width), 0);
-    y = std::max(std::min(client_.interfaceInput.mouseY, client_.canvasHeight - (size() * LINE_HEIGHT + 21)), 0);
+    const int edge = ConsoleProfile::isNative() ? +NativeLayout::EDGE : 0;  // not in the original
+    x = std::max(std::min(client_.interfaceInput.mouseX - width / 2, client_.canvasWidth - width - edge), edge);
+    y = std::max(std::min(client_.interfaceInput.mouseY, client_.canvasHeight - (size() * LINE_HEIGHT + 21) - edge), edge);
 }
 
 void MiniMenu::close() {

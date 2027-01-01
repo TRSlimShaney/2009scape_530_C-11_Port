@@ -269,7 +269,10 @@ void drawFocus(Client& client, Hidden& my) {
         const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
         const int edge = ConsoleProfile::isNative() ? +NativeLayout::EDGE : 6;
         int x = std::max(edge, std::min((r.left + r.right - width) / 2, client.canvasWidth - width - edge));
-        const int y = PadFocus::labelTop(r, my.at.window ? &my.at.windowRect : nullptr, PadDraw::HEIGHT, client.canvasHeight);
+        const int hidden = ConsoleProfile::isNative() ? NativeLayout::EDGE - 6 : 0;  // at the top and the bottom
+        const auto lower = [hidden](const PadFocus::Rect& one) { return PadFocus::Rect{one.left, one.top - hidden, one.right, one.bottom - hidden}; };
+        const PadFocus::Rect window = lower(my.at.windowRect);
+        const int y = hidden + PadFocus::labelTop(lower(r), my.at.window ? &window : nullptr, PadDraw::HEIGHT, client.canvasHeight - 2 * hidden);
         PadDraw::fill(client, x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 200);
         my.drawn = PadFocus::Rect{std::min(my.drawn.left, x - 4), std::min(my.drawn.top, y - 3), std::max(my.drawn.right, x + width + 4), std::max(my.drawn.bottom, y + PadDraw::HEIGHT + 3)};
         auto show = [&](Gamepad::Button b, const Text& s, int colour) {

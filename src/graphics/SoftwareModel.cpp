@@ -17,6 +17,7 @@
 #include "graphics/RawModel.h"
 #include "graphics/Textures.h"
 #include "graphics/ModelPicks.h"
+#include "graphics/VertexLoops.h"
 
 namespace rt4 {
 
@@ -643,17 +644,13 @@ void SoftwareModel::getVertex(int vertex, int (&to)[3]) const {
     to[2] = isPacked ? packedVertices_[vertex * 3 + 2] : vertexZ[vertex];
 }
 
-void SoftwareModel::getVertices(int16_t* to) const {
-    if (packedVertices_) {
-        std::copy(packedVertices_.data(), packedVertices_.data() + vertexCount * 3, to);
+void SoftwareModel::getVertices(uint64_t* to) const {
+    if (!packedVertices_) {
+        vertexloops::pack(vertexX.data(), vertexY.data(), vertexZ.data(), vertexCount, to);
         return;
     }
-    const int *x = vertexX.data(), *y = vertexY.data(), *z = vertexZ.data();
-    for (int i = 0; i < vertexCount; i++, to += 3) {
-        to[0] = (int16_t)x[i];
-        to[1] = (int16_t)y[i];
-        to[2] = (int16_t)z[i];
-    }
+    const int16_t* from = packedVertices_.data();
+    for (int i = 0; i < vertexCount; i++, from += 3) to[i] = (uint64_t)(uint16_t)from[0] | (uint64_t)(uint16_t)from[1] << 16 | (uint64_t)(uint16_t)from[2] << 32;
 }
 
 bool SoftwareModel::getIdentity(Client& client, Identity& to) const {

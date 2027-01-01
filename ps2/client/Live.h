@@ -94,7 +94,7 @@ private:
     std::vector<scene::Corner> late_;  // what is seen through comes when all else is there
     uint32_t lateFirst_ = 0;  // and the models' own, which are in the chain already, but are passed over until then
     uint32_t* lateLast_ = nullptr;
-    std::vector<int16_t> vertices_;  // of a model that moves
+    std::vector<uint64_t> vertices_;  // of a model that moves
 
     virtual int textureOf(int id, const rt4::Texels& texels, bool isOpaque) override;
     void useTexture(Slot& slot);

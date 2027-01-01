@@ -747,7 +747,7 @@ void InterfaceDrawing::draw() {
 void InterfaceDrawing::drawTooltip() {
     Hidden& my = *hidden;
     if (my.tooltip != nullptr) client_.miniMenu.drawTooltip(my.tooltip.get(), my.tooltipAt.x, my.tooltipAt.y);
-    else if (my.hasSceneTooltip) client_.miniMenu.drawTooltip(nullptr, my.sceneTooltipAt.x + (ConsoleProfile::isNative() ? +NativeLayout::EDGE : 0), my.sceneTooltipAt.y);
+    else if (my.hasSceneTooltip) client_.miniMenu.drawTooltip(nullptr, my.sceneTooltipAt.x + (ConsoleProfile::isNative() ? +NativeLayout::EDGE : 0), my.sceneTooltipAt.y + (ConsoleProfile::isNative() ? +NativeLayout::EDGE : 0));
 }
 
 } // namespace rt4

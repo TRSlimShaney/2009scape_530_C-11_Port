@@ -54,7 +54,9 @@ The scene goes to the chip by way of vector unit 1, as in the first test, but ea
 
 People are animated with one matrix for each bone, as in "by parts" above (`src/graphics/PartPoser`), in the SD profile of a PC too. The results show how far a made-up model comes out from the client's own way, which should be 3 at most, or nearly. The picture of the check value is animated in the client's own way, so that the rounding of the vector unit doesn't matter there.
 
+The loops that go over every vertex of what moves (`src/graphics/VertexLoops`) use the processor's 128-bit registers. "Vertices four at a time" compares them with plain ones, and has to say "0 wrong".
+
 "Waiting for the chip" in the results is the time in which the processor was done and the picture before wasn't. "Pictures a second" has the steps of the game in it, of which there are always 50 a second.
 
 
-The interfaces are laid out for those 512 x 448 pixels (`src/ui/NativeLayout`), so that text stays sharp: the tabs in one row, a lower chat, and nothing of importance in the 16 pixels at each side, which a television may not show. The minimap is there while the right stick's button is held, or always, if the menu says so; without a controller, as in this test, it is always there.
+The interfaces are laid out for those 512 x 448 pixels (`src/ui/NativeLayout`), so that text stays sharp: the tabs in one row, a lower chat, and nothing of importance in the 16 pixels at each of the four sides, which a television may not show. Most show a part of them, so the scene and the brown behind the tabs go on for 8 of those, and the last 8 are black (`EDGE` and `SCENE_EDGE`). The minimap is there while the right stick's button is held, or always, if the menu says so; without a controller, as in this test, it is always there.

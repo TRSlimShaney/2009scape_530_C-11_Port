@@ -44,6 +44,7 @@
 #include "world/PlayerList.h"
 #include "world/PlayerSight.h"
 #include "tests/support/PoseCheck.h"
+#include "tests/support/VertexCheck.h"
 
 #ifdef _EE
 #include <debug.h>
@@ -181,7 +182,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
 
 // Two groups of functions beside each other, those with the most samples first
 void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
-    say("\n  THE CLIENT 11: %s\n  %-34s%s\n", title, leftName, rightName);
+    say("\n  THE CLIENT 13: %s\n  %-34s%s\n", title, leftName, rightName);
     const int ROWS = 22;  // a television shows 28 lines in all
     static samples::Share shares[2][ROWS];
     for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
@@ -221,7 +222,7 @@ bool isRealTime() { return std::getenv("REAL_TIME") != nullptr; }
 void showCounts() {
     const Live& live = screen::scene();
     const int pictures = std::max(s_pictures, 1), scenes = std::max<int>(1, (int)live.counts.scenes);
-    say("\n  THE CLIENT 11: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
+    say("\n  THE CLIENT 13: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
     say("    at most                         %d, %d were too much for one go\n", (int)(chain::counts.most >> 10), (int)chain::counts.split);
     say("    of the interface                %d, for %d parts of pictures\n", s_all.words / pictures / 64, s_all.pictures / pictures);
     say("    its pictures were sent again    %d times\n", s_all.cleared);
@@ -232,11 +233,12 @@ void showCounts() {
     say("  textures of the scene             %d, sent %d times, no room %d times\n", live.textures(), (int)live.counts.uploads, (int)(live.counts.emptied + live.counts.tooLarge));
     const PoseCheck check;
     say("  animated by parts                 %d of %d others, by %d at most\n", check.other, check.all, check.most);
+    say("  vertices four at a time           %d wrong\n", wrongVertexLoops());
     if (!s_errors.empty()) say("\n%s", s_errors.c_str());
 }
 
 void showResults() {
-    say("\n  THE CLIENT 11: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
+    say("\n  THE CLIENT 13: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};
@@ -412,7 +414,7 @@ void idle() {
         client.partPoser.isAllowed = true;
         s_hash = 2166136261u;
         for (uint32_t& hash : s_hashes) hash = s_hash;
-        for (int i = s_width * 40; i < s_width * s_height; i++) {  // not the hint at the top, whose letters the time of day moves
+        for (int i = s_width * 60; i < s_width * s_height; i++) {  // not the hint at the top, whose letters the time of day moves
             const uint32_t color = (uint32_t)(s_picture[i] & 0xFFFFFF);
             uint32_t& part = s_hashes[i / s_width * 2 / s_height * 3 + i % s_width * 3 / s_width];
             part = (part ^ color) * 16777619u;

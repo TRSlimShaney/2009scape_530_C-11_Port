@@ -33,7 +33,7 @@ const int TWO_ROWS = 231, MAP_WIDTH = 220, MAP_BUTTON_SIZE = 43, TAB_ROW = 36, B
 const int WIDE_CHAT = 519, HIGH_CHAT = 142, LOW_CHAT = 100;
 // The chat's lines are as long as ever, from 12 to 496, so its scroll bar is at the very edge
 const int CHAT_LEFT = 3, CHAT_WIDTH = WIDTH - CHAT_LEFT, NARROWER = WIDE_CHAT - CHAT_WIDTH, LOWER = HIGH_CHAT - LOW_CHAT;
-const int ABOVE_TABS = HEIGHT - TAB_ROW, ABOVE_BUTTONS = ABOVE_TABS - BUTTON_ROW;
+const int ABOVE_TABS = HEIGHT - NativeLayout::EDGE - TAB_ROW, ABOVE_BUTTONS = ABOVE_TABS - BUTTON_ROW;
 
 int numberOf(const Component& c) { return c.id & 0xFFFF; }
 bool isIn(const Component& c, int interface) { return c.id >> 16 == interface && c.childId == -1; }
@@ -123,10 +123,13 @@ void NativeLayout::setPlace(Component& c, int parentHeight) {
             return;
         }
         switch (number) {
-        case STATISTICS: case MAP: case UNDER_MAP_FIRST: case UNDER_MAP_FIRST + 1: case UNDER_MAP_LAST: c.x -= EDGE; break;
+        case STATISTICS: case MAP: case UNDER_MAP_FIRST: case UNDER_MAP_FIRST + 1: case UNDER_MAP_LAST:
+            c.x -= EDGE;
+            c.y += EDGE;
+            break;
         case WINDOW:
             c.x = (WIDTH - c.width) / 2;
-            c.y = (ABOVE_BUTTONS - c.height) / 2;
+            c.y = EDGE + (ABOVE_BUTTONS - EDGE - c.height) / 2;
             break;
         case BUTTONS:
             c.x = EDGE;
@@ -195,7 +198,7 @@ void NativeLayout::drawBackground(Client& client, int x, int y, int width) {
 
 bool NativeLayout::hasMap() { return s_hasMap && !s_hadWindow; }
 int NativeLayout::rightOfHints() { return WIDTH - EDGE - (s_hadWindow ? 0 : +MAP_WIDTH); }
-int NativeLayout::bottomOfPoints() { return s_hadWindow ? 0 : +MAP_BUTTON_SIZE; }
+int NativeLayout::bottomOfPoints() { return EDGE + (s_hadWindow ? 0 : +MAP_BUTTON_SIZE); }
 
 bool NativeLayout::slideIn(Client& client) {
     if (!ConsoleProfile::isNative() || !hasCover() || s_isPanelIn) return false;

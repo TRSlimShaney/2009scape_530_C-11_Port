@@ -1,4 +1,5 @@
 #include "graphics/Mesh.h"
+#include "graphics/VertexLoops.h"
 
 #include <algorithm>
 #include <cmath>
@@ -117,32 +118,16 @@ void Mesh::resize(int scaleX, int scaleY, int scaleZ) {
 const Bounds& Mesh::bounds() {
     Bounds& bounds = *bounds_;
     if (bounds.valid) return bounds;
-    const int* const xs = vertexX.data();
-    const int* const ys = vertexY.data();
-    const int* const zs = vertexZ.data();
-    int minX = 32767, minY = 32767, minZ = 32767;
-    int maxX = -32768, maxY = -32768, maxZ = -32768;
-    int radius = 0, reach = 0;  // squared
-    for (int i = 0; i < vertexCount; i++) {
-        const int x = xs[i], y = ys[i], z = zs[i];
-        minX = std::min(minX, x);
-        maxX = std::max(maxX, x);
-        minY = std::min(minY, y);
-        maxY = std::max(maxY, y);
-        minZ = std::min(minZ, z);
-        maxZ = std::max(maxZ, z);
-        const Wrapping distance = Wrapping(x) * x + Wrapping(z) * z;
-        radius = std::max(radius, (int)distance);
-        reach = std::max(reach, (int)(distance + Wrapping(y) * y));
-    }
-    bounds.minX = (int16_t)minX;
-    bounds.maxX = (int16_t)maxX;
-    bounds.minY = (int16_t)minY;
-    bounds.maxY = (int16_t)maxY;
-    bounds.minZ = (int16_t)minZ;
-    bounds.maxZ = (int16_t)maxZ;
-    bounds.radius = (int16_t)wholeRootUp(radius);
-    bounds.reach = (int16_t)wholeRootUp(reach);
+    vertexloops::Extent all;
+    vertexloops::measure(vertexX.data(), vertexY.data(), vertexZ.data(), vertexCount, all);
+    bounds.minX = (int16_t)all.lowest[0];
+    bounds.maxX = (int16_t)all.highest[0];
+    bounds.minY = (int16_t)all.lowest[1];
+    bounds.maxY = (int16_t)all.highest[1];
+    bounds.minZ = (int16_t)all.lowest[2];
+    bounds.maxZ = (int16_t)all.highest[2];
+    bounds.radius = (int16_t)wholeRootUp(all.radius);
+    bounds.reach = (int16_t)wholeRootUp(all.reach);
     bounds.valid = true;
     return bounds;
 }

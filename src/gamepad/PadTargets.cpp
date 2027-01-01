@@ -300,9 +300,9 @@ void label(Client& client, Hidden& my) {
                                 + (more ? gap * 3 + PadDraw::buttonWidth(client, Gamepad::X) + gap + PadDraw::textWidth(client, MORE) : 0);
     // Not over the points at the top of the small layout, nor behind its minimap while that is there
     const bool isNative = ConsoleProfile::isNative();
-    const int right = isNative && NativeLayout::hasMap() ? NativeLayout::rightOfHints() : my.left + my.width, highest = isNative ? std::max(NativeLayout::bottomOfPoints() + 4, 24) : 24;
+    const int right = isNative && NativeLayout::hasMap() ? NativeLayout::rightOfHints() : my.left + my.width, highest = isNative ? std::max(NativeLayout::bottomOfPoints() + 4, NativeLayout::EDGE + 24) : 24;
     int x = std::max(my.left + 6, std::min(my.x - width / 2, right - width - 6));
-    const int y = std::max(my.top + highest, std::min(my.y - PadDraw::HEIGHT, my.top + my.height - PadDraw::HEIGHT - 6));
+    const int y = std::max(isNative ? highest : my.top + highest, std::min(my.y - PadDraw::HEIGHT, my.top + my.height - PadDraw::HEIGHT - 6));
     PadDraw::fill(client, x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 120);
     x += PadDraw::button(client, Gamepad::A, x, y) + gap;
     PadDraw::text(client, what, x, y, 0xFFFFFF);

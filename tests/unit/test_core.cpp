@@ -13,6 +13,7 @@
 #include "core/RsaKey.h"
 #include "ui/OpenInterfaces.h"
 #include "../support/PoseCheck.h"
+#include "../support/VertexCheck.h"
 
 using namespace rt4;
 
@@ -156,6 +157,7 @@ void animatingByParts() {
     const PoseCheck check;
     std::printf("     by parts: %d of %d coordinates are others, by %d at most\n", check.other, check.all, check.most);
     expect(check.moved > check.all / 2 && check.most <= 6, "animating a model by its parts");
+    expect(wrongVertexLoops() == 0, "measuring and packing vertices");
 }
 
 int main() {

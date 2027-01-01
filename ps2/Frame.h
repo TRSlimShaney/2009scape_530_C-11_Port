@@ -54,13 +54,14 @@ struct Batch {  // some triangles of a shape, as the vector unit takes them afte
 };
 
 struct Shape {  // a scene::Shape, wherever its parts are
-    const int16_t* vertices;  // three of each
+    const int16_t* vertices;  // "step" numbers for each: x, y and z, and a 0 if there are four
     uint32_t vertexCount;
     const scene::Face* faces;
     const scene::FaceUv* uvs;
     const scene::Group* groups;
     uint32_t groupCount;
     int16_t lowest[3], highest[3];
+    int step;
 };
 
 // Of a shape. One that moves only gets its corners anew in every frame, not its colors, and what is seen through as
@@ -76,7 +77,8 @@ class Pieces {
 public:
     Pieces(const Programs& programs, const Target& target) : programs_(programs), target_(target) {}
 
-    void look(int width, int height, int centerX, int centerY, const uint32_t* palette);  // at a picture of this size; the palette is 0xRRGGBB
+    void look(int width, int height, int centerX, int centerY, const uint32_t* palette);  // at a picture of this size, made as large as the television's; the palette is 0xRRGGBB
+    void lookAtPart(int left, int top, int width, int height, int centerX, int centerY, const uint32_t* palette);  // at a part of the television's picture, pixel by pixel; the center is counted from its corner
     void setTexture(size_t number, uint64_t tex0);
 
     struct Choice {
@@ -117,6 +119,7 @@ protected:
     Target target_;
     int width_ = 1, height_ = 1, centerX_ = 0, centerY_ = 0;
     const uint32_t* palette_ = nullptr;
+    int left_ = 0, top_ = 0;  // where it is on the television's
     float scaleX_ = 1, scaleY_ = 1, middleX_ = 0, middleY_ = 0;  // from that picture to the chip's places
     bool waits_ = false, cutsOff_ = true;  // of Choice
 

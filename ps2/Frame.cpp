@@ -63,10 +63,22 @@ uint32_t* fill(uint32_t* to, const uint32_t* start) {  // to a whole number of q
     return to;
 }
 
-uint32_t* putCorners(uint32_t* to, const int16_t* vertices, const uint16_t* corners, int count) {
+// "to" is at a multiple of 8 if there are four numbers of each.
+uint32_t* putCorners(uint32_t* to, const int16_t* vertices, int step, const uint16_t* corners, int count) {
+    if (step == 4) {
+        typedef uint64_t __attribute__((may_alias)) Whole;
+        const Whole* const from = reinterpret_cast<const Whole*>(vertices);
+        Whole* whole = reinterpret_cast<Whole*>(to);
+        for (const uint16_t* const end = corners + count; corners < end; corners += 2, whole += 2) {  // they are always even
+            const uint64_t first = from[corners[0]], second = from[corners[1]];
+            whole[0] = first;
+            whole[1] = second;
+        }
+        return to + count * 2;
+    }
     int16_t* place = reinterpret_cast<int16_t*>(to);
     for (int i = 0; i < count; i++) {
-        const int16_t* const from = vertices + corners[i] * 3;
+        const int16_t* const from = vertices + corners[i] * step;
         place[0] = from[0];
         place[1] = from[1];
         place[2] = from[2];
@@ -98,6 +110,15 @@ void Pieces::look(int width, int height, int centerX, int centerY, const uint32_
     middleY_ = CHIP_MIDDLE - Target::HEIGHT / 2 + (float)centerY * scaleY_;
 }
 
+void Pieces::lookAtPart(int left, int top, int width, int height, int centerX, int centerY, const uint32_t* palette) {
+    look(width, height, centerX, centerY, palette);
+    left_ = left;
+    top_ = top;
+    scaleX_ = scaleY_ = 1;
+    middleX_ = CHIP_MIDDLE - Target::WIDTH / 2 + (float)(left + centerX);
+    middleY_ = CHIP_MIDDLE - Target::HEIGHT / 2 + (float)(top + centerY);
+}
+
 void Pieces::setTexture(size_t number, uint64_t tex0) {
     if (number >= target_.textures.size()) target_.textures.resize(number + 1);
     target_.textures[number] = tex0;
@@ -110,7 +131,7 @@ Frame::Frame(const void* file, const Programs& programs, const Target& target, R
     built_.resize(header_->shapes.count);
     for (uint32_t i = 0; i < header_->shapes.count; i++) {
         const scene::Shape& from = items<scene::Shape>(header_->shapes.at)[i];
-        Shape shape = {items<int16_t>(from.vertices.at), from.vertices.count, items<scene::Face>(from.faces.at), items<scene::FaceUv>(from.uvsAt), items<scene::Group>(from.groups.at), from.groups.count, {}, {}};
+        Shape shape = {items<int16_t>(from.vertices.at), from.vertices.count, items<scene::Face>(from.faces.at), items<scene::FaceUv>(from.uvsAt), items<scene::Group>(from.groups.at), from.groups.count, {}, {}, 3};
         std::memcpy(shape.lowest, from.lowest, sizeof shape.lowest);
         std::memcpy(shape.highest, from.highest, sizeof shape.highest);
         shapes_.push_back(shape);
@@ -185,7 +206,7 @@ bool Pieces::buildShared(const Shape& shape, bool moves, Room& room, Built& to) 
             }
             if (!moves) {
                 *at++ = unpack(V4_16, corners, VERTICES_AT);
-                at = putCorners(at, vertices, &to.corners[firstCorner], corners);
+                at = putCorners(at, vertices, 3, &to.corners[firstCorner], corners);
             }
             *at++ = call(programs_.shared);
             at = fill(at, start);
@@ -224,7 +245,7 @@ bool Pieces::buildSeeThrough(const Shape& shape, Room& room, std::vector<Batch>&
             int16_t* place = reinterpret_cast<int16_t*>(at);
             for (int k = 0; k < count; k++) {
                 for (const uint16_t corner : first[k].corners) {
-                    const int16_t* const from = vertices + corner * 3;
+                    const int16_t* const from = vertices + corner * shape.step;
                     place[0] = from[0];
                     place[1] = from[1];
                     place[2] = from[2];
@@ -346,7 +367,7 @@ bool Pieces::place(Room& room, const Shape& shape, const Built& built, const sce
             *at++ = NOTHING;
             *at++ = NOTHING;
             *at++ = unpack(V4_16, batch.corners, VERTICES_AT);
-            at = putCorners(at, vertices, &built.corners[batch.firstCorner], batch.corners);
+            at = putCorners(at, vertices, shape.step, &built.corners[batch.firstCorner], batch.corners);
             counts.corners += batch.corners;
         }
         at = dmaTag(at, FROM, batch.quadwords, batch.address, waits_ ? UNTIL_SENT : NOTHING, NOTHING);
@@ -359,6 +380,7 @@ bool Pieces::place(Room& room, const Shape& shape, const Built& built, const sce
 // Triangles that are on the picture already. The chip gets them by way of the unit, too, so that all stays in order.
 bool Pieces::copy(Room& room, const scene::Corner* corners, int triangles, int texture, bool isSeeThrough, bool leavesDepth) const {
     const int most = texture >= 0 ? TEXTURED_MOST : PLAIN_MOST;
+    const float left = CHIP_MIDDLE - Target::WIDTH / 2 + (float)left_, top = CHIP_MIDDLE - Target::HEIGHT / 2 + (float)top_;
     for (int done = 0; done < triangles; done += most) {
         const int count = triangles - done < most ? triangles - done : most;
         if (!room.hasRoom(260 * 16)) return false;
@@ -375,8 +397,8 @@ bool Pieces::copy(Room& room, const scene::Corner* corners, int triangles, int t
             const scene::Corner& corner = corners[done * 3 + i];
             if (texture >= 0) at = putFloats(at, corner.s, corner.t, corner.q, 0);
             for (const uint8_t part : corner.rgba) *at++ = part;
-            *at++ = (uint32_t)toFixed(CHIP_MIDDLE - Target::WIDTH / 2 + corner.x * scaleX_);
-            *at++ = (uint32_t)toFixed(CHIP_MIDDLE - Target::HEIGHT / 2 + corner.y * scaleY_);
+            *at++ = (uint32_t)toFixed(left + corner.x * scaleX_);
+            *at++ = (uint32_t)toFixed(top + corner.y * scaleY_);
             const float depth = corner.near * DEPTH_SCALE;
             *at++ = (uint32_t)(depth < 0 ? 0 : depth > 16777215 ? 16777215 : (int)depth) << 4;
             *at++ = 0;
@@ -402,7 +424,7 @@ void Pieces::look(const Shape& shape, const scene::Placement& placement) {
     cut_.clear();
     for (Seen& to : seen_) {
         const float x = (float)from[0], y = (float)from[1], z = (float)from[2];
-        from += 3;
+        from += shape.step;
         to.x = rows[0][0] * x + rows[0][1] * y + rows[0][2] * z + rows[0][3];
         to.y = rows[1][0] * x + rows[1][1] * y + rows[1][2] * z + rows[1][3];
         to.z = rows[2][0] * x + rows[2][1] * y + rows[2][2] * z + rows[2][3];
@@ -545,6 +567,8 @@ bool Pieces::setUpChip(Room& room, const Choice& choice) {
     const int left = (int)CHIP_MIDDLE - Target::WIDTH / 2, top = (int)CHIP_MIDDLE - Target::HEIGHT / 2;
     const auto place16 = [](int x, int y) { return (uint64_t)(x * 16) | (uint64_t)(y * 16) << 16; };
     const uint64_t depth = (uint64_t)target_.depthPage | 1u << 24;
+    const bool isPart = scaleX_ == 1 && scaleY_ == 1;  // or it is as large as the television's picture
+    const uint64_t right = (uint64_t)std::min<int>(isPart ? left_ + width_ : +Target::WIDTH, Target::WIDTH) - 1, bottom = (uint64_t)std::min<int>(isPart ? top_ + height_ : +Target::HEIGHT, Target::HEIGHT) - 1;
     const uint64_t before[][2] = {
         {(uint64_t)choice.picturePage | (uint64_t)(Target::WIDTH / 64) << 16, FRAME},
         {(uint64_t)(left * 16) | (uint64_t)(top * 16) << 32, XYOFFSET},
@@ -567,7 +591,7 @@ bool Pieces::setUpChip(Room& room, const Choice& choice) {
         {place16(left + Target::WIDTH, top + Target::HEIGHT), XYZ2},
         {(uint64_t)choice.picturePage | (uint64_t)(Target::WIDTH / 64) << 16 | (uint64_t)0xFF000000 << 32, FRAME},  // from now on the picture's alpha stays: colors may have a number there
         {1 | 7 << 1 | 1u << 16 | 2u << 17, TEST},  // no pixels with alpha 0; the nearest is seen
-        {choice.fills ? (uint64_t)(std::min<int>(width_, Target::WIDTH) - 1) << 16 | (uint64_t)(std::min<int>(height_, Target::HEIGHT) - 1) << 48 : 0, SCISSOR},  // the view may be smaller than the picture
+        {choice.fills ? (uint64_t)left_ | right << 16 | (uint64_t)top_ << 32 | bottom << 48 : 0, SCISSOR},  // the view may be smaller than the picture
     };
     return copyRegisters(room, before, (int)(sizeof before / sizeof *before));
 }
