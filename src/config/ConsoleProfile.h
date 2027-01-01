@@ -34,6 +34,8 @@ public:
     static bool setInGame(bool inGame);  // whether the picture has another size now
     // The player's settings on a console are kept in a file of its own, one for each kind.
     static const char* preferencesFile() { return isSd_ ? "console_sd_preferences.dat" : "console_hd_preferences.dat"; }
+    enum FrameTarget { SLOW = 20, FAST = 30 };  // frames a second
+    static void setFrameTarget(Preferences& preferences, int fps);  // SLOW has a farther view
     static void begin(Preferences& preferences);  // as they are at the first start
     static void fix(Preferences& preferences);    // those that a console has no choice of, whenever they are read
 

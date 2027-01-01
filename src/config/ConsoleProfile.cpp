@@ -45,12 +45,16 @@ void ConsoleProfile::fix(Preferences& p) {
     p.hudScale = 100;
     p.sdScaling = true;
     p.safeMode = false;
-    if (isSd() && (p.frameLimit < 15 || p.frameLimit > 30)) p.frameLimit = 30;
+    if (p.frameLimit != SLOW && p.frameLimit != FAST) p.frameLimit = p.frameLimit > 0 && p.frameLimit < SLOW ? +SLOW : +FAST;
+}
+
+void ConsoleProfile::setFrameTarget(Preferences& p, int fps) {
+    p.frameLimit = fps;
+    p.renderDistance = fps == SLOW ? Preferences::DRAW_NEAR : Preferences::DRAW_TINY;
 }
 
 void ConsoleProfile::begin(Preferences& p) {
-    p.frameLimit = 30;
-    p.renderDistance = Preferences::DRAW_TINY;
+    setFrameTarget(p, SLOW);
     p.distanceFog = p.fogEnabled = true;  // hides how near the end is
     p.highDetailTextures = false;         // all are 64 pixels wide
     p.textureDetail = 1;

@@ -31,6 +31,7 @@
 #include "ui/Keyboard.h"
 #include "ui/Mouse.h"
 #include "ui/PortMenu.h"
+#include "ui/TitleScreen.h"
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
@@ -126,9 +127,12 @@ void GameShell::useConsolePicture() {
     if (ConsoleProfile::isSd() && picture != nullptr && (picture->width != canvasWidth || picture->height != canvasHeight)) client_.raster.frameBuffer = FrameBuffer::create(client_, canvasWidth, canvasHeight);
 }
 
-void GameShell::fitConsolePicture() {
+bool GameShell::fitConsolePicture() {
     const int top = client_.interfaces.topLevelInterface;
-    if (ConsoleProfile::setInGame(top != -1 && (ConsoleProfile::hasLoginScene() || top != client_.login.loginScreenId))) useConsolePicture();
+    const bool isLogin = top == client_.login.loginScreenId, isSmall = ConsoleProfile::hasLoginScene() && !client_.titleScreen.hasWideForm();
+    const bool isOther = ConsoleProfile::setInGame(top != -1 && (!isLogin || isSmall));
+    if (isOther) useConsolePicture();
+    return isOther;
 }
 
 void GameShell::updateCanvasSize() {

@@ -221,6 +221,10 @@ bool drawContents(Client& client, Hidden& my, const Placed& p) {
     switch (component->clientCode) {
     case Component::LOGIN_SCENE:
         if (!TitleScreen::hasScene(client)) return false;
+        if (ConsoleProfile::hasLoginScene() && client.titleScreen.hasWideForm()) {
+            client.raster.fillRect(p.x, p.y, component->width, component->height, 0);
+            return true;
+        }
     case Component::GAME:
         client.interfaces.gameViewportComponent = component;
         my.hasSceneTooltip = true;
@@ -327,7 +331,8 @@ void drawText(Client& client, const Placed& p) {
         color = c.color;
     }
     if (!c.isNewer) text = OldScripts::fillIn(client, c, text);
-    font->renderParagraph(client, text, p.x, p.y, c.width, c.height, color, c.shadowed ? 0 : -1, c.halign, c.valign, c.vpadding);
+    const bool isTooLong = ConsoleProfile::isNative() && NativeLayout::isChatLine(c) && font->getStringWidth(text) > c.width;  // not in the original
+    (isTooLong ? client.fonts.p11Full : font)->renderParagraph(client, text, p.x, p.y + (isTooLong ? 2 : 0), c.width, c.height, color, c.shadowed ? 0 : -1, c.halign, c.valign, c.vpadding);
 }
 
 void drawTiles(Client& client, const Placed& p, const Ref<Sprite>& sprite) {

@@ -167,14 +167,25 @@ Row distanceRow(Client& client) {
 }
 
 Row frameLimitRow(Client& client) {
-    static const std::vector<int> USUAL = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
-    static const std::vector<int> SMALL = {15, 20, 30};  // for a PlayStation 2
-    const std::vector<int>& limits = ConsoleProfile::isSd() ? SMALL : USUAL;
+    static const std::vector<int> limits = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
     const int limit = client.preferences.frameLimit;
     Row row("Frame rate limit", limit == 0 ? "Display (" + std::to_string(GameShell::displayFps()) + ")" : limit == PortMenu::UNLIMITED ? "Unlimited" : std::to_string(limit),
             "The most frames drawn each second");
-    row.change = [limit, &limits, &client](int by) {
+    row.change = [limit, &client](int by) {
         client.preferences.frameLimit = limits[(size_t)step(placeOf(limits, limit), by, (int)limits.size())];
+        client.configureTargetFPS();
+        client.preferences.write();
+    };
+    return row;
+}
+
+// A console's instead: fewer frames leave time for a farther view, which can still be changed on its own
+Row frameTargetRow(Client& client) {
+    const bool isSlow = client.preferences.frameLimit == ConsoleProfile::SLOW;
+    Row row("Frame target", isSlow ? "20" : "30", isSlow ? "20 frames a second, and a farther view" : "30 frames a second, and a nearer view");
+    row.change = [isSlow, &client](int) {
+        ConsoleProfile::setFrameTarget(client.preferences, isSlow ? ConsoleProfile::FAST : ConsoleProfile::SLOW);
+        client.scene.visibility = client.gl.enabled ? client.preferences.viewTiles() : client.preferences.sdViewTiles();
         client.configureTargetFPS();
         client.preferences.write();
     };
@@ -351,13 +362,13 @@ Rows displayRows(Client& client) {
             rows.push_back(loginRow(client));
         }
     }
-    for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), frameLimitRow(client)}) rows.push_back(row);
+    for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), ConsoleProfile::isOn() ? frameTargetRow(client) : frameLimitRow(client)}) rows.push_back(row);
     addBack(client, rows, "Back");
     return rows;
 }
 
 Rows settingsRows(Client& client) {
-    Rows rows = {Row("Display", ConsoleProfile::isOn() ? "" : MODES[client.displayMode.getWindowMode()], ConsoleProfile::isOn() ? "Widescreen, brightness, frame rate" : "Mode, window, brightness, HUD scale, frame rate"),
+    Rows rows = {Row("Display", ConsoleProfile::isOn() ? "" : MODES[client.displayMode.getWindowMode()], ConsoleProfile::isOn() ? "Widescreen, brightness, frame target" : "Mode, window, brightness, HUD scale, frame rate"),
                  Row("Graphics", "", ConsoleProfile::isSd() ? "Distance, textures, shadows" : "Distance, fog, anti-aliasing, textures, light, shadows"),
                  Row("Scene", "", "Levels, roofs, the ground, animations")};
     leadsTo(client, rows[0], Pages::DISPLAY);

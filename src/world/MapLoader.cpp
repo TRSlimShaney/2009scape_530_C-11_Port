@@ -169,7 +169,12 @@ MapLoader::~MapLoader() = default;
 void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLoginScreen) {
     Hidden& my = *hidden;
     if (plane < 0 || plane > 3) throw BoundsError("no level " + std::to_string(plane));
-    if (client_.scene.centralZoneX == zoneX && client_.scene.centralZoneY == zoneY && (client_.scene.centralPlane == plane || client_.scene.allLevelsAreVisible())) return;
+    const bool isOtherKind = client_.scene.isBehindLogin != isLoginScreen;
+    client_.scene.isBehindLogin = isLoginScreen;
+    const bool levelsHidden = !client_.scene.allLevelsAreVisible();
+    if (levelsHidden != client_.scene.levelsHidden) client_.locTypes.clear();  // some have other models then
+    client_.scene.levelsHidden = levelsHidden;
+    if (!isOtherKind && client_.scene.centralZoneX == zoneX && client_.scene.centralZoneY == zoneY && (client_.scene.centralPlane == plane || client_.scene.allLevelsAreVisible())) return;
     std::vector<int32_t> squares;
     if (!client_.scene.dynamicMapRegion) for (const Region& region : regions) squares.push_back(regionId(region));
     client_.mediaFiles.places.keepSquares(squares);

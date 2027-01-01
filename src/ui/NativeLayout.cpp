@@ -27,12 +27,15 @@ namespace {
 enum { TOP = 746, CHAT_BUTTONS = 751, CHAT = 752, CHAT_LINES = 137, PROGRESS = 371 };
 enum { SCENE = 0, WINDOW = 6, MAP = 7, UNDER_MAP_FIRST = 17, UNDER_MAP_LAST = 19, BUTTONS = 23, TABS = 24, LAST_TAB = 69, CHAT_BOX = 70, PRIVATE = 71, OTHER_PRIVATE = 72, PANEL = 73, STATISTICS = 1, FIRST_POINTS = 13, MAP_BUTTON = 109, LOG_OUT = 12 };
 const int TAB_LAYERS[] = {25, 40, 55};
+// The title screen is made for 503 lines. The logo above the forms is smaller, and they are higher up.
+enum { TITLE = 744, LOGO = 130, LOGO_WIDTH = 210, LOGO_HEIGHT = 72, HIGHER = 14 };
+const int FORMS[] = {131, 132, 134};
 
 const int WIDTH = ConsoleProfile::SD_OUTPUT_WIDTH, HEIGHT = ConsoleProfile::SD_OUTPUT_HEIGHT, INNER = WIDTH - 2 * NativeLayout::EDGE;
 const int TWO_ROWS = 231, MAP_WIDTH = 220, MAP_BUTTON_SIZE = 43, TAB_ROW = 36, BUTTON_ROW = 23;  // the tabs as the game has them: two rows as wide as that
 const int WIDE_CHAT = 519, HIGH_CHAT = 142, LOW_CHAT = 100;
-// The chat's lines are as long as ever, from 12 to 496, so its scroll bar is at the very edge
-const int CHAT_LEFT = 3, CHAT_WIDTH = WIDTH - CHAT_LEFT, NARROWER = WIDE_CHAT - CHAT_WIDTH, LOWER = HIGH_CHAT - LOW_CHAT;
+// The chat's lines go from 12 to 480, a little less than in the game, and the scroll bar beside them ends at EDGE
+const int CHAT_LEFT = 3, CHAT_WIDTH = WIDTH - CHAT_LEFT, NARROWER = WIDE_CHAT - CHAT_WIDTH, LINE_WIDTH = 484, SHORTER = 16, LOWER = HIGH_CHAT - LOW_CHAT;
 // While it asks, its frame ends where the scene does. What is in it stays as wide as it is made for, in the frame's middle.
 const int ASKING_WIDTH = WIDTH - 2 * NativeLayout::SCENE_EDGE, LESS_TO_ASK = WIDE_CHAT - ASKING_WIDTH;
 const int WHOLE_QUESTIONS[] = {8, 10, 12};  // as wide as the frame: the game centers them
@@ -72,9 +75,13 @@ int tooFarRight(int number) {
     return number == SKILLS ? 2 : number == SWORDS || number == ARMOR || number == PRAYER || number == CLAN ? 1 : 0;
 }
 
+bool isForm(int number) { return std::find(std::begin(FORMS), std::end(FORMS), number) != std::end(FORMS); }
+
 int panelLeft() { return WIDTH - NativeLayout::EDGE - 200; }
 
 } // namespace
+
+bool NativeLayout::hasLargeLogo = false;
 
 void NativeLayout::setSize(Component& c) {
     const int number = numberOf(c);
@@ -103,7 +110,11 @@ void NativeLayout::setSize(Component& c) {
     } else if (isIn(c, CHAT_LINES)) {
         const int LINES = 56, LINES_BAR = 57;
         if (c.baseWidth > 500) c.width -= NARROWER;
+        if (c.baseWidth == LINE_WIDTH) c.width -= SHORTER;
         if (number == LINES || number == LINES_BAR) c.height -= LOWER;
+    } else if (isIn(c, TITLE) && number == LOGO && !hasLargeLogo) {
+        c.width = LOGO_WIDTH;
+        c.height = LOGO_HEIGHT;
     }
 }
 
@@ -179,7 +190,13 @@ void NativeLayout::setPlace(Component& c, int parentHeight) {
         const int TYPING = 50, LINES = 56, LINES_BAR = 57, LINE_ABOVE = 55;
         if (number == TYPING) c.y = parentHeight - c.height;
         if (number == LINES || number == LINES_BAR || number == LINE_ABOVE) c.y += LOWER;
+        if (number == LINES_BAR) c.x -= SHORTER / 2;  // it is at the right of a frame that ends where the scene does
         if (c.baseX > 450) c.x -= NARROWER;
+    } else if (isIn(c, TITLE)) {
+        if (isForm(number)) c.y -= HIGHER;
+        if (number != LOGO) return;
+        c.x = (WIDTH - c.width) / 2;
+        c.y = hasLargeLogo ? HEIGHT * 2 / 5 - c.height / 2 : EDGE + 2;
     } else if (isIn(c, PROGRESS)) {  // the tutorial's: it would be behind the tabs
         const int BAR = 25, BOTTOM = 332;
         if (number == BAR) c.y = s_hadWindow ? HEIGHT : ABOVE_BUTTONS - (s_wasAsking ? HIGH_CHAT : LOW_CHAT) - BOTTOM;
@@ -229,6 +246,8 @@ bool NativeLayout::slideIn(Client& client) {
     InterfaceLayout::fitAll(client, true);
     return true;
 }
+
+bool NativeLayout::isChatLine(const Component& c) { return isIn(c, CHAT_LINES) && c.baseWidth == LINE_WIDTH; }
 
 bool NativeLayout::isOfChat(int interface) { return interface == CHAT_BUTTONS || interface == CHAT || interface == CHAT_LINES; }
 

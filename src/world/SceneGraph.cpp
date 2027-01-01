@@ -226,7 +226,7 @@ void SceneGraph::setBaseLevel(int level) {
     }
 }
 
-bool SceneGraph::allLevelsAreVisible() { return client_.gl.enabled || client_.preferences.allLevelsVisible; }
+bool SceneGraph::allLevelsAreVisible() { return client_.gl.enabled || client_.preferences.allLevelsVisible || isBehindLogin; }
 
 int SceneGraph::getRenderLevel(int y, int x, int plane) {
     if ((renderFlags.at(plane, x, y) & 8) != 0) return 0;

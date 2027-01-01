@@ -27,6 +27,8 @@ public:
     static int rightOfHints();   // up to where there is room at the top, beside the minimap or what is there without it
     static int bottomOfPoints();  // and where there is room below the points
     static bool isOfChat(int interface);
+    static bool isChatLine(const Component& component);  // the game never breaks one: what is too long gets a smaller font
+    static bool hasLargeLogo;  // on the title, while it waits for the Start button
 };
 
 } // namespace rt4

@@ -65,6 +65,7 @@
 #include "ui/FullScreen.h"
 #include "ui/GameView.h"
 #include "ui/InterfaceInput.h"
+#include "ui/InterfaceLayout.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/LoadingBar.h"
@@ -671,6 +672,7 @@ void updateTitle(Client& client) {
         if (client.keyboard.nextKey() || client.mouse.clickButton != 0) client.titleScreen.begin();
         return;
     }
+    if (ConsoleProfile::hasLoginScene() && client.fitConsolePicture()) InterfaceLayout::fitAll(client, true);
     client.dragging.update();
     client.accountCreation.loop();
     client.login.loopAuto();
@@ -730,7 +732,7 @@ void draw(Client& client, bool isEverything) {
             else StartupBar::draw(client, isEverything, LocalizedText::of(Phrase::GAME0_LOADING), client.loading.text, client.loading.percentage);
             break;
         case Client::LOADING: LoadingBar::render(client, false, client.fonts.b12Full); break;
-        case Client::TITLE: withPainter(client, !TitleScreen::hasScene(client), [&] { client.titleScreen.draw(); }); break;
+        case Client::TITLE: withPainter(client, !TitleScreen::hasScene(client) || client.titleScreen.hasWideForm(), [&] { client.titleScreen.draw(); }); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
             if (client.mapLoadingScreen.isUsed()) {

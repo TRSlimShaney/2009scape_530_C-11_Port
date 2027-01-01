@@ -82,6 +82,7 @@ public:
     void packModels();              // SD's, once they are only drawn
 
     bool allLevelsAreVisible();
+    bool isBehindLogin = false;  // not in the original: there SD shows all levels, too, or some places would be bare ground
     bool isShown(int level, int x, int y);  // of the ground and the objects while loading
     int getRenderLevel(int y, int x, int plane);
     int getTileHeight(int level, int xFine, int yFine);

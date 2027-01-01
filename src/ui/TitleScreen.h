@@ -32,8 +32,9 @@ public:
     // Not in the original: a console first shows only the logo, and asks for the Start button. Once, when the client starts
     bool isWaiting() const { return isWaiting_; }
     void begin();
+    bool hasWideForm() const;  // the graphics options, or the list of worlds: wider than a television's picture, and nothing shows behind them
     bool hides(const Component& component) const;    // a form to log in with, and so on, while it waits
-    int logoDown(const Component& component) const;  // how much lower the logo is, or 0
+    int logoDown(const Component& component) const;  // how much lower the logo is, or 0; with NativeLayout it is there already
 
     // Its two pictures
     enum { TOTAL = 2 };

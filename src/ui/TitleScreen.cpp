@@ -24,6 +24,7 @@
 #include "ui/InterfaceList.h"
 #include "ui/MiniMenu.h"
 #include "ui/MouseCursor.h"
+#include "ui/NativeLayout.h"
 #include "ui/ScreenAreas.h"
 #include "world/Camera.h"
 #include "world/MapLoader.h"
@@ -36,6 +37,7 @@ void TitleScreen::open() {
     client_.interfaces.closeAll();
     ConsoleProfile::openLogin();
     isWaiting_ = ConsoleProfile::isOn() && !wasOpened_;
+    NativeLayout::hasLargeLogo = isWaiting_;
     wasOpened_ = true;
     framesLeft_ = 100;  // or one that isn't there would be waited for without end
     client_.interfaces.topLevelInterface = client_.login.loginScreenId;
@@ -85,17 +87,34 @@ void TitleScreen::draw() {
 }
 
 void TitleScreen::begin() {
-    isWaiting_ = false;
+    isWaiting_ = NativeLayout::hasLargeLogo = false;
     largeFont_ = nullptr;
+    InterfaceLayout::fitAll(client_, true);
 }
 
 bool TitleScreen::isInFirstLayer(const Component& c) const { return c.layer == client_.login.loginScreenId << 16 && c.childId == -1; }
 
-bool TitleScreen::hides(const Component& c) const { return isWaiting_ && c.type == Component::LAYER && isInFirstLayer(c); }
+bool TitleScreen::hasWideForm() const {
+    const int login = client_.login.loginScreenId;
+    if (login == -1 || client_.interfaces.topLevelInterface != login) return false;
+    const auto& all = client_.interfaces.components.at(login);
+    if (all == nullptr) return false;  // it is only about to open
+    for (const Ref<Component>& c : all) {
+        if (c != nullptr && c->type == Component::LAYER && isInFirstLayer(*c) && !c->hidden && c->baseWidth > ConsoleProfile::SD_OUTPUT_WIDTH) return true;
+    }
+    return false;
+}
+
+// On the television's own pixels a wide form would cover only a part of the logo
+bool TitleScreen::hides(const Component& c) const {
+    if (!isInFirstLayer(c)) return false;
+    if (isWaiting_) return c.type == Component::LAYER;
+    return c.type == Component::SPRITE && ConsoleProfile::hasLoginScene() && hasWideForm();
+}
 
 // The only picture there that isn't as large as the screen
 int TitleScreen::logoDown(const Component& c) const {
-    if (!isWaiting_ || c.type != Component::SPRITE || !isInFirstLayer(c) || c.width >= client_.canvasWidth) return 0;
+    if (!isWaiting_ || ConsoleProfile::isNative() || c.type != Component::SPRITE || !isInFirstLayer(c) || c.width >= client_.canvasWidth) return 0;
     return client_.canvasHeight * 2 / 5 - c.height / 2 - c.y;
 }
 

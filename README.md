@@ -146,8 +146,8 @@ then be seen. Area fog is the game's own Fog option, which only makes the fog th
 
 ### Console profile
 
-`-Drt4.console` starts the client as it could run on an original Xbox or a Wii: high detail cut down (tiny render
-distance, small textures, no shadows, high lighting or water, no vertex programs), 30 frames a second, and a picture of
+`-Drt4.console` starts the client as it could run on an original Xbox or a Wii: high detail cut down (near render
+distance, small textures, no shadows, high lighting or water, no vertex programs), 20 frames a second, and a picture of
 640 x 480. The window can have any size; it shows that picture enlarged. Your own settings are neither used for the
 picture nor changed.
 
@@ -156,7 +156,7 @@ objects, textures, models and the screen, against the 54 MB that are left of the
 off for the system and the program. The computer's graphics driver, SDL and other libraries are not counted.
 
 Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 640 x 480 pixels, but is laid out for a
-television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences. The other settings are in `console_sd_preferences.dat` or `console_hd_preferences.dat` there, and a computer's stay as they are. The frame rate limit is 15, 20 or 30 with `sd`.
+television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences. The other settings are in `console_sd_preferences.dat` or `console_hd_preferences.dat` there, and a computer's stay as they are. Instead of a frame rate limit there is a frame target: 20 frames a second with a farther view (near), which is how a console starts, or 30 with a nearer one (tiny). Render distance, under Graphics, can still be changed on its own.
 
 `-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
 game's picture has the 512 x 448 pixels that a PlayStation 2 sends to the television, with the interfaces laid out for them

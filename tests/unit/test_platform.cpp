@@ -368,7 +368,7 @@ void consoleProfile() {
     const int mode = p.windowMode, limit = p.frameLimit;
     ConsoleProfile::turn(true);
     ConsoleProfile::begin(p);
-    expect(p.windowMode == 2 && p.renderDistance == Preferences::DRAW_TINY && !p.highDetailTextures && p.sceneryShadowsType == 0, "a console's settings");
+    expect(p.windowMode == 2 && p.frameLimit == 20 && p.renderDistance == Preferences::DRAW_NEAR && !p.highDetailTextures && p.sceneryShadowsType == 0, "a console's settings");
     client.frameWidth = client.canvasWidth = ConsoleProfile::WIDTH;
     client.frameHeight = client.canvasHeight = ConsoleProfile::HEIGHT;
     client.fitCanvas(2);
@@ -379,7 +379,8 @@ void consoleProfile() {
     ConsoleProfile::turn(true, true);
     ConsoleProfile::begin(p);
     expect(p.windowMode == 0 && !ConsoleProfile::isWide() && ConsoleProfile::width() == 765 && ConsoleProfile::memory() == 32, "SD for a smaller console");
-    p.frameLimit = 20;
+    ConsoleProfile::setFrameTarget(p, ConsoleProfile::FAST);
+    expect(p.frameLimit == 30 && p.renderDistance == Preferences::DRAW_TINY, "more frames, a nearer view");
     p.brightness = 1;
     p.hudScale = 150;
     p.windowMode = 3;
@@ -388,11 +389,14 @@ void consoleProfile() {
     p.brightness = 3;
     decodeAgain(kept.data);
     ConsoleProfile::fix(p);
-    expect(p.frameLimit == 20 && p.brightness == 1 && p.renderDistance == Preferences::DRAW_TINY, "a console's settings are kept");
+    expect(p.frameLimit == 30 && p.brightness == 1 && p.renderDistance == Preferences::DRAW_TINY, "a console's settings are kept");
     expect(p.windowMode == 0 && p.hudScale == 100, "but for what it has no choice of");
     p.frameLimit = 60;
     ConsoleProfile::fix(p);
-    expect(p.frameLimit == 30, "at most 30 frames in SD");
+    expect(p.frameLimit == 30, "at most 30 frames on a console");
+    p.frameLimit = 15;
+    ConsoleProfile::fix(p);
+    expect(p.frameLimit == 20, "and at least 20");
     ConsoleProfile::turn(false);
     expect(!ConsoleProfile::isWide(), "wide only on a console");
     ConsoleProfile::setWide(false);
