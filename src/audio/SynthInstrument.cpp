@@ -15,13 +15,13 @@ namespace {
 const int PERIOD = 32768;  // of the waves
 
 struct Waves {
-    int sine[PERIOD];
-    int noise[PERIOD];
+    int16_t sine[PERIOD];
+    int8_t noise[PERIOD];
 
     Waves() {
         Random random(0);
-        for (int& value : noise) value = (random.nextInt() & 0x2) - 1;
-        for (int i = 0; i < PERIOD; i++) sine[i] = truncToInt(std::sin((double)i / 5215.1903) * 16384.0);
+        for (int8_t& value : noise) value = (int8_t)((random.nextInt() & 0x2) - 1);
+        for (int i = 0; i < PERIOD; i++) sine[i] = (int16_t)truncToInt(std::sin((double)i / 5215.1903) * 16384.0);
     }
 };
 
@@ -31,7 +31,7 @@ int waveAt(int form, int phase, int amplitude) {
     const int place = phase & (PERIOD - 1);
     switch (form) {
     case SQUARE: return place < PERIOD / 2 ? amplitude : -amplitude;
-    case SINE: return (Wrapping(waves.sine[place]) * amplitude) >> 14;
+    case SINE: return (Wrapping((int)waves.sine[place]) * amplitude) >> 14;
     case SAW: return ((Wrapping(place) * amplitude) >> 14) - amplitude;
     case NOISE: return waves.noise[(phase / 2607) & (PERIOD - 1)] * amplitude;
     default: return 0;

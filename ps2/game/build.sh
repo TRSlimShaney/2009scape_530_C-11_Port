@@ -28,6 +28,7 @@ sources=$(cd "$root"
     echo "libraries = -L$sdk/ee/lib -L$sdk/ports/lib -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--wrap=pte_osThreadCreate -lps2_drivers -laudsrv -lpadx -lpad -lfileXio -lnetman -lps2ip -lpatches -ldebug -leedebug -ldraw -lgraph -ldma"
     printf 'rule c\n  command = mips64r5900el-ps2-elf-gcc $flags -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf 'rule cxx\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
+    printf 'rule small\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags -Os -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf "rule vu\n  command = $kit/dvp/bin/dvp-as \$in -o \$out\n"
     printf 'rule link\n  command = mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o $out @$out.rsp $libraries\n  rspfile = $out.rsp\n  rspfile_content = $in\n'
     printf 'rule strip\n  command = mips64r5900el-ps2-elf-strip --strip-all $in -o $out\n'
@@ -35,7 +36,11 @@ sources=$(cd "$root"
     echo "build vu1.o: vu ${root/:/\$:}/ps2/vu1.vsm"
     for source in $sources; do
         object=o/$(echo "$source" | tr / _).o
-        case $source in *.c) rule=c;; *) rule=cxx;; esac
+        case $source in
+            *.c) rule=c;;
+            src/config/*|src/net/*|src/gamepad/*|src/client/*|src/world/WorldMap*|src/ui/PortMenu*|ps2/game/main.cpp|ps2/game/Internet.cpp|ps2/game/Modules.cpp|ps2/game/Typing.cpp) rule=small;;  # a smaller program leaves more memory, and this hardly runs
+            *) rule=cxx;;
+        esac
         echo "build $object: $rule ${root/:/\$:}/$source"
         objects="$objects $object"
     done

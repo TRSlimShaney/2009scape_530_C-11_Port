@@ -28,6 +28,18 @@ const double FASTEST = 11.0, NEAR_SPEED = 0.45;  // tiles a second, and its part
 const double SETTLE = 7.0;                       // of the way left, a second
 const int FURTHEST = 15;                         // tiles from the player: the server tells of no one further off
 
+const int RING = 24;  // lines around the place
+
+struct Ring {
+    double x[RING + 1], y[RING + 1];
+    Ring() {
+        for (int i = 0; i <= RING; i++) {
+            x[i] = std::cos(i * PI / 12.0);
+            y[i] = std::sin(i * PI / 12.0);
+        }
+    }
+};
+
 double originX(Client& client) { return client.camera.originX * 128.0; }
 double originY(Client& client) { return client.camera.originY * 128.0; }
 
@@ -153,19 +165,20 @@ void PadSky::draw(int left, int top, int width, int height, bool target) {
     const int colour = target ? 0xFFC83C : 0xF4F4F4, atX = x(), atY = y();
     // a ring with four ticks pointing in, breathing a little
     const double radius = 50.0 + 4.0 * std::sin(my.time * 3.0);
+    static const Ring ring;
     int lastX = 0, lastY = 0;
     bool last = false;
-    for (int i = 0; i <= 24; i++) {
-        const double a = i * PI / 12.0;
+    for (int i = 0; i <= RING; i++) {
+        const double toX = ring.x[i] * radius, toY = ring.y[i] * radius;
         int sx, sy;
-        const bool seen = client_.padTargets.project(atX + (int)(std::cos(a) * radius), atY + (int)(std::sin(a) * radius), 0, sx, sy);
+        const bool seen = client_.padTargets.project(atX + (int)toX, atY + (int)toY, 0, sx, sy);
         if (seen && last) {
             PadDraw::line(client_, lastX, lastY + 1, sx, sy + 1, 0);
             PadDraw::line(client_, lastX, lastY, sx, sy, colour);
             PadDraw::line(client_, lastX, lastY - 1, sx, sy - 1, colour);
         }
         int inX, inY;
-        if (i < 24 && i % 6 == 3 && seen && client_.padTargets.project(atX + (int)(std::cos(a) * radius * 0.55), atY + (int)(std::sin(a) * radius * 0.55), 0, inX, inY)) {
+        if (i < RING && i % 6 == 3 && seen && client_.padTargets.project(atX + (int)(toX * 0.55), atY + (int)(toY * 0.55), 0, inX, inY)) {
             PadDraw::line(client_, inX, inY + 1, sx, sy + 1, 0);
             PadDraw::line(client_, inX, inY, sx, sy, colour);
         }

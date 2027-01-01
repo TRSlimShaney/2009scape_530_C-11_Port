@@ -34,6 +34,11 @@
 using namespace rt4;
 
 extern "C" const char _ftext, _etext;  // the program's functions
+// Only for the names of types in the library's message about something that wasn't caught; gaveUp() writes its own. It would take 40 KB.
+extern "C" char* __cxa_demangle(const char*, char*, size_t*, int* status) {
+    if (status != nullptr) *status = -1;
+    return nullptr;
+}
 
 namespace rt4 {
 MemoryUse::Heap heapForUse();  // Malloc.cpp
