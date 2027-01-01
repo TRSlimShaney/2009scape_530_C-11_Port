@@ -137,6 +137,44 @@ enum { MOST_OPEN = 5 };
 std::FILE* const AWAY = reinterpret_cast<std::FILE*>((intptr_t)-1);
 std::vector<FileOnDisk*> s_open;  // the one used last at the end
 
+// The list is for all threads, and no file may be closed for another while it is read.
+class DriveLock {
+public:
+    DriveLock() {
+        if (s_owner == GetThreadId()) {
+            s_depth++;
+            return;
+        }
+        WaitSema(number());
+        s_owner = GetThreadId();
+    }
+    ~DriveLock() {
+        if (s_depth > 0) {
+            s_depth--;
+            return;
+        }
+        s_owner = 0;
+        SignalSema(number());
+    }
+    DriveLock(const DriveLock&) = delete;
+    DriveLock& operator=(const DriveLock&) = delete;
+
+private:
+    static int make() {
+        ee_sema_t wanted = {};
+        wanted.init_count = wanted.max_count = 1;
+        return CreateSema(&wanted);
+    }
+    static int number() {
+        static const int made = make();
+        return made;
+    }
+    static volatile int s_owner;  // it may take the lock again
+    static int s_depth;
+};
+volatile int DriveLock::s_owner = 0;
+int DriveLock::s_depth = 0;
+
 int numberOf(const std::FILE* file) { return (int)reinterpret_cast<intptr_t>(file) - 1; }
 std::FILE* fileOf(int number) { return reinterpret_cast<std::FILE*>((intptr_t)number + 1); }
 
@@ -149,6 +187,7 @@ FileOnDisk::FileOnDisk(const std::string& path, Mode mode, int64_t maxLength) : 
         if (made < 0) throw IoError(path_);
         fileXioClose(made);
     }
+    const DriveLock lock;
     file_ = AWAY;
     try {
         moveTo(0, false);
@@ -171,6 +210,7 @@ FileOnDisk::FileOnDisk(const std::string& path, Mode mode, int64_t maxLength) : 
 FileOnDisk::~FileOnDisk() { close(); }
 
 void FileOnDisk::close() {
+    const DriveLock lock;
     if (file_ != nullptr && file_ != AWAY) {
         fileXioClose(numberOf(file_));
         s_open.erase(std::find(s_open.begin(), s_open.end(), this));
@@ -205,6 +245,7 @@ void FileOnDisk::moveTo(int64_t position, bool) {
 int FileOnDisk::read(int64_t position, void* to, int length) {
     length = (int)std::max<int64_t>(0, std::min<int64_t>(length, length_ - position));
     if (length == 0) return 0;
+    const DriveLock lock;
     moveTo(position, false);
     const int count = fileXioRead(numberOf(file_), to, length);
     position_ = count < 0 ? -1 : position + count;
@@ -218,6 +259,7 @@ void FileOnDisk::readFully(int64_t position, void* to, int length) {
 
 void FileOnDisk::write(int64_t position, const void* from, int length) {
     if (position + length > maxLength_) throw IoError(path_ + " would be too long");
+    const DriveLock lock;
     moveTo(position, true);
     const int count = fileXioWrite(numberOf(file_), from, length);
     position_ = count < 0 ? -1 : position + count;

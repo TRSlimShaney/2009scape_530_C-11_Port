@@ -59,13 +59,22 @@ MidiPcmStream::~MidiPcmStream() = default;
 
 // ---- called by the game --------------------------------------------------------------------
 
+// Without the lock while it reads and decodes, or all other sounds would stop for as long as a slow drive takes. No song plays that
+// could use these instruments yet.
 bool MidiPcmStream::loadInstruments(Song& song, Js5& archive, SoundBank& sounds) {
-    AudioLock lock;
     bool complete = true;
     int budget = SAMPLE_RATE;  // samples to decode in this call
     for (const auto& program : song.getPrograms()) {
-        Ref<MidiInstrument>& instrument = instruments_[program.first];
-        if (instrument == nullptr) instrument = MidiInstrument::load(archive, program.first);
+        Ref<MidiInstrument> instrument;
+        {
+            AudioLock lock;
+            instrument = instruments_[program.first];
+        }
+        if (instrument == nullptr) {
+            instrument = MidiInstrument::load(archive, program.first);
+            AudioLock lock;
+            instruments_[program.first] = instrument;
+        }
         if (instrument == nullptr || !instrument->loadSounds(sounds, program.second, budget)) complete = false;
     }
     return complete;
