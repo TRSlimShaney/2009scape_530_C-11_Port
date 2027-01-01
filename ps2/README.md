@@ -1,3 +1,34 @@
+# The client on a PlayStation 2
+
+`game/` is the whole client for the console: SD's picture with the interfaces laid out for a television, sound, controllers, and a connection through the network adapter. So far it has run in PCSX2 only.
+
+What it needs:
+
+1. `bash ps2/game/build.sh <folder>` makes `rt4.elf`. Its first lines say what has to be there for that.
+2. A folder with the game's files, as the client on a PC has them: `cache/runescape/` and `config.json`, whose `ip_management` is the server. A number is better there than a name.
+3. The files for consoles in the same cache: `rt4-media <cache/runescape> <the server's xteas.json>` makes them, once (see "Files made ahead for a console" in the main README). Without them the console has too little memory.
+4. All of it is about 750 MB. It goes to a USB stick with FAT32, as the folder `rt4`, or on the console's hard drive, as `rt4` in the partition `__common`, or into a partition `+RT4`. `rt4.elf` may be in the same folder or anywhere else; it is started with uLaunchELF, for example.
+
+The router gives the console its address, which takes about ten seconds. `network.txt` beside `config.json` can give it one instead:
+
+    address=192.168.0.50
+    mask=255.255.255.0
+    gateway=192.168.0.1
+    names=192.168.0.1
+
+Without a network, or if the server doesn't answer, the title screen comes up all the same after a while, from what is on the drive. Logging in says then that it can't connect.
+
+If the client has to stop, it says why on the screen.
+
+For tests, `PROFILE=1 bash ps2/game/build.sh <folder>` makes one that prints, about every ten seconds, where the processor was (`game/profile.py` reads that from PCSX2's log), and types what `typed.txt` in the game's folder says, such as `60 ::tele 3213 3428` in the 60th second.
+
+What is different from the PC, by file:
+
+- `game/Drive.cpp` keeps five files open at most, and opens the others again when they are wanted.
+- `game/Ticks.cpp` has the timer that wakes the other threads, and the order of the threads: the controller, the sound, connections, and last the game.
+- `game/Heap.cpp` is the memory for `malloc`. With the kit's own, a few maps left too many holes.
+- `client/Screen.cpp`, `Chain.cpp` and `Live.cpp` send the picture to the graphics chip and vector unit 1; the sections below have more about that.
+
 # A test program for a PlayStation 2
 
 It draws one scene of the game, as the client saved it, by way of vector unit 1 and with a depth for each pixel, and shows how

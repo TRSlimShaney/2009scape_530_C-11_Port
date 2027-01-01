@@ -31,6 +31,10 @@
 
 using namespace rt4;
 
+namespace rt4 {
+MemoryUse::Heap heapForUse();  // Malloc.cpp
+}
+
 namespace {
 
 void tell(const char* text) {
@@ -86,7 +90,7 @@ int main(int argc, char** argv) {
     ConsoleProfile::turn(true, true);
     ConsoleProfile::setLargeView(true);
     platform::Gamepad::nameLikePlayStation(true);
-    MemoryUse::start();
+    MemoryUse::askHeap(heapForUse());
     OneThread::turn(true);
     PcmSound::packsSamples = true;
     static Owned<Client> client = makeOwned<Client>();

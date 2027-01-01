@@ -57,7 +57,7 @@ void work(rt4::Client& client) {
     }
     client.keyboard.type(rt4::Keyboard::KEY_ENTER, -1);
     const struct mallinfo heap = mallinfo();
-    std::printf("TYPED %s (heap: %d KB, %d used, at most %d, the largest hole %d)\n", text.c_str(), heap.arena / 1024, heap.uordblks / 1024, (int)heap.usmblks / 1024, (int)heap.keepcost / 1024);
+    std::printf("TYPED %s (heap: %d KB, %d used, at most %d since the last report, the largest hole %d)\n", text.c_str(), heap.arena / 1024, heap.uordblks / 1024, (int)heap.usmblks / 1024, (int)heap.keepcost / 1024);
     s_lines.pop_front();
     s_typed = 0;
 }

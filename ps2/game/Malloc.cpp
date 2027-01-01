@@ -8,8 +8,10 @@
 #include <malloc.h>
 #include <reent.h>
 
+#include "core/MemoryUse.h"
+
 extern "C" {
-void __malloc_lock(_reent*);  // Memory.cpp
+void __malloc_lock(_reent*);  // client/Memory.cpp
 void __malloc_unlock(_reent*);
 extern uint8_t _end[];  // of the program
 }
@@ -22,7 +24,8 @@ class Lock {
 public:
     Lock() {
         __malloc_lock(nullptr);
-        if (!s_heap.isStarted()) s_heap.start(_end, (size_t)(static_cast<uint8_t*>(EndOfHeap()) - _end));
+        if (s_heap.isStarted()) return;
+        s_heap.start(_end, (size_t)(static_cast<uint8_t*>(EndOfHeap()) - _end));
     }
     ~Lock() { __malloc_unlock(nullptr); }
 };
@@ -33,6 +36,12 @@ void* orError(void* block) {
 }
 
 } // namespace
+
+namespace rt4 {
+MemoryUse::Heap heapForUse() {
+    return {[]() -> int64_t { return (int64_t)s_heap.used(); }, []() -> int64_t { const Lock lock; return (int64_t)s_heap.takeMostUsed(); }, (int64_t)s_heap.size()};
+}
+}
 
 extern "C" {
 

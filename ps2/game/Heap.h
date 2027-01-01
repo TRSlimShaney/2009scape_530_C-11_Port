@@ -22,6 +22,7 @@ public:
     size_t size() const { return end_; }
     size_t used() const { return used_; }          // with what is beside the blocks and free in the pages
     size_t mostUsed() const { return mostUsed_; }
+    size_t takeMostUsed() { const size_t most = mostUsed_; mostUsed_ = used_; return most; }  // since the last time
     size_t largestHole() const;
     const char* check() const;  // what is wrong with it, or null. Slow: for tests
 

@@ -27,7 +27,7 @@ size_t sizeOf(void* block) {
 
 void* take(size_t size) noexcept {
     void* const block = std::malloc(size == 0 ? 1 : size);
-    if (block != nullptr && rt4::MemoryUse::isCounted()) rt4::MemoryUse::add((int64_t)sizeOf(block));
+    if (block != nullptr && rt4::MemoryUse::wantsSizes()) rt4::MemoryUse::add((int64_t)sizeOf(block));
     return block;
 }
 
@@ -38,7 +38,7 @@ void* takeOrThrow(size_t size) {
 }
 
 void give(void* block) noexcept {
-    if (block != nullptr && rt4::MemoryUse::isCounted()) rt4::MemoryUse::remove((int64_t)sizeOf(block));
+    if (block != nullptr && rt4::MemoryUse::wantsSizes()) rt4::MemoryUse::remove((int64_t)sizeOf(block));
     std::free(block);
 }
 

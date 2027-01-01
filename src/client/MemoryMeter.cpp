@@ -17,7 +17,7 @@
 
 namespace rt4 {
 
-int64_t MemoryMeter::room() { return (int64_t)(ConsoleProfile::memory() - ConsoleProfile::system()) << 20; }
+int64_t MemoryMeter::room() { return MemoryUse::heapSize() != 0 ? MemoryUse::heapSize() : (int64_t)(ConsoleProfile::memory() - ConsoleProfile::system()) << 20; }
 
 bool MemoryMeter::hasRoomForModel() {
     if (!ConsoleProfile::isOn() || !MemoryUse::isCounted() || room() - now().total() >= kept() * 2 / 3) return true;

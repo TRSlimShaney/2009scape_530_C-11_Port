@@ -10,10 +10,19 @@ namespace rt4 {
 class MemoryUse {
 public:
     static void start();  // before there are other threads
+    // In place of that: a heap that knows all of this by itself
+    struct Heap {
+        int64_t (*used)();
+        int64_t (*takePeak)();
+        int64_t size;
+    };
+    static void askHeap(const Heap& heap);
+    static int64_t heapSize();  // 0 if it isn't known
     static bool isCounted();
     static int64_t bytes();
     static int64_t takePeak();  // the most since the last call
     // For whatever makes the blocks
+    static bool wantsSizes();
     static void add(int64_t bytes);
     static void remove(int64_t bytes);
 };
