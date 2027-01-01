@@ -17,6 +17,7 @@ void startThread(void (*run)(), int stack, int priority);
 enum Kind { EVERY_PICTURE, SOON, SAFELY };  // of the television, 60 or 50 a second; 200 a second; the same, but see above
 void wait(Kind kind);                 // until the next one. Only one thread can wait for each
 uint32_t pictures();                  // of the television so far
+void printProfile();                  // if it is built for that, and now and then
 
 } // namespace ticks
 

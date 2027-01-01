@@ -1,5 +1,7 @@
 #include "audio/MidiPcmStream.h"
 
+#include "audio/SoundMath.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -28,7 +30,7 @@ void setHigh(int& number, int value) { number = (number & ~0x3F80) | value << 7;
 void setLow(int& number, int value) { number = (number & ~0x7F) | value; }
 
 // How much time passes with one update, where the rate says how much faster high notes go.
-int timeStep(int rate, double octaves) { return rate > 0 ? truncToInt(std::pow(2.0, octaves * (double)rate) * 128.0 + 0.5) : 128; }
+int timeStep(int rate, SoundReal octaves) { return rate > 0 ? soundInt(soundPower((SoundReal)2.0, octaves * (SoundReal)rate) * (SoundReal)128.0 + (SoundReal)0.5) : 128; }
 
 int placeOf(const std::vector<int8_t>& curve, int point) { return (curve[point] & 0xFF) << 8; }
 
@@ -313,7 +315,7 @@ void MidiPcmStream::setProgram(int channel, int program) {
 
 void MidiPcmStream::setRetriggerSpeed(Channel& channel, int speed) {
     channel.retriggerSpeed = speed;
-    channel.retriggerRate = truncToInt(std::pow(2.0, (double)speed * 5.4931640625E-4) * 2097152.0 + 0.5);
+    channel.retriggerRate = soundInt(soundPower((SoundReal)2.0, (SoundReal)speed * (SoundReal)5.4931640625E-4) * (SoundReal)2097152.0 + (SoundReal)0.5);
 }
 
 void MidiPcmStream::resetControllers(int index) {
@@ -445,11 +447,11 @@ int MidiPcmStream::pitchOf(const Note& note) const {
         const int delay = envelope.vibratoDelay << 1;
         if (note.updates < delay) depth = note.updates * depth / delay;
         depth += channel.modulation >> 7;
-        pitch += truncToInt((double)depth * std::sin((double)(note.vibratoPhase & 0x1FF) * 0.01227184630308513));
+        pitch += soundInt((SoundReal)depth * std::sin((SoundReal)(note.vibratoPhase & 0x1FF) * (SoundReal)0.01227184630308513));
     }
     // As a rate for the stream; 3072 is an octave
     const int FASTEST = 1 << 29;  // so that the position in the sound can't overflow
-    return ints::clamp(truncToInt((double)(note.sample->sound->rate * 256) * std::pow(2.0, (double)pitch * 3.255208333333333E-4) / (double)SAMPLE_RATE + 0.5), 1, FASTEST);
+    return ints::clamp(soundInt((SoundReal)(note.sample->sound->rate * 256) * soundPower((SoundReal)2.0, (SoundReal)pitch * (SoundReal)3.255208333333333E-4) / (SoundReal)SAMPLE_RATE + (SoundReal)0.5), 1, FASTEST);
 }
 
 int MidiPcmStream::volumeOf(const Note& note) const {
@@ -459,7 +461,7 @@ int MidiPcmStream::volumeOf(const Note& note) const {
     volume = (volume * volume + 16384) >> 15;
     volume = (Wrapping(note.gain) * volume + 16384) >> 15;
     volume = (volume * volume_ + 128) >> 8;
-    if (envelope.decay > 0) volume = truncToInt(std::pow(0.5, (double)note.decayTime * 1.953125E-5 * (double)envelope.decay) * (double)volume + 0.5);
+    if (envelope.decay > 0) volume = soundInt(soundPower((SoundReal)0.5, (SoundReal)note.decayTime * (SoundReal)1.953125E-5 * (SoundReal)envelope.decay) * (SoundReal)volume + (SoundReal)0.5);
     if (!envelope.attack.empty()) volume = (valueAt(envelope.attack, note.attackTime, note.attackPoint) * volume + 32) >> 6;
     if (note.releaseTime > 0 && !envelope.release.empty()) volume = (valueAt(envelope.release, note.releaseTime, note.releasePoint) * volume + 32) >> 6;
     return volume;
@@ -538,7 +540,7 @@ bool MidiPcmStream::updateNote(Note& note, ArrayView<int> buffer, int offset, in
         return true;
     }
     if (note.slideLeft > 0) {
-        note.slideLeft = std::max(0, note.slideLeft - truncToInt(std::pow(2.0, (double)channels_[note.channel].portamentoTime * 4.921259842519685E-4) * 16.0 + 0.5));
+        note.slideLeft = std::max(0, note.slideLeft - soundInt(soundPower((SoundReal)2.0, (SoundReal)channels_[note.channel].portamentoTime * (SoundReal)4.921259842519685E-4) * (SoundReal)16.0 + (SoundReal)0.5));
     }
     note.stream->setRate(pitchOf(note));
 
@@ -546,7 +548,7 @@ bool MidiPcmStream::updateNote(Note& note, ArrayView<int> buffer, int offset, in
     note.vibratoPhase += envelope.vibratoSpeed;
     note.updates++;
     // Above middle C; the rates are in 64ths
-    const double octaves = (double)(((note.key - 60) << 8) + ((note.slideLeft * note.slideFrom) >> 12)) * 5.086263020833333E-6;
+    const SoundReal octaves = (SoundReal)(((note.key - 60) << 8) + ((note.slideLeft * note.slideFrom) >> 12)) * (SoundReal)5.086263020833333E-6;
     bool silent = false;
     if (envelope.decay > 0) {
         note.decayTime += timeStep(envelope.decayRate, octaves);

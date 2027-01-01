@@ -1,5 +1,6 @@
 #include "Ticks.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <malloc.h>
 
@@ -28,6 +29,29 @@ void wake(Kind kind) {
     s_waiting[kind] = -1;
     iWakeupThread(thread);
 }
+
+#ifdef PROFILE  // where the time goes: build.sh with PROFILE=1, and profile.py for what it prints
+enum { MOST_SAMPLES = 2048 };
+uint32_t s_samples[MOST_SAMPLES][3];
+volatile int s_sampled = 0;
+
+// By a timer of its own that is never in step with the other: what that one wakes would mostly be done before the next sample.
+enum : uint32_t { COUNT_0 = 0x10000000, MODE_0 = 0x10000010, COMPARE_0 = 0x10000020 };
+
+s32 onSample(s32, void*, void* given) {
+    at(MODE_0) = at(MODE_0) | 0x400;
+    if (s_sampled < MOST_SAMPLES) {
+        uint32_t place;
+        __asm__ volatile("mfc0 %0, $14" : "=r"(place));
+        s_samples[s_sampled][0] = (uint32_t)_iGetThreadId();
+        s_samples[s_sampled][1] = place;
+        s_samples[s_sampled][2] = (uint32_t)reinterpret_cast<uintptr_t>(given);
+        s_sampled = s_sampled + 1;
+    }
+    ExitHandler();
+    return 0;
+}
+#endif
 
 bool isInAtomics(uint32_t place) { return place >= (uint32_t)reinterpret_cast<uintptr_t>(AtomicsStart) && place < (uint32_t)reinterpret_cast<uintptr_t>(AtomicsEnd); }
 
@@ -64,6 +88,14 @@ void start() {
     at(COMPARE) = 2880;  // of the bus's clock / 256
     AddIntcHandler2(INTC_TIM1, onTimer, 0, nullptr);
     EnableIntc(INTC_TIM1);
+#ifdef PROFILE
+    at(MODE_0) = 0xC00;
+    at(COUNT_0) = 0;
+    at(COMPARE_0) = 3001;
+    AddIntcHandler2(INTC_TIM0, onSample, 0, nullptr);
+    EnableIntc(INTC_TIM0);
+    at(MODE_0) = 0x2 | 0x40 | 0x80 | 0x100 | 0xC00;
+#endif
     at(MODE) = 0x2 | 0x40 | 0x80 | 0x100 | 0xC00;  // starts again at COMPARE, and interrupts there
 }
 
@@ -84,6 +116,22 @@ void wait(Kind kind) {
     s_waiting[kind] = GetThreadId();
     SleepThread();
 }
+
+#ifdef PROFILE
+void printProfile() {
+    if (s_sampled < MOST_SAMPLES) return;
+    std::printf("PROFILE game %d\n", s_game);
+    for (int i = 0; i < MOST_SAMPLES; i += 8) {
+        char line[300];
+        int length = 0;
+        for (int j = i; j < i + 8; j++) length += std::snprintf(line + length, sizeof line - (size_t)length, " %x:%x:%x", (unsigned)s_samples[j][0], (unsigned)s_samples[j][1], (unsigned)s_samples[j][2]);
+        std::printf("P%s\n", line);
+    }
+    s_sampled = 0;
+}
+#else
+void printProfile() {}
+#endif
 
 uint32_t pictures() { return s_pictures; }
 

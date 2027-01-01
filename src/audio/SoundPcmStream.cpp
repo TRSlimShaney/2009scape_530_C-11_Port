@@ -6,6 +6,7 @@
 #include <cstdlib>
 
 #include "audio/AudioChannel.h"
+#include "audio/SoundMath.h"
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
@@ -31,11 +32,11 @@ Ref<SoundPcmStream> SoundPcmStream::create(const Ref<PcmSound>& sound, int volum
 // ---- volume --------------------------------------------------------------------------------
 
 int SoundPcmStream::leftVolumeOf(int volume, int pan) {
-    return pan < 0 ? volume : truncToInt((double)volume * std::sqrt((double)(16384 - pan) / 8192.0) + 0.5);
+    return pan < 0 ? volume : soundInt((SoundReal)volume * soundRoot((SoundReal)(16384 - pan) / (SoundReal)8192.0) + (SoundReal)0.5);
 }
 
 int SoundPcmStream::rightVolumeOf(int volume, int pan) {
-    return pan < 0 ? -volume : truncToInt((double)volume * std::sqrt((double)pan / 8192.0) + 0.5);
+    return pan < 0 ? -volume : soundInt((SoundReal)volume * soundRoot((SoundReal)pan / (SoundReal)8192.0) + (SoundReal)0.5);
 }
 
 void SoundPcmStream::jumpToVolume() {

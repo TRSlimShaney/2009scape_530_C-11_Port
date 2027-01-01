@@ -64,7 +64,10 @@ namespace platform {
 
 bool init() { return true; }
 void runEventLoop() { exit(0); }
-void catchUp() { if (layer::whenIdle != nullptr) layer::whenIdle(); }  // the ticks do the rest
+void catchUp() {  // the ticks do the rest
+    if (layer::whenIdle != nullptr) layer::whenIdle();
+    ticks::printProfile();
+}
 void post(const std::function<void()>& fn) { fn(); }
 void exit(int code) { layer::finish(code); }
 void restartOnExit() {}

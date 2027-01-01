@@ -59,6 +59,34 @@ void start(Client& client, const char* programs) {
 ChipPainter& painter() { return s_screen->painter; }
 Live& scene() { return s_screen->live; }
 
+#ifdef _EE
+// What the loop in showPlain does, for eight pixels at a time. Returns how many it did. "to" has to be at a multiple of 16.
+static int narrowRow(const int* from, uint16_t* to, int width) {
+    typedef int All __attribute__((mode(TI)));
+    All red, green, blue;
+    __asm__("pcpyld %0, %1, %1" : "=r"(red) : "r"(0x0000001F0000001FULL));
+    __asm__("pcpyld %0, %1, %1" : "=r"(green) : "r"(0x000003E0000003E0ULL));
+    __asm__("pcpyld %0, %1, %1" : "=r"(blue) : "r"(0x00007C0000007C00ULL));
+    const int eights = width / 8;
+    const uint8_t* at = reinterpret_cast<const uint8_t*>(reinterpret_cast<uintptr_t>(from) & ~(uintptr_t)15);
+    __asm__ volatile("mtsab %0, 0" : : "r"(reinterpret_cast<uintptr_t>(from) & 15));
+    for (int i = 0; i < eights; i++, at += 32, to += 8) {
+        __asm__ volatile(
+            "lq $8, 0(%0)\n\tlq $9, 16(%0)\n\tlq $10, 32(%0)\n\tpref 0, 256(%0)\n\t"
+            "qfsrv $8, $9, $8\n\tqfsrv $9, $10, $9\n\t"
+            "psrlw $11, $8, 19\n\tpsrlw $12, $8, 6\n\tpsllw $13, $8, 7\n\t"
+            "pand $11, $11, %2\n\tpand $12, $12, %3\n\tpand $13, $13, %4\n\t"
+            "por $11, $11, $12\n\tpor $8, $11, $13\n\t"
+            "psrlw $11, $9, 19\n\tpsrlw $12, $9, 6\n\tpsllw $13, $9, 7\n\t"
+            "pand $11, $11, %2\n\tpand $12, $12, %3\n\tpand $13, $13, %4\n\t"
+            "por $11, $11, $12\n\tpor $9, $11, $13\n\t"
+            "ppach $8, $9, $8\n\tsq $8, 0(%1)"
+            : : "r"(at), "r"(to), "r"(red), "r"(green), "r"(blue) : "$8", "$9", "$10", "$11", "$12", "$13", "memory");
+    }
+    return eights * 8;
+}
+#endif
+
 void showPlain(const int* pixels, int width, int height) {
     if (s_screen->isMade) {
         s_screen->isMade = false;
@@ -68,7 +96,7 @@ void showPlain(const int* pixels, int width, int height) {
     enum { ACROSS = 768, DOWN = 512, AT_ONCE = 32, EDGE = 8 };
     width = std::min(width, +ACROSS);
     height = std::min(height, +DOWN);
-    static uint64_t packet[(6 + ACROSS * AT_ONCE * 2 / 16) * 2];
+    alignas(16) static uint64_t packet[(6 + ACROSS * AT_ONCE * 2 / 16) * 2];
     uint64_t* to = packet;
     const auto registers = [&](int count) {
         *to++ = (uint64_t)1 << 60 | 1 << 15 | (uint64_t)count;
@@ -94,7 +122,11 @@ void showPlain(const int* pixels, int width, int height) {
         uint16_t* place = reinterpret_cast<uint16_t*>(to);
         for (int y = top; y < top + rows; y++, place += ACROSS) {
             const int* const from = pixels + y * width;
-            for (int x = 0; x < width; x++) place[x] = (uint16_t)((from[x] >> 19 & 0x1F) | (from[x] >> 6 & 0x3E0) | (from[x] << 7 & 0x7C00));
+            int x = 0;
+#ifdef _EE
+            x = narrowRow(from, place, width);
+#endif
+            for (; x < width; x++) place[x] = (uint16_t)((from[x] >> 19 & 0x1F) | (from[x] >> 6 & 0x3E0) | (from[x] << 7 & 0x7C00));
             for (int x = width; x < ACROSS; x++) place[x] = 0;
         }
         to += ACROSS * rows / 4;

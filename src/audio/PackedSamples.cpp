@@ -84,15 +84,25 @@ void PackedSamples::unpack(int from, int to, int16_t* samples, Place& place) con
             place.last = (int16_t)last;
             place.before = (int16_t)before;
         }
-        const uint8_t* const in = blocks_.data() + block * BLOCK_BYTES;
-        const int filter = std::min(in[0] >> 4, FILTERS - 1), size = 4096 >> std::min(in[0] & 15, SHIFTS - 1);
-        for (int i = 0; i < PER_BLOCK; i++, index++) {
-            const int packed = i % 2 == 0 ? in[2 + i / 2] & 15 : in[2 + i / 2] >> 4, step = packed >= 8 ? packed - 16 : packed;
-            const int made = limited(guess(filter, last, before) + step * size);
-            before = last;
-            last = made;
-            if (index >= from && index < to) samples[index - from] = (int16_t)made;
+        const uint8_t* in = blocks_.data() + block * BLOCK_BYTES;
+        const int filter = std::min(in[0] >> 4, FILTERS - 1), shift = 16 + std::min(in[0] & 15, SHIFTS - 1);
+        const int ofLast = FACTORS[filter][0], ofBefore = FACTORS[filter][1];
+        int16_t part[PER_BLOCK];
+        const bool isWhole = index >= from && index + PER_BLOCK <= to;
+        int16_t* made = isWhole ? samples + (index - from) : part;
+        in += 2;
+        for (const int16_t* const end = made + PER_BLOCK; made != end; made += 2, in++) {  // the lower half of a byte first
+            const uint32_t both = *in;
+            before = limited(((last * ofLast + before * ofBefore + 32) >> 6) + ((int32_t)(both << 28) >> shift));
+            made[0] = (int16_t)before;
+            last = limited(((before * ofLast + last * ofBefore + 32) >> 6) + ((int32_t)((both & 0xF0) << 24) >> shift));
+            made[1] = (int16_t)last;
         }
+        if (!isWhole) {
+            const int first = std::max(from - index, 0), behind = std::min(to - index, +PER_BLOCK);
+            if (first < behind) std::copy(part + first, part + behind, samples + (index + first - from));
+        }
+        index += PER_BLOCK;
     }
 }
 
