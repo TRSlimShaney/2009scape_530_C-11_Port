@@ -230,10 +230,29 @@ bool ChipPainter::takeRoom(int width, int height, Spot& spot) {
 
 void ChipPainter::clearAtlas() {
     spots_.clear();
+    briefOnes_.clear();
     std::fill_n(filledTo_, +COLUMNS, (uint16_t)0);
 }
 
-// Each pixel is the average of what it covers; "made_" has GAP more on each side.
+// In its own size. "made_" has GAP more on each side.
+void ChipPainter::copy(const Source& source, int left, int top, int width, int height) {
+    const int stride = width + 2 * GAP;
+    made_.assign((size_t)stride * (size_t)(height + 2 * GAP), 0);
+    bool hasEmpty = false;
+    for (int y = 0; y < height; y++) {
+        uint32_t* const to = made_.data() + (y + GAP) * stride + GAP;
+        const int from = (top + y) * source.width + left;
+        for (int x = 0; x < width; x++) {
+            int opacity;
+            const uint32_t color = pixelOf(source, from + x, opacity);
+            if (opacity == 0) hasEmpty = true;
+            else to[x] = (color >> 16 & 0xFF) | (color & 0xFF00) | (color & 0xFF) << 16 | (uint32_t)opacity << 24;
+        }
+    }
+    if (hasEmpty) fillEmpty(source, width, height);
+}
+
+// Each pixel is the average of what it covers.
 void ChipPainter::shrink(const Source& source, int left, int top, int width, int height, int toWidth, int toHeight) {
     const int stride = toWidth + 2 * GAP;
     made_.assign((size_t)stride * (size_t)(toHeight + 2 * GAP), 0);
@@ -265,9 +284,14 @@ void ChipPainter::shrink(const Source& source, int left, int top, int width, int
             else to = std::min<uint32_t>((red + half) / weights, 255u) | std::min<uint32_t>((green + half) / weights, 255u) << 8 | std::min<uint32_t>((blue + half) / weights, 255u) << 16 | std::min<uint32_t>((opacities + all / 2) / std::max<uint32_t>(all, 1), 128u) << 24;
         }
     }
-    if (hasEmpty && source.kind == Source::MASK) {
+    if (hasEmpty) fillEmpty(source, toWidth, toHeight);
+}
+
+void ChipPainter::fillEmpty(const Source& source, int toWidth, int toHeight) {
+    const int stride = toWidth + 2 * GAP;
+    if (source.kind == Source::MASK) {
         for (uint32_t& pixel : made_) if (pixel == 0) pixel = 0x808080;
-    } else if (hasEmpty) {  // takes a neighbor's color, which the chip mixes in at the edge
+    } else {  // takes a neighbor's color, which the chip mixes in at the edge
         filled_ = made_;
         for (int y = GAP; y < toHeight + GAP; y++) {
             for (int x = GAP; x < toWidth + GAP; x++) {
@@ -322,16 +346,27 @@ ChipPainter::Spot ChipPainter::place(const Source& source, int column, int row, 
     const int left = column * PART, top = row * PART, width = std::min<int>(source.width - left, PART), height = std::min<int>(source.height - top, PART);
     const auto smaller = [](int size, float scale) { return std::max(1, (int)std::ceil((float)size * scale - 0.01f)); };
     const int toWidth = isSmaller ? smaller(width, std::min(scaleX_, 1.0f)) : width, toHeight = isSmaller ? smaller(height, std::min(scaleY_, 1.0f)) : height;
-    shrink(source, left, top, width, height, toWidth, toHeight);
+    // The chip does everything in order, so a place can be used again as soon as the last one in it was drawn.
+    const auto rounded = [&source](int size) { return source.isBrief ? (size + 31) / 32 * 32 : size; };
+    const uint64_t placeKey = source.isBrief ? ~0ull - (uint64_t)(rounded(toWidth) * 1024 + rounded(toHeight)) : key;
+    const auto shared = source.isBrief ? spots_.find(placeKey) : spots_.end();
+    if (shared != spots_.end() && briefOnes_[placeKey] == key) return shared->second;
+    if (toWidth == width && toHeight == height) copy(source, left, top, width, height);
+    else shrink(source, left, top, width, height, toWidth, toHeight);
     Spot spot;
-    if (!takeRoom(toWidth + 2 * GAP, toHeight + 2 * GAP, spot)) {  // what was drawn with the others comes before this
+    if (shared != spots_.end()) {
+        spot = {(uint16_t)(shared->second.x - GAP), (uint16_t)(shared->second.y - GAP), (uint16_t)(toWidth + 2 * GAP), (uint16_t)(toHeight + 2 * GAP)};
+    } else if (!takeRoom(rounded(toWidth) + 2 * GAP, rounded(toHeight) + 2 * GAP, spot)) {  // what was drawn with the others comes before this
         counts.cleared++;
         clearAtlas();
-        takeRoom(toWidth + 2 * GAP, toHeight + 2 * GAP, spot);
+        takeRoom(rounded(toWidth) + 2 * GAP, rounded(toHeight) + 2 * GAP, spot);
     }
+    spot.width = (uint16_t)(toWidth + 2 * GAP);
+    spot.height = (uint16_t)(toHeight + 2 * GAP);
     upload(places_.atlas, ATLAS_WIDTH, false, spot.x, spot.y, spot.width, spot.height, made_.data());
     spot = {(uint16_t)(spot.x + GAP), (uint16_t)(spot.y + GAP), (uint16_t)toWidth, (uint16_t)toHeight};
-    spots_[key] = spot;
+    spots_[placeKey] = spot;
+    if (source.isBrief) briefOnes_[placeKey] = key;
     return spot;
 }
 

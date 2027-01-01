@@ -10,7 +10,17 @@ void reportError(const std::string& where, const std::exception& error) {
     reportError(std::string("| ") + error.what() + " | " + where);
 }
 
+namespace {
+std::string& last() {
+    static std::string what;
+    return what;
+}
+}
+
+const std::string& lastError() { return last(); }
+
 void reportError(const std::string& what) {
+    last() = what;
     std::printf("Error: %s\n", what.c_str());
     std::fflush(stdout);
 }

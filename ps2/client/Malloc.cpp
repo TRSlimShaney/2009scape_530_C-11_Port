@@ -1,0 +1,86 @@
+// malloc and the others of the C library, with Heap. All of them are here, or the linker would take the library's, too.
+#include "Heap.h"
+
+#include <cerrno>
+#include <cstring>
+
+#include <kernel.h>
+#include <malloc.h>
+#include <reent.h>
+
+extern "C" {
+void __malloc_lock(_reent*);  // Memory.cpp
+void __malloc_unlock(_reent*);
+extern uint8_t _end[];  // of the program
+}
+
+namespace {
+
+Heap s_heap;
+
+class Lock {
+public:
+    Lock() {
+        __malloc_lock(nullptr);
+        if (!s_heap.isStarted()) s_heap.start(_end, (size_t)(static_cast<uint8_t*>(EndOfHeap()) - _end));
+    }
+    ~Lock() { __malloc_unlock(nullptr); }
+};
+
+void* orError(void* block) {
+    if (block == nullptr) errno = ENOMEM;
+    return block;
+}
+
+} // namespace
+
+extern "C" {
+
+void* malloc(size_t size) {
+    const Lock lock;
+    return orError(s_heap.take(size));
+}
+
+void free(void* block) {
+    const Lock lock;
+    s_heap.give(block);
+}
+
+void* realloc(void* block, size_t size) {
+    const Lock lock;
+    return orError(s_heap.resize(block, size));
+}
+
+void* memalign(size_t alignment, size_t size) {
+    const Lock lock;
+    return orError(s_heap.takeAligned(alignment, size));
+}
+
+void* calloc(size_t count, size_t size) {
+    size_t all;
+    void* const block = __builtin_mul_overflow(count, size, &all) ? nullptr : malloc(all);
+    if (block != nullptr) std::memset(block, 0, all);
+    return block;
+}
+
+size_t malloc_usable_size(void* block) { return Heap::sizeIn(s_heap, block); }
+
+struct mallinfo mallinfo() {
+    const Lock lock;
+    struct mallinfo info = {};
+    info.arena = (int)s_heap.size();
+    info.uordblks = (int)s_heap.used();
+    info.fordblks = info.arena - info.uordblks;
+    info.usmblks = (int)s_heap.mostUsed();
+    info.keepcost = (int)s_heap.largestHole();
+    return info;
+}
+
+void* _malloc_r(_reent*, size_t size) { return malloc(size); }
+void _free_r(_reent*, void* block) { free(block); }
+void* _realloc_r(_reent*, void* block, size_t size) { return realloc(block, size); }
+void* _calloc_r(_reent*, size_t count, size_t size) { return calloc(count, size); }
+void* _memalign_r(_reent*, size_t alignment, size_t size) { return memalign(alignment, size); }
+size_t _malloc_usable_size_r(_reent*, void* block) { return malloc_usable_size(block); }
+
+} // extern "C"

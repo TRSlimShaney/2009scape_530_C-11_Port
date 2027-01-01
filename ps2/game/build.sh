@@ -22,10 +22,10 @@ cmp -s linkfile.new linkfile || cp linkfile.new linkfile
 
 sources=$(cd "$root"
     for folder in core cache config audio graphics graphics/ops world net ui script gamepad client; do ls src/$folder/*.cpp; done | grep -v 'core/Files\.cpp\|core/Random\.cpp\|core/MonotonicClock\.cpp\|FileOnDisk\.cpp'
-    ls src/CountedHeap.cpp ps2/Frame.cpp ps2/client/{Atomics.c,Chain.cpp,Live.cpp,Memory.cpp,Missing.cpp,Screen.cpp} ps2/game/*.cpp third_party/zlib/*.c third_party/zstd/*/*.c)
+    ls src/CountedHeap.cpp ps2/Frame.cpp ps2/client/{Atomics.c,Chain.cpp,Heap.cpp,Live.cpp,Malloc.cpp,Memory.cpp,Missing.cpp,Screen.cpp} ps2/game/*.cpp third_party/zlib/*.c third_party/zstd/*/*.c)
 {
     echo "flags = ${PROFILE:+-DPROFILE }-O2 -DNDEBUG -DZSTD_DISABLE_ASM -G0 -D_EE -ffunction-sections -fdata-sections -I$root/src -I$root -I$root/third_party/zlib -I$root/third_party/zstd -I$sdk/ee/include -I$sdk/common/include -I$sdk/ports/include"
-    echo "libraries = -L$sdk/ee/lib -L$sdk/ports/lib -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--wrap=pte_osThreadCreate -Wl,--wrap=_ZN3rt411reportErrorERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE -lps2_drivers -laudsrv -lpadx -lpad -lfileXio -lnetman -lps2ip -lpatches -ldebug -ldraw -lgraph -ldma"
+    echo "libraries = -L$sdk/ee/lib -L$sdk/ports/lib -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--wrap=pte_osThreadCreate -lps2_drivers -laudsrv -lpadx -lpad -lfileXio -lnetman -lps2ip -lpatches -ldebug -ldraw -lgraph -ldma"
     printf 'rule c\n  command = mips64r5900el-ps2-elf-gcc $flags -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf 'rule cxx\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf "rule vu\n  command = $kit/dvp/bin/dvp-as \$in -o \$out\n"

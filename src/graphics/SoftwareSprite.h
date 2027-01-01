@@ -18,6 +18,9 @@ public:
     Array<int> pixels;
     PictureId id, wholeId;  // not in the original; wholeId: with the empty pixels. Whoever writes the pixels after they were drawn calls changed.
     void changed() { id.changed(); wholeId.changed(); }
+    bool isBrief = false;  // not in the original: it is drawn once
+
+    Ref<SoftwareSprite> withoutEdges() const;  // not in the original: without the empty rows and columns around it; null if it is empty
 
     SoftwareSprite(const SpriteSize& size, const Array<int>& pixels) : Sprite(size), pixels(pixels) {}
     SoftwareSprite(int width, int height);

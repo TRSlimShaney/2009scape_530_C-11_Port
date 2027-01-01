@@ -54,6 +54,7 @@ public:
         const void* pixels;
         const int* colors;
         bool isWhole;  // nothing is see-through for its color
+        bool isBrief;  // it won't come again. All such ones of about the same size share a place in the atlas
     };
 
     // Everything is in pixels of the large picture, of width by height.
@@ -105,6 +106,7 @@ private:
         uint16_t x, y, width, height;
     };
     std::unordered_map<uint64_t, Spot> spots_;
+    std::unordered_map<uint64_t, uint64_t> briefOnes_;  // by the key of their place: which one is there
     enum { STEP = 4, COLUMNS = ATLAS_WIDTH / STEP };
     uint16_t filledTo_[COLUMNS] = {};  // how far down the atlas is used
     std::vector<uint32_t> made_, filled_;
@@ -125,6 +127,8 @@ private:
     bool takeRoom(int width, int height, Spot& spot);
     void clearAtlas();
     Spot place(const Source& source, int column, int row, bool isSmaller);
+    void copy(const Source& source, int left, int top, int width, int height);
+    void fillEmpty(const Source& source, int width, int height);
     void shrink(const Source& source, int left, int top, int width, int height, int toWidth, int toHeight);
     void upload(int page, int bufferWidth, bool isHalf, int x, int y, int width, int height, const void* pixels);
 };

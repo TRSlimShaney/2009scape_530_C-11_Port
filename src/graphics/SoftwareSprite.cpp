@@ -314,7 +314,7 @@ Ref<Sprite> makeWithPalette(SoftwareSprite& sprite) {
 }
 
 painting::Source sourceOf(const SoftwareSprite& sprite, bool isWhole = false) {
-    return {(isWhole ? sprite.wholeId : sprite.id).get(), sprite.hasOpacity() ? painting::Source::OPACITIES : painting::Source::COLORS, sprite.width, sprite.height, sprite.pixels.data(), nullptr, isWhole};
+    return {(isWhole ? sprite.wholeId : sprite.id).get(), sprite.hasOpacity() ? painting::Source::OPACITIES : painting::Source::COLORS, sprite.width, sprite.height, sprite.pixels.data(), nullptr, isWhole, sprite.isBrief};
 }
 
 int clampColor(int value) { return std::max(1, std::min(value, 255)); }
@@ -324,6 +324,29 @@ int clampColor(int value) { return std::max(1, std::min(value, 255)); }
 SoftwareSprite::SoftwareSprite(int width, int height) : pixels(width * height) {
     this->width = innerWidth = width;
     this->height = innerHeight = height;
+}
+
+Ref<SoftwareSprite> SoftwareSprite::withoutEdges() const {
+    int top = height, bottom = 0, left = width, right = 0;
+    for (int y = 0; y < height; y++) {
+        const int* const row = pixels.data() + y * width;
+        int first = 0, last = width;
+        while (first < width && row[first] == 0) first++;
+        if (first == width) continue;
+        while (row[last - 1] == 0) last--;
+        top = std::min(top, y);
+        bottom = y + 1;
+        left = std::min(left, first);
+        right = std::max(right, last);
+    }
+    if (bottom == 0) return nullptr;
+    const Ref<SoftwareSprite> part = makeRef<SoftwareSprite>(right - left, bottom - top);
+    for (int y = top; y < bottom; y++) std::copy_n(pixels.data() + y * width + left, right - left, part->pixels.data() + (y - top) * part->width);
+    part->xOffset = xOffset + left;
+    part->yOffset = yOffset + top;
+    part->innerWidth = innerWidth;
+    part->innerHeight = innerHeight;
+    return part;
 }
 
 void SoftwareSprite::render(Client& client, int x, int y) {

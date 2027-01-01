@@ -12,9 +12,11 @@
 #include "Modules.h"
 #include "Sound.h"
 #include "Ticks.h"
+#include "Typing.h"
 #include "audio/PcmSound.h"
 #include "client/Client.h"
 #include "config/ConsoleProfile.h"
+#include "core/ErrorLog.h"
 #include "core/MemoryUse.h"
 #include "core/OneThread.h"
 #include "core/Options.h"
@@ -36,14 +38,12 @@ void tell(const char* text) {
     std::printf("%s\n", text);
 }
 
-std::string s_error;  // the last one
-
 [[noreturn]] void stop(const char* why) {
     init_scr();
     tell("");
     tell("THE CLIENT STOPPED");
     tell(why);
-    if (!s_error.empty()) tell(("The last error: " + s_error).c_str());
+    if (!lastError().empty()) tell(("The last error: " + lastError()).c_str());
     for (;;) SleepThread();
 }
 
@@ -61,13 +61,6 @@ void gaveUp() {
 
 namespace layer {
 void finish(int) { stop("It ended."); }
-}
-
-// Beside the client's own (core/Errors.h), which only prints it
-extern "C" void __real__ZN3rt411reportErrorERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE(const std::string& what);
-extern "C" void __wrap__ZN3rt411reportErrorERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE(const std::string& what) {
-    s_error = what;
-    __real__ZN3rt411reportErrorERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE(what);
 }
 
 int main(int argc, char** argv) {
@@ -102,7 +95,10 @@ int main(int argc, char** argv) {
     screen::start(*client, nullptr);
     layer::whenShown = screen::showPlain;
     layer::whenFilled = [](const platform::Window::Box& area, int rgb) { screen::fill(area, client->canvasWidth, client->canvasHeight, rgb); };
-    layer::whenIdle = screen::sendFills;
+    layer::whenIdle = [] {
+        screen::sendFills();
+        typing::work(*client);
+    };
     client->raster.screenPainter = &screen::painter();
     client->rasteriser.taker = &screen::scene();
     client->start({});

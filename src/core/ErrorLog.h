@@ -10,6 +10,7 @@ namespace rt4 {
 void reportError(const std::exception& error);
 void reportError(const std::string& where, const std::exception& error);
 void reportError(const std::string& what);
+const std::string& lastError();  // that was reported; empty if none was
 
 void printLine(const std::string& line);  // on the standard output
 

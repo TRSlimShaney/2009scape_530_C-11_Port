@@ -448,7 +448,11 @@ void drawModel(Client& client, const Placed& p) {
             client.rasteriser.resetCenter();
         }
         if (drawn != nullptr) {
-            drawn->render(client, left, top);
+            drawn = drawn->withoutEdges();
+            if (drawn != nullptr) {
+                drawn->isBrief = true;
+                drawn->render(client, left, top);
+            }
             client.rasteriser.prepare();
         }
         return;
