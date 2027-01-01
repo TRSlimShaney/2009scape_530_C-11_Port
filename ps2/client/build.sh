@@ -34,11 +34,13 @@ export -f compile 2>/dev/null || { echo "run it with bash"; exit 1; }
 for kind in pc ee; do xargs -P "${JOBS:-8}" -I{} bash -c "compile $kind {}" < sources; done
 
 case $(uname) in MINGW*|MSYS*) system=-ldbghelp;; *) system=-lpthread;; esac
+printf '#include <stdint.h>\nconst uint32_t functionCount = 0;\nconst struct { uint32_t at; const char* name; } functions[1] = {{0, 0}};\nchar _ftext[1], _etext[1];\n' > none.c
+$CXX -x c none.c -c -o pc/none.o
 $CXX pc/*.o -o client-test.exe $system
 ./client-test.exe recording pack "$cache/" > gather.txt
 ./client-test.exe recording pack > check.txt
 tail -6 check.txt
-grep -q '^  0 reads outside the pack' check.txt
+grep -q ', 0 reads outside the pack' check.txt
 
 # The kit's own rules for the linker, and a place for the pack; without .eh_frame nothing that is thrown could be caught.
 sed -e 's/^\( *\)text PT_LOAD.*/&\n  pack PT_LOAD;/' \
@@ -48,7 +50,22 @@ sed -e 's/^\( *\)text PT_LOAD.*/&\n  pack PT_LOAD;/' \
 mips64r5900el-ps2-elf-gcc -G0 -c "$root/ps2/client/data.S" -o ee/data.o -Wa,-I.
 packAt=$(printf 0x%x $(( (0x1F00000 - $(wc -c < pack)) & ~127 )))
 wrapped=$({ sed -n 's/^TIMED([A-Z]*, \([_A-Za-z0-9]*\))$/\1/p; s/.*__real_\(_Z[_A-Za-z0-9]*\).*/\1/p' "$root/ps2/client/Clocks.cpp"; sed -n 's/^extern "C".* __wrap_\([_A-Za-z0-9]*\)(.*/\1/p' "$root/ps2/client/main.cpp"; } | sort -u | sed 's/^/-Wl,--wrap=/')
-mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o client-test.elf ee/*.o -L"$sdk/ee/lib" -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--defsym=PACK_AT=$packAt $wrapped -ldebug -leedebug -ldraw -lgraph -ldma
-mips64r5900el-ps2-elf-nm -n client-test.elf > names.txt  # for what a crash shows
+link() { mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o client-test.elf ee/*.o -L"$sdk/ee/lib" -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--defsym=PACK_AT=$packAt $wrapped -ldebug -leedebug -ldraw -lgraph -ldma; }
+# Twice: the second time with the names of the functions, which come after them in the program and so don't move them.
+echo 'const unsigned functionCount = 0; const struct { unsigned at; const char* name; } functions[1];' > functions.c
+mips64r5900el-ps2-elf-gcc -G0 -c functions.c -o ee/functions.o
+link
+mips64r5900el-ps2-elf-nm -n client-test.elf > names.txt  # for what a crash shows, too
+{
+    echo 'const struct { unsigned at; const char* name; } functions[] = {'
+    mips64r5900el-ps2-elf-nm -nC client-test.elf | awk '$2 ~ /^[tTwW]$/ && $1 >= "00100000" && $1 != last {
+        last = at = $1; $1 = $2 = ""; sub(/^ +/, ""); gsub(/\(anonymous namespace\)::/, ""); gsub(/rt4::/, ""); gsub(/std::__cxx11::/, ""); sub(/ \[clone.*/, ""); sub(/\(.*/, ""); if ($0 !~ /operator/) { sub(/<.*/, ""); sub(/^.* /, "") } gsub(/["\\]/, "");
+        printf "{0x%s, \"%.28s\"},\n", at, $0 }'
+    echo '}; const unsigned functionCount = sizeof functions / sizeof functions[0];'
+} > functions.c
+mips64r5900el-ps2-elf-gcc -G0 -c functions.c -o ee/functions.o
+link
+mips64r5900el-ps2-elf-nm -n client-test.elf | grep -i ' [tw] ' > again.txt
+grep -i ' [tw] ' names.txt | cmp - again.txt
 mips64r5900el-ps2-elf-strip --strip-all client-test.elf
 ls -l client-test.elf

@@ -20,6 +20,7 @@ struct Times {
 extern Times all[PHASES];
 extern Phase phase;
 
+Part current();
 uint32_t ticks();
 uint32_t ticksPerMillisecond();
 void restart();  // what was since the last moment counts for nothing

@@ -45,3 +45,5 @@ Triangles seen from behind are sent and turned, too, and only then left out.
 `client/` runs the real client on the console, to see how long its logic and its interface take. It logs in to a server that is only a recording, stands in a crowd and in a fight, and shows the times. Nothing of the scene is drawn but a last picture, and there is no sound: `client/Layer.cpp` has what the client needs of the system, and most of it does nothing. The clock is not a real one, so the client does the same on every computer: the check value of the console has to be the one of the PC.
 
 `client/build.sh` tells how to build it. It runs the test on the PC first, which also finds out which parts of the game's files it needs; these go into the program.
+
+A timer also looks about a thousand times a second at which function the console is in (`client/Samples.cpp`). The results are three pages that take turns: the times, the functions of the scene and of making models, and those of the interface and of the pictures that took longer than 200 milliseconds.

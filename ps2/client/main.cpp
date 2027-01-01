@@ -16,6 +16,7 @@
 #include "Disk.h"
 #include "Layer.h"
 #include "Recording.h"
+#include "Samples.h"
 #include "audio/PcmSound.h"
 #include "client/Client.h"
 #include "client/Loading.h"
@@ -30,6 +31,7 @@
 #include "graphics/Rasteriser.h"
 #include "net/LoginManager.h"
 #include "platform/Platform.h"
+#include "ui/Cheat.h"
 #include "world/NpcList.h"
 #include "world/PlayerList.h"
 #include "world/PlayerSight.h"
@@ -60,7 +62,11 @@ recording::Player* s_player = nullptr;
 Client* s_client = nullptr;
 const int* s_picture = nullptr;
 int s_width = 0, s_height = 0;
-uint32_t s_hash = 0;
+uint32_t s_hash = 0, s_hashes[6] = {};  // of the picture; and of its six parts, to see where a difference is
+uint32_t s_started = 0;                  // the television's pictures when the first part began
+uint64_t s_took = 0;                     // since then, by the processor's clock
+int s_slow[clocks::PHASES] = {};         // pictures that took longer than SLOW_AFTER
+const uint32_t SLOW_AFTER = 200;         // milliseconds
 int s_people[clocks::PHASES] = {}, s_npcs[clocks::PHASES] = {};
 int64_t s_heapPeak = 0;
 const char* s_gather = nullptr;
@@ -185,12 +191,45 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
     say("\n");
 }
 
-[[noreturn]] void showResults() {
-    say("\n  THE CLIENT 2: milliseconds, %dx%d\n\n  %-21s%8s  %8s  %8s\n", s_width, s_height, "", "quiet", "crowd", "fight");
+#ifdef _EE
+
+// Two groups of functions beside each other, those with the most samples first
+void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
+    say("\n  THE CLIENT 5: %s\n  %-34s%s\n", title, leftName, rightName);
+    const int ROWS = 22;  // a television shows 28 lines in all
+    static samples::Share shares[2][ROWS];
+    for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
+    for (int i = 0; i < ROWS; i++) shares[1][i] = samples::most(right, i);
+    for (int i = 0; i < ROWS; i++) {
+        for (int side = 0; side < 2; side++) {
+            const samples::Share& share = shares[side][i];
+            if (share.name == nullptr) {
+                say("%36s", "");
+                continue;
+            }
+            const int tenths = (int)((int64_t)share.count * 1000 / std::max(1, samples::total(side == 0 ? left : right)));
+            say("  %2d.%d %-28.28s ", tenths / 10, tenths % 10, share.name);
+        }
+        say("\n");
+    }
+    say("  %d samples%*s%d samples\n", samples::total(left), 18, "", samples::total(right));
+}
+
+void waitSeconds(uint32_t seconds) {
+    for (uint32_t i = 0; i < seconds * 100; i++) {
+        const uint32_t start = clocks::ticks();
+        while (clocks::ticks() - start < 2949120) {}
+    }
+}
+
+#endif
+
+void showResults() {
+    say("\n  THE CLIENT 5: milliseconds, %dx%d\n  %-21s%8s  %8s  %8s\n", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};
-    say("\n\n  EACH STEP (50 a second)\n");
+    say("\n  EACH STEP (50 a second)\n");
     line("packets", clocks::PACKETS, true, steps);
     line("players", clocks::PLAYERS, true, steps);
     line("NPCs", clocks::NPCS, true, steps);
@@ -198,7 +237,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
     line("the rest", clocks::STEP, true, steps);
     sum("together", steps);
     worst("longest", &clocks::Times::worstStep);
-    say("\n  EACH PICTURE\n");
+    say("  EACH PICTURE\n");
     line("interface", clocks::HUD, false, frames);
     line("minimap", clocks::MINIMAP, false, frames);
     line("making models", clocks::MODELS, false, frames);
@@ -208,8 +247,13 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
     line("posing, client's way", clocks::POSING, false, frames);
     worst("longest", &clocks::Times::worstFrame);
     if (!s_errors.empty()) say("\n%s", s_errors.c_str());
-    say("\n  memory: %d KB used, %d at most   check %08X\n", (int)(MemoryUse::bytes() >> 10), (int)(s_heapPeak >> 10), (unsigned)s_hash);
-    say("  %d reads outside the pack\n", disk::missing);
+    say("  %-21s", "slow ones");
+    for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%8d  ", s_slow[phase]);
+    say("\n  memory: %d KB used, %d at most, %d reads outside the pack\n", (int)(MemoryUse::bytes() >> 10), (int)(s_heapPeak >> 10), disk::missing);
+    say("  check %08X:", (unsigned)s_hash);
+    for (const uint32_t hash : s_hashes) say(" %04X", (unsigned)((hash >> 16 ^ hash) & 0xFFFF));
+    const int tenths = (int)(s_took / clocks::ticksPerMillisecond() / 100), television = (int)((uint64_t)(samples::televised() - s_started) * 1001 / 6000);
+    say("\n  all of it: %d.%d seconds, by the television %d.%d\n", tenths / 10, tenths % 10, television / 10, television % 10);
 #ifndef _EE
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("steps %u, pictures %u, list %u, posing %u\n", clocks::all[phase].steps, clocks::all[phase].frames, clocks::all[phase].calls[clocks::TRIANGLES], clocks::all[phase].calls[clocks::POSING]);
     if (s_gather != nullptr) {
@@ -219,8 +263,23 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
         else say("the pack has %u bytes\n", (unsigned)pack.size());
     }
 #endif
-    waitForGood();
 }
+
+#ifdef _EE
+
+void showPages() {
+    for (int page = 0;; page = (page + 1) % 3) {
+        init_scr();
+        scr_setCursor(0);
+        if (page == 0) showResults();
+        else if (page == 1) showFunctions("the scene, percent", samples::SCENE, "scene", samples::MODELS, "making models");
+        else showFunctions("the interface, percent", samples::HUD, "interface", samples::SLOW, "slow pictures, everything");
+        say("  page %d of 3; samples by %s, %d elsewhere", page + 1, samples::source(), samples::lost());
+        waitSeconds(page == 0 ? 30 : 25);
+    }
+}
+
+#endif
 
 // ---- the player ----------------------------------------------------------------------------
 
@@ -235,6 +294,14 @@ void idle() {
     static int lastState = -1, lastPart = -1;
     static int64_t titleAt = 0, endAt = 0;
     static bool isStarted = false, isKeyDown = false;
+    static uint32_t last = 0;
+    const uint32_t now = clocks::ticks(), took = now - last;
+    last = now;
+    if (clocks::phase != clocks::START || s_took != 0) s_took += took;
+    const bool isSlow = took / clocks::ticksPerMillisecond() >= SLOW_AFTER;
+    samples::end(clocks::phase != clocks::START, isSlow);
+    if (isSlow) s_slow[clocks::phase]++;
+    client.cheats.displayFps = false;  // the memory isn't the same everywhere, and the picture has to be
     s_heapPeak = std::max(s_heapPeak, MemoryUse::takePeak());
     if (client.state != lastState) {
         lastState = client.state;
@@ -265,6 +332,7 @@ void idle() {
     for (int phase = clocks::QUIET; phase < clocks::PHASES && client.state == Client::PLAYING; phase++) {
         if (time < FROM[phase] || time >= FROM[phase] + LENGTH) continue;
         if (s_people[phase] == 0) say("  part %d of 3\n", phase);
+        if (s_people[clocks::QUIET] == 0) s_started = samples::televised();
         clocks::phase = (clocks::Phase)phase;
         s_people[phase] = client.players.size + 1;
         s_npcs[phase] = client.npcs.size;
@@ -272,12 +340,19 @@ void idle() {
     if (endAt == 0 && time > FROM[clocks::FIGHT] + LENGTH && s_picture != nullptr) {
         endAt = layer::now;
         s_hash = 2166136261u;
-        for (int i = 0; i < s_width * s_height; i++) s_hash = (s_hash ^ (uint32_t)(s_picture[i] & 0xFFFFFF)) * 16777619u;
+        for (uint32_t& hash : s_hashes) hash = s_hash;
+        for (int i = 0; i < s_width * s_height; i++) {
+            const uint32_t color = (uint32_t)(s_picture[i] & 0xFFFFFF);
+            uint32_t& part = s_hashes[i / s_width * 2 / s_height * 3 + i % s_width * 3 / s_width];
+            part = (part ^ color) * 16777619u;
+            s_hash = (s_hash ^ color) * 16777619u;
+        }
         client.rasteriser.leavesOut = client.rasteriser.fillsAsChip = client.rasteriser.usesDepth = false;  // and now one picture with everything
         say("  a last picture\n");
     } else if (endAt != 0 && layer::now - endAt > 100000000) {
         layer::finish(0);
     }
+    samples::begin();
     clocks::restart();
 }
 
@@ -306,10 +381,11 @@ void finish(int) {
     }
     showPicture();
 #ifdef _EE
-    init_scr();
-    scr_setCursor(0);
-#endif
+    showPages();
+#else
     showResults();
+#endif
+    waitForGood();
 }
 }
 
@@ -337,6 +413,8 @@ int main(int argc, char** argv) {
     ee_dbg_install(1);
     for (int cause = 1; cause <= 13; cause++) if (cause != 8 && cause != 9) ee_dbg_set_level1_handler(cause, crashed);  // not the system's calls
     say("\n\n  The game starts. This takes a few minutes.\n\n");
+    samples::start();
+    say("  samples by %s\n", samples::source());
     bool isCaught = false;
     try {
         throw IoError("a test");

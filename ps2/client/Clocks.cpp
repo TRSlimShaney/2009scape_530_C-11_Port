@@ -20,7 +20,7 @@
 namespace clocks {
 
 namespace {
-Part s_now = FRAME;
+volatile Part s_now = FRAME;
 uint32_t s_since = 0;
 
 void count(uint32_t now) {
@@ -40,6 +40,7 @@ uint32_t ticks() { return (uint32_t)std::chrono::steady_clock::now().time_since_
 uint32_t ticksPerMillisecond() { return (uint32_t)(std::chrono::steady_clock::period::den / std::chrono::steady_clock::period::num / 1000); }
 #endif
 
+Part current() { return s_now; }
 void restart() { s_since = ticks(); }
 
 Scope::Scope(Part part) : before_(s_now), start_(ticks()), part_(part) {
