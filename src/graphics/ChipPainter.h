@@ -100,13 +100,21 @@ private:
     std::vector<uint64_t> words_;
     int used_ = 0, tag_ = -1;  // in 128 bits; where the registers that are being written began
     uint32_t color_ = 0;       // that the chip has now
-    bool hasColor_ = false, usesMap_ = false, isScissored_ = false;
+    bool hasColor_ = false, usesMap_ = false, isScissored_ = false, isOwnSize_ = false;
+    int sprites_ = -1;         // the kind that the chip draws now, or -1
 
     struct Spot {  // in the atlas
         uint16_t x, y, width, height;
     };
     std::unordered_map<uint64_t, Spot> spots_;
     std::unordered_map<uint64_t, uint64_t> briefOnes_;  // by the key of their place: which one is there
+    enum { KNOWN = 256 };
+    struct Known {
+        uint32_t id = 0;
+        Spot spot = {0, 0, 0, 0};
+        Known() {}
+        Known(uint32_t id, const Spot& spot) : id(id), spot(spot) {}
+    } known_[KNOWN];  // some of them, to be found faster
     enum { STEP = 4, COLUMNS = ATLAS_WIDTH / STEP };
     uint16_t filledTo_[COLUMNS] = {};  // how far down the atlas is used
     std::vector<uint32_t> made_, filled_;
@@ -118,12 +126,15 @@ private:
     void set(int address, uint64_t value);
     void closeTag();
     void setUp();
+    void useSprites(int kind);
+    void useOther(int kind);
     void setColor(int rgb, int alpha);
     void setTexture(bool isMap);
     void setScissor(const Clip& clip);
     void noScissor();
     void corner(float x, float y);
     void corner(float x, float y, float u, float v);
+    void drawOwnSize(const Source& source, float left, float top, float right, float bottom, float toU, float toV);
     bool takeRoom(int width, int height, Spot& spot);
     void clearAtlas();
     Spot place(const Source& source, int column, int row, bool isSmaller);

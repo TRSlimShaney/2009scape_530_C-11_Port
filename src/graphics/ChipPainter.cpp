@@ -90,6 +90,18 @@ void ChipPainter::set(int address, uint64_t value) {
     counts.words++;
 }
 
+// With these the chip starts anew after every two corners, so it has to be told only once.
+void ChipPainter::useSprites(int kind) {
+    if (sprites_ == kind) return;
+    set(PRIM, (uint64_t)kind);
+    sprites_ = kind;
+}
+
+void ChipPainter::useOther(int kind) {
+    set(PRIM, (uint64_t)kind);
+    sprites_ = -1;
+}
+
 void ChipPainter::setColor(int rgb, int alpha) {
     const uint32_t color = (uint32_t)((rgb >> 16 & 0xFF) | (rgb & 0xFF00) | (rgb & 0xFF) << 16) | (uint32_t)std::min(alpha / 2, 255) << 24;
     if (hasColor_ && color == color_) return;
@@ -140,6 +152,7 @@ void ChipPainter::begin(int width, int height) {
     }
     scaleX_ = scaleX;
     scaleY_ = scaleY;
+    isOwnSize_ = scaleX == 1 && scaleY == 1;
     counts = Counts();
     setUp();
 }
@@ -148,6 +161,7 @@ void ChipPainter::begin(int width, int height) {
 void ChipPainter::setUp() {
     hasColor_ = false;
     isScissored_ = true;
+    sprites_ = -1;
     set(PRMODECONT, 1);
     set(FRAME, (uint64_t)chip_.picturePage() | (uint64_t)(shownWidth_ / 64) << 16);
     set(ZBUF, (uint64_t)1 << 32);  // no depths
@@ -179,7 +193,7 @@ void ChipPainter::fill(const Clip& clip, int x, int y, int width, int height, in
     const int fromX = toShown((float)left * scaleX_), fromY = toShown((float)top * scaleY_);
     noScissor();
     setColor(rgb, alpha);
-    set(PRIM, SPRITE | BLENDED);
+    useSprites(SPRITE | BLENDED);
     corner((float)fromX, (float)fromY);
     corner((float)std::max(fromX + 1, toShown((float)right * scaleX_)), (float)std::max(fromY + 1, toShown((float)bottom * scaleY_)));  // a thin line stays
 }
@@ -188,7 +202,7 @@ void ChipPainter::drawLine(const Clip& clip, int x1, int y1, int x2, int y2, int
     counts.fills++;
     setScissor(clip);
     setColor(rgb, 256);
-    set(PRIM, LINE);
+    useOther(LINE);
     corner(((float)x1 + 0.5f) * scaleX_, ((float)y1 + 0.5f) * scaleY_);
     corner(((float)x2 + 0.5f) * scaleX_, ((float)y2 + 0.5f) * scaleY_);
 }
@@ -197,7 +211,7 @@ void ChipPainter::fillShape(const Clip& clip, const int (&x)[4], const int (&y)[
     counts.fills++;
     setScissor(clip);
     setColor(rgb, 256);
-    set(PRIM, STRIP);
+    useOther(STRIP);
     for (const int i : {0, 1, 3, 2}) corner((float)x[i] * scaleX_, (float)y[i] * scaleY_);
 }
 
@@ -231,6 +245,7 @@ bool ChipPainter::takeRoom(int width, int height, Spot& spot) {
 void ChipPainter::clearAtlas() {
     spots_.clear();
     briefOnes_.clear();
+    std::fill_n(known_, +KNOWN, Known());
     std::fill_n(filledTo_, +COLUMNS, (uint16_t)0);
 }
 
@@ -372,11 +387,45 @@ ChipPainter::Spot ChipPainter::place(const Source& source, int column, int row, 
 
 // ---- pictures ------------------------------------------------------------------------------
 
+// Nearly all there is when the picture is as large as the television shows it: nothing is made larger or smaller, and the source
+// is in one piece. The same as below comes out.
+void ChipPainter::drawOwnSize(const Source& source, float left, float top, float right, float bottom, float toU, float toV) {
+    Known& known = known_[source.id * 2654435761u >> 24];
+    if (known.id != source.id) {
+        const Spot spot = place(source, 0, 0, true);  // which may clear them
+        known = {source.id, spot};
+    }
+    noScissor();
+    useSprites(SPRITE | TEXTURED | BLENDED | BY_PIXEL);
+    if (used_ + 5 > WORDS) flush();
+    if (tag_ < 0) tag_ = used_++;
+    const auto inTexture = [](float value) { return (uint64_t)((int)(value * 16 + 0.5f) & 0x3FFF); };
+    const auto inPicture = [](float value) { return (uint64_t)(((int)(value * 16 + 0.5f) + OFFSET * 16) & 0xFFFF); };  // never below 0
+    toU += (float)known.spot.x;
+    toV += (float)known.spot.y;
+    uint64_t* const to = &words_[(size_t)used_ * 2];
+    to[0] = inTexture(left + toU) | inTexture(top + toV) << 16;
+    to[1] = UV;
+    to[2] = inPicture(left) | inPicture(top) << 16;
+    to[3] = XYZ2;
+    to[4] = inTexture(right + toU) | inTexture(bottom + toV) << 16;
+    to[5] = UV;
+    to[6] = inPicture(right) | inPicture(bottom) << 16;
+    to[7] = XYZ2;
+    used_ += 4;
+    counts.words += 4;
+    counts.pictures++;
+}
+
 void ChipPainter::draw(const Clip& clip, const Source& source, float x, float y, float width, float height, float u, float v, float u2, float v2, int alpha, int tint) {
     if (width <= 0 || height <= 0 || alpha <= 0) return;
-    const float stepU = (u2 - u) / width, stepV = (v2 - v) / height;
     const float left = std::max(x, (float)clip.left), top = std::max(y, (float)clip.top), right = std::min(x + width, (float)clip.right), bottom = std::min(y + height, (float)clip.bottom);
     if (left >= right || top >= bottom) return;
+    setColor(source.kind == Source::MASK ? tint : (tint >> 1 & 0x7F7F7F) + (tint >> 7 & 0x010101), alpha);
+    if (isOwnSize_ && u2 - u == width && v2 - v == height && source.width <= PART && source.height <= PART && !source.isBrief && u >= 0 && v >= 0 && u2 <= (float)source.width && v2 <= (float)source.height && clip.left >= 0 && clip.top >= 0) {
+        return drawOwnSize(source, left, top, right, bottom, u - x, v - y);
+    }
+    const float stepU = (u2 - u) / width, stepV = (v2 - v) / height;
     const auto columnOf = [](float at) { return (int)at / PART; };
     const float fromU = u + (left - x) * stepU, toU = u + (right - x) * stepU, fromV = v + (top - y) * stepV, toV = v + (bottom - y) * stepV;
     const int firstColumn = columnOf(std::min(fromU, toU)), lastColumn = columnOf(std::max(fromU, toU) - 0.001f), firstRow = columnOf(fromV), lastRow = columnOf(toV - 0.001f);
@@ -397,9 +446,7 @@ void ChipPainter::draw(const Clip& clip, const Source& source, float x, float y,
             const auto placeU = [&](float at) { return (float)spot.x + (u + (at - x) * stepU - (float)(column * PART)) * scaleU; };
             const auto placeV = [&](float at) { return (float)spot.y + (v + (at - y) * stepV - (float)(row * PART)) * scaleV; };
             counts.pictures++;
-            if (source.kind == Source::MASK) setColor(tint, alpha);
-            else setColor((tint >> 1 & 0x7F7F7F) + (tint >> 7 & 0x010101), alpha);
-            set(PRIM, SPRITE | TEXTURED | BLENDED | BY_PIXEL);
+            useSprites(SPRITE | TEXTURED | BLENDED | BY_PIXEL);
             corner(fromX * scaleX_, fromY * scaleY_, placeU(fromX), placeV(fromY));
             corner(untilX * scaleX_, untilY * scaleY_, placeU(untilX), placeV(untilY));
         }
@@ -433,7 +480,7 @@ void ChipPainter::drawTurned(const Clip& clip, const Source& source, const Turn&
     counts.turned++;
     setScissor(clip);
     setColor(0x808080, 256);
-    set(PRIM, STRIP | TEXTURED | BLENDED | BY_PIXEL);
+    useOther(STRIP | TEXTURED | BLENDED | BY_PIXEL);
     for (int i = 0; i < 4; i++) {
         const float u = i & 1 ? (float)source.width : 0, v = i & 2 ? (float)source.height : 0, du = u - turn.middleU, dv = v - turn.middleV;
         corner((turn.x + (du * turn.cosine + dv * turn.sine) / size) * scaleX_, (turn.y + (dv * turn.cosine - du * turn.sine) / size) * scaleY_, (float)spot.x + u, (float)spot.y + v);
@@ -472,7 +519,7 @@ void ChipPainter::drawTurnedMasked(const Source* source, const Turn& turn, int x
             row++;
             continue;
         }
-        set(PRIM, STRIP | TEXTURED | BLENDED | BY_PIXEL);
+        useOther(STRIP | TEXTURED | BLENDED | BY_PIXEL);
         while (row < rows && widths[row] > 0) {
             int next = row + 1;
             while (next < rows && starts[next] == starts[row] && widths[next] == widths[row]) next++;
