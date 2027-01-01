@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "core/Object.h"
+#include "core/Array.h"
 #include "core/Owned.h"
 
 namespace rt4 {
@@ -39,6 +40,7 @@ public:
     Owned<Js5NetQueue> netQueue;
 
     void openFiles(int cacheId);
+    Array<int8_t> readEarly(Id archive, int group) const;  // not in the original: as the disk has it, before they are open; for a group of one file. Null if it isn't there
     bool open();  // false until the server's list of them has come
     int indexPercentage();
     bool isWithoutServer() const;  // a console that has reached none

@@ -7,6 +7,7 @@
 #include "cache/FileOnDisk.h"
 #include "cache/Js5.h"
 #include "cache/Js5CacheQueue.h"
+#include "cache/Js5Compression.h"
 #include "cache/Js5CachedResourceProvider.h"
 #include "cache/Js5MasterIndex.h"
 #include "cache/MediaFiles.h"
@@ -16,6 +17,7 @@
 #include "config/ConsoleProfile.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/Buffer.h"
+#include "core/ErrorLog.h"
 #include "core/Errors.h"
 #include "core/MonotonicClock.h"
 #include "net/Connection.h"
@@ -144,6 +146,18 @@ void Archives::openFiles(int cacheId) {
     my.masterIndexFile = open("idx255", 1 << 20);
     for (int i = 0; i < COUNT; i++) my.indexFiles[i] = open("idx" + std::to_string(i), 1 << 20);
     my.masterCache = makeOwned<Cache>(255, my.data, my.masterIndexFile, 500000);
+}
+
+Array<int8_t> Archives::readEarly(Id archive, int group) const {
+    Hidden& my = *hidden;
+    if (my.data == nullptr || my.indexFiles[archive] == nullptr) return nullptr;
+    try {
+        const Array<int8_t> packed = Cache(archive, my.data, my.indexFiles[archive], 1000000).read(group);
+        return packed == nullptr ? packed : Js5Compression::uncompress(packed);
+    } catch (const Error& error) {
+        reportError(error);
+        return nullptr;
+    }
 }
 
 bool Archives::open() {

@@ -30,6 +30,7 @@ public:
     Array<int> palette;
 
     SpriteFile(Js5& js5, int group);
+    explicit SpriteFile(const Array<int8_t>& data) { decode(data); }
     // For an archive where the id is that of a file in its only group, or of a group with one file
     static SpriteFile byId(Js5& js5, int id);
 

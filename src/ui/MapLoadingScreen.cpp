@@ -2,7 +2,10 @@
 
 #include <algorithm>
 
+#include "cache/Js5.h"
+#include "client/Archives.h"
 #include "client/Client.h"
+#include "client/Loading.h"
 #include "config/ConsoleProfile.h"
 #include "core/LocalizedText.h"
 #include "core/MonotonicClock.h"
@@ -13,7 +16,9 @@
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Raster.h"
+#include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
+#include "graphics/SpriteFile.h"
 #include "platform/Platform.h"
 #include "ui/Chat.h"
 #include "ui/InterfaceList.h"
@@ -93,7 +98,7 @@ void MapLoadingScreen::progress(double part) {
     }
     shown_ = percent_;
     shownAt_ = now;
-    drawBox();
+    drawBox(top(), shown_);
     if (client_.gl.enabled) {
         client_.gl.swapBuffers();
         client_.gl.copyFrontToBack();
@@ -103,16 +108,41 @@ void MapLoadingScreen::progress(double part) {
     if (OneThread::isOn()) platform::catchUp();  // or it would be seen after the loading
 }
 
-void MapLoadingScreen::drawBox() {
-    const int BORDER = 22, BAR = 16, middle = client_.canvasWidth / 2, left = middle - WIDTH / 2, y = top();
-    const int barLeft = left + BORDER, barTop = y + HEIGHT - BORDER - BAR + 4, length = WIDTH - 2 * BORDER, done = length * shown_ / 100;
+void MapLoadingScreen::drawBox(int y, int percent) {
+    const int BORDER = 22, BAR = 16, middle = client_.canvasWidth / 2, left = middle - WIDTH / 2;
+    const int barLeft = left + BORDER, barTop = y + HEIGHT - BORDER - BAR + 4, length = WIDTH - 2 * BORDER, done = length * std::max(0, std::min(percent, 100)) / 100;
     Raster::fillRect(client_, left, y, WIDTH, HEIGHT, 0);
     Raster::drawRect(client_, left, y, WIDTH, HEIGHT, RED);
     Raster::drawRect(client_, left + 1, y + 1, WIDTH - 2, HEIGHT - 2, RED);
-    font_->renderCenter(client_, LocalizedText::of(Phrase::LOADING), middle, y + 34, WHITE, -1);
+    if (font_ != nullptr) font_->renderCenter(client_, LocalizedText::of(Phrase::LOADING), middle, y + 34, WHITE, -1);
     Raster::drawRect(client_, barLeft - 2, barTop - 2, length + 4, BAR + 4, RED);
     Raster::fillRect(client_, barLeft, barTop, done, BAR, RED);
 }
+
+void MapLoadingScreen::drawStart(bool isEverything) {
+    if (client_.raster.frameBuffer == nullptr && !client_.gl.enabled) return;
+    const bool isFirst = client_.state == Client::STARTING;
+    if (font_ == nullptr || isFontOfGl_ != client_.gl.enabled) {
+        font_ = nullptr;
+        isFontOfGl_ = client_.gl.enabled;
+        const Borrowed<Js5>&sprites = client_.archives.all[Archives::SPRITES], &metrics = client_.archives.all[Archives::FONTS];
+        if (isFirst && !wasLookedFor_) {  // the archives only open when the server has answered, which can take ten seconds
+            wasLookedFor_ = true;
+            const Array<int8_t> data = client_.archives.readEarly(Archives::FONTS, LARGE_FONT);
+            const SpriteFile glyphs(client_.archives.readEarly(Archives::SPRITES, LARGE_FONT));
+            if (data != nullptr && glyphs.isLoaded()) font_ = makeRef<SoftwareFont>(data, glyphs);
+        } else if (!isFirst && sprites->isFileReady(LARGE_FONT) && metrics->isFileReady(LARGE_FONT)) {
+            font_ = Font::load(client_, LARGE_FONT, sprites, metrics);
+        }
+    }
+    if (!client_.gl.enabled) client_.raster.frameBuffer->makeTarget();
+    Raster::resetClip(client_);
+    if (isFirst && isEverything) Raster::clear(client_);
+    drawBox((client_.canvasHeight - HEIGHT) / 2, client_.loading.percentage);
+    if (isFirst) client_.raster.frameBuffer->show();
+}
+
+void MapLoadingScreen::endStart() { font_ = nullptr; }
 
 void MapLoadingScreen::end() {
     if (!isOpen_) return;

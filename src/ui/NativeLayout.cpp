@@ -33,11 +33,18 @@ const int TWO_ROWS = 231, MAP_WIDTH = 220, MAP_BUTTON_SIZE = 43, TAB_ROW = 36, B
 const int WIDE_CHAT = 519, HIGH_CHAT = 142, LOW_CHAT = 100;
 // The chat's lines are as long as ever, from 12 to 496, so its scroll bar is at the very edge
 const int CHAT_LEFT = 3, CHAT_WIDTH = WIDTH - CHAT_LEFT, NARROWER = WIDE_CHAT - CHAT_WIDTH, LOWER = HIGH_CHAT - LOW_CHAT;
+// While it asks, its frame ends where the scene does. What is in it stays as wide as it is made for, in the frame's middle.
+const int ASKING_WIDTH = WIDTH - 2 * NativeLayout::SCENE_EDGE, LESS_TO_ASK = WIDE_CHAT - ASKING_WIDTH;
+const int WHOLE_QUESTIONS[] = {8, 10, 12};  // as wide as the frame: the game centers them
+const int QUESTIONS[] = {3, 6, 9, 11};      // at places of their own
+
 const int ABOVE_TABS = HEIGHT - NativeLayout::EDGE - TAB_ROW, ABOVE_BUTTONS = ABOVE_TABS - BUTTON_ROW;
 
 int numberOf(const Component& c) { return c.id & 0xFFFF; }
 bool isIn(const Component& c, int interface) { return c.id >> 16 == interface && c.childId == -1; }
 bool isTabLayer(int number) { return std::find(std::begin(TAB_LAYERS), std::end(TAB_LAYERS), number) != std::end(TAB_LAYERS); }
+
+bool isWholeQuestion(int number) { return std::find(std::begin(WHOLE_QUESTIONS), std::end(WHOLE_QUESTIONS), number) != std::end(WHOLE_QUESTIONS); }
 
 bool isWindowOpen(Client& client) { return client.interfaces.openInterfaces.get(TOP << 16 | WINDOW) != nullptr; }
 
@@ -80,10 +87,15 @@ void NativeLayout::setSize(Component& c) {
         } else if (number == BUTTONS) {
             c.width = INNER;
         } else if (number == CHAT_BOX) {
-            if (s_wasAsking) return;
+            if (s_wasAsking) {
+                c.width = ASKING_WIDTH;
+                return;
+            }
             c.width = CHAT_WIDTH;
             c.height = LOW_CHAT;
         }
+    } else if (isIn(c, CHAT)) {
+        if (s_wasAsking && isWholeQuestion(number)) c.width += LESS_TO_ASK;
     } else if (isIn(c, CHAT_BUTTONS)) {  // a little narrower each
         if (c.baseWidth == 56) c.width = 52;
         else if (c.baseWidth == 111) c.width = 105;
@@ -159,6 +171,8 @@ void NativeLayout::setPlace(Component& c, int parentHeight) {
             break;
         }
         if (isTabLayer(number)) c.x = c.y = 0;
+    } else if (isIn(c, CHAT)) {
+        if (s_wasAsking && std::find(std::begin(QUESTIONS), std::end(QUESTIONS), number) != std::end(QUESTIONS)) c.x -= LESS_TO_ASK / 2;
     } else if (isIn(c, CHAT_BUTTONS)) {
         if (c.baseX >= 5) c.x = 2 + (c.baseX - 5) / 57 * 53;
     } else if (isIn(c, CHAT_LINES)) {

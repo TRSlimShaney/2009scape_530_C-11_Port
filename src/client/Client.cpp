@@ -721,7 +721,10 @@ void withPainter(Client& client, bool isFlat, const Draw& draw) {
 
 void draw(Client& client, bool isEverything) {
     switch (client.state) {
-        case Client::STARTING: StartupBar::draw(client, isEverything, LocalizedText::of(Phrase::GAME0_LOADING), client.loading.text, client.loading.percentage); break;
+        case Client::STARTING:
+            if (ConsoleProfile::isOn()) client.mapLoadingScreen.drawStart(isEverything);
+            else StartupBar::draw(client, isEverything, LocalizedText::of(Phrase::GAME0_LOADING), client.loading.text, client.loading.percentage);
+            break;
         case Client::LOADING: LoadingBar::render(client, false, client.fonts.b12Full); break;
         case Client::TITLE: withPainter(client, true, [&] { client.titleScreen.draw(); }); break;
         case Client::LOADING_MAP:
@@ -834,6 +837,7 @@ void Client::setState(State next) {
         mapLoadingScreen.begin();
         worldMap.clear(true);
     }
+    if (state == LOADING) mapLoadingScreen.endStart();
     if (next == LOADING) titleScreen.load(archives.all[Archives::SPRITES]);
     else titleScreen.clear();
     if (isTitle(state) != isTitle(next)) {

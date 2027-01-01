@@ -26,6 +26,9 @@ public:
     void progress(double part);   // from 0 to 1. Shows it at once, if it is time to
     void end();
 
+    void drawStart(bool isEverything);  // the same bar before the title screen, which it replaces the original's with
+    void endStart();
+
     // The player has asked to log out, which the server does at its next tick or refuses, saying why in the chat
     void clicked(int component);
     void drawLeaving();  // with the game
@@ -37,9 +40,10 @@ private:
     int64_t leftAt_ = 0;    // or 0
     int messagesThen_ = 0;  // in the chat
     Ref<Font> font_;  // while it is open
+    bool isFontOfGl_ = false, wasLookedFor_ = false;
 
     int top() const;
-    void drawBox();
+    void drawBox(int y, int percent);
     void drawSmall(const Text& text);
 };
 
