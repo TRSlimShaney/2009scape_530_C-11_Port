@@ -37,6 +37,7 @@ void TitleScreen::open() {
     ConsoleProfile::openLogin();
     isWaiting_ = ConsoleProfile::isOn() && !wasOpened_;
     wasOpened_ = true;
+    framesLeft_ = 100;  // or one that isn't there would be waited for without end
     client_.interfaces.topLevelInterface = client_.login.loginScreenId;
     client_.fitConsolePicture();
     InterfaceLayout::fitAll(client_, false);
@@ -71,6 +72,11 @@ void TitleScreen::start(Client& client) {
 
 void TitleScreen::draw() {
     if (client_.interfaces.topLevelInterface != -1) InterfaceAnimation::update(client_, client_.interfaces.topLevelInterface);
+    if (isWaiting_ && framesLeft_ > 0) {  // not in the original: the loading screen stays until the pictures are read
+        framesLeft_--;
+        if (!hasPictures()) return;
+        framesLeft_ = 0;
+    }
     client_.interfaceDrawing.draw();
     Raster::resetClip(client_);
     if (isWaiting_) askForStart();
@@ -91,6 +97,13 @@ bool TitleScreen::hides(const Component& c) const { return isWaiting_ && c.type 
 int TitleScreen::logoDown(const Component& c) const {
     if (!isWaiting_ || c.type != Component::SPRITE || !isInFirstLayer(c) || c.width >= client_.canvasWidth) return 0;
     return client_.canvasHeight * 2 / 5 - c.height / 2 - c.y;
+}
+
+bool TitleScreen::hasPictures() const {
+    for (const Ref<Component>& c : client_.interfaces.components.at(client_.login.loginScreenId)) {
+        if (c != nullptr && c->type == Component::SPRITE && isInFirstLayer(*c) && !c->hidden && c->getSprite(client_, false) == nullptr) return false;
+    }
+    return true;
 }
 
 void TitleScreen::askForStart() {

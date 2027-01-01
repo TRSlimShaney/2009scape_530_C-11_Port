@@ -230,7 +230,8 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
             if (camera.mode != Camera::FOLLOW) camera.view = to;
         }
     } restore = {client_.camera, trueView};
-    if (isLoading && client_.archives.netQueue->getUrgentRequestCount() == 0) isLoading = false;
+    // Not in the original: what no server sends isn't waited for
+    if (isLoading && (client_.archives.netQueue->getUrgentRequestCount() == 0 || client_.archives.isWithoutServer())) isLoading = false;
     if (isLoading) {
         Raster::fillRect(client_, x, y, width, height, 0);
         client_.fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::LOADING));

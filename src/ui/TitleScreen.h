@@ -45,9 +45,11 @@ public:
 
 private:
     bool isWaiting_ = false, wasOpened_ = false;
+    int framesLeft_ = 0;  // for its pictures to come
     Ref<Font> largeFont_;  // while it waits
 
     bool isInFirstLayer(const Component& component) const;
+    bool hasPictures() const;  // of the first layer
     void askForStart();
 };
 

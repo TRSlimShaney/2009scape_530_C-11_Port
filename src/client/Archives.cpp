@@ -21,6 +21,7 @@
 #include "core/Errors.h"
 #include "core/MonotonicClock.h"
 #include "net/Connection.h"
+#include "platform/Net.h"
 
 namespace rt4 {
 
@@ -165,7 +166,8 @@ bool Archives::open() {
     if (my.masterIndex == nullptr) my.masterIndex = makeOwned<Js5MasterIndex>(netQueue, my.cacheQueue);
     if (!my.masterIndex->isReady()) {
         // Not in the original: a console that reaches no server goes on with what its drive has, as far as that goes.
-        if (!ConsoleProfile::isOn() || netQueue->errors < 2 || !my.masterIndex->makeFrom(*my.masterCache, COUNT)) return false;
+        // One try is enough where there is no network; a server has a second one, on its other port.
+        if (!ConsoleProfile::isOn() || netQueue->errors < (platform::network->isMissing() ? 1 : 2) || !my.masterIndex->makeFrom(*my.masterCache, COUNT)) return false;
         my.isWithoutServer = true;
         my.delay = PATIENCE;
     }

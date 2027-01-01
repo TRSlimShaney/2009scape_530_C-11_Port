@@ -212,7 +212,9 @@ void Network::start(const std::function<void()>& job) {
 }
 
 std::unique_ptr<Socket> Network::connect(const std::string& host, int port) {
+    isMissing_ = true;  // should that throw
     ensureStarted();
+    isMissing_ = false;
     sockaddr_in to = {};
     to.sin_len = sizeof to;
     to.sin_family = AF_INET;

@@ -94,7 +94,7 @@ DisplayMode::~DisplayMode() = default;
 
 namespace {
 
-// The login screen stays SD's: HD's is made to lie over a part of the world.
+// The login screen is HD's, which lies over a part of the world, or SD's with its picture.
 bool usesLargeView(Client& client) { return ConsoleProfile::hasLoginScene() || (ConsoleProfile::hasLargeView() && client.interfaces.topLevelInterface != client.login.loginScreenId); }
 
 } // namespace

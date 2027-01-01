@@ -252,7 +252,7 @@ bool drawContents(Client& client, Hidden& my, const Placed& p) {
         setClip(client, p.clip);
         return true;
     case Component::FLAMES:
-        if (client.gl.enabled) return true;
+        if (TitleScreen::hasScene(client)) return true;
         client.flames.render(p.x, p.y);
         keepRedrawing(client, p.area);
         return true;

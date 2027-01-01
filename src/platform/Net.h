@@ -1,6 +1,7 @@
 #ifndef RT4_PLATFORM_NET_H
 #define RT4_PLATFORM_NET_H
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -28,7 +29,11 @@ public:
     virtual std::unique_ptr<Socket> connect(const std::string& host, int port);
     virtual std::string hostName(int address);  // or the address itself, if it has no name
     virtual std::vector<std::string> addresses(const std::string& host);  // in numbers; none if there is no such host
+    virtual bool isMissing() { return isMissing_; }  // the last try found no network at all: known on a console only
     virtual void openBrowser(const std::string& url);  // on Windows only
+
+protected:
+    std::atomic<bool> isMissing_{false};
 };
 extern Network* network;
 
