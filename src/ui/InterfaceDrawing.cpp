@@ -64,6 +64,7 @@
 #include "ui/WorldMap.h"
 #include "ui/InterfaceInput.h"
 #include "ui/ScreenAreas.h"
+#include "ui/TitleScreen.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
@@ -219,7 +220,7 @@ bool drawContents(Client& client, Hidden& my, const Placed& p) {
     const Ref<Component>& component = p.component;
     switch (component->clientCode) {
     case Component::LOGIN_SCENE:
-        if (!client.gl.enabled) return false;
+        if (!TitleScreen::hasScene(client)) return false;
     case Component::GAME:
         client.interfaces.gameViewportComponent = component;
         my.hasSceneTooltip = true;
@@ -687,7 +688,7 @@ void drawLayer(Client& client, Hidden& my, const Components& components, int lay
 
         const int parent = layer & 0xFFFF;
         Component* const scrolled = layer != -1 && parent < components.length() ? components.at(parent).get() : nullptr;
-        Placed placed{component, x + c.x, y + c.y, clip, clip, c.area, c.alpha, scrolled};
+        Placed placed{component, x + c.x, y + c.y + client.titleScreen.logoDown(c), clip, clip, c.area, c.alpha, scrolled};
         if (client.cheats.qaOpTest && placed.transparency > 127 && (c.type == Component::LAYER || client.interfaces.getServerActiveProperties(*component).events != 0)) placed.transparency = 127;
         if (isDragged) {
             if (layer != NO_LAYER && !c.handling->dragRenderBehavior) {

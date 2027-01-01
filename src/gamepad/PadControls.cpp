@@ -26,6 +26,7 @@
 #include "ui/MiniMenu.h"
 #include "ui/Selection.h"
 #include "ui/Mouse.h"
+#include "ui/TitleScreen.h"
 #include "world/Camera.h"
 #include "world/PathFinder.h"
 #include "world/Player.h"
@@ -344,7 +345,9 @@ void PadControls::frame(double seconds) {
     Gamepad::Button button;
     while (Gamepad::next(button)) {
         used = true;
-        if (button == Gamepad::MENU) Overlay::toggle();
+        if (client_.titleScreen.isWaiting() && !Overlay::isOpen()) {
+            if (button == Gamepad::MENU) client_.titleScreen.begin();
+        } else if (button == Gamepad::MENU) Overlay::toggle();
         else if (Overlay::isOpen()) menuButton(my, button);
         else if (client_.miniMenu.isOpen) optionsButton(client_, my, button);
         else if (client_.padKeys.active()) keysButton(client_, my, button);

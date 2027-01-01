@@ -15,6 +15,8 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/TextureDetail.h"
+#include "net/CreateManager.h"
+#include "net/LoginManager.h"
 #include "net/ServerList.h"
 #include "platform/Gamepad.h"
 #include "platform/MidiOutput.h"
@@ -307,6 +309,16 @@ Row mapRow() {
     return row;
 }
 
+Row loginRow(Client& client) {
+    Row row("Login screen", ConsoleProfile::wantsLoginScene() ? "World" : "Picture", "World: a flight over it. Picture: the title with flames, which is there sooner");
+    row.change = [&client](int) {
+        ConsoleProfile::setLoginScene(!ConsoleProfile::wantsLoginScene());
+        ConsoleProfile::save();
+        if (client.state == Client::TITLE && client.login.step == 0 && client.accountCreation.step == 0) client.titleScreen.open();
+    };
+    return row;
+}
+
 // Only in the console profile
 Row widescreenRow(Client& client) {
     Row row("Widescreen", ConsoleProfile::isWide() ? "On" : "Off", "Anamorphic: the same pixels, for a 16:9 television");
@@ -334,7 +346,10 @@ Rows displayRows(Client& client) {
     if (ConsoleProfile::isOn()) {
         rows[0].isOfMode = rows[1].isOfMode = false;
         rows.push_back(widescreenRow(client));
-        if (ConsoleProfile::hasLargeView()) rows.push_back(mapRow());
+        if (ConsoleProfile::hasLargeView()) {
+            rows.push_back(mapRow());
+            rows.push_back(loginRow(client));
+        }
     }
     for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), frameLimitRow(client)}) rows.push_back(row);
     addBack(client, rows, "Back");

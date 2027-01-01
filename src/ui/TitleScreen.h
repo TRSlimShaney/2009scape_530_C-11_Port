@@ -9,6 +9,8 @@ namespace rt4 {
 
 class Client;
 class IndexedSprite;
+class Component;
+class Font;
 class Js5;
 class Sprite;
 
@@ -24,7 +26,14 @@ public:
 
     void open();  // the interface to log in with, instead of all others
     static void start(Client& client);  // what is behind it
+    static bool hasScene(Client& client);  // or there is the picture
     void draw();
+
+    // Not in the original: a console first shows only the logo, and asks for the Start button. Once, when the client starts
+    bool isWaiting() const { return isWaiting_; }
+    void begin();
+    bool hides(const Component& component) const;    // a form to log in with, and so on, while it waits
+    int logoDown(const Component& component) const;  // how much lower the logo is, or 0
 
     // Its two pictures
     enum { TOTAL = 2 };
@@ -33,6 +42,13 @@ public:
     void load(Js5& archive);     // draws them, too
     void clear();
     void drawBackground();
+
+private:
+    bool isWaiting_ = false, wasOpened_ = false;
+    Ref<Font> largeFont_;  // while it waits
+
+    bool isInFirstLayer(const Component& component) const;
+    void askForStart();
 };
 
 } // namespace rt4

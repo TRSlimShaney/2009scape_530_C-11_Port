@@ -104,6 +104,9 @@ void drawHd(Client& client, const SceneRenderer::Camera& camera) {
     client.gl.antiAliasViewport();
 }
 
+// Not in the original: how much of the picture the tabs and buttons cover, below the scene
+int coveredBelow(Client& client) { return ConsoleProfile::isNative() && client.state != Client::TITLE ? +NativeLayout::COVERED : 0; }
+
 // Not in the original: on a television the picture's pixels may be wider than they are high.
 int across(int length) { return !ConsoleProfile::isNative() ? length : ConsoleProfile::isWide() ? length * 9 * ConsoleProfile::SD_OUTPUT_WIDTH / (16 * ConsoleProfile::SD_OUTPUT_HEIGHT) : length * 3 * ConsoleProfile::SD_OUTPUT_WIDTH / (4 * ConsoleProfile::SD_OUTPUT_HEIGHT); }
 
@@ -117,7 +120,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
     if (!client_.displayMode.hasHdView()) {
         zoom = 256;
     } else {
-        const int height = this->height + (ConsoleProfile::isNative() ? NativeLayout::COVERED : 0);  // not in the original: things are as large as without what covers it
+        const int height = this->height + coveredBelow(client_);  // not in the original: things are as large as without what covers it
         const int seen = width * 256 / across(256);  // how wide it looks
         const auto limitZoom = [this](int value) { return value < limits.minZoom ? (int)limits.minZoom : value > limits.maxZoom ? (int)limits.maxZoom : value; };
         const int part = std::min(std::max(height - 334, 0), 100);
@@ -156,7 +159,7 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
         x += NativeLayout::SCENE_EDGE;
         width = std::max(width - 2 * NativeLayout::SCENE_EDGE, 1);
         y += NativeLayout::SCENE_EDGE;
-        height = std::max(height - NativeLayout::SCENE_EDGE, 1);
+        height = std::max(height - (coveredBelow(client_) != 0 ? 1 : 2) * NativeLayout::SCENE_EDGE, 1);
     }
     width = (int16_t)width;
     height = (int16_t)height;
@@ -202,14 +205,14 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         client_.raster.paintWith(chip);
         if (chip != nullptr) chip->drawScene(x, y, width, height);  // not in the original
         if (ConsoleProfile::isNative()) {  // what shows between the buttons and beside them
-            const int right = left + boxWidth, end = y + height + NativeLayout::COVERED, lower = end - NativeLayout::SCENE_EDGE;
+            const int covered = coveredBelow(client_), right = left + boxWidth, lower = y + height + (covered != 0 ? covered - NativeLayout::SCENE_EDGE : 0), end = lower + NativeLayout::SCENE_EDGE;
             client_.raster.setClip(left, top, right, end);
             client_.raster.fillRect(left, top, boxWidth, y - top, 0);
             client_.raster.fillRect(left, y, x - left, lower - y, 0);
             client_.raster.fillRect(x + width, y, right - x - width, lower - y, 0);
             client_.raster.fillRect(left, lower, boxWidth, end - lower, 0);
             client_.raster.setClip(x, y + height, x + width, lower);
-            NativeLayout::drawBackground(client_, x, y + height, width);
+            if (covered != 0) NativeLayout::drawBackground(client_, x, y + height, width);
             client_.raster.setClip(x, y, x + width, y + height);
         }
         client_.rasteriser.zoom = client_.rasteriser.zoomAcross = 256;  // of the models in interfaces

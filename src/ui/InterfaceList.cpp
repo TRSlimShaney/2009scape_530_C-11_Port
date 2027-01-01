@@ -25,6 +25,7 @@
 #include "ui/MiniMenu.h"
 #include "ui/ScreenAreas.h"
 #include "ui/SmaaMenu.h"
+#include "ui/TitleScreen.h"
 
 namespace rt4 {
 
@@ -197,7 +198,7 @@ Ref<Component> InterfaceList::getParent(const Component& component) {
 bool InterfaceList::isHidden(const Component& component) {
     // With a cheat, all that does something is to be seen.
     if (client_.cheats.qaOpTest && (component.type == Component::LAYER || getServerActiveProperties(component).events != 0)) return false;
-    return component.hidden;
+    return component.hidden || client_.titleScreen.hides(component);
 }
 
 void InterfaceList::redraw(const Component& component) {

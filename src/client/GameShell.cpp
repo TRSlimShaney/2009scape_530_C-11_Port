@@ -128,7 +128,7 @@ void GameShell::useConsolePicture() {
 
 void GameShell::fitConsolePicture() {
     const int top = client_.interfaces.topLevelInterface;
-    if (ConsoleProfile::setInGame(top != -1 && top != client_.login.loginScreenId)) useConsolePicture();
+    if (ConsoleProfile::setInGame(top != -1 && (ConsoleProfile::hasLoginScene() || top != client_.login.loginScreenId))) useConsolePicture();
 }
 
 void GameShell::updateCanvasSize() {

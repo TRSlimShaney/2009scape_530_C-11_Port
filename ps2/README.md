@@ -18,6 +18,8 @@ The router gives the console its address, which takes about ten seconds. `networ
 
 Without a network, or if the server doesn't answer, the title screen comes up all the same after a while, from what is on the drive. Logging in says then that it can't connect.
 
+The title waits for the Start button, once, and then shows what to log in with. Behind it is a flight over a part of the world, as in high detail; the menu's "Login screen" (Display) brings back the picture with the flames, which is there a few seconds sooner.
+
 If the client has to stop, it says why on the screen.
 
 For tests, `PROFILE=1 bash ps2/game/build.sh <folder>` makes one that prints, about every ten seconds, where the processor was (`game/profile.py` reads that from PCSX2's log), and types what `typed.txt` in the game's folder says, such as `60 ::tele 3213 3428` in the 60th second.

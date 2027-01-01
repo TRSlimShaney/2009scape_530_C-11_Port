@@ -46,11 +46,16 @@ public:
     // The native layout's minimap: always there, or only while a button of the controller is held
     static bool hasMapAlways() { return hasMapAlways_; }
     static void setMapAlways(bool always) { hasMapAlways_ = always; }
+    // The large view's login screen lies over a part of the world, as HD's, instead of over SD's picture with flames
+    static bool hasLoginScene() { return hasLargeView() && hasLoginScene_; }
+    static bool wantsLoginScene() { return wantsLoginScene_; }
+    static void setLoginScene(bool scene) { wantsLoginScene_ = scene; }  // from the next openLogin() on
+    static void openLogin() { hasLoginScene_ = wantsLoginScene_; }
     static void load();
     static void save();
 
 private:
-    static bool isOn_, isSd_, isWide_, hasLargeView_, isInGame_, hasMapAlways_;
+    static bool isOn_, isSd_, isWide_, hasLargeView_, isInGame_, hasMapAlways_, hasLoginScene_, wantsLoginScene_;
 };
 
 } // namespace rt4

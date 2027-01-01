@@ -656,7 +656,7 @@ void updateTitle(Client& client) {
     client.interfaceInput.begin();
     client.gameLoop.undrawnCycles++;
     client.interfaceInput.update();
-    if (!client.gl.enabled) {
+    if (!TitleScreen::hasScene(client)) {
         client.flames.update();
     } else {
         client.npcs.updateLoginScreen();
@@ -667,6 +667,10 @@ void updateTitle(Client& client) {
         }
     }
     client.interfaceInput.runScripts();
+    if (client.titleScreen.isWaiting()) {  // not in the original. A keyboard and a mouse have no such button
+        if (client.keyboard.nextKey() || client.mouse.clickButton != 0) client.titleScreen.begin();
+        return;
+    }
     client.dragging.update();
     client.accountCreation.loop();
     client.login.loopAuto();
@@ -726,7 +730,7 @@ void draw(Client& client, bool isEverything) {
             else StartupBar::draw(client, isEverything, LocalizedText::of(Phrase::GAME0_LOADING), client.loading.text, client.loading.percentage);
             break;
         case Client::LOADING: LoadingBar::render(client, false, client.fonts.b12Full); break;
-        case Client::TITLE: withPainter(client, true, [&] { client.titleScreen.draw(); }); break;
+        case Client::TITLE: withPainter(client, !TitleScreen::hasScene(client), [&] { client.titleScreen.draw(); }); break;
         case Client::LOADING_MAP:
         case Client::LOADING_TITLE_MAP: {
             if (client.mapLoadingScreen.isUsed()) {
@@ -985,6 +989,7 @@ void Client::mainRedraw() {
     if (midiPlayer.startIfLoaded() && midiPlayer.jingle && musicChannel_ != nullptr) musicChannel_->discardQueued();
     followWindow(*this);
     if (welcomeScreen.keepsPicture()) return;  // not in the original
+    if (state == LOADING_TITLE_MAP && !gl.enabled) return;  // nor this: the last picture stays, as with OpenGL
     const bool isEverything = fullRedraw.exchange(false);
     if (isEverything) paintFrameLetterbox();
     if (displayMode.hasHdView() || painterNow(*this) != nullptr) screenAreas.redrawAll();

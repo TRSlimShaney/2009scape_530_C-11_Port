@@ -5,16 +5,19 @@
 #include "client/GameLoop.h"
 #include "client/GameShell.h"
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include "core/Object.h"
 #include "gamepad/PadFocus.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/Flames.h"
+#include "graphics/Font.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/Raster.h"
 #include "graphics/Sprite.h"
 #include "graphics/SpriteFile.h"
 #include "net/LoginManager.h"
+#include "ui/Component.h"
 #include "ui/InterfaceAnimation.h"
 #include "ui/InterfaceDrawing.h"
 #include "ui/InterfaceLayout.h"
@@ -31,6 +34,9 @@ namespace rt4 {
 
 void TitleScreen::open() {
     client_.interfaces.closeAll();
+    ConsoleProfile::openLogin();
+    isWaiting_ = ConsoleProfile::isOn() && !wasOpened_;
+    wasOpened_ = true;
     client_.interfaces.topLevelInterface = client_.login.loginScreenId;
     client_.fitConsolePicture();
     InterfaceLayout::fitAll(client_, false);
@@ -39,13 +45,15 @@ void TitleScreen::open() {
     start(client_);
 }
 
+bool TitleScreen::hasScene(Client& client) { return client.gl.enabled || ConsoleProfile::hasLoginScene(); }
+
 // In HD a part of the world, which the camera flies over; in SD a picture with flames
 void TitleScreen::start(Client& client) {
     client.miniMenu.defaultCursor = -1;
     client.mouseCursor.show(client.mouseCursor.ofScripts);
     client.players.self = makeRef<Player>();
     client.players.self->xFine = client.players.self->yFine = 3000;
-    if (!client.gl.enabled) {
+    if (!hasScene(client)) {
         client.flames.load(client.archives.all[Archives::SPRITES]);
         client.setState(Client::TITLE);
         return;
@@ -56,7 +64,7 @@ void TitleScreen::start(Client& client) {
     } else {
         client.camera.updateForLogin();
     }
-    client.atmosphere.finishFade();
+    if (client.gl.enabled) client.atmosphere.finishFade();
     client.mapLoader.loadLoginScreen();
     client.setState(Client::LOADING_TITLE_MAP);
 }
@@ -65,8 +73,30 @@ void TitleScreen::draw() {
     if (client_.interfaces.topLevelInterface != -1) InterfaceAnimation::update(client_, client_.interfaces.topLevelInterface);
     client_.interfaceDrawing.draw();
     Raster::resetClip(client_);
-    client_.padFocus.draw();  // not in the original
+    if (isWaiting_) askForStart();
+    else client_.padFocus.draw();  // not in the original
     client_.gameLoop.undrawnCycles = 0;
+}
+
+void TitleScreen::begin() {
+    isWaiting_ = false;
+    largeFont_ = nullptr;
+}
+
+bool TitleScreen::isInFirstLayer(const Component& c) const { return c.layer == client_.login.loginScreenId << 16 && c.childId == -1; }
+
+bool TitleScreen::hides(const Component& c) const { return isWaiting_ && c.type == Component::LAYER && isInFirstLayer(c); }
+
+// The only picture there that isn't as large as the screen
+int TitleScreen::logoDown(const Component& c) const {
+    if (!isWaiting_ || c.type != Component::SPRITE || !isInFirstLayer(c) || c.width >= client_.canvasWidth) return 0;
+    return client_.canvasHeight * 2 / 5 - c.height / 2 - c.y;
+}
+
+void TitleScreen::askForStart() {
+    const int SECOND = 50, SHOWN = 32, LARGE_FONT = 645;  // in cycles
+    if (largeFont_ == nullptr) largeFont_ = Font::load(client_, LARGE_FONT, client_.interfaces.spriteProvider, client_.interfaces.fontProvider);
+    if (largeFont_ != nullptr && client_.cycle % SECOND < SHOWN) largeFont_->renderCenter(client_, "Press Start Button", client_.canvasWidth / 2, client_.canvasHeight * 7 / 10, 0xFFFFFF, 0);
 }
 
 struct TitleScreen::Hidden {
