@@ -38,12 +38,12 @@ public:
     // Where the target is, in fine units: 128 to a tile. False for none.
     bool where(int& xFine, int& yFine);
     // The way the player means to go, or looks. East and north positive.
-    void facing(double east, double north);
+    void facing(float east, float north);
     // Where a point of the ground, or so far above it, is on the canvas. In fine units, 128 to a tile.
     bool project(int xFine, int yFine, int above, int& x, int& y);
 
     // How good a target is, less being better: by its distance in tiles, and how far off the way faced it is.
-    static double cost(double east, double north, double facingEast, double facingNorth);
+    static float cost(float east, float north, float facingEast, float facingNorth);
 };
 
 } // namespace rt4

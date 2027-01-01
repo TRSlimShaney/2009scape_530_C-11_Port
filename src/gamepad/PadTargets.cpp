@@ -56,7 +56,7 @@ struct Target {
     int x0, y0, x1, y1;  // the tiles it is on, the last not included
     int xFine, yFine, above;
     bool enemy;
-    double cost, edge;  // edge: from the sky cursor
+    float cost, edge;  // edge: from the sky cursor
     bool operator<(const Target& other) const { return cost < other.cost; }
 };
 
@@ -69,7 +69,7 @@ struct PadTargets::Hidden {
     int64_t key = 0;             // the target's; 0 for none
     bool chosen = false;       // by the player, with next(): it stays
     int chosenX = 0, chosenY = 0;  // where the player was then
-    double east = 0.0, north = 1.0;
+    float east = 0.0f, north = 1.0f;
     int x = -1, y = -1;  // the target's label on the canvas
     int left = 0, top = 0, width = 0, height = 0;
     // What can be done with each kind of scenery. All that is about is looked at for each picture, which is more than the
@@ -86,7 +86,7 @@ typedef PadTargets::Hidden Hidden;
 int range(Client& client, Hidden& my) { return my.range != 0 ? my.range : client.padSky.away() ? 15 : 10; }
 // Of the sky cursor, from its middle to their edge. Without the snap, which brings it over what it reached, its middle
 // has to be on them: or it would act on something beside it.
-double reach(Client& client) { return client.padSettings.now().snap ? 0.9 : 0.0; }
+float reach(Client& client) { return client.padSettings.now().snap ? 0.9f : 0.0f; }
 
 bool usingSomething(Client& client) { return client.selection.kind != Selection::NONE; }
 
@@ -103,31 +103,31 @@ bool hasOption(ArrayView<const Text> ops, const Text& which = nullptr) {
 }
 
 // By how far it is from the sky cursor instead, which has to be about over it.
-void addNearCursor(Client& client, Hidden& my, Target t, double extra) {
-    const double x = client.padSky.x() / 128.0, y = client.padSky.y() / 128.0;
+void addNearCursor(Client& client, Hidden& my, Target t, float extra) {
+    const float x = client.padSky.x() / 128.0f, y = client.padSky.y() / 128.0f;
     const bool moving = t.kind == NPC || t.kind == PLAYER;
-    const double w = (t.x1 - t.x0) / 2.0, h = (t.y1 - t.y0) / 2.0;
-    const double middleX = moving ? t.xFine / 128.0 : (t.x0 + t.x1) / 2.0, middleY = moving ? t.yFine / 128.0 : (t.y0 + t.y1) / 2.0;
-    const double dx = std::max(0.0, std::fabs(x - middleX) - w), dy = std::max(0.0, std::fabs(y - middleY) - h);
+    const float w = (t.x1 - t.x0) / 2.0f, h = (t.y1 - t.y0) / 2.0f;
+    const float middleX = moving ? t.xFine / 128.0f : (t.x0 + t.x1) / 2.0f, middleY = moving ? t.yFine / 128.0f : (t.y0 + t.y1) / 2.0f;
+    const float dx = std::max(0.0f, std::fabs(x - middleX) - w), dy = std::max(0.0f, std::fabs(y - middleY) - h);
     t.edge = std::sqrt(dx * dx + dy * dy);
     // of two it is over, the one it is nearer the middle of
-    t.cost = t.edge + 0.3 * std::sqrt((x - middleX) * (x - middleX) + (y - middleY) * (y - middleY)) + extra * 0.1;
+    t.cost = t.edge + 0.3f * std::sqrt((x - middleX) * (x - middleX) + (y - middleY) * (y - middleY)) + extra * 0.1f;
     my.near.push_back(t);
 }
 
-void add(Client& client, Hidden& my, int64_t key, Kind kind, int x0, int y0, int x1, int y1, int xFine, int yFine, int above, bool enemy, double extra) {
+void add(Client& client, Hidden& my, int64_t key, Kind kind, int x0, int y0, int x1, int y1, int xFine, int yFine, int above, bool enemy, float extra) {
     if (!fits(client, kind)) return;
     const int px = client.players.self->steps[0].x, py = client.players.self->steps[0].y;
     // from the nearest of its tiles
     const int x = std::max(x0, std::min(px, x1 - 1)), y = std::max(y0, std::min(py, y1 - 1));
     if (std::abs(x - px) > range(client, my) || std::abs(y - py) > range(client, my)) return;
-    const double middleX = xFine / 128.0 - 0.5 - px, middleY = yFine / 128.0 - 0.5 - py;
+    const float middleX = xFine / 128.0f - 0.5f - px, middleY = yFine / 128.0f - 0.5f - py;
     // near by its edge, but in the way of its middle
-    const double far = std::sqrt((double)(x - px) * (x - px) + (y - py) * (y - py)), middle = std::sqrt(middleX * middleX + middleY * middleY);
-    const double scale = middle > 0.0 ? far / middle : 0.0;
-    double cost = PadTargets::cost(middleX * scale, middleY * scale, my.east, my.north);
-    if (far == 0.0 && middle > 0.0) cost = 0.5;
-    Target t = {key, kind, x0, y0, x1, y1, xFine, yFine, above, enemy, cost + extra, 0.0};
+    const float far = std::sqrt((float)(x - px) * (x - px) + (y - py) * (y - py)), middle = std::sqrt(middleX * middleX + middleY * middleY);
+    const float scale = middle > 0.0f ? far / middle : 0.0f;
+    float cost = PadTargets::cost(middleX * scale, middleY * scale, my.east, my.north);
+    if (far == 0.0f && middle > 0.0f) cost = 0.5f;
+    Target t = {key, kind, x0, y0, x1, y1, xFine, yFine, above, enemy, cost + extra, 0.0f};
     if (client.padSky.away()) addNearCursor(client, my, t, extra);
     else my.near.push_back(t);
 }
@@ -160,7 +160,7 @@ void addLoc(Client& client, Hidden& my, int64_t key, int x, int y, int xFine, in
     if (((int)key & 0x7F) != x || ((int)key >> 7 & 0x7F) != y) return;
     const int use = useOf(client, my, (int)ushr64(key, 32) & 2147483647);
     if ((use & Hidden::HAS_OPTIONS) == 0 && !(usingSomething(client) && (use & Hidden::TAKES_ITEMS) != 0)) return;
-    add(client, my, key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, (use & Hidden::CLOSES) != 0 ? 3.0 : 0.5);
+    add(client, my, key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, (use & Hidden::CLOSES) != 0 ? 3.0f : 0.5f);
 }
 
 void addLocs(Client& client, Hidden& my, int x, int y) {
@@ -184,10 +184,10 @@ void look(Client& client, Hidden& my) {
         for (int y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
             addLocs(client, my, x, y);
             if (!client.groundItems.at(client.user.plane, x, y).empty())
-                add(client, my, (int64_t)(x | y << 7 | ITEM << 29), ITEM, x, y, x + 1, y + 1, x * 128 + 64, y * 128 + 64, 30, false, 0.0);
+                add(client, my, (int64_t)(x | y << 7 | ITEM << 29), ITEM, x, y, x + 1, y + 1, x * 128 + 64, y * 128 + 64, 30, false, 0.0f);
         }
     }
-    auto entity = [&my, &client](const Ref<PathingEntity>& e, int64_t key, Kind kind, bool enemy, double extra) {
+    auto entity = [&my, &client](const Ref<PathingEntity>& e, int64_t key, Kind kind, bool enemy, float extra) {
         const int size = e->getSize(client), x = (e->xFine - size * 64) >> 7, y = (e->yFine - size * 64) >> 7;
         if (x < 0 || y < 0 || x > 103 || y > 103) return;
         add(client, my, key | (int64_t)((x + (size >> 1)) & 0x7F) | (int64_t)((y + (size >> 1)) & 0x7F) << 7, kind, x, y, x + size, y + size, e->xFine, e->yFine, e->getModelHeight() + 40, enemy, extra);
@@ -199,7 +199,7 @@ void look(Client& client, Hidden& my) {
         if (type->variants) type = type->getVariant(client);
         if (type == nullptr || !type->interactive || (!hasOption(type->ops) && !usingSomething(client))) continue;
         const bool enemy = hasOption(type->ops, LocalizedText::of(Phrase::ATTACK));
-        entity(Ref<PathingEntity>(npc), (int64_t)client.npcs.ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);
+        entity(Ref<PathingEntity>(npc), (int64_t)client.npcs.ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0f : 0.0f);
     }
     if (hasOption(client.user.options) || usingSomething(client)) {
         for (int i = 0; i < client.players.size; i++) {
@@ -207,7 +207,7 @@ void look(Client& client, Hidden& my) {
             if (player == nullptr || player == client.players.self || !player->isVisible() || player->isLeftOut || player->isUnder) continue;
             const bool enemy = hasOption(client.user.options, LocalizedText::of(Phrase::ATTACK));
             // behind everything else: they stand about where one is busy
-            entity(Ref<PathingEntity>(player), (int64_t)client.players.ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
+            entity(Ref<PathingEntity>(player), (int64_t)client.players.ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0f : 2.5f);
         }
     }
     std::sort(my.near.begin(), my.near.end());
@@ -230,19 +230,19 @@ const Target* choose(Client& client, Hidden& my) {
     const Target* now = find(my, my.key);
     if (client.padSky.away()) {
         // only what it is over; the last one stays a little longer
-        const double most = reach(client);
+        const float most = reach(client);
         const Target* best = my.near.empty() ? nullptr : &my.near[0];
         for (const Target& t : my.near)
             if (t.edge <= most && best->edge > most) best = &t;
-        if (now && now->edge > most * 1.3) now = nullptr;
-        if (best && best->edge <= most && (!now || best->cost < now->cost - 0.2)) now = best;
+        if (now && now->edge > most * 1.3f) now = nullptr;
+        if (best && best->edge <= most && (!now || best->cost < now->cost - 0.2f)) now = best;
         my.key = now ? now->key : 0;
         return now;
     }
     const int x = client.camera.originX + client.players.self->steps[0].x, y = client.camera.originY + client.players.self->steps[0].y;
     if (my.chosen && (!now || std::max(std::abs(x - my.chosenX), std::abs(y - my.chosenY)) > 3)) my.chosen = false;
     // another has to be clearly better, or it would go back and forth between two
-    if (!my.chosen && !my.near.empty() && (!now || my.near[0].cost < now->cost - 0.75)) now = &my.near[0];
+    if (!my.chosen && !my.near.empty() && (!now || my.near[0].cost < now->cost - 0.75f)) now = &my.near[0];
     my.key = now ? now->key : 0;
     return now;
 }
@@ -322,10 +322,10 @@ void label(Client& client, Hidden& my) {
 PadTargets::PadTargets(Client& client) : client_(client), hidden(new Hidden()) {}
 PadTargets::~PadTargets() = default;
 
-double PadTargets::cost(double east, double north, double facingEast, double facingNorth) {
-    const double far = std::sqrt(east * east + north * north), facing = std::sqrt(facingEast * facingEast + facingNorth * facingNorth);
-    if (far == 0.0 || facing == 0.0) return far;
-    return far + 1.75 * (1.0 - (east * facingEast + north * facingNorth) / (far * facing));
+float PadTargets::cost(float east, float north, float facingEast, float facingNorth) {
+    const float far = std::sqrt(east * east + north * north), facing = std::sqrt(facingEast * facingEast + facingNorth * facingNorth);
+    if (far == 0.0f || facing == 0.0f) return far;
+    return far + 1.75f * (1.0f - (east * facingEast + north * facingNorth) / (far * facing));
 }
 
 bool PadTargets::project(int xFine, int yFine, int above, int& x, int& y) {
@@ -479,9 +479,9 @@ void PadTargets::forget() {
     my.chosen = false;
 }
 
-void PadTargets::facing(double east, double north) {
+void PadTargets::facing(float east, float north) {
     Hidden& my = *hidden;
-    if (east == 0.0 && north == 0.0) return;
+    if (east == 0.0f && north == 0.0f) return;
     my.east = east;
     my.north = north;
 }

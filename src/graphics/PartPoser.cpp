@@ -1,5 +1,7 @@
 #include "graphics/PartPoser.h"
 
+#include <algorithm>
+
 #include "core/MathUtils.h"
 #include "graphics/AnimFrameset.h"
 
@@ -145,14 +147,16 @@ PartPoser::Matrix& PartPoser::matrixOf(int bone) {
 }
 
 void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> bones, int x, int y, int z) {
+    // More than half of the bones that are asked for have no vertices in a usual model: they are those of others.
     const int count = body_.bones[0];
+    const uint16_t* const starts = body_.bones + 1;
+    const auto isIn = [=](int bone) { return bone < count && starts[bone] < starts[bone + 1]; };
     if (type == ORIGIN) {
         // The middle of what is there now: that of a bone's vertices moves as they do.
         Vector all = {0, 0, 0, 0};
         for (const int bone : bones) {
-            if (bone >= count) continue;
+            if (!isIn(bone)) continue;
             Vector sum = sumOf(bone);
-            if (sum.w == 0) continue;
             if (bones_[(size_t)bone].isMoved) turn(matrixOf(bone).columns, &sum, 1);
             all.x += sum.x;
             all.y += sum.y;
@@ -169,7 +173,7 @@ void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> bon
         pivot.z += (int)(all.z * part);
     } else if (type == MOVE) {
         for (const int bone : bones) {
-            if (bone >= count) continue;
+            if (!isIn(bone)) continue;
             Vector& last = matrixOf(bone).columns[3];
             last.x += (float)x;
             last.y += (float)y;
@@ -201,7 +205,11 @@ void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> bon
         columns[3].x += (float)pivot.x;
         columns[3].y += (float)pivot.y;
         columns[3].z += (float)pivot.z;
-        for (const int bone : bones) if (bone < count) turn(columns, matrixOf(bone).columns, 4);
+        for (const int bone : bones) {
+            if (!isIn(bone)) continue;
+            if (bones_[(size_t)bone].isMoved) turn(columns, aligned<Matrix>(matrices_)[bone].columns, 4);
+            else std::copy(columns, columns + 4, matrixOf(bone).columns);
+        }
     }
 }
 
@@ -210,7 +218,6 @@ void PartPoser::finish() {
     for (const int bone : moved_) {
         const uint16_t *const first = all + body_.bones[1 + bone], *const end = all + body_.bones[2 + bone];
         bones_[(size_t)bone].isMoved = false;
-        if (first >= end) continue;
         Vector* const columns = aligned<Matrix>(matrices_)[bone].columns;
         columns[3].x += HALF;
         columns[3].y += HALF;
