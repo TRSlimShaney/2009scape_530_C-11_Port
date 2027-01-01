@@ -297,6 +297,16 @@ Rows sceneRows(Client& client) {
     return rows;
 }
 
+// Only in the PlayStation 2's profile
+Row mapRow() {
+    Row row("Minimap", ConsoleProfile::hasMapAlways() ? "Always" : "While held", std::string("While held: only as long as ") + platform::Gamepad::nameOf(platform::Gamepad::RS) + " is held, for more view and speed");
+    row.change = [](int) {
+        ConsoleProfile::setMapAlways(!ConsoleProfile::hasMapAlways());
+        ConsoleProfile::save();
+    };
+    return row;
+}
+
 // Only in the console profile
 Row widescreenRow(Client& client) {
     Row row("Widescreen", ConsoleProfile::isWide() ? "On" : "Off", "Anamorphic: the same pixels, for a 16:9 television");
@@ -304,6 +314,7 @@ Row widescreenRow(Client& client) {
         ConsoleProfile::setWide(!ConsoleProfile::isWide());
         ConsoleProfile::save();
         client.useConsolePicture();
+        client.updateCanvasSize();
         client.displayMode.canvasReplaceTime = MonotonicClock::currentTimeMillis() + 500;  // as for a new window size
     };
     row.isUsable = ConsoleProfile::canBeWide();
@@ -323,6 +334,7 @@ Rows displayRows(Client& client) {
     if (ConsoleProfile::isOn()) {
         rows[0].isOfMode = rows[1].isOfMode = false;
         rows.push_back(widescreenRow(client));
+        if (ConsoleProfile::hasLargeView()) rows.push_back(mapRow());
     }
     for (const Row& row : {brightnessRow(client), scalingRow(client), hudRow(client), frameLimitRow(client)}) rows.push_back(row);
     addBack(client, rows, "Back");
@@ -330,7 +342,7 @@ Rows displayRows(Client& client) {
 }
 
 Rows settingsRows(Client& client) {
-    Rows rows = {Row("Display", MODES[client.displayMode.getWindowMode()], ConsoleProfile::isOn() ? "Widescreen, brightness, frame rate" : "Mode, window, brightness, HUD scale, frame rate"),
+    Rows rows = {Row("Display", ConsoleProfile::isOn() ? "" : MODES[client.displayMode.getWindowMode()], ConsoleProfile::isOn() ? "Widescreen, brightness, frame rate" : "Mode, window, brightness, HUD scale, frame rate"),
                  Row("Graphics", "", ConsoleProfile::isSd() ? "Distance, textures, shadows" : "Distance, fog, anti-aliasing, textures, light, shadows"),
                  Row("Scene", "", "Levels, roofs, the ground, animations")};
     leadsTo(client, rows[0], Pages::DISPLAY);

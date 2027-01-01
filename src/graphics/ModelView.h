@@ -13,7 +13,7 @@ struct ModelView {
     int x, y, z;
     int depth;              // of its middle, from the camera
     int nearest, farthest;  // depth of the box around it
-    int zoom;               // Rasteriser's
+    int zoom, zoomAcross;   // Rasteriser's
 
     // From a place in the model to one seen from the camera
     void apply(int& vx, int& vy, int& vz) const {
@@ -27,21 +27,20 @@ struct ModelView {
         const Wrapping ahead = (fromZ * cameraYawCos - fromX * cameraYawSin) >> 16;
         vy = (fromY * pitchCos - ahead * pitchSin) >> 16;
         vz = (fromY * pitchSin + ahead * pitchCos) >> 16;
-        if (zoom == 256) return;
-        vx = vx * zoom >> 8;
-        vy = vy * zoom >> 8;
+        if (zoomAcross != 256) vx = vx * zoomAcross >> 8;
+        if (zoom != 256) vy = vy * zoom >> 8;
     }
 
     // Not in the original: all of that at once and exactly, for a vertex and 1
     void toMatrix(float (&to)[3][4]) const {
-        const float part = 1.0f / 65536, scale = (float)zoom / 256;
+        const float part = 1.0f / 65536, scale = (float)zoom / 256, scaleAcross = (float)zoomAcross / 256;
         const float sinPitch = (float)pitchSin * part, cosPitch = (float)pitchCos * part, sinYaw = (float)cameraYawSin * part, cosYaw = (float)cameraYawCos * part;
         const float sinOwn = isTurned ? (float)yawSin * part : 0, cosOwn = isTurned ? (float)yawCos * part : 1;
         for (int i = 0; i < 4; i++) {
             const float beforeX = i == 0, beforeZ = i == 2;
             const float turnedX = beforeZ * sinOwn + beforeX * cosOwn + (i == 3 ? (float)x : 0), turnedZ = beforeZ * cosOwn - beforeX * sinOwn + (i == 3 ? (float)z : 0);
             const float height = i == 1 ? 1 : i == 3 ? (float)y : 0, ahead = turnedZ * cosYaw - turnedX * sinYaw;
-            to[0][i] = (turnedZ * sinYaw + turnedX * cosYaw) * scale;
+            to[0][i] = (turnedZ * sinYaw + turnedX * cosYaw) * scaleAcross;
             to[1][i] = (height * cosPitch - ahead * sinPitch) * scale;
             to[2][i] = height * sinPitch + ahead * cosPitch;
         }

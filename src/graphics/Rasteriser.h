@@ -44,8 +44,10 @@ public:
     int screenLowerX = 0, screenUpperX = 0, screenLowerY = 0, screenUpperY = 0;  // the edges, from there
     int screenMargin = 0;  // what is this far outside may still be seen, as OpenGL's view is more exact than the numbers here
     // Not in the original: how much larger SD's scene is drawn than at 512 pixels for each unit at a distance of one, times 256.
-    int zoom = 256;
-    int zoomed(int across) const { return zoom == 256 ? across : (int)((int64_t)across * zoom >> 8); }  // or down
+    // And across, where the television's pixels aren't as wide as they are high.
+    int zoom = 256, zoomAcross = 256;
+    int zoomed(int down) const { return zoom == 256 ? down : (int)((int64_t)down * zoom >> 8); }
+    int zoomedAcross(int across) const { return zoomAcross == 256 ? across : (int)((int64_t)across * zoomAcross >> 8); }
     void prepare();
     void setCenter(int x, int y);  // on the whole picture
     void resetCenter();            // to the middle of the clip

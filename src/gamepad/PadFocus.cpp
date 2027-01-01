@@ -17,6 +17,7 @@
 #include "gamepad/PadWheel.h"
 #include "graphics/GlRenderer.h"
 #include "net/ClientProt.h"
+#include "config/ConsoleProfile.h"
 #include "ui/DisplayMode.h"
 #include "ui/Component.h"
 #include "ui/InterfaceList.h"
@@ -25,6 +26,7 @@
 #include "ui/MenuActions.h"
 #include "ui/MenuEntries.h"
 #include "ui/MiniMenu.h"
+#include "ui/NativeLayout.h"
 #include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "ui/WorldMap.h"
@@ -77,7 +79,7 @@ struct PadFocus::Hidden {
     std::vector<Tab> tabs, foundTabs;  // the buttons round the screen
     Spot tab;                            // the one last pressed
     bool inventoryShown = false, foundInventory = false, openedTab = false, again = false;
-    bool map = false;
+    bool map = false, toPanel = false;  // on to the panel, as soon as it is there
     double opening = 0.0, panX = 0.0, panY = 0.0;
     std::string note;
     double noteFor = 0.0;
@@ -149,7 +151,7 @@ void press(Client& client, Hidden& my, int button, const Spot& at) {
 bool inPanel(Client& client, const Spot& s) {
     if (s.window || s.id >> 16 == client.interfaces.topLevelInterface) return false;
     if (!client.displayMode.hasHdView()) return s.x() > 516 && s.y() > 200;
-    return s.x() > client.canvasWidth - 240 && s.y() > client.canvasHeight - 320;
+    return s.x() > client.canvasWidth - 240 && s.y() > client.canvasHeight - 320 && !(ConsoleProfile::isNative() && NativeLayout::isOfChat(s.id >> 16));
 }
 
 const Spot* firstInPanel(Client& client, Hidden& my) {
@@ -201,6 +203,7 @@ void move(Client& client, Hidden& my, int way, bool mayScroll) {
         return;
     }
     if (to != -1) my.at = *spots[(size_t)to];
+    else if (way == Overlay::RIGHT && my.windowMode && my.at.window) my.toPanel = NativeLayout::slideIn(client);
 }
 
 void zoomMap(Client& client, int by) {
@@ -264,7 +267,8 @@ void drawFocus(Client& client, Hidden& my) {
         const int gap = 5;
         auto part = [&](Gamepad::Button b, const Text& s) { return PadDraw::buttonWidth(client, b) + gap + PadDraw::textWidth(client, s); };
         const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
-        int x = std::max(6, std::min((r.left + r.right - width) / 2, client.canvasWidth - width - 6));
+        const int edge = ConsoleProfile::isNative() ? +NativeLayout::EDGE : 6;
+        int x = std::max(edge, std::min((r.left + r.right - width) / 2, client.canvasWidth - width - edge));
         const int y = PadFocus::labelTop(r, my.at.window ? &my.at.windowRect : nullptr, PadDraw::HEIGHT, client.canvasHeight);
         PadDraw::fill(client, x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 200);
         my.drawn = PadFocus::Rect{std::min(my.drawn.left, x - 4), std::min(my.drawn.top, y - 3), std::max(my.drawn.right, x + width + 4), std::max(my.drawn.bottom, y + PadDraw::HEIGHT + 3)};
@@ -414,7 +418,12 @@ void PadFocus::end() {
         my.dismissed = false;
         if (my.windowMode) leave();
     }
+    if (!my.active) my.toPanel = false;
     if (!my.active) return;
+    if (const Spot* const at = my.toPanel && my.windowMode ? firstInPanel(client_, my) : nullptr) {
+        my.at = *at;
+        my.toPanel = false;
+    }
     if (const Spot* at = find(my, my.at)) my.at = *at;  // it may have moved
     else if (const Spot* near_ = closest(my, my.windowMode)) my.at = *near_;
     else if (my.opening <= 0.0) leave();
@@ -613,6 +622,8 @@ void PadFocus::button(Gamepad::Button button) {
         case Gamepad::LB:
         case Gamepad::RB:
             if (my.map) zoomMap(client_, button == Gamepad::RB ? 1 : -1);
+            else if (my.windowMode && button == Gamepad::RB && my.at.window) my.toPanel = NativeLayout::slideIn(client_);
+            else if (my.windowMode && button == Gamepad::LB && !my.at.window) enter(my, *first(my, true, -1), true);
             return;
         default: return;
     }

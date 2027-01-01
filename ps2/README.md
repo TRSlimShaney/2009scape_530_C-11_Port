@@ -49,3 +49,5 @@ Triangles seen from behind are sent and turned, too, and only then left out.
 A timer also looks about a thousand times a second at which function the console is in (`client/Samples.cpp`). The results are three pages that take turns: the times, the functions of the scene and of making models, and those of the interface and of the pictures that took longer than 200 milliseconds.
 
 What is not the scene is drawn by the graphics chip, at the television's 512 x 448: `src/graphics/ChipPainter` makes what the chip reads, and `client/Screen.cpp` sends it. On a PC `src/graphics/ChipScreen` stands for the chip; `-Drt4.console=sd -Drt4.native` shows the whole game that way.
+
+The interfaces are laid out for those 512 x 448 pixels (`src/ui/NativeLayout`), so that text stays sharp: the tabs in one row, a lower chat, and nothing of importance in the 16 pixels at each side, which a television may not show. The minimap is there while the right stick's button is held, or always, if the menu says so; without a controller, as in this test, it is always there.

@@ -32,6 +32,7 @@ namespace rt4 {
 void TitleScreen::open() {
     client_.interfaces.closeAll();
     client_.interfaces.topLevelInterface = client_.login.loginScreenId;
+    client_.fitConsolePicture();
     InterfaceLayout::fitAll(client_, false);
     client_.screenAreas.redrawAll();
     client_.interfaces.runOnLoadScripts(client_.interfaces.topLevelInterface);

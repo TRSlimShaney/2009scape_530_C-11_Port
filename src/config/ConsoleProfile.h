@@ -22,12 +22,16 @@ public:
 
     static bool isOn() { return isOn_; }
     static bool isSd() { return isOn_ && isSd_; }
-    static int width() { return !isSd_ ? WIDTH : isWide() ? SD_WIDE_WIDTH : SD_WIDTH; }
-    static int height() { return isSd_ ? SD_HEIGHT : HEIGHT; }
+    static int width() { return !isSd_ ? WIDTH : isNative() ? SD_OUTPUT_WIDTH : isWide() ? SD_WIDE_WIDTH : SD_WIDTH; }
+    static int height() { return !isSd_ ? HEIGHT : isNative() ? SD_OUTPUT_HEIGHT : SD_HEIGHT; }
     static void turn(bool on, bool sd = false) { isOn_ = on; isSd_ = on && sd; }  // before the client starts
     // SD with the interfaces of a resizable window, which lie over a scene as large as the picture
     static bool hasLargeView() { return isSd() && hasLargeView_; }
     static void setLargeView(bool large) { hasLargeView_ = large; }  // before the client starts
+    // The large view's interfaces are laid out for the television's own pixels (ui/NativeLayout.h), so that text stays sharp. The
+    // login screen isn't.
+    static bool isNative() { return hasLargeView() && isInGame_; }
+    static bool setInGame(bool inGame);  // whether the picture has another size now
     // The player's settings on a console are kept in a file of its own, one for each kind.
     static const char* preferencesFile() { return isSd_ ? "console_sd_preferences.dat" : "console_hd_preferences.dat"; }
     static void begin(Preferences& preferences);  // as they are at the first start
@@ -39,11 +43,14 @@ public:
     static bool canBeWide() { return isOn_ && (!isSd_ || hasLargeView_); }
     static bool isWide() { return canBeWide() && isWide_; }
     static void setWide(bool wide) { isWide_ = wide; }
+    // The native layout's minimap: always there, or only while a button of the controller is held
+    static bool hasMapAlways() { return hasMapAlways_; }
+    static void setMapAlways(bool always) { hasMapAlways_ = always; }
     static void load();
     static void save();
 
 private:
-    static bool isOn_, isSd_, isWide_, hasLargeView_;
+    static bool isOn_, isSd_, isWide_, hasLargeView_, isInGame_, hasMapAlways_;
 };
 
 } // namespace rt4

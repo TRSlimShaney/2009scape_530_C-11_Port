@@ -159,8 +159,10 @@ Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 
 television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences. The other settings are in `console_sd_preferences.dat` or `console_hd_preferences.dat` there, and a computer's stay as they are. The frame rate limit is 15, 20 or 30 with `sd`.
 
 `-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
-picture is SD's 765 x 503, which is then made smaller to the 512 x 448 that a PlayStation 2 sends to the television. With
-Widescreen it is 894 x 503, made smaller to the same 512 x 448, which the television stretches to 16:9.
+game's picture has the 512 x 448 pixels that a PlayStation 2 sends to the television, with the interfaces laid out for them
+(`NativeLayout`), and with Widescreen too. The minimap shows while the right stick's button is held, or always, as the F10
+menu says under Display; without a controller it is always there. The login screen is still SD's 765 x 503, or 894 x 503 with
+Widescreen, made smaller. `-Drt4.native` draws it all as the PlayStation 2's graphics chip does (`ChipPainter`).
 
 Its interfaces are those of a resizable window: the scene fills the whole picture, and the chat, the minimap and the tabs lie
 over it (`ConsoleProfile::hasLargeView`). `-Drt4.sdView=small` beside it gives SD's usual ones around a small scene, without

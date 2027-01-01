@@ -27,6 +27,7 @@
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceLayout.h"
 #include "ui/InterfaceList.h"
+#include "net/LoginManager.h"
 #include "ui/Keyboard.h"
 #include "ui/Mouse.h"
 #include "ui/PortMenu.h"
@@ -78,7 +79,7 @@ void GameShell::fitCanvas(int mode) {
     const double scale = mode >= 2 ? std::min(client_.preferences.hudScale / 100.0, std::min(looksWide / 765.0, frameHeight / 503.0)) : 1.0;
     canvasScale = my.scaleX = my.scaleY = 1.0;
     // On a console's picture the interfaces are made smaller to fit: the original has no layout for less than 765 by 503.
-    if (scale > 1.0 || (scale < 1.0 && ConsoleProfile::isOn())) {
+    if (!ConsoleProfile::isNative() && (scale > 1.0 || (scale < 1.0 && ConsoleProfile::isOn()))) {
         canvasWidth = std::max((int)(looksWide / scale + 0.5), 765);
         canvasHeight = std::max((int)(frameHeight / scale + 0.5), 503);
         canvasScale = scale;
@@ -119,10 +120,15 @@ void GameShell::useConsolePicture() {
     mainWindow->setPicture({ConsoleProfile::width(), ConsoleProfile::height()}, shape, !ConsoleProfile::isSd(),
                            ConsoleProfile::isSd() ? platform::Window::Size{ConsoleProfile::SD_OUTPUT_WIDTH, ConsoleProfile::SD_OUTPUT_HEIGHT} : platform::Window::Size{0, 0});
     mainWindow->setSize((height * shape.width + shape.height - 1) / shape.height, height);
-    updateCanvasSize();
+    placeCanvas(client_.displayMode.getWindowMode());
     // The software renderer's picture has the canvas's size.
     const Owned<FrameBuffer>& picture = client_.raster.frameBuffer;
     if (ConsoleProfile::isSd() && picture != nullptr && (picture->width != canvasWidth || picture->height != canvasHeight)) client_.raster.frameBuffer = FrameBuffer::create(client_, canvasWidth, canvasHeight);
+}
+
+void GameShell::fitConsolePicture() {
+    const int top = client_.interfaces.topLevelInterface;
+    if (ConsoleProfile::setInGame(top != -1 && top != client_.login.loginScreenId)) useConsolePicture();
 }
 
 void GameShell::updateCanvasSize() {

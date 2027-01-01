@@ -780,6 +780,7 @@ void Client::mainInit() {
         cheats.displayFps = true;  // and the memory
         ConsoleProfile::load();
         useConsolePicture();
+        updateCanvasSize();
     }
     portMenu.applySaved();  // not in the original
     padSettings.load();

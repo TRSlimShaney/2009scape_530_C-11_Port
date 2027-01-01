@@ -66,8 +66,8 @@ void PlayerSight::mark(const Player& player, const Place& at) {
     looks_.push_back({Ref<Player>(const_cast<Player*>(&player)), (int)marks_.size(), 0, at, 0, 0, 0});
     if (!project(at.height - player.getModelHeight(), head) || !project(at.height, feet)) return;
     const int depth = (Wrapping(at.height) * at.pitchSin + Wrapping(ahead) * at.pitchCos) >> 16;
-    const int middle = rasteriser.centerX + (rasteriser.zoomed(right) << 9) / depth;
-    const float size = (float)player.getModelHeight() * 2 * (float)rasteriser.zoom / (float)depth, length = (float)(feet - head);
+    const int middle = rasteriser.centerX + (rasteriser.zoomedAcross(right) << 9) / depth;
+    const float size = (float)player.getModelHeight() * 2 * (float)rasteriser.zoomAcross / (float)depth, length = (float)(feet - head);
     for (const Spot& spot : SPOTS) {
         const int column = middle + (int)std::floor(spot.x * size), row = head + (int)std::floor(spot.y * length);
         if (column < 0 || column >= rasteriser.width || row < 0 || row >= rasteriser.height) continue;

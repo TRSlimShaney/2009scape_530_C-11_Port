@@ -11,6 +11,7 @@
 #include "client/GameShell.h"
 #include "client/MemoryMeter.h"
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include "config/Animation.h"
 #include "config/ObjPicture.h"
 #include "config/ObjType.h"
@@ -57,6 +58,7 @@
 #include "ui/MenuEntries.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
+#include "ui/NativeLayout.h"
 #include "ui/Mouse.h"
 #include "ui/Selection.h"
 #include "ui/WorldMap.h"
@@ -745,7 +747,7 @@ void InterfaceDrawing::draw() {
 void InterfaceDrawing::drawTooltip() {
     Hidden& my = *hidden;
     if (my.tooltip != nullptr) client_.miniMenu.drawTooltip(my.tooltip.get(), my.tooltipAt.x, my.tooltipAt.y);
-    else if (my.hasSceneTooltip) client_.miniMenu.drawTooltip(nullptr, my.sceneTooltipAt.x, my.sceneTooltipAt.y);
+    else if (my.hasSceneTooltip) client_.miniMenu.drawTooltip(nullptr, my.sceneTooltipAt.x + (ConsoleProfile::isNative() ? +NativeLayout::EDGE : 0), my.sceneTooltipAt.y);
 }
 
 } // namespace rt4

@@ -11,15 +11,29 @@ namespace rt4 {
 namespace {
 const char* const FILE_NAME = "console.txt";
 const char* const WIDE = "widescreen=on";
+const char* const MAP_ALWAYS = "minimap=always";
 } // namespace
 
 bool ConsoleProfile::isOn_ = false;
 bool ConsoleProfile::isSd_ = false;
 bool ConsoleProfile::isWide_ = false;
 bool ConsoleProfile::hasLargeView_ = false;
+bool ConsoleProfile::isInGame_ = false;
+bool ConsoleProfile::hasMapAlways_ = false;
 
-void ConsoleProfile::load() { isWide_ = PortFile::read(FILE_NAME).find(WIDE) != std::string::npos; }
-void ConsoleProfile::save() { PortFile::write(FILE_NAME, isWide_ ? std::string(WIDE) + "\n" : "widescreen=off\n"); }
+bool ConsoleProfile::setInGame(bool inGame) {
+    const bool wasNative = isNative();
+    isInGame_ = inGame;
+    return isNative() != wasNative;
+}
+
+void ConsoleProfile::load() {
+    const std::string saved = PortFile::read(FILE_NAME);
+    isWide_ = saved.find(WIDE) != std::string::npos;
+    hasMapAlways_ = saved.find(MAP_ALWAYS) != std::string::npos;
+}
+
+void ConsoleProfile::save() { PortFile::write(FILE_NAME, std::string(isWide_ ? WIDE : "widescreen=off") + "\n" + (hasMapAlways_ ? MAP_ALWAYS : "minimap=held") + "\n"); }
 
 void ConsoleProfile::fix(Preferences& p) {
     p.windowMode = isSd() ? 0 : 2;  // HD as large as the window

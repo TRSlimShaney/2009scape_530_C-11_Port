@@ -11,6 +11,7 @@
 #include "client/Archives.h"
 #include "client/GameLoop.h"
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
 #include "core/LocalizedText.h"
@@ -102,6 +103,9 @@ void drawHd(Client& client, const SceneRenderer::Camera& camera) {
     client.gl.antiAliasViewport();
 }
 
+// Not in the original: on a television the picture's pixels may be wider than they are high.
+int across(int length) { return !ConsoleProfile::isNative() ? length : ConsoleProfile::isWide() ? length * 9 * ConsoleProfile::SD_OUTPUT_WIDTH / (16 * ConsoleProfile::SD_OUTPUT_HEIGHT) : length * 3 * ConsoleProfile::SD_OUTPUT_WIDTH / (4 * ConsoleProfile::SD_OUTPUT_HEIGHT); }
+
 } // namespace
 
 void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBars) {
@@ -112,15 +116,16 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
     if (!client_.displayMode.hasHdView()) {
         zoom = 256;
     } else {
+        const int seen = width * 256 / across(256);  // how wide it looks
         const auto limitZoom = [this](int value) { return value < limits.minZoom ? (int)limits.minZoom : value > limits.maxZoom ? (int)limits.maxZoom : value; };
         const int part = std::min(std::max(height - 334, 0), 100);
         int factor = limitZoom(part * (limits.farZoom - limits.nearZoom) / 100 + limits.nearZoom);
-        const int fov = divide(factor * height * 512, width * 334);
+        const int fov = divide(factor * height * 512, seen * 334);
         if (fov < limits.minFov) {
-            factor = divide(width * 334 * limits.minFov, height * 512);
+            factor = divide(seen * 334 * limits.minFov, height * 512);
             if (factor > limits.maxZoom) {
                 factor = limits.maxZoom;
-                const int bar = (width - divide(height * 512 * factor, limits.minFov * 334)) / 2;
+                const int bar = (width - across(divide(height * 512 * factor, limits.minFov * 334))) / 2;
                 if (paintsBars && client_.gl.enabled) {
                     client_.glRaster.resetClip();
                     client_.glRaster.fillRect(x, y, bar, height, 0);
@@ -130,10 +135,10 @@ void GameView::fit(int left, int top, int boxWidth, int boxHeight, bool paintsBa
                 width -= bar * 2;
             }
         } else if (fov > limits.maxFov) {
-            factor = divide(width * 334 * limits.maxFov, height * 512);
+            factor = divide(seen * 334 * limits.maxFov, height * 512);
             if (factor < limits.minZoom) {
                 factor = limits.minZoom;
-                const int bar = (height - divide(width * 334 * limits.maxFov, factor * 512)) / 2;
+                const int bar = (height - divide(seen * 334 * limits.maxFov, factor * 512)) / 2;
                 if (paintsBars && client_.gl.enabled) {
                     client_.glRaster.resetClip();
                     client_.glRaster.fillRect(x, y, width, bar, 0);
@@ -174,6 +179,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         client_.rasteriser.prepare();
         client_.rasteriser.screenMargin = 0;
         client_.rasteriser.zoom = zoom;
+        client_.rasteriser.zoomAcross = across(zoom);
     }
     preparePicking(client_);
     const SceneRenderer::Camera camera = {client_.camera.view.x, client_.camera.view.y, client_.camera.view.height, client_.camera.view.pitch, client_.camera.view.yaw};
@@ -187,7 +193,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
         client_.playerSight.finish();
         client_.raster.paintWith(chip);
         if (chip != nullptr) chip->drawScene(x, y, width, height);  // not in the original
-        client_.rasteriser.zoom = 256;  // of the models in interfaces
+        client_.rasteriser.zoom = client_.rasteriser.zoomAcross = 256;  // of the models in interfaces
     }
     client_.scene.removeMoving();
     Overheads::draw(client_);
@@ -236,7 +242,7 @@ GameView::Spot GameView::project(int xFine, int yFine, int above) {
     const int down = (dz * cosPitch - ahead * sinPitch) >> 16, depth = (ahead * cosPitch + dz * sinPitch) >> 16;
     if (depth < 50) return nowhere;
     const int scale = (zoom * 512) >> 8;
-    return {divide(scale * right, depth) + (width >> 1), divide(scale * down, depth) + (height >> 1), true};
+    return {divide(((across(zoom) * 512) >> 8) * right, depth) + (width >> 1), divide(scale * down, depth) + (height >> 1), true};
 }
 
 } // namespace rt4

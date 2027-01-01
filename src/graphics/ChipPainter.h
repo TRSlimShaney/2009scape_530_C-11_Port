@@ -104,10 +104,8 @@ private:
         uint16_t x, y, width, height;
     };
     std::unordered_map<uint64_t, Spot> spots_;
-    struct Shelf {
-        int y, height, used;
-    };
-    std::vector<Shelf> shelves_;
+    enum { STEP = 4, COLUMNS = ATLAS_WIDTH / STEP };
+    uint16_t filledTo_[COLUMNS] = {};  // how far down the atlas is used
     std::vector<uint32_t> made_, filled_;
     struct Map {
         uint32_t id = 0;
@@ -124,6 +122,7 @@ private:
     void corner(float x, float y);
     void corner(float x, float y, float u, float v);
     bool takeRoom(int width, int height, Spot& spot);
+    void clearAtlas();
     Spot place(const Source& source, int column, int row, bool isSmaller);
     void shrink(const Source& source, int left, int top, int width, int height, int toWidth, int toHeight);
     void upload(int page, int bufferWidth, bool isHalf, int x, int y, int width, int height, const void* pixels);

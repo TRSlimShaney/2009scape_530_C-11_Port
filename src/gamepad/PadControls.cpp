@@ -7,6 +7,7 @@
 #include "platform/Gamepad.h"
 #include "platform/Overlay.h"
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include "core/Text.h"
 #include "core/MonotonicClock.h"
 #include "gamepad/PadDraw.h"
@@ -61,6 +62,8 @@ struct PadControls::Hidden {
     PadQueue::Entry entry;
     bool view = false;  // pressed, and not known yet for what
     double viewFor = 0.0;
+    bool map = false;  // the minimap's button is held
+    double mapFor = 0.0;
 };
 
 namespace {
@@ -217,6 +220,23 @@ void optionsButton(Client& client, Hidden& my, Gamepad::Button button) {
     if (button == Gamepad::B || button == Gamepad::X) client.miniMenu.close();
 }
 
+// The right stick's button turns the view to the north, or held it shows the minimap, where that isn't always there.
+bool showsHeldMap() { return ConsoleProfile::isNative() && !ConsoleProfile::hasMapAlways(); }
+
+void turnNorth(Client& client) {
+    if (client.camera.mode != Camera::FOLLOW) return;
+    client.camera.yaw = 0.0;
+    client.gameLoop.isCameraMoved = true;
+}
+
+void mapHeld(Client& client, Hidden& my, double seconds, bool playing) {
+    if (!my.map) return;
+    my.mapFor += seconds;
+    if (playing && Gamepad::held(Gamepad::RS)) return;
+    my.map = false;
+    if (playing && showsHeldMap() && my.mapFor < HOLD) turnNorth(client);
+}
+
 void worldButton(Client& client, Hidden& my, Gamepad::Button button) {
     switch (button) {
         case Gamepad::A:
@@ -245,9 +265,9 @@ void worldButton(Client& client, Hidden& my, Gamepad::Button button) {
         case Gamepad::RIGHT: client.padFocus.shortcut(taken(my, button)); return;
         case Gamepad::RT: ClientProt::sendButtonClick(client, "", -1, 1, RUN_BUTTON); return;
         case Gamepad::RS:
-            if (client.camera.mode != Camera::FOLLOW) return;
-            client.camera.yaw = 0.0;  // north
-            client.gameLoop.isCameraMoved = true;
+            my.map = true;
+            my.mapFor = 0.0;
+            if (!showsHeldMap()) turnNorth(client);
             return;
         default: return;
     }
@@ -286,6 +306,8 @@ PadControls::~PadControls() = default;
 void PadControls::click(int button) {
     client_.mouse.click(button);
 }
+
+bool PadControls::wantsMap() { return hidden->map; }
 
 bool PadControls::cancelUse() {
     if (client_.selection.kind == Selection::NONE) return false;
@@ -333,6 +355,7 @@ void PadControls::frame(double seconds) {
     }
     holding(client_, my, seconds);
     viewHeld(client_, my, seconds, playing);
+    mapHeld(client_, my, seconds, playing);
     if (!playing) client_.padWheel.cancel();
     if (Overlay::isOpen()) {
         client_.padWalk.stop();

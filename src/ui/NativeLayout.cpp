@@ -1,0 +1,173 @@
+#include "ui/NativeLayout.h"
+
+#include <algorithm>
+
+#include "client/Client.h"
+#include "config/ConsoleProfile.h"
+#include "gamepad/PadControls.h"
+#include "platform/Gamepad.h"
+#include "ui/Component.h"
+#include "ui/InterfaceInput.h"
+#include "ui/InterfaceLayout.h"
+#include "ui/InterfaceList.h"
+#include "ui/OpenInterfaces.h"
+
+namespace rt4 {
+
+namespace {
+
+// The interfaces, and the parts of the first
+enum { TOP = 746, CHAT_BUTTONS = 751, CHAT = 752, CHAT_LINES = 137 };
+enum { WINDOW = 6, MAP = 7, UNDER_MAP_FIRST = 17, UNDER_MAP_LAST = 19, BUTTONS = 23, TABS = 24, LAST_TAB = 69, CHAT_BOX = 70, PRIVATE = 71, OTHER_PRIVATE = 72, PANEL = 73, STATISTICS = 1, FIRST_POINTS = 13, MAP_BUTTON = 109 };
+const int TAB_LAYERS[] = {25, 40, 55};
+
+const int WIDTH = ConsoleProfile::SD_OUTPUT_WIDTH, HEIGHT = ConsoleProfile::SD_OUTPUT_HEIGHT, INNER = WIDTH - 2 * NativeLayout::EDGE;
+const int TWO_ROWS = 231, MAP_WIDTH = 220, MAP_BUTTON_SIZE = 43, TAB_ROW = 36, BUTTON_ROW = 23;  // the tabs as the game has them: two rows as wide as that
+const int WIDE_CHAT = 519, HIGH_CHAT = 142, LOW_CHAT = 100;
+// The chat's lines are as long as ever, from 12 to 496, so its scroll bar is at the very edge
+const int CHAT_LEFT = 3, CHAT_WIDTH = WIDTH - CHAT_LEFT, NARROWER = WIDE_CHAT - CHAT_WIDTH, LOWER = HIGH_CHAT - LOW_CHAT;
+const int ABOVE_TABS = HEIGHT - TAB_ROW, ABOVE_BUTTONS = ABOVE_TABS - BUTTON_ROW;
+
+int numberOf(const Component& c) { return c.id & 0xFFFF; }
+bool isIn(const Component& c, int interface) { return c.id >> 16 == interface && c.childId == -1; }
+bool isTabLayer(int number) { return std::find(std::begin(TAB_LAYERS), std::end(TAB_LAYERS), number) != std::end(TAB_LAYERS); }
+
+// The chat's frame is only there while it asks something or someone speaks, and that needs all of the room.
+bool isAsking(Client& client) {
+    const int FRAME = 2;
+    const Ref<Component> frame = client.interfaces.getComponent(CHAT << 16 | FRAME);
+    return frame != nullptr && !frame->hidden;
+}
+
+bool isWindowOpen(Client& client) { return client.interfaces.openInterfaces.get(TOP << 16 | WINDOW) != nullptr; }
+
+// Without a controller there is no button to hold.
+bool isMapWanted(Client& client) { return ConsoleProfile::hasMapAlways() || !platform::Gamepad::inUse() || client.padControls.wantsMap(); }
+
+// As at the last update: all is placed for the same
+bool s_wasAsking = false, s_hadWindow = false, s_hasMap = true;
+bool hasCover() { return s_hadWindow || s_wasAsking; }  // where the panel would be
+bool s_isPanelIn = false, s_wasInPanel = false;  // over that; and whether the pointer went there since
+
+int panelLeft() { return WIDTH - NativeLayout::EDGE - 200; }
+
+} // namespace
+
+void NativeLayout::setSize(Component& c) {
+    const int number = numberOf(c);
+    if (isIn(c, TOP)) {
+        if (number == TABS || isTabLayer(number)) {
+            c.width = 2 * TWO_ROWS;
+            c.height = TAB_ROW;
+        } else if (number == BUTTONS) {
+            c.width = INNER;
+        } else if (number == CHAT_BOX) {
+            if (s_wasAsking) return;
+            c.width = CHAT_WIDTH;
+            c.height = LOW_CHAT;
+        }
+    } else if (isIn(c, CHAT_BUTTONS)) {  // a little narrower each
+        if (c.baseWidth == 56) c.width = 52;
+        else if (c.baseWidth == 111) c.width = 105;
+        else if (c.baseWidth == WIDE_CHAT) c.width = INNER;
+    } else if (isIn(c, CHAT_LINES)) {
+        const int LINES = 56, LINES_BAR = 57;
+        if (c.baseWidth > 500) c.width -= NARROWER;
+        if (number == LINES || number == LINES_BAR) c.height -= LOWER;
+    }
+}
+
+void NativeLayout::setPlace(Component& c, int parentHeight) {
+    const int number = numberOf(c);
+    if (isIn(c, TOP)) {
+        if (number > TABS && number <= LAST_TAB && !isTabLayer(number)) {  // the lower row comes to the right of the upper
+            c.x = TWO_ROWS - c.width - c.baseX;
+            c.y = 2 * TAB_ROW - c.height - c.baseY;
+            if (c.y + c.height / 2 < TAB_ROW) return;
+            c.x += TWO_ROWS;
+            c.y -= TAB_ROW;
+            return;
+        }
+        const bool makesRoom = number == MAP || (number >= UNDER_MAP_FIRST && number <= UNDER_MAP_LAST) || (number == CHAT_BOX && !s_wasAsking) || number == PRIVATE || number == OTHER_PRIVATE;
+        if (!s_hasMap && ((number > MAP && number < UNDER_MAP_FIRST) || number == MAP_BUTTON || number == MAP_BUTTON + 1)) {
+            const int column = number - FIRST_POINTS;  // without it the points are left, beside each other, and the world map's button
+            if (number == MAP_BUTTON || number == MAP_BUTTON + 1) {
+                c.x = (MAP_WIDTH - 3 * 57 - c.width) / 2;
+                c.y = (MAP_BUTTON_SIZE - c.height) / 2;
+            } else if (column < 0 || column > 3) {
+                c.x = WIDTH;
+            } else {
+                c.x = MAP_WIDTH - (column < 3 ? 3 - column : 1) * c.width;
+                c.y = column < 3 ? 4 : 4 + c.height;
+            }
+            return;
+        }
+        if ((s_hadWindow && makesRoom) || (number == PANEL && hasCover() && !s_isPanelIn)) {
+            c.x = WIDTH;
+            return;
+        }
+        switch (number) {
+        case STATISTICS: case MAP: case UNDER_MAP_FIRST: case UNDER_MAP_FIRST + 1: case UNDER_MAP_LAST: c.x -= EDGE; break;
+        case WINDOW:
+            c.x = (WIDTH - c.width) / 2;
+            c.y = (ABOVE_BUTTONS - c.height) / 2;
+            break;
+        case BUTTONS:
+            c.x = EDGE;
+            c.y = ABOVE_BUTTONS;
+            break;
+        case TABS:
+            c.x = (WIDTH - c.width) / 2;
+            c.y = ABOVE_TABS;
+            break;
+        case CHAT_BOX:
+            c.x = s_wasAsking ? (WIDTH - c.width) / 2 : +CHAT_LEFT;
+            c.y = ABOVE_BUTTONS - c.height;
+            break;
+        case PRIVATE: case OTHER_PRIVATE:
+            c.x = CHAT_LEFT + 9;
+            c.y = ABOVE_BUTTONS - LOW_CHAT - c.height;
+            break;
+        case PANEL:
+            c.x = panelLeft();
+            c.y = ABOVE_TABS - c.height;
+            break;
+        }
+        if (isTabLayer(number)) c.x = c.y = 0;
+    } else if (isIn(c, CHAT_BUTTONS)) {
+        if (c.baseX >= 5) c.x = 2 + (c.baseX - 5) / 57 * 53;
+    } else if (isIn(c, CHAT_LINES)) {
+        const int TYPING = 50, LINES = 56, LINES_BAR = 57, LINE_ABOVE = 55;
+        if (number == TYPING) c.y = parentHeight - c.height;
+        if (number == LINES || number == LINES_BAR || number == LINE_ABOVE) c.y += LOWER;
+        if (c.baseX > 450) c.x -= NARROWER;
+    }
+}
+
+void NativeLayout::update(Client& client) {
+    if (!ConsoleProfile::isNative() || client.interfaces.topLevelInterface != TOP) return;
+    const bool wasPanelIn = s_isPanelIn, hasWindow = isWindowOpen(client);
+    const bool asks = isAsking(client), hasMap = isMapWanted(client);
+    const int pointer = client.interfaceInput.mouseX;
+    if (!hasWindow && !asks) s_isPanelIn = false;
+    else if (!s_isPanelIn) s_isPanelIn = pointer >= WIDTH - 4;
+    else if (pointer >= panelLeft()) s_wasInPanel = true;
+    else if (s_wasInPanel) s_isPanelIn = false;
+    if (!s_isPanelIn) s_wasInPanel = false;
+    if (hasMap == s_hasMap && asks == s_wasAsking && hasWindow == s_hadWindow && s_isPanelIn == wasPanelIn) return;
+    s_wasAsking = asks;
+    s_hadWindow = hasWindow;
+    s_hasMap = hasMap;
+    InterfaceLayout::fitAll(client, true);
+}
+
+bool NativeLayout::slideIn(Client& client) {
+    if (!ConsoleProfile::isNative() || !hasCover() || s_isPanelIn) return false;
+    s_isPanelIn = true;
+    InterfaceLayout::fitAll(client, true);
+    return true;
+}
+
+bool NativeLayout::isOfChat(int interface) { return interface == CHAT_BUTTONS || interface == CHAT || interface == CHAT_LINES; }
+
+} // namespace rt4

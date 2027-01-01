@@ -50,6 +50,7 @@ public:
     // How large a scale the window has room for: the game needs 765 x 503.
     static double hudScaleLimit(int width, int height);
     bool hudScaled();
+    void fitConsolePicture();  // after another top interface was opened: the login screen's picture is larger than the game's
     void useConsolePicture();  // ConsoleProfile's, in a window of its shape
     // A length on the canvas from a place on it, and that place, in the window's pixels.
     int windowX(int x);

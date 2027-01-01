@@ -23,6 +23,7 @@ public:
     void frame(double seconds);
     // Whether a controller is in use for the world, rather than the mouse, a menu or an interface.
     bool inWorld();
+    bool wantsMap();  // the button that shows the minimap is held
     bool playing();  // in the world or in an interface over it
 
     void hurt(int damage);  // the player was hit: vibrates

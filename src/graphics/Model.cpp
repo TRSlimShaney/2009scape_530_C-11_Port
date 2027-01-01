@@ -296,8 +296,8 @@ bool Model::isVisible(Client& client, View& view, bool& mayPick, int yaw, int pi
     view.nearest = view.depth + ((Wrapping(-radius) * pitchCos + Wrapping(box.minY) * pitchSin) >> 16);
     if (view.nearest >= maxDepth) return false;
     const Wrapping middleX = (wideZ * cameraYawSin + wideX * cameraYawCos) >> 16;
-    const auto onPicture = [&](int across) { return Wrapping(client.rasteriser.zoomed(across)) << 9; };
-    const int left = onPicture(middleX - radius), right = onPicture(middleX + radius);
+    const auto onPicture = [&](int down) { return Wrapping(client.rasteriser.zoomed(down)) << 9; };
+    const int left = Wrapping(client.rasteriser.zoomedAcross(middleX - radius)) << 9, right = Wrapping(client.rasteriser.zoomedAcross(middleX + radius)) << 9;
     const int margin = client.rasteriser.screenMargin;
     if (right / view.farthest <= client.rasteriser.screenLowerX - margin || left / view.farthest >= client.rasteriser.screenUpperX + margin) return false;
     const Wrapping middleY = (wideY * pitchCos - ahead * pitchSin) >> 16;
@@ -307,6 +307,7 @@ bool Model::isVisible(Client& client, View& view, bool& mayPick, int yaw, int pi
     if (top / view.farthest >= client.rasteriser.screenUpperY + margin) return false;
 
     view.zoom = client.rasteriser.zoom;
+    view.zoomAcross = client.rasteriser.zoomAcross;
     view.isTurned = yaw != 0;
     view.yawSin = MathUtils::sin.at(yaw);
     view.yawCos = MathUtils::cos.at(yaw);

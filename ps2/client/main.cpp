@@ -162,7 +162,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
 
 // Two groups of functions beside each other, those with the most samples first
 void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
-    say("\n  THE CLIENT 6: %s\n  %-34s%s\n", title, leftName, rightName);
+    say("\n  THE CLIENT 7: %s\n  %-34s%s\n", title, leftName, rightName);
     const int ROWS = 22;  // a television shows 28 lines in all
     static samples::Share shares[2][ROWS];
     for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
@@ -192,7 +192,7 @@ void waitSeconds(uint32_t seconds) {
 #endif
 
 void showResults() {
-    say("\n  THE CLIENT 6: milliseconds, %dx%d\n  %-21s%8s  %8s  %8s\n", s_width, s_height, "", "quiet", "crowd", "fight");
+    say("\n  THE CLIENT 7: milliseconds, %dx%d\n  %-21s%8s  %8s  %8s\n", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};

@@ -45,6 +45,7 @@ void openTop(Client& client, Packet& in, int) {
     if (reset == 2) client.worldMap.reset();
     client.welcomeScreen.topOpened();
     client.interfaces.topLevelInterface = interface;
+    client.fitConsolePicture();
     InterfaceAnimation::restart(client, interface);
     InterfaceLayout::fitAll(client, false);
     client.interfaces.runOnLoadScripts(interface);

@@ -14,6 +14,7 @@
 #include "ui/InterfaceInput.h"
 #include "ui/InterfaceList.h"
 #include "ui/LayerParts.h"
+#include "ui/NativeLayout.h"
 
 namespace rt4 {
 
@@ -91,10 +92,13 @@ void setPlace(Client& client, Component& c, int parentWidth, int parentHeight) {
 
 void fitIn(Client& client, Component& c, int parentWidth, int parentHeight, bool runsScripts) {
     const int widthBefore = c.width, heightBefore = c.height;
+    const bool isNative = ConsoleProfile::isNative();  // not in the original
     setSize(client, c, parentWidth, parentHeight);
+    if (isNative) NativeLayout::setSize(c);
     if (c.clientCode == Component::GAME) client.interfaces.gameViewportComponent = &c;
     if (runsScripts && c.scripts.has(ScriptCalls::RESIZE) && (c.width != widthBefore || c.height != heightBefore)) client.interfaceInput.addScript(&c, c.scripts.get(ScriptCalls::RESIZE));
     setPlace(client, c, parentWidth, parentHeight);
+    if (isNative) NativeLayout::setPlace(c, parentHeight);
 }
 
 void fitLayer(Client& client, const Array<Ref<Component>>& components, int layer, int width, int height, bool runsScripts) {

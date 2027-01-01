@@ -19,7 +19,12 @@ const int GAP = 1;        // pixels around each picture in the atlas, which repe
 
 uint64_t make(uint64_t low, int shift, uint64_t high) { return low | high << shift; }
 
-int toShown(float value) { return (int)std::floor(value + 0.5f); }
+// std::floor is a function there, and slow.
+int toFloor(float value) {
+    const int whole = (int)value;
+    return (float)whole > value ? whole - 1 : whole;
+}
+int toShown(float value) { return toFloor(value + 0.5f); }
 
 // The color and the opacity, up to 128, of a source's pixel
 inline uint32_t pixelOf(const ChipPainter::Source& source, int at, int& opacity) {
@@ -116,7 +121,7 @@ void ChipPainter::noScissor() {
 
 // In the shown picture, where a pixel's middle is half a pixel from its edge; XYOFFSET has that half.
 void ChipPainter::corner(float x, float y) {
-    const auto at = [](float value) { return (uint64_t)((int)std::floor(value * 16 + 0.5f) + OFFSET * 16) & 0xFFFF; };
+    const auto at = [](float value) { return (uint64_t)(toFloor(value * 16 + 0.5f) + OFFSET * 16) & 0xFFFF; };
     set(XYZ2, at(x) | at(y) << 16);
 }
 
@@ -131,8 +136,7 @@ void ChipPainter::begin(int width, int height) {
     height_ = height;
     const float scaleX = (float)shownWidth_ / (float)width, scaleY = (float)shownHeight_ / (float)height;
     if (scaleX != scaleX_ || scaleY != scaleY_) {
-        spots_.clear();
-        shelves_.clear();
+        clearAtlas();
     }
     scaleX_ = scaleX;
     scaleY_ = scaleY;
@@ -201,27 +205,26 @@ void ChipPainter::drawScene(int x, int y, int width, int height) {
 
 // ---- the atlas -----------------------------------------------------------------------------
 
+// As high up as it goes, on what is there already
 bool ChipPainter::takeRoom(int width, int height, Spot& spot) {
-    Shelf* best = nullptr;
-    int bottom = 0;
-    for (Shelf& shelf : shelves_) {
-        bottom = shelf.y + shelf.height;
-        if (shelf.height < height || shelf.height > height + 4 + height / 4 || shelf.used + width > ATLAS_WIDTH) continue;
-        if (best == nullptr || shelf.height < best->height) best = &shelf;
+    const int columns = (width + STEP - 1) / STEP;
+    int best = ATLAS_HEIGHT, at = -1;
+    for (int from = 0; from + columns <= COLUMNS; from++) {
+        int top = 0;
+        for (int i = from; i < from + columns && top < best; i++) top = std::max<int>(top, filledTo_[i]);
+        if (top >= best || top + height > ATLAS_HEIGHT) continue;
+        best = top;
+        at = from;
     }
-    if (best == nullptr) {
-        const int rounded = (height + 3) & ~3;
-        if (bottom + rounded <= ATLAS_HEIGHT) {
-            shelves_.push_back({bottom, rounded, 0});
-            best = &shelves_.back();
-        } else {  // whatever has room
-            for (Shelf& shelf : shelves_) if (shelf.height >= height && shelf.used + width <= ATLAS_WIDTH && (best == nullptr || shelf.height < best->height)) best = &shelf;
-        }
-    }
-    if (best == nullptr) return false;
-    spot = {(uint16_t)best->used, (uint16_t)best->y, (uint16_t)width, (uint16_t)height};
-    best->used += width;
+    if (at == -1) return false;
+    std::fill_n(filledTo_ + at, columns, (uint16_t)(best + height));
+    spot = {(uint16_t)(at * STEP), (uint16_t)best, (uint16_t)width, (uint16_t)height};
     return true;
+}
+
+void ChipPainter::clearAtlas() {
+    spots_.clear();
+    std::fill_n(filledTo_, +COLUMNS, (uint16_t)0);
 }
 
 // Each pixel is the average of what it covers; "made_" has GAP more on each side.
@@ -229,8 +232,8 @@ void ChipPainter::shrink(const Source& source, int left, int top, int width, int
     const int stride = toWidth + 2 * GAP;
     made_.assign((size_t)stride * (size_t)(toHeight + 2 * GAP), 0);
     bool hasEmpty = false;
-    // How much of each row and column, in 256ths of a pixel
-    const auto begins = [](int at, int size, int toSize) { return (int)((int64_t)at * size * 256 / toSize); };
+    // How much of each row and column, in 256ths of a pixel: at most PART * PART * 256
+    const auto begins = [](int at, int size, int toSize) { return at * size * 256 / toSize; };
     for (int y = 0; y < toHeight; y++) {
         const int fromY = begins(y, height, toHeight), untilY = begins(y + 1, height, toHeight);
         for (int x = 0; x < toWidth; x++) {
@@ -317,8 +320,7 @@ ChipPainter::Spot ChipPainter::place(const Source& source, int column, int row, 
     Spot spot;
     if (!takeRoom(toWidth + 2 * GAP, toHeight + 2 * GAP, spot)) {  // what was drawn with the others comes before this
         counts.cleared++;
-        spots_.clear();
-        shelves_.clear();
+        clearAtlas();
         takeRoom(toWidth + 2 * GAP, toHeight + 2 * GAP, spot);
     }
     upload(places_.atlas, ATLAS_WIDTH, false, spot.x, spot.y, spot.width, spot.height, made_.data());

@@ -43,6 +43,7 @@
 #include "ui/InterfaceAnimation.h"
 #include "ui/ScreenAreas.h"
 #include "ui/MouseCursor.h"
+#include "ui/NativeLayout.h"
 #include "world/Camera.h"
 #include "world/LocChanges.h"
 #include "world/MapLoader.h"
@@ -170,6 +171,7 @@ void GameLoop::update() {
 
     client_.heldItem.update();
     client_.dragging.startSearch();
+    NativeLayout::update(client_);  // not in the original
     client_.interfaceInput.begin();
     client_.interfaceInput.update();
     client_.interfaceInput.runScripts();
