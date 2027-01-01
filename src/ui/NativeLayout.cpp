@@ -24,7 +24,7 @@ namespace rt4 {
 namespace {
 
 // The interfaces, and the parts of the first
-enum { TOP = 746, CHAT_BUTTONS = 751, CHAT = 752, CHAT_LINES = 137 };
+enum { TOP = 746, CHAT_BUTTONS = 751, CHAT = 752, CHAT_LINES = 137, PROGRESS = 371 };
 enum { SCENE = 0, WINDOW = 6, MAP = 7, UNDER_MAP_FIRST = 17, UNDER_MAP_LAST = 19, BUTTONS = 23, TABS = 24, LAST_TAB = 69, CHAT_BOX = 70, PRIVATE = 71, OTHER_PRIVATE = 72, PANEL = 73, STATISTICS = 1, FIRST_POINTS = 13, MAP_BUTTON = 109, LOG_OUT = 12 };
 const int TAB_LAYERS[] = {25, 40, 55};
 
@@ -166,6 +166,9 @@ void NativeLayout::setPlace(Component& c, int parentHeight) {
         if (number == TYPING) c.y = parentHeight - c.height;
         if (number == LINES || number == LINES_BAR || number == LINE_ABOVE) c.y += LOWER;
         if (c.baseX > 450) c.x -= NARROWER;
+    } else if (isIn(c, PROGRESS)) {  // the tutorial's: it would be behind the tabs
+        const int BAR = 25, BOTTOM = 332;
+        if (number == BAR) c.y = s_hadWindow ? HEIGHT : ABOVE_BUTTONS - (s_wasAsking ? HIGH_CHAT : LOW_CHAT) - BOTTOM;
     }
 }
 
