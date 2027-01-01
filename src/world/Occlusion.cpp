@@ -2,6 +2,8 @@
 
 #include "client/Client.h"
 #include <algorithm>
+#include <cstdint>
+#include <cstring>
 #include <vector>
 
 #include "core/Arithmetic.h"
@@ -50,8 +52,8 @@ struct Occlusion::Hidden {
     std::vector<Occluder> occluders;
     std::vector<Shade> shades;
     int camera[3];
-    int drawing = 0;
-    int ground[4][SIZE][SIZE];  // drawing if a tile's ground is hidden, -drawing if not
+    int drawing = 0;  // counts them up to 127, and then from 1 again
+    int8_t ground[4][SIZE][SIZE] = {};  // drawing if a tile's ground is hidden, -drawing if not
 };
 
 namespace {
@@ -105,7 +107,12 @@ void Occlusion::setCamera(int x, int y, int height) {
     }
 }
 
-void Occlusion::startDrawing() { Hidden& my = *hidden; my.drawing++; }
+void Occlusion::startDrawing() {
+    Hidden& my = *hidden;
+    if (++my.drawing <= 127) return;
+    my.drawing = 1;
+    std::memset(my.ground, 0, sizeof my.ground);
+}
 
 bool Occlusion::isHidden(int x, int y, int height) {
     Hidden& my = *hidden;
@@ -135,8 +142,8 @@ bool areCornersHidden(Client& client, int level, int x, int y, int height) {
 
 bool Occlusion::isGroundHidden(int level, int x, int y) {
     Hidden& my = *hidden;
-    int& known = my.ground[level][x][y];
-    if (known != my.drawing && known != -my.drawing) known = areCornersHidden(client_, level, x, y, 0) ? my.drawing : -my.drawing;
+    int8_t& known = my.ground[level][x][y];
+    if (known != my.drawing && known != -my.drawing) known = (int8_t)(areCornersHidden(client_, level, x, y, 0) ? my.drawing : -my.drawing);
     return known == my.drawing;
 }
 

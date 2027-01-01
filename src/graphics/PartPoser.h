@@ -20,8 +20,31 @@ namespace rt4 {
 
 struct AnimBase;
 
+// Who takes turns at being animated (KeptPose). Distances are as in PathingEntity::isFarAway, where a player at 1600 is 65 pixels tall.
+class PoseTurns {
+public:
+    enum { SOME = 16, MANY = 32 };  // people in a picture: with no more than the first nobody does
+    enum { FAR = 1100, NEARER = 750 };
+
+    // For each who is drawn: how many were in the picture before this one
+    int count(int picture) {
+        if (picture != picture_) {
+            before_ = count_;
+            count_ = 0;
+            picture_ = picture;
+        }
+        count_++;
+        return before_;
+    }
+    int next() { return next_ ^= 1; }  // the turn of someone new
+
+private:
+    int picture_ = -1, count_ = 0, before_ = 0, next_ = 0;
+};
+
 class PartPoser {
 public:
+    PoseTurns turns;
     // base: has the groups of bones that the changes will be for. Without one each bone is its own unit, by its number.
     void begin(const posing::Body& body, const AnimBase* base = nullptr);
     void begin(uint64_t* vertices, const uint16_t* bones, const AnimBase* base = nullptr);  // x, y, z and 0 of each vertex in 16 bits (Mesh::packedToShow)

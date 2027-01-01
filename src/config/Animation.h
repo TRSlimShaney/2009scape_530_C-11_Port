@@ -3,12 +3,12 @@
 
 #include "config/SeqType.h"
 #include "core/Object.h"
+#include "graphics/Model.h"
 
 namespace rt4 {
 
 class Client;
 class BasType;
-class Model;
 
 // A moment in an animation
 struct AnimationFrame {
@@ -55,6 +55,15 @@ struct Animation {
     }
 };
 
+// Not in the original: in a crowd on a PlayStation 2, those who aren't near take turns (PoseTurns). Every other picture shows them
+// as in the one before, in their new place.
+struct KeptPose {
+    Ref<Model> of;  // the model that was moved; null if there is nothing to show again
+    Mesh::Kept model;
+    int picture = 0;   // that it was made for
+    int turn = -1;     // in even pictures or odd ones
+};
+
 // What a body does
 struct BodyPose {
     static const int PARTS = 12;
@@ -63,6 +72,8 @@ struct BodyPose {
     const Animation* parts = nullptr;  // animations of some parts only, PARTS of them; may be missing
     bool waitsForRoom = false;  // not in the original: there may be no model yet for lack of memory (MemoryMeter)
     bool isFar = false;         // nor this: a simpler model is enough (SimpleModel)
+    KeptPose* kept = nullptr;   // nor these. Null if it doesn't take turns
+    bool showsKept = false;     // it isn't its turn
 };
 
 // A copy of the model in that pose, or null if nothing moves. bas (or null) tells how its parts were placed.

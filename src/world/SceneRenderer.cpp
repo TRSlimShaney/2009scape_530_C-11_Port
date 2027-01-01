@@ -23,6 +23,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
+#include "world/User.h"
 #include "world/TilePick.h"
 #include "world/Lights.h"
 #include "world/Occlusion.h"
@@ -44,17 +45,18 @@ const int NEAREST = 50;  // what is closer to the camera isn't drawn
 class TileQueue {
 public:
     void clear() {
+        while (removeFirst() != nullptr) {}  // if an error ended the last drawing
         tiles_.clear();
         next_ = 0;
     }
     void add(Tile* tile) {
         tiles_.push_back(tile);
-        places_[SceneRenderer::indexOf(tile->drawLevel, tile->x, tile->y)] = tiles_.size();
+        counts_[SceneRenderer::indexOf(tile->drawLevel, tile->x, tile->y)]++;
     }
     Tile* removeFirst() {
         while (next_ < tiles_.size()) {
             Tile* const tile = tiles_[next_++];
-            if (places_[SceneRenderer::indexOf(tile->drawLevel, tile->x, tile->y)] == next_) return tile;
+            if (--counts_[SceneRenderer::indexOf(tile->drawLevel, tile->x, tile->y)] == 0) return tile;
         }
         return nullptr;
     }
@@ -62,7 +64,7 @@ public:
 private:
     std::vector<Tile*> tiles_;
     size_t next_ = 0;
-    size_t places_[4 * SIZE * SIZE] = {};  // plus 1, of the last time each was added
+    uint8_t counts_[4 * SIZE * SIZE] = {};  // how often each is there; that is a few times at most
 };
 
 // The sides of the scenery behind a wall across a corner, for each corner
@@ -120,16 +122,22 @@ bool isColumnInView(Client& client, Hidden& my, int x, int y, int viewDistance) 
     const LevelGrids<int>& lowest = client.scene.hasUnderwater() ? client.scene.underwater.heights : client.scene.surface.heights;
     const Wrapping heights[] = {client.scene.surface.heights.at(3, x, y) - my.camera.height - 1000, lowest.at(0, x, y) + 128 - my.camera.height};
     const Wrapping across = (dy * my.sinYaw + dx * my.cosYaw) >> 16, ahead = (dy * my.cosYaw - dx * my.sinYaw) >> 16;
-    int distance[2], screenX[2], screenY[2];
-    for (int i = 0; i < 2; i++) {
-        distance[i] = std::max<int>((heights[i] * my.sinPitch + ahead * my.cosPitch) >> 16, 1);
-        screenX[i] = divide(client.rasteriser.zoomedAcross(across) << 9, distance[i]);
-        screenY[i] = divide(client.rasteriser.zoomed((heights[i] * my.cosPitch - ahead * my.sinPitch) >> 16) << 9, distance[i]);
-    }
-    const auto areOutside = [](const int* values, int min, int max) { return std::max(values[0], values[1]) < min || std::min(values[0], values[1]) > max; };
+    int distance[2];
+    for (int i = 0; i < 2; i++) distance[i] = std::max<int>((heights[i] * my.sinPitch + ahead * my.cosPitch) >> 16, 1);
+    if (std::max(distance[0], distance[1]) < NEAREST || std::min(distance[0], distance[1]) > viewDistance) return false;
+    // Whether both places / distance are less than min, or both more than max. Without the divisions of the original, which went
+    // towards 0: this is done for thousands of corners in each picture.
+    const auto areOutside = [&](const int* places, int min, int max) {
+        const auto isLess = [&](int i) { return min > 0 ? places[i] < (int64_t)min * distance[i] : places[i] <= (int64_t)(min - 1) * distance[i]; };
+        const auto isMore = [&](int i) { return max >= 0 ? places[i] >= (int64_t)(max + 1) * distance[i] : places[i] > (int64_t)max * distance[i]; };
+        return (isLess(0) && isLess(1)) || (isMore(0) && isMore(1));
+    };
     const int margin = client.rasteriser.screenMargin;
-    return !areOutside(distance, NEAREST, viewDistance) && !areOutside(screenX, client.rasteriser.screenLowerX - margin, client.rasteriser.screenUpperX + margin) &&
-           !areOutside(screenY, client.rasteriser.screenLowerY - margin, client.rasteriser.screenUpperY + margin);
+    const int acrossPlace = client.rasteriser.zoomedAcross(across) << 9, acrossPlaces[2] = {acrossPlace, acrossPlace};
+    if (areOutside(acrossPlaces, client.rasteriser.screenLowerX - margin, client.rasteriser.screenUpperX + margin)) return false;
+    int downPlaces[2];
+    for (int i = 0; i < 2; i++) downPlaces[i] = client.rasteriser.zoomed((heights[i] * my.cosPitch - ahead * my.sinPitch) >> 16) << 9;
+    return !areOutside(downPlaces, client.rasteriser.screenLowerY - margin, client.rasteriser.screenUpperY + margin);
 }
 
 void findTilesInView(Client& client, Hidden& my) {
@@ -649,16 +657,20 @@ void SceneRenderer::prepareTiles(int playerX, int playerY) {
     std::fill(std::begin(states_), std::end(states_), 0);
     std::fill(std::begin(my.cornerSides), std::end(my.cornerSides), 0);
     for (int level = client_.scene.startLevel; level < client_.scene.levels(); level++) {
+        if (fromY >= toY) continue;
         const Grid<Owned<Tile>>& tiles = client_.scene.tiles()[level];
+        const bool canLeaveOut = !my.underwater && !client_.roofs.marks.empty() && level > client_.user.plane;
         for (int x = fromX; x < toX; x++) {
-            for (int y = fromY; y < toY; y++) {
-                const Tile* const tile = tiles.at(x, y).get();
-                if (tile == nullptr) continue;
-                if (inView(client_, my, x, y) && (my.underwater || !client_.roofs.isLeftOut(level, x, y))) {
-                    states_[indexOf(level, x, y)] = UNTOUCHED | PENDING;
+            const Owned<Tile>* const column = &tiles.at(x, fromY);
+            const uint8_t* const inViewColumn = &inView(client_, my, x, fromY);
+            uint8_t* const states = states_ + indexOf(level, x, fromY);
+            for (int i = 0; i < toY - fromY; i++) {
+                if (column[i] == nullptr) continue;
+                if (inViewColumn[i] && !(canLeaveOut && client_.roofs.isLeftOut(level, x, fromY + i))) {
+                    states[i] = UNTOUCHED | PENDING;
                     my.pendingCount++;
-                } else if (std::abs(x - playerX) <= 16 && std::abs(y - playerY) <= 16) {
-                    updateEntities(client_, *tile, level);
+                } else if (std::abs(x - playerX) <= 16 && std::abs(fromY + i - playerY) <= 16) {
+                    updateEntities(client_, *column[i], level);
                 }
             }
         }

@@ -82,11 +82,13 @@ GroundTile::Mesh GroundTile::mesh(int tileX, int tileY) const {
     mesh.triangleCount = form.triangleCount;
     int underlayColors[6], overlayColors[6];
     for (int i = 0; i < mesh.vertexCount; i++) {
-        int place = i;
-        if (i >= 4) {
-            const int extra = form.extra[i - 4];
-            place = (extra & ~3) | ((extra - rotation) & 3);
+        if (i < 4) {  // a corner, and most have no other vertices
+            mesh.vertices[i] = {(int16_t)(tileX * 128 + CORNER_X.at[i]), (int16_t)(tileY * 128 + CORNER_Y.at[i]), heights_[i]};
+            underlayColors[i] = underlay.at[i];
+            overlayColors[i] = overlay.at[i];
+            continue;
         }
+        const int extra = form.extra[i - 4], place = (extra & ~3) | ((extra - rotation) & 3);
         int x = valueAt(CORNER_X, place), y = valueAt(CORNER_Y, place);
         if (place >= INNER_SIDE) {
             x = (x + 64) / 2;

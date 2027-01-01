@@ -67,6 +67,14 @@ struct Step {
 } // namespace
 
 Ref<Model> animateBody(Client& client, const Ref<Model>& model, const BodyPose& pose, const BasType* bas, bool& hasFailed) {
+    KeptPose* const kept = pose.kept;
+    if (pose.showsKept && kept->of == model) {
+        const Ref<Model> again = model->copyForEntity(client, true, true, true);
+        if (again->packedToShow() != nullptr) {
+            again->showAgain(kept->model);
+            return again;
+        }
+    }
     Changes changes;
     bool isStill = pose.action.seq == nullptr && pose.movement.seq == nullptr;
     Step parts[BodyPose::PARTS];
@@ -77,7 +85,10 @@ Ref<Model> animateBody(Client& client, const Ref<Model>& model, const BodyPose& 
         isStill = false;
         hasFailed |= parts[i].from != nullptr;
     }
-    if (isStill) return nullptr;
+    if (isStill) {
+        if (kept != nullptr) kept->of = nullptr;
+        return nullptr;
+    }
     const Step action(client, pose.action, false, changes), movement(client, pose.movement, false, changes);
 
     const Ref<Model> animated = model->copyForEntity(client, !changes.alpha, !changes.colors, !changes.normals);
@@ -99,6 +110,11 @@ Ref<Model> animateBody(Client& client, const Ref<Model>& model, const BodyPose& 
     } else {
         const Step& only = action.from != nullptr ? action : movement;
         if (only.from != nullptr) animated->applyAnimation(client, only.from, only.fromFrame, only.to, only.toFrame, only.time, only.duration, only.turnsNormals);
+    }
+    if (kept != nullptr) {
+        const bool canKeep = animated->packedToShow() != nullptr && !changes.alpha && !changes.colors && !changes.normals;
+        kept->of = canKeep ? model : Ref<Model>();
+        if (canKeep) animated->keep(kept->model);
     }
     return animated;
 }

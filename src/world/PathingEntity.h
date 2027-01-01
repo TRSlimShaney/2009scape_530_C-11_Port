@@ -2,6 +2,7 @@
 #define RT4_PATHINGENTITY_H
 
 #include <cstdint>
+#include <memory>
 
 #include "config/Animation.h"
 #include "core/Object.h"
@@ -122,6 +123,8 @@ protected:
     BodyPose getPose(Client& client, bool isSimple) const;
     // Not in the original: whether a simpler model is enough from the camera, on a console. size: in players
     bool isFarAway(bool mayBe, int x, int height, int y, float size);
+    // Nor this: on a PlayStation 2, whether and how it takes turns with others (KeptPose). The same place and size
+    void takeTurns(Client& client, BodyPose& pose, int x, int height, int y, float size);
     void lean(Client& client, Model& model);
     struct Slope {
         int pitch = 0, roll = 0, height = 0;
@@ -133,6 +136,7 @@ protected:
 
 private:
     bool wasFar_ = false;
+    std::unique_ptr<KeptPose> kept_;
     // Goes from one angle to another ever faster, and slows down in time
     struct Swing {
         int target = 0, angle = 0;

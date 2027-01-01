@@ -18,6 +18,9 @@
 #include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
+#include "graphics/PartPoser.h"
+#include "graphics/Rasteriser.h"
+#include "ui/GameView.h"
 #include "world/Camera.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -485,6 +488,23 @@ bool PathingEntity::isFarAway(bool mayBe, int x, int height, int y, float size) 
     const float distance = std::sqrt((float)x * x + (float)height * height + (float)y * y);
     wasFar_ = mayBe && distance > (wasFar_ ? NOT_FAR_BELOW : FAR_FROM) * size;
     return wasFar_;
+}
+
+void PathingEntity::takeTurns(Client& client, BodyPose& pose, int x, int height, int y, float size) {
+    if (!client.rasteriser.takesModels() || !client.partPoser.isAllowed) return;
+    const int picture = client.gameView.frame, others = client.partPoser.turns.count(picture);
+    const float from = size * (others > PoseTurns::MANY ? PoseTurns::NEARER : PoseTurns::FAR);
+    if (others <= PoseTurns::SOME || (float)x * x + (float)height * height + (float)y * y < from * from) {
+        kept_.reset();
+        return;
+    }
+    if (!kept_) {
+        kept_.reset(new KeptPose());
+        kept_->turn = client.partPoser.turns.next();
+    }
+    pose.kept = kept_.get();
+    pose.showsKept = ((picture ^ kept_->turn) & 1) != 0 && kept_->picture == picture - 1;
+    if (!pose.showsKept) kept_->picture = picture;
 }
 
 PathingEntity::Slope PathingEntity::slopeAt(Client& client, int yaw) const {

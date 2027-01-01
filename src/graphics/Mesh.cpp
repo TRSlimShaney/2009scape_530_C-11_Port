@@ -137,6 +137,16 @@ void Mesh::resize(int scaleX, int scaleY, int scaleZ) {
     verticesChanged();
 }
 
+void Mesh::keep(Kept& to) {
+    to.vertices.assign(packedToShow_.data(), packedToShow_.data() + vertexCount);
+    to.bounds = bounds();
+}
+
+void Mesh::showAgain(const Kept& from) {
+    std::copy(from.vertices.begin(), from.vertices.end(), packedToShow_.data());
+    *bounds_ = from.bounds;
+}
+
 const Bounds& Mesh::bounds() {
     Bounds& bounds = *bounds_;
     if (bounds.valid) return bounds;

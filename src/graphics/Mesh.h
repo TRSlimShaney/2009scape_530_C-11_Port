@@ -2,6 +2,7 @@
 #define RT4_MESH_H
 
 #include <cstdint>
+#include <vector>
 
 #include "core/Array.h"
 #include "core/Grid.h"
@@ -43,6 +44,13 @@ public:
     // Not in the original: a copy of a model for a console's vector unit has its vertices as that takes them, in packedToShow,
     // and nothing of use in the three arrays until this was called. Mesh and Model do so by themselves.
     void needVertices() const { if (isPackedToShow_) unpackToShow(); }
+    // Not in the original: a model as it was moved, to be shown again. Only of one with packedToShow.
+    struct Kept {
+        std::vector<uint64_t> vertices;
+        Bounds bounds;
+    };
+    void keep(Kept& to);
+    void showAgain(const Kept& from);
     const uint64_t* packedToShow() const { return isPackedToShow_ ? packedToShow_.data() : nullptr; }  // x, y, z and 0 of each, in 16 bits
 
     void rotateX(int angle);

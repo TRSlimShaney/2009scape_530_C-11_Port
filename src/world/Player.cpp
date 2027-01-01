@@ -145,6 +145,7 @@ void Player::render(Client& client, int yaw, int pitchSin, int pitchCos, int cam
     BodyPose pose = getPose(client, lowDetail);
     pose.waitsForRoom = this != client.players.self.get() && !isKnown;
     pose.isFar = isFarAway(pose.waitsForRoom, x, height, y, (float)getSize(client));
+    if (pose.waitsForRoom) takeTurns(client, pose, x, height, y, (float)getSize(client));
     Ref<Model> body = appearance->getBodyModel(client, pose);
     if (body == nullptr) return;
     minY = body->getMinY();

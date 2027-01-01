@@ -114,6 +114,8 @@ void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bo
                 waitingX = x;
                 waitingY = y;
                 waitingZ = z;
+            } else if (group.type == SCALE ? x == 128 && y == 128 && z == 128 : (x | y | z) == 0) {
+                // leaves everything where it is
             } else if (!poser.unitsIn(index).empty()) {
                 settle();
                 poser.change(client.pivot, group.type, poser.unitsIn(index), x, y, z);
