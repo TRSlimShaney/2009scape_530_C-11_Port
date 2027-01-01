@@ -125,7 +125,7 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
     if (isRendererNew) client_.gl.quit();
     useFullScreen(client_, newMode, width, height);
     if (newMode == FULL_SCREEN && client_.fullScreenWindow == nullptr) return change(true, client_.preferences.windowMode, true, oldMode, -1, -1);
-    client_.placeCanvas(newMode);
+    client_.placeCanvas(usesLargeView(client_) ? getWindowMode() : newMode);  // a console's large view is laid out as HD's, whatever draws it
     if (replaceCanvas) client_.renewCanvas();
 
     if (newMode == SD && oldMode != SD) client_.gl.tryContext(*client_.window());
