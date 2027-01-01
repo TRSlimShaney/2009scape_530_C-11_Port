@@ -32,14 +32,18 @@
 #include "core/Options.h"
 #include "core/Random.h"
 #include "graphics/ChipPainter.h"
+#include "graphics/PartPoser.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareRaster.h"
 #include "net/LoginManager.h"
 #include "platform/Platform.h"
 #include "ui/Cheat.h"
+#include "world/Npc.h"
+#include "world/Player.h"
 #include "world/NpcList.h"
 #include "world/PlayerList.h"
 #include "world/PlayerSight.h"
+#include "tests/support/PoseCheck.h"
 
 #ifdef _EE
 #include <debug.h>
@@ -177,7 +181,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
 
 // Two groups of functions beside each other, those with the most samples first
 void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
-    say("\n  THE CLIENT 9: %s\n  %-34s%s\n", title, leftName, rightName);
+    say("\n  THE CLIENT 10: %s\n  %-34s%s\n", title, leftName, rightName);
     const int ROWS = 22;  // a television shows 28 lines in all
     static samples::Share shares[2][ROWS];
     for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
@@ -217,7 +221,7 @@ bool isRealTime() { return std::getenv("REAL_TIME") != nullptr; }
 void showCounts() {
     const Live& live = screen::scene();
     const int pictures = std::max(s_pictures, 1), scenes = std::max<int>(1, (int)live.counts.scenes);
-    say("\n  THE CLIENT 9: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
+    say("\n  THE CLIENT 10: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
     say("    at most                         %d, %d were too much for one go\n", (int)(chain::counts.most >> 10), (int)chain::counts.split);
     say("    of the interface                %d, for %d parts of pictures\n", s_all.words / pictures / 64, s_all.pictures / pictures);
     say("    its pictures were sent again    %d times\n", s_all.cleared);
@@ -226,11 +230,13 @@ void showCounts() {
     say("  models made in all                %d, and %d for one picture\n", (int)live.counts.made, (int)live.counts.forOne);
     say("  KB of models kept                 %d, %d at most\n", (int)(live.counts.kept >> 10), (int)(live.counts.mostKept >> 10));
     say("  textures of the scene             %d, sent %d times, no room %d times\n", live.textures(), (int)live.counts.uploads, (int)(live.counts.emptied + live.counts.tooLarge));
+    const PoseCheck check;
+    say("  animated by parts                 %d of %d others, by %d at most\n", check.other, check.all, check.most);
     if (!s_errors.empty()) say("\n%s", s_errors.c_str());
 }
 
 void showResults() {
-    say("\n  THE CLIENT 9: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
+    say("\n  THE CLIENT 10: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};
@@ -395,11 +401,15 @@ void idle() {
     if (hashedAt == 0 && time > FROM[clocks::FIGHT] + LENGTH) {
         hashedAt = layer::now;
         layer::isReal = false;
+        client.partPoser.isAllowed = false;  // whose rounding isn't the same everywhere
+        for (int i = 0; i < client.players.size; i++) client.players.players[client.players.ids[i]]->forgetHeight();  // who is hidden would keep what it was
+        for (int i = 0; i < client.npcs.size; i++) client.npcs.npcs[client.npcs.ids[i]]->forgetHeight();
         client.raster.screenPainter = nullptr;
         client.rasteriser.taker = nullptr;
     } else if (endAt == 0 && hashedAt != 0 && layer::now - hashedAt > 100000000) {
         endAt = layer::now;
         chain::drawsAll = true;
+        client.partPoser.isAllowed = true;
         s_hash = 2166136261u;
         for (uint32_t& hash : s_hashes) hash = s_hash;
         for (int i = s_width * 40; i < s_width * s_height; i++) {  // not the hint at the top, whose letters the time of day moves

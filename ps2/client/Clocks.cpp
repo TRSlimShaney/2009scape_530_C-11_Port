@@ -7,6 +7,7 @@
 #include "core/Array.h"
 #include "core/Owned.h"
 #include "graphics/Model.h"
+#include "graphics/PartPoser.h"
 #include "graphics/Posing.h"
 #include "world/SceneRenderer.h"
 
@@ -122,6 +123,16 @@ extern "C" void __wrap__ZN3rt46posing9transformERKNS0_4BodyERNS_10ModelPivotEiNS
                                                                                                         const int* matrix, int bits) {
     const Scope scope(clocks::POSING);
     __real__ZN3rt46posing9transformERKNS0_4BodyERNS_10ModelPivotEiNS_9ArrayViewIKhEEiiiiPKii(body, pivot, type, bones, x, y, z, mask, matrix, bits);
+}
+extern "C" void __real__ZN3rt49PartPoser6changeERNS_10ModelPivotEiNS_9ArrayViewIKhEEiii(void* self, ModelPivot&, int, ArrayView<const uint8_t>, int, int, int);
+extern "C" void __wrap__ZN3rt49PartPoser6changeERNS_10ModelPivotEiNS_9ArrayViewIKhEEiii(void* self, ModelPivot& pivot, int type, ArrayView<const uint8_t> bones, int x, int y, int z) {
+    const Scope scope(clocks::POSING);
+    __real__ZN3rt49PartPoser6changeERNS_10ModelPivotEiNS_9ArrayViewIKhEEiii(self, pivot, type, bones, x, y, z);
+}
+extern "C" void __real__ZN3rt49PartPoser6finishEv(void* self);
+extern "C" void __wrap__ZN3rt49PartPoser6finishEv(void* self) {
+    const Scope scope(clocks::POSING);
+    __real__ZN3rt49PartPoser6finishEv(self);
 }
 
 #endif

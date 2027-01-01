@@ -52,6 +52,8 @@ What is not the scene is drawn by the graphics chip, at the television's 512 x 4
 
 The scene goes to the chip by way of vector unit 1, as in the first test, but each picture's scene and interface are one chain for the DMA controller (`client/Chain.cpp`). There is room for two: while one is drawn, the client makes the next. `client/Live.cpp` keeps each model the way the vector unit takes it, for as long as it is on the picture, and only writes what changes: where it is, and the corners of what moves. A model that is new, or too near, costs the processor more. On a PC `client/SceneChip.cpp` and `Hardware.h` stand for the chip and the vector unit, and the test leaves `client-test.ppm` (by the chip) and `client-soft.ppm` (by the software renderer, a little later) there.
 
+People are animated with one matrix for each bone, as in "by parts" above (`src/graphics/PartPoser`), in the SD profile of a PC too. The results show how far a made-up model comes out from the client's own way, which should be 3 at most, or nearly. The picture of the check value is animated in the client's own way, so that the rounding of the vector unit doesn't matter there.
+
 "Waiting for the chip" in the results is the time in which the processor was done and the picture before wasn't. "Pictures a second" has the steps of the game in it, of which there are always 50 a second.
 
 

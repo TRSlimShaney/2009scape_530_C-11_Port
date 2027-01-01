@@ -173,6 +173,7 @@
 #include "world/User.h"
 #include "ui/ComponentAssets.h"
 #include "graphics/ModelPicks.h"
+#include "graphics/PartPoser.h"
 #include "graphics/GlBuffer.h"
 #include "graphics/GlSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
@@ -308,6 +309,7 @@ struct Client::Parts {
     ComponentAssets componentAssets;
     ModelPicks picks;
     ModelPivot pivot;
+    PartPoser partPoser;
     GlModelCopies glModelCopies;
     PadControls padControls;
     PadFocus padFocus;
@@ -545,6 +547,7 @@ Client::Client()
     , componentAssets(parts_->componentAssets)
     , picks(parts_->picks)
     , pivot(parts_->pivot)
+    , partPoser(parts_->partPoser)
     , glModelCopies(parts_->glModelCopies)
     , padControls(parts_->padControls)
     , padFocus(parts_->padFocus)

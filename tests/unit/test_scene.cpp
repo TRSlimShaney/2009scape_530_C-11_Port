@@ -42,6 +42,7 @@
 #include "config/Animation.h"
 #include "config/BasTypeList.h"
 #include "config/ConsoleProfile.h"
+#include "graphics/PartPoser.h"
 #include "config/FloTypeList.h"
 #include "config/FluTypeList.h"
 #include "config/GlobalConfig.h"
@@ -2034,19 +2035,22 @@ void testSimpleNpcs(const std::string& images) {
 }
 
 // Not in the original: a console keeps only the frames that were asked for. An NPC moves the same when another animation has
-// asked for the first of its two frames already, and not for the second.
+// asked for the first of its two frames already, and not for the second. Then it is moved by its parts (PartPoser), which only
+// rounds in another way.
 void testSharedFrames() {
     Client& client = theClient();
     const bool wasOn = ConsoleProfile::isOn(), wasSd = ConsoleProfile::isSd();
     const int tweening = client.seqTypes.tweening();
     client.seqTypes.setTweening(SeqType::ALL);
-    int wrong = 0, poses = 0;
+    int wrong = 0, poses = 0, most = 0;
     for (const int kind : {1, 9, 49, 73, 81, 82, 90, 100, 111, 112, 117, 178}) {
         const Ref<NpcType> type = client.npcTypes.get(kind);
         const int step = type->bastypeid == -1 ? -1 : client.basTypes.get(type->bastypeid)->walk.ahead;
         if (step == -1) continue;
-        std::vector<int> places[2];
-        for (const bool isShared : {false, true}) {
+        std::vector<int> places[3];
+        for (int way = 0; way < 3; way++) {
+            const bool isShared = way > 0;
+            client.partPoser.isAllowed = way == 2;
             ConsoleProfile::turn(isShared, isShared);
             client.seqTypes.clear();
             const Ref<SeqType> walk = client.seqTypes.get(step);
@@ -2062,18 +2066,20 @@ void testSharedFrames() {
             pose.movement = AnimationFrame(walk, 0, 1, 1 + walk->frameDelay[0] / 2);
             const Ref<Model> body = type->getBodyModel(client, pose);
             if (body == nullptr) { wrong++; break; }
-            for (const Array<int>& axis : {body->vertexX, body->vertexY, body->vertexZ}) places[isShared].insert(places[isShared].end(), axis.begin(), axis.begin() + body->vertexCount);
+            for (const Array<int>& axis : {body->vertexX, body->vertexY, body->vertexZ}) places[way].insert(places[way].end(), axis.begin(), axis.begin() + body->vertexCount);
         }
         if (places[0].empty()) continue;
         poses++;
-        if (places[0] != places[1]) wrong++;
+        if (places[0] != places[1] || places[2].size() != places[0].size()) { wrong++; continue; }
+        for (size_t i = 0; i < places[0].size(); i++) most = std::max(most, std::abs(places[2][i] - places[0][i]));
     }
+    client.partPoser.isAllowed = true;
     ConsoleProfile::turn(wasOn, wasSd);
     client.seqTypes.setTweening(tweening);
     client.seqTypes.clear();
-    const bool isRight = wrong == 0 && poses >= 5;
+    const bool isRight = wrong == 0 && poses >= 5 && most >= 1 && most <= 4;
     if (!isRight) failures++;
-    std::printf("%s frames that animations share: %d poses, %d wrong\n", isRight ? "ok  " : "FAIL", poses, wrong);
+    std::printf("%s frames that animations share: %d poses, %d wrong; by parts off by %d at most\n", isRight ? "ok  " : "FAIL", poses, wrong, most);
 }
 
 template <typename T>

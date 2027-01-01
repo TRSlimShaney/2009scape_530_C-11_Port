@@ -12,6 +12,7 @@
 #include "core/ObjectCache.h"
 #include "core/RsaKey.h"
 #include "ui/OpenInterfaces.h"
+#include "../support/PoseCheck.h"
 
 using namespace rt4;
 
@@ -150,6 +151,13 @@ void interfacesInsideThemselves() {
     expect(!isRefused(3, 1), "an interface that no longer has the other one");
 }
 
+// A console moves each vertex once instead of for every change: the same but for what is rounded.
+void animatingByParts() {
+    const PoseCheck check;
+    std::printf("     by parts: %d of %d coordinates are others, by %d at most\n", check.other, check.all, check.most);
+    expect(check.moved > check.all / 2 && check.most <= 6, "animating a model by its parts");
+}
+
 int main() {
     wrapping();
     roots();
@@ -157,6 +165,7 @@ int main() {
     objectCache();
     languages();
     interfacesInsideThemselves();
+    animatingByParts();
     std::printf(failures ? "%d FAILED\n" : "PASS\n", failures);
     return failures ? 1 : 0;
 }

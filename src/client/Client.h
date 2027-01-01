@@ -63,6 +63,7 @@ class PadFocus;
 class PadControls;
 struct GlModelCopies;
 struct ModelPivot;
+class PartPoser;
 struct ModelPicks;
 class ComponentAssets;
 class User;
@@ -263,6 +264,7 @@ public:
     ComponentAssets& componentAssets;
     ModelPicks& picks;
     ModelPivot& pivot;
+    PartPoser& partPoser;
     GlModelCopies& glModelCopies;
     PadControls& padControls;
     PadFocus& padFocus;

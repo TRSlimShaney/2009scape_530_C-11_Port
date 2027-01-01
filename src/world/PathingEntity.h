@@ -94,6 +94,7 @@ public:
     virtual bool isVisible() const = 0;
     Ref<BasType> getBasType(Client& client) const;
     int getModelHeight() const;
+    void forgetHeight() { minY = -32768; }  // until it is drawn again
     int getMinY() override { return minY; }
     void updateModel(Client& client, int, int, int, int, int) override {}
 

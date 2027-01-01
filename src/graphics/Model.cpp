@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "config/ConsoleProfile.h"
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
@@ -11,6 +12,7 @@
 #include "core/MathUtils.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/AnimLoop.h"
+#include "graphics/PartPoser.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SceneSaver.h"
 #include "graphics/ModelPicks.h"
@@ -152,11 +154,18 @@ bool Model::startAnimation(Client& client) {
         }
     }
     client.pivot.x = client.pivot.y = client.pivot.z = 0;
-    if (SceneSaver* const saver = client.rasteriser.saver()) saver->beginPose(body(), vertexCount);
+    SceneSaver* const saver = client.rasteriser.saver();
+    if (saver) saver->beginPose(body(), vertexCount);
+    client.partPoser.stop();
+    if (!gl_ && ConsoleProfile::isSd() && saver == nullptr && client.partPoser.isAllowed) client.partPoser.begin(body());
     return true;
 }
 
 void Model::endAnimation(Client& client) {
+    if (client.partPoser.isOn()) {
+        client.partPoser.finish();
+        client.partPoser.stop();
+    }
     finishAnimation();
     if (SceneSaver* const saver = client.rasteriser.saver()) saver->endPose(body(), vertexCount);
 }
@@ -195,6 +204,13 @@ void Model::transform(Client& client, int type, ArrayView<const uint8_t> bones, 
         if (boneTriangles == nullptr) return;
         if (forTriangles(bones, mask, [&](int i) { addColor(i, x, y, z); })) colorsChanged();
     } else {
+        if (client.partPoser.isOn()) {
+            if (mask == ALL_PARTS) {
+                client.partPoser.change(client.pivot, type, bones, x, y, z);
+                return;
+            }
+            client.partPoser.finish();  // and this one in the usual way
+        }
         const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
         if (SceneSaver* const saver = client.rasteriser.saver()) saver->addTransform(type, bones, x, y, z, mask, matrix);
         posing::transform(body(), client.pivot, type, bones, x, y, z, mask, matrix, gl_ ? SUBPIXEL_BITS : 0);
