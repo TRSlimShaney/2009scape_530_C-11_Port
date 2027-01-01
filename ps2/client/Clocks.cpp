@@ -6,9 +6,8 @@
 
 #include "core/Array.h"
 #include "core/Owned.h"
+#include "graphics/AnimFrameset.h"
 #include "graphics/Model.h"
-#include "graphics/PartPoser.h"
-#include "graphics/Posing.h"
 #include "world/SceneRenderer.h"
 
 #ifdef _EE
@@ -118,21 +117,21 @@ extern "C" Ref<Model> __wrap__ZN3rt47NpcType12getBodyModelERNS_6ClientERKNS_8Bod
     const Scope scope(clocks::MODELS);
     return __real__ZN3rt47NpcType12getBodyModelERNS_6ClientERKNS_8BodyPoseE(self, client, pose);
 }
-extern "C" void __real__ZN3rt46posing9transformERKNS0_4BodyERNS_10ModelPivotEiNS_9ArrayViewIKhEEiiiiPKii(const posing::Body&, ModelPivot&, int, ArrayView<const uint8_t>, int, int, int, int, const int*, int);
-extern "C" void __wrap__ZN3rt46posing9transformERKNS0_4BodyERNS_10ModelPivotEiNS_9ArrayViewIKhEEiiiiPKii(const posing::Body& body, ModelPivot& pivot, int type, ArrayView<const uint8_t> bones, int x, int y, int z, int mask,
-                                                                                                        const int* matrix, int bits) {
+// Of a whole animation: for each of its changes the clock would take a good part of the time that it shows.
+extern "C" void __real__ZN3rt45Model14applyAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiib(void* self, Client& client, const Ref<AnimFrameset>& a, int frameA, const Ref<AnimFrameset>& b, int frameB, int time, int duration, bool turnNormals);
+extern "C" void __wrap__ZN3rt45Model14applyAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiib(void* self, Client& client, const Ref<AnimFrameset>& a, int frameA, const Ref<AnimFrameset>& b, int frameB, int time, int duration, bool turnNormals) {
     const Scope scope(clocks::POSING);
-    __real__ZN3rt46posing9transformERKNS0_4BodyERNS_10ModelPivotEiNS_9ArrayViewIKhEEiiiiPKii(body, pivot, type, bones, x, y, z, mask, matrix, bits);
+    __real__ZN3rt45Model14applyAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiib(self, client, a, frameA, b, frameB, time, duration, turnNormals);
 }
-extern "C" void __real__ZN3rt49PartPoser6changeERNS_10ModelPivotEiNS_9ArrayViewIKhEEiii(void* self, ModelPivot&, int, ArrayView<const uint8_t>, int, int, int);
-extern "C" void __wrap__ZN3rt49PartPoser6changeERNS_10ModelPivotEiNS_9ArrayViewIKhEEiii(void* self, ModelPivot& pivot, int type, ArrayView<const uint8_t> bones, int x, int y, int z) {
+extern "C" void __real__ZN3rt45Model20applyMaskedAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiiibNS_9ArrayViewIKiEE(void* self, Client& client, const Ref<AnimFrameset>& a, int frameA, const Ref<AnimFrameset>& b, int frameB, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix);
+extern "C" void __wrap__ZN3rt45Model20applyMaskedAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiiibNS_9ArrayViewIKiEE(void* self, Client& client, const Ref<AnimFrameset>& a, int frameA, const Ref<AnimFrameset>& b, int frameB, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix) {
     const Scope scope(clocks::POSING);
-    __real__ZN3rt49PartPoser6changeERNS_10ModelPivotEiNS_9ArrayViewIKhEEiii(self, pivot, type, bones, x, y, z);
+    __real__ZN3rt45Model20applyMaskedAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiiibNS_9ArrayViewIKiEE(self, client, a, frameA, b, frameB, time, duration, partMask, turnNormals, matrix);
 }
-extern "C" void __real__ZN3rt49PartPoser6finishEv(void* self);
-extern "C" void __wrap__ZN3rt49PartPoser6finishEv(void* self) {
+extern "C" void __real__ZN3rt45Model18applyDualAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiiS7_iS7_iiiNS_9ArrayViewIKbEEb(void* self, Client& client, const Ref<AnimFrameset>& a, int frameA, const Ref<AnimFrameset>& b, int frameB, int timeA, int durationA, const Ref<AnimFrameset>& c, int frameC, const Ref<AnimFrameset>& d, int frameD, int timeB, int durationB, ArrayView<const bool> second, bool turnNormals);
+extern "C" void __wrap__ZN3rt45Model18applyDualAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiiS7_iS7_iiiNS_9ArrayViewIKbEEb(void* self, Client& client, const Ref<AnimFrameset>& a, int frameA, const Ref<AnimFrameset>& b, int frameB, int timeA, int durationA, const Ref<AnimFrameset>& c, int frameC, const Ref<AnimFrameset>& d, int frameD, int timeB, int durationB, ArrayView<const bool> second, bool turnNormals) {
     const Scope scope(clocks::POSING);
-    __real__ZN3rt49PartPoser6finishEv(self);
+    __real__ZN3rt45Model18applyDualAnimationERNS_6ClientERKNS_3RefINS_12AnimFramesetEEEiS7_iiiS7_iS7_iiiNS_9ArrayViewIKbEEb(self, client, a, frameA, b, frameB, timeA, durationA, c, frameC, d, frameD, timeB, durationB, second, turnNormals);
 }
 
 #endif

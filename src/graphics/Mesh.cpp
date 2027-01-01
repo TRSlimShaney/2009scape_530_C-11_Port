@@ -42,24 +42,33 @@ int slopeAngle(int rise, int length) { return truncToInt(std::atan2((double)rise
 } // namespace
 
 Mesh::Mesh(const Mesh& other)
-    : Entity(other), vertexCount(other.vertexCount), triangleCount(other.triangleCount), vertexX(other.vertexX), vertexY(other.vertexY), vertexZ(other.vertexZ) {}
+    : Entity(other), vertexCount(other.vertexCount), triangleCount(other.triangleCount), vertexX(other.vertexX), vertexY(other.vertexY), vertexZ(other.vertexZ), packedToShow_(other.packedToShow_), isPackedToShow_(other.isPackedToShow_) {}
+
+void Mesh::unpackToShow() const {
+    isPackedToShow_ = false;
+    vertexloops::unpack(packedToShow_.data(), vertexCount, vertexX.data(), vertexY.data(), vertexZ.data());
+}
 
 void Mesh::rotateX(int angle) {
+    needVertices();
     turn(vertexZ.data(), vertexY.data(), vertexCount, angle);
     verticesChanged();
 }
 
 void Mesh::rotateY(int angle) {
+    needVertices();
     turn(vertexX.data(), vertexZ.data(), vertexCount, angle);
     verticesChanged();
 }
 
 void Mesh::rotateZ(int angle) {
+    needVertices();
     turn(vertexX.data(), vertexY.data(), vertexCount, angle);
     verticesChanged();
 }
 
 void Mesh::rotateClockwise() {
+    needVertices();
     int* const xs = vertexX.data();
     int* const zs = vertexZ.data();
     for (int i = 0; i < vertexCount; i++) {
@@ -71,6 +80,7 @@ void Mesh::rotateClockwise() {
 }
 
 void Mesh::rotateCounterClockwise() {
+    needVertices();
     int* const xs = vertexX.data();
     int* const zs = vertexZ.data();
     for (int i = 0; i < vertexCount; i++) {
@@ -82,6 +92,7 @@ void Mesh::rotateCounterClockwise() {
 }
 
 void Mesh::rotate180() {
+    needVertices();
     int* const xs = vertexX.data();
     int* const zs = vertexZ.data();
     for (int i = 0; i < vertexCount; i++) {
@@ -92,6 +103,7 @@ void Mesh::rotate180() {
 }
 
 void Mesh::translate(int x, int y, int z) {
+    needVertices();
     int* const xs = vertexX.data();
     int* const ys = vertexY.data();
     int* const zs = vertexZ.data();
@@ -104,6 +116,16 @@ void Mesh::translate(int x, int y, int z) {
 }
 
 void Mesh::resize(int scaleX, int scaleY, int scaleZ) {
+    if (isPackedToShow_) {
+        for (int i = 0; i < vertexCount; i++) {
+            uint64_t& vertex = packedToShow_[i];
+            const int x = (int16_t)vertex * scaleX / 128, y = (int16_t)(vertex >> 16) * scaleY / 128, z = (int16_t)(vertex >> 32) * scaleZ / 128;
+            vertex = (uint64_t)(uint16_t)x | (uint64_t)(uint16_t)y << 16 | (uint64_t)(uint16_t)z << 32;
+        }
+        verticesChanged();
+        return;
+    }
+    needVertices();
     int* const xs = vertexX.data();
     int* const ys = vertexY.data();
     int* const zs = vertexZ.data();
@@ -119,7 +141,8 @@ const Bounds& Mesh::bounds() {
     Bounds& bounds = *bounds_;
     if (bounds.valid) return bounds;
     vertexloops::Extent all;
-    vertexloops::measure(vertexX.data(), vertexY.data(), vertexZ.data(), vertexCount, all);
+    if (isPackedToShow_) vertexloops::measure(packedToShow_.data(), vertexCount, all);
+    else vertexloops::measure(vertexX.data(), vertexY.data(), vertexZ.data(), vertexCount, all);
     bounds.minX = (int16_t)all.lowest[0];
     bounds.maxX = (int16_t)all.highest[0];
     bounds.minY = (int16_t)all.lowest[1];
@@ -167,6 +190,7 @@ bool Mesh::isOnSlope(int skew, const Bounds& bounds, const HeightMap& heights, c
 void Mesh::skewToTerrain(int skew, int amount, const Bounds& bounds, const Array<int>& fromY, const HeightMap& heights, const HeightMap* above, int x, int y, int z) {
     const int height = bounds.maxY - bounds.minY;
     const int top = bounds.minY;
+    needVertices();
     for (int i = 0; i < vertexCount; i++) {
         const int atX = vertexX[i] + x, atZ = vertexZ[i] + z;
         int& vertex = vertexY[i];

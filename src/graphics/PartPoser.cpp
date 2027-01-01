@@ -1,6 +1,8 @@
 #include "graphics/PartPoser.h"
 
 #include <algorithm>
+#include <array>
+#include <map>
 
 #include "core/MathUtils.h"
 #include "graphics/AnimFrameset.h"
@@ -105,59 +107,273 @@ void turnVertices(const Vector* columns, const uint16_t* vertices, const uint16_
 #endif
 }
 
+// The same for packed vertices, two at a time. ABOVE is not in the lower 16 bits of the result.
+#ifdef _EE
+void turnPairs(const Vector* columns, const uint16_t* from, const uint16_t* to, uint64_t* all) {
+    __asm__ volatile(
+        ".set push\n\t"
+        ".set noreorder\n\t"
+        "lqc2 $vf1, 0(%[columns])\n\t"
+        "lqc2 $vf2, 16(%[columns])\n\t"
+        "lqc2 $vf3, 32(%[columns])\n\t"
+        "lqc2 $vf4, 48(%[columns])\n\t"
+        "vsub.xyzw $vf6, $vf6, $vf6\n\t"  // for the 0 after x, y and z
+        "vsub.xyzw $vf8, $vf8, $vf8\n"
+        "1:\n\t"
+        "lhu $8, 0(%[from])\n\t"
+        "lhu $9, 2(%[from])\n\t"
+        "addiu %[from], %[from], 4\n\t"
+        "sll $8, $8, 3\n\t"
+        "sll $9, $9, 3\n\t"
+        "addu $8, $8, %[all]\n\t"
+        "addu $9, $9, %[all]\n\t"
+        "ld $10, 0($8)\n\t"
+        "ld $11, 0($9)\n\t"
+        "pextlh $10, $10, $0\n\t"
+        "pextlh $11, $11, $0\n\t"
+        "psraw $10, $10, 16\n\t"
+        "psraw $11, $11, 16\n\t"
+        "qmtc2 $10, $vf5\n\t"
+        "qmtc2 $11, $vf7\n\t"
+        "vitof0.xyz $vf5, $vf5\n\t"
+        "vitof0.xyz $vf7, $vf7\n\t"
+        "vmulax.xyz $ACC, $vf1, $vf5x\n\t"
+        "vmadday.xyz $ACC, $vf2, $vf5y\n\t"
+        "vmaddaz.xyz $ACC, $vf3, $vf5z\n\t"
+        "vmaddw.xyz $vf6, $vf4, $vf0w\n\t"
+        "vmulax.xyz $ACC, $vf1, $vf7x\n\t"
+        "vmadday.xyz $ACC, $vf2, $vf7y\n\t"
+        "vmaddaz.xyz $ACC, $vf3, $vf7z\n\t"
+        "vmaddw.xyz $vf8, $vf4, $vf0w\n\t"
+        "vftoi0.xyz $vf9, $vf6\n\t"
+        "vftoi0.xyz $vf10, $vf8\n\t"
+        "qmfc2 $10, $vf9\n\t"
+        "qmfc2 $11, $vf10\n\t"
+        "ppach $10, $0, $10\n\t"
+        "ppach $11, $0, $11\n\t"
+        "sd $10, 0($8)\n\t"
+        "bne %[from], %[to], 1b\n\t"
+        "sd $11, 0($9)\n\t"
+        ".set pop"
+        : [from] "+r"(from)
+        : [columns] "r"(columns), [to] "r"(to), [all] "r"(all)
+        : "$8", "$9", "$10", "$11", "memory");
+}
+#endif
+
+void turnPacked(const Vector* columns, const uint16_t* vertices, const uint16_t* end, uint64_t* all) {
+#ifdef _EE
+    const uint16_t* const evenEnd = vertices + ((end - vertices) & ~1);
+    if (evenEnd != vertices) turnPairs(columns, vertices, evenEnd, all);
+    if (evenEnd == end) return;
+    const uint16_t last[2] = {*evenEnd, *evenEnd};  // both are read before they are written
+    turnPairs(columns, last, last + 2, all);
+#else
+    for (; vertices < end; vertices++) {
+        uint64_t& vertex = all[*vertices];
+        const float x = (float)(int16_t)vertex, y = (float)(int16_t)(vertex >> 16), z = (float)(int16_t)(vertex >> 32);
+        const int toX = (int)(columns[0].x * x + columns[1].x * y + columns[2].x * z + columns[3].x);
+        const int toY = (int)(columns[0].y * x + columns[1].y * y + columns[2].y * z + columns[3].y);
+        const int toZ = (int)(columns[0].z * x + columns[1].z * y + columns[2].z * z + columns[3].z);
+        vertex = (uint64_t)(uint16_t)toX | (uint64_t)(uint16_t)toY << 16 | (uint64_t)(uint16_t)toZ << 32;
+    }
+#endif
+}
+
 } // namespace
 
-void PartPoser::begin(const posing::Body& body) {
+void PartPoser::begin(const posing::Body& body, const AnimBase* base) {
     body_ = body;
+    packed_ = nullptr;
+    start(body.bones, base);
+}
+
+void PartPoser::begin(uint64_t* vertices, const uint16_t* bones, const AnimBase* base) {
+    body_ = {nullptr, nullptr, nullptr, bones, nullptr};
+    packed_ = vertices;
+    start(bones, base);
+}
+
+void PartPoser::start(const uint16_t* bones, const AnimBase* base) {
     isOn_ = true;
-    moved_.clear();
-    const size_t count = body.bones[0];
-    bones_.assign(count, {false, false});
-    if (sums_.size() < count * 4 + 4) {
-        sums_.resize(count * 4 + 4);
-        matrices_.resize(count * 16 + 4);
+    const int count = std::min<int>(bones[0], 256);
+    uint64_t has[4] = {0, 0, 0, 0};
+    for (int from = 0; from < count; from += 64) {
+        uint64_t bits = 0;
+        int last = bones[1 + from];
+        for (int bone = from; bone < std::min(from + 64, count); bone++) {
+            const int next = bones[2 + bone];
+            bits |= (uint64_t)(next != last) << (bone - from);
+            last = next;
+        }
+        has[from / 64] = bits;
+    }
+    own_.clear();
+    if (base != nullptr) {
+        plan_ = &planFor(has, *base);
+        for (size_t unit = 0; unit + 1 < plan_->starts.size(); unit++) own_.push_back((uint8_t)unit);
+    } else {
+        if (!single_) {
+            single_.reset(new Plan());
+            for (int bone = 0; bone < 256; bone++) {
+                single_->bones.push_back((uint8_t)bone);
+                single_->starts.push_back((uint16_t)bone);
+            }
+            single_->starts.push_back(256);
+        }
+        plan_ = single_.get();
+        std::fill(groupOf_, groupOf_ + 256, +NONE);
+        for (int bone = 0; bone < count; bone++) {
+            if ((has[bone / 64] >> bone % 64 & 1) != 0) own_.push_back((uint8_t)bone);
+        }
+    }
+    if (sums_.empty()) {
+        sums_.resize(256 * 4 + 4);
+        matrices_.resize(256 * 16 + 4);
+    }
+    for (const int unit : own_) groupOf_[unit] = STILL;
+    summed_.assign(256, 0);
+    startGroups();
+}
+
+const PartPoser::Plan& PartPoser::planFor(const uint64_t (&has)[4], const AnimBase& base) {
+    uses_++;
+    for (const std::unique_ptr<Plan>& plan : plans_) {
+        if (plan->base != base.id || !std::equal(has, has + 4, plan->has)) continue;
+        plan->used = uses_;
+        return *plan;
+    }
+    if (plans_.size() < MOST_PLANS) plans_.emplace_back();
+    std::unique_ptr<Plan>& place = plans_.back() ? *std::min_element(plans_.begin(), plans_.end(), [](const std::unique_ptr<Plan>& a, const std::unique_ptr<Plan>& b) { return a->used < b->used; }) : plans_.back();
+    place.reset(new Plan());
+    Plan& plan = *place;
+    plan.base = base.id;
+    plan.used = uses_;
+    std::copy(has, has + 4, plan.has);
+    // Which groups each bone is in tells its unit: a bit for each group, of which there are at most 255.
+    typedef std::array<uint64_t, 4> Bits;
+    const int groups = base.groups.length();
+    std::vector<Bits> isIn(256, Bits{{0, 0, 0, 0}});
+    for (int i = 0; i < groups; i++) {
+        if (base.groups[i].type > SCALE) continue;
+        for (const uint8_t bone : base.groups[i].bones) isIn[bone][(size_t)i / 64] |= (uint64_t)1 << i % 64;
+    }
+    std::map<Bits, std::vector<uint8_t>> units;
+    for (int bone = 0; bone < 256; bone++) {
+        const Bits& its = isIn[(size_t)bone];
+        if ((has[bone / 64] >> bone % 64 & 1) != 0 && (its[0] | its[1] | its[2] | its[3]) != 0) units[its].push_back((uint8_t)bone);
+    }
+    for (const auto& unit : units) {
+        plan.starts.push_back((uint16_t)plan.bones.size());
+        plan.bones.insert(plan.bones.end(), unit.second.begin(), unit.second.end());
+    }
+    plan.starts.push_back((uint16_t)plan.bones.size());
+    for (int i = 0; i < groups; i++) {
+        plan.groupStarts.push_back((uint16_t)plan.inGroups.size());
+        uint8_t number = 0;
+        for (const auto& unit : units) {
+            if ((unit.first[(size_t)i / 64] >> i % 64 & 1) != 0) plan.inGroups.push_back(number);
+            number++;
+        }
+    }
+    plan.groupStarts.push_back((uint16_t)plan.inGroups.size());
+    plan.bones.shrink_to_fit();
+    plan.starts.shrink_to_fit();
+    plan.inGroups.shrink_to_fit();
+    plan.groupStarts.shrink_to_fit();
+    return plan;
+}
+
+void PartPoser::startGroups() {
+    groups_[STILL] = {(int)own_.size(), 0, STILL};
+    groupCount_ = 1;
+}
+
+// Calls it with the numbers of each of the unit's bones' vertices: the first, and after the last.
+template <typename Function>
+void PartPoser::forBones(int unit, Function function) const {
+    const uint16_t* const starts = body_.bones + 1;
+    const uint16_t* const all = starts + 1 + body_.bones[0];
+    for (int i = plan_->starts[(size_t)unit]; i < plan_->starts[(size_t)unit + 1]; i++) {
+        const int bone = plan_->bones[(size_t)i];
+        function(all + starts[bone], all + starts[bone + 1]);
     }
 }
 
-const Vector& PartPoser::sumOf(int bone) {
-    Vector& sum = aligned<Vector>(sums_)[bone];
-    if (!bones_[(size_t)bone].hasSum) {
-        bones_[(size_t)bone].hasSum = true;
-        const uint16_t* const all = body_.bones + 2 + body_.bones[0];
-        const uint16_t *const first = all + body_.bones[1 + bone], *const end = all + body_.bones[2 + bone];
-        int x = 0, y = 0, z = 0;
-        for (const uint16_t* vertex = first; vertex < end; vertex++) {
-            x += body_.x[*vertex];
-            y += body_.y[*vertex];
-            z += body_.z[*vertex];
+const Vector& PartPoser::sumOf(int unit) {
+    Vector& sum = aligned<Vector>(sums_)[unit];
+    if (summed_[(size_t)unit]) return sum;
+    summed_[(size_t)unit] = 1;
+    int x = 0, y = 0, z = 0, count = 0;
+    forBones(unit, [&](const uint16_t* vertex, const uint16_t* end) {
+        count += (int)(end - vertex);
+        for (; vertex < end; vertex++) {
+            if (packed_ != nullptr) {
+                const uint64_t place = packed_[*vertex];
+                x += (int16_t)place;
+                y += (int16_t)(place >> 16);
+                z += (int16_t)(place >> 32);
+            } else {
+                x += body_.x[*vertex];
+                y += body_.y[*vertex];
+                z += body_.z[*vertex];
+            }
         }
-        sum = {(float)x, (float)y, (float)z, (float)(end - first)};
-    }
+    });
+    sum = {(float)x, (float)y, (float)z, (float)count};
     return sum;
 }
 
-PartPoser::Matrix& PartPoser::matrixOf(int bone) {
-    Matrix& matrix = aligned<Matrix>(matrices_)[bone];
-    if (!bones_[(size_t)bone].isMoved) {
-        bones_[(size_t)bone].isMoved = true;
-        moved_.push_back((uint8_t)bone);
-        matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
+// Calls first(matrix) for units that weren't moved yet, whose matrix is to be set, and further(matrix) for others.
+template <typename First, typename Further>
+void PartPoser::changeGroups(ArrayView<const uint8_t> units, First first, Further further) {
+    uint16_t asked[256];  // the groups that the change is for
+    int askedCount = 0;
+    Group* const groups = groups_;
+    for (const int unit : units) {
+        const uint16_t group = groupOf_[unit];
+        if (group != NONE && groups[group].asked++ == 0) asked[askedCount++] = group;
     }
-    return matrix;
+    bool isSplit = false;
+    Matrix* const matrices = aligned<Matrix>(matrices_);
+    for (int i = 0; i < askedCount; i++) {
+        const int number = asked[i];
+        Group& group = groups[number];
+        const int count = group.asked;
+        group.asked = 0;
+        if (number != STILL && count >= group.units) {
+            further(matrices[number - 1]);
+            continue;
+        }
+        const int next = groupCount_++;
+        group.units -= count;
+        group.next = (uint16_t)next;
+        groups[next] = {count, 0, (uint16_t)next};
+        isSplit = true;
+        if (number == STILL) {
+            first(matrices[next - 1]);
+        } else {
+            matrices[next - 1] = matrices[number - 1];
+            further(matrices[next - 1]);
+        }
+    }
+    if (!isSplit) return;
+    for (const int unit : units) {
+        uint16_t& group = groupOf_[unit];
+        if (group != NONE) group = groups[group].next;
+    }
+    for (int i = 0; i < askedCount; i++) groups[asked[i]].next = asked[i];
 }
 
-void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> bones, int x, int y, int z) {
-    // More than half of the bones that are asked for have no vertices in a usual model: they are those of others.
-    const int count = body_.bones[0];
-    const uint16_t* const starts = body_.bones + 1;
-    const auto isIn = [=](int bone) { return bone < count && starts[bone] < starts[bone + 1]; };
+void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> units, int x, int y, int z) {
     if (type == ORIGIN) {
-        // The middle of what is there now: that of a bone's vertices moves as they do.
+        // The middle of what is there now: that of a unit's vertices moves as they do.
         Vector all = {0, 0, 0, 0};
-        for (const int bone : bones) {
-            if (!isIn(bone)) continue;
-            Vector sum = sumOf(bone);
-            if (bones_[(size_t)bone].isMoved) turn(matrixOf(bone).columns, &sum, 1);
+        for (const int unit : units) {
+            const int group = groupOf_[unit];
+            if (group == NONE) continue;
+            Vector sum = sumOf(unit);
+            if (group != STILL) turn(aligned<Matrix>(matrices_)[group - 1].columns, &sum, 1);
             all.x += sum.x;
             all.y += sum.y;
             all.z += sum.z;
@@ -172,60 +388,59 @@ void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> bon
         pivot.y += (int)(all.y * part);
         pivot.z += (int)(all.z * part);
     } else if (type == MOVE) {
-        for (const int bone : bones) {
-            if (!isIn(bone)) continue;
-            Vector& last = matrixOf(bone).columns[3];
-            last.x += (float)x;
-            last.y += (float)y;
-            last.z += (float)z;
-        }
+        const float right = (float)x, down = (float)y, ahead = (float)z;
+        changeGroups(units, [=](Matrix& matrix) { matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {right, down, ahead, 1}}}; }, [=](Matrix& matrix) {
+            Vector& last = matrix.columns[3];
+            last.x += right;
+            last.y += down;
+            last.z += ahead;
+        });
     } else if (type == ROTATE || type == SCALE) {
-        Vector columns[4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {(float)-pivot.x, (float)-pivot.y, (float)-pivot.z, 1}};
+        const float pivotX = (float)pivot.x, pivotY = (float)pivot.y, pivotZ = (float)pivot.z;
+        Vector columns[4];
         if (type == SCALE) {
-            columns[0].x = (float)x / 128;
-            columns[1].y = (float)y / 128;
-            columns[2].z = (float)z / 128;
-            columns[3].x *= columns[0].x;
-            columns[3].y *= columns[1].y;
-            columns[3].z *= columns[2].z;
-        } else {  // as in posing::Rotation
-            const auto around = [&columns](int angle, float Vector::*a, float Vector::*b) {
-                if (angle == 0) return;
-                const float sin = (float)MathUtils::sin.at(angle) / 65536, cos = (float)MathUtils::cos.at(angle) / 65536;
-                for (Vector& column : columns) {
-                    const float wasA = column.*a, wasB = column.*b;
-                    column.*a = wasB * sin + wasA * cos;
-                    column.*b = wasB * cos - wasA * sin;
-                }
-            };
-            around(z, &Vector::x, &Vector::y);
-            around(x, &Vector::z, &Vector::y);
-            around(y, &Vector::x, &Vector::z);
+            const float scaleX = (float)x * (1.0f / 128), scaleY = (float)y * (1.0f / 128), scaleZ = (float)z * (1.0f / 128);
+            columns[0] = {scaleX, 0, 0, 0};
+            columns[1] = {0, scaleY, 0, 0};
+            columns[2] = {0, 0, scaleZ, 0};
+            columns[3] = {pivotX - scaleX * pivotX, pivotY - scaleY * pivotY, pivotZ - scaleZ * pivotZ, 1};
+        } else {  // around z, then x, then y, as in posing::Rotation
+            const float PART = 1.0f / 65536;
+            const float sinX = (float)MathUtils::sin.at(x) * PART, cosX = (float)MathUtils::cos.at(x) * PART;
+            const float sinY = (float)MathUtils::sin.at(y) * PART, cosY = (float)MathUtils::cos.at(y) * PART;
+            const float sinZ = (float)MathUtils::sin.at(z) * PART, cosZ = (float)MathUtils::cos.at(z) * PART;
+            const float ofX = -sinZ * sinX, ofY = cosZ * sinX;  // what the first two turns make of x and y on the z axis
+            columns[0] = {ofX * sinY + cosZ * cosY, -sinZ * cosX, ofX * cosY - cosZ * sinY, 0};
+            columns[1] = {ofY * sinY + sinZ * cosY, cosZ * cosX, ofY * cosY - sinZ * sinY, 0};
+            columns[2] = {cosX * sinY, -sinX, cosX * cosY, 0};
+            columns[3] = {pivotX - columns[0].x * pivotX - columns[1].x * pivotY - columns[2].x * pivotZ, pivotY - columns[0].y * pivotX - columns[1].y * pivotY - columns[2].y * pivotZ,
+                          pivotZ - columns[0].z * pivotX - columns[1].z * pivotY - columns[2].z * pivotZ, 1};
         }
-        columns[3].x += (float)pivot.x;
-        columns[3].y += (float)pivot.y;
-        columns[3].z += (float)pivot.z;
-        for (const int bone : bones) {
-            if (!isIn(bone)) continue;
-            if (bones_[(size_t)bone].isMoved) turn(columns, aligned<Matrix>(matrices_)[bone].columns, 4);
-            else std::copy(columns, columns + 4, matrixOf(bone).columns);
-        }
+        changeGroups(units, [&columns](Matrix& matrix) { std::copy(columns, columns + 4, matrix.columns); }, [&columns](Matrix& matrix) { turn(columns, matrix.columns, 4); });
     }
 }
 
 void PartPoser::finish() {
-    const uint16_t* const all = body_.bones + 2 + body_.bones[0];
-    for (const int bone : moved_) {
-        const uint16_t *const first = all + body_.bones[1 + bone], *const end = all + body_.bones[2 + bone];
-        bones_[(size_t)bone].isMoved = false;
-        Vector* const columns = aligned<Matrix>(matrices_)[bone].columns;
-        columns[3].x += HALF;
-        columns[3].y += HALF;
-        columns[3].z += HALF;
-        turnVertices(columns, first, end, body_.x, body_.y, body_.z);
+    if (groupCount_ == 1) return;
+    Matrix* const matrices = aligned<Matrix>(matrices_);
+    for (int i = 0; i + 1 < groupCount_; i++) {
+        Vector& last = matrices[i].columns[3];
+        last.x += HALF;
+        last.y += HALF;
+        last.z += HALF;
     }
-    moved_.clear();
-    for (Bone& bone : bones_) bone.hasSum = false;
+    for (const int unit : own_) {
+        const int group = groupOf_[unit];
+        if (group == STILL) continue;
+        groupOf_[unit] = STILL;
+        const Vector* const columns = matrices[group - 1].columns;
+        forBones(unit, [&](const uint16_t* first, const uint16_t* end) {
+            if (packed_ != nullptr) turnPacked(columns, first, end, packed_);
+            else turnVertices(columns, first, end, body_.x, body_.y, body_.z);
+        });
+    }
+    startGroups();
+    std::fill(summed_.begin(), summed_.end(), 0);
 }
 
 } // namespace rt4

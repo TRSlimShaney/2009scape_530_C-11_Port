@@ -156,7 +156,7 @@ void interfacesInsideThemselves() {
 void animatingByParts() {
     const PoseCheck check;
     std::printf("     by parts: %d of %d coordinates are others, by %d at most\n", check.other, check.all, check.most);
-    expect(check.moved > check.all / 2 && check.most <= 6, "animating a model by its parts");
+    expect(check.moved > check.all / 2 && check.most <= 6 && check.packed == 0, "animating a model by its parts");
     expect(wrongVertexLoops() == 0, "measuring and packing vertices");
 }
 

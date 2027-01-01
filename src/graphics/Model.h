@@ -15,6 +15,7 @@ namespace rt4 {
 
 class Client;
 class AnimFrameset;
+struct AnimBase;
 
 // The vertices or triangles of each bone. They are in one block, which begins with how many bones there are and where each
 // begins (and the last ends): a model of a player has hundreds.
@@ -103,11 +104,11 @@ protected:
 private:
 
     struct Frames;
-    posing::Body body() const { return {vertexX.data(), vertexY.data(), vertexZ.data(), boneVertices.data(), vertexSources.data()}; }
-    bool startAnimation(Client& client);
+    posing::Body body() const { needVertices(); return {vertexX.data(), vertexY.data(), vertexZ.data(), boneVertices.data(), vertexSources.data()}; }
+    void startAnimation(Client& client, const AnimBase& base);
     void endAnimation(Client& client);
     void applyFrames(Client& client, const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix);
-    void transform(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
+    void transform(Client& client, const AnimBase& base, int group, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
     void transformAll(Client& client, int type, int x, int y, int z);
     template <typename Function> bool forTriangles(ArrayView<const uint8_t> bones, int mask, Function function) const;
     void addAlpha(int triangle, int amount);

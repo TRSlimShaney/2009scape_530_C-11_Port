@@ -250,9 +250,13 @@ void Live::addModel(SoftwareModel& model, const ModelView& view, float bias) {
         const int lowest[3] = {box.minX, box.minY, box.minZ}, highest[3] = {box.maxX, box.maxY, box.maxZ};
         std::copy(lowest, lowest + 3, shape.lowest);
         std::copy(highest, highest + 3, shape.highest);
-        if ((int)vertices_.size() < model.vertexCount) vertices_.resize((size_t)model.vertexCount);
-        model.getVertices(vertices_.data());
-        shape.vertices = reinterpret_cast<const int16_t*>(vertices_.data());
+        const uint64_t* vertices = model.packedToShow();
+        if (vertices == nullptr) {
+            if ((int)vertices_.size() < model.vertexCount) vertices_.resize((size_t)model.vertexCount);
+            model.getVertices(vertices_.data());
+            vertices = vertices_.data();
+        }
+        shape.vertices = reinterpret_cast<const int16_t*>(vertices);
     } else {
         std::copy(found->lowest, found->lowest + 3, shape.lowest);
         std::copy(found->highest, found->highest + 3, shape.highest);

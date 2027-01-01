@@ -31,6 +31,8 @@ inline int wrongVertexLoops() {
         pack(x, y, z, count, packed.data());
         packPlainly(x, y, z, count, right.data());
         if (packed != right) wrong++;
+        measure(packed.data(), count, fast);
+        if (!std::equal(fast.lowest, fast.lowest + 3, plain.lowest) || !std::equal(fast.highest, fast.highest + 3, plain.highest) || fast.radius != plain.radius || fast.reach != plain.reach) wrong++;
     }
     return wrong;
 }

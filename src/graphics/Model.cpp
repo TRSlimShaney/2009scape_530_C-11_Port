@@ -52,8 +52,10 @@ void Model::applyAnimation(Client& client, const Ref<AnimFrameset>& frameset1, i
 }
 
 void Model::applyMaskedAnimation(Client& client, const Ref<AnimFrameset>& frameset1, int frame1, const Ref<AnimFrameset>& frameset2, int frame2, int time, int duration, int partMask, bool turnNormals, ArrayView<const int> matrix) {
-    if (frame1 == -1 || !startAnimation(client)) return;
-    applyFrames(client, Frames(frameset1, frame1, frameset2, frame2, time, duration), {}, false, turnNormals, partMask, matrix);
+    if (frame1 == -1 || boneVertices == nullptr) return;
+    const Frames frames(frameset1, frame1, frameset2, frame2, time, duration);
+    startAnimation(client, *frames.base);
+    applyFrames(client, frames, {}, false, turnNormals, partMask, matrix);
     endAnimation(client);
 }
 
@@ -65,9 +67,10 @@ void Model::applyDualAnimation(Client& client, const Ref<AnimFrameset>& frameset
         applyAnimation(client, framesetA1, frameA1, framesetA2, frameA2, timeA, durationA, turnNormals);
         return;
     }
-    if (!startAnimation(client)) return;
+    if (boneVertices == nullptr) return;
     const Frames framesA(framesetA1, frameA1, framesetA2, frameA2, timeA, durationA);
     const Frames framesB(framesetB1, frameB1, framesetB2, frameB2, timeB, durationB, framesA.base);
+    startAnimation(client, *framesA.base);
     applyFrames(client, framesA, second, false, turnNormals, ALL_PARTS, {});
     client.pivot.x = client.pivot.y = client.pivot.z = 0;
     applyFrames(client, framesB, second, true, turnNormals, ALL_PARTS, {});
@@ -75,10 +78,11 @@ void Model::applyDualAnimation(Client& client, const Ref<AnimFrameset>& frameset
 }
 
 void Model::applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frameset, int frameIndex) {
-    if (frameIndex == -1 || !startAnimation(client)) return;
+    if (frameIndex == -1 || boneVertices == nullptr) return;
     const Ref<AnimFrame> held = frameset->frame(frameIndex);
     const AnimFrame& frame = *held;
     const AnimBase& base = *frame.base;
+    startAnimation(client, base);
     for (const AnimFrame::Move& move : frame.moves) {
         const AnimBase::Group& group = base.groups[move.group];
         if (!group.movesShadow) continue;
@@ -92,31 +96,33 @@ void Model::applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frames
 void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix) {
     const AnimBase& base = *frames.base;
     const auto isWanted = [&](int index) { return filter.empty() || filter[index] == filterValue || base.groups[index].type == ORIGIN; };
-    const auto apply = [&](int type, int index, int x, int y, int z) {
+    const auto apply = [&](int index, int x, int y, int z) {
         const AnimBase::Group& group = base.groups[index];
-        transform(client, type, group.bones, x, y, z, turnNormals, partMask & group.parts, matrix);
+        transform(client, base, index, x, y, z, turnNormals, partMask & group.parts, matrix);
     };
     const AnimFrame& first = *frames.first;
     if (!frames.second || frames.time == 0) {
         for (const AnimFrame::Move& move : first.moves) {
             if (!isWanted(move.group)) continue;
-            if (move.origin != -1) apply(ORIGIN, move.origin, 0, 0, 0);
-            apply(base.groups[move.group].type, move.group, move.x, move.y, move.z);
+            if (move.origin != -1) apply(move.origin, 0, 0, 0);
+            apply(move.group, move.x, move.y, move.z);
         }
         return;
     }
     const AnimFrame& second = *frames.second;
     const int time = frames.time, duration = frames.duration;
     size_t nextFirst = 0, nextSecond = 0;
-    for (int index = 0; index < base.groups.length(); index++) {
-        const bool isInFirst = nextFirst < first.moves.size() && first.moves[nextFirst].group == index;
-        const bool isInSecond = nextSecond < second.moves.size() && second.moves[nextSecond].group == index;
+    while (nextFirst < first.moves.size() || nextSecond < second.moves.size()) {
+        // The next group that one of them has
+        const int inFirst = nextFirst < first.moves.size() ? first.moves[nextFirst].group : INT16_MAX, inSecond = nextSecond < second.moves.size() ? second.moves[nextSecond].group : INT16_MAX;
+        const int index = std::min(inFirst, inSecond);
+        const bool isInFirst = inFirst == index, isInSecond = inSecond == index;
         const int type = base.groups[index].type;
         const int16_t none = type == SCALE ? 128 : 0;
         const AnimFrame::Move still = {(int16_t)index, none, none, none, -1, 0};
         const AnimFrame::Move& a = isInFirst ? first.moves[nextFirst++] : still;
         const AnimFrame::Move& b = isInSecond ? second.moves[nextSecond++] : still;
-        if ((!isInFirst && !isInSecond) || !isWanted(index)) continue;
+        if (!isWanted(index)) continue;
         const auto partWay = [&](int difference) { return divide(difference * time, duration); };
         int x = a.x, y = a.y, z = a.z;
         if ((a.flags & 2) != 0 || (b.flags & 1) != 0) {
@@ -133,8 +139,8 @@ void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bo
             z += partWay(b.z - a.z);
         }
         const int origin = a.origin != -1 ? a.origin : b.origin;
-        if (origin != -1) apply(ORIGIN, origin, 0, 0, 0);
-        apply(type, index, x, y, z);
+        if (origin != -1) apply(origin, 0, 0, 0);
+        apply(index, x, y, z);
     }
 }
 
@@ -144,8 +150,7 @@ void Model::turnQuarters(int clockwise, bool) {
     else if (clockwise == 3) rotateCounterClockwise();
 }
 
-bool Model::startAnimation(Client& client) {
-    if (boneVertices == nullptr) return false;
+void Model::startAnimation(Client& client, const AnimBase& base) {
     if (gl_) {
         for (int i = 0; i < vertexCount; i++) {
             vertexX[i] <<= SUBPIXEL_BITS;
@@ -157,8 +162,10 @@ bool Model::startAnimation(Client& client) {
     SceneSaver* const saver = client.rasteriser.saver();
     if (saver) saver->beginPose(body(), vertexCount);
     client.partPoser.stop();
-    if (!gl_ && ConsoleProfile::isSd() && saver == nullptr && client.partPoser.isAllowed) client.partPoser.begin(body());
-    return true;
+    if (!gl_ && ConsoleProfile::isSd() && saver == nullptr && client.partPoser.isAllowed) {
+        if (isPackedToShow_) client.partPoser.begin(packedToShow_.data(), boneVertices.data(), &base);
+        else client.partPoser.begin(body(), &base);
+    }
 }
 
 void Model::endAnimation(Client& client) {
@@ -196,7 +203,9 @@ bool Model::forTriangles(ArrayView<const uint8_t> bones, int mask, Function func
     return any;
 }
 
-void Model::transform(Client& client, int type, ArrayView<const uint8_t> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
+void Model::transform(Client& client, const AnimBase& base, int group, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
+    const int type = base.groups[group].type;
+    const ArrayView<const uint8_t> bones = base.groups[group].bones;
     if (type == ALPHA) {
         if (boneTriangles == nullptr || triangleAlpha == nullptr) return;
         if (forTriangles(bones, mask, [&](int i) { addAlpha(i, x); })) alphaChanged();
@@ -206,10 +215,11 @@ void Model::transform(Client& client, int type, ArrayView<const uint8_t> bones, 
     } else {
         if (client.partPoser.isOn()) {
             if (mask == ALL_PARTS) {
-                client.partPoser.change(client.pivot, type, bones, x, y, z);
+                client.partPoser.change(client.pivot, type, client.partPoser.unitsIn(group), x, y, z);
                 return;
             }
             client.partPoser.finish();  // and this one in the usual way
+            client.partPoser.begin(body(), &base);
         }
         const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
         if (SceneSaver* const saver = client.rasteriser.saver()) saver->addTransform(type, bones, x, y, z, mask, matrix);
@@ -220,6 +230,7 @@ void Model::transform(Client& client, int type, ArrayView<const uint8_t> bones, 
 
 // The same for the whole model.
 void Model::transformAll(Client& client, int type, int x, int y, int z) {
+    needVertices();
     if (type == ORIGIN) {
         client.pivot.x = x;
         client.pivot.y = y;

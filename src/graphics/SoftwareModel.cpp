@@ -215,6 +215,7 @@ Ref<SoftwareModel> SoftwareModel::joinedWith(const Ref<Model>& other) const {
     planeCount = 0;
     for (const SoftwareModel* part : parts) {
         const int count = part->triangleCount;
+        part->needVertices();
         copyElements(part->vertexX, 0, all.vertexX, vertices, part->vertexCount);
         copyElements(part->vertexY, 0, all.vertexY, vertices, part->vertexCount);
         copyElements(part->vertexZ, 0, all.vertexZ, vertices, part->vertexCount);
@@ -250,6 +251,7 @@ void SoftwareModel::needUnpacked() const {
 }
 
 void SoftwareModel::pack(Packing& packing) {
+    needVertices();
     if (isPacked() || vertexCount == 0 || boneVertices || boneTriangles) return;
     for (const Array<int>& places : {vertexX, vertexY, vertexZ})
         for (int i = 0; i < vertexCount; i++)
@@ -286,6 +288,7 @@ void SoftwareModel::pack(Packing& packing) {
 
 // The three corners of a triangle at a vertex have the same light, so that it is kept once.
 void SoftwareModel::packToMove() {
+    needVertices();
     if (isPacked() || vertexCount == 0) return;
     for (const Array<int>& places : {vertexX, vertexY, vertexZ})
         for (int i = 0; i < vertexCount; i++)
@@ -297,14 +300,10 @@ void SoftwareModel::packToMove() {
         isSmooth &= colorC_[i] != FLAT && colorC_[i] != HIDDEN;
     }
     const Ref<PackedToMove> packed = makeRef<PackedToMove>();
-    packed->vertices = Array<int16_t>(vertexCount * 3);
+    packed->vertices = Array<uint64_t>(vertexCount);
+    vertexloops::pack(vertexX.data(), vertexY.data(), vertexZ.data(), vertexCount, packed->vertices.data());
     packed->lights = Array<int16_t>(vertexCount);
     if (!isSmooth) packed->flats = Array<int16_t>(triangleCount);
-    for (int i = 0; i < vertexCount; i++) {
-        packed->vertices[i * 3] = (int16_t)vertexX[i];
-        packed->vertices[i * 3 + 1] = (int16_t)vertexY[i];
-        packed->vertices[i * 3 + 2] = (int16_t)vertexZ[i];
-    }
     // The light with a texture has been limited, so the other comes later
     for (const bool textured : {true, false}) {
         for (int i = 0; i < triangleCount; i++) {
@@ -339,14 +338,7 @@ void SoftwareModel::packToMove() {
     planes_ = nullptr;
 }
 
-void SoftwareModel::unpackVertices(int* x, int* y, int* z) const {
-    const int16_t* from = packedToMove_->vertices.data();
-    for (int i = 0; i < vertexCount; i++) {
-        x[i] = *from++;
-        y[i] = *from++;
-        z[i] = *from++;
-    }
-}
+void SoftwareModel::unpackVertices(int* x, int* y, int* z) const { vertexloops::unpack(packedToMove_->vertices.data(), vertexCount, x, y, z); }
 
 void SoftwareModel::unpackColors(const PackedToMove& from, int* a, int* b, int* c) const {
     const int16_t* const lights = from.lights.data();
@@ -412,8 +404,9 @@ void SoftwareModel::needColors() const {
     it.lateColors_ = nullptr;
 }
 
-Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool leavesColors) const {
+Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool toShow) const {
     needColors();
+    needVertices();
     if (!packedToMove_) needUnpacked();
     SoftwareModel& copy = *target.model;
     if (!copy.vertexX || copy.vertexX.length() < vertexCount) {
@@ -423,7 +416,11 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
     }
     copy.vertexCount = vertexCount;
     copy.triangleCount = triangleCount;
-    if (packedToMove_) {
+    copy.isPackedToShow_ = packedToMove_ && toShow;
+    if (copy.isPackedToShow_) {
+        if (!copy.packedToShow_ || copy.packedToShow_.length() < vertexCount) copy.packedToShow_ = Array<uint64_t>(vertexCount + 100);
+        copyElements(packedToMove_->vertices, 0, copy.packedToShow_, 0, vertexCount);
+    } else if (packedToMove_) {
         unpackVertices(copy.vertexX.data(), copy.vertexY.data(), copy.vertexZ.data());
     } else {
         copyElements(vertexX, 0, copy.vertexX, 0, vertexCount);
@@ -439,7 +436,7 @@ Ref<Model> SoftwareModel::copyTo(CopyTarget& target, bool shareAlpha, bool share
         else fillSpan(copy.triangleAlpha, 0, triangleCount, (int8_t)0);
     }
     copy.lateColors_ = nullptr;
-    if (shareColors && packedToMove_ && leavesColors) {
+    if (shareColors && packedToMove_ && toShow) {
         copy.triangleColors = triangleColors;
         copy.colorA_ = copy.colorB_ = copy.colorC_ = nullptr;
         copy.lateColors_ = packedToMove_;
@@ -503,6 +500,7 @@ Ref<Model> SoftwareModel::copyForAnimation(Client& client, bool shareAlpha, bool
 Ref<SoftwareModel> SoftwareModel::onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap* above, int x, int y, int z, bool mayChange) {
     needUnpacked();
     needColors();
+    needVertices();
     if (!isOnSlope(skew, bounds(), heights, above, x, y, z)) return Ref<SoftwareModel>(this);
     const Bounds box = bounds();
     const Array<int> fromY = vertexY;
@@ -543,6 +541,7 @@ void SoftwareModel::finishAnimation() {
 // Where its vertices are on the picture
 bool SoftwareModel::project(Client& client, const View& view) const {
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
+    needVertices();
     makeRoom(my, vertexCount, triangleCount);
     const int centerX = client.rasteriser.centerX, centerY = client.rasteriser.centerY;
     DrawnVertex* const vertices = my.vertices.data();
@@ -609,6 +608,7 @@ void SoftwareModel::handOver(Client& client, const View& view, int64_t key, bool
     }
     const Ref<SoftwareModel> kept = makeRef<SoftwareModel>(*this);
     if (!packedVertices_) {
+        needVertices();
         kept->packedVertices_ = Array<int16_t>(vertexCount * 3);
         int16_t* to = kept->packedVertices_.data();
         for (int i = 0; i < vertexCount; i++) {
@@ -638,6 +638,7 @@ void SoftwareModel::copyColorsForUnit() {
 }
 
 void SoftwareModel::getVertex(int vertex, int (&to)[3]) const {
+    needVertices();
     const bool isPacked = (bool)packedVertices_;
     to[0] = isPacked ? packedVertices_[vertex * 3] : vertexX[vertex];
     to[1] = isPacked ? packedVertices_[vertex * 3 + 1] : vertexY[vertex];
@@ -646,6 +647,7 @@ void SoftwareModel::getVertex(int vertex, int (&to)[3]) const {
 
 void SoftwareModel::getVertices(uint64_t* to) const {
     if (!packedVertices_) {
+        needVertices();
         vertexloops::pack(vertexX.data(), vertexY.data(), vertexZ.data(), vertexCount, to);
         return;
     }
@@ -742,6 +744,7 @@ void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, 
 
 // Sets the vertices seen from a camera that looks at x, y, z.
 void SoftwareModel::turnForDrawing(Client& client, int yaw, int roll, int pitch, int x, int y, int z) const {
+    needVertices();
     needColors();
     SoftwareModelWork::Hidden& my = *client.softwareModelWork.hidden;
     needUnpacked();

@@ -43,6 +43,7 @@ Ref<Model> HintArrows::make(int modelId, int angle, int x, int y, int height, Mo
     const auto rise = [&](int atX, int atY) { return client_.scene.getTileHeight(client_.user.plane, x + atX, y + atY) - height; };
     const Bounds& area = body.bounds();
     if (rise(area.minX, area.minZ) != 0 || rise(area.maxX, area.maxZ) != 0) {
+        model->needVertices();
         for (int i = 0; i < model->vertexCount; i++) model->vertexY.at(i) += rise(model->vertexX.at(i), model->vertexZ.at(i));
         model->verticesChanged();
     }

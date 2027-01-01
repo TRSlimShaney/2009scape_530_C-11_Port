@@ -109,6 +109,7 @@ Ref<Model> CharacterShadow::make(const Look& look, const Pose& pose) {
 
     const auto groundAt = [&](int x, int z) { return client_.scene.getTileHeight(client_.user.plane, pose.fineX + x, pose.fineY + z); };
     if (groundAt(minX, minZ) != pose.height || groundAt(maxX, maxZ) != pose.height) {
+        model->needVertices();
         for (int i = 0; i < model->vertexCount; i++) model->vertexY.at(i) += groundAt(model->vertexX.at(i), model->vertexZ.at(i)) - pose.height;
         model->verticesChanged();
     }

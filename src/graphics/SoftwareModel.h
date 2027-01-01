@@ -98,9 +98,9 @@ private:
         // Instead of the light on a FLAT triangle, which has 15 bits
         enum : int16_t { OF_VERTICES = INT16_MIN, NOTHING, BLACK };
 
-        Array<int16_t> vertices;  // x, y and z of each
-        Array<int16_t> lights;    // on each vertex
-        Array<int16_t> flats;     // of each triangle, or missing if all have the lights of their vertices
+        Array<uint64_t> vertices;  // x, y, z and 0 of each, in 16 bits
+        Array<int16_t> lights;     // on each vertex
+        Array<int16_t> flats;      // of each triangle, or missing if all have the lights of their vertices
     };
     Ref<PackedToMove> packedToMove_;
     Ref<PackedToMove> lateColors_;  // of a copy: it has none yet, as they are only needed by drawAsUnit (see needColors)
@@ -115,7 +115,7 @@ private:
         return packedColors_.length() == kinds ? 0 : -(packedColors_[kinds + triangle / 8] >> triangle % 8 * 2 & 3);
     }
 
-    Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool leavesColors = false) const;
+    Ref<Model> copyTo(CopyTarget& target, bool shareAlpha, bool shareColors, bool toShow = false) const;  // toShow: leaves out what only is needed for more than animating it and giving it to Rasteriser::taker
 
     virtual void colorsChanged() override { shadesOutdated_ = true; }
     virtual void finishAnimation() override;

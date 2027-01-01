@@ -17,8 +17,13 @@ void measure(const int* x, const int* y, const int* z, int count, Extent& to);
 // x, y, z and 0 of each, in 16 bits
 void pack(const int* x, const int* y, const int* z, int count, uint64_t* to);
 
+// The same for vertices that are like that already
+void measure(const uint64_t* vertices, int count, Extent& to);
+void unpack(const uint64_t* vertices, int count, int* x, int* y, int* z);
+
 // One after the other on every computer: for what is left over, and to compare
 void measurePlainly(const int* x, const int* y, const int* z, int count, Extent& to);  // what "to" has already counts, too
+void measurePlainly(const uint64_t* vertices, int count, Extent& to);
 void packPlainly(const int* x, const int* y, const int* z, int count, uint64_t* to);
 
 } // namespace vertexloops

@@ -40,6 +40,10 @@ public:
     int triangleCount = 0;
     // The arrays may be longer than the counts, and may be shared with other models.
     Array<int> vertexX, vertexY, vertexZ;
+    // Not in the original: a copy of a model for a console's vector unit has its vertices as that takes them, in packedToShow,
+    // and nothing of use in the three arrays until this was called. Mesh and Model do so by themselves.
+    void needVertices() const { if (isPackedToShow_) unpackToShow(); }
+    const uint64_t* packedToShow() const { return isPackedToShow_ ? packedToShow_.data() : nullptr; }  // x, y, z and 0 of each, in 16 bits
 
     void rotateX(int angle);
     void rotateY(int angle);
@@ -62,6 +66,8 @@ public:
 
 protected:
     Ref<Bounds> bounds_ = makeRef<Bounds>();
+    Array<uint64_t> packedToShow_;
+    mutable bool isPackedToShow_ = false;
 
     Mesh() = default;
     Mesh(const Mesh& other);  // shares the vertices
@@ -71,6 +77,9 @@ protected:
     static bool isOnSlope(int skew, const Bounds& bounds, const HeightMap& heights, const HeightMap* above, int x, int y, int z);
     // Sets vertexY to fromY changed for the slope, for all kinds except TILT.
     void skewToTerrain(int skew, int amount, const Bounds& bounds, const Array<int>& fromY, const HeightMap& heights, const HeightMap* above, int x, int y, int z);
+
+private:
+    void unpackToShow() const;
 };
 
 } // namespace rt4
