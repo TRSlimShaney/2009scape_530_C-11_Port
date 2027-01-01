@@ -23,6 +23,7 @@ struct AnimBase : Object {
         int type;  // of transformation
         bool movesShadow;
         int parts;  // of a body that have it, a bit each
+        int lastOrigin;  // the last group up to this one that is an ORIGIN, or -1
         UniqueArray<uint8_t> bones;
     };
     const int id;
@@ -42,14 +43,15 @@ struct AnimFrame : Object {
     std::vector<Move> moves;  // by group
     bool changesAlpha = false, changesColors = false;
 
-    AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base);
+    AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : AnimFrame(bytes.data(), bytes.length(), base) {}
+    AnimFrame(const int8_t* bytes, int length, const Ref<AnimBase>& base);
 };
 
 // Not in the original: the frames that several sets have unpacked last. In a crowd many do the same, but each is at another
 // frame of it.
 class RecentFrames : public Object {
 public:
-    static const int PLACES = 128;  // about 60 KB
+    static const int SETS = 64, OF_EACH = 4;  // about 120 KB
 
     int newSet() { return sets_++; }
     Ref<AnimFrame>& at(int set, int number, bool& isIt);  // the place for that frame, and whether it is there
@@ -59,7 +61,7 @@ private:
         int set = -1, number = -1;
         Ref<AnimFrame> frame;
     };
-    Place places_[PLACES];
+    Place places_[SETS][OF_EACH];  // a frame can only be in one of them, with the last asked for first
     int sets_ = 0;
 };
 

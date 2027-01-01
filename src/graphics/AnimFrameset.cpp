@@ -1,6 +1,7 @@
 #include "graphics/AnimFrameset.h"
 
 #include <algorithm>
+#include <cstring>
 #include <map>
 
 #include "core/ErrorLog.h"
@@ -20,23 +21,48 @@ AnimBase::AnimBase(int id, const Array<int8_t>& bytes) : id(id) {
     for (Group& group : groups) {
         for (uint8_t& bone : group.bones) bone = (uint8_t)buffer.g1();
     }
+    int origin = -1;
+    for (int i = 0; i < groups.length(); i++) {
+        if (groups[i].type == transformation::ORIGIN) origin = i;
+        groups[i].lastOrigin = origin;
+    }
 }
 
-AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : base(base) {
-    Buffer header(bytes), values(bytes);
-    header.offset = 2;
-    const int count = header.g1();
-    values.offset = header.offset + count;
-    int origin = -1, usedOrigin = -1;
-    moves.reserve((size_t)std::count_if(bytes.begin() + std::min(3, bytes.length()), bytes.begin() + std::min(3 + count, bytes.length()), [](int8_t has) { return has != 0; }));
-    for (int i = 0; i < count; i++) {
-        const int type = base->groups.at(i).type;
-        if (type == transformation::ORIGIN) origin = i;
-        const int has = header.g1();
-        if (has == 0) continue;
+// A byte for each group says what it has, which is nothing for most. Then come the numbers.
+AnimFrame::AnimFrame(const int8_t* bytes, int length, const Ref<AnimBase>& base) : base(base) {
+    if (length < 3) throwIndexOutOfBounds(length);
+    const uint8_t* const header = reinterpret_cast<const uint8_t*>(bytes) + 3;
+    const int count = header[-1];
+    if (3 + count > length || count > base->groups.length()) throwIndexOutOfBounds(count);
+    uint8_t which[256];
+    int whichCount = 0;
+    for (int i = 0; i < count;) {
+        uint64_t eight;
+        if (i + 8 <= count && (std::memcpy(&eight, header + i, 8), eight == 0)) {
+            i += 8;
+            continue;
+        }
+        for (const int end = std::min(i + 8, count); i < end; i++) {
+            if (header[i] != 0) which[whichCount++] = (uint8_t)i;
+        }
+    }
+    moves.reserve((size_t)whichCount);
+    const uint8_t* value = header + count;
+    const uint8_t* const end = reinterpret_cast<const uint8_t*>(bytes) + length;
+    const auto next = [&]() -> int {  // as Buffer::gsmart
+        if (value >= end || (*value >= 128 && end - value < 2)) throwIndexOutOfBounds(length);
+        if (*value < 128) return *value++ - 64;
+        value += 2;
+        return (value[-2] << 8 | value[-1]) - 0xC000;
+    };
+    int usedOrigin = -1;
+    for (int k = 0; k < whichCount; k++) {
+        const int i = which[k], has = header[i];
+        const AnimBase::Group& group = base->groups[i];
+        const int type = group.type, origin = group.lastOrigin;
         if (type == transformation::ORIGIN) usedOrigin = i;
         const auto read = [&](int axis) -> int16_t {
-            return (int16_t)((has & axis) != 0 ? values.gsmart() : type == transformation::SCALE ? 128 : 0);
+            return (int16_t)((has & axis) != 0 ? next() : type == transformation::SCALE ? 128 : 0);
         };
         Move move;
         move.group = (int16_t)i;
@@ -53,18 +79,22 @@ AnimFrame::AnimFrame(const Array<int8_t>& bytes, const Ref<AnimBase>& base) : ba
         changesColors |= type == transformation::COLOR;
         moves.push_back(move);
     }
-    if (values.offset != bytes.length()) throw Error();
+    if (value != end) throw Error();
 }
 
 Ref<AnimFrame>& RecentFrames::at(int set, int number, bool& isIt) {
-    Place& place = places_[(uint32_t)(set * 37 + number) % PLACES];
-    isIt = place.set == set && place.number == number && place.frame != nullptr;
+    Place* const places = places_[(uint32_t)(set * 37 + number) % SETS];
+    int at = 0;
+    while (at < OF_EACH - 1 && (places[at].set != set || places[at].number != number)) at++;
+    Place& first = places[0];
+    for (; at > 0; at--) std::swap(places[at], places[at - 1]);  // the last place is the first now, and the others come after it
+    isIt = first.set == set && first.number == number && first.frame != nullptr;
     if (!isIt) {
-        place.set = set;
-        place.number = number;
-        place.frame = nullptr;
+        first.set = set;
+        first.number = number;
+        first.frame = nullptr;
     }
-    return place.frame;
+    return first.frame;
 }
 
 namespace {
@@ -186,9 +216,7 @@ Ref<AnimFrame> AnimFrameset::frame(int number) const {
     bool isKept = false;
     Ref<AnimFrame>* const recent = recent_ == nullptr ? nullptr : &recent_->at(recentSet_, number, isKept);
     if (isKept) return last_.frame = *recent;
-    const Array<int8_t> bytes(packed.length);
-    std::copy(bytes_.begin() + packed.start, bytes_.begin() + packed.start + packed.length, bytes.begin());
-    last_.frame = makeRef<AnimFrame>(bytes, bases_[packed.base]);
+    last_.frame = makeRef<AnimFrame>(bytes_.data() + packed.start, (int)packed.length, bases_[packed.base]);
     if (recent != nullptr) *recent = last_.frame;
     return last_.frame;
 }

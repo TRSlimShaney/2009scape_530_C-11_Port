@@ -182,7 +182,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
 
 // Two groups of functions beside each other, those with the most samples first
 void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
-    say("\n  THE CLIENT 15: %s\n  %-34s%s\n", title, leftName, rightName);
+    say("\n  THE CLIENT 16: %s\n  %-34s%s\n", title, leftName, rightName);
     const int ROWS = 22;  // a television shows 28 lines in all
     static samples::Share shares[2][ROWS];
     for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
@@ -219,10 +219,46 @@ bool isRealTime() { return reinterpret_cast<uintptr_t>(RealTime) == 1; }  // not
 bool isRealTime() { return std::getenv("REAL_TIME") != nullptr; }
 #endif
 
+// Memory.cpp against one byte after the other, at all places that differ: how many bytes are wrong
+int wrongCopies() {
+    void* (*volatile const copy)(void*, const void*, size_t) = std::memcpy;  // so that the compiler doesn't do it in its own way
+    void* (*volatile const move)(void*, const void*, size_t) = std::memmove;
+    void* (*volatile const fill)(void*, int, size_t) = std::memset;
+    enum { ALL = 320 };
+    static uint64_t room[3][ALL / 8];
+    uint8_t* const from = reinterpret_cast<uint8_t*>(room[0]);
+    uint8_t* const to = reinterpret_cast<uint8_t*>(room[1]);
+    uint8_t* const right = reinterpret_cast<uint8_t*>(room[2]);
+    int wrong = 0;
+    for (int count = 0; count < 200; count += count < 40 ? 1 : 13) {
+        for (int at = 0; at < 16 * 17; at++) {
+            const int first = at % 17, second = at / 17, back = 40 + first - second * 3;  // the last for places that overlap, in both directions
+            for (int kind = 0; kind < 3; kind++) {
+                for (int i = 0; i < ALL; i++) {
+                    from[i] = (uint8_t)(i * 7 + 1);
+                    to[i] = right[i] = (uint8_t)(i * 5 + 128);
+                }
+                if (kind == 0) {
+                    for (int i = 0; i < count; i++) right[second + i] = from[first + i];
+                    wrong += copy(to + second, from + first, (size_t)count) != to + second;
+                } else if (kind == 1) {
+                    for (int i = 0; i < count; i++) right[second + i] = (uint8_t)(first * 16 + 5);
+                    wrong += fill(to + second, first * 16 + 5, (size_t)count) != to + second;
+                } else {
+                    for (int i = 0; i < count; i++) right[40 + i] = to[back + i];
+                    wrong += move(to + 40, to + back, (size_t)count) != to + 40;
+                }
+                for (int i = 0; i < ALL; i++) wrong += to[i] != right[i];
+            }
+        }
+    }
+    return wrong;
+}
+
 void showCounts() {
     const Live& live = screen::scene();
     const int pictures = std::max(s_pictures, 1), scenes = std::max<int>(1, (int)live.counts.scenes);
-    say("\n  THE CLIENT 15: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
+    say("\n  THE CLIENT 16: how much there is\n\n  KB for the chip in each picture   %d\n", (int)(chain::counts.bytes / std::max<uint32_t>(1, chain::counts.sent) >> 10));
     say("    at most                         %d, %d were too much for one go\n", (int)(chain::counts.most >> 10), (int)chain::counts.split);
     say("    of the interface                %d, for %d parts of pictures\n", s_all.words / pictures / 64, s_all.pictures / pictures);
     say("    its pictures were sent again    %d times\n", s_all.cleared);
@@ -234,11 +270,12 @@ void showCounts() {
     const PoseCheck check;
     say("  animated by parts                 %d of %d others, by %d at most, %d wrong\n", check.other, check.all, check.most, check.packed);
     say("  vertices four at a time           %d wrong\n", wrongVertexLoops());
+    say("  bytes copied and filled           %d wrong\n", wrongCopies());
     if (!s_errors.empty()) say("\n%s", s_errors.c_str());
 }
 
 void showResults() {
-    say("\n  THE CLIENT 15: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
+    say("\n  THE CLIENT 16: milliseconds%s, %dx%d\n  %-21s%8s  %8s  %8s\n", isRealTime() ? " in real time" : "", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};

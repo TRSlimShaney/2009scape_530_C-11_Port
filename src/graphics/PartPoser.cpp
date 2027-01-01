@@ -109,7 +109,8 @@ void turnVertices(const Vector* columns, const uint16_t* vertices, const uint16_
 
 // The same for packed vertices, two at a time. ABOVE is not in the lower 16 bits of the result.
 #ifdef _EE
-void turnPairs(const Vector* columns, const uint16_t* from, const uint16_t* to, uint64_t* all) {
+void turnPacked(const Vector* columns, const uint16_t* from, const uint16_t* to, uint64_t* all) {
+    const uint16_t* second = from + ((to - from) & 1 ? 0 : 1);  // the first is done twice if they are odd: both are read before they are written
     __asm__ volatile(
         ".set push\n\t"
         ".set noreorder\n\t"
@@ -121,8 +122,9 @@ void turnPairs(const Vector* columns, const uint16_t* from, const uint16_t* to, 
         "vsub.xyzw $vf8, $vf8, $vf8\n"
         "1:\n\t"
         "lhu $8, 0(%[from])\n\t"
-        "lhu $9, 2(%[from])\n\t"
-        "addiu %[from], %[from], 4\n\t"
+        "lhu $9, 0(%[second])\n\t"
+        "addiu %[from], %[second], 2\n\t"
+        "addiu %[second], %[second], 4\n\t"
         "sll $8, $8, 3\n\t"
         "sll $9, $9, 3\n\t"
         "addu $8, $8, %[all]\n\t"
@@ -155,20 +157,12 @@ void turnPairs(const Vector* columns, const uint16_t* from, const uint16_t* to, 
         "bne %[from], %[to], 1b\n\t"
         "sd $11, 0($9)\n\t"
         ".set pop"
-        : [from] "+r"(from)
+        : [from] "+r"(from), [second] "+r"(second)
         : [columns] "r"(columns), [to] "r"(to), [all] "r"(all)
         : "$8", "$9", "$10", "$11", "memory");
 }
-#endif
-
-void turnPacked(const Vector* columns, const uint16_t* vertices, const uint16_t* end, uint64_t* all) {
-#ifdef _EE
-    const uint16_t* const evenEnd = vertices + ((end - vertices) & ~1);
-    if (evenEnd != vertices) turnPairs(columns, vertices, evenEnd, all);
-    if (evenEnd == end) return;
-    const uint16_t last[2] = {*evenEnd, *evenEnd};  // both are read before they are written
-    turnPairs(columns, last, last + 2, all);
 #else
+void turnPacked(const Vector* columns, const uint16_t* vertices, const uint16_t* end, uint64_t* all) {
     for (; vertices < end; vertices++) {
         uint64_t& vertex = all[*vertices];
         const float x = (float)(int16_t)vertex, y = (float)(int16_t)(vertex >> 16), z = (float)(int16_t)(vertex >> 32);
@@ -177,8 +171,8 @@ void turnPacked(const Vector* columns, const uint16_t* vertices, const uint16_t*
         const int toZ = (int)(columns[0].z * x + columns[1].z * y + columns[2].z * z + columns[3].z);
         vertex = (uint64_t)(uint16_t)toX | (uint64_t)(uint16_t)toY << 16 | (uint64_t)(uint16_t)toZ << 32;
     }
-#endif
 }
+#endif
 
 } // namespace
 
@@ -368,17 +362,29 @@ void PartPoser::changeGroups(ArrayView<const uint8_t> units, First first, Furthe
 void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> units, int x, int y, int z) {
     if (type == ORIGIN) {
         // The middle of what is there now: that of a unit's vertices moves as they do.
-        Vector all = {0, 0, 0, 0};
+        Vector all = {0, 0, 0, 0}, same = {0, 0, 0, 0};  // of units that come one after the other and are in the same group
+        int groupOfSame = STILL;
+        const auto add = [](Vector& to, const Vector& one) {
+            to.x += one.x;
+            to.y += one.y;
+            to.z += one.z;
+            to.w += one.w;
+        };
+        const auto addSame = [&] {
+            if (groupOfSame != STILL) turn(aligned<Matrix>(matrices_)[groupOfSame - 1].columns, &same, 1);
+            add(all, same);
+        };
         for (const int unit : units) {
             const int group = groupOf_[unit];
             if (group == NONE) continue;
-            Vector sum = sumOf(unit);
-            if (group != STILL) turn(aligned<Matrix>(matrices_)[group - 1].columns, &sum, 1);
-            all.x += sum.x;
-            all.y += sum.y;
-            all.z += sum.z;
-            all.w += sum.w;
+            if (group != groupOfSame) {
+                addSame();
+                same = {0, 0, 0, 0};
+                groupOfSame = group;
+            }
+            add(same, sumOf(unit));
         }
+        addSame();
         pivot.x = x;
         pivot.y = y;
         pivot.z = z;
@@ -406,9 +412,9 @@ void PartPoser::change(ModelPivot& pivot, int type, ArrayView<const uint8_t> uni
             columns[3] = {pivotX - scaleX * pivotX, pivotY - scaleY * pivotY, pivotZ - scaleZ * pivotZ, 1};
         } else {  // around z, then x, then y, as in posing::Rotation
             const float PART = 1.0f / 65536;
-            const float sinX = (float)MathUtils::sin.at(x) * PART, cosX = (float)MathUtils::cos.at(x) * PART;
-            const float sinY = (float)MathUtils::sin.at(y) * PART, cosY = (float)MathUtils::cos.at(y) * PART;
-            const float sinZ = (float)MathUtils::sin.at(z) * PART, cosZ = (float)MathUtils::cos.at(z) * PART;
+            const float sinX = (float)MathUtils::sin[x & 2047] * PART, cosX = (float)MathUtils::cos[x & 2047] * PART;
+            const float sinY = (float)MathUtils::sin[y & 2047] * PART, cosY = (float)MathUtils::cos[y & 2047] * PART;
+            const float sinZ = (float)MathUtils::sin[z & 2047] * PART, cosZ = (float)MathUtils::cos[z & 2047] * PART;
             const float ofX = -sinZ * sinX, ofY = cosZ * sinX;  // what the first two turns make of x and y on the z axis
             columns[0] = {ofX * sinY + cosZ * cosY, -sinZ * cosX, ofX * cosY - cosZ * sinY, 0};
             columns[1] = {ofY * sinY + sinZ * cosY, cosZ * cosX, ofY * cosY - sinZ * sinY, 0};

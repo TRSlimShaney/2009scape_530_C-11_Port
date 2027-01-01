@@ -96,9 +96,32 @@ void Model::applyShadowAnimation(Client& client, const Ref<AnimFrameset>& frames
 void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix) {
     const AnimBase& base = *frames.base;
     const auto isWanted = [&](int index) { return filter.empty() || filter[index] == filterValue || base.groups[index].type == ORIGIN; };
+    // Not in the original: a PartPoser works out a center only when something turns around it, or moves, which is often not so:
+    // the model may not have the bones.
+    PartPoser& poser = client.partPoser;
+    const bool usesPoser = poser.isOn();
+    int waiting = -1, waitingX = 0, waitingY = 0, waitingZ = 0;  // a group that is an ORIGIN
+    const auto settle = [&] {
+        if (waiting != -1) poser.change(client.pivot, ORIGIN, poser.unitsIn(waiting), waitingX, waitingY, waitingZ);
+        waiting = -1;
+    };
     const auto apply = [&](int index, int x, int y, int z) {
         const AnimBase::Group& group = base.groups[index];
-        transform(client, base, index, x, y, z, turnNormals, partMask & group.parts, matrix);
+        const int mask = partMask & group.parts;
+        if (usesPoser && mask == ALL_PARTS && group.type <= SCALE) {
+            if (group.type == ORIGIN) {
+                waiting = index;
+                waitingX = x;
+                waitingY = y;
+                waitingZ = z;
+            } else if (!poser.unitsIn(index).empty()) {
+                settle();
+                poser.change(client.pivot, group.type, poser.unitsIn(index), x, y, z);
+            }
+            return;
+        }
+        settle();
+        transform(client, base, index, x, y, z, turnNormals, mask, matrix);
     };
     const AnimFrame& first = *frames.first;
     if (!frames.second || frames.time == 0) {
@@ -107,6 +130,7 @@ void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bo
             if (move.origin != -1) apply(move.origin, 0, 0, 0);
             apply(move.group, move.x, move.y, move.z);
         }
+        settle();
         return;
     }
     const AnimFrame& second = *frames.second;
@@ -123,7 +147,7 @@ void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bo
         const AnimFrame::Move& a = isInFirst ? first.moves[nextFirst++] : still;
         const AnimFrame::Move& b = isInSecond ? second.moves[nextSecond++] : still;
         if (!isWanted(index)) continue;
-        const auto partWay = [&](int difference) { return divide(difference * time, duration); };
+        const auto partWay = [&](int difference) { return difference == 0 && duration != 0 ? 0 : divide(difference * time, duration); };
         int x = a.x, y = a.y, z = a.z;
         if ((a.flags & 2) != 0 || (b.flags & 1) != 0) {
             // stays until the next frame
@@ -142,6 +166,7 @@ void Model::applyFrames(Client& client, const Frames& frames, ArrayView<const bo
         if (origin != -1) apply(origin, 0, 0, 0);
         apply(index, x, y, z);
     }
+    settle();
 }
 
 void Model::turnQuarters(int clockwise, bool) {
