@@ -47,3 +47,5 @@ Triangles seen from behind are sent and turned, too, and only then left out.
 `client/build.sh` tells how to build it. It runs the test on the PC first, which also finds out which parts of the game's files it needs; these go into the program.
 
 A timer also looks about a thousand times a second at which function the console is in (`client/Samples.cpp`). The results are three pages that take turns: the times, the functions of the scene and of making models, and those of the interface and of the pictures that took longer than 200 milliseconds.
+
+What is not the scene is drawn by the graphics chip, at the television's 512 x 448: `src/graphics/ChipPainter` makes what the chip reads, and `client/Screen.cpp` sends it. On a PC `src/graphics/ChipScreen` stands for the chip; `-Drt4.console=sd -Drt4.native` shows the whole game that way.

@@ -141,8 +141,8 @@ const Bounds& Mesh::bounds() {
     bounds.maxY = (int16_t)maxY;
     bounds.minZ = (int16_t)minZ;
     bounds.maxZ = (int16_t)maxZ;
-    bounds.radius = (int16_t)truncToInt(std::sqrt((double)radius) + 0.99);
-    bounds.reach = (int16_t)truncToInt(std::sqrt((double)reach) + 0.99);
+    bounds.radius = (int16_t)wholeRootUp(radius);
+    bounds.reach = (int16_t)wholeRootUp(reach);
     bounds.valid = true;
     return bounds;
 }

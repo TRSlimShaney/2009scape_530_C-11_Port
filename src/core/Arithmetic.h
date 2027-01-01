@@ -1,6 +1,7 @@
 #ifndef RT4_CORE_ARITHMETIC_H
 #define RT4_CORE_ARITHMETIC_H
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 
@@ -70,6 +71,28 @@ inline int truncToInt(double value) {
     if (value >= 2147483647.0) return INT32_MAX;
     if (value <= -2147483648.0) return INT32_MIN;
     return (int)value;
+}
+
+// truncToInt(sqrt(value)), without the double that the processor of a PlayStation 2 lacks; 0 for what is less than 0.
+inline int wholeRoot(int value) {
+    if (value <= 0) return 0;
+    uint32_t root;
+#ifdef _EE
+    float near = (float)value;
+    __asm__("sqrt.s %0, %0" : "+f"(near));
+    root = (uint32_t)near;
+#else
+    root = (uint32_t)std::sqrt((float)value);
+#endif
+    while (root * root > (uint32_t)value) root--;  // a float is at most a little beside it
+    while ((root + 1) * (root + 1) <= (uint32_t)value) root++;
+    return (int)root;
+}
+
+// truncToInt(sqrt(value) + 0.99), the same way
+inline int wholeRootUp(int value) {
+    const int root = wholeRoot(value);
+    return root + ((int64_t)(value - root * root) * 10000 > (int64_t)root * 200 ? 1 : 0);
 }
 
 inline int bitsOf(float value) {

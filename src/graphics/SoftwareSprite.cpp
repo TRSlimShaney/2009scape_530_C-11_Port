@@ -10,6 +10,7 @@
 #include "core/Errors.h"
 #include "core/Arithmetic.h"
 #include "graphics/SoftwareBlit.h"
+#include "graphics/SpritePainting.h"
 
 namespace rt4 {
 
@@ -241,23 +242,39 @@ class PaletteSprite : public Sprite {
 public:
     PaletteSprite(const SpriteSize& size, const Array<Pixel>& pixels, const Array<int>& colors) : Sprite(size), pixels_(pixels), colors_(colors) {}
 
-    virtual void render(Client& client, int x, int y) override { copy(client, x, y, PutPixel()); }
-    virtual void renderAlpha(Client& client, int x, int y, int alpha) override { copy(client, x, y, PutPixelBlended{alpha}); }
+    virtual void render(Client& client, int x, int y) override {
+        if (!painting::draw(client, source(), x + xOffset, y + yOffset)) copy(client, x, y, PutPixel());
+    }
+    virtual void renderAlpha(Client& client, int x, int y, int alpha) override {
+        if (!painting::draw(client, source(), x + xOffset, y + yOffset, alpha)) copy(client, x, y, PutPixelBlended{alpha});
+    }
     virtual void renderHorizontalFlip(Client& client, int x, int y) override {
+        if (painting::drawMirrored(client, source(), x + innerWidth - width - xOffset, y + yOffset)) return;
         blit::copyMirrored(client, pixels_.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, from(PutPixel()));
     }
     virtual void renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) override {
+        if (painting::drawStretched(client, source(), *this, x, y, boxWidth, boxHeight)) return;
         if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels_.data(), width, stretch(x, y, boxWidth, boxHeight), from(PutPixel()));
     }
     virtual void renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) override {
+        if (painting::drawStretched(client, source(), *this, x, y, boxWidth, boxHeight, alpha)) return;
         if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels_.data(), width, stretch(x, y, boxWidth, boxHeight), from(PutPixelBlended{alpha}));
     }
-    virtual void renderAngled(Client& client, int x, int y, int angle, int zoom) override { drawAngled(client, *this, pixels_.data(), x, y, angle, zoom, from(PutAngled())); }
-    virtual void drawPixels(Client& client, int x, int y) override { copy(client, x, y, PutAll()); }
+    virtual void renderAngled(Client& client, int x, int y, int angle, int zoom) override {
+        if (!painting::drawAngled(client, source(), *this, x, y, angle, zoom)) drawAngled(client, *this, pixels_.data(), x, y, angle, zoom, from(PutAngled()));
+    }
+    virtual void drawPixels(Client& client, int x, int y) override {
+        if (!painting::draw(client, source(sizeof(Pixel) == 1), x + xOffset, y + yOffset)) copy(client, x, y, PutAll());
+    }
 
 private:
     const Array<Pixel> pixels_;
     const Array<int> colors_;
+    const PictureId id_, wholeId_;
+
+    painting::Source source(bool isWhole = false) const {
+        return {(isWhole ? wholeId_ : id_).get(), sizeof(Pixel) == 1 ? painting::Source::PLACES : painting::Source::PLACES_OPACITIES, width, height, pixels_.data(), colors_.data(), isWhole};
+    }
 
     template <typename PutColor>
     FromPalette<PutColor> from(const PutColor& put) const { return {colors_.data(), put}; }
@@ -296,6 +313,10 @@ Ref<Sprite> makeWithPalette(SoftwareSprite& sprite) {
     return makeRef<Made>(sprite, pixels, colors);
 }
 
+painting::Source sourceOf(const SoftwareSprite& sprite, bool isWhole = false) {
+    return {(isWhole ? sprite.wholeId : sprite.id).get(), sprite.hasOpacity() ? painting::Source::OPACITIES : painting::Source::COLORS, sprite.width, sprite.height, sprite.pixels.data(), nullptr, isWhole};
+}
+
 int clampColor(int value) { return std::max(1, std::min(value, 255)); }
 
 } // namespace
@@ -306,59 +327,76 @@ SoftwareSprite::SoftwareSprite(int width, int height) : pixels(width * height) {
 }
 
 void SoftwareSprite::render(Client& client, int x, int y) {
+    if (painting::draw(client, sourceOf(*this), x + xOffset, y + yOffset)) return;
     blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, Put());
 }
 
 void SoftwareSprite::renderAlpha(Client& client, int x, int y, int alpha) {
+    if (painting::draw(client, sourceOf(*this), x + xOffset, y + yOffset, alpha)) return;
     blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, PutBlended{alpha});
 }
 
 void SoftwareSprite::renderHorizontalFlip(Client& client, int x, int y) {
+    if (painting::drawMirrored(client, sourceOf(*this), x + innerWidth - width - xOffset, y + yOffset)) return;
     blit::copyMirrored(client, pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, Put());
 }
 
 void SoftwareSprite::renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) {
+    if (painting::drawStretched(client, sourceOf(*this), *this, x, y, boxWidth, boxHeight)) return;
     if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), Put());
 }
 
 void SoftwareSprite::renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) {
+    if (painting::drawStretched(client, sourceOf(*this), *this, x, y, boxWidth, boxHeight, alpha)) return;
     if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutBlended{alpha});
 }
 
-void SoftwareSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, pixels.data(), x, y, angle, zoom, Put()); }
+void SoftwareSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) {
+    if (!painting::drawAngled(client, sourceOf(*this), *this, x, y, angle, zoom)) drawAngled(client, *this, pixels.data(), x, y, angle, zoom, Put());
+}
 
 void SoftwareSprite::drawPixels(Client& client, int x, int y) {
+    if (painting::draw(client, sourceOf(*this, true), x + xOffset, y + yOffset)) return;
     blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, [](int& target, int pixel) { target = pixel; });
 }
 
 void SoftwareAlphaSprite::render(Client& client, int x, int y) {
+    if (painting::draw(client, sourceOf(*this), x + xOffset, y + yOffset)) return;
     blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacity());
 }
 
 void SoftwareAlphaSprite::renderAlpha(Client& client, int x, int y, int alpha) {
+    if (painting::draw(client, sourceOf(*this), x + xOffset, y + yOffset, alpha)) return;
     blit::copy(client, pixels.data(), width, height, x + xOffset, y + yOffset, PutOpacityBlended{alpha});
 }
 
 void SoftwareAlphaSprite::renderHorizontalFlip(Client& client, int x, int y) {
+    if (painting::drawMirrored(client, sourceOf(*this), x + innerWidth - width - xOffset, y + yOffset)) return;
     blit::copyMirrored(client, pixels.data(), width, height, x + innerWidth - width - xOffset, y + yOffset, PutOpacity());
 }
 
 void SoftwareAlphaSprite::renderResized(Client& client, int x, int y, int boxWidth, int boxHeight) {
+    if (painting::drawStretched(client, sourceOf(*this), *this, x, y, boxWidth, boxHeight)) return;
     if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacity());
 }
 
 void SoftwareAlphaSprite::renderAlpha(Client& client, int x, int y, int boxWidth, int boxHeight, int alpha) {
+    if (painting::drawStretched(client, sourceOf(*this), *this, x, y, boxWidth, boxHeight, alpha)) return;
     if (boxWidth > 0 && boxHeight > 0) blit::copyStretched(client, pixels.data(), width, stretch(x, y, boxWidth, boxHeight), PutOpacityBlended{alpha});
 }
 
-void SoftwareAlphaSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) { drawAngled(client, *this, pixels.data(), x, y, angle, zoom, PutOpacityBlended{256}); }
+void SoftwareAlphaSprite::renderAngled(Client& client, int x, int y, int angle, int zoom) {
+    if (!painting::drawAngled(client, sourceOf(*this), *this, x, y, angle, zoom)) drawAngled(client, *this, pixels.data(), x, y, angle, zoom, PutOpacityBlended{256});
+}
 
 void SoftwareSprite::drawClipped(Client& client, int x, int y, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
     if (client.raster.clipBottom - client.raster.clipTop != maskStarts.length()) throw StateError();
+    if (ChipPainter* const chip = client.raster.chip()) return chip->drawMasked(painting::clipOf(client), sourceOf(*this), x + xOffset, y + yOffset, maskStarts, maskWidths);
     blit::copyMasked(client, pixels.data(), width, height, x + xOffset, y + yOffset, maskStarts, maskWidths, Put());
 }
 
 void SoftwareSprite::drawRotatedFixed(Client& client, int x, int y, double angle) {
+    if (ChipPainter* const chip = client.raster.chip()) return chip->drawTurned({x, y, x + 20, y + 20}, sourceOf(*this), {(float)x + 10, (float)y + 10, 15, 15, (float)std::sin(angle), (float)std::cos(angle)});
     const int sine = truncToInt(std::sin(angle) * 65536.0);
     const int cosine = truncToInt(std::cos(angle) * 65536.0);
     TurnedArea<const int*> area = turnedArea(client, *this, x, y, sine, cosine, 15 << 16, 15 << 16, 10, 10);
@@ -367,6 +405,11 @@ void SoftwareSprite::drawRotatedFixed(Client& client, int x, int y, double angle
 }
 
 bool SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
+    if (ChipPainter* const chip = client.raster.chip()) {
+        const painting::Source source = sourceOf(*this);
+        chip->drawTurnedMasked(&source, {(float)(x + width / 2), (float)(y + height / 2), (float)anchorX, (float)anchorY, (float)std::sin((double)angle / 326.11) * (float)zoom / 256, (float)std::cos((double)angle / 326.11) * (float)zoom / 256}, x, y, maskStarts, maskWidths, height);
+        return true;
+    }
     const int sine = (truncToInt(std::sin((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     const int cosine = (truncToInt(std::cos((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     TurnedArea<const int*> area = turnedArea(client, *this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
@@ -376,6 +419,10 @@ bool SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int 
 }
 
 void SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) {
+    if (ChipPainter* const chip = client.raster.chip()) {
+        const painting::Source source = sourceOf(*this);
+        return chip->drawTurnedMasked(&source, {(float)(x + width / 2), (float)(y + height / 2), (float)anchorX, (float)anchorY, (float)std::sin((double)angle / 326.11), (float)std::cos((double)angle / 326.11)}, x, y, maskStarts, maskWidths, height);
+    }
     const int sine = truncToInt(std::sin((double)angle / 326.11) * 65536.0);
     const int cosine = truncToInt(std::cos((double)angle / 326.11) * 65536.0);
     TurnedArea<const int*> area = turnedArea(client, *this, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
@@ -395,6 +442,11 @@ SmallPicture::SmallPicture(const SoftwareSprite& from, int border) : width_(from
 }
 
 bool SmallPicture::renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) const {
+    if (ChipPainter* const chip = client.raster.chip()) {
+        chip->useMap(id_.get(), pixels_.data(), width_, height_, border_, (float)anchorX, (float)anchorY);
+        chip->drawTurnedMasked(nullptr, {(float)(x + width / 2), (float)(y + height / 2), (float)anchorX, (float)anchorY, (float)std::sin((double)angle / 326.11) * (float)zoom / 256, (float)std::cos((double)angle / 326.11) * (float)zoom / 256}, x, y, maskStarts, maskWidths, height);
+        return true;
+    }
     const int sine = (truncToInt(std::sin((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     const int cosine = (truncToInt(std::cos((double)angle / 326.11) * 65536.0) * zoom) >> 8;
     TurnedArea<SmallPixels> area(client, SmallPixels{pixels_.data(), width_, height_, border_}, width_ * height_, width_, x, y, sine, cosine, anchorX << 16, anchorY << 16, width / 2, height / 2);
@@ -408,6 +460,7 @@ void SoftwareSprite::makeTarget(Client& client) { client.raster.setSize(pixels, 
 void SoftwareSprite::flipHorizontal() {
     const Array<int> flipped = pixels.clone();  // others may use the old ones
     for (int y = 0; y < height; y++) std::reverse(flipped.data() + y * width, flipped.data() + (y + 1) * width);
+    changed();
     pixels = flipped;
     xOffset = innerWidth - width - xOffset;
 }
@@ -415,6 +468,7 @@ void SoftwareSprite::flipHorizontal() {
 void SoftwareSprite::flipVertical() {
     const Array<int> flipped(width * height);
     for (int y = 0; y < height; y++) std::copy_n(pixels.data() + (height - 1 - y) * width, width, flipped.data() + y * width);
+    changed();
     pixels = flipped;
     yOffset = innerHeight - height - yOffset;
 }
@@ -423,6 +477,7 @@ void SoftwareSprite::flipVertical() {
 void SoftwareSprite::resize(int left, int top, int newWidth, int newHeight) {
     const Array<int> resized(newWidth * newHeight);
     for (int y = 0; y < height; y++) std::copy_n(pixels.data() + y * width, width, resized.data() + (y + top) * newWidth + left);
+    changed();
     pixels = resized;
     width = newWidth;
     height = newHeight;
@@ -451,10 +506,12 @@ void SoftwareSprite::drawOutline(int rgb) {
                 outlined[at] = rgb;
         }
     }
+    changed();
     pixels = outlined;
 }
 
 void SoftwareSprite::drawShadow(int rgb) {
+    changed();
     for (int y = height - 1; y > 0; y--) {
         for (int x = width - 1; x > 0; x--) {
             const int at = x + y * width;
@@ -464,6 +521,7 @@ void SoftwareSprite::drawShadow(int rgb) {
 }
 
 void SoftwareSprite::adjustRgb(int red, int green, int blue) {
+    changed();
     for (int& pixel : pixels)
         if (pixel != 0) pixel = (clampColor(((pixel >> 16) & 0xFF) + red) << 16) + (clampColor(((pixel >> 8) & 0xFF) + green) << 8) + clampColor((pixel & 0xFF) + blue);
 }

@@ -5,6 +5,7 @@
 
 #include "core/Array.h"
 #include "core/UniqueArray.h"
+#include "graphics/PictureId.h"
 #include "graphics/Sprite.h"
 
 namespace rt4 {
@@ -15,6 +16,8 @@ class Client;
 class SoftwareSprite : public Sprite {
 public:
     Array<int> pixels;
+    PictureId id, wholeId;  // not in the original; wholeId: with the empty pixels. Whoever writes the pixels after they were drawn calls changed.
+    void changed() { id.changed(); wholeId.changed(); }
 
     SoftwareSprite(const SpriteSize& size, const Array<int>& pixels) : Sprite(size), pixels(pixels) {}
     SoftwareSprite(int width, int height);
@@ -70,6 +73,7 @@ public:
 private:
     const int width_, height_, border_;
     UniqueArray<uint16_t> pixels_;
+    const PictureId id_;
 };
 
 // One whose pixels have an opacity: 0xAARRGGBB

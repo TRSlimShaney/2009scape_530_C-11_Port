@@ -1,5 +1,7 @@
 #include "ui/GameView.h"
 
+#include "graphics/ChipPainter.h"
+
 #include "ui/DisplayMode.h"
 
 #include <cmath>
@@ -178,9 +180,13 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     if (client_.gl.enabled) {
         drawHd(client_, camera);
     } else {
-        client_.raster.fillRect(x, y, width, height, 0);
+        ChipPainter* const chip = client_.raster.chip();
+        client_.raster.paintWith(nullptr);
+        if (chip == nullptr || !client_.rasteriser.leavesOut) client_.raster.fillRect(x, y, width, height, 0);
         client_.sceneRenderer.draw(camera, client_.players.self->xFine >> 7, client_.players.self->yFine >> 7);
         client_.playerSight.finish();
+        client_.raster.paintWith(chip);
+        if (chip != nullptr) chip->drawScene(x, y, width, height);  // not in the original
         client_.rasteriser.zoom = 256;  // of the models in interfaces
     }
     client_.scene.removeMoving();

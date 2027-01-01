@@ -7,6 +7,7 @@
 
 #include "core/Errors.h"
 #include "core/Arithmetic.h"
+#include "graphics/ChipPainter.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/Raster.h"
 #include "graphics/Rasteriser.h"
@@ -16,6 +17,8 @@ namespace rt4 {
 
 
 namespace {
+
+ChipPainter::Clip clipOf(const SoftwareRaster& raster) { return {raster.clipLeft, raster.clipTop, raster.clipRight, raster.clipBottom}; }
 
 void fillRow(Client& client, int x, int y, int length, int color) {
     if (length > 0) std::fill_n(blit::targetRow(client, x, y), length, color);
@@ -32,6 +35,7 @@ void eachPixel(Client& client, int x, int y, int width, int height, const Put& p
 }
 
 void blendRect(Client& client, int x, int y, int width, int height, int color, int alpha) {
+    if (ChipPainter* const chip = client.raster.chip()) return chip->fill(clipOf(client.raster), x, y, width, height, color, alpha);
     eachPixel(client, x, y, width, height, [=](int& pixel) { pixel = blit::blend(color, pixel, alpha) & 0xFFFFFF; });
 }
 
@@ -46,7 +50,15 @@ void SoftwareRaster::setSize(const Array<int>& pixels, int width, int height) {
     resetClip();
 }
 
-void SoftwareRaster::clear() { std::fill_n(pixels.data(), width * height, 0); }
+void SoftwareRaster::paintWith(ChipPainter* painter) {
+    painter_ = painter;
+    painted_ = pixels.data();
+}
+
+void SoftwareRaster::clear() {
+    if (chip() != nullptr) return chip()->fill({0, 0, width, height}, 0, 0, width, height, 0);
+    std::fill_n(pixels.data(), width * height, 0);
+}
 
 void SoftwareRaster::setClip(int left, int top, int right, int bottom) {
     clipLeft = std::max(left, 0);
@@ -97,6 +109,7 @@ void SoftwareRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
         drawVerticalLine(x1, std::min(y1, y2), std::abs(y2 - y1) + 1, color);
         return;
     }
+    if (chip() != nullptr) return chip()->drawLine(clipOf(*this), x1, y1, x2, y2, color);
     if (x2 - x1 + y2 - y1 < 0) {
         std::swap(x1, x2);
         std::swap(y1, y2);
@@ -120,6 +133,10 @@ void SoftwareRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
 
 void SoftwareRaster::drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness) {
     if (x1 == x2 && y1 == y2) return;
+    if (chip() != nullptr) {
+        const ThickLine line(x1, y1, x2, y2, thickness);
+        return chip()->fillShape(clipOf(*this), line.x, line.y, color);
+    }
     const int offsetX = client_.rasteriser.left(), offsetY = client_.rasteriser.top();
     const ThickLine line(x1 - offsetX, y1 - offsetY, x2 - offsetX, y2 - offsetY, thickness);
     for (int i = 1; i <= 2; i++) {
@@ -143,11 +160,13 @@ void SoftwareRaster::drawRectAlpha(Client& client, int x, int y, int width, int 
 }
 
 void SoftwareRaster::fillRect(int x, int y, int width, int height, int color) {
+    if (chip() != nullptr) return chip()->fill(clipOf(*this), x, y, width, height, color);
     const blit::Clipped area(client_, x, y, width, height);
     for (int row = 0; row < area.height; row++) fillRow(client_, area.x, area.y + row, area.width, color);
 }
 
 void SoftwareRaster::fillRectAlpha(Client& client, int x, int y, int width, int height, int color, int alpha) {
+    if (ChipPainter* const chip = client.raster.chip()) return chip->fill(clipOf(client.raster), x, y, width, height, color, alpha);
     // Rounded down twice, unlike blend
     const int part = blit::scale(color, alpha) & 0xFFFFFF, rest = 256 - alpha;
     eachPixel(client, x, y, width, height, [=](int& pixel) { pixel = (blit::scale(pixel, rest) & 0xFFFFFF) + part; });
@@ -164,6 +183,10 @@ void SoftwareRaster::fillCircleAlpha(Client& client, int x, int y, int radius, i
 }
 
 void SoftwareRaster::clearMasked(int x, int y, ArrayView<const int> starts, ArrayView<const int> widths) {
+    if (chip() != nullptr) {
+        for (int i = 0; i < starts.length(); i++) chip()->fill(clipOf(*this), x + starts[i], y + i, widths[i], 1, 0);
+        return;
+    }
     for (int i = 0; i < starts.length(); i++) fillRow(client_, x + starts[i], y + i, widths[i], 0);
 }
 

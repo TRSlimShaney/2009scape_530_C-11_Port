@@ -1,4 +1,5 @@
 // The containers and helpers of src/core that no other test looks at closely.
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -87,6 +88,23 @@ void wrapping() {
     expect(sum == -4, "in place");
 }
 
+void roots() {
+    bool isRight = wholeRoot(-5) == 0 && wholeRootUp(-5) == 0;
+    const auto check = [&](int64_t value) {
+        if (value < 0 || value > 2147483647) return;
+        const double root = std::sqrt((double)value);
+        isRight &= wholeRoot((int)value) == (int)root && wholeRootUp((int)value) == (int)(root + 0.99);
+    };
+    for (int64_t root = 0; root <= 46341; root++) {
+        for (int beside = -2; beside <= 2; beside++) {
+            check(root * root + beside);
+            check(root * root + root / 50 + beside);  // where 0.99 more makes the next one of it
+        }
+    }
+    for (int64_t value = 0; value <= 2147483647; value += 9973) check(value);
+    expect(isRight, "whole roots");
+}
+
 void languages() {
     LocalizedText::setLanguage(1);
     expect(LocalizedText::of(Phrase::CANCEL) == "Abbrechen" && LocalizedText::of(Phrase::CHATCOL2) == "gr\xfcn:" && LocalizedText::of(Phrase::STABLE_CHATCOL2) == "green:", "German");
@@ -134,6 +152,7 @@ void interfacesInsideThemselves() {
 
 int main() {
     wrapping();
+    roots();
     encryption();
     objectCache();
     languages();

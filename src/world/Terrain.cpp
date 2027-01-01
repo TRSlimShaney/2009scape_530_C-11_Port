@@ -148,7 +148,7 @@ void light(Client& client, const GroundLevel& ground, const Grid<int>& heights, 
         lightZ = truncToInt(client.atmosphere.lightPosition[2]);
         ambient = 96;
     }
-    const int length = truncToInt(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
+    const int length = wholeRoot(lightX * lightX + lightY * lightY + lightZ * lightZ);
     const int strength = (length * (client.gl.enabled ? 1024 : 768)) >> 8;
     for (int x = 1; x < SIZE - 1; x++) {
         for (int y = 1; y < SIZE - 1; y++) {
@@ -159,7 +159,7 @@ void light(Client& client, const GroundLevel& ground, const Grid<int>& heights, 
                 continue;
             }
             const int slopeX = heights.at(x + 1, y) - heights.at(x - 1, y), slopeZ = heights.at(x, y + 1) - heights.at(x, y - 1);
-            const int size = truncToInt(std::sqrt((double)(slopeX * slopeX + slopeZ * slopeZ + 65536)));
+            const int size = wholeRoot(slopeX * slopeX + slopeZ * slopeZ + 65536);
             const int facing = divide(slopeX << 8, size) * lightX + divide(-65536, size) * lightY + divide(slopeZ << 8, size) * lightZ;
             colors.light[x][y] = divide(facing, strength) + ambient - (client.gl.enabled ? truncToInt((float)shadow * 1.7f) : shadow);
         }

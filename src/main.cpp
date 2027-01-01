@@ -8,6 +8,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <exception>
+#include <memory>
 #include <string>
 #include <vector>
 #include "core/Errors.h"
@@ -19,7 +20,9 @@
 #include "core/Options.h"
 #include "audio/PcmSound.h"
 #include "client/Client.h"
+#include "graphics/ChipScreen.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/SoftwareRaster.h"
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -77,6 +80,13 @@ int main(int argc, char** argv) {
         client = rt4::makeOwned<rt4::Client>();
         client->rasteriser.fillsAsChip = fillsAsChip || usesDepth;
         client->rasteriser.usesDepth = usesDepth;
+        // SD's picture as a PlayStation 2's chip draws it, at the television's size
+        std::string native;
+        std::unique_ptr<rt4::ChipScreen> screen;
+        if (rt4::ConsoleProfile::isSd() && rt4::options::get("rt4.native", native)) {
+            screen.reset(new rt4::ChipScreen(*client, rt4::ConsoleProfile::SD_OUTPUT_WIDTH, rt4::ConsoleProfile::SD_OUTPUT_HEIGHT));
+            client->raster.screenPainter = &screen->painter;
+        }
         client->start(rest);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "rt4: uncaught %s\n", e.what());

@@ -27,6 +27,7 @@
 #include "core/MemoryUse.h"
 #include "core/StringUtils.h"
 #include "gamepad/PadFocus.h"
+#include "graphics/ChipPainter.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/Flames.h"
 #include "graphics/Font.h"
@@ -41,6 +42,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareModel.h"
 #include "graphics/SoftwareRaster.h"
+#include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
 #include "script/OldScripts.h"
@@ -426,10 +428,27 @@ void drawModel(Client& client, const Placed& p) {
     }
 
     if (!client.gl.enabled) {
-        client.rasteriser.setCenter(centerX, centerY);
-        if (c.isNewer && c.model->isOrtho) castRef<SoftwareModel>(model)->drawWithoutPerspective(client, c.model->yAngle, roll, c.model->xAngle, x, y, z, c.model->zoom);
-        else model->draw(client, c.model->yAngle, roll, c.model->xAngle, x, y, z, -1);
-        client.rasteriser.resetCenter();
+        // Not in the original: a graphics chip gets it as a picture, as large as what is shown of it.
+        ChipPainter* const chip = client.raster.chip();
+        const int left = client.raster.clipLeft, top = client.raster.clipTop, width = client.raster.clipRight - left, height = client.raster.clipBottom - top;
+        if (chip != nullptr && (width <= 0 || height <= 0)) return;
+        Ref<SoftwareSprite> drawn;
+        {
+            const SoftwareRaster::SavedTarget saved(client.raster);
+            if (chip != nullptr) {
+                drawn = makeRef<SoftwareSprite>(width, height);
+                drawn->makeTarget(client);
+                client.rasteriser.prepare();
+            }
+            client.rasteriser.setCenter(chip == nullptr ? centerX : centerX - left, chip == nullptr ? centerY : centerY - top);
+            if (c.isNewer && c.model->isOrtho) castRef<SoftwareModel>(model)->drawWithoutPerspective(client, c.model->yAngle, roll, c.model->xAngle, x, y, z, c.model->zoom);
+            else model->draw(client, c.model->yAngle, roll, c.model->xAngle, x, y, z, -1);
+            client.rasteriser.resetCenter();
+        }
+        if (drawn != nullptr) {
+            drawn->render(client, left, top);
+            client.rasteriser.prepare();
+        }
         return;
     }
     if (c.model->isOrtho) {

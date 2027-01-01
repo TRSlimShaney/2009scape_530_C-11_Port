@@ -125,6 +125,22 @@ RawModel::RawModel(int maxVertices, int maxTriangles) {
     triangleBones = Array<int>(maxTriangles);
 }
 
+// Where the vertices of the joined model are. Not in the original, which looks through all of them for each corner.
+class RawModel::Places {
+public:
+    explicit Places(int count) : next_((size_t)count) {
+        size_t size = 16;
+        while (size < (size_t)count) size *= 2;
+        first_.assign(size, -1);
+    }
+
+    int& first(int x, int y, int z) { return first_[((uint32_t)x * 73856093u ^ (uint32_t)y * 19349663u ^ (uint32_t)z * 83492791u) >> 7 & (first_.size() - 1)]; }
+    int& next(int vertex) { return next_[(size_t)vertex]; }
+
+private:
+    std::vector<int> first_, next_;  // of those with the same hash; -1 after the last
+};
+
 RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
     bool types = false, priorities = false, alpha = false, bones = false, textures = false, mapped = false;
     int mappingCount = 0;
@@ -159,6 +175,7 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
     if (mapped) triangleMappings = Array<int8_t>(triangleCount);
     if (mappingCount > 0) mappings = Array<TextureMapping>(mappingCount);
 
+    Places places(vertexCount);
     vertexCount = 0;
     triangleCount = 0;
     mappingCount = 0;
@@ -179,17 +196,17 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
             }
             triangleColors.at(t) = model.triangleColors.at(j);
             triangleSources.at(t) = source;
-            triangleA.at(t) = (uint16_t)addVertex(model, model.triangleA.at(j), source);
-            triangleB.at(t) = (uint16_t)addVertex(model, model.triangleB.at(j), source);
-            triangleC.at(t) = (uint16_t)addVertex(model, model.triangleC.at(j), source);
+            triangleA.at(t) = (uint16_t)addVertex(places, model, model.triangleA.at(j), source);
+            triangleB.at(t) = (uint16_t)addVertex(places, model, model.triangleB.at(j), source);
+            triangleC.at(t) = (uint16_t)addVertex(places, model, model.triangleC.at(j), source);
         }
         for (int j = 0; model.mappings && j < model.mappings.length(); j++) {
             TextureMapping& mapping = mappings[mappingCount++];
             mapping = model.mappings[j];
             if (mapping.type == TextureMapping::FLAT) {
-                mapping.p = (int16_t)addVertex(model, mapping.p, source);
-                mapping.m = (int16_t)addVertex(model, mapping.m, source);
-                mapping.n = (int16_t)addVertex(model, mapping.n, source);
+                mapping.p = (int16_t)addVertex(places, model, mapping.p, source);
+                mapping.m = (int16_t)addVertex(places, model, mapping.m, source);
+                mapping.n = (int16_t)addVertex(places, model, mapping.n, source);
             }
             mapping.shiftU = mapping.shiftV = 0;  // the game loses these
         }
@@ -200,16 +217,18 @@ RawModel::RawModel(ArrayView<const Ref<RawModel>> models, int count) {
     vertexSources = copyOf(vertexSources, vertexCount);
 }
 
-int RawModel::addVertex(const RawModel& from, int vertex, int16_t source) {
+int RawModel::addVertex(Places& places, const RawModel& from, int vertex, int16_t source) {
     const int x = from.vertexX.at(vertex), y = from.vertexY.at(vertex), z = from.vertexZ.at(vertex);
-    const int* const xs = vertexX.data();
-    for (int i = 0; i < vertexCount; i++) {
-        if (xs[i] == x && vertexY.at(i) == y && vertexZ.at(i) == z) {
+    int& first = places.first(x, y, z);
+    for (int i = first; i != -1; i = places.next(i)) {
+        if (vertexX.at(i) == x && vertexY.at(i) == y && vertexZ.at(i) == z) {
             vertexSources.at(i) |= source;
             return i;
         }
     }
     const int added = vertexCount++;
+    places.next(added) = first;
+    first = added;
     vertexX.at(added) = x;
     vertexY.at(added) = y;
     vertexZ.at(added) = z;
@@ -575,7 +594,7 @@ void RawModel::calculateNormals() {
             y >>= 1;
             z >>= 1;
         }
-        const int length = std::max(1, (int)std::sqrt((double)(x * x + y * y + z * z)));
+        const int length = std::max(1, wholeRoot(x * x + y * y + z * z));
         Normal normal;
         normal.x = x * 256 / length;
         normal.y = y * 256 / length;

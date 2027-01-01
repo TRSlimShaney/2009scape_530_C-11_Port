@@ -50,3 +50,8 @@ _Bool compareExchange8(volatile void* at, void* expected, uint64_t value, int su
     *wanted = *to;
     return 0;
 }
+
+// The kit's own lock asks the system four times for each piece of memory; an interrupt must not ask for memory.
+struct _reent;
+void __malloc_lock(struct _reent* reent) { (void)reent; }
+void __malloc_unlock(struct _reent* reent) { (void)reent; }

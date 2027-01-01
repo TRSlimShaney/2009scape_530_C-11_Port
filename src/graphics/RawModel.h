@@ -107,7 +107,8 @@ public:
 private:
     void decode(const Array<int8_t>& bytes);
     void decodeOld(const Array<int8_t>& bytes);
-    int addVertex(const RawModel& from, int vertex, int16_t source);
+    class Places;
+    int addVertex(Places& places, const RawModel& from, int vertex, int16_t source);
 };
 
 } // namespace rt4

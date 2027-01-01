@@ -12,6 +12,7 @@
 #include "core/MemoryUse.h"
 #include "core/Object.h"
 #include "core/Random.h"
+#include "graphics/ChipPainter.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
 #include "graphics/FrameBuffer.h"
@@ -291,15 +292,29 @@ void WorldMap::draw(int x, int y, int width, int height) {
     shownHeight = truncToInt((float)(height * 2) / zoom);
 
     WorldMapDrawing::Area screen = {x, y, x + width, y + height};
-    if (client_.gl.enabled) {
+    ChipPainter* const chip = client_.raster.chip();  // not in the original
+    if (client_.gl.enabled || chip != nullptr) {
         if (s_picture == nullptr || s_picture->width != width || s_picture->height != height) s_picture = makeRef<SoftwareSprite>(width, height);
-        client_.raster.setSize(s_picture->pixels, width, height);
+        if (chip == nullptr) client_.raster.setSize(s_picture->pixels, width, height);
         screen = WorldMapDrawing::Area{0, 0, width, height};
     }
-    const WorldMapDrawing drawing(client_, *tiles, WorldMapDrawing::Area{shownX, shownY, viewX + halfWidth, viewY + halfHeight}, screen);
-    drawing.drawTiles();
-    drawing.drawIcons(highlightCount > 0 ? highlightedIcon : -1, highlightStrength() * 5);
-    drawing.drawLabels(labels, fonts, zoom);
+    const auto drawMap = [&] {
+        const WorldMapDrawing drawing(client_, *tiles, WorldMapDrawing::Area{shownX, shownY, viewX + halfWidth, viewY + halfHeight}, screen);
+        drawing.drawTiles();
+        drawing.drawIcons(highlightCount > 0 ? highlightedIcon : -1, highlightStrength() * 5);
+        drawing.drawLabels(labels, fonts, zoom);
+    };
+    if (chip != nullptr) {
+        {
+            const SoftwareRaster::SavedTarget saved(client_.raster);
+            s_picture->makeTarget(client_);
+            drawMap();
+        }
+        s_picture->changed();
+        s_picture->drawPixels(client_, x, y);
+    } else {
+        drawMap();
+    }
     if (client_.gl.enabled) {
         client_.glRaster.drawPixels(s_picture->pixels, x, y, width, height);
         client_.raster.pixels = nullptr;

@@ -5,6 +5,7 @@
 
 #include "core/Array.h"
 #include "graphics/Font.h"
+#include "graphics/PictureId.h"
 
 namespace rt4 {
 
@@ -26,6 +27,7 @@ protected:
 
 private:
     Array<int8_t> pixels_[256];  // not 0 where a character is
+    PictureId ids_[256];
 };
 
 } // namespace rt4

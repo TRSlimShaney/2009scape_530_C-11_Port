@@ -17,6 +17,7 @@
 #include "Layer.h"
 #include "Recording.h"
 #include "Samples.h"
+#include "Screen.h"
 #include "audio/PcmSound.h"
 #include "client/Client.h"
 #include "client/Loading.h"
@@ -28,7 +29,9 @@
 #include "core/OneThread.h"
 #include "core/Options.h"
 #include "core/Random.h"
+#include "graphics/ChipPainter.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/SoftwareRaster.h"
 #include "net/LoginManager.h"
 #include "platform/Platform.h"
 #include "ui/Cheat.h"
@@ -64,7 +67,10 @@ const int* s_picture = nullptr;
 int s_width = 0, s_height = 0;
 uint32_t s_hash = 0, s_hashes[6] = {};  // of the picture; and of its six parts, to see where a difference is
 uint32_t s_started = 0;                  // the television's pictures when the first part began
+ChipPainter::Counts s_all;               // of all pictures that are timed
+int s_pictures = 0;
 uint64_t s_took = 0;                     // since then, by the processor's clock
+ChipPainter* s_painter = nullptr;
 int s_slow[clocks::PHASES] = {};         // pictures that took longer than SLOW_AFTER
 const uint32_t SLOW_AFTER = 200;         // milliseconds
 int s_people[clocks::PHASES] = {}, s_npcs[clocks::PHASES] = {};
@@ -117,50 +123,11 @@ int crashed(EE_RegFrame* registers) {
     for (;;) {}
 }
 
-void showPicture() {
-    if (s_picture == nullptr) return;
-    int* const copy = static_cast<int*>(memalign(64, 512 * 448 * 4));
-    if (copy == nullptr) return;
-    for (int y = 0; y < 448; y++) {
-        const int* const row = s_picture + y * s_height / 448 * s_width;
-        for (int x = 0; x < 512; x++) {  // the middle of two neighbors
-            const int from = x * (s_width - 1) / 512, a = row[from] >> 1 & 0x7F7F7F, b = row[from + 1] >> 1 & 0x7F7F7F, c = a + b;
-            copy[y * 512 + x] = (int)(0x80000000u | (uint32_t)(c & 0xFF) << 16 | (uint32_t)(c & 0xFF00) | (uint32_t)(c >> 16 & 0xFF));
-        }
-    }
-    graph_initialize(0, 512, 448, GS_PSM_32, 0, 0);
-    dma_channel_initialize(DMA_CHANNEL_GIF, nullptr, 0);
-    dma_channel_fast_waits(DMA_CHANNEL_GIF);
-    static qword_t packet[128] __attribute__((aligned(64)));
-    qword_t* end = draw_texture_transfer(packet, copy, 512, 448, GS_PSM_32, 0, 512);
-    end = draw_texture_flush(end);
-    FlushCache(0);
-    dma_channel_send_chain(DMA_CHANNEL_GIF, packet, (int)(end - packet), 0, 0);
-    dma_channel_wait(DMA_CHANNEL_GIF, 0);
-    for (int i = 0; i < 100; i++) {  // for ten seconds
-        const uint32_t start = cpu_ticks();
-        while (cpu_ticks() - start < 29491200) {}
-    }
-}
-
 #else
 
 [[noreturn]] void waitForGood() {
     std::fflush(stdout);
     std::_Exit(0);
-}
-
-void showPicture() {
-    if (s_picture == nullptr) return;
-    std::FILE* const to = std::fopen("client-test.ppm", "wb");
-    if (to == nullptr) return;
-    std::fprintf(to, "P6\n%d %d\n255\n", s_width, s_height);
-    for (int i = 0; i < s_width * s_height; i++) {
-        const int c = s_picture[i];
-        const uint8_t bytes[3] = {(uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c};
-        std::fwrite(bytes, 1, 3, to);
-    }
-    std::fclose(to);
 }
 
 #endif
@@ -195,7 +162,7 @@ void worst(const char* name, uint32_t clocks::Times::*which) {
 
 // Two groups of functions beside each other, those with the most samples first
 void showFunctions(const char* title, samples::Group left, const char* leftName, samples::Group right, const char* rightName) {
-    say("\n  THE CLIENT 5: %s\n  %-34s%s\n", title, leftName, rightName);
+    say("\n  THE CLIENT 6: %s\n  %-34s%s\n", title, leftName, rightName);
     const int ROWS = 22;  // a television shows 28 lines in all
     static samples::Share shares[2][ROWS];
     for (int i = 0; i < ROWS; i++) shares[0][i] = samples::most(left, i);
@@ -225,7 +192,7 @@ void waitSeconds(uint32_t seconds) {
 #endif
 
 void showResults() {
-    say("\n  THE CLIENT 5: milliseconds, %dx%d\n  %-21s%8s  %8s  %8s\n", s_width, s_height, "", "quiet", "crowd", "fight");
+    say("\n  THE CLIENT 6: milliseconds, %dx%d\n  %-21s%8s  %8s  %8s\n", s_width, s_height, "", "quiet", "crowd", "fight");
     say("  %-21s", "players, NPCs");
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("%5d,%3d ", s_people[phase], s_npcs[phase]);
     int64_t steps[clocks::PHASES] = {}, frames[clocks::PHASES] = {};
@@ -253,6 +220,7 @@ void showResults() {
     say("  check %08X:", (unsigned)s_hash);
     for (const uint32_t hash : s_hashes) say(" %04X", (unsigned)((hash >> 16 ^ hash) & 0xFFFF));
     const int tenths = (int)(s_took / clocks::ticksPerMillisecond() / 100), television = (int)((uint64_t)(samples::televised() - s_started) * 1001 / 6000);
+    say("\n  chip: %d KB a picture, %d shapes, %d parts of pictures, %d KB copied, %d times full", s_all.words / std::max(s_pictures, 1) / 64, s_all.fills / std::max(s_pictures, 1), s_all.pictures / std::max(s_pictures, 1), s_all.uploaded >> 10, s_all.cleared);
     say("\n  all of it: %d.%d seconds, by the television %d.%d\n", tenths / 10, tenths % 10, television / 10, television % 10);
 #ifndef _EE
     for (int phase = clocks::QUIET; phase < clocks::PHASES; phase++) say("steps %u, pictures %u, list %u, posing %u\n", clocks::all[phase].steps, clocks::all[phase].frames, clocks::all[phase].calls[clocks::TRIANGLES], clocks::all[phase].calls[clocks::POSING]);
@@ -289,10 +257,24 @@ void show(const int* pixels, int width, int height) {
     s_height = height;
 }
 
+void noteCounts() {
+    const ChipPainter::Counts& counts = s_painter->counts;
+    static int last = -1;
+    if (counts.words != last && counts.words != 0) {
+        s_pictures++;
+        s_all.fills += counts.fills;
+        s_all.pictures += counts.pictures;
+        s_all.uploaded += counts.uploaded;
+        s_all.words += counts.words;
+        s_all.cleared += counts.cleared;
+    }
+    last = counts.words;
+}
+
 void idle() {
     Client& client = *s_client;
     static int lastState = -1, lastPart = -1;
-    static int64_t titleAt = 0, endAt = 0;
+    static int64_t titleAt = 0, endAt = 0, hashedAt = 0;
     static bool isStarted = false, isKeyDown = false;
     static uint32_t last = 0;
     const uint32_t now = clocks::ticks(), took = now - last;
@@ -331,13 +313,22 @@ void idle() {
     clocks::phase = clocks::START;
     for (int phase = clocks::QUIET; phase < clocks::PHASES && client.state == Client::PLAYING; phase++) {
         if (time < FROM[phase] || time >= FROM[phase] + LENGTH) continue;
-        if (s_people[phase] == 0) say("  part %d of 3\n", phase);
         if (s_people[clocks::QUIET] == 0) s_started = samples::televised();
         clocks::phase = (clocks::Phase)phase;
         s_people[phase] = client.players.size + 1;
         s_npcs[phase] = client.npcs.size;
     }
-    if (endAt == 0 && time > FROM[clocks::FIGHT] + LENGTH && s_picture != nullptr) {
+    // The pictures that are timed go to the graphics chip. Then comes one of the software renderer, whose pixels can be looked
+    // at, and a last one of both.
+    if (clocks::phase != clocks::START && client.raster.screenPainter == nullptr) {
+        screen::turnOn();
+        client.raster.screenPainter = s_painter;
+    }
+    if (clocks::phase != clocks::START) noteCounts();
+    if (hashedAt == 0 && time > FROM[clocks::FIGHT] + LENGTH) {
+        hashedAt = layer::now;
+        client.raster.screenPainter = nullptr;
+    } else if (endAt == 0 && hashedAt != 0 && layer::now - hashedAt > 100000000) {
         endAt = layer::now;
         s_hash = 2166136261u;
         for (uint32_t& hash : s_hashes) hash = s_hash;
@@ -348,7 +339,8 @@ void idle() {
             s_hash = (s_hash ^ color) * 16777619u;
         }
         client.rasteriser.leavesOut = client.rasteriser.fillsAsChip = client.rasteriser.usesDepth = false;  // and now one picture with everything
-        say("  a last picture\n");
+        client.raster.screenPainter = s_painter;
+        screen::hasScene = true;
     } else if (endAt != 0 && layer::now - endAt > 100000000) {
         layer::finish(0);
     }
@@ -379,10 +371,11 @@ void finish(int) {
 #endif
         waitForGood();
     }
-    showPicture();
 #ifdef _EE
+    waitSeconds(15);  // the last picture is on the television
     showPages();
 #else
+    screen::save("client-test.ppm");
     showResults();
 #endif
     waitForGood();
@@ -464,6 +457,7 @@ int main(int argc, char** argv) {
     s_client = client.get();
     client->rasteriser.fillsAsChip = client->rasteriser.usesDepth = client->rasteriser.leavesOut = true;
     client->playerSight.isOn = false;  // it looks at the picture, which isn't there: everybody counts as seen
+    s_painter = &screen::start(*client);
     client->start({});
     layer::finish(1);
 }

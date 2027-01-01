@@ -8,6 +8,7 @@
 namespace rt4 {
 
 class Client;
+class ChipPainter;
 class FrameBuffer;
 
 // The picture the software renderer draws on, and Raster's shapes on it
@@ -21,6 +22,12 @@ public:
     Array<int> pixels;  // 0x00RRGGBB
     int width = 0, height = 0;
     Owned<FrameBuffer> frameBuffer;  // the game's own picture, for the window
+
+    // Not in the original: while it is there, what is drawn on the picture it was set for goes to a graphics chip instead.
+    // Shapes, sprites and fonts ask; whatever writes the pixels itself has to be left out.
+    ChipPainter* screenPainter = nullptr;  // for the game's picture; null if the software renderer draws it
+    void paintWith(ChipPainter* painter);
+    ChipPainter* chip() const { return painter_ != nullptr && pixels.data() == painted_ ? painter_ : nullptr; }
 
     int clipLeft = 0, clipTop = 0, clipRight = 0, clipBottom = 0;
     // Null, or for each row of the clip where the part starts that text is drawn in, and how long it is
@@ -60,6 +67,10 @@ public:
     static void fillRectAlpha(Client& client, int x, int y, int width, int height, int color, int alpha);
     static void fillCircleAlpha(Client& client, int x, int y, int radius, int color, int alpha);
     void clearMasked(int x, int y, ArrayView<const int> starts, ArrayView<const int> widths);  // to black, for each row from y on
+
+private:
+    ChipPainter* painter_ = nullptr;
+    const int* painted_ = nullptr;
 };
 
 } // namespace rt4

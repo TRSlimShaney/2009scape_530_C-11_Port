@@ -5,6 +5,7 @@
 
 #include "core/Array.h"
 #include "graphics/IndexedSprite.h"
+#include "graphics/PictureId.h"
 
 namespace rt4 {
 
@@ -15,6 +16,7 @@ class SoftwareIndexedSprite : public IndexedSprite {
 public:
     Array<int8_t> pixels;
     Array<int> palette;
+    PictureId id;  // not in the original
 
     SoftwareIndexedSprite(const SpriteSize& size, const Array<int8_t>& pixels, const Array<int>& palette)
         : IndexedSprite(size), pixels(pixels), palette(palette) {}

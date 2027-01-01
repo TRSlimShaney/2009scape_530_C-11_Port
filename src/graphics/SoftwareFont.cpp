@@ -8,6 +8,7 @@
 #include "graphics/Raster.h"
 #include "graphics/SoftwareBlit.h"
 #include "graphics/SpriteFile.h"
+#include "graphics/SpritePainting.h"
 
 namespace rt4 {
 
@@ -25,6 +26,13 @@ SoftwareFont::SoftwareFont(const Array<int8_t>& data, const SpriteFile& sprites)
 void SoftwareFont::drawGlyph(Client& client, int character, int x, int y, int color, int alpha) {
     const Glyph& glyph = glyphs_[character];
     const int8_t* const pixels = pixels_[character].data();
+    if (ChipPainter* const chip = client.raster.chip()) {
+        if (glyph.width <= 0 || glyph.height <= 0) return;
+        const painting::Source source = {ids_[character].get(), painting::Source::MASK, glyph.width, glyph.height, pixels, nullptr, false};
+        if (client.raster.lineMaskStarts.empty() || alpha != 256) painting::draw(client, source, x, y, alpha, color);
+        else chip->drawMasked(painting::clipOf(client), source, x, y, client.raster.lineMaskStarts, client.raster.lineMaskWidths, color);
+        return;
+    }
     if (alpha != 256) {
         const int part = blit::scale(color, alpha), rest = 256 - alpha;
         blit::copy(client, pixels, glyph.width, glyph.height, x, y, [part, rest](int& target, int8_t pixel) {

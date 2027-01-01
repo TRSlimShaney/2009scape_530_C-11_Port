@@ -129,7 +129,7 @@ SoftwareModel::SoftwareModel(Client& client, RawModel& raw, int ambient, int con
         }
     }
 
-    const int length = (int)std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ));
+    const int length = wholeRoot(lightX * lightX + lightY * lightY + lightZ * lightZ);
     const int strength = contrast * length >> 8;
     const Array<Normal>& normals = raw.mergedNormals ? raw.mergedNormals : raw.vertexNormals;
     const auto lightOn = [&](const Normal& normal, int divisor) {

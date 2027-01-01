@@ -218,6 +218,10 @@ void MiniMap::drawPicture(const Component& component, int x, int y) {
         castRef<GlSprite>(client_.miniMapPicture.sprite)->renderRotated(client_, x, y, component.width, component.height, middleX, middleY, mapAngle(client_), extraZoom + 256, castRef<GlSprite>(component.getSprite(client_, false)));
         return;
     }
+    if (client_.raster.chip() != nullptr) {
+        turnPicture(component, x, y, middleX, middleY);
+        return;
+    }
     const Component::ClickMask& mask = *component.clickMask;
     const int rows = std::min(component.height, mask.starts.length());
     const Look look = {{client_.miniMapPicture.timesDrawn(), middleX, middleY, mapAngle(client_), extraZoom, component.id, x, y, component.width, rows, client_.raster.width, client_.raster.height}};

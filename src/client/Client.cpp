@@ -35,6 +35,7 @@
 #include "graphics/Flames.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
+#include "graphics/ChipPainter.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlModel.h"
@@ -714,7 +715,15 @@ void draw(Client& client, bool isEverything) {
             client.fonts.drawTextOnScreen(false, percent == -1 ? LocalizedText::of(Phrase::LOADING) : LocalizedText::of(Phrase::LOADING) + "<br>(" + Text::number(percent) + "%)");
             break;
         }
-        case Client::PLAYING: client.gameLoop.draw(); break;
+        case Client::PLAYING: {
+            ChipPainter* const painter = client.displayMode.hasHdView() && !client.gl.enabled ? client.raster.screenPainter : nullptr;
+            if (painter != nullptr) painter->begin(client.raster.width, client.raster.height);
+            client.raster.paintWith(painter);
+            client.gameLoop.draw();
+            client.raster.paintWith(nullptr);
+            if (painter != nullptr) painter->end();
+            break;
+        }
         case Client::RECONNECTING: client.fonts.drawTextOnScreen(false, LocalizedText::of(Phrase::CONLOST) + "<br>" + LocalizedText::of(Phrase::ATTEMPT_TO_REESTABLISH)); break;
         case Client::FAILED: break;
     }
