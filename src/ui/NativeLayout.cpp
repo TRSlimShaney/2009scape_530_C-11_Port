@@ -25,7 +25,7 @@ namespace {
 
 // The interfaces, and the parts of the first
 enum { TOP = 746, CHAT_BUTTONS = 751, CHAT = 752, CHAT_LINES = 137 };
-enum { SCENE = 0, WINDOW = 6, MAP = 7, UNDER_MAP_FIRST = 17, UNDER_MAP_LAST = 19, BUTTONS = 23, TABS = 24, LAST_TAB = 69, CHAT_BOX = 70, PRIVATE = 71, OTHER_PRIVATE = 72, PANEL = 73, STATISTICS = 1, FIRST_POINTS = 13, MAP_BUTTON = 109 };
+enum { SCENE = 0, WINDOW = 6, MAP = 7, UNDER_MAP_FIRST = 17, UNDER_MAP_LAST = 19, BUTTONS = 23, TABS = 24, LAST_TAB = 69, CHAT_BOX = 70, PRIVATE = 71, OTHER_PRIVATE = 72, PANEL = 73, STATISTICS = 1, FIRST_POINTS = 13, MAP_BUTTON = 109, LOG_OUT = 12 };
 const int TAB_LAYERS[] = {25, 40, 55};
 
 const int WIDTH = ConsoleProfile::SD_OUTPUT_WIDTH, HEIGHT = ConsoleProfile::SD_OUTPUT_HEIGHT, INNER = WIDTH - 2 * NativeLayout::EDGE;
@@ -106,10 +106,13 @@ void NativeLayout::setPlace(Component& c, int parentHeight) {
         }
         const bool makesRoom = number == MAP || (number >= UNDER_MAP_FIRST && number <= UNDER_MAP_LAST) || (number == CHAT_BOX && !s_wasAsking) || number == PRIVATE || number == OTHER_PRIVATE;
         if (!s_hasMap && ((number > MAP && number < UNDER_MAP_FIRST) || number == MAP_BUTTON || number == MAP_BUTTON + 1)) {
-            const int column = number - FIRST_POINTS;  // without it the points are left, beside each other, and the world map's button
+            const int column = number - FIRST_POINTS;  // without it the points are left, beside each other, and the buttons for the world map and to log out
             if (number == MAP_BUTTON || number == MAP_BUTTON + 1) {
                 c.x = (MAP_WIDTH - 3 * 57 - c.width) / 2;
                 c.y = (MAP_BUTTON_SIZE - c.height) / 2;
+            } else if (number == LOG_OUT) {  // under that one: nothing else logs out
+                c.x = (MAP_WIDTH - 3 * 57 - c.width) / 2;
+                c.y = MAP_BUTTON_SIZE + 2;
             } else if (column < 0 || column > 3) {
                 c.x = WIDTH;
             } else {

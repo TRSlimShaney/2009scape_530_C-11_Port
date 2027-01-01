@@ -13,6 +13,8 @@
 #include "client/Client.h"
 #include "core/MonotonicClock.h"
 #include "core/PortFile.h"
+#include "gamepad/PadDraw.h"
+#include "gamepad/PadFocus.h"
 #include "ui/Keyboard.h"
 
 namespace typing {
@@ -52,6 +54,11 @@ void work(rt4::Client& client) {
     s_last = now;
     const std::string& text = s_lines.front().text;
     if (text == "crash") __builtin_trap();
+    if (text.compare(0, 4, "tab ") == 0) {  // one of PadWheel's
+        client.padFocus.openTab(rt4::PadDraw::string(text.substr(4)));
+        s_lines.pop_front();
+        return;
+    }
     if (s_typed < text.size()) {
         client.keyboard.type(-1, (unsigned char)text[s_typed++]);
         return;
