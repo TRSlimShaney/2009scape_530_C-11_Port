@@ -11,6 +11,7 @@ extern int64_t now;                                    // the clock, which only 
 extern bool isReal;                                    // it goes on by itself like a real one, as long as this is so
 extern void (*whenIdle)();                             // around each of the client's frames
 extern void (*whenShown)(const int* pixels, int width, int height);
+extern void (*whenFilled)(const platform::Window::Box& area, int rgb);
 extern platform::WindowListener* listener;             // takes the input
 [[noreturn]] void finish(int code);                    // main.cpp's
 }

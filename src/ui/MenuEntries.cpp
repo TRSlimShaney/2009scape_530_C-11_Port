@@ -304,10 +304,10 @@ void addInventory(Client& client, const Component& c, const ServerActiveProperti
 
 void addOptions(Client& client, const Component& c, const ServerActiveProperties& properties, int first, int last, int action) {
     for (int i = last; i >= first; i--) {
+        if (!properties.isButtonEnabled(i) && !c.scripts.has(ScriptCalls::OPTION_CLICK)) continue;  // getOp has none then
         const Text op = client.interfaces.getOp(c, i);
         if (op == nullptr) continue;
-        const bool isOn = properties.isButtonEnabled(i) || c.scripts.has(ScriptCalls::OPTION_CLICK);
-        const int cursor = isOn && !c.handling->opCursors.empty() && i < c.handling->opCursors.length() ? c.handling->opCursors.at(i) : -1;
+        const int cursor = !c.handling->opCursors.empty() && i < c.handling->opCursors.length() ? c.handling->opCursors.at(i) : -1;
         client.miniMenu.add(Entry(op, c.handling->optionBase, action, i + 1, c.childId, c.id, cursor));
     }
 }

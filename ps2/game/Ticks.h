@@ -1,0 +1,23 @@
+// What has to go on while the client makes a picture, which can take long: sound, the controller, and showing what is drawn. The
+// client has one thread for itself and one that mixes the sound, which doesn't wait for the first. Both count references to objects,
+// for which this processor has no safe way; so the second only ever begins where the first isn't just doing that (ps2/client/Atomics.c).
+#ifndef RT4_PS2_GAME_TICKS_H
+#define RT4_PS2_GAME_TICKS_H
+
+#include <cstdint>
+
+namespace ticks {
+
+// The lower, the more important
+enum { CONTROLLER_PRIORITY = 20, SENDING_PRIORITY = 24, MIXING_PRIORITY = 40, GAME_PRIORITY = 80 };
+
+void start();                         // out of the game's thread
+bool isGameThread();
+void startThread(void (*run)(), int stack, int priority);
+enum Kind { EVERY_PICTURE, SOON, SAFELY };  // of the television, 60 or 50 a second; 200 a second; the same, but see above
+void wait(Kind kind);                 // until the next one. Only one thread can wait for each
+uint32_t pictures();                  // of the television so far
+
+} // namespace ticks
+
+#endif

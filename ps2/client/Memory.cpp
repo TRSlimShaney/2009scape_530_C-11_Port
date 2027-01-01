@@ -108,4 +108,57 @@ extern "C" void* memset(void* to, int value, size_t count) {
     return to;
 }
 
+// ---- the heap's lock -----------------------------------------------------------------------
+
+// The C library's asks the system three times for each block that is taken or given back. This one only does so when two threads
+// want the heap at once. That is enough here: a thread is only interrupted by more important ones, which go on until they have to
+// wait, and never have to while they have the lock. So whoever finds it open can take it, even if others had it in between.
+
+#include <kernel.h>
+
+namespace {
+
+volatile uintptr_t s_holder = 0;  // where the stack of the thread that has it was, or 0
+volatile int s_depth = 0, s_waiting = 0;
+volatile int s_opened = -1;  // a semaphore
+
+int newSemaphore() {
+    ee_sema_t wanted = {};
+    wanted.max_count = 16;
+    return CreateSema(&wanted);
+}
+
+} // namespace
+
+extern "C" {
+
+struct _reent;
+
+void __malloc_lock(struct _reent*) {
+    const uintptr_t here = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
+    while (s_holder != 0) {
+        const intptr_t apart = (intptr_t)(here - s_holder);
+        if (apart > -1024 && apart < 1024) {  // the same thread: realloc calls malloc
+            s_depth = s_depth + 1;
+            return;
+        }
+        if (s_opened < 0) s_opened = newSemaphore();
+        s_waiting = s_waiting + 1;
+        WaitSema(s_opened);
+    }
+    s_holder = here;
+    s_depth = 1;
+}
+
+void __malloc_unlock(struct _reent*) {
+    s_depth = s_depth - 1;
+    if (s_depth != 0) return;
+    s_holder = 0;
+    if (s_waiting == 0) return;
+    s_waiting = s_waiting - 1;
+    SignalSema(s_opened);
+}
+
+} // extern "C"
+
 #endif

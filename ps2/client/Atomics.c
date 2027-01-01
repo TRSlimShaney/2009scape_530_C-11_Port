@@ -1,4 +1,5 @@
 // The processor of a PlayStation 2 has nothing for these, and with one thread nothing is needed.
+// The game's second one (ps2/game/Ticks.h) never begins in the middle of these.
 #include <stdint.h>
 
 uint32_t fetchAdd(volatile void* at, uint32_t by, int order) __asm__("__atomic_fetch_add_4");
@@ -50,8 +51,3 @@ _Bool compareExchange8(volatile void* at, void* expected, uint64_t value, int su
     *wanted = *to;
     return 0;
 }
-
-// The kit's own lock asks the system four times for each piece of memory; an interrupt must not ask for memory.
-struct _reent;
-void __malloc_lock(struct _reent* reent) { (void)reent; }
-void __malloc_unlock(struct _reent* reent) { (void)reent; }
