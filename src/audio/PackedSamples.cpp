@@ -16,6 +16,33 @@ const int FACTORS[FILTERS][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -
 inline int guess(int filter, int last, int before) { return (last * FACTORS[filter][0] + before * FACTORS[filter][1] + 32) >> 6; }
 inline int limited(int sample) { return std::max(-32768, std::min(sample, 32767)); }
 
+#ifdef _EE
+inline int quicklyLimited(int sample) {
+    __asm__("pminw %0, %0, %1\n\tpmaxw %0, %0, %2" : "+r"(sample) : "r"(32767), "r"(-32768));
+    return sample;
+}
+#else
+inline int quicklyLimited(int sample) { return limited(sample); }
+#endif
+
+// A whole block; "in" is behind its two bytes at the start. By itself, so that the compiler has registers for all of it.
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+void unpackBlock(const uint8_t* in, int16_t* made, int filter, int shift, int& lastOne, int& oneBefore) {
+    const int ofLast = FACTORS[filter][0], ofBefore = FACTORS[filter][1];
+    int last = lastOne, before = oneBefore;
+    for (const uint8_t* const end = in + PackedSamples::PER_BLOCK / 2; in != end; in++, made += 2) {  // the lower half of a byte first
+        const uint32_t both = *in;
+        before = quicklyLimited(((last * ofLast + before * ofBefore + 32) >> 6) + ((int32_t)(both << 28) >> shift));
+        made[0] = (int16_t)before;
+        last = quicklyLimited(((before * ofLast + last * ofBefore + 32) >> 6) + ((int32_t)((both & 0xF0) << 24) >> shift));
+        made[1] = (int16_t)last;
+    }
+    lastOne = last;
+    oneBefore = before;
+}
+
 } // namespace
 
 PackedSamples::PackedSamples(const Array<int8_t>& samples) : length_(samples.length()) {
@@ -84,20 +111,11 @@ void PackedSamples::unpack(int from, int to, int16_t* samples, Place& place) con
             place.last = (int16_t)last;
             place.before = (int16_t)before;
         }
-        const uint8_t* in = blocks_.data() + block * BLOCK_BYTES;
+        const uint8_t* const in = blocks_.data() + block * BLOCK_BYTES;
         const int filter = std::min(in[0] >> 4, FILTERS - 1), shift = 16 + std::min(in[0] & 15, SHIFTS - 1);
-        const int ofLast = FACTORS[filter][0], ofBefore = FACTORS[filter][1];
         int16_t part[PER_BLOCK];
         const bool isWhole = index >= from && index + PER_BLOCK <= to;
-        int16_t* made = isWhole ? samples + (index - from) : part;
-        in += 2;
-        for (const int16_t* const end = made + PER_BLOCK; made != end; made += 2, in++) {  // the lower half of a byte first
-            const uint32_t both = *in;
-            before = limited(((last * ofLast + before * ofBefore + 32) >> 6) + ((int32_t)(both << 28) >> shift));
-            made[0] = (int16_t)before;
-            last = limited(((before * ofLast + last * ofBefore + 32) >> 6) + ((int32_t)((both & 0xF0) << 24) >> shift));
-            made[1] = (int16_t)last;
-        }
+        unpackBlock(in + 2, isWhole ? samples + (index - from) : part, filter, shift, last, before);
         if (!isWhole) {
             const int first = std::max(from - index, 0), behind = std::min(to - index, +PER_BLOCK);
             if (first < behind) std::copy(part + first, part + behind, samples + (index + first - from));

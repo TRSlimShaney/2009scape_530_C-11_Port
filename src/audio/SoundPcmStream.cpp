@@ -338,6 +338,7 @@ void SoundPcmStream::mix(ArrayView<int> buffer, int frame, int endFrame, const S
     const int volumeStep = fading ? volumeStep_ : 0;
     const int leftStep = fading ? leftVolumeStep_ : 0;
     const int rightStep = fading ? rightVolumeStep_ : 0;
+    const int rate = sampleRate;  // the compiler would read it each time, as the buffer could be its place
     int position = samplePosition;
     if (AudioChannel::stereo) {
         int left = leftVolume_, right = rightVolume_;
@@ -348,7 +349,7 @@ void SoundPcmStream::mix(ArrayView<int> buffer, int frame, int endFrame, const S
             *out++ += (sample * right) >> 6;
             left += leftStep;
             right += rightStep;
-            position += sampleRate;
+            position += rate;
         }
     } else {
         int volume = currentVolume_;
@@ -356,7 +357,7 @@ void SoundPcmStream::mix(ArrayView<int> buffer, int frame, int endFrame, const S
         for (int i = frame; i < endFrame; i++) {
             *out++ += (sampleAt(position) * volume) >> 6;
             volume += volumeStep;
-            position += sampleRate;
+            position += rate;
         }
     }
     currentVolume_ += volumeStep * (endFrame - frame);

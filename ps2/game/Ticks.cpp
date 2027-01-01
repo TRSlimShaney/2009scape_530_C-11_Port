@@ -118,8 +118,8 @@ void wait(Kind kind) {
 }
 
 #ifdef PROFILE
-void printProfile() {
-    if (s_sampled < MOST_SAMPLES) return;
+bool printProfile() {
+    if (s_sampled < MOST_SAMPLES) return false;
     std::printf("PROFILE game %d\n", s_game);
     for (int i = 0; i < MOST_SAMPLES; i += 8) {
         char line[300];
@@ -128,9 +128,10 @@ void printProfile() {
         std::printf("P%s\n", line);
     }
     s_sampled = 0;
+    return true;
 }
 #else
-void printProfile() {}
+bool printProfile() { return false; }
 #endif
 
 uint32_t pictures() { return s_pictures; }

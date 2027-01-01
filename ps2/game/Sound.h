@@ -3,6 +3,7 @@
 
 namespace sound {
 void start();  // when its module is there, and the ticks
+void report();  // if it is built for that (ticks::printProfile)
 }
 
 #endif

@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -25,6 +27,9 @@ struct Line {
     volatile bool isOpen = false;
     bool isStereo = false;
 };
+#ifdef PROFILE
+volatile int s_gaps = 0, s_loudest = 0, s_sent = 0;
+#endif
 const int LINES = 4;
 Line s_lines[LINES];
 bool s_isWorking = false;
@@ -44,8 +49,15 @@ void mix() {
             all[i * 2 + 1] += line.samples[from + 1];
         }
         line.taken = line.taken + (uint32_t)count;
+#ifdef PROFILE
+        if (count < AT_ONCE) s_gaps = s_gaps + 1;
+#endif
     }
     for (int i = 0; i < AT_ONCE * 2; i++) s_sum[i] = (int16_t)std::max(-32768, std::min(all[i], 32767));
+#ifdef PROFILE
+    s_sent = s_sent + 1;
+    for (int16_t sample : s_sum) s_loudest = std::max(+s_loudest, std::abs((int)sample));
+#endif
 }
 
 void run() {
@@ -105,6 +117,13 @@ void SoundOutput::clear() { s_lines[device_].taken = s_lines[device_].written; }
 } // namespace platform
 
 namespace sound {
+
+void report() {
+#ifdef PROFILE
+    std::printf("SOUND %d parts sent, %d of them without all of a line, the loudest %d\n", platform::s_sent, platform::s_gaps, platform::s_loudest);
+    platform::s_sent = platform::s_gaps = platform::s_loudest = 0;
+#endif
+}
 
 void start() {
     audsrv_set_volume(MAX_VOLUME);

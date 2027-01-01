@@ -9,6 +9,7 @@
 #include <pthread.h>
 #include <timer.h>
 
+#include "Sound.h"
 #include "Ticks.h"
 #include "core/MonotonicClock.h"
 #include "core/Random.h"
@@ -66,7 +67,7 @@ bool init() { return true; }
 void runEventLoop() { exit(0); }
 void catchUp() {  // the ticks do the rest
     if (layer::whenIdle != nullptr) layer::whenIdle();
-    ticks::printProfile();
+    if (ticks::printProfile()) sound::report();
 }
 void post(const std::function<void()>& fn) { fn(); }
 void exit(int code) { layer::finish(code); }
