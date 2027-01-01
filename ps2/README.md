@@ -22,7 +22,9 @@ The title waits for the Start button, once, and then shows what to log in with. 
 
 If the client has to stop, it says why on the screen.
 
-For tests, `PROFILE=1 bash ps2/game/build.sh <folder>` makes one that prints, about every ten seconds, where the processor was (`game/profile.py` reads that from PCSX2's log), and types what `typed.txt` in the game's folder says, such as `60 ::tele 3213 3428` in the 60th second.
+Getting to a place in a large file on a FAT32 stick means going through all of its clusters before that, which took a tenth of a second and more for each read on a stick with clusters of 4 KB. So the large files are read straight from where they are on the stick, by a small module for the console's second processor (`game/Straight.c`). If that can't be done, they are read as before.
+
+For tests, `PROFILE=1 bash ps2/game/build.sh <folder>` makes one that prints, about every ten seconds, where the processor was (`game/profile.py` reads that from PCSX2's log), and types what `typed.txt` in the game's folder says, such as `60 ::tele 3213 3428` in the 60th second. With `slow.txt` there, such as `3000 700`, each read takes as many microseconds longer and has only so many KB a second, and is printed; `1 1` only prints them.
 
 What is different from the PC, by file:
 

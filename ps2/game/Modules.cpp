@@ -20,6 +20,7 @@
 
 extern "C" {
 extern unsigned char ps2atad_irx[], ps2hdd_irx[], ps2fs_irx[];
+extern unsigned char straight_irx[], straight_irx_end[];  // straight.sh
 extern unsigned int size_ps2atad_irx, size_ps2hdd_irx, size_ps2fs_irx;
 }
 
@@ -62,6 +63,7 @@ void loadDrives() {
     tell("fileXio", init_fileXio_driver());
     fileXioSetRWBufferSize(64 * 1024);
     tell("USB", init_usb_driver(true));
+    tell("straight", load(straight_irx, (unsigned)(straight_irx_end - straight_irx), ""));
     tell("expansion bay", init_dev9_driver());
     tell("hard drive", loadHardDrive());
 }

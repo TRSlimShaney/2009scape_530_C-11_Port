@@ -18,6 +18,8 @@
 #include "cache/FileOnDisk.h"
 #include "core/Errors.h"
 #include "core/Files.h"
+#include "core/MonotonicClock.h"
+#include "Ticks.h"
 
 namespace drive {
 
@@ -175,6 +177,45 @@ private:
 volatile int DriveLock::s_owner = 0;
 int DriveLock::s_depth = 0;
 
+#ifdef PROFILE
+// As from a USB stick, if slow.txt in the game's folder has microseconds for each read and KB a second. It tells of all reads then.
+void slowDown(const std::string& path, int64_t position, int length, int64_t before) {
+    static int latency = -1, speed = 0;
+    if (latency < 0) {
+        latency = 0;
+        if (std::FILE* const file = std::fopen((drive::s_folder + "slow.txt").c_str(), "r")) {
+            if (std::fscanf(file, "%d %d", &latency, &speed) != 2) latency = speed = 0;
+            std::fclose(file);
+        }
+    }
+    if (speed == 0) return;  // 1: only tells
+    if (speed > 1) DelayThread(latency + (int)((int64_t)length * 1000000 / 1024 / speed));
+    const int time = (int)((MonotonicClock::nanoseconds() - before) / 1000);
+    std::printf("READ %s %s %d %d %d\n", ticks::isGameThread() ? "game" : "other", path.c_str() + path.find_last_of("/:") + 1, (int)position, length, time);
+}
+#endif
+
+// Large files on a USB stick, by Straight.c: what they had when they were opened. They stay open, as it takes a while to find out
+// where they are.
+struct Straight {
+    const FileOnDisk* file;
+    int number;
+    int64_t length;
+};
+std::vector<Straight> s_straight;
+const int64_t WORTH_IT = 1 << 20;  // bytes
+
+std::vector<Straight>::iterator straightOf(const FileOnDisk* file) {
+    return std::find_if(s_straight.begin(), s_straight.end(), [file](const Straight& each) { return each.file == file; });
+}
+
+void closeStraight(const FileOnDisk* file) {
+    const auto found = straightOf(file);
+    if (found == s_straight.end()) return;
+    fileXioClose(found->number);
+    s_straight.erase(found);
+}
+
 int numberOf(const std::FILE* file) { return (int)reinterpret_cast<intptr_t>(file) - 1; }
 std::FILE* fileOf(int number) { return reinterpret_cast<std::FILE*>((intptr_t)number + 1); }
 
@@ -189,6 +230,16 @@ FileOnDisk::FileOnDisk(const std::string& path, Mode mode, int64_t maxLength) : 
     }
     const DriveLock lock;
     file_ = AWAY;
+    iox_stat_t status;
+    if (path_.compare(0, 4, "mass") == 0 && drive::stat(path_, status) && status.size >= WORTH_IT && status.size < maxLength) {
+        const int number = fileXioOpen(("straight:" + path_).c_str(), FIO_O_RDONLY);
+        if (number >= 0) {
+            length_ = status.size;
+            s_straight.push_back({this, number, length_});
+            return;
+        }
+        std::printf("%s isn't read straight: %d\n", path_.c_str(), number);
+    }
     try {
         moveTo(0, false);
     } catch (const IoError&) {
@@ -211,6 +262,7 @@ FileOnDisk::~FileOnDisk() { close(); }
 
 void FileOnDisk::close() {
     const DriveLock lock;
+    closeStraight(this);
     if (file_ != nullptr && file_ != AWAY) {
         fileXioClose(numberOf(file_));
         s_open.erase(std::find(s_open.begin(), s_open.end(), this));
@@ -246,9 +298,19 @@ int FileOnDisk::read(int64_t position, void* to, int length) {
     length = (int)std::max<int64_t>(0, std::min<int64_t>(length, length_ - position));
     if (length == 0) return 0;
     const DriveLock lock;
-    moveTo(position, false);
-    const int count = fileXioRead(numberOf(file_), to, length);
-    position_ = count < 0 ? -1 : position + count;
+#ifdef PROFILE
+    const int64_t before = MonotonicClock::nanoseconds();
+#endif
+    if (file_ == nullptr) throw IoError(path_ + " is closed");
+    const auto straight = straightOf(this);
+    const bool isStraight = straight != s_straight.end() && position + length <= straight->length;
+    if (!isStraight) moveTo(position, false);
+    else if (fileXioLseek(straight->number, (int)position, FIO_SEEK_SET) != position) throw IoError(path_);
+    const int count = fileXioRead(isStraight ? straight->number : numberOf(file_), to, length);
+#ifdef PROFILE
+    slowDown(path_, position, length, before);
+#endif
+    if (!isStraight) position_ = count < 0 ? -1 : position + count;
     if (count < 0) throw IoError(path_);
     return count;
 }
@@ -260,6 +322,8 @@ void FileOnDisk::readFully(int64_t position, void* to, int length) {
 void FileOnDisk::write(int64_t position, const void* from, int length) {
     if (position + length > maxLength_) throw IoError(path_ + " would be too long");
     const DriveLock lock;
+    const auto straight = straightOf(this);
+    if (straight != s_straight.end() && position < straight->length) closeStraight(this);  // it may be some time before that is on the stick
     moveTo(position, true);
     const int count = fileXioWrite(numberOf(file_), from, length);
     position_ = count < 0 ? -1 : position + count;

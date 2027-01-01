@@ -21,6 +21,7 @@
 #include "core/ErrorLog.h"
 #include "core/Files.h"
 #include "core/MemoryUse.h"
+#include "core/MonotonicClock.h"
 #include "core/OneThread.h"
 #include "core/Options.h"
 #include "graphics/Rasteriser.h"
@@ -149,6 +150,12 @@ int main(int argc, char** argv) {
     layer::whenShown = screen::showPlain;
     layer::whenFilled = [](const platform::Window::Box& area, int rgb) { screen::fill(area, client->canvasWidth, client->canvasHeight, rgb); };
     layer::whenIdle = [] {
+#ifdef PROFILE
+        static int64_t last = MonotonicClock::nanoseconds();
+        const int64_t now = MonotonicClock::nanoseconds();
+        if (now - last > 150000000) std::printf("PAUSE %d ms, state %d\n", (int)((now - last) / 1000000), (int)client->state);
+        last = now;
+#endif
         screen::sendFills();
         typing::work(*client);
     };

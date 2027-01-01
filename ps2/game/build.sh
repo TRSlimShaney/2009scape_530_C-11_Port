@@ -32,7 +32,9 @@ sources=$(cd "$root"
     printf "rule vu\n  command = $kit/dvp/bin/dvp-as \$in -o \$out\n"
     printf 'rule link\n  command = mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o $out @$out.rsp $libraries\n  rspfile = $out.rsp\n  rspfile_content = $in\n'
     printf 'rule strip\n  command = mips64r5900el-ps2-elf-strip --strip-all $in -o $out\n'
-    objects=vu1.o
+    printf "rule straight\n  command = bash $root/ps2/game/straight.sh $root/ps2/game $kit\n"
+    echo "build straight_irx.o: straight | ${root/:/\$:}/ps2/game/Straight.c ${root/:/\$:}/ps2/game/StraightImports.c ${root/:/\$:}/ps2/game/straight.sh"
+    objects="vu1.o straight_irx.o"
     echo "build vu1.o: vu ${root/:/\$:}/ps2/vu1.vsm"
     for source in $sources; do
         object=o/$(echo "$source" | tr / _).o
