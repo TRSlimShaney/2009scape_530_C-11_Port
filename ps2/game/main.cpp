@@ -1,10 +1,12 @@
 // The client for a PlayStation 2: SD's picture, drawn by the graphics chip and vector unit 1. README.md says what it needs.
+#include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <string>
 #include <unistd.h>
 
 #include <debug.h>
+#include <ee_debug.h>
 #include <kernel.h>
 
 #include "Controller.h"
@@ -31,6 +33,8 @@
 
 using namespace rt4;
 
+extern "C" const char _ftext, _etext;  // the program's functions
+
 namespace rt4 {
 MemoryUse::Heap heapForUse();  // Malloc.cpp
 }
@@ -49,6 +53,39 @@ void tell(const char* text) {
     tell(why);
     if (!lastError().empty()) tell(("The last error: " + lastError()).c_str());
     for (;;) SleepThread();
+}
+
+// After something that the processor can't do, such as reading what isn't there. The numbers are for rt4-names.elf (addr2line).
+EE_RegFrame s_atCrash;
+alignas(16) uint8_t s_crashStack[32 * 1024];  // the other one may be what is wrong
+
+[[noreturn]] void showCrash() {
+    const EE_RegFrame& now = s_atCrash;
+    init_scr();
+    scr_printf("\n\n  THE CLIENT CRASHED\n\n  cause %08X  at %08X  address %08X\n  from %08X  stack %08X\n  a0 %08X  a1 %08X  v0 %08X  v1 %08X\n\n  The stack:\n", (unsigned)now.cause, (unsigned)now.epc, (unsigned)now.badvaddr,
+               (unsigned)now.ra[0], (unsigned)now.sp[0], (unsigned)now.a0[0], (unsigned)now.a1[0], (unsigned)now.v0[0], (unsigned)now.v1[0]);
+    const uint32_t stack = now.sp[0] & ~3u;
+    int shown = 0;
+    for (uint32_t at = stack; at < stack + 8192 && at < 0x2000000 && at >= 0x100000 && shown < 24; at += 4) {  // what may be places of calls
+        const uint32_t word = *reinterpret_cast<const uint32_t*>(at);
+        if (word < reinterpret_cast<uintptr_t>(&_ftext) || word >= reinterpret_cast<uintptr_t>(&_etext) || word % 4 != 0) continue;
+        scr_printf("  %08X%s", (unsigned)word, ++shown % 4 == 0 ? "\n" : "");
+    }
+    if (!lastError().empty()) scr_printf("\n\n  The last error: %s\n", lastError().c_str());
+    for (;;) SleepThread();
+}
+
+// Nothing of the system works before this has returned, and it returns into showCrash.
+int crashed(EE_RegFrame* registers) {
+    s_atCrash = *registers;
+    registers->epc = (uint32_t)reinterpret_cast<uintptr_t>(showCrash);
+    registers->sp[0] = (uint32_t)reinterpret_cast<uintptr_t>(s_crashStack + sizeof s_crashStack - 64);
+    return 0;
+}
+
+void catchCrashes() {
+    ee_dbg_install(1);
+    for (int cause = 1; cause <= 13; cause++) if (cause != 8 && cause != 9) ee_dbg_set_level1_handler(cause, crashed);  // not the system's calls
 }
 
 void gaveUp() {
@@ -72,6 +109,7 @@ int main(int argc, char** argv) {
     init_scr();
     scr_setCursor(0);
     std::set_terminate(gaveUp);
+    catchCrashes();
     tell("");
     tell("2009scape");
     chain::reserve();

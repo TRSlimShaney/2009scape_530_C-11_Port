@@ -51,6 +51,7 @@ void work(rt4::Client& client) {
     if (s_lines.empty() || now - start < s_lines.front().second * (int64_t)1000 || now - s_last < 60) return;
     s_last = now;
     const std::string& text = s_lines.front().text;
+    if (text == "crash") __builtin_trap();
     if (s_typed < text.size()) {
         client.keyboard.type(-1, (unsigned char)text[s_typed++]);
         return;
