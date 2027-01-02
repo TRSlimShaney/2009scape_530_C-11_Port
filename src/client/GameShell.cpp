@@ -122,12 +122,24 @@ void GameShell::useConsolePicture() {
                            ConsoleProfile::isSd() ? platform::Window::Size{ConsoleProfile::SD_OUTPUT_WIDTH, ConsoleProfile::SD_OUTPUT_HEIGHT} : platform::Window::Size{0, 0});
     mainWindow->setSize((height * shape.width + shape.height - 1) / shape.height, height);
     placeCanvas(client_.displayMode.getWindowMode());
-    // The software renderer's picture has the canvas's size.
-    const Owned<FrameBuffer>& picture = client_.raster.frameBuffer;
-    if (ConsoleProfile::isSd() && picture != nullptr && (picture->width != canvasWidth || picture->height != canvasHeight)) client_.raster.frameBuffer = FrameBuffer::create(client_, canvasWidth, canvasHeight);
+    fitPicture();
 }
 
-bool GameShell::fitConsolePicture() {
+void GameShell::fitPicture() {
+    const Owned<FrameBuffer>& picture = client_.raster.frameBuffer;
+    if (!client_.gl.enabled && picture != nullptr && (picture->width != canvasWidth || picture->height != canvasHeight)) client_.raster.frameBuffer = FrameBuffer::create(client_, canvasWidth, canvasHeight);
+}
+
+bool GameShell::fitToInterface() {
+    if (!ConsoleProfile::isOn()) {
+        const int width = canvasWidth, height = canvasHeight;
+        if (!client_.preferences.sdResizable || client_.gl.enabled) return false;
+        placeCanvas(client_.displayMode.getWindowMode());
+        if (canvasWidth == width && canvasHeight == height) return false;
+        fitPicture();
+        fullRedraw = true;
+        return true;
+    }
     const int top = client_.interfaces.topLevelInterface;
     const bool isLogin = top == client_.login.loginScreenId, isSmall = ConsoleProfile::hasLoginScene() && !client_.titleScreen.hasWideForm();
     const bool isOther = ConsoleProfile::setInGame(top != -1 && (!isLogin || isSmall));
@@ -137,6 +149,7 @@ bool GameShell::fitConsolePicture() {
 
 void GameShell::updateCanvasSize() {
     placeCanvas(client_.displayMode.getWindowMode());
+    fitPicture();
     if (client_.interfaces.topLevelInterface != -1) InterfaceLayout::fitAll(client_, true);
     paintFrameLetterbox();
 }

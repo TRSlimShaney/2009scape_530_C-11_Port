@@ -26,7 +26,7 @@ const int VERSION = 11;
 const int LENGTHS[VERSION + 1] = {19, 23, 22, 23, 24, 28, 28, 29, 30, 31, 32, 33};  // of each version, after its number
 
 // How long the file is with each of the port's own settings, which come after the original's
-enum { JAVA = 34, SMAA = 35, WINDOW = 41, TEXTURES = 42, SCALING = 43, HUD = 44, TWEENING = 45, MOTION = 46, DISTANCE = 47, FOG = 48 };
+enum { JAVA = 34, SMAA = 35, WINDOW = 41, TEXTURES = 42, SCALING = 43, HUD = 44, TWEENING = 45, MOTION = 46, DISTANCE = 47, FOG = 48, SD_WINDOW = 49 };
 
 struct Reader {
     Buffer& buffer;
@@ -116,6 +116,7 @@ template <typename File> void exchangeOwn(Client& client, File file, int length)
         if (client.preferences.renderDistance > P::DRAW_NORMAL) client.preferences.renderDistance = P::DRAW_NORMAL;
     }
     if (length >= FOG) file.flag(client.preferences.distanceFog);
+    if (length >= SD_WINDOW) file.flag(client.preferences.sdResizable);
 }
 
 } // namespace
@@ -148,10 +149,10 @@ bool Preferences::decode(Buffer& buffer) {
 
 Buffer Preferences::encode(int64_t atLeast) {
     // The original's length until one of the port's own settings is chosen
-    const int needed = !distanceFog ? FOG : renderDistance != DRAW_NORMAL ? DISTANCE : !smoothMotion ? MOTION : tweening != 0 ? TWEENING : hudScale != 100 ? HUD : !sdScaling ? SCALING : textureDetail != 1 ? TEXTURES
+    const int needed = sdResizable ? SD_WINDOW : !distanceFog ? FOG : renderDistance != DRAW_NORMAL ? DISTANCE : !smoothMotion ? MOTION : tweening != 0 ? TWEENING : hudScale != 100 ? HUD : !sdScaling ? SCALING : textureDetail != 1 ? TEXTURES
                      : frameLimit != 0 || windowWidth != 0 ? WINDOW : smaa != -1 ? SMAA : JAVA;
-    int length = FOG;
-    for (const int each : {DISTANCE, MOTION, TWEENING, HUD, SCALING, TEXTURES, WINDOW, SMAA, JAVA}) {
+    int length = SD_WINDOW;
+    for (const int each : {FOG, DISTANCE, MOTION, TWEENING, HUD, SCALING, TEXTURES, WINDOW, SMAA, JAVA}) {
         if (each >= needed && each >= atLeast) length = each;
     }
     Buffer buffer(length);

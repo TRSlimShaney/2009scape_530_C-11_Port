@@ -40,6 +40,7 @@ public:
 
     // The window
     int windowMode = 0;  // DisplayMode::Mode
+    bool sdResizable = false;  // not in the original: standard detail in a window of any size (DisplayMode::isSdResizable)
     int fullScreenWidth = 0, fullScreenHeight = 0;
     bool cursorsEnabled = true;
     bool keyboardCameraEnabled = false;

@@ -41,7 +41,7 @@ void TitleScreen::open() {
     wasOpened_ = true;
     framesLeft_ = 100;  // or one that isn't there would be waited for without end
     client_.interfaces.topLevelInterface = client_.login.loginScreenId;
-    client_.fitConsolePicture();
+    client_.fitToInterface();
     InterfaceLayout::fitAll(client_, false);
     client_.screenAreas.redrawAll();
     client_.interfaces.runOnLoadScripts(client_.interfaces.topLevelInterface);

@@ -29,6 +29,11 @@ public:
     int getWindowMode();
     // Whether the scene is as in HD: below the interfaces, and seen from farther away in a large window
     bool hasHdView();
+    // Not in the original: standard detail with the interfaces of a resizable window, if the player chose it. The login screen
+    // stays SD's. To the server and the scripts it is HD_RESIZABLE, which the interfaces are chosen by.
+    bool isSdResizable();
+    void chooseSdResizable(bool resizable);  // before setWindowMode(SD)
+    int rendererMode();  // as getWindowMode, but SD for all that the software renderer draws
     int modeInGame();  // getWindowMode, but on the login screen already that of the game
     // width, height: for full screen. Falls back to another mode when it can't be done.
     void setWindowMode(bool replaceCanvas, int newMode, int width, int height);

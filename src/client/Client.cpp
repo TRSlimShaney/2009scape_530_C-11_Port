@@ -676,7 +676,7 @@ void updateTitle(Client& client) {
         if (client.keyboard.nextKey() || client.mouse.clickButton != 0) client.titleScreen.begin();
         return;
     }
-    if (ConsoleProfile::hasLoginScene() && client.fitConsolePicture()) InterfaceLayout::fitAll(client, true);
+    if (ConsoleProfile::hasLoginScene() && client.fitToInterface()) InterfaceLayout::fitAll(client, true);
     client.dragging.update();
     client.accountCreation.loop();
     client.login.loopAuto();
@@ -702,7 +702,7 @@ void followWindow(Client& client) {
     const bool isShown = client.state == Client::PLAYING || client.state == Client::TITLE;
     const bool isDue = client.displayMode.canvasReplaceTime != 0 && client.displayMode.canvasReplaceTime < MonotonicClock::currentTimeMillis();
     if (isShown && (client.replaceCanvas || isDue))
-        client.displayMode.setWindowMode(client.replaceCanvas, client.displayMode.getWindowMode(), client.preferences.fullScreenWidth, client.preferences.fullScreenHeight);
+        client.displayMode.setWindowMode(client.replaceCanvas, client.displayMode.rendererMode(), client.preferences.fullScreenWidth, client.preferences.fullScreenHeight);
     if (client.fullScreenWindow == nullptr) {
         const platform::Window::Size size = client.mainWindow->size();
         if (size.width == client.frameWidth && size.height == client.frameHeight) return;

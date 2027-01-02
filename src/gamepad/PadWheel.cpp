@@ -6,6 +6,7 @@
 #include <cmath>
 #include "platform/Gamepad.h"
 #include "client/GameShell.h"
+#include "config/ConsoleProfile.h"
 #include "core/Text.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadFocus.h"
@@ -20,7 +21,7 @@ const double PI = 3.14159265358979;
 // by the names of their buttons in the game
 const char* const TABS[] = {"Inventory", "Worn Equipment", "Prayer List", "Magic Spellbook", "Combat Styles", "Stats", "Quest List",
                             "Friends List", "Ignore List", "Clan Chat", "Options", "Emotes", "Music Player", "Log Out"};
-const int COUNT = (int)(sizeof TABS / sizeof *TABS);
+int count() { return (int)(sizeof TABS / sizeof *TABS) - (ConsoleProfile::isOn() ? 1 : 0); }  // a console logs out from the port's menu
 
 } // namespace
 
@@ -59,7 +60,7 @@ void PadWheel::frame() {
     Hidden& my = *hidden;
     if (!my.open) return;
     const Gamepad::Stick s = Gamepad::leftStick();
-    const int at = pick(s.x, s.y, COUNT);
+    const int at = pick(s.x, s.y, count());
     if (at != -1) my.at = at;  // the last one stays as the stick springs back
     if (Gamepad::held(Gamepad::LT)) return;
     my.open = false;
@@ -70,8 +71,8 @@ void PadWheel::draw() {
     Hidden& my = *hidden;
     if (!my.open) return;
     const int w = 230, h = 155, x0 = client_.canvasWidth / 2, y0 = client_.canvasHeight / 2;
-    for (int i = 0; i < COUNT; i++) {
-        const double a = i * 2 * PI / COUNT;
+    for (int i = 0; i < count(); i++) {
+        const double a = i * 2 * PI / count();
         const Text s = PadDraw::string(TABS[i]);
         const int width = PadDraw::textWidth(client_, s) + 14, x = x0 + (int)(std::sin(a) * w) - width / 2, y = y0 - (int)(std::cos(a) * h) - 11;
         PadDraw::fill(client_, x, y, width, 22, i == my.at ? 0xFFC83C : 0x14181C, i == my.at ? 256 : 220);

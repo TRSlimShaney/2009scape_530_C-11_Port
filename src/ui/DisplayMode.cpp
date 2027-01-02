@@ -95,13 +95,23 @@ DisplayMode::~DisplayMode() = default;
 namespace {
 
 // The login screen is HD's, which lies over a part of the world, or SD's with its picture.
-bool usesLargeView(Client& client) { return ConsoleProfile::hasLoginScene() || (ConsoleProfile::hasLargeView() && client.interfaces.topLevelInterface != client.login.loginScreenId); }
+bool usesLargeView(Client& client) {
+    const int top = client.interfaces.topLevelInterface;
+    if (client.displayMode.isSdResizable()) return top != client.login.loginScreenId && (client.state == Client::LOADING_MAP || client.state == Client::PLAYING || client.state == Client::RECONNECTING);
+    return ConsoleProfile::hasLoginScene() || (ConsoleProfile::hasLargeView() && top != client.login.loginScreenId);
+}
 
 } // namespace
 
 bool DisplayMode::hasHdView() { return client_.gl.enabled || usesLargeView(client_); }
 
-int DisplayMode::modeInGame() { return ConsoleProfile::hasLargeView() ? +HD_RESIZABLE : getWindowMode(); }
+bool DisplayMode::isSdResizable() { return client_.preferences.sdResizable && !ConsoleProfile::isOn() && !client_.gl.enabled && client_.fullScreenWindow == nullptr; }
+
+void DisplayMode::chooseSdResizable(bool resizable) { client_.preferences.sdResizable = resizable; }
+
+int DisplayMode::rendererMode() { return usesLargeView(client_) ? +SD : getWindowMode(); }
+
+int DisplayMode::modeInGame() { return ConsoleProfile::hasLargeView() || isSdResizable() ? +HD_RESIZABLE : getWindowMode(); }
 
 int DisplayMode::getWindowMode() {
     if (usesLargeView(client_)) return HD_RESIZABLE;  // the server and the scripts choose the interfaces by it
@@ -114,7 +124,7 @@ int DisplayMode::getWindowMode() {
 void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int height) {
     canvasReplaceTime = 0;
     if (ConsoleProfile::isOn()) newMode = ConsoleProfile::isSd() ? SD : HD_RESIZABLE;  // the ones that fit its picture
-    const int mode = ConsoleProfile::hasLargeView() ? (int)SD : getWindowMode();
+    const int mode = ConsoleProfile::hasLargeView() ? (int)SD : rendererMode();
     if (newMode == FULL_SCREEN || mode == FULL_SCREEN) replaceCanvas = true;
     const bool isRendererNew = (mode != SD) != (newMode != SD) || (replaceCanvas && newMode != SD);
     change(replaceCanvas, newMode, isRendererNew, mode, width, height);
@@ -125,7 +135,7 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
     if (isRendererNew) client_.gl.quit();
     useFullScreen(client_, newMode, width, height);
     if (newMode == FULL_SCREEN && client_.fullScreenWindow == nullptr) return change(true, client_.preferences.windowMode, true, oldMode, -1, -1);
-    client_.placeCanvas(usesLargeView(client_) ? getWindowMode() : newMode);  // a console's large view is laid out as HD's, whatever draws it
+    client_.placeCanvas(newMode == SD && usesLargeView(client_) ? getWindowMode() : newMode);  // a large view in SD is laid out as HD's, whatever draws it
     if (replaceCanvas) client_.renewCanvas();
 
     if (newMode == SD && oldMode != SD) client_.gl.tryContext(*client_.window());
@@ -141,6 +151,7 @@ void DisplayMode::change(bool replaceCanvas, int newMode, bool isRendererNew, in
 
     if (newMode != SD && oldMode == SD) useHdResources(client_);
     else if (newMode == SD && oldMode != SD) useSdResources(client_);
+    client_.fitPicture();
     client_.scene.levelsHidden = !client_.scene.allLevelsAreVisible();
     if (isRendererNew) client_.reloadForRenderer();
     my.isResizable = newMode == HD_RESIZABLE;

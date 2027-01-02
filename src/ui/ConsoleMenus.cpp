@@ -5,6 +5,7 @@
 #include "cache/Js5.h"
 #include "client/Client.h"
 #include "config/ConsoleProfile.h"
+#include "net/ClientProt.h"
 #include "ui/Component.h"
 #include "ui/InterfaceList.h"
 
@@ -68,7 +69,23 @@ void fitGraphics(const Parts& parts) {
 
 } // namespace
 
+void ConsoleMenus::logOut(Client& client) {
+    enum { LEAVING = 182, BUTTON = 205 };  // the interface that asks for it, and the kind of its button
+    client.interfaces.checkId(LEAVING);
+    if (!client.interfaces.load(LEAVING)) return;
+    for (const Ref<Component>& part : client.interfaces.components.at(LEAVING)) {
+        if (part == nullptr || part->clientCode != BUTTON || !ClientProt::isForServer(client, *part)) continue;
+        ClientProt::sendPlainClick(client, *part);
+        return;
+    }
+}
+
 void ConsoleMenus::fit(Client& client, int interfaceId) {
+    enum { LARGE_VIEW = 746, LOG_OUT = 12 };
+    if (ConsoleProfile::isOn() && interfaceId == LARGE_VIEW) {
+        const Ref<Component> button = Parts(client, interfaceId).get(LOG_OUT);
+        if (button != nullptr) button->layer = button->id;  // in none that is drawn: a script would show it again if it were hidden
+    }
     if (!ConsoleProfile::isOn() || (interfaceId != GRAPHICS && interfaceId != TITLE)) return;
     // Another cache may have other ones
     if (client.interfaces.interfaceProvider->getGroupCapacity(interfaceId) != (interfaceId == TITLE ? TITLE_PARTS : GRAPHICS_PARTS)) return;

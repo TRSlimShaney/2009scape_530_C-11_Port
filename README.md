@@ -94,9 +94,13 @@ Standard detail is a picture of 765 x 503 pixels. The client enlarges it to the 
 with sharp-bilinear scaling: pixels stay sharp and even at any size. SD picture in the F10 menu switches
 between that and the original size.
 
+"Standard detail, resizable" under Display, Display mode, instead draws as many pixels as the window has, with the interfaces of
+a resizable window, and keeps that for the next start. It is still drawn by the processor, so a large window takes longer.
+The title screen stays as it is, enlarged. Choosing standard or high detail in the game's own options leaves this mode.
+
 ### HUD scale
 
-In high detail with a resizable or full screen window, HUD scale in the F10 menu enlarges the interfaces and
+With a resizable window, of either detail, or a full screen one, HUD scale in the F10 menu enlarges the interfaces and
 text, from 110% up to what the window has room for: 175% at 1600 x 900. The 3D scene keeps the window's full
 detail. Sprites and text are drawn with sharp-bilinear filtering. In a smaller window a saved scale is reduced
 to what fits.
@@ -182,6 +186,7 @@ dragged.
 After the login the game starts at once: the button of the welcome screen is pressed for you (`WelcomeScreen`).
 With `sd`, a controller's buttons have a PlayStation's names and shapes.
 The title screen has no Quit and no choice of standard or high detail, and the graphics options leave out what can't be used (`ConsoleMenus`).
+To log out, choose Log out in the F10 menu, which a controller's menu button opens; the game's own button for it isn't there.
 While a map loads, a small box says so; after 0.4 seconds the picture darkens behind a larger one with a bar (`MapLoadingScreen`).
 
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the

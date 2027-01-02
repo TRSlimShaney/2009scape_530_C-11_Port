@@ -199,7 +199,10 @@ const ScriptInstruction WINDOW[] = {
         s.push(found == modes.end() ? -1 : (int)(found - modes.begin()));
     }},
     {5306, [](ScriptRun& s) { s.push(s.client.displayMode.getWindowMode()); }},
-    {5307, [](ScriptRun& s) { s.client.displayMode.setWindowMode(false, choice(s.number()), -1, -1); }},
+    {5307, [](ScriptRun& s) {
+        s.client.displayMode.chooseSdResizable(false);  // not in the original: the game's own options don't know it
+        s.client.displayMode.setWindowMode(false, choice(s.number()), -1, -1);
+    }},
     {5308, [](ScriptRun& s) { s.push(s.client.preferences.windowMode); }},
     {5309, [](ScriptRun& s) {
         s.client.preferences.windowMode = choice(s.number());

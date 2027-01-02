@@ -25,6 +25,7 @@
 #include "platform/Scaling.h"
 #include "platform/Smaa.h"
 #include "ui/CameraKeys.h"
+#include "ui/ConsoleMenus.h"
 #include "ui/DisplayMode.h"
 #include "ui/GraphicsSettings.h"
 #include "ui/PortMenu.h"
@@ -115,9 +116,9 @@ Row hudRow(Client& client) {
     std::vector<int> scales;  // that the window has room for
     for (int scale : SCALES) if (scale == 100 || scale <= most) scales.push_back(scale);
 
-    const bool isResizable = client.gl.enabled && client.displayMode.getWindowMode() >= 2, hasRoom = scales.size() > 1;
-    Row row("HUD scale", !client.gl.enabled ? "High Detail only" : !isResizable ? "Resizable only" : !hasRoom ? "Needs a larger window" : percent(std::min(client.preferences.hudScale, (int)most)),
-            "Larger interfaces and text; the scene keeps its detail");
+    const bool isSd = client.displayMode.isSdResizable(), isResizable = (client.gl.enabled || isSd) && client.displayMode.getWindowMode() >= 2, hasRoom = scales.size() > 1;
+    Row row("HUD scale", !isResizable ? "Resizable only" : !hasRoom ? "Needs a larger window" : percent(std::min(client.preferences.hudScale, (int)most)),
+            isSd ? "Larger interfaces and text, and a coarser scene, which is faster" : "Larger interfaces and text; the scene keeps its detail");
     row.isUsable = isResizable && hasRoom;
     row.isOfMode = !ConsoleProfile::isOn();
     row.change = [scales, &client](int by) {
@@ -354,10 +355,28 @@ Row widescreenRow(Client& client) {
 
 // ---- The first page, and the display's ---------------------------------------------------------
 
-const char* const MODES[] = {"Standard detail", "High detail, small", "High detail, resizable", "Full screen"};  // DisplayMode::Mode
+// The display modes as the menu shows them. Each is one of DisplayMode's, but for the second, which the game doesn't know.
+const struct {
+    const char* name;
+    DisplayMode::Mode mode;
+    bool isSdResizable;
+} MODES[] = {
+    {"Standard detail", DisplayMode::SD, false},
+    {"Standard detail, resizable", DisplayMode::SD, true},
+    {"High detail, small", DisplayMode::HD_FIXED, false},
+    {"High detail, resizable", DisplayMode::HD_RESIZABLE, false},
+    {"Full screen", DisplayMode::FULL_SCREEN, false},
+};
+
+int modeNow(Client& client) {  // its place in MODES
+    const bool isSdResizable = client.displayMode.isSdResizable();
+    const int mode = client.displayMode.rendererMode();
+    for (int i = 0; i < (int)(sizeof MODES / sizeof *MODES); i++) if (MODES[i].mode == mode && MODES[i].isSdResizable == isSdResizable) return i;
+    return 0;
+}
 
 Rows displayRows(Client& client) {
-    Rows rows = {Row("Display mode", MODES[client.displayMode.getWindowMode()], "Enter: standard or high detail, full screen")};
+    Rows rows = {Row("Display mode", MODES[modeNow(client)].name, "Enter: standard or high detail, full screen")};
     leadsTo(client, rows.back(), Pages::DISPLAY_MODE);
     rows.push_back(Row("Window size", client.portMenuPages.isFullScreen() ? "Full screen" : nameOf(client.portMenuPages.windowSize()), "Enter: choose a size"));
     rows.back().isUsable = !client.portMenuPages.isFullScreen();
@@ -376,7 +395,7 @@ Rows displayRows(Client& client) {
 }
 
 Rows settingsRows(Client& client) {
-    Rows rows = {Row("Display", ConsoleProfile::isOn() ? "" : MODES[client.displayMode.getWindowMode()], ConsoleProfile::isOn() ? "Widescreen, brightness, frame target" : "Mode, window, brightness, HUD scale, frame rate"),
+    Rows rows = {Row("Display", ConsoleProfile::isOn() ? "" : MODES[modeNow(client)].name, ConsoleProfile::isOn() ? "Widescreen, brightness, frame target" : "Mode, window, brightness, HUD scale, frame rate"),
                  Row("Graphics", "", ConsoleProfile::isSd() ? "Distance, textures, shadows" : "Distance, fog, anti-aliasing, textures, light, shadows"),
                  Row("Scene", "", "Levels, roofs, the ground, animations")};
     leadsTo(client, rows[0], Pages::DISPLAY);
@@ -394,6 +413,14 @@ Rows settingsRows(Client& client) {
 
     rows.push_back(Row("Gamepad", Gamepad::connected() ? "Connected" : "Not connected", "Enter: sticks, camera, buttons"));
     leadsTo(client, rows.back(), Pages::GAMEPAD);
+
+    if (ConsoleProfile::isOn() && client.state == Client::PLAYING) {
+        rows.push_back(Row("Log out", "", "Back to the title screen"));
+        rows.back().choose = [&client]() {
+            platform::Overlay::close();
+            ConsoleMenus::logOut(client);
+        };
+    }
 
     addBack(client, rows, "Close");
     return rows;
@@ -447,18 +474,19 @@ Rows modeRows(Client& client, PortMenuPages::Hidden& my) {
         for (size_t i = 0; i < sizes.size(); i++)
             if (sizes[i].width == client.preferences.fullScreenWidth && sizes[i].height == client.preferences.fullScreenHeight) my.fullScreenMode = (int)i;
     }
-    const int mode = client.displayMode.getWindowMode();
+    const int mode = modeNow(client);
     Rows rows;
-    for (int i = DisplayMode::SD; i <= DisplayMode::FULL_SCREEN; i++) {
-        const bool isFull = i == DisplayMode::FULL_SCREEN;
-        rows.push_back(Row(MODES[i], i == mode ? "Current" : "", isFull ? "Enter: the whole display, in the size below" : "Enter: use this mode, now and at the next start"));
+    for (int i = 0; i < (int)(sizeof MODES / sizeof *MODES); i++) {
+        const bool isFull = MODES[i].mode == DisplayMode::FULL_SCREEN;
+        rows.push_back(Row(MODES[i].name, i == mode ? "Current" : "", isFull ? "Enter: the whole display, in the size below" : "Enter: use this mode, now and at the next start"));
         rows.back().isUsable = isShown(client) && (!isFull || !sizes.empty());
         rows.back().choose = [i, isFull, &sizes, &my, &client] {
             const bool isLogin = client.state == Client::TITLE;
-            client.displayMode.setWindowMode(false, i, isFull ? sizes[my.fullScreenMode].width : -1, isFull ? sizes[my.fullScreenMode].height : -1);
+            if (!isFull) client.displayMode.chooseSdResizable(MODES[i].isSdResizable);  // full screen leads back to what was before it
+            client.displayMode.setWindowMode(false, MODES[i].mode, isFull ? sizes[my.fullScreenMode].width : -1, isFull ? sizes[my.fullScreenMode].height : -1);
             if (isLogin) client.titleScreen.open();  // its scripts show what belongs to the mode
             if (isFull) return;
-            client.preferences.windowMode = client.displayMode.getWindowMode();  // it may have to be another
+            client.preferences.windowMode = client.displayMode.rendererMode();  // it may have to be another
             client.preferences.write();
         };
     }
@@ -655,7 +683,7 @@ void PortMenuPages::open(Page newPage) {
     page = newPage;
     row = 0;
     if (page == SERVERS) row = client_.servers.chosen() + 1;  // the default is first
-    if (page == DISPLAY_MODE) row = client_.displayMode.getWindowMode();
+    if (page == DISPLAY_MODE) row = modeNow(client_);
     if (page != WINDOW_SIZE) return;
     const Rows sizes = rows();
     for (size_t i = 0; i < sizes.size(); i++) if (!sizes[i].value.empty()) row = (int)i;  // the current one

@@ -121,7 +121,7 @@ void ClientProt::clickPlayerOption(Client& client, int option, const Text& playe
 
 void ClientProt::sendWindowDetails(Client& client) {
     client.protocol.outboundBuffer.p1isaac(WINDOW_STATUS);
-    client.protocol.outboundBuffer.p1(client.displayMode.getWindowMode());
+    client.protocol.outboundBuffer.p1(client.displayMode.modeInGame());
     client.protocol.outboundBuffer.p2(client.canvasWidth);
     client.protocol.outboundBuffer.p2(client.canvasHeight);
     client.protocol.outboundBuffer.p1(client.preferences.antiAliasingMode);

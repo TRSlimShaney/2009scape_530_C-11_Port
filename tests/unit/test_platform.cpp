@@ -401,6 +401,12 @@ void renderDistance() {
     decodeAgain(file.data);
     expect(file.data.length() == 48 && file.offset == 48 && !p.distanceFog && p.renderDistance == Preferences::DRAW_NORMAL, "no fog read back");
     p.distanceFog = true;
+    p.sdResizable = true;
+    file = p.encode();
+    p.sdResizable = false;
+    decodeAgain(file.data);
+    expect(file.data.length() == 49 && p.sdResizable && p.windowMode == 0, "standard detail in a resizable window read back");
+    p.sdResizable = false;
 }
 
 // A console's settings go over the player's, whose file they never reach, and the game's layout fits the small picture.
