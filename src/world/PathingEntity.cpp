@@ -546,7 +546,12 @@ Ref<Model> PathingEntity::getSpotModel(Client& client, const Slope& slope) const
 // On the ground, under everything else
 void PathingEntity::drawFlat(Client& client, Model& model, int pitchSin, int pitchCos, int yawSin, int yawCos, int x, int height, int y, int level) {
     if (!client.gl.enabled) {
+        // Not in the original: with depths a floor that is a model, such as paving stones, would hide what lies on it.
+        float& bias = client.rasteriser.depthBias;
+        const float before = bias;
+        if (client.rasteriser.usesDepth) bias += 75;
         model.render(client, 0, pitchSin, pitchCos, yawSin, yawCos, x, height, y, -1, level);
+        bias = before;
         return;
     }
     const float distance = client.gl.getDepthBiasDistance(), bias = client.gl.getDepthBias();

@@ -175,9 +175,13 @@ void Preferences::write() {
 
 void Preferences::read() {
     setAllVisibleLevels(allLevelsVisible);
-    if (ConsoleProfile::isOn() && readFile(UserFolder::openPreferences(ConsoleProfile::preferencesFile()))) return ConsoleProfile::fix(*this);
-    readFile(UserFolder::openPreferences());
-    if (ConsoleProfile::isOn()) ConsoleProfile::begin(*this);
+    if (!ConsoleProfile::isOn()) {
+        readFile(UserFolder::openPreferences());
+        return;
+    }
+    // A computer's settings aren't a console's, even if they are in the same folder.
+    if (readFile(UserFolder::openPreferences(ConsoleProfile::preferencesFile()))) ConsoleProfile::fix(*this);
+    else ConsoleProfile::begin(*this);
 }
 
 bool Preferences::readFile(const Owned<FileOnDisk>& file) {
