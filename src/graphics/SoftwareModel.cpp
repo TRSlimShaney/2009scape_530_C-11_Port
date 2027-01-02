@@ -728,7 +728,13 @@ void SoftwareModel::drawAsUnit(Client& client, const View& view, bool seeThrough
 }
 
 void SoftwareModel::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
+    renderLeaning(client, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, key, 0, 0);
+}
+
+void SoftwareModel::renderLeaning(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int leanX, int leanZ) {
     View view;
+    view.leanX = leanX;
+    view.leanZ = leanZ;
     bool mayPick;
     if (packedToMove_) needUnpacked();
     if (!client.rasteriser.takesModels()) needColors();

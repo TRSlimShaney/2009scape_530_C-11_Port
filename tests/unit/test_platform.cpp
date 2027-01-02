@@ -428,11 +428,13 @@ void consoleProfile() {
     client.fitCanvas(2);
     expect(client.canvasWidth == 894 && client.canvasHeight == 503 && client.windowX(894) == 640 && client.windowY(503) == 480, "the layout for a 16:9 television");
     ConsoleProfile::turn(true, true);
+    p.characterShadowsOn = false;  // as somebody may have it on a computer
     ConsoleProfile::begin(p);
+    expect(p.characterShadowsOn, "a console starts with shadows under people");
     expect(p.windowMode == 0 && !ConsoleProfile::isWide() && ConsoleProfile::width() == 765 && ConsoleProfile::memory() == 32, "SD for a smaller console");
-    expect(p.frameLimit == 20 && p.highDetailTextures && !p.showGroundDecorations, "what SD has time for");
+    expect(p.frameLimit == 20 && p.highDetailTextures && p.showGroundDecorations, "what SD has time for");
     ConsoleProfile::setFrameTarget(p, ConsoleProfile::FAST);
-    expect(p.frameLimit == 30 && p.renderDistance == Preferences::DRAW_TINY && p.highDetailTextures && !p.showGroundDecorations, "more frames, a nearer view");
+    expect(p.frameLimit == 30 && p.renderDistance == Preferences::DRAW_TINY && p.highDetailTextures && p.showGroundDecorations, "more frames, a nearer view");
     p.brightness = 1;
     p.hudScale = 150;
     p.windowMode = 3;

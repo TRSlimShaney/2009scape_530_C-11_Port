@@ -1,6 +1,7 @@
 #include "world/LocModels.h"
 
 #include <cstdint>
+#include <unordered_map>
 
 #include "cache/Js5.h"
 #include "cache/MediaFiles.h"
@@ -15,6 +16,7 @@
 #include "graphics/SimpleModels.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareModel.h"
+#include "world/LeaningModel.h"
 #include "world/MapLocs.h"
 
 namespace rt4 {
@@ -66,28 +68,38 @@ struct LocModels::Hidden {
     ObjectCache<Ref<Entity>> sources{500};  // by what they are made of; for SD each is a RawModel, for HD a GlModel
     ObjectCache<Ref<Object>> still{400};    // by keyOf; on level ground. The original kept 30, and made the others again
     ObjectCache<Ref<Entity>> moving{50};    // the same, before they move
+    std::unordered_map<int64_t, Ref<SoftwareModel>> decorations;  // see getDecoration; by keyOf
 };
 
 namespace {
 
 typedef LocModels::Hidden Hidden;
 
-const int64_t SIMPLE_KEY = INT64_C(1) << 61;  // tells the simpler models from the others
+// How simple its model is
+enum Detail { WHOLE, SIMPLE, DECORATION };
 
-Ref<RawModel> load(Client& client, int id, bool isSimple) {
+const int64_t SIMPLE_KEY = INT64_C(1) << 61;  // times the detail: tells the simpler models from the others
+
+Detail detailOf(Client& client, const LocType& type, int shape) {
+    if (!client.simpleModels.isOn) return WHOLE;
+    return type.isDecoration(shape) ? DECORATION : type.mayBeSimple(shape) ? SIMPLE : WHOLE;
+}
+
+Ref<RawModel> load(Client& client, int id, Detail detail) {
     Js5& models = *client.locTypes.modelsArchive;
-    return isSimple ? client.simpleModels.get(models, id & 0xFFFF, SimpleModel::SCENERY) : RawModel::create(models, id & 0xFFFF);
+    return detail != WHOLE ? client.simpleModels.get(models, id & 0xFFFF, detail == SIMPLE ? SimpleModel::SCENERY : SimpleModel::DECORATION) : RawModel::create(models, id & 0xFFFF);
 }
 
 Ref<RawModel> makeRawModel(Client& client, Hidden& my, const LocType& type, int shape, int rotation) {
     const ArrayView<const int> ids = modelsOf(type, shape);
     if (ids.length() == 0) return nullptr;
-    const bool isMirror = isMirrored(type, shape, rotation), isSimple = client.simpleModels.isOn && type.mayBeSimple(shape);
+    const bool isMirror = isMirrored(type, shape, rotation);
+    const Detail detail = detailOf(client, type, shape);
     const Ref<RawModel> source = putTogether(ids, [&](int id) {
-        const int64_t key = id + (isMirror ? 65536 : 0) + (isSimple ? SIMPLE_KEY : 0);
+        const int64_t key = id + (isMirror ? 65536 : 0) + detail * SIMPLE_KEY;
         Ref<RawModel> part = castRef<RawModel>(my.sources.get(key));
         if (part == nullptr) {
-            part = load(client, id, isSimple);
+            part = load(client, id, detail);
             if (part == nullptr) return part;
             if (isMirror) part->mirrorZ();
             my.sources.put(part, key);
@@ -119,12 +131,12 @@ Ref<GlModel> makeGlModel(Client& client, Hidden& my, const LocType& type, int sh
     const int ambient = ambientOf(type), contrast = contrastOf(type);
     int64_t key = 0;
     for (const int id : ids) key = key * INT64_C(67783) + id;
-    const bool isSimple = client.simpleModels.isOn && type.mayBeSimple(shape);
+    const Detail detail = detailOf(client, type, shape);
     if (moves) key = type.shapes.empty() ? ~key : key + 65536;
-    if (isSimple) key ^= SIMPLE_KEY;
+    key ^= detail * SIMPLE_KEY;
     Ref<GlModel> source = castRef<GlModel>(my.sources.get(key));
     if (source == nullptr) {
-        const Ref<RawModel> raw = putTogether(ids, [&](int id) { return load(client, id, isSimple); });
+        const Ref<RawModel> raw = putTogether(ids, [&](int id) { return load(client, id, detail); });
         if (raw == nullptr) return nullptr;
         source = makeRef<GlModel>(client, *raw, ambient, contrast, moves);
         my.sources.put(source, key);
@@ -181,7 +193,28 @@ LocModel getStillGl(Client& client, Hidden& my, const LocType& type, int shape, 
     return {model, still->model.shadow};
 }
 
+// It leans as the ground does in the middle of its tile. A tile can be twisted, too, which doesn't matter for something small.
+Ref<Entity> getDecoration(Client& client, Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site) {
+    Ref<SoftwareModel>& model = my.decorations[keyOf(type, shape, rotation)];
+    if (model == nullptr) {
+        const Ref<RawModel> raw = makeRawModel(client, my, type, shape, rotation);
+        if (raw == nullptr) return nullptr;
+        raw->removeBones();
+        model = makeRef<SoftwareModel>(client, *raw, ambientOf(type), contrastOf(type), -50, -10, -50);
+        SoftwareModel::Packing packing;
+        model->pack(packing);
+    }
+    if (type.hillskewType == hillskew::NONE) return model;
+    const int x = site.fineX >> 7, y = site.fineY >> 7;
+    const Grid<int>& heights = *site.heights;
+    const int southWest = heights.at(x, y), southEast = heights.at(x + 1, y), northWest = heights.at(x, y + 1), northEast = heights.at(x + 1, y + 1);
+    const int leanX = (southEast + northEast - southWest - northWest) * 256, leanZ = (northWest + northEast - southWest - southEast) * 256;
+    if (leanX == 0 && leanZ == 0) return model;
+    return makeRef<LeaningModel>(model, leanX, leanZ);
+}
+
 Ref<Entity> getStillSoftware(Client& client, Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
+    if (detailOf(client, type, shape) == DECORATION) return getDecoration(client, my, type, shape, rotation, site);
     const int64_t key = keyOf(type, shape, rotation) | (merges ? INT64_MIN : 0);
     Ref<Entity> level = castRef<Entity>(my.still.get(key));
     if (level == nullptr) {
@@ -253,12 +286,12 @@ LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, cons
 
 void LocModels::keepSources(const LocType& type, int shape) {
     MediaFiles& media = client_.mediaFiles;
-    const bool isSimple = client_.simpleModels.isOn && type.mayBeSimple(shape);
+    const Detail detail = detailOf(client_, type, shape);
     for (const int number : modelsOf(type, shape)) {
         const int id = number & 0xFFFF, source = client_.locTypes.modelsArchive->getGroupChecksum(id);
         // An empty simpler one says that the whole one is used.
-        const int simple = isSimple ? media.lengthInPlace(MediaFiles::SCENERY_MODEL, id, source) : 0;
-        if (simple == -1 || (simple == 0 && media.lengthInPlace(MediaFiles::MODEL, id, source) == -1)) load(client_, id, isSimple);
+        const int simple = detail != WHOLE ? media.lengthInPlace(detail == SIMPLE ? MediaFiles::SCENERY_MODEL : MediaFiles::DECORATION_MODEL, id, source) : 0;
+        if (simple == -1 || (simple == 0 && media.lengthInPlace(MediaFiles::MODEL, id, source) == -1)) load(client_, id, detail);
     }
 }
 
@@ -267,9 +300,17 @@ void LocModels::clear() {
     my.sources.clear();
     my.still.clear();
     my.moving.clear();
+    clearDecorations(true);
 }
 
 void LocModels::clearStill() { hidden->still.clear(); }
+void LocModels::clearDecorations(bool all) {
+    auto& kept = hidden->decorations;
+    for (auto each = kept.begin(); each != kept.end();) {
+        if (all || each->second == nullptr || each->second->references() == 1) each = kept.erase(each);
+        else ++each;
+    }
+}
 void LocModels::clearSources() { hidden->sources.clear(); }
 
 void LocModels::clean(int maxAge) {

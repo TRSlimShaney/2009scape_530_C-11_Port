@@ -17,7 +17,7 @@ namespace {
 int formatOf(int kind) {
     typedef MediaFiles M;
     switch (kind) {
-        case M::NEAR_MODEL: case M::FAR_MODEL: case M::SCENERY_MODEL: return 1;  // see also SimpleModel.cpp
+        case M::NEAR_MODEL: case M::FAR_MODEL: case M::SCENERY_MODEL: case M::DECORATION_MODEL: return 1;  // see also SimpleModel.cpp
         case M::SAMPLE: return 2;  // packed (PackedSamples)
         default: return 1;
     }
@@ -157,7 +157,7 @@ bool MediaFiles::has(int kind, int id, int source) {
 
 Array<int8_t> MediaFiles::read(int kind, int id, int source) {
     if (!isOpen()) return nullptr;
-    const bool isByPlace = (kind == MODEL || kind == SCENERY_MODEL) && places.isActive();
+    const bool isByPlace = (kind == MODEL || kind == SCENERY_MODEL || kind == DECORATION_MODEL) && places.isActive();
     if (isByPlace) {
         const Array<int8_t> bytes = places.read(kind, id, stamp(kind, source));
         if (bytes != nullptr) return bytes;

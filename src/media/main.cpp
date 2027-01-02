@@ -68,14 +68,14 @@ std::set<int> movingModels(Client& client, Js5& npcs, Js5& items) {
     return all;
 }
 
-// The models of what stands by itself
-std::set<int> sceneryModels(Client& client, Js5& scenery) {
+// The models of what stands by itself, or decorates the ground
+std::set<int> sceneryModels(Client& client, Js5& scenery, bool (LocType::*isOne)(int shape) const) {
     std::set<int> all;
     for (int group = 0; group < scenery.capacity(); group++) {
         for (const int file : scenery.getFileIds(group)) {
             const Ref<LocType> type = client.locTypes.get(group * 256 + file);
             for (int i = 0; i < type->models.length(); i++) {
-                if (type->mayBeSimple(type->shapes.empty() ? (int)LocType::CENTREPIECE_STRAIGHT : type->shapes[i])) all.insert(type->models[i] & 0xFFFF);
+                if (((*type).*isOne)(type->shapes.empty() ? (int)LocType::CENTREPIECE_STRAIGHT : type->shapes[i])) all.insert(type->models[i] & 0xFFFF);
             }
         }
     }
@@ -235,7 +235,8 @@ int run(const std::string& folder, const std::string& keyFile) {
     };
     maker.run("people and animals close by", moving, makeSimple(SimpleModel::CLOSE_BY));
     maker.run("people and animals far away", moving, makeSimple(SimpleModel::FAR_AWAY));
-    maker.run("freestanding scenery", sceneryModels(*client, all[A::LOCS]), makeSimple(SimpleModel::SCENERY));
+    maker.run("freestanding scenery", sceneryModels(*client, all[A::LOCS], &LocType::mayBeSimple), makeSimple(SimpleModel::SCENERY));
+    maker.run("decoration of the ground", sceneryModels(*client, all[A::LOCS], &LocType::isDecoration), makeSimple(SimpleModel::DECORATION));
 
     Owned<VorbisSetup> setup;
     std::set<int> samples = groupsOf(all[A::SAMPLES]);

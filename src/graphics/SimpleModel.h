@@ -19,7 +19,8 @@ Ref<RawModel> make(const RawModel& model, int percent);
 // CLOSE_BY looks the same from close by: eyes, buttons and whatever else has a color of its own stay as they are. FAR_AWAY leaves
 // out what is smaller than a pixel from where it is used (PathingEntity::isFarAway).
 // SCENERY is as CLOSE_BY, and where its surface ends nothing moves, as something else may go on there.
-enum Detail { CLOSE_BY, FAR_AWAY, SCENERY };
+// DECORATION is for what lies on the ground or grows there, a few pixels high: the blades of grass stay, but don't bend any more.
+enum Detail { CLOSE_BY, FAR_AWAY, SCENERY, DECORATION };
 Ref<RawModel> make(const RawModel& model, Detail detail);
 
 // The same as the second, but a little at a time.

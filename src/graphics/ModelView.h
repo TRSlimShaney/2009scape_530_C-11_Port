@@ -14,9 +14,11 @@ struct ModelView {
     int depth;              // of its middle, from the camera
     int nearest, farthest;  // depth of the box around it
     int zoom, zoomAcross;   // Rasteriser's
+    int leanX, leanZ;        // not in the original: how much lower it is for each step along x and z, in 65536ths (LeaningModel)
 
     // From a place in the model to one seen from the camera
     void apply(int& vx, int& vy, int& vz) const {
+        if ((leanX | leanZ) != 0) vy += (vx * leanX + vz * leanZ) >> 16;
         if (isTurned) {
             const Wrapping fromX = vx, fromZ = vz;
             vz = (fromZ * yawCos - fromX * yawSin) >> 16;
@@ -39,7 +41,7 @@ struct ModelView {
         for (int i = 0; i < 4; i++) {
             const float beforeX = i == 0, beforeZ = i == 2;
             const float turnedX = beforeZ * sinOwn + beforeX * cosOwn + (i == 3 ? (float)x : 0), turnedZ = beforeZ * cosOwn - beforeX * sinOwn + (i == 3 ? (float)z : 0);
-            const float height = i == 1 ? 1 : i == 3 ? (float)y : 0, ahead = turnedZ * cosYaw - turnedX * sinYaw;
+            const float height = i == 1 ? 1 : i == 3 ? (float)y : (float)(i == 0 ? leanX : leanZ) * part, ahead = turnedZ * cosYaw - turnedX * sinYaw;
             to[0][i] = (turnedZ * sinYaw + turnedX * cosYaw) * scaleAcross;
             to[1][i] = (height * cosPitch - ahead * sinPitch) * scale;
             to[2][i] = height * sinPitch + ahead * cosPitch;
@@ -51,8 +53,9 @@ struct ModelView {
         const float part = 1.0f / 65536;
         const float turnedZ = isTurned ? ((float)vz * (float)yawCos - (float)vx * (float)yawSin) * part : (float)vz;
         const float turnedX = isTurned ? ((float)vz * (float)yawSin + (float)vx * (float)yawCos) * part : (float)vx;
+        const float lower = ((float)vx * (float)leanX + (float)vz * (float)leanZ) * part;
         const float ahead = ((turnedZ + (float)z) * (float)cameraYawCos - (turnedX + (float)x) * (float)cameraYawSin) * part;
-        return ((float)(vy + y) * (float)pitchSin + ahead * (float)pitchCos) * part;
+        return (((float)(vy + y) + lower) * (float)pitchSin + ahead * (float)pitchCos) * part;
     }
 };
 

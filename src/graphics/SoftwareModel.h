@@ -34,6 +34,7 @@ public:
     Ref<SoftwareModel> onTerrain(int skew, int amount, const HeightMap& heights, const HeightMap* above, int x, int y, int z, bool mayChange);
 
     virtual void render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int plane) override;
+    void renderLeaning(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int leanX, int leanZ);  // see View
     virtual void draw(Client& client, int yaw, int roll, int pitch, int x, int y, int z, int64_t key) override;
     void drawAsUnit(Client& client, const View& view, bool seeThrough) const;  // by Rasteriser::fillModels
     // Not in the original: a triangle as SceneSaver takes it. False if it is hidden. "p", "m" and "n" are vertices, too.

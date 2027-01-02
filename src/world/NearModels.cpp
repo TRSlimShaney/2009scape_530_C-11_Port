@@ -9,6 +9,7 @@
 #include "graphics/Model.h"
 #include "graphics/SoftwareModel.h"
 #include "world/Camera.h"
+#include "world/LeaningModel.h"
 #include "world/LocModels.h"
 #include "world/MapLocs.h"
 #include "world/SceneGraph.h"
@@ -70,10 +71,11 @@ void NearModels::clear() {
     std::fill(&isThere_[0][0], &isThere_[0][0] + BLOCKS * BLOCKS, false);
     missing_.clear();
     changed_.clear();
+    client_.locModels.clearDecorations(true);
 }
 
 Ref<Entity> NearModels::withoutModel(const Ref<Entity>& entity) {
-    if (dynamic_cast<const Mesh*>(entity.get()) == nullptr) return entity;  // none, or one that changes
+    if (dynamic_cast<const Mesh*>(entity.get()) == nullptr && dynamic_cast<const LeaningModel*>(entity.get()) == nullptr) return entity;  // none, or one that changes
     const int minY = entity->getMinY();
     Ref<Entity>& missing = missing_[minY];
     if (missing == nullptr) missing = makeRef<WithoutModel>(minY);
@@ -100,6 +102,7 @@ void NearModels::drop(int blockX, int blockY) {
             }
         }
     }
+    client_.locModels.clearDecorations(false);
 }
 
 // The light on a model depends on those it touches. So they are made, too, and what was there is put back afterwards.
@@ -194,6 +197,7 @@ void NearModels::make(const std::vector<std::pair<int, int>>& blocks) {
     }
 
     client_.locModels.clearStill();  // so that no model is still to be changed
+    client_.locModels.clearDecorations(false);
     if (client_.gl.enabled) {
         // Without HD's lighting, copies of a model share their colours, and the one that is drawn first decides what light is
         // in them. At least those of an earlier time shouldn't.

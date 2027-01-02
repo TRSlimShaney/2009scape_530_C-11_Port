@@ -63,8 +63,9 @@ void ConsoleProfile::begin(Preferences& p) {
     platform::Smaa::setPreset(platform::Smaa::OFF);
     p.highDetailLighting = false;
     p.highWaterDetail = false;
-    p.sceneryShadowsType = 0;
-    p.showGroundDecorations = false;      // they would take the last of the free memory
+    p.sceneryShadowsType = 0;             // but people and animals have theirs
+    p.characterShadowsOn = true;
+    p.showGroundDecorations = isSd();     // all of a kind share a light model there (LocModels)
     p.flickeringEffectsOn = false;
     p.particles = 0;
     fix(p);

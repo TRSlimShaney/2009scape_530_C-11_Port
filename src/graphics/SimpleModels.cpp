@@ -12,6 +12,7 @@ namespace rt4 {
 namespace {
 
 int kindOf(SimpleModel::Detail detail) {
+    if (detail == SimpleModel::DECORATION) return MediaFiles::DECORATION_MODEL;
     return detail == SimpleModel::CLOSE_BY ? MediaFiles::NEAR_MODEL : detail == SimpleModel::FAR_AWAY ? MediaFiles::FAR_MODEL : MediaFiles::SCENERY_MODEL;
 }
 

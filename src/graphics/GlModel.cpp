@@ -782,7 +782,7 @@ void GlModel::pickTriangles(Client& client, const View& view, int64_t key) const
 
 void GlModel::render(Client& client, int yaw, int pitchSin, int pitchCos, int cameraYawSin, int cameraYawCos, int x, int y, int z, int64_t key, int) {
     if (cornerCount_ == 0) return;
-    View view;
+    View view = {};
     bool mayPick;
     if (!isVisible(client, view, mayPick, yaw, pitchSin, pitchCos, cameraYawSin, cameraYawCos, x, y, z, client.preferences.viewDistance(), key > 0)) return;
     if (mayPick) {

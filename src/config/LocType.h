@@ -72,6 +72,9 @@ public:
     bool mayBeSimple(int shape) const {
         return (shape == CENTREPIECE_STRAIGHT || shape == CENTREPIECE_DIAGONAL || shape == GROUNDDECOR) && !computeVertexColors && hillskewType == 0;
     }
+    // Not in the original: whether it only decorates the ground. On a console it has a light model, and in
+    // SD all of a kind share it and lean with the ground below them (LeaningModel).
+    bool isDecoration(int shape) const { return shape == GROUNDDECOR && interactable == 0 && blockwalk != 1 && !computeVertexColors && hillskewType <= 1; }
     UniqueArray<int> shapes;  // the one each model is for; null: all of them are for a centrepiece
     ModelColors colors;
     int resizex = 128, resizey = 128, resizez = 128;

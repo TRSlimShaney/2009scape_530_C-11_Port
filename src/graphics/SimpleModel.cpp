@@ -4,6 +4,7 @@
 #include <climits>
 #include <cstdlib>
 #include <cmath>
+#include <map>
 #include <queue>
 #include <vector>
 
@@ -82,6 +83,49 @@ public:
         for (int i = 0; i < count; i++) if (sizes[spotOf(i)] <= SPOT) for (int v : corners_[i].at) isFixed_[v] = true;
         next_ = std::priority_queue<Candidate>();
         for (int v = 0; v < model_.vertexCount; v++) choose(v, false);
+    }
+
+    // Blades of grass and other small things with two sides: each becomes a triangle, seen from both sides, that is as large as its
+    // vertices allow. So it keeps its height. To merge them would leave stumps.
+    void sharpenBlades() {
+        const int count = model_.vertexCount, MOST = 12;
+        std::vector<int> groups(count);
+        for (int v = 0; v < count; v++) groups[v] = v;
+        const auto groupOf = [&](int v) { while (groups[v] != v) v = groups[v] = groups[groups[v]]; return v; };
+        for (size_t i = 0; i < corners_.size(); i++) if (!isGone((int)i)) for (int j : {1, 2}) groups[groupOf(corners_[i].at[j])] = groupOf(corners_[i].at[0]);
+        std::map<int, std::vector<int>> vertices, triangles;
+        for (int v = 0; v < count; v++) vertices[groupOf(v)].push_back(v);
+        for (size_t i = 0; i < corners_.size(); i++) if (!isGone((int)i)) triangles[groupOf(corners_[i].at[0])].push_back((int)i);
+        for (const auto& group : triangles) {
+            const std::vector<int>& own = vertices[group.first];
+            if ((int)own.size() > MOST || group.second.size() <= 2 || !hasTwoSides(group.second)) continue;
+            Corners largest = corners_[group.second[0]];
+            for (size_t a = 0; a < own.size(); a++)
+                for (size_t b = a + 1; b < own.size(); b++)
+                    for (size_t c = b + 1; c < own.size(); c++) {
+                        const Corners one = {{own[a], own[b], own[c]}};
+                        if (areaOf(one) > areaOf(largest)) largest = one;
+                    }
+            // The largest triangle of each side gives its color.
+            const Vector front = normal(largest);
+            int sides[2] = {-1, -1};
+            for (int i : group.second) {
+                int& side = sides[dot(normal(corners_[i]), front) < 0];
+                if (side == -1 || areaOf(corners_[i]) > areaOf(corners_[side])) side = i;
+            }
+            if (sides[0] == -1 || sides[1] == -1) continue;
+            for (int v : own) {
+                trianglesOf_[v].clear();
+                isMerged_[v] = !isFixed_[v] && std::find(largest.at, largest.at + 3, v) == largest.at + 3;
+                isFixed_[v] = true;
+                best_[v] = Merge();
+            }
+            for (int i : group.second) corners_[i] = {{largest.at[0], largest.at[0], largest.at[0]}};
+            left_ -= (int)group.second.size() - 2;
+            corners_[sides[0]] = largest;
+            corners_[sides[1]] = {{largest.at[0], largest.at[2], largest.at[1]}};
+            for (int v : largest.at) for (int i : sides) trianglesOf_[v].push_back(i);
+        }
     }
 
     // It stops at that many triangles, or before anything that costs more.
@@ -177,6 +221,20 @@ private:
         const Array<T> all = values;
         values = Array<T>((int)kept.size());
         for (int i = 0; i < (int)kept.size(); i++) values[i] = all[kept[i]];
+    }
+
+    // Whether these are a leaf that is seen from both sides: one side faces as much as the other, and there is hardly anything between.
+    bool hasTwoSides(const std::vector<int>& triangles) const {
+        Vector facing = {0, 0, 0};
+        const Vector origin = place(corners_[triangles[0]].at[0]);
+        float area = 0, volume = 0;
+        for (int i : triangles) {
+            const Vector n = normal(corners_[i]);
+            facing = facing - n * -1;
+            area += std::sqrt(dot(n, n));
+            volume += dot(place(corners_[i].at[0]) - origin, n);
+        }
+        return dot(facing, facing) < 0.01f * area * area && std::abs(volume) < 0.02f * area * std::sqrt(area);
     }
 
     bool isGone(int triangle) const { const Corners& c = corners_[triangle]; return c.at[0] == c.at[1] || c.at[1] == c.at[2] || c.at[0] == c.at[2]; }
@@ -321,16 +379,21 @@ private:
 };
 
 const float MOST_LOST = 0.06f;  // of the area, close by
+const int DECORATION_LEFT = 40; // percent of its triangles
 
 // What may be lost: about a pixel far away, over the surface around a vertex, which is larger on something large. There a
 // pixel is some 3 units on a person. What is larger is only simple from farther away, where a pixel is more units.
 float limitOf(const RawModel& model, SimpleModel::Detail detail) {
+    if (detail == SimpleModel::DECORATION) return INFINITY;
     const float NEAR_LIMIT = 4000, FAR_LIMIT = 3000, PERSON = 160;
     float farthest = PERSON * PERSON;  // from the middle of its feet
     for (int v = 0; v < model.vertexCount; v++) farthest = std::max(farthest, (float)model.vertexX[v] * model.vertexX[v] + (float)model.vertexY[v] * model.vertexY[v] + (float)model.vertexZ[v] * model.vertexZ[v]);
     const float size = farthest / (PERSON * PERSON);
     return detail == SimpleModel::FAR_AWAY ? FAR_LIMIT * size * size : NEAR_LIMIT * size;
 }
+
+int targetOf(const RawModel& model, SimpleModel::Detail detail) { return detail == SimpleModel::DECORATION ? model.triangleCount * DECORATION_LEFT / 100 : 0; }
+bool looksClose(SimpleModel::Detail detail) { return detail == SimpleModel::CLOSE_BY || detail == SimpleModel::SCENERY; }
 
 } // namespace
 
@@ -342,20 +405,22 @@ Ref<RawModel> SimpleModel::make(const RawModel& model, int percent) {
 
 Ref<RawModel> SimpleModel::make(const RawModel& model, Detail detail) {
     Simplifier simplifier(model);
-    if (detail != FAR_AWAY) simplifier.looksClose(MOST_LOST, detail == SCENERY);
-    simplifier.run(0, limitOf(model, detail), INT_MAX);
+    if (looksClose(detail)) simplifier.looksClose(MOST_LOST, detail == SCENERY);
+    if (detail == DECORATION) simplifier.sharpenBlades();
+    simplifier.run(targetOf(model, detail), limitOf(model, detail), INT_MAX);
     return simplifier.result();
 }
 
 struct SimpleModel::Maker::Hidden {
     Simplifier simplifier;
     const float limit;
-    Hidden(const RawModel& model, Detail detail) : simplifier(model), limit(limitOf(model, detail)) { if (detail != FAR_AWAY) simplifier.looksClose(MOST_LOST, detail == SCENERY); }
+    const int target;
+    Hidden(const RawModel& model, Detail detail) : simplifier(model), limit(limitOf(model, detail)), target(targetOf(model, detail)) { if (looksClose(detail)) simplifier.looksClose(MOST_LOST, detail == SCENERY); if (detail == DECORATION) simplifier.sharpenBlades(); }
 };
 
 SimpleModel::Maker::Maker(const Ref<RawModel>& model, Detail detail) : model_(model), hidden_(new Hidden(*model, detail)) {}
 SimpleModel::Maker::~Maker() = default;
-bool SimpleModel::Maker::work(int most) { return hidden_->simplifier.run(0, hidden_->limit, most); }
+bool SimpleModel::Maker::work(int most) { return hidden_->simplifier.run(hidden_->target, hidden_->limit, most); }
 Ref<RawModel> SimpleModel::Maker::result() const { return hidden_->simplifier.result(); }
 
 } // namespace rt4

@@ -2226,6 +2226,68 @@ void testSimpleScenery(const std::string& images) {
     std::printf("%s simple scenery: %d triangles for %d, %d wrong\n", isRight ? "ok  " : "FAIL", simple, whole, wrong);
 }
 
+// What decorates the ground: whole, light and leaning. On an even slope it leans as the original's, whose vertices follow the ground.
+void testDecorations(const std::string& images) {
+    Client& client = theClient();
+    const int kinds[] = {4735, 4736, 4737, 4738, 4740, 5534, 33907, 1247, 33906, 33908, 1246, 1257};
+    const int SIZE = 150, KINDS = 12;
+    SoftwareSprite sheet(SIZE * KINDS, SIZE * 4);
+    sheet.makeTarget(client);
+    std::fill(sheet.pixels.begin(), sheet.pixels.end(), 0x506030);
+    int wrong = 0, whole = 0, light = 0;
+    Js5& archive = *client.interfaces.modelProvider;
+    HeightMap heights(4, 4);
+    for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) heights.at(x, y) = -400 + x * 40 - y * 24;
+    for (int i = 0; i < KINDS; i++) {
+        const Ref<LocType> type = client.locTypes.get(kinds[i]);
+        if (!type->isDecoration(LocType::GROUNDDECOR) || type->models.length() == 0) { wrong++; continue; }
+        const Ref<RawModel> raw = RawModel::create(archive, type->models[0] & 0xFFFF);
+        if (raw == nullptr) { wrong++; continue; }
+        const Ref<RawModel> simple = SimpleModel::make(*raw, SimpleModel::DECORATION);
+        whole += raw->triangleCount;
+        light += simple->triangleCount;
+        const Ref<SoftwareModel> models[] = {makeRef<SoftwareModel>(client, *raw, 64, 768, -50, -10, -50), makeRef<SoftwareModel>(client, *simple, 64, 768, -50, -10, -50)};
+        std::printf("     %d: %d to %d\n", kinds[i], raw->triangleCount, simple->triangleCount);
+
+        const int middle = (heights.at(1, 1) + heights.at(2, 1) + heights.at(1, 2) + heights.at(2, 2)) >> 2;
+        const Ref<SoftwareModel> follows = models[0]->onTerrain(hillskew::FOLLOW, 0, heights, nullptr, 192, middle, 192, false);
+        ModelView view = {};
+        view.yawCos = view.pitchCos = view.cameraYawCos = 65536;
+        view.zoom = view.zoomAcross = 256;
+        view.leanX = 40 * 512;
+        view.leanZ = -24 * 512;
+        float matrix[3][4];
+        view.toMatrix(matrix);
+        for (int v = 0; v < raw->vertexCount; v++) {
+            int at[3], expected[3];
+            models[0]->getVertex(v, at);
+            follows->getVertex(v, expected);
+            const float exact = matrix[1][0] * at[0] + matrix[1][1] * at[1] + matrix[1][2] * at[2] + matrix[1][3];
+            view.apply(at[0], at[1], at[2]);
+            if (at[0] != expected[0] || std::abs(at[1] - expected[1]) > 2 || at[2] != expected[2] || std::abs(exact - (float)expected[1]) > 3) wrong++;
+        }
+        for (int row = 0; row < 4; row++) {
+            client.raster.setClip(i * SIZE, row * SIZE, (i + 1) * SIZE, (row + 1) * SIZE);
+            client.rasteriser.prepare();
+            client.rasteriser.resetCenter();
+            const int distance = row < 2 ? 400 : 1100;
+            models[row % 2]->draw(client, 200, 0, 200, 0, 20 + (MathUtils::sin.at(200) * distance >> 16), MathUtils::cos.at(200) * distance >> 16, -1);
+        }
+    }
+    if (!images.empty()) {
+        std::FILE* const f = std::fopen((images + "/decorations.ppm").c_str(), "wb");
+        std::fprintf(f, "P6\n%d %d\n255\n", sheet.width, sheet.height);
+        for (int pixel : sheet.pixels) for (int shift : {16, 8, 0}) std::fputc(pixel >> shift & 0xFF, f);
+        std::fclose(f);
+    }
+    client.raster.frameBuffer->makeTarget();
+    client.rasteriser.prepare();
+    client.rasteriser.resetCenter();
+    const bool isRight = wrong == 0 && light * 2 < whole;
+    if (!isRight) failures++;
+    std::printf("%s decorations: %d triangles for %d, %d wrong\n", isRight ? "ok  " : "FAIL", light, whole, wrong);
+}
+
 // The same for players
 void testSimpleModels(const std::string& images) {
     Client& client = theClient();
@@ -2828,6 +2890,7 @@ int run(int argc, char** argv) {
     if (game && !hd) testSharedFrames();
     if (game && !hd) testSimpleNpcs(images);
     if (game && !hd) testSimpleScenery(images);
+    if (game && !hd) testDecorations(images);
     if (game && !hd) testKeptModels();
     if (game) testLayerParts();
     if (game) testTriangleList();

@@ -9,6 +9,7 @@
 #include "config/LocTypeList.h"
 #include "core/Object.h"
 #include "graphics/SoftwareModel.h"
+#include "world/LeaningModel.h"
 #include "world/MapLocs.h"
 #include "world/NearModels.h"
 #include "world/Npc.h"
@@ -59,6 +60,7 @@ void attachNow(Client& client, const LocChanges::Attachment& from) {
     const Ref<Entity>* const found = client.scene.getEntity(client.user.plane, layer, from.x, from.y);
     if (found == nullptr || *found == nullptr) return;
     client.locChanges.set(client.user.plane, layer, from.x, from.y, {-1, 0, 0}, from.start + 1, from.end + 1);
+    if (dynamic_cast<const LeaningModel*>(found->get()) != nullptr) return;  // only what decorates the ground
     PathingEntity::Attachment& to = entity->attachment;
     to.entity = *found;
     if (const SoftwareModel* const model = dynamic_cast<const SoftwareModel*>(found->get())) to.entity = model->unpacked();  // it is moved and joined
