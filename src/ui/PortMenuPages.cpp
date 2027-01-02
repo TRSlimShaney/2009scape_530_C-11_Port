@@ -319,6 +319,15 @@ Rows sceneRows(Client& client) {
     return rows;
 }
 
+Row edgesRow() {
+    Row row("Smooth edges", ConsoleProfile::hasSmoothEdges() ? "On" : "Off", "In the world. On the PlayStation 2 itself only");
+    row.change = [](int) {
+        ConsoleProfile::setSmoothEdges(!ConsoleProfile::hasSmoothEdges());
+        ConsoleProfile::save();
+    };
+    return row;
+}
+
 // Only in the PlayStation 2's profile
 Row mapRow() {
     Row row("Minimap", ConsoleProfile::hasMapAlways() ? "Always" : "While held", std::string("While held: only as long as ") + platform::Gamepad::nameOf(platform::Gamepad::RS) + " is held, for more view and speed");
@@ -386,6 +395,7 @@ Rows displayRows(Client& client) {
         rows.push_back(widescreenRow(client));
         if (ConsoleProfile::hasLargeView()) {
             rows.push_back(mapRow());
+            rows.push_back(edgesRow());
             rows.push_back(loginRow(client));
         }
     }

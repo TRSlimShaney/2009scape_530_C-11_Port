@@ -324,10 +324,14 @@ const Hidden::Corner& cornerAt(Client& client, Hidden& my, int x, int y, int hei
     corner.atX = rasteriser.centerX + divide(across << 9, distance);
     corner.atY = rasteriser.centerY + divide(below << 9, distance);
     corner.beyond = (uint8_t)((corner.atX <= 0 ? 1 : 0) | (corner.atX >= rasteriser.width ? 2 : 0) | (corner.atY <= 0 ? 4 : 0) | (corner.atY >= rasteriser.height ? 8 : 0));
-    corner.taken.x = (float)corner.atX;
-    corner.taken.y = (float)corner.atY;
-    corner.taken.near = 16.0f / (float)std::min((distance + distance / 64 + 2) * 16, 65535);
-    corner.taken.byDistance = 1.0f / (float)distance;
+    // To parts of a pixel, as ModelView::toMatrix has the models: in whole ones, there were gaps between the ground and a cliff beside it.
+    const float part = 1.0f / 65536, fromX = (float)(int)dx, fromY = (float)(int)dy, fromHeight = (float)(int)down;
+    const float sinPitch = (float)my.sinPitch * part, cosPitch = (float)my.cosPitch * part, sinYaw = (float)my.sinYaw * part, cosYaw = (float)my.cosYaw * part;
+    const float exactAhead = fromY * cosYaw - fromX * sinYaw, exactDistance = fromHeight * sinPitch + exactAhead * cosPitch, by = 1.0f / exactDistance;
+    corner.taken.x = (float)rasteriser.centerX + (fromY * sinYaw + fromX * cosYaw) * (float)rasteriser.zoomAcross * 2.0f * by;
+    corner.taken.y = (float)rasteriser.centerY + (fromHeight * cosPitch - exactAhead * sinPitch) * (float)rasteriser.zoom * 2.0f * by;
+    corner.taken.near = 16.0f / std::min((exactDistance + exactDistance / 64 + 2) * 16, 65535.0f);
+    corner.taken.byDistance = by;
     return corner;
 }
 

@@ -53,11 +53,14 @@ public:
     static bool wantsLoginScene() { return wantsLoginScene_; }
     static void setLoginScene(bool scene) { wantsLoginScene_ = scene; }  // from the next openLogin() on
     static void openLogin() { hasLoginScene_ = wantsLoginScene_; }
+    // The PlayStation 2's chip smooths the edges in the scene (ps2/client/Smooth.cpp)
+    static bool hasSmoothEdges() { return hasSmoothEdges_; }
+    static void setSmoothEdges(bool smooth) { hasSmoothEdges_ = smooth; }
     static void load();
     static void save();
 
 private:
-    static bool isOn_, isSd_, isWide_, hasLargeView_, isInGame_, hasMapAlways_, hasLoginScene_, wantsLoginScene_;
+    static bool isOn_, isSd_, isWide_, hasLargeView_, isInGame_, hasMapAlways_, hasLoginScene_, wantsLoginScene_, hasSmoothEdges_;
 };
 
 } // namespace rt4

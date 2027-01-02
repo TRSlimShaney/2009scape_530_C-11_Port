@@ -13,6 +13,7 @@ const char* const FILE_NAME = "console.txt";
 const char* const WIDE = "widescreen=on";
 const char* const MAP_ALWAYS = "minimap=always";
 const char* const LOGIN_PICTURE = "login=picture";
+const char* const ROUGH_EDGES = "edges=rough";
 } // namespace
 
 bool ConsoleProfile::isOn_ = false;
@@ -23,6 +24,7 @@ bool ConsoleProfile::isInGame_ = false;
 bool ConsoleProfile::hasMapAlways_ = false;
 bool ConsoleProfile::hasLoginScene_ = false;
 bool ConsoleProfile::wantsLoginScene_ = true;
+bool ConsoleProfile::hasSmoothEdges_ = true;
 
 bool ConsoleProfile::setInGame(bool inGame) {
     const bool wasNative = isNative();
@@ -35,9 +37,10 @@ void ConsoleProfile::load() {
     isWide_ = saved.find(WIDE) != std::string::npos;
     hasMapAlways_ = saved.find(MAP_ALWAYS) != std::string::npos;
     wantsLoginScene_ = saved.find(LOGIN_PICTURE) == std::string::npos;
+    hasSmoothEdges_ = saved.find(ROUGH_EDGES) == std::string::npos;
 }
 
-void ConsoleProfile::save() { PortFile::write(FILE_NAME, std::string(isWide_ ? WIDE : "widescreen=off") + "\n" + (hasMapAlways_ ? MAP_ALWAYS : "minimap=held") + "\n" + (wantsLoginScene_ ? "login=world" : LOGIN_PICTURE) + "\n"); }
+void ConsoleProfile::save() { PortFile::write(FILE_NAME, std::string(isWide_ ? WIDE : "widescreen=off") + "\n" + (hasMapAlways_ ? MAP_ALWAYS : "minimap=held") + "\n" + (wantsLoginScene_ ? "login=world" : LOGIN_PICTURE) + "\n" + (hasSmoothEdges_ ? "edges=smooth" : ROUGH_EDGES) + "\n"); }
 
 void ConsoleProfile::fix(Preferences& p) {
     p.windowMode = isSd() ? 0 : 2;  // HD as large as the window

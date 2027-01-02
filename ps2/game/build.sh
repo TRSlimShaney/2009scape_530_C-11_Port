@@ -22,7 +22,7 @@ cmp -s linkfile.new linkfile || cp linkfile.new linkfile
 
 sources=$(cd "$root"
     for folder in core cache config audio graphics graphics/ops world net ui script gamepad client; do ls src/$folder/*.cpp; done | grep -v 'core/Files\.cpp\|core/Random\.cpp\|core/MonotonicClock\.cpp\|FileOnDisk\.cpp'
-    ls src/CountedHeap.cpp ps2/Frame.cpp ps2/client/{Atomics.c,Chain.cpp,Live.cpp,Memory.cpp,Missing.cpp,Screen.cpp} ps2/game/*.cpp third_party/zlib/*.c third_party/zstd/*/*.c)
+    ls src/CountedHeap.cpp ps2/Frame.cpp ps2/client/{Atomics.c,Chain.cpp,Live.cpp,Memory.cpp,Missing.cpp,Screen.cpp,Smooth.cpp} ps2/game/*.cpp third_party/zlib/*.c third_party/zstd/*/*.c)
 {
     echo "flags = ${PROFILE:+-DPROFILE }-O2 -fno-math-errno -DNDEBUG -DZSTD_DISABLE_ASM -G0 -D_EE -ffunction-sections -fdata-sections -I$root/src -I$root -I$root/third_party/zlib -I$root/third_party/zstd -I$sdk/ee/include -I$sdk/common/include -I$sdk/ports/include"
     # Linked without the optimization across the kit's libraries: that would pass by what is wrapped. libps2_drivers has the TCP/IP twice,

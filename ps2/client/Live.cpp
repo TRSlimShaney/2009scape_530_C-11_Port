@@ -6,6 +6,7 @@
 
 #include "Clocks.h"
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include "graphics/ChipFiller.h"
 #include "graphics/ChipPainter.h"
 #include "graphics/Rasteriser.h"
@@ -55,6 +56,12 @@ void Live::begin() {
 void Live::end() {
     const Scope scope(clocks::CHAIN);
     drawLate();
+#ifdef _EE
+    if (!ConsoleProfile::hasSmoothEdges()) return;
+    const Rasteriser& rasteriser = client_.rasteriser;
+    const int left = std::max(client_.raster.clipLeft, 0), top = std::max(client_.raster.clipTop, 0), right = std::min(client_.raster.clipLeft + rasteriser.width, +chain::WIDTH), bottom = std::min(client_.raster.clipTop + rasteriser.height, +chain::HEIGHT);
+    if (right - left > chain::WIDTH / 2 && bottom - top > chain::HEIGHT / 4) smooth_.send(page, left, top, right, bottom);  // the world, and no model in an interface
+#endif
 }
 
 void Live::drawLate() {

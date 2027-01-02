@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "Chain.h"
+#include "Smooth.h"
 #include "graphics/SceneShape.h"
 #include "graphics/SceneTaker.h"
 #include "graphics/SoftwareModel.h"
@@ -47,6 +48,7 @@ private:
     rt4::Client& client_;
     rt4::ChipPainter& painter_;
     ps2::Pieces pieces_;
+    Smooth smooth_;
 
     typedef rt4::SoftwareModel::Identity Identity;
     struct Hash {

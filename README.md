@@ -169,6 +169,10 @@ game's picture has the 512 x 448 pixels that a PlayStation 2 sends to the televi
 menu says under Display; without a controller it is always there. The login screen is still SD's 765 x 503, or 894 x 503 with
 Widescreen, made smaller. `-Drt4.native` draws it all as the PlayStation 2's graphics chip does (`ChipPainter`).
 
+On the PlayStation 2 itself the edges in the world are smoothed (`ps2/client/Smooth.cpp`): the graphics chip looks at the
+finished scene, and mixes each pixel that differs much from those around it with them. Smooth edges, in the same menu, turns it
+off. The interfaces are drawn afterwards and stay sharp.
+
 Its interfaces are those of a resizable window: the scene fills the whole picture, and the chat, the minimap and the tabs lie
 over it (`ConsoleProfile::hasLargeView`). `-Drt4.sdView=small` beside it gives SD's usual ones around a small scene, without
 widescreen.
