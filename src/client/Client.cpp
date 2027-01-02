@@ -181,6 +181,7 @@
 #include "core/HuffmanCodec.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadKeys.h"
+#include "ui/CameraKeys.h"
 #include "gamepad/PadQueue.h"
 #include "gamepad/PadSky.h"
 #include "gamepad/PadTargets.h"
@@ -315,6 +316,7 @@ struct Client::Parts {
     PadControls padControls;
     PadFocus padFocus;
     PadKeys padKeys;
+    CameraKeys cameraKeys;
     PadQueue padQueue;
     PadSettings padSettings;
     PadSky padSky;
@@ -420,6 +422,7 @@ struct Client::Parts {
           padControls(client),
           padFocus(client),
           padKeys(client),
+          cameraKeys(client),
           padQueue(client),
           padSettings(client),
           padSky(client),
@@ -553,6 +556,7 @@ Client::Client()
     , padControls(parts_->padControls)
     , padFocus(parts_->padFocus)
     , padKeys(parts_->padKeys)
+    , cameraKeys(parts_->cameraKeys)
     , padQueue(parts_->padQueue)
     , padSettings(parts_->padSettings)
     , padSky(parts_->padSky)
@@ -796,6 +800,7 @@ void Client::start(std::vector<std::string> arguments) {
 void Client::mainInit() {
     updateCanvasSize();
     preferences.read();
+    cameraKeys.read();
     if (ConsoleProfile::isOn()) {
         cheats.displayFps = true;  // and the memory
         ConsoleProfile::load();
@@ -967,6 +972,7 @@ void Client::mainLoop() {
     simpleModels.work();  // not in the original
     welcomeScreen.update();
     midiPlayer.update();
+    if (state != PLAYING) keyboard.lettersTurn = false;  // (names and passwords)
     keyboard.loop();
     mouse.loop();
     mouse.wheelRotation += padFocus.takeWheel();  // not in the original: the controller's

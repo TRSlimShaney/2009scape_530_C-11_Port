@@ -59,6 +59,7 @@ class MapLoadingScreen;
 class PadSettings;
 class PadQueue;
 class PadKeys;
+class CameraKeys;
 class PadFocus;
 class PadControls;
 struct GlModelCopies;
@@ -269,6 +270,7 @@ public:
     PadControls& padControls;
     PadFocus& padFocus;
     PadKeys& padKeys;
+    CameraKeys& cameraKeys;
     PadQueue& padQueue;
     PadSettings& padSettings;
     PadSky& padSky;

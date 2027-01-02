@@ -36,6 +36,7 @@
 #include "audio/Song.h"
 #include "platform/Gamepad.h"
 #include "platform/MidiOutput.h"
+#include "ui/Keyboard.h"
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
@@ -298,6 +299,38 @@ void midiOutput() {
     expect(!stream->hasOutput(), "one that can't be opened");
     stream->setOutput(nullptr);
     expect(platform::MidiOutput::open("no such device") == nullptr, "nor one that isn't there");
+}
+
+// W, A, S and D as arrow keys
+void cameraLetters() {
+    using rt4::Keyboard;
+    Keyboard keys;
+    const auto typed = [&keys] {
+        std::string all;
+        while (keys.nextKey()) if (keys.keyChar > 0) all += (char)keys.keyChar;
+        return all;
+    };
+    const auto strike = [&keys](int key, char letter) {
+        keys.press(key);
+        keys.typeLetter(letter);
+    };
+    strike(Keyboard::KEY_W, 'w');
+    keys.loop();
+    expect(typed() == "w" && !keys.pressedKeys[Keyboard::KEY_UP], "letters are letters");
+    keys.release(Keyboard::KEY_W);
+    keys.lettersTurn = true;
+    strike(Keyboard::KEY_A, 'A');
+    strike(68, 'b');
+    keys.loop();
+    expect(typed() == "b" && keys.pressedKeys[Keyboard::KEY_LEFT] && !keys.pressedKeys[Keyboard::KEY_A], "four of them turn the camera");
+    keys.lettersTurn = false;  // the message has begun while it is held
+    strike(Keyboard::KEY_A, 'a');
+    strike(Keyboard::KEY_S, 's');
+    keys.loop();
+    expect(typed() == "s", "one that is held isn't typed");
+    keys.release(Keyboard::KEY_A);
+    keys.loop();
+    expect(!keys.pressedKeys[Keyboard::KEY_LEFT], "and is released as what it was");
 }
 
 // Packed samples are nearly the same, wherever one begins, and sound like the others at any speed, in a loop or not.
@@ -1095,6 +1128,7 @@ int run() {
     hudScale();
     tweening();
     midiOutput();
+    cameraLetters();
     packedSamples();
     renderDistance();
     consoleProfile();

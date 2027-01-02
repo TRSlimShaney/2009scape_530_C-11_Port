@@ -39,6 +39,7 @@
 #include "ui/MouseRecorder.h"
 #include "ui/Overheads.h"
 #include "ui/WorldMap.h"
+#include "ui/CameraKeys.h"
 #include "ui/InterfaceInput.h"
 #include "ui/InterfaceAnimation.h"
 #include "ui/ScreenAreas.h"
@@ -173,12 +174,14 @@ void GameLoop::update() {
     client_.dragging.startSearch();
     NativeLayout::update(client_);  // not in the original
     client_.interfaceInput.begin();
+    client_.cameraKeys.begin();
     client_.interfaceInput.update();
     client_.interfaceInput.runScripts();
     client_.dragging.update();
     client_.tilePick.update();
     client_.miniMenu.handleClick();
     client_.interfaceInput.end();
+    client_.cameraKeys.loop();
 
     client_.camera.update();
     if (client_.mouse.idleLoops > IDLE_LIMIT && client_.keyboard.idleLoops > IDLE_LIMIT) {

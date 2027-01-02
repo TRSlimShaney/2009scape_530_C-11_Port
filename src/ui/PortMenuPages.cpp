@@ -24,6 +24,7 @@
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
 #include "platform/Smaa.h"
+#include "ui/CameraKeys.h"
 #include "ui/DisplayMode.h"
 #include "ui/GraphicsSettings.h"
 #include "ui/PortMenu.h"
@@ -214,6 +215,13 @@ Row midiRow(Client& client) {
     return row;
 }
 
+Row cameraKeysRow(Client& client) {
+    const bool letters = client.cameraKeys.hasLetters();
+    Row row("Camera keys", letters ? "WASD and arrows" : "Arrows", letters ? "To chat, press Enter first or begin with another letter" : "Or W, A, S and D as well");
+    row.change = [letters, &client](int) { client.cameraKeys.useLetters(!letters); };
+    return row;
+}
+
 // ---- The game's own Graphics Options -----------------------------------------------------------
 
 // Changing the mode, or what the map is made with, is only for while one is shown: not while it loads.
@@ -374,7 +382,10 @@ Rows settingsRows(Client& client) {
     leadsTo(client, rows[0], Pages::DISPLAY);
     leadsTo(client, rows[1], Pages::GRAPHICS);
     leadsTo(client, rows[2], Pages::SCENE);
-    if (!ConsoleProfile::isOn()) rows.push_back(midiRow(client));  // the devices are a computer's
+    if (!ConsoleProfile::isOn()) {  // the devices and the keyboard are a computer's
+        rows.push_back(midiRow(client));
+        rows.push_back(cameraKeysRow(client));
+    }
 
     const int server = client.servers.chosen();
     const std::string name = server == ServerList::DEFAULT ? "Default" : client.servers.servers()[(size_t)server].name;
