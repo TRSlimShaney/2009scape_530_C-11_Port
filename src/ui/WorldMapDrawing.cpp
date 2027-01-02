@@ -17,9 +17,9 @@
 
 namespace rt4 {
 
-WorldMapDrawing::WorldMapDrawing(Client& client, const WorldMapTiles& map, const Area& tiles, const Area& screen)
+WorldMapDrawing::WorldMapDrawing(Client& client, const WorldMapTiles& map, const Area& tiles, const Area& screen, bool isCutLeft, bool isCutAbove)
     : client_(client), map_(map), tiles_(tiles), screen_(screen),
-      scaleX_(divide((screen.right - screen.left) << 16, tiles.right - tiles.left)), scaleY_(divide((screen.bottom - screen.top) << 16, tiles.bottom - tiles.top)) {}
+      scaleX_(divide((screen.right - screen.left) << 16, tiles.right - tiles.left)), scaleY_(divide((screen.bottom - screen.top) << 16, tiles.bottom - tiles.top)), isCutLeft_(isCutLeft), isCutAbove_(isCutAbove) {}
 
 WorldMapDrawing::Span WorldMapDrawing::column(int x) const {
     const int start = ((x - tiles_.left) * scaleX_) >> 16, end = ((x - tiles_.left + 1) * scaleX_) >> 16;
@@ -46,7 +46,7 @@ template <typename Draw> void WorldMapDrawing::forTiles(const Area& tiles, const
 
 void WorldMapDrawing::drawTiles() const {
     // Where the map goes on, one tile more, as the last one that fits may be cut off
-    const int right = tiles_.right + (map_.width > tiles_.right), bottom = tiles_.bottom + (map_.length > tiles_.bottom);
+    const int right = tiles_.right + (isCutLeft_ || map_.width > tiles_.right), bottom = tiles_.bottom + (isCutAbove_ || map_.length > tiles_.bottom);
     for (int x = tiles_.left; x < right; x++) {
         const Span across = column(x);
         if (across.size <= 0) continue;

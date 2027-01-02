@@ -5,6 +5,7 @@
 
 #include "client/Client.h"
 #include "config/Preferences.h"
+#include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -73,6 +74,7 @@ void SmoothMotion::beforeStep() {
         });
     }
     client_.camera.beforeStep();
+    client_.worldMap.beforeStep();
 }
 
 void SmoothMotion::setPart(double newPart) {

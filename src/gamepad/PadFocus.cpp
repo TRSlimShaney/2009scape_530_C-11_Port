@@ -30,6 +30,7 @@
 #include "ui/Selection.h"
 #include "ui/Mouse.h"
 #include "ui/WorldMap.h"
+#include "world/SmoothMotion.h"
 
 namespace rt4 {
 
@@ -558,9 +559,11 @@ void PadFocus::frame(double seconds, int way) {
         const Gamepad::Stick l = Gamepad::leftStick();
         my.panX += l.x * MAP_SPEED * seconds / client_.worldMap.zoom;
         my.panY -= l.y * MAP_SPEED * seconds / client_.worldMap.zoom;
-        const int x = (int)my.panX, y = (int)my.panY;
-        my.panX -= x;
-        my.panY -= y;
+        const bool isSmooth = client_.smoothMotion.isOn();
+        if (isSmooth && (my.panX != 0 || my.panY != 0)) client_.worldMap.moveAtOnce(my.panX, my.panY);
+        const int x = isSmooth ? 0 : (int)my.panX, y = isSmooth ? 0 : (int)my.panY;
+        my.panX = isSmooth ? 0 : my.panX - x;
+        my.panY = isSmooth ? 0 : my.panY - y;
         if (x != 0 || y != 0) client_.worldMap.moveTo(client_.worldMap.viewX + x, client_.worldMap.viewY + y);
     }
     // a spell for someone in the world: on to there

@@ -36,6 +36,7 @@
 #include "ui/StockMarketManager.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
+#include "world/SmoothMotion.h"
 
 namespace rt4 {
 
@@ -95,7 +96,7 @@ void teleportTo(Client& client, int x, int y) {
 struct InterfaceInput::Hidden {
     std::deque<Waiting> timers, ends, others;  // they run in this order
     int grabX = 0, grabY = 0;    // where the mouse took it
-    int startX = 0, startY = 0;  // what was in the middle then
+    double startX = 0, startY = 0;  // what was in the middle then
     bool isScrolling = false;  // the mouse holds the bar, and may then be a bit beside it
     Ref<Component> hoveredBefore, tooltipOfBefore;
     int tooltipCycles = 0;
@@ -119,13 +120,14 @@ void dragMap(Client& client, Hidden& my, const Component& c, int x, int y, bool 
     }
     if (!isPressed) client.interfaceInput.worldMapDrag = InterfaceInput::NOT_DRAGGED;
     if (client.interfaceInput.worldMapDrag == InterfaceInput::HELD && (my.grabX != mouseX || my.grabY != mouseY)) {
-        my.startX = client.worldMap.viewX;
-        my.startY = client.worldMap.viewY;
+        my.startX = client.worldMap.exactX();
+        my.startY = client.worldMap.exactY();
         client.interfaceInput.worldMapDrag = InterfaceInput::MOVED;
     }
     if (client.interfaceInput.worldMapDrag == InterfaceInput::MOVED) {
-        client.worldMap.moveTo(my.startX + truncToInt((double)(my.grabX - mouseX) * 2.0 / (double)client.worldMap.targetZoom),
-                         my.startY + truncToInt((double)(my.grabY - mouseY) * 2.0 / (double)client.worldMap.targetZoom));
+        const double movedX = (double)(my.grabX - mouseX) * 2.0 / (double)client.worldMap.targetZoom, movedY = (double)(my.grabY - mouseY) * 2.0 / (double)client.worldMap.targetZoom;
+        if (client.smoothMotion.isOn()) client.worldMap.moveExactly(my.startX + movedX, my.startY + movedY);  // not in the original
+        else client.worldMap.moveTo((int)my.startX + truncToInt(movedX), (int)my.startY + truncToInt(movedY));
     }
 }
 

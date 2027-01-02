@@ -1,5 +1,8 @@
 #include "ui/WorldMap.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "cache/ByteReader.h"
 #include "cache/Js5.h"
 #include "cache/Js5GroupReader.h"
@@ -30,6 +33,7 @@
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/SmoothMotion.h"
 
 namespace rt4 {
 
@@ -166,13 +170,42 @@ void WorldMap::keepInside() {
     if (x != viewX || y != viewY) stopPanning();
     viewX = x;
     viewY = y;
+    if (viewX == width) partX = 0;
+    if (viewY == length) partY = 0;
 }
 
 void WorldMap::moveTo(int x, int y) {
     stopPanning();
     viewX = x;
     viewY = y;
+    partX = partY = 0;
     keepInside();
+}
+
+void WorldMap::moveExactly(double x, double y) {
+    const double insideX = std::min(std::max(x, 0.0), (double)width), insideY = std::min(std::max(y, 0.0), (double)length);
+    moveTo((int)insideX, (int)insideY);
+    partX = insideX - viewX;
+    partY = insideY - viewY;
+}
+
+void WorldMap::moveAtOnce(double byX, double byY) {
+    const double fromX = exactX(), fromY = exactY();
+    moveExactly(fromX + byX, fromY + byY);
+    beforeX += exactX() - fromX;
+    beforeY += exactY() - fromY;
+}
+
+void WorldMap::beforeStep() {
+    beforeX = exactX();
+    beforeY = exactY();
+}
+
+bool WorldMap::placeOf(double x, double y, int& onMapX, int& onMapY) const {
+    if (loadPercentage < 100 || scaleX == 0) return false;
+    onMapX = (int)std::floor((x - originX - shownX) * scaleX + 0.5) - shiftX;
+    onMapY = (int)std::floor((originY + length - y - shownY) * scaleY + 0.5) - shiftY;
+    return true;
 }
 
 void WorldMap::moveToPlaceOnOverview(int x, int y, int width, int height) {
@@ -286,8 +319,19 @@ void WorldMap::draw(int x, int y, int width, int height) {
         return;
     }
     const int halfWidth = truncToInt((float)width / zoom), halfHeight = truncToInt((float)height / zoom);
-    shownX = viewX - halfWidth;
-    shownY = viewY - halfHeight;
+    int middleX = viewX, middleY = viewY;
+    shiftX = shiftY = 0;
+    scaleX = (double)width / (halfWidth * 2);
+    scaleY = (double)height / (halfHeight * 2);
+    if (client_.smoothMotion.isOn()) {
+        const double nowX = client_.smoothMotion.between(beforeX, exactX()), nowY = client_.smoothMotion.between(beforeY, exactY());
+        middleX = (int)std::floor(nowX);
+        middleY = (int)std::floor(nowY);
+        shiftX = (int)((nowX - middleX) * scaleX + 0.5);
+        shiftY = (int)((nowY - middleY) * scaleY + 0.5);
+    }
+    shownX = middleX - halfWidth;
+    shownY = middleY - halfHeight;
     shownWidth = truncToInt((float)(width * 2) / zoom);
     shownHeight = truncToInt((float)(height * 2) / zoom);
 
@@ -298,8 +342,9 @@ void WorldMap::draw(int x, int y, int width, int height) {
         if (chip == nullptr) client_.raster.setSize(s_picture->pixels, width, height);
         screen = WorldMapDrawing::Area{0, 0, width, height};
     }
+    screen = WorldMapDrawing::Area{screen.left - shiftX, screen.top - shiftY, screen.right - shiftX, screen.bottom - shiftY};
     const auto drawMap = [&] {
-        const WorldMapDrawing drawing(client_, *tiles, WorldMapDrawing::Area{shownX, shownY, viewX + halfWidth, viewY + halfHeight}, screen);
+        const WorldMapDrawing drawing(client_, *tiles, WorldMapDrawing::Area{shownX, shownY, middleX + halfWidth, middleY + halfHeight}, screen, shiftX > 0, shiftY > 0);
         drawing.drawTiles();
         drawing.drawIcons(highlightCount > 0 ? highlightedIcon : -1, highlightStrength() * 5);
         drawing.drawLabels(labels, fonts, zoom);

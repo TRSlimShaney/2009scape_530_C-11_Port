@@ -56,6 +56,14 @@ public:
 
     void update();  // zooms and pans a little further
     void moveTo(int x, int y);
+    // Not in the original, where the view goes by whole tiles: with smooth movement it is drawn on its way, in every frame.
+    void moveExactly(double x, double y);
+    void moveAtOnce(double byX, double byY);  // what moves it in every frame by itself needs nothing in between
+    double exactX() const { return viewX + partX; }
+    double exactY() const { return viewY + partY; }
+    void beforeStep();  // remembers where it is
+    // Where a place of the world is on the map as it was last drawn, from its corner. False if none is shown
+    bool placeOf(double x, double y, int& onMapX, int& onMapY) const;
     void moveToPlaceOnOverview(int x, int y, int width, int height);
     void panTo(int x, int y);  // a tile of the world
     int zoomPercent();
@@ -73,6 +81,10 @@ public:
     void drawOverview(int x, int y, int width, int height);  // all of the map, small
 
 private:
+    double partX = 0, partY = 0;      // of a tile, more than viewX and viewY
+    double beforeX = 0, beforeY = 0;  // the exact ones, before the last step
+    int shiftX = 0, shiftY = 0;       // pixels: how far to the left and up it was drawn
+    double scaleX = 0, scaleY = 0;    // pixels in a tile, then
     Text s_closedMap;
     Ref<Sprite> s_overview;
     Ref<SoftwareSprite> s_picture;  // for OpenGL

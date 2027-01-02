@@ -19,7 +19,7 @@ public:
     struct Area { int left, top, right, bottom; };
 
     // tiles: those to show, also ones outside of the map
-    WorldMapDrawing(Client& client, const WorldMapTiles& map, const Area& tiles, const Area& screen);
+    WorldMapDrawing(Client& client, const WorldMapTiles& map, const Area& tiles, const Area& screen, bool isCutLeft = false, bool isCutAbove = false);  // cut: so there is room for one more tile
 
     void drawTiles() const;
     // Those of the icon highlighted get a light that strong behind them (0 to 50); -1 if none
@@ -33,6 +33,7 @@ private:
     const WorldMapTiles& map_;
     const Area tiles_, screen_;
     int scaleX_, scaleY_;  // pixels in a tile, * 65536
+    const bool isCutLeft_, isCutAbove_;
 
     Span column(int x) const;
     Span row(int y) const;
