@@ -213,8 +213,8 @@ Ref<Entity> getDecoration(Client& client, Hidden& my, const LocType& type, int s
     return makeRef<LeaningModel>(model, leanX, leanZ);
 }
 
-Ref<Entity> getStillSoftware(Client& client, Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
-    if (detailOf(client, type, shape) == DECORATION) return getDecoration(client, my, type, shape, rotation, site);
+// On level ground; a RawModel if it is to be merged
+Ref<Entity> levelSoftware(Client& client, Hidden& my, const LocType& type, int shape, int rotation, bool merges) {
     const int64_t key = keyOf(type, shape, rotation) | (merges ? INT64_MIN : 0);
     Ref<Entity> level = castRef<Entity>(my.still.get(key));
     if (level == nullptr) {
@@ -232,6 +232,13 @@ Ref<Entity> getStillSoftware(Client& client, Hidden& my, const LocType& type, in
         }
         my.still.put(level, key);
     }
+    return level;
+}
+
+Ref<Entity> getStillSoftware(Client& client, Hidden& my, const LocType& type, int shape, int rotation, const LocSite& site, const Grid<int>* heightsAbove, bool merges) {
+    if (detailOf(client, type, shape) == DECORATION) return getDecoration(client, my, type, shape, rotation, site);
+    const Ref<Entity> level = levelSoftware(client, my, type, shape, rotation, merges);
+    if (level == nullptr) return nullptr;
     const bool isSkewed = type.hillskewType != hillskew::NONE;
     if (merges) {
         const Ref<RawModel> model = castRef<RawModel>(level)->copyForMerging();
@@ -282,6 +289,10 @@ LocModel LocModels::getMoving(const LocType& type, int shape, int rotation, cons
     }
     result.entity = model;
     return result;
+}
+
+void LocModels::prepareStill(const LocType& type, int shape, int rotation) {
+    if (!client_.gl.enabled && detailOf(client_, type, shape) != DECORATION) levelSoftware(client_, *hidden, type, shape, rotation, type.computeVertexColors);
 }
 
 void LocModels::keepSources(const LocType& type, int shape) {

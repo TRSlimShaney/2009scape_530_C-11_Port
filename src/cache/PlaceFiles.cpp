@@ -152,7 +152,7 @@ void PlaceFiles::setEntry(const Place& place, const Entry& entry) {
 }
 
 void PlaceFiles::begin(What what, int tileX, int tileY) {
-    if (isActive_) end();
+    if (isActive_ || isPaused_) end();
     isActive_ = isOpen();
     isRead_ = isPartly_ = false;
     place_ = placeOf(what, tileX, tileY);
@@ -379,10 +379,21 @@ void PlaceFiles::add(int kind, int id, int source, const Array<int8_t>& bytes) {
 
 void PlaceFiles::end() {
     if (isActive_ && !added_.empty()) write();
-    isActive_ = false;
+    isActive_ = isPaused_ = false;
     others_.clear();
     things_.clear();
     added_.clear();
+}
+
+void PlaceFiles::pause() {
+    isPaused_ = isActive_;
+    isActive_ = false;
+}
+
+bool PlaceFiles::resume() {
+    isActive_ = isPaused_;
+    isPaused_ = false;
+    return isActive_;
 }
 
 void PlaceFiles::write() {

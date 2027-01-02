@@ -71,6 +71,7 @@ public:
     void packToMove();
 
 private:
+    friend class ModelPool;
     enum : int { FLAT = -1, HIDDEN = -2 };  // instead of a colour C
 
     // The corners of the textures; see TextureMapping, of which this renderer does only the FLAT type.

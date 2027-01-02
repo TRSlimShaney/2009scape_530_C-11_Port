@@ -45,6 +45,7 @@ public:
     void clear();
     void clearStill();    // those that don't move
     void clearSources();  // what they are made of
+    void prepareStill(const LocType& type, int shape, int rotation);  // what getStill of a merging one begins with, in SD
     void clearDecorations(bool all);  // what decorates the ground; or only what isn't on the map any more
     void clean(int maxAge);
     void removeOld();

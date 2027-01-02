@@ -50,6 +50,9 @@ public:
     void end();                                   // writes the pack if it has got anything new
     void beginWith(What what, int tileX, int tileY);  // another one after begin. Then they are only read.
     bool isActive() const { return isActive_; }
+    // Between parts of some work with the same pack: others don't get it, and it needn't be read again. False if it is gone.
+    void pause();
+    bool resume();
     // Whether it is known what the pack has: it is only read once something of it is needed.
     bool isRead() const { return isRead_; }
     bool isNew() { return entryOf(place_).length == 0; }
@@ -79,6 +82,7 @@ public:
     int64_t size() const;  // bytes, of the packs
 
 private:
+    bool isPaused_ = false;
     static const int UNIT = 512;  // bytes: where a pack can begin
     static const int LONGEST = 4 << 20;
     static const int BLOCKS = 64, ENTRIES = BLOCKS + 3;  // of a square; the last are those of all of it

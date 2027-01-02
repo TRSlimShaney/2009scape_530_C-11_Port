@@ -27,6 +27,8 @@ bool MemoryMeter::hasRoomForModel() {
 
 bool MemoryMeter::hasRoomToKeep(int bytes) const { return !MemoryUse::isCounted() || room() - now().total() - bytes >= kept() * 8 / 3; }
 
+bool MemoryMeter::isAlmostFull() const { return MemoryUse::isCounted() && room() - now().total() < kept() * 4 / 3; }
+
 int64_t MemoryMeter::kept() { return ConsoleProfile::isSd() ? 3 << 19 : 3 << 20; }
 
 MemoryMeter::Use MemoryMeter::now() const {

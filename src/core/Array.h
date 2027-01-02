@@ -99,6 +99,8 @@ public:
         return copy;
     }
 
+    int references() const { return array_->references(); }
+
     explicit operator bool() const { return (bool)array_; }
     bool operator==(const Array& other) const { return array_ == other.array_; }
     bool operator!=(const Array& other) const { return array_ != other.array_; }

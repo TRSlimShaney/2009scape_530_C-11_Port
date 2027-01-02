@@ -31,6 +31,7 @@ public:
     bool hasRoomForModel();
     // For what only saves reading it again. It goes before anything that shows does.
     bool hasRoomToKeep(int bytes) const;
+    bool isAlmostFull() const;  // so that what is farther away than needed had better go
     static int64_t kept();  // of the room, for new animations and what is only needed for a moment
     void frame();
 

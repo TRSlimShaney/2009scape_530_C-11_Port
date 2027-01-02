@@ -44,6 +44,7 @@ public:
     // whose ground it is on. isSecond: of two models. Null without one.
     // For the pack of a place (PlaceFiles): what makeModel needs, even if it is still here
     static void keepSources(Client& client, int64_t key, bool isSecond);
+    static void prepareModel(Client& client, int64_t key, bool isSecond);  // the part of makeModel that is the same elsewhere
     static bool sharesLight(Client& client, int64_t key);  // with what it touches: whether makeModel gives one that can merge
     static Ref<Entity> makeModel(Client& client, int64_t key, int groundLevel, bool isSecond);
     // Not in the original: makes the packs of a region without the game, for rt4-media. locsOf: the file of a region, or null,

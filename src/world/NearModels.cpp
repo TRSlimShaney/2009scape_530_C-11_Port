@@ -4,7 +4,9 @@
 
 #include "cache/MediaFiles.h"
 #include "client/Client.h"
+#include "client/MemoryMeter.h"
 #include "config/ConsoleProfile.h"
+#include "core/MonotonicClock.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "graphics/SoftwareModel.h"
@@ -71,7 +73,10 @@ void NearModels::clear() {
     std::fill(&isThere_[0][0], &isThere_[0][0] + BLOCKS * BLOCKS, false);
     missing_.clear();
     changed_.clear();
+    waitingOf_ = {-1, -1};
+    waiting_.clear();
     client_.locModels.clearDecorations(true);
+    pool_.clear();
 }
 
 Ref<Entity> NearModels::withoutModel(const Ref<Entity>& entity) {
@@ -210,6 +215,52 @@ void NearModels::make(const std::vector<std::pair<int, int>>& blocks) {
         if (!one.second.isNeeded) continue;
         if (SoftwareModel* const model = dynamic_cast<SoftwareModel*>(one.first->get())) model->pack(packing);
     }
+    packing.vertices.clear();
+    packing.colors.clear();
+    for (auto& one : made) {
+        if (!one.second.isNeeded) continue;
+        if (SoftwareModel* const model = dynamic_cast<SoftwareModel*>(one.first->get())) *one.first = pool_.share(Ref<SoftwareModel>(model));
+    }
+}
+
+bool NearModels::prepareNext(const std::pair<int, int>& block) {
+    const int MOST = 4;  // ms in a frame
+    if (client_.gl.enabled || client_.scene.dynamicMapRegion) return true;
+    PlaceFiles& places = client_.mediaFiles.places;
+    if (block != waitingOf_) {
+        waitingOf_ = block;
+        waiting_.clear();
+        // With the tiles around it, whose models may share its light
+        for (int level = 0; level < 4; level++) {
+            for (int x = std::max(block.first * BLOCK - 1, 0); x <= std::min((block.first + 1) * BLOCK, SIZE - 1); x++) {
+                for (int y = std::max(block.second * BLOCK - 1, 0); y <= std::min((block.second + 1) * BLOCK, SIZE - 1); y++) {
+                    Tile* const tile = client_.scene.tileOfGround(level, x, y);
+                    if (tile == nullptr) continue;
+                    const bool isInside = x / BLOCK == block.first && y / BLOCK == block.second;
+                    forEachPlace(*tile, [&](const Place& place) {
+                        if (*place.entity == nullptr || (isInside ? !isMissing(*place.entity) : !MapLocs::sharesLight(client_, place.key))) return;
+                        waiting_.push_back({place.key & ~INT64_C(0x3FFF), place.isSecond});  // wherever it is
+                    });
+                }
+            }
+        }
+        std::sort(waiting_.begin(), waiting_.end());
+        waiting_.erase(std::unique(waiting_.begin(), waiting_.end(), [](const Waiting& a, const Waiting& b) { return !(a < b) && !(b < a); }), waiting_.end());
+        places.begin(PlaceFiles::OBJECTS, client_.camera.originX + block.first * BLOCK, client_.camera.originY + block.second * BLOCK);
+        if (places.isActive() && places.isNew()) waiting_.clear();  // make puts together what it will have
+        places.pause();
+    }
+    if (waiting_.empty()) return true;
+    if (!places.resume()) places.begin(PlaceFiles::OBJECTS, client_.camera.originX + block.first * BLOCK, client_.camera.originY + block.second * BLOCK);
+    const int64_t start = MonotonicClock::currentTimeMillis();
+    while (!waiting_.empty() && MonotonicClock::currentTimeMillis() - start < MOST) {
+        MapLocs::prepareModel(client_, waiting_.back().key, waiting_.back().isSecond);
+        waiting_.pop_back();
+    }
+    hasSources_ = true;
+    places.pause();
+    if (waiting_.empty()) places.end();
+    return false;
 }
 
 void NearModels::prepare(int fromX, int toX, int fromY, int toY) {
@@ -217,21 +268,29 @@ void NearModels::prepare(int fromX, int toX, int fromY, int toY) {
     const auto distance = [](int block, int from, int to) { return std::max(std::max(from - (block * BLOCK + BLOCK - 1), block * BLOCK - (to - 1)), 0); };
     std::vector<std::pair<int, int>> blocks;
     std::pair<int, int> next;
-    int nearest = AHEAD + 1;
+    const int ahead = client_.gl.enabled ? +AHEAD : +FAR_AHEAD;
+    int nearest = ahead + 1;
+    const int droppedBefore = dropped, behind = !client_.gl.enabled && !client_.memoryMeter.isAlmostFull() ? +FAR_BEHIND : +BEHIND;
     for (int x = 0; x < BLOCKS; x++) {
         for (int y = 0; y < BLOCKS; y++) {
             const int away = std::max(distance(x, fromX, toX), distance(y, fromY, toY));
             if (isThere_[x][y]) {
-                if (away > BEHIND) drop(x, y);
+                if (away > behind) drop(x, y);
             } else if (away == 0) {
                 blocks.push_back({x, y});
-            } else if (away < nearest) {
+            } else if (away < nearest || (away == nearest && std::make_pair(x, y) == waitingOf_)) {
                 nearest = away;
                 next = {x, y};
             }
         }
     }
-    if (blocks.empty() && nearest <= AHEAD) blocks.push_back(next);  // only one in a frame
+    if (dropped != droppedBefore) pool_.forgetUnused();
+    if (blocks.empty() && nearest <= ahead) {  // only one in a frame
+        if (!prepareNext(next)) return;
+        blocks.push_back(next);
+    }
+    waitingOf_ = {-1, -1};
+    waiting_.clear();
     if (!blocks.empty()) {
         // After a map was loaded there are many at once, and what all of them are made from would be a lot of memory.
         const size_t atOnce = ConsoleProfile::isSd() ? 6 : blocks.size();

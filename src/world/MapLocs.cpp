@@ -299,6 +299,13 @@ Ref<Entity> MapLocs::makeModel(Client& client, int64_t key, int groundLevel, boo
     return client.locModels.getStill(*type, part.shape, part.rotation, site, site.heightsAbove, true, false, nullptr).entity;
 }
 
+void MapLocs::prepareModel(Client& client, int64_t key, bool isSecond) {
+    const Parts parts = partsOf((int)key >> 14 & 31, (int)key >> 20 & 3);
+    if (isSecond && parts.count < 2) return;
+    const Part& part = parts.part[isSecond];
+    client.locModels.prepareStill(*client.locTypes.get(idOf(key)), part.shape, part.rotation);
+}
+
 bool MapLocs::sharesLight(Client& client, int64_t key) { return client.locTypes.get(idOf(key))->computeVertexColors; }
 
 void MapLocs::keepSources(Client& client, int64_t key, bool isSecond) {

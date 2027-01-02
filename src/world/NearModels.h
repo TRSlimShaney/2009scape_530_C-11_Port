@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/Object.h"
+#include "graphics/ModelPool.h"
 
 namespace rt4 {
 
@@ -39,15 +40,26 @@ public:
 private:
     static const int BLOCK = 8, BLOCKS = 13;  // in tiles, and of the map's width
     // How far around what is drawn models are made, and from where on they are dropped. In between nothing happens, so that
-    // turning the camera doesn't make the same ones again and again.
-    static const int AHEAD = 4, BEHIND = 8;
+    // turning the camera doesn't make the same ones again and again. In SD they take less memory (ModelPool), and all stay
+    // while the camera goes round, if there is enough.
+    static const int AHEAD = 4, BEHIND = 8, FAR_AHEAD = 6, FAR_BEHIND = 20;
 
     bool isOn_ = false;
     bool hasSources_ = false;                // LocModels may have some that aren't needed any more
     bool isThere_[BLOCKS][BLOCKS] = {};
     std::map<int, Ref<Entity>> missing_;     // by their height
     std::set<std::vector<int>> changed_;
+    ModelPool pool_;
 
+    // The next block before it is needed, in small parts, so that no frame takes much longer. True when only make is left.
+    bool prepareNext(const std::pair<int, int>& block);
+    struct Waiting {
+        int64_t key;
+        bool isSecond;
+        bool operator<(const Waiting& other) const { return key != other.key ? key < other.key : isSecond < other.isSecond; }
+    };
+    std::pair<int, int> waitingOf_{-1, -1};
+    std::vector<Waiting> waiting_;
     void drop(int blockX, int blockY);
     void make(const std::vector<std::pair<int, int>>& blocks);
 };

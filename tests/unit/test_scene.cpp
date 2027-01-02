@@ -152,6 +152,7 @@
 #include "graphics/SoftwareFont.h"
 #include "graphics/SoftwareRaster.h"
 #include "core/MathUtils.h"
+#include "graphics/ModelPool.h"
 #include "graphics/SimpleModel.h"
 #include "graphics/SimpleModels.h"
 #include "cache/MediaFiles.h"
@@ -2226,6 +2227,44 @@ void testSimpleScenery(const std::string& images) {
     std::printf("%s simple scenery: %d triangles for %d, %d wrong\n", isRight ? "ok  " : "FAIL", simple, whole, wrong);
 }
 
+// Models that are the same become one, others stay, and what nobody has any more goes.
+void testModelPool() {
+    Client& client = theClient();
+    Js5& archive = *client.interfaces.modelProvider;
+    ModelPool pool;
+    int wrong = 0;
+    const auto make = [&](int id, int ambient) {
+        const Ref<RawModel> raw = RawModel::create(archive, id);
+        raw->removeBones();
+        const Ref<SoftwareModel> model = makeRef<SoftwareModel>(client, *raw, ambient, 768, -50, -10, -50);
+        SoftwareModel::Packing packing;
+        model->pack(packing);
+        return model;
+    };
+    {
+        std::vector<Ref<SoftwareModel>> kept;
+        for (int id = 1200; id < 1400; id++) {
+            const Ref<SoftwareModel> first = make(id, 64), bright = make(id, 90);
+            if (!first->isPacked()) continue;
+            const Ref<SoftwareModel> a = pool.share(first), again = pool.share(make(id, 64)), b = pool.share(bright);
+            if (a != first || again != first || b == a) wrong++;
+            for (int i = 0; i < a->triangleCount; i++) {
+                SoftwareModel::ShownTriangle shown, expected;
+                const Ref<SoftwareModel> other = i == 0 ? make(id, 90) : Ref<SoftwareModel>();
+                if (other != nullptr && (b->getShown(i, shown) != other->getShown(i, expected) || shown.colors[0] != expected.colors[0] || shown.corners[2] != expected.corners[2])) wrong++;
+            }
+            if (id % 2 == 0) kept.push_back(a);
+        }
+        pool.forgetUnused();
+        if (pool.models() == 0 || pool.models() > (int)kept.size()) wrong++;
+        for (const Ref<SoftwareModel>& one : kept) if (pool.share(one) != one) wrong++;
+    }
+    pool.forgetUnused();
+    const bool isRight = wrong == 0 && pool.models() == 0;
+    if (!isRight) failures++;
+    std::printf("%s pool of models: %d wrong, %d left\n", isRight ? "ok  " : "FAIL", wrong, pool.models());
+}
+
 // What decorates the ground: whole, light and leaning. On an even slope it leans as the original's, whose vertices follow the ground.
 void testDecorations(const std::string& images) {
     Client& client = theClient();
@@ -2891,6 +2930,7 @@ int run(int argc, char** argv) {
     if (game && !hd) testSimpleNpcs(images);
     if (game && !hd) testSimpleScenery(images);
     if (game && !hd) testDecorations(images);
+    if (game && !hd) testModelPool();
     if (game && !hd) testKeptModels();
     if (game) testLayerParts();
     if (game) testTriangleList();
