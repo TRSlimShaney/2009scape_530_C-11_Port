@@ -27,8 +27,8 @@ sources=$(cd "$root"
     echo "flags = ${PROFILE:+-DPROFILE }-O2 -fno-math-errno -DNDEBUG -DZSTD_DISABLE_ASM -G0 -D_EE -ffunction-sections -fdata-sections -I$root/src -I$root -I$root/third_party/zlib -I$root/third_party/zstd -I$sdk/ee/include -I$sdk/common/include -I$sdk/ports/include"
     echo "libraries = -L$sdk/ee/lib -L$sdk/ports/lib -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--wrap=pte_osThreadCreate -lps2_drivers -laudsrv -lpadx -lpad -lfileXio -lnetman -lps2ip -lpatches -ldebug -leedebug -ldraw -lgraph -ldma"
     printf 'rule c\n  command = mips64r5900el-ps2-elf-gcc $flags -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
-    printf 'rule cxx\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
-    printf 'rule small\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags -Os -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
+    printf 'rule cxx\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags $guards -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
+    printf 'rule small\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags $guards -Os -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf "rule vu\n  command = $kit/dvp/bin/dvp-as \$in -o \$out\n"
     printf 'rule link\n  command = mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o $out @$out.rsp $libraries\n  rspfile = $out.rsp\n  rspfile_content = $in\n'
     printf 'rule strip\n  command = mips64r5900el-ps2-elf-strip --strip-all $in -o $out\n'
@@ -44,6 +44,8 @@ sources=$(cd "$root"
             *) rule=cxx;;
         esac
         echo "build $object: $rule ${root/:/\$:}/$source"
+        # Only the game's thread runs these: each use of a static object in a function needn't ask whether another one is making it
+        case $source in src/graphics/*|src/world/*|src/ui/*|src/script/*|src/gamepad/*|src/client/*|src/config/*) echo "  guards = -fno-threadsafe-statics";; esac
         objects="$objects $object"
     done
     echo "build rt4-names.elf: link $objects | linkfile"
