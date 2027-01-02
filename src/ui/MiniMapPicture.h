@@ -31,6 +31,7 @@ public:
     bool isThere() const { return sprite != nullptr || small != nullptr; }
     std::vector<Icon> icons;
 
+    // On a console where the map is only there while a button is held, nothing is drawn before that, once for each map.
     bool update(int level);  // draws it if it is of another level. False if it wasn't, or if something for it is not there yet.
     void forget();           // the map is another one: update will draw it again
     void clear();            // and there is none until then
@@ -40,6 +41,7 @@ private:
     Ref<SoftwareSprite> s_unfinished;
     Ref<SmallPicture> spare_;  // the last one, for the next: a third of a megabyte seldom finds a place again
     int s_level = -1;  // or -1
+    int waitingLevel_ = -1;  // that isn't drawn as long as the map isn't shown, or -1
     int timesDrawn_ = 0;
 
     void drawGround(int level);

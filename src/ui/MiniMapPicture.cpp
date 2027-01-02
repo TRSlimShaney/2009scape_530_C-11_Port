@@ -20,6 +20,7 @@
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SoftwareRaster.h"
 #include "graphics/SoftwareSprite.h"
+#include "ui/NativeLayout.h"
 #include "world/MapLoader.h"
 #include "world/CollisionMap.h"
 #include "world/MapLocs.h"
@@ -175,7 +176,7 @@ int iconOf(Client& client, const LocType& type) {
 MiniMapPicture::MiniMapPicture(Client& client) : client_(client) {}
 MiniMapPicture::~MiniMapPicture() = default;
 
-void MiniMapPicture::forget() { s_level = -1; }
+void MiniMapPicture::forget() { s_level = waitingLevel_ = -1; }
 
 void MiniMapPicture::clear() {
     forget();
@@ -186,6 +187,12 @@ void MiniMapPicture::clear() {
 
 bool MiniMapPicture::update(int level) {
     if (level == s_level) return false;
+    if (ConsoleProfile::isNative() && !NativeLayout::hasMap()) {
+        if (level == waitingLevel_) return false;
+        clear();  // not that of another map
+        waitingLevel_ = level;
+        return true;
+    }
     timesDrawn_++;
     client_.mapLoader.beginTypes();
     if (s_unfinished == nullptr) {
@@ -213,6 +220,7 @@ bool MiniMapPicture::update(int level) {
     }
     s_unfinished = nullptr;
     s_level = level;
+    waitingLevel_ = -1;
     return true;
 }
 

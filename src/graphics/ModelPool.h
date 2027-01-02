@@ -25,51 +25,53 @@ private:
     // What is in it is found by its content: in the first free place from that of its hash on
     template <typename T, typename Traits>
     struct Table {
-        std::vector<T> places;
+        struct Place {
+            T one;
+            uint32_t hash;  // so that what is in them needn't be read again when they move
+        };
+        std::vector<Place> places;
         int count = 0;
 
         // The same one that is there already, or this one
         T share(const T& one) {
             if ((size_t)(count + 1) * 4 > places.size() * 3) resize(places.empty() ? 64 : places.size() * 2);
-            T& place = find(one);
-            if (!place) {
-                place = one;
+            const uint32_t hash = Traits::hash(one);
+            size_t at = hash & (places.size() - 1);
+            while (places[at].one && (places[at].hash != hash || !Traits::isSame(places[at].one, one))) at = (at + 1) & (places.size() - 1);
+            Place& place = places[at];
+            if (!place.one) {
+                place = {one, hash};
                 count++;
             }
-            return place;
+            return place.one;
         }
         void forgetUnused() {
-            std::vector<T> before(std::move(places));
             size_t needed = 0;
-            for (T& one : before) {
-                if (one && Traits::references(one) == 1) one = nullptr;
-                needed += (bool)one;
+            for (Place& place : places) {
+                if (place.one && Traits::references(place.one) == 1) place.one = nullptr;
+                needed += (bool)place.one;
             }
-            count = 0;
+            if (needed == (size_t)count) return;
+            count = (int)needed;
             size_t size = 64;
             while (needed * 2 > size) size *= 2;
-            places.assign(size, T());
-            for (T& one : before) {
-                if (!one) continue;
-                find(one) = std::move(one);
-                count++;
-            }
+            resize(size);
         }
         void clear() {
-            std::vector<T>().swap(places);
+            std::vector<Place>().swap(places);
             count = 0;
         }
 
     private:
-        T& find(const T& one) {
-            size_t at = Traits::hash(one) & (places.size() - 1);
-            while (places[at] && !Traits::isSame(places[at], one)) at = (at + 1) & (places.size() - 1);
-            return places[at];
-        }
         void resize(size_t size) {
-            std::vector<T> before(std::move(places));
-            places.assign(size, T());
-            for (T& one : before) if (one) find(one) = std::move(one);
+            std::vector<Place> before(std::move(places));
+            places.assign(size, Place());
+            for (Place& place : before) {  // all of them are different
+                if (!place.one) continue;
+                size_t at = place.hash & (size - 1);
+                while (places[at].one) at = (at + 1) & (size - 1);
+                places[at] = std::move(place);
+            }
         }
     };
 
