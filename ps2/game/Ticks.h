@@ -9,7 +9,7 @@
 namespace ticks {
 
 // The lower, the more important
-enum { CONTROLLER_PRIORITY = 20, SENDING_PRIORITY = 24, MIXING_PRIORITY = 40, CONNECTING_PRIORITY = 60, GAME_PRIORITY = 80 };
+enum { WATCHING_PRIORITY = 18, CONTROLLER_PRIORITY = 20, SENDING_PRIORITY = 24, MIXING_PRIORITY = 40, CONNECTING_PRIORITY = 60, GAME_PRIORITY = 80 };
 
 void start();                         // out of the game's thread
 bool isGameThread();
@@ -18,12 +18,20 @@ void startThread(void (*run)(), int stack, int priority);
 enum Kind { EVERY_PICTURE, SOON, SAFELY };  // of the television, 60 or 50 a second; 200 a second; the same, but see above
 void wait(Kind kind);                 // until the next one. Only one thread can wait for each
 uint32_t pictures();                  // of the television so far
+// Whether the game still goes on: alive() says so each time. When it hasn't for so long, waitForSilence returns in the thread that
+// called it, with what was running at some moments since.
+void alive();
+struct Moment { uint32_t thread, place, from; };
+enum { MOMENTS = 48 };
+const Moment* waitForSilence();
+int silentFor();                      // in seconds
 bool printProfile();                  // if it is built for that, and now and then
 #ifdef PROFILE
 struct Load {
     uint32_t all, nobody, game;  // samples, a thousand a second: together, with nothing to do, and in the game's thread
 };
 Load load();        // since the start
+void forgetSamples();
 void onlyCount();   // no more profiles are printed, and samples are taken more often
 #endif
 

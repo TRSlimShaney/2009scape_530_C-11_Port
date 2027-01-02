@@ -4,8 +4,10 @@
 #include <exception>
 #include <string>
 #include <unistd.h>
+#include <vector>
 
 #include <debug.h>
+#include <delaythread.h>
 #include <ee_debug.h>
 #include <kernel.h>
 
@@ -24,6 +26,7 @@
 #include "core/MonotonicClock.h"
 #include "core/OneThread.h"
 #include "core/Options.h"
+#include "core/PortFile.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareRaster.h"
 #include "platform/Gamepad.h"
@@ -105,6 +108,60 @@ void gaveUp() {
     stop("for an unknown reason");
 }
 
+// Words on a thread's stack that may be where calls return to: what comes before them is a call
+std::vector<uint32_t> callsOn(const ee_thread_status_t& thread) {
+    std::vector<uint32_t> calls;
+    const uint32_t first = (uint32_t)reinterpret_cast<uintptr_t>(&_ftext), end = (uint32_t)reinterpret_cast<uintptr_t>(&_etext);
+    const uint32_t* const stack = static_cast<const uint32_t*>(thread.stack);
+    for (int i = 0; i < thread.stack_size / 4; i++) {
+        const uint32_t word = stack[i];
+        if (word % 4 != 0 || word < first + 8 || word >= end) continue;
+        const uint32_t call = *reinterpret_cast<const uint32_t*>((uintptr_t)word - 8);
+        if (call >> 26 == 3 || (call >> 26 == 0 && (call & 0x3F) == 9)) calls.push_back(word);
+    }
+    return calls;
+}
+
+// If the game doesn't go on any more: where it is, for freeze.txt beside it and then for the television. The numbers are for
+// rt4-names.elf, too.
+void watch() {
+    for (;;) {
+        const ticks::Moment* const moments = ticks::waitForSilence();
+        std::string text = "THE CLIENT FROZE\n";
+        char line[160];
+        ee_thread_status_t game = {};
+        for (int thread = 1; thread < 32; thread++) {
+            ee_thread_status_t now = {};
+            if (ReferThreadStatus(thread, &now) < 0 || now.func == nullptr) continue;
+            if (thread == ticks::gameThread()) game = now;
+            std::snprintf(line, sizeof line, "%s %d: state %X waits %X for %u priority %d at first %06X\n", thread == ticks::gameThread() ? "game" : "thread", thread, (unsigned)now.status, (unsigned)now.waitType,
+                          (unsigned)now.waitId, now.current_priority, (unsigned)reinterpret_cast<uintptr_t>(now.func));
+            text += line;
+        }
+        text += "running:\n";
+        for (int i = 0; i < ticks::MOMENTS; i++) {
+            std::snprintf(line, sizeof line, " %X:%06X:%06X%s", (unsigned)moments[i].thread, (unsigned)moments[i].place, (unsigned)moments[i].from, i % 4 == 3 ? "\n" : "");
+            text += line;
+        }
+        text += "stack:\n";
+        // The stack grows downwards: the last calls come first, after what is left of earlier ones.
+        int shown = 0;
+        for (const uint32_t call : callsOn(game)) {
+            if (shown == 160) break;
+            std::snprintf(line, sizeof line, " %06X%s", (unsigned)call, ++shown % 8 == 0 ? "\n" : "");
+            text += line;
+        }
+        text += "\n";
+        std::printf("%s", text.c_str());
+        PortFile::write("freeze.txt", text);
+        while (ticks::silentFor() >= 12 && ticks::silentFor() < 30) DelayThread(500000);
+        if (ticks::silentFor() < 30) continue;  // it was only slow
+        init_scr();
+        scr_printf("\n\n%s\n%s", text.substr(text.find("stack:"), 700).c_str(), text.substr(0, 1400).c_str());
+        for (;;) SleepThread();
+    }
+}
+
 } // namespace
 
 namespace layer {
@@ -134,6 +191,7 @@ int main(int argc, char** argv) {
     options::set("clientHomeOverride", folder);
     modules::loadDevices();
     ticks::start();
+    ticks::startThread(watch, 16 * 1024, ticks::WATCHING_PRIORITY);
     controller::start();
     sound::start();
 
@@ -150,6 +208,7 @@ int main(int argc, char** argv) {
     layer::whenShown = screen::showPlain;
     layer::whenFilled = [](const platform::Window::Box& area, int rgb) { screen::fill(area, client->canvasWidth, client->canvasHeight, rgb); };
     layer::whenIdle = [] {
+        ticks::alive();
 #ifdef PROFILE
         static int64_t last = MonotonicClock::nanoseconds();
         const int64_t now = MonotonicClock::nanoseconds();

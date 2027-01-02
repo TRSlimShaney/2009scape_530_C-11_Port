@@ -23,6 +23,24 @@ int s_game = -1;                     // its thread
 volatile int s_waiting[3] = {-1, -1, -1};  // threads
 volatile uint32_t s_pictures = 0;
 
+// Since the game's last sign of life, in ticks of onTimer
+enum { PER_SECOND = 200, SILENCE = 12 * PER_SECOND, BETWEEN_MOMENTS = 7 };
+volatile uint32_t s_silent = 0;
+volatile int s_watching = -1;  // a thread
+Moment s_moments[MOMENTS];
+
+void listen(int running, uint32_t place, uint32_t from) {
+    const uint32_t silent = s_silent + 1;
+    s_silent = silent;
+    if (s_watching < 0 || silent < SILENCE || (silent - SILENCE) % BETWEEN_MOMENTS != 0) return;
+    const uint32_t number = (silent - SILENCE) / BETWEEN_MOMENTS;
+    if (number < MOMENTS) s_moments[number] = {(uint32_t)running, place, from};
+    if (number != MOMENTS) return;
+    const int thread = s_watching;
+    s_watching = -1;
+    iWakeupThread(thread);
+}
+
 void wake(Kind kind) {
     const int thread = s_waiting[kind];
     if (thread < 0) return;
@@ -41,14 +59,14 @@ bool s_onlyCounts = false;
 enum : uint32_t { COUNT_0 = 0x10000000, MODE_0 = 0x10000010, COMPARE_0 = 0x10000020 };
 
 s32 onSample(s32, void*, void* given) {
+    uint32_t place;
+    __asm__ volatile("mfc0 %0, $14" : "=r"(place));  // before any call of the system, which changes it
     at(MODE_0) = at(MODE_0) | 0x400;
     const int running = _iGetThreadId();
     s_all = s_all + 1;
     if (running == 0) s_nobody = s_nobody + 1;
     if (running == s_game) s_ofGame = s_ofGame + 1;
     if (!s_onlyCounts && s_sampled < MOST_SAMPLES) {
-        uint32_t place;
-        __asm__ volatile("mfc0 %0, $14" : "=r"(place));
         s_samples[s_sampled][0] = (uint32_t)_iGetThreadId();
         s_samples[s_sampled][1] = place;
         s_samples[s_sampled][2] = (uint32_t)reinterpret_cast<uintptr_t>(given);
@@ -69,6 +87,7 @@ s32 onTimer(s32, void*, void* given) {
     wake(SOON);
     // While another thread runs there is no telling where the game's was interrupted. None does for long.
     const int running = _iGetThreadId();
+    listen(running, place, (uint32_t)reinterpret_cast<uintptr_t>(given));
     const bool isGame = running == s_game, isNobody = running == 0;
     if (isNobody || (isGame && !isInAtomics(place & 0x1FFFFFF) && !isInAtomics((uint32_t)reinterpret_cast<uintptr_t>(given) & 0x1FFFFFF))) wake(SAFELY);
     ExitHandler();
@@ -105,6 +124,14 @@ void start() {
     at(MODE) = 0x2 | 0x40 | 0x80 | 0x100 | 0xC00;  // starts again at COMPARE, and interrupts there
 }
 
+void alive() { s_silent = 0; }
+int silentFor() { return (int)(s_silent / PER_SECOND); }
+const Moment* waitForSilence() {
+    s_watching = GetThreadId();
+    SleepThread();
+    return s_moments;
+}
+
 int gameThread() { return s_game; }
 bool isGameThread() { return s_game < 0 || GetThreadId() == s_game; }
 
@@ -126,6 +153,8 @@ void wait(Kind kind) {
 
 #ifdef PROFILE
 Load load() { return {s_all, s_nobody, s_ofGame}; }
+
+void forgetSamples() { s_sampled = 0; }
 
 void onlyCount() {
     s_onlyCounts = true;

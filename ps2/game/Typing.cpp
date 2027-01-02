@@ -28,7 +28,12 @@
 #include "ui/DisplayMode.h"
 #include "ui/GraphicsSettings.h"
 #include "ui/Keyboard.h"
+#include "ui/Cheat.h"
 #include "world/Camera.h"
+#include "world/NearModels.h"
+#include "world/PathFinder.h"
+#include "world/Player.h"
+#include "world/PlayerList.h"
 #include "world/SceneGraph.h"
 
 namespace typing {
@@ -90,6 +95,7 @@ struct Measuring {
     std::vector<int> pauses;  // between pictures, in ms
     int scenes = 0;
     double yaw = 0;
+    int made = 0, dropped = 0;  // blocks of NearModels
 } s_measuring;
 
 // Whether it goes on
@@ -103,6 +109,8 @@ bool measure(rt4::Client& client, const std::string& what, int64_t now) {
         my.pauses.clear();
         my.scenes = scenes;
         my.yaw = client.camera.yaw;
+        my.made = client.nearModels.made;
+        my.dropped = client.nearModels.dropped;
         return true;
     }
     if (scenes != my.scenes) {
@@ -111,6 +119,15 @@ bool measure(rt4::Client& client, const std::string& what, int64_t now) {
         my.last = now;
     }
     if (now - my.start < my.length) {
+        if (what.find(" walk") != std::string::npos) {  // to the north and back, without turning
+            static int64_t s_next = 0;
+            if (now >= s_next && client.players.self != nullptr) {
+                s_next = now + 500;
+                const int y = client.players.self->steps[0].y + (now - my.start < my.length / 2 ? 8 : -8);
+                client.pathFinder.walkToOrNear(client.players.self->steps[0].x, std::max(2, std::min(y, 101)), rt4::PathFinder::CLICK);
+            }
+            return true;
+        }
         if (what.find(" still") == std::string::npos) client.camera.yaw = (double)((int)(my.yaw + (double)(now - my.start) * 2048 / my.length) & 2047);
         return true;
     }
@@ -120,8 +137,8 @@ bool measure(rt4::Client& client, const std::string& what, int64_t now) {
     std::sort(my.pauses.begin(), my.pauses.end());
     const size_t count = my.pauses.size();
     const struct mallinfo heap = mallinfo();
-    std::printf("MEASURED %-28s busy %5.1f %% (game %5.1f) %5.1f pictures a second, 19 of 20 within %d ms, longest %d, heap %d KB\n", what.c_str() + what.find(' ') + 1, 100 - 100 * (float)(load.nobody - my.before.nobody) / all,
-                100 * (float)(load.game - my.before.game) / all, (float)count * 1000 / (float)(now - my.start), count == 0 ? 0 : my.pauses[count * 19 / 20], count == 0 ? 0 : my.pauses.back(), heap.uordblks / 1024);
+    std::printf("MEASURED %-28s busy %5.1f %% (game %5.1f) %5.1f pictures a second, 19 of 20 within %d ms, longest %d, heap %d KB, blocks made %d dropped %d\n", what.c_str() + what.find(' ') + 1, 100 - 100 * (float)(load.nobody - my.before.nobody) / all,
+                100 * (float)(load.game - my.before.game) / all, (float)count * 1000 / (float)(now - my.start), count == 0 ? 0 : my.pauses[count * 19 / 20], count == 0 ? 0 : my.pauses.back(), heap.uordblks / 1024, client.nearModels.made - my.made, client.nearModels.dropped - my.dropped);
     my.start = 0;
     return false;
 }
@@ -140,10 +157,16 @@ void work(rt4::Client& client) {
         if (!measure(client, s_lines.front().text.substr(8), now)) s_lines.pop_front();
         return;
     }
+    if (s_lines.front().text.compare(0, 8, "profile ") == 0) {  // the same, but with samples of where it is
+        if (s_measuring.start == 0) ticks::forgetSamples();
+        if (!measure(client, s_lines.front().text.substr(8), now)) s_lines.pop_front();
+        return;
+    }
     if (now - s_last < 60) return;
     s_last = now;
     const std::string& text = s_lines.front().text;
     if (text == "crash") __builtin_trap();
+    if (text == "freeze") for (volatile int i = 0;; i = i + 1) {}
     if (text.compare(0, 4, "tab ") == 0) {  // one of PadWheel's
         client.padFocus.openTab(rt4::PadDraw::string(text.substr(4)));
         s_lines.pop_front();
@@ -155,11 +178,13 @@ void work(rt4::Client& client) {
         s_lines.pop_front();
         return;
     }
-    if (s_typed < text.size()) {
+    const bool isCommand = text.compare(0, 2, "::") == 0;  // not by way of the chat, which a conversation would cover
+    if (isCommand) client.cheats.execute(rt4::PadDraw::string(text));
+    if (!isCommand && s_typed < text.size()) {
         client.keyboard.type(-1, (unsigned char)text[s_typed++]);
         return;
     }
-    client.keyboard.type(rt4::Keyboard::KEY_ENTER, -1);
+    if (!isCommand) client.keyboard.type(rt4::Keyboard::KEY_ENTER, -1);
     const struct mallinfo heap = mallinfo();
     std::printf("TYPED %s (heap: %d KB, %d used, at most %d since the last report, the largest hole %d)\n", text.c_str(), heap.arena / 1024, heap.uordblks / 1024, (int)heap.usmblks / 1024, (int)heap.keepcost / 1024);
     s_lines.pop_front();

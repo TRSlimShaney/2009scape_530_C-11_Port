@@ -8,15 +8,27 @@
 
 namespace rt4 {
 
+namespace {
+
+bool writeTo(const std::string& path, const std::string& text) {
+    std::FILE* const file = files::open(path, "wb");
+    if (file == nullptr) return false;
+    const bool isWritten = std::fwrite(text.data(), 1, text.size(), file) == text.size();
+    return std::fclose(file) == 0 && isWritten;
+}
+
+} // namespace
+
 void PortFile::write(const std::string& name, const std::string& text) {
     const std::string path = UserFolder::path + name;
     const std::string beside = path + ".tmp";  // written first: what is there stays if this fails
-    std::FILE* file = files::open(beside, "wb");
-    bool written = file != nullptr && std::fwrite(text.data(), 1, text.size(), file) == text.size();
-    if (file != nullptr) written = std::fclose(file) == 0 && written;
+    bool written = writeTo(beside, text);
     if (written) {
         files::remove(path);
-        written = files::rename(beside, path);
+        if (!files::rename(beside, path)) {  // not every drive of a console can
+            written = writeTo(path, text);
+            files::remove(beside);
+        }
     }
     if (!written) std::fprintf(stderr, "Can't write %s\n", path.c_str());
 }
