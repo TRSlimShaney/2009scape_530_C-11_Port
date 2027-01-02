@@ -816,6 +816,18 @@ void testPlaces(bool isPacked) {
         check(files.readBefore == 3 && files.keptBytes() == 0, "read ahead without memory");
         hasRoom = false;
         check(readSquares(25) == 0 && readSquares(25) == 0 && files.keptBytes() == 0, "kept without room");
+        // Memory that isn't there: once, when what is kept makes room, and always
+        hasRoom = true;
+        files.keepSquares({idOf(50), idOf(51)});
+        readSquares(25);
+        int failures = 1;
+        files.onPart = [&failures](int, int) { if (failures > 0) { failures--; throw std::bad_alloc(); } };
+        const int written = files.written;
+        check(files.keptBytes() > 0 && readSquares(25) == 2 && files.withoutRoom == 0 && files.written == written && files.keptBytes() == 0, "a pack at the second try");
+        failures = 1000;
+        check(readSquares(25) == 0 && files.withoutRoom == 4 && files.written == written, "packs without memory");
+        files.onPart = nullptr;
+        check(readSquares(25) == 0 && files.withoutRoom == 4 && files.written == written, "packs with memory again");
         files.close();
     }
     {

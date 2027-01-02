@@ -5,6 +5,7 @@
 #include "Heap.h"
 
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 
 #include <kernel.h>
@@ -33,8 +34,24 @@ public:
     ~Lock() { __malloc_unlock(nullptr); }
 };
 
-void* orError(void* block) {
+void* orError(void* block, size_t size) {
     if (block == nullptr) errno = ENOMEM;
+#ifdef PROFILE
+    if (block == nullptr) std::printf("NO ROOM for %u bytes out of %p: %u of %u used, the largest hole %u\n", (unsigned)size, __builtin_return_address(0), (unsigned)s_heap.used(), (unsigned)s_heap.size(), (unsigned)s_heap.largestHole());
+    static bool isTold = false;
+    if ((block == nullptr || size > 1000000) && !isTold) {  // and what may have called it
+        isTold = block == nullptr;
+        uint32_t here;
+        std::printf("LARGE %u of %u used, the largest hole %u:", (unsigned)size, (unsigned)s_heap.used(), (unsigned)s_heap.largestHole());
+        for (int i = 0, told = 0; i < 500 && told < 24; i++) {
+            const uint32_t word = (&here)[i];
+            if (word < 0x100000 || word >= (uint32_t)reinterpret_cast<uintptr_t>(_end) || (word & 3) != 0) continue;
+            std::printf(" %x", (unsigned)word);
+            told++;
+        }
+        std::printf("\n");
+    }
+#endif
     return block;
 }
 
@@ -50,12 +67,12 @@ extern "C" {
 
 void* malloc(size_t size) {
     const Lock lock;
-    return orError(s_heap.takeAligned(16, size));
+    return orError(s_heap.takeAligned(16, size), size);
 }
 
 void* mallocForNew(size_t size) {  // CountedHeap.cpp
     const Lock lock;
-    return orError(s_heap.take(size));
+    return orError(s_heap.take(size), size);
 }
 
 void free(void* block) {
@@ -65,12 +82,12 @@ void free(void* block) {
 
 void* realloc(void* block, size_t size) {
     const Lock lock;
-    return orError(s_heap.resize(block, size));
+    return orError(s_heap.resize(block, size), size);
 }
 
 void* memalign(size_t alignment, size_t size) {
     const Lock lock;
-    return orError(s_heap.takeAligned(alignment, size));
+    return orError(s_heap.takeAligned(alignment, size), size);
 }
 
 void* calloc(size_t count, size_t size) {

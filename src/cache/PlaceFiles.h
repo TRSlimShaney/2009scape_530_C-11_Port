@@ -75,6 +75,7 @@ public:
     int written = 0, used = 0;  // packs, since they were opened
     int reused = 0;             // of these, from memory
     int readBefore = 0;         // packs that readAhead has got
+    int withoutRoom = 0;        // packs that there wasn't enough memory for: what they have is read from elsewhere
     int64_t size() const;  // bytes, of the packs
 
 private:
@@ -124,6 +125,7 @@ private:
     int64_t most_ = 0;
 
     bool isActive_ = false, isRead_ = false;
+    bool isPartly_ = false;  // a pack isn't read for lack of memory: then nothing is added
     Place place_{-1, 0};
     std::vector<Place> others_;  // after beginWith
     std::vector<int32_t> keptSquares_, nextSquares_;
@@ -142,6 +144,7 @@ private:
     void readSquares(bool usesList);
     void readPacks();
     void readPack(const Place& place);
+    void unpack(const Place& place, const Entry& entry);
     Array<int8_t> bytesOf(const Place& place, const Entry& entry);  // null if they are damaged
     bool isKept(const Place& place) const;
     bool isWanted(int32_t square) const;  // of keptSquares_ or nextSquares_

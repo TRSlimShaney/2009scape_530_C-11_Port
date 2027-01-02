@@ -34,13 +34,19 @@ void wake(Kind kind) {
 enum { MOST_SAMPLES = 2048 };
 uint32_t s_samples[MOST_SAMPLES][3];
 volatile int s_sampled = 0;
+volatile uint32_t s_all = 0, s_nobody = 0, s_ofGame = 0;
+bool s_onlyCounts = false;
 
 // By a timer of its own that is never in step with the other: what that one wakes would mostly be done before the next sample.
 enum : uint32_t { COUNT_0 = 0x10000000, MODE_0 = 0x10000010, COMPARE_0 = 0x10000020 };
 
 s32 onSample(s32, void*, void* given) {
     at(MODE_0) = at(MODE_0) | 0x400;
-    if (s_sampled < MOST_SAMPLES) {
+    const int running = _iGetThreadId();
+    s_all = s_all + 1;
+    if (running == 0) s_nobody = s_nobody + 1;
+    if (running == s_game) s_ofGame = s_ofGame + 1;
+    if (!s_onlyCounts && s_sampled < MOST_SAMPLES) {
         uint32_t place;
         __asm__ volatile("mfc0 %0, $14" : "=r"(place));
         s_samples[s_sampled][0] = (uint32_t)_iGetThreadId();
@@ -119,6 +125,14 @@ void wait(Kind kind) {
 }
 
 #ifdef PROFILE
+Load load() { return {s_all, s_nobody, s_ofGame}; }
+
+void onlyCount() {
+    s_onlyCounts = true;
+    at(COMPARE_0) = 577;
+    at(COUNT_0) = 0;
+}
+
 bool printProfile() {
     if (s_sampled < MOST_SAMPLES) return false;
     std::printf("PROFILE game %d\n", s_game);

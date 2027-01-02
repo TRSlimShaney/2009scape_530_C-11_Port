@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <new>
 
 #include "cache/FileOnDisk.h"
 #include "cache/MediaFiles.h"
@@ -27,7 +28,7 @@ void PlaceFiles::open(const Open& file, int64_t most) {
     most_ = most;
     squares_.clear();
     for (Kept& kept : kept_) kept = Kept();
-    written = used = reused = readBefore = 0;
+    written = used = reused = readBefore = withoutRoom = 0;
     data_ = file(DATA, INT64_MAX);
     index_ = file(INDEX, INT64_MAX);
     if (readIndex()) return;
@@ -153,7 +154,7 @@ void PlaceFiles::setEntry(const Place& place, const Entry& entry) {
 void PlaceFiles::begin(What what, int tileX, int tileY) {
     if (isActive_) end();
     isActive_ = isOpen();
-    isRead_ = false;
+    isRead_ = isPartly_ = false;
     place_ = placeOf(what, tileX, tileY);
 }
 
@@ -278,25 +279,40 @@ void PlaceFiles::readPack(const Place& place) {
     const Entry entry = entryOf(place);
     if (entry.length == 0) return;
     const size_t before = things_.size();
-    try {
-        Array<int8_t> bytes = bytesOf(place, entry);
-        if (bytes == nullptr) return;
-        if (Packing::isPacked(bytes.data(), bytes.length())) bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
-        if (bytes == nullptr) return;
-        MediaBytes from(bytes);
-        int32_t count = 0;
-        from.one(count);
-        int start = 4 + count * (int)sizeof(Thing);
-        for (int i = 0; i < count; i++) {
-            Thing thing;
-            from.one(thing);
-            things_.push_back({thing, bytes, start});
-            start += thing.length;
+    // A square's pack has up to 2 MB, in one piece. In a busy place there may only be one without what is kept of the squares.
+    for (int tries = 0; tries < 2; tries++) {
+        try {
+            unpack(place, entry);
+            return;
+        } catch (const std::bad_alloc&) {
+            things_.resize(before);
+            forgetKept();
+        } catch (const Error&) {
+            things_.resize(before);
+            return;
         }
-        used++;
-    } catch (const Error&) {
-        things_.resize(before);
     }
+    isPartly_ = true;
+    withoutRoom++;
+}
+
+void PlaceFiles::unpack(const Place& place, const Entry& entry) {
+    Array<int8_t> bytes = bytesOf(place, entry);
+    if (bytes == nullptr) return;
+    if (Packing::isPacked(bytes.data(), bytes.length())) bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
+    if (bytes == nullptr) return;
+    MediaBytes from(bytes);
+    int32_t count = 0;
+    from.one(count);
+    int start = 4 + count * (int)sizeof(Thing);
+    things_.reserve(things_.size() + (size_t)count);
+    for (int i = 0; i < count; i++) {
+        Thing thing;
+        from.one(thing);
+        things_.push_back({thing, bytes, start});
+        start += thing.length;
+    }
+    used++;
 }
 
 int PlaceFiles::find(int kind, int id, int source) {
@@ -328,7 +344,7 @@ Array<int8_t> PlaceFiles::read(int kind, int id, int source) {
 }
 
 void PlaceFiles::add(int kind, int id, int source, const Array<int8_t>& bytes) {
-    if (isActive_ && others_.empty() && lengthOf(kind, id, source) == -1) added_.push_back({{kind, id, source, bytes.length()}, bytes});
+    if (isActive_ && !isPartly_ && others_.empty() && lengthOf(kind, id, source) == -1) added_.push_back({{kind, id, source, bytes.length()}, bytes});
 }
 
 void PlaceFiles::end() {

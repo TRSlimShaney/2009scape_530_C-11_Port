@@ -19,6 +19,13 @@ enum Kind { EVERY_PICTURE, SOON, SAFELY };  // of the television, 60 or 50 a sec
 void wait(Kind kind);                 // until the next one. Only one thread can wait for each
 uint32_t pictures();                  // of the television so far
 bool printProfile();                  // if it is built for that, and now and then
+#ifdef PROFILE
+struct Load {
+    uint32_t all, nobody, game;  // samples, a thousand a second: together, with nothing to do, and in the game's thread
+};
+Load load();        // since the start
+void onlyCount();   // no more profiles are printed, and samples are taken more often
+#endif
 
 } // namespace ticks
 
