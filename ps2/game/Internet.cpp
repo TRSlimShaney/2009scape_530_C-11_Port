@@ -9,8 +9,12 @@
 #include <thread>
 #include <vector>
 
+#include <delaythread.h>
 #include <kernel.h>
 #include <netdb.h>
+extern "C" {
+#include <netman.h>  // it doesn't say so itself
+}
 #include <ps2_network_driver.h>
 #include <ps2ip.h>
 #include <sys/select.h>
@@ -32,6 +36,8 @@ enum { LWIP_SOCKET_LEVEL = 0xFFF, LWIP_WITHOUT_WAITING = 8 };
 
 const int MOST_WAIT = 30;     // seconds, for what should come
 const int MOST_CONNECT = 10;
+const int MOST_LINK = 5;      // for the cable, while the game loads
+const int MOST_ADDRESS = 15;  // for the router's answer, when there is a cable
 
 // The kit's threads for the internet would come after the game's, which doesn't pause while it loads. So the game's is the last one
 // while they start, and then they are put before it.
@@ -59,12 +65,31 @@ in_addr_t wantedAddress(const std::string& text, const std::string& name) {
     return htonl(a << 24 | b << 16 | c << 8 | d);
 }
 
-// Tried again at the next connection if it doesn't work: the cable may have been put in since.
+bool hasCable() { return NetManIoctl(NETMAN_NETIF_IOCTL_GET_LINK_STATUS, nullptr, 0, nullptr, 0) == NETMAN_NETIF_ETH_LINK_STATE_UP; }
+
+// Within some seconds; at once if there is no cable
+bool hasAddress() {
+    for (int tries = 0; tries < MOST_ADDRESS * 10 && hasCable(); tries++) {
+        ip4_addr address = {}, mask = {}, gateway = {};
+        if (eeip_get_current_config(&address, &mask, &gateway) >= 0 && address.addr != 0) return true;
+        DelayThread(100 * 1000);
+    }
+    return false;
+}
+
+// Looked at again for the next connection if it doesn't work: the cable may have been put in since. Without one the kit's TCP/IP isn't
+// even started. And it is only set up once: the kit would add the adapter to its list a second time, which then goes round in a circle.
+// Whatever goes through that never ends, and the game stood still.
 void ensureStarted() {
     static std::mutex mutex;
     std::lock_guard<std::mutex> lock(mutex);
-    static bool isLoaded = false, isReady = false, isMissing = false;
+    static bool isLoaded = false, isSetUp = false, isReady = false, isMissing = false;
     if (isReady) return;
+    if (isSetUp) {
+        isReady = hasAddress();
+        if (!isReady) throw rt4::IoError("no network");
+        return;
+    }
     if (isMissing) throw rt4::IoError("no network adapter");
     const GameWaits waits;
     if (!isLoaded) {
@@ -73,7 +98,12 @@ void ensureStarted() {
         isMissing = result != EEIP_INIT_STATUS_OK;  // another try would say that all is well
         if (isMissing) throw rt4::IoError("no network adapter");
         isLoaded = true;
+        NetManInit();
+        for (int tries = 0; tries < MOST_LINK * 10 && !hasCable(); tries++) DelayThread(100 * 1000);  // it takes a moment to be seen
     }
+    const bool isConnected = hasCable();
+    std::printf("internet: cable: %d\n", isConnected);
+    if (!isConnected) throw rt4::IoError("no network cable");
     eeip_network_config_t wanted;
     eeip_network_config_default_dhcp(&wanted);
     const std::string text = rt4::PortFile::read("network.txt");
@@ -84,13 +114,15 @@ void ensureStarted() {
         wanted.gateway.addr = wantedAddress(text, "gateway");
         if (wanted.netmask.addr == 0) wanted.netmask.addr = htonl(0xFFFFFF00);
     }
+    wanted.timeout_seconds = MOST_ADDRESS;
+    isSetUp = true;
     const int result = configure_eeip_network(&wanted);
     std::printf("internet: address: %d\n", result);
-    if (result != EEIP_NET_STATUS_OK) throw rt4::IoError("no network");
     ip_addr_t names = {};
     names.addr = wantedAddress(text, "names");
     if (!wanted.use_dhcp) dns_setserver(0, &names);
-    isReady = true;
+    isReady = result == EEIP_NET_STATUS_OK || (result == EEIP_NET_STATUS_DHCP_TIMEOUT && hasAddress());
+    if (!isReady) throw rt4::IoError("no network");
 }
 
 // Whether something can be read, or written, within this time
