@@ -47,6 +47,7 @@ private:
     void prepareTiles(int playerX, int playerY);
     void drawTile(Tile* first, bool isForced);
     bool drawTiles(bool isForced);
+    void drawByDepth();
     void drawAll(int playerX, int playerY);
 };
 

@@ -151,11 +151,62 @@ bool isColumnInView(Client& client, Hidden& my, int x, int y, int viewDistance) 
     return !areOutside(downPlaces, client.rasteriser.screenLowerY - margin, client.rasteriser.screenUpperY + margin);
 }
 
+// Not in the original: the same for all corners of a row, for a SceneTaker. With a pixel more on every side, as it isn't as exact,
+// but it takes a third of the time.
+class ColumnsInView {
+public:
+    ColumnsInView(Client& client, const Hidden& my, int viewDistance)
+        : highest_(client.scene.surface.heights[3]), lowest_(client.scene.hasUnderwater() ? client.scene.underwater.heights[0] : client.scene.surface.heights[0]),
+          cameraX_(my.camera.x), cameraY_(my.camera.y), cameraHeight_(my.camera.height), sinPitch_(my.sinPitch / 65536.0f), cosPitch_(my.cosPitch / 65536.0f),
+          sinYaw_(my.sinYaw / 65536.0f), cosYaw_(my.cosYaw / 65536.0f), zoomAcross_(client.rasteriser.zoomAcross * 2.0f), zoom_(client.rasteriser.zoom * 2.0f),
+          viewDistance_((float)viewDistance) {
+        const Rasteriser& rasteriser = client.rasteriser;
+        const int margin = rasteriser.screenMargin + 1;
+        left_ = (float)(rasteriser.screenLowerX - margin);
+        right_ = (float)(rasteriser.screenUpperX + margin);
+        top_ = (float)(rasteriser.screenLowerY - margin);
+        bottom_ = (float)(rasteriser.screenUpperY + margin);
+    }
+
+    // For the y from fromY on
+    void find(int x, int fromY, int count, uint8_t* to) const {
+        const int *const highest = &highest_.at(x, fromY), *const lowest = &lowest_.at(x, fromY);
+        const float dx = (float)(x * 128 - cameraX_), dy = (float)(fromY * 128 - cameraY_);
+        float across = (dy * sinYaw_ + dx * cosYaw_) * zoomAcross_, ahead = dy * cosYaw_ - dx * sinYaw_;
+        const float acrossStep = 128 * sinYaw_ * zoomAcross_, aheadStep = 128 * cosYaw_;
+        for (int i = 0; i < count; i++, across += acrossStep, ahead += aheadStep) to[i] = isIn(across, ahead, (float)(highest[i] - cameraHeight_ - 1000), (float)(lowest[i] + 128 - cameraHeight_));
+    }
+
+private:
+    const Grid<int>&highest_, &lowest_;
+    int cameraX_, cameraY_, cameraHeight_;
+    float sinPitch_, cosPitch_, sinYaw_, cosYaw_, zoomAcross_, zoom_, viewDistance_;
+    float left_, right_, top_, bottom_;
+
+    bool isIn(float across, float ahead, float high, float low) const {
+        const float first = high * sinPitch_ + ahead * cosPitch_, second = low * sinPitch_ + ahead * cosPitch_;
+        const float far = std::max(std::max(first, second), 1.0f), near = std::max(std::min(first, second), 1.0f);
+        if (far < NEAREST - 2 || near > viewDistance_ + 2) return false;
+        // Left of both, or right of both: the edges are on different sides of the middle, mostly
+        if (across < std::min(left_ * near, left_ * far) || across > std::max(right_ * near, right_ * far)) return false;
+        const float firstDown = (high * cosPitch_ - ahead * sinPitch_) * zoom_, secondDown = (low * cosPitch_ - ahead * sinPitch_) * zoom_;
+        const float firstAway = std::max(first, 1.0f), secondAway = std::max(second, 1.0f);
+        return !(firstDown < top_ * firstAway && secondDown < top_ * secondAway) && !(firstDown > bottom_ * firstAway && secondDown > bottom_ * secondAway);
+    }
+};
+
 void findTilesInView(Client& client, Hidden& my) {
     const int visibility = client.scene.visibility, size = visibility * 2 + 1;
     const int viewDistance = client.gl.enabled ? client.preferences.viewDistance() : client.preferences.sdViewDistance();
     std::vector<uint8_t> corners((size + 1) * (size + 1));
-    for (int i = 0; i <= size; i++) {
+    if (client.rasteriser.isTaken()) {
+        const ColumnsInView columns(client, my, viewDistance);
+        const int firstY = std::max(my.cameraY - visibility, 0), endY = std::min(my.cameraY - visibility + size + 1, SIZE);
+        for (int i = 0; i <= size; i++) {
+            const int x = my.cameraX + i - visibility;
+            if (x >= 0 && x < SIZE) columns.find(x, firstY, endY - firstY, &corners[i * (size + 1) + firstY - my.cameraY + visibility]);
+        }
+    } else for (int i = 0; i <= size; i++) {
         for (int j = 0; j <= size; j++) {
             const int x = my.cameraX + i - visibility, y = my.cameraY + j - visibility;
             corners[i * (size + 1) + j] = x >= 0 && y >= 0 && x < SIZE && y < SIZE && isColumnInView(client, my, x, y, viewDistance);
@@ -686,6 +737,52 @@ void SceneRenderer::drawTile(Tile* first, bool isForced) {
     }
 }
 
+// Not in the original: for a SceneTaker, which has the nearest of every pixel in front by its depth. So the tiles needn't wait for
+// each other. Only what is see-through still comes after what is behind it: a column of tiles at a time, the farthest first,
+// and scenery with the last of its tiles.
+void SceneRenderer::drawByDepth() {
+    Hidden& my = *hidden;
+    const int visibility = client_.scene.visibility, levels = client_.scene.levels();
+    const auto drawAt = [&](int x, int y) {
+        if (x < fromX || x >= toX || y < fromY || y >= toY) return;
+        for (int level = client_.scene.startLevel; level < levels; level++) {
+            const int index = indexOf(level, x, y);
+            if (!isPending(index)) continue;
+            states_[index] = 0;
+            my.pendingCount--;
+            Tile& tile = *client_.scene.tiles()[level].at(x, y);
+            const float depthLayer = my.underwater ? 201.5f : depthLayerOf(tile.level);
+            setDepthLayer(my, depthLayer);
+            my.cornerSides[index] = 0;
+            drawFirstPart(client_, my, tile, depthLayer);
+            if (my.cornerSides[index] != 0) {
+                const Wall& wall = *tile.wall;
+                if (!client_.occlusion.isWallHidden(tile.level, x, y, wall.primaryFlags)) drawEntity(client_, my, tile, wall, wall.primary);
+                my.cornerSides[index] = 0;
+            }
+            if (tile.sceneryLen > 0) {
+                try {
+                    drawReadyScenery(client_, my, tile);
+                } catch (const CannotDraw&) {
+                } catch (const Error&) {
+                    // the rest of the map is drawn without it
+                }
+            }
+            drawLastPart(client_, my, tile);
+        }
+    };
+    for (int dx = visibility; dx >= 0 && my.pendingCount > 0; dx--) {
+        if (my.cameraX - dx < fromX && my.cameraX + dx >= toX) continue;
+        for (int dy = visibility; dy >= 0; dy--) {
+            drawAt(my.cameraX - dx, my.cameraY - dy);
+            if (dy != 0) drawAt(my.cameraX - dx, my.cameraY + dy);
+            if (dx == 0) continue;
+            drawAt(my.cameraX + dx, my.cameraY - dy);
+            if (dy != 0) drawAt(my.cameraX + dx, my.cameraY + dy);
+        }
+    }
+}
+
 // All tiles, from the farthest to the one the camera is on. False if every tile was done before the end.
 bool SceneRenderer::drawTiles(bool isForced) {
     Hidden& my = *hidden;
@@ -804,8 +901,10 @@ void SceneRenderer::drawAll(int playerX, int playerY) {
         else drawGroundMeshes(client_);
         glPopMatrix();
     }
-    bool isLeftOver;
-    {
+    bool isLeftOver = false;
+    if (client_.rasteriser.isTaken() && !client_.tilePick.isPending) {
+        drawByDepth();
+    } else {
         const GlModelArrays::Scope scope(client_);
         isLeftOver = drawTiles(false) && drawTiles(true);
     }

@@ -359,6 +359,11 @@ void packedSamples() {
         for (int k = at; k < to; k++) wrong += part[k - at] != all[(size_t)k];
         at = to;
     }
+    for (int at : {0, 27, 28, 29, 999, 1000, 2995}) {  // on from a place that was kept
+        place = packed.placeOf(at);
+        packed.unpack(at, at + 6, part, place);
+        for (int k = 0; k < 6; k++) wrong += part[k] != all[(size_t)(at + k)];
+    }
     expect(wrong == 0, "packed samples, a part at a time");
 
     double most = 0;
