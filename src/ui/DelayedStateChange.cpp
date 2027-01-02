@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <list>
+#include <unordered_map>
 
 #include "config/VarcDomain.h"
 #include "core/MonotonicClock.h"
@@ -27,15 +28,37 @@ struct Change {
 };
 typedef std::list<Change> Changes;
 
-Changes::iterator find(Changes& changes, DelayedStateChange::Kind kind, int id) {
-    return std::find_if(changes.begin(), changes.end(), [kind, id](const Change& change) { return change.kind == kind && change.id == id; });
-}
+int64_t keyOf(DelayedStateChange::Kind kind, int id) { return (int64_t)kind << 32 | (uint32_t)id; }
 
 } // namespace
 
 struct DelayedStateChange::Hidden {
     Changes ready;    // from the server, with no change of the client's before them
     Changes waiting;  // the client's, in order of time, and the server's that came after one
+
+    // Not in the original: where each is. Scripts change hundreds when the game is entered, and each was looked for among all of them.
+    struct Place {
+        Changes* list;
+        Changes::iterator change;
+    };
+    std::unordered_map<int64_t, Place> places;
+
+    Place& find(Kind kind, int id, Changes& otherwise) {  // or a new one at the end of a list
+        const auto added = places.emplace(keyOf(kind, id), Place());
+        Place& place = added.first->second;
+        if (added.second) {
+            place = {&otherwise, otherwise.insert(otherwise.end(), Change())};
+            place.change->kind = kind;
+            place.change->id = id;
+        }
+        return place;
+    }
+    Change takeFirst(Changes& list) {
+        const Change change = list.front();
+        list.pop_front();
+        places.erase(keyOf(change.kind, change.id));
+        return change;
+    }
 };
 
 namespace {
@@ -43,17 +66,9 @@ namespace {
 typedef DelayedStateChange::Hidden Hidden;
 
 Change& changeFromServer(Hidden& my, DelayedStateChange::Kind kind, int id) {
-    Changes::iterator change = find(my.waiting, kind, id);
-    if (change == my.waiting.end()) {
-        change = find(my.ready, kind, id);
-        if (change == my.ready.end()) {
-            change = my.ready.insert(my.ready.end(), Change());
-            change->kind = kind;
-            change->id = id;
-        }
-    }
-    change->isFromServer = true;
-    return *change;
+    Change& change = *my.find(kind, id, my.ready).change;
+    change.isFromServer = true;
+    return change;
 }
 
 void applyToComponent(Client& client, const Change& change) {
@@ -154,6 +169,7 @@ void DelayedStateChange::clear() {
     Hidden& my = *hidden;
     my.ready.clear();
     my.waiting.clear();
+    my.places.clear();
 }
 
 void DelayedStateChange::fromServer(Kind kind, int id, int first, int second, int third) {
@@ -171,31 +187,19 @@ void DelayedStateChange::fromServer(Kind kind, int id, const Text& text) {
 
 void DelayedStateChange::fromClient(Kind kind, int id) {
     Hidden& my = *hidden;
-    Changes* from = &my.waiting;
-    Changes::iterator change = find(my.waiting, kind, id);
-    if (change == my.waiting.end()) {
-        from = &my.ready;
-        change = find(my.ready, kind, id);
-    }
-    if (change == from->end()) {
-        change = from->insert(from->end(), Change());
-        change->kind = kind;
-        change->id = id;
-    }
-    change->time = MonotonicClock::currentTimeMillis() + DELAY;
-    my.waiting.splice(my.waiting.end(), *from, change);
+    Hidden::Place& place = my.find(kind, id, my.ready);
+    place.change->time = MonotonicClock::currentTimeMillis() + DELAY;
+    my.waiting.splice(my.waiting.end(), *place.list, place.change);
+    place.list = &my.waiting;
 }
 
 void DelayedStateChange::applyAll() {
     Hidden& my = *hidden;
     while (!my.ready.empty()) {
-        const Change change = my.ready.front();
-        my.ready.pop_front();
-        apply(client_, change);
+        apply(client_, my.takeFirst(my.ready));
     }
     while (!my.waiting.empty() && my.waiting.front().time <= MonotonicClock::currentTimeMillis()) {
-        const Change change = my.waiting.front();
-        my.waiting.pop_front();
+        const Change change = my.takeFirst(my.waiting);
         if (change.isFromServer) apply(client_, change);
     }
 }

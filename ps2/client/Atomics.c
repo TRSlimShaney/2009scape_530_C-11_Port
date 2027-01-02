@@ -51,3 +51,19 @@ _Bool compareExchange8(volatile void* at, void* expected, uint64_t value, int su
     *wanted = *to;
     return 0;
 }
+
+// The compiler's own one looks the number up in a table. This is asked for at every turn by the heap and where files are unpacked.
+// plzcw counts how many bits after the first one of 32 are the same as that.
+int countZeros(uint64_t number) __asm__("__clzdi2");
+int countZeros(uint64_t number) {
+    uint32_t half = (uint32_t)(number >> 32);
+    int before = 0, same;
+    if (half == 0) {
+        half = (uint32_t)number;
+        before = 32;
+        if (half == 0) return 64;
+    }
+    if ((int32_t)half < 0) return before;
+    __asm__("plzcw %0, %1" : "=r"(same) : "r"(half));
+    return before + (same & 0xFF) + 1;
+}
