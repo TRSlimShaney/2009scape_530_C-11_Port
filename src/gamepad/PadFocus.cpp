@@ -635,8 +635,24 @@ void PadFocus::button(Gamepad::Button button) {
     }
 }
 
+// On a console nothing else says which button opens the world map: it is on the map's icon.
+void PadFocus::drawMapHint() {
+    Hidden& my = *hidden;
+    if (!ConsoleProfile::isOn() || !client_.padControls.playing() || my.windowMode || my.map || client_.miniMenu.isOpen) return;
+    const Text name = PadDraw::string("World Map");
+    for (const Tab& t : my.tabs) {
+        if (!t.op.equalsIgnoreCase(name)) continue;
+        const int width = PadDraw::buttonWidth(client_, Gamepad::VIEW), edge = ConsoleProfile::isNative() ? +NativeLayout::EDGE : 2;
+        const int x = std::min(t.spot.x() - width / 2, client_.canvasWidth - edge - width), y = t.spot.rect.bottom - 7;
+        PadDraw::button(client_, Gamepad::VIEW, x, y);
+        if (!ConsoleProfile::hasLargeView()) PadDraw::changed(client_, x, y, width, PadDraw::HEIGHT);  // with it the scene is drawn there each time
+        return;
+    }
+}
+
 void PadFocus::draw() {
     Hidden& my = *hidden;
+    drawMapHint();
     if (my.drawn.right > my.drawn.left) PadDraw::changed(client_, my.drawn.left, my.drawn.top, my.drawn.right - my.drawn.left, my.drawn.bottom - my.drawn.top);
     drawFocus(client_, my);
     if (my.noteFor > 0.0) {

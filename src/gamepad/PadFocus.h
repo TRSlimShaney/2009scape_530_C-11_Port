@@ -32,6 +32,7 @@ public:
     void button(platform::Gamepad::Button button);
     void inventory();  // opens it if need be, and goes there
     void leave();
+    void drawMapHint();
     void openTab(const Text& name, bool panel = true);  // or, not in their panel, another button there
     void moveTo(int id);  // to a component, if it is there
     bool map();  // the world map is open: the left stick moves that

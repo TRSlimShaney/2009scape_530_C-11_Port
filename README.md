@@ -161,7 +161,7 @@ objects, textures, models and the screen, against the 54 MB that are left of the
 off for the system and the program. The computer's graphics driver, SDL and other libraries are not counted.
 
 Widescreen, in the F10 menu under Display, is anamorphic: the picture keeps its 640 x 480 pixels, but is laid out for a
-television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences. The other settings are in `console_sd_preferences.dat` or `console_hd_preferences.dat` there, and a computer's stay as they are. Instead of a frame rate limit there is a frame target: 20 frames a second with a farther view (near), which is how a console starts, or 30 with a nearer one (tiny). Render distance, under Graphics, can still be changed on its own.
+television that stretches it to 16:9, as the window then does. It is kept in `console.txt` beside the preferences. The other settings are in `console_sd_preferences.dat` or `console_hd_preferences.dat` there, and a computer's stay as they are. Instead of a frame rate limit there is a frame target: 20 frames a second with a farther view (near), which is how a console starts, or 30 with a nearer one (tiny). With standard detail 20 also shows what lies on the ground. Render distance, under Graphics, can still be changed on its own.
 
 `-Drt4.console=sd` does the same with standard detail, for a PlayStation 2: 25 MB, which is its 32 less about 7. The
 game's picture has the 512 x 448 pixels that a PlayStation 2 sends to the television, with the interfaces laid out for them
@@ -187,6 +187,7 @@ After the login the game starts at once: the button of the welcome screen is pre
 With `sd`, a controller's buttons have a PlayStation's names and shapes.
 The title screen has no Quit and no choice of standard or high detail, and the graphics options leave out what can't be used (`ConsoleMenus`).
 To log out, choose Log out in the F10 menu, which a controller's menu button opens; the game's own button for it isn't there.
+The world map's button shows which of the controller's opens it.
 While a map loads, a small box says so; after 0.4 seconds the picture darkens behind a larger one with a bar (`MapLoadingScreen`).
 
 Only the objects near the camera have models there (`NearModels`). The others are made, 8 x 8 tiles at a time, as the
