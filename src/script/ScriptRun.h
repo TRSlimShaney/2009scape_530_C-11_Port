@@ -82,6 +82,7 @@ private:
 
     void setArguments(const HookRequest& request);
     void step();
+    int runPlain(int most);
 
     Stacks& stacks_;
     int numberCount_, textCount_;

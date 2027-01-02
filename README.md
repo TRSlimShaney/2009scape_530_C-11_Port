@@ -238,13 +238,13 @@ Without them, or where something is missing, damaged or out of date, a client wi
 keeps it for the next time. A client without a console profile doesn't use them.
 
 A hard drive takes some ten milliseconds to get anywhere, however little it reads there. So what the objects in a block of
-8 x 8 tiles are made of is also kept in one piece, and so are the types of all objects in a square of the map, for loading it
-and for the minimap (`PlaceFiles`), in `console_places.dat` and `console_places.idx`. The maps are locked, and only a server
+8 x 8 tiles are made of is also kept in one piece, and so are the types and sizes of all objects in a square of the map, for
+loading it and for the minimap (`PlaceFiles`), so that a model is only read when something near the player needs it, in `console_places.dat` and `console_places.idx`. The maps are locked, and only a server
 has their keys, so `rt4-media` needs its file with them to make these packs for the whole world:
 
     rt4-media <folder with main_file_cache.dat2> <the server's data/configs/xteas.json>
 
-That takes some thirty seconds more and gives 400 MB. It lists the map squares for which there is no key or a wrong one. Without
+That takes some thirty seconds more and gives 340 MB. It lists the map squares for which there is no key or a wrong one. Without
 the keys, or for those squares, the game writes the packs itself on the first visit to a place.
 Groups that were sound once aren't read to the end again at every start.
 

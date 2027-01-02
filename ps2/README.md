@@ -1,6 +1,6 @@
 # The client on a PlayStation 2
 
-`game/` is the whole client for the console: SD's picture with the interfaces laid out for a television, sound, controllers, and a connection through the network adapter. So far it has run in PCSX2 only.
+`game/` is the whole client for the console: SD's picture with the interfaces laid out for a television, sound, controllers, and a connection through the network adapter. It runs in PCSX2 and on a real console from a USB stick; there, without a network so far.
 
 What it needs:
 
@@ -20,7 +20,7 @@ Without a network, or if the server doesn't answer, the title screen comes up al
 
 The title waits for the Start button, once, and then shows what to log in with. Behind it is a flight over a part of the world, as in high detail; the menu's "Login screen" (Display) brings back the picture with the flames, which is there a few seconds sooner.
 
-If the client has to stop, it says why on the screen.
+If the client has to stop, it says why on the screen. If it stands still, the screen shows after about ten seconds to half a minute where each thread is, and the same goes to `freeze.txt` beside the game's files, if the drive still answers.
 
 Getting to a place in a large file on a FAT32 stick means going through all of its clusters before that, which took a tenth of a second and more for each read on a stick with clusters of 4 KB. So the large files are read straight from where they are on the stick, by a small module for the console's second processor (`game/Straight.c`). If that can't be done, they are read as before.
 
@@ -30,6 +30,7 @@ What is different from the PC, by file:
 
 - `game/Drive.cpp` keeps five files open at most, and opens the others again when they are wanted.
 - `game/Ticks.cpp` has the timer that wakes the other threads, and the order of the threads: the controller, the sound, connections, and last the game.
+- `game/Internet.cpp` starts the kit's TCP/IP and has its receiving thread pause when its places are full; without that the game stood still for good.
 - `game/Heap.cpp` is the memory for `malloc`. With the kit's own, a few maps left too many holes.
 - `client/Screen.cpp`, `Chain.cpp` and `Live.cpp` send the picture to the graphics chip and vector unit 1; the sections below have more about that.
 

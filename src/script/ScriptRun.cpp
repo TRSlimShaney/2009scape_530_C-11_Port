@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <memory>
 
+#include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/UniqueArray.h"
 #include "core/Errors.h"
@@ -178,12 +179,59 @@ void ScriptRun::step() {
     }
 }
 
+// Not in the original: the instructions that most of a script consists of, without a function for each. It stops before the first one
+// of another kind, or that step() would throw for. Returns how many it did.
+int ScriptRun::runPlain(int most) {
+    const ClientScript& script = *at_.script;
+    const uint16_t* const opcodes = script.opcodes.data();
+    const int* const operands = script.intOperands.data();
+    const int length = std::min(script.opcodes.length(), script.intOperands.length()), variableCount = at_.numbers.length();
+    int *const stack = stacks_.numbers, *const variables = at_.numbers.data();
+    int last = at_.instruction, count = numberCount_, done = 0;
+    const auto isVariable = [variableCount](int index) { return index >= 0 && index < variableCount; };
+    for (; done < most; done++) {
+        const int now = last + 1;
+        if (now < 0 || now >= length) break;
+        const int operand = operands[now], opcode = opcodes[now];
+        int next = now;
+        if (opcode == 0 || opcode == 33) {
+            if (count >= STACK_SIZE || (opcode == 33 && !isVariable(operand))) break;
+            stack[count++] = opcode == 33 ? variables[operand] : operand;
+        } else if (opcode == 34) {
+            if (count < 1 || !isVariable(operand)) break;
+            variables[operand] = stack[--count];
+        } else if (opcode == 6) {
+            next += operand;
+        } else {
+            if (count < 2) break;
+            int& first = stack[count - 2];
+            const int second = stack[count - 1];
+            bool jumps = false;
+            if (opcode == 7) jumps = first != second;
+            else if (opcode == 8) jumps = first == second;
+            else if (opcode == 9) jumps = first < second;
+            else if (opcode == 10) jumps = first > second;
+            else if (opcode == 31) jumps = first <= second;
+            else if (opcode == 32) jumps = first >= second;
+            else if (opcode == 4000) first = Wrapping(first) + second;
+            else if (opcode == 4001) first = Wrapping(first) - second;
+            else break;
+            count -= opcode < 4000 ? 2 : 1;
+            if (jumps) next += operand;
+        }
+        last = next;
+    }
+    at_.instruction = last;
+    numberCount_ = count;
+    return done;
+}
+
 void ScriptRun::run(const HookRequest& request, int mostInstructions) {
     at_.numbers = UniqueArray<int>(at_.script->intLocals);
     at_.texts = UniqueArray<Text>(at_.script->stringLocals);
     setArguments(request);
     const int RETURN = 21;
-    for (int done = 1; done <= mostInstructions; done++) {
+    for (int done = 0; (done += runPlain(mostInstructions - done)) < mostInstructions; done++) {
         step();
         if (opcode_ == RETURN && !finish()) return;
     }
