@@ -217,7 +217,7 @@ Row midiRow(Client& client) {
 
 Row cameraKeysRow(Client& client) {
     const bool letters = client.cameraKeys.hasLetters();
-    Row row("Camera keys", letters ? "WASD and arrows" : "Arrows", letters ? "To chat, press Enter first or begin with another letter" : "Or W, A, S and D as well");
+    Row row("Camera keys", letters ? "WASD and arrows" : "Arrows", letters ? "Click the chat line to type a message" : "Or W, A, S and D as well");
     row.change = [letters, &client](int) { client.cameraKeys.useLetters(!letters); };
     return row;
 }

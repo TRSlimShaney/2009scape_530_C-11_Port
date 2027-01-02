@@ -1,3 +1,4 @@
+#include "ui/CameraKeys.h"
 #include "ui/InterfaceInput.h"
 
 #include <algorithm>
@@ -234,6 +235,7 @@ void addOtherScripts(Client& client, Hidden& my, const Ref<Component>& component
     c.lastTransmitTimer = client.interfaces.transmitTimer;
     if (c.scripts.has(ScriptCalls::KEY)) {
         for (const InterfaceInput::Key& key : client.interfaceInput.typed) {
+            if (client.cameraKeys.isKept(c, key.code, key.character)) continue;
             HookRequest request(component, c.scripts.get(ScriptCalls::KEY));
             request.keyCode = key.code;
             request.keyChar = key.character;
@@ -261,6 +263,7 @@ bool updateNewer(Client& client, Hidden& my, const Ref<Component>& component, co
     const bool isMouseBusy = client.dragging.component != nullptr || client.heldItem.inventory != nullptr || client.miniMenu.isOpen || (c.clientCode != Component::WORLD_MAP && client.interfaceInput.worldMapDrag != InterfaceInput::NOT_DRAGGED);
     if (isMouseBusy) mouse = MouseState{false, false, false};
     if (updateContents(client, my, component, x, y, mouse)) return false;
+    if (c.scripts.has(ScriptCalls::KEY)) client.cameraKeys.waits(c, mouse.isClicked);
     addMouseScripts(client, my, component, x, y, mouse);
     addOtherScripts(client, my, component);
     return true;

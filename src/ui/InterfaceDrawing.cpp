@@ -1,3 +1,4 @@
+#include "ui/CameraKeys.h"
 #include "ui/InterfaceDrawing.h"
 
 #include <algorithm>
@@ -320,7 +321,7 @@ void drawText(Client& client, const Placed& p) {
         return;
     }
     const bool isActive = OldScripts::isActive(client, c);
-    Text text = isActive && c.older->activeText.length() > 0 ? c.older->activeText : c.text;
+    Text text = isActive && c.older->activeText.length() > 0 ? c.older->activeText : client.cameraKeys.shown(c, c.text);
     int color = colorOf(client, p, isActive);
     if (c.isNewer && c.objId != -1) {
         const Ref<ObjType> item = client.objTypes.get(c.objId);

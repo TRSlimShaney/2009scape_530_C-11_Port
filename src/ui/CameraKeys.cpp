@@ -1,8 +1,5 @@
 #include "ui/CameraKeys.h"
 
-#include <algorithm>
-#include <vector>
-
 #include "client/Client.h"
 #include "config/ConsoleProfile.h"
 #include "config/VarcDomain.h"
@@ -11,6 +8,7 @@
 #include "ui/InterfaceInput.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
+#include "ui/Mouse.h"
 #include "ui/WorldMap.h"
 
 namespace rt4 {
@@ -23,6 +21,7 @@ const std::string LETTERS = "camera=wasd";
 const int MESSAGE = 1, ASKED = 5;
 const int ESCAPE = 13;
 const int CHAT = 137, QUICK_CHAT = 0;  // the interface, and the component of it that is shown while Quick Chat is
+const int CHAT_LINE = CHAT << 16 | 51;
 
 } // namespace
 
@@ -30,7 +29,7 @@ void CameraKeys::read() { hasLetters_ = !ConsoleProfile::isOn() && PortFile::rea
 
 void CameraKeys::useLetters(bool letters) {
     hasLetters_ = letters;
-    isBegun_ = false;
+    isTyping_ = false;
     PortFile::write(FILE_NAME, (letters ? LETTERS : "camera=arrows") + "\n");
 }
 
@@ -40,25 +39,35 @@ bool CameraKeys::isAsked() const {
     return isQuickChat || client_.varcs.varcs[ASKED] > 0 || client_.worldMap.component != nullptr;
 }
 
-void CameraKeys::begin() {
-    if (!hasLetters_) return;
-    std::vector<InterfaceInput::Key>& typed = client_.interfaceInput.typed;
-    const auto isEnter = [](const InterfaceInput::Key& key) { return key.code == Keyboard::KEY_ENTER; };
-    const bool begins = !wasTyping_ && std::any_of(typed.begin(), typed.end(), isEnter);
-    if (begins) typed.erase(std::remove_if(typed.begin(), typed.end(), isEnter), typed.end());
-    else for (const InterfaceInput::Key& key : typed) if (isEnter(key) || key.code == ESCAPE) isBegun_ = false;
-    if (begins || hasBegun_) {  // it comes as a letter, too, which may be a cycle later
-        typed.erase(std::remove_if(typed.begin(), typed.end(), [](const InterfaceInput::Key& key) { return key.code == -1 && (key.character == '\n' || key.character == '\r'); }), typed.end());
+void CameraKeys::begin() { isLineClicked_ = doOthersWait_ = false; }
+
+void CameraKeys::waits(const Component& component, bool isClicked) {
+    if (!hasLetters_ && !wasClosed_) return;
+    if (component.id != CHAT_LINE) {
+        doOthersWait_ = true;
+        return;
     }
-    if (begins) isBegun_ = true;
-    hasBegun_ = begins;
+    if (isClicked) isLineClicked_ = isTyping_ = true;
+    if (isChatClosed() == wasClosed_) return;
+    wasClosed_ = !wasClosed_;
+    client_.interfaces.redraw(component);
 }
 
 void CameraKeys::loop() {
+    for (const InterfaceInput::Key& key : client_.interfaceInput.typed) if (key.code == Keyboard::KEY_ENTER || key.code == ESCAPE) isTyping_ = false;
+    if (client_.mouse.clickButton != 0 && !isLineClicked_) isTyping_ = false;
+    client_.keyboard.lettersTurn = isChatClosed() && !doOthersWait_;
+}
+
+bool CameraKeys::isKept(const Component& component, int code, int character) const {
+    return component.id == CHAT_LINE && isChatClosed() && (character >= ' ' || character == '\b' || code == Keyboard::KEY_BACK_SPACE);
+}
+
+Text CameraKeys::shown(const Component& component, const Text& text) const {
+    if (component.id != CHAT_LINE || !isChatClosed() || !text.endsWith("*")) return text;
     const Text& message = client_.varcs.varcstrs[MESSAGE];
-    const bool isTyping = isBegun_ || isAsked() || (!message.isMissing() && message.length() > 0);
-    wasTyping_ = isTyping;
-    client_.keyboard.lettersTurn = hasLetters_ && !isTyping;
+    const bool isEmpty = message.isMissing() || message.length() == 0;
+    return text.substring(0, text.length() - 1) + (isEmpty ? "Click here to chat" : "");
 }
 
 } // namespace rt4

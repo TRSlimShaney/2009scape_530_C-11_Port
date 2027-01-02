@@ -73,8 +73,8 @@ Press F10 on any screen for the settings of the picture and of the port. Display
 size, brightness, the SD picture's size, the HUD's scale and a frame rate limit; Graphics has render distance, fog,
 anti-aliasing, textures, light, water and shadows; Scene has levels, roofs, the ground and animations. All of the
 game's own Graphics Options are among them. Beside those are a MIDI device for the music, the camera's keys, the server and the
-gamepad. With WASD as camera keys these letters turn the camera, as the arrows still do, and a chat message has to begin with
-Enter or with another letter; Quick Chat then takes a second Enter. The arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's refresh rate until you choose
+gamepad. With WASD as camera keys these letters turn the camera, as the arrows still do, and the chat line takes letters only after
+a click on it: until Enter, Esc or a click on something else. The arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's refresh rate until you choose
 one; `-DclientFps=<n>` goes over it.
 
 ### Servers
