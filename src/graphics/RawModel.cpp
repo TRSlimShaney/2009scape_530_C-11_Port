@@ -626,7 +626,9 @@ void RawModel::calculateNormals() {
 void RawModel::mergeNormals(Client& client, Ref<Entity> entity, int offsetX, int offsetY, int offsetZ, bool hideShared) {
     const Ref<RawModel> kept = castRef<RawModel>(entity);
     RawModel& other = *kept;
-    const Bounds& box = other.bounds();
+    const Bounds &box = other.bounds(), &own = bounds();
+    // Most only stand beside each other.
+    if (own.minX - offsetX > box.maxX || own.maxX - offsetX < box.minX || own.minY - offsetY > box.maxY || own.maxY - offsetY < box.minY || own.minZ - offsetZ > box.maxZ || own.maxZ - offsetZ < box.minZ) return;
     other.calculateNormals();
     std::vector<char>& shared = client.rasteriser.sharedVertices;
     std::vector<char>& otherShared = client.rasteriser.otherSharedVertices;

@@ -2,6 +2,7 @@
 
 #include "client/Client.h"
 #include <algorithm>
+#include <cstring>
 #include <set>
 #include <vector>
 
@@ -92,6 +93,21 @@ int wallThickness(Client& client, int level, int x, int y) {
     return wall == 0 ? 16 : client.locTypes.get(idOf(wall))->walloff;
 }
 
+// Not in the original: where it is enough to know how large the models are, as they are made when they are near
+bool usesSizes(Client& client) { return !client.gl.enabled && ConsoleProfile::isSd() && client.nearModels.isOn(); }
+
+// How high up it reaches at most, where its model follows the ground: too much only means that it is seldom taken for hidden
+int highestOf(const LocType& type, const LocSize& size, const LocSite& site) {
+    if (type.hillskewType == hillskew::NONE) return size.minY;
+    const Grid<int>& heights = *site.heights;
+    const auto tile = [](int fine) { return std::max(0, std::min(fine >> 7, MAP_SIZE - 1)); };
+    const int reach = size.radius + 1;
+    int highest = site.height;
+    for (int x = tile(site.fineX - reach); x <= tile(site.fineX + reach + 127); x++)
+        for (int y = tile(site.fineY - reach); y <= tile(site.fineY + reach + 127); y++) highest = std::min(highest, heights.at(x, y));
+    return size.minY + highest - site.height;
+}
+
 // groundLevel: whose ground it is on. A bridge is a level lower than its ground.
 // terrain: the map that is being loaded, or null
 void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, int y, int id, int shape, int rotation, CollisionMap* collision) {
@@ -114,8 +130,12 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
     const auto blockWall = [&] {
         if (blocks) collision->setWall(x, y, shape, rotation, type->blockrange, true);
     };
-    const bool changes = type->changes();
+    const bool changes = type->changes(), isSizeEnough = loading && !changes && usesSizes(client) && LocModels::isSizeEnough(*type);
     const auto build = [&](const Part& part) -> Ref<Entity> {
+        if (isSizeEnough) {
+            const LocSize& size = client.locModels.sizeOf(*type, part.shape, part.rotation);
+            return size.exists ? client.nearModels.withoutModel(highestOf(*type, size, site)) : Ref<Entity>();
+        }
         if (changes) return makeRef<Loc>(client, id, part.shape, part.rotation, groundLevel, x, y, type->anim, type->allowrandomizedanimation, nullptr);
         const LocModel built = client.locModels.getStill(*type, part.shape, part.rotation, site, heightsAbove, loading, castsShadow, nullptr);
         if (client.gl.enabled && castsShadow) client.shadowMap.addObject(built.shadow, site.fineX - part.offsetX * 8, site.aboveGround, site.fineY - part.offsetY * 8);
@@ -139,7 +159,9 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
             const Ref<Entity> entity = build(first);
             if (entity != nullptr && client.scene.addScenery(level, x, y, site.height, site.width, site.length, kept(entity), key) && type->active && loading) {
                 Model* const model = dynamic_cast<Model*>(entity.get());
-                const int8_t shade = (int8_t)(model == nullptr ? 15 : std::min(model->bounds().radius / 4, 30));
+                int radius = model == nullptr ? 60 : model->bounds().radius;
+                if (isSizeEnough && !type->computeVertexColors) radius = client.locModels.sizeOf(*type, first.shape, first.rotation).radius;  // one that merges is no Model yet
+                const int8_t shade = (int8_t)std::min(radius / 4, 30);
                 for (int cornerX = x; cornerX <= x + site.width; cornerX++) {
                     for (int cornerY = y; cornerY <= y + site.length; cornerY++) {
                         int8_t& at = terrain->levels[level]->shadow[cornerX][cornerY];
@@ -316,27 +338,74 @@ void MapLocs::keepSources(Client& client, int64_t key, bool isSecond) {
 }
 
 namespace {
+
 const int MODELS_KEPT = 768 << 10;  // bytes, of those that the objects of a square are made from, on a console
+
+// All objects of a kind come together, so that what was made for the kinds before is hardly needed again.
+class Forgetting {
+public:
+    explicit Forgetting(Client& client) : client_(client) {}
+
+    void next(int id) {
+        if (id == lastId_ || !ConsoleProfile::isOn()) return;
+        lastId_ = id;
+        const int64_t inUse = client_.memoryMeter.now().total();
+        atLeast_ = std::min(atLeast_, inUse);
+        if (inUse - atLeast_ <= MODELS_KEPT) return;
+        client_.locModels.clear();
+        atLeast_ = client_.memoryMeter.now().total();
+    }
+
+private:
+    Client& client_;
+    int lastId_ = -1;
+    int64_t atLeast_ = INT64_MAX;  // bytes in use after the models were last forgotten
+};
+
+// Of the objects in a region's file, from its pack; if that hasn't got them they are found out, and added to it.
+void getSizes(Client& client, const Array<int8_t>& data) {
+    PlaceFiles& places = client.mediaFiles.places;
+    client.locModels.clearSizes();
+    if (!places.isActive()) return;  // each is found out when it is needed
+    // Some have other models if not all levels are shown.
+    const int source = (int)MediaFiles::checkOf(data.data(), data.length()) ^ (client.scene.levelsHidden ? 1 : 0);
+    const Array<int8_t> kept = places.read(PlaceFiles::SIZES, 0, source);
+    std::vector<LocSize> sizes;
+    if (kept != nullptr && kept.length() % (int)sizeof(LocSize) == 0) {
+        sizes.resize((size_t)kept.length() / sizeof(LocSize));
+        if (!sizes.empty()) std::memcpy(sizes.data(), kept.data(), (size_t)kept.length());
+        client.locModels.giveSizes(sizes);
+        return;
+    }
+    Forgetting forgetting(client);
+    const bool isNew = places.isNew();
+    if (isNew) places.pause();  // or the pack would get the models, which aren't needed any more
+    forEach(data, [&](int id, int, int, int, int shape, int rotation) {
+        forgetting.next(id);
+        const Ref<LocType> type = client.locTypes.get(id);
+        if (type->changes() || !LocModels::isSizeEnough(*type)) return;
+        const Parts parts = partsOf(shape, rotation);
+        for (int i = 0; i < parts.count; i++) client.locModels.sizeOf(*type, parts.part[i].shape, parts.part[i].rotation);
+    });
+    if (isNew) places.resume();
+    sizes = client.locModels.sizes();
+    const Array<int8_t> bytes((int)(sizes.size() * sizeof(LocSize)));
+    if (!sizes.empty()) std::memcpy(bytes.data(), sizes.data(), (size_t)bytes.length());
+    places.add(PlaceFiles::SIZES, 0, source, bytes);
 }
+
+} // namespace
 
 void MapLocs::load(Client& client, Terrain& terrain, const Array<int8_t>& data, int regionX, int regionY) {
     PlaceFiles& places = client.mediaFiles.places;
     places.begin(terrain.underwater ? PlaceFiles::WATER_SQUARE : PlaceFiles::SQUARE, client.camera.originX + regionX, client.camera.originY + regionY);
-    int lastId = -1;
-    int64_t atLeast = INT64_MAX;  // bytes in use after the models were last forgotten
+    if (!terrain.underwater && usesSizes(client)) getSizes(client, data);
+    Forgetting forgetting(client);
     forEach(data, [&](int id, int level, int x, int y, int shape, int rotation) {
-        if (id != lastId && ConsoleProfile::isOn()) {
-            // All objects of a kind come together, so that what was made for the kinds before is hardly needed again.
-            const int64_t inUse = client.memoryMeter.now().total();
-            atLeast = std::min(atLeast, inUse);
-            if (inUse - atLeast > MODELS_KEPT) {
-                client.locModels.clear();
-                atLeast = client.memoryMeter.now().total();
-            }
-        }
-        lastId = id;
+        forgetting.next(id);
         loadOne(client, terrain, level, regionX + x, regionY + y, id, shape, rotation);
     });
+    client.locModels.clearSizes();
     if (places.isActive() && (places.isRead() || places.isNew())) {  // those that were still here, too
         int last = -1;
         forEach(data, [&](int id, int, int, int, int, int) {
@@ -395,9 +464,13 @@ void MapLocs::makePacks(Client& client, int regionX, int regionY, const LocsOf& 
     for (const Found& it : all) {
         if (!isOwn(it) || !kept.insert({it.id, it.shape}).second) continue;
         keepTypes(it.id);
-        forEachType(it.id, [&](int id) { keep(id, it); });
+        // On a console in SD the sizes are enough for most. In HD load adds the models when it first comes there.
+        const LocType& type = *client.locTypes.get(it.id);
+        if (isUnderwater || (!type.changes() && !LocModels::isSizeEnough(type))) keep(it.id, it);
     }
+    if (!isUnderwater) getSizes(client, locsOf(regionX, regionY));
     places.end();
+    client.locModels.clearSizes();
     if (isUnderwater) return;
 
     // Those that can be touched, by the tiles they take up, with one more around the region

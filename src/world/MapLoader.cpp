@@ -452,6 +452,7 @@ void MapLoader::update() {
     if (my.files.now > 0) return;
     if (ConsoleProfile::isOn() && !my.isOldGone) {  // not in the original, where the old map is there until the new one is made: what that is made from needs the room
         my.isOldGone = true;
+        client_.nearModels.keepForNextMap();
         client_.scene.clear();
         client_.nearModels.clear();
         Caches::clear(client_);

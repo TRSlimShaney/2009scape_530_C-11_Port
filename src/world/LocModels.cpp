@@ -1,6 +1,8 @@
 #include "world/LocModels.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <tuple>
 #include <unordered_map>
 
 #include "cache/Js5.h"
@@ -69,6 +71,7 @@ struct LocModels::Hidden {
     ObjectCache<Ref<Object>> still{400};    // by keyOf; on level ground. The original kept 30, and made the others again
     ObjectCache<Ref<Entity>> moving{50};    // the same, before they move
     std::unordered_map<int64_t, Ref<SoftwareModel>> decorations;  // see getDecoration; by keyOf
+    std::unordered_map<int64_t, LocSize> sizes;  // by keyOf
 };
 
 namespace {
@@ -306,12 +309,49 @@ void LocModels::keepSources(const LocType& type, int shape) {
     }
 }
 
+bool LocModels::isSizeEnough(const LocType& type) {
+    if (type.hillskewType == hillskew::NONE) return true;
+    return (type.hillskewType == hillskew::FOLLOW || type.hillskewType == hillskew::FOLLOW_AT_FOOT) && type.supportitems != 1;  // items lie on top of it
+}
+
+const LocSize& LocModels::sizeOf(const LocType& type, int shape, int rotation) {
+    Hidden& my = *hidden;
+    // Most are as large in every direction
+    if (!isResized(type) && !isMoved(type)) rotation = rotation > 3 ? 4 : 0;
+    const int64_t key = keyOf(type, shape, rotation);
+    const auto known = my.sizes.find(key);
+    if (known != my.sizes.end()) return known->second;
+    LocSize size = {type.id, (int8_t)shape, (int8_t)rotation, 0, 0, 0, 0};
+    const Ref<RawModel> model = makeRawModel(client_, my, type, shape, rotation);
+    if (model != nullptr) {
+        if (isDiagonalScenery(shape, rotation)) model->rotateY(256);
+        const Bounds& bounds = model->bounds();
+        size.exists = 1;
+        size.minY = bounds.minY;
+        size.radius = bounds.radius;
+    }
+    return my.sizes[key] = size;
+}
+
+std::vector<LocSize> LocModels::sizes() const {
+    std::vector<LocSize> all;
+    for (const auto& each : hidden->sizes) all.push_back(each.second);
+    std::sort(all.begin(), all.end(), [](const LocSize& a, const LocSize& b) { return std::tie(a.id, a.shape, a.rotation) < std::tie(b.id, b.shape, b.rotation); });
+    return all;
+}
+
+void LocModels::giveSizes(const std::vector<LocSize>& sizes) {
+    for (const LocSize& size : sizes) hidden->sizes[keyOf(*client_.locTypes.get(size.id), size.shape, size.rotation)] = size;
+}
+
+void LocModels::clearSizes() { std::unordered_map<int64_t, LocSize>().swap(hidden->sizes); }
+
 void LocModels::clear() {
     Hidden& my = *hidden;
     my.sources.clear();
     my.still.clear();
     my.moving.clear();
-    clearDecorations(true);
+    clearDecorations(false);
 }
 
 void LocModels::clearStill() { hidden->still.clear(); }

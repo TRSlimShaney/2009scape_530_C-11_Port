@@ -1,7 +1,9 @@
 #ifndef RT4_LOCMODELS_H
 #define RT4_LOCMODELS_H
 
+#include <cstdint>
 #include <memory>
+#include <vector>
 
 #include "core/Array.h"
 #include "core/Grid.h"
@@ -19,6 +21,14 @@ class SoftwareIndexedSprite;
 struct LocModel {
     Ref<Entity> entity;                 // null as long as it isn't loaded, or if there is none
     Ref<SoftwareIndexedSprite> shadow;  // on the ground, for ShadowMap; may be missing
+};
+
+// Not in the original: all that loading a map needs of a model, if that is only made when it is near (NearModels)
+struct LocSize {
+    int32_t id;  // of its type
+    int8_t shape, rotation;
+    int8_t exists, unused;
+    int16_t minY, radius;  // as in Bounds, on level ground
 };
 
 // What objects look like
@@ -41,6 +51,13 @@ public:
 
     // For the pack of a place (PlaceFiles), which has to have what this is made of even if it is still here
     void keepSources(const LocType& type, int shape);
+
+    // In SD. Making the model only for its size takes long, so the packs of places have the sizes of their objects.
+    static bool isSizeEnough(const LocType& type);  // or how it stands on a slope matters
+    const LocSize& sizeOf(const LocType& type, int shape, int rotation);
+    std::vector<LocSize> sizes() const;  // that were asked for since clearSizes, or given
+    void giveSizes(const std::vector<LocSize>& sizes);
+    void clearSizes();
 
     void clear();
     void clearStill();    // those that don't move

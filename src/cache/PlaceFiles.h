@@ -27,7 +27,8 @@ public:
     // Of the objects in a block of 8 x 8 tiles and those around it that they touch. Of a square of 64 x 64 tiles: the types
     // alone, for the minimap, which needs those of several at once; and all that loading it takes, also for what is underwater.
     enum What { OBJECTS, TYPES, SQUARE, WATER_SQUARE };
-    enum : int { FILE = 1000 };  // a kind of thing, next to those of MediaFiles: a file of an archive (its number is added)
+    enum : int { FILE = 1000,    // kinds of things, next to those of MediaFiles: a file of an archive (its number is added);
+                 SIZES = 2000 };  // and of a square, how large its objects are (LocModels)
     static const char* const DATA;
     static const char* const INDEX;
     static const int64_t MOST = (INT64_C(4) << 30) - 1;  // what the file systems of the consoles can have in a file. When it is full, no more are kept.
@@ -147,6 +148,7 @@ private:
     int aheadDone_ = 0;   // bytes of it
     bool isShort_ = false;  // of memory, since keepSquares
     std::vector<Found> things_;     // of the packs
+    size_t next_ = 0;               // after the one that was found last: they are asked for in nearly the same order
     std::vector<Added> added_;
 
     static Place placeOf(What what, int tileX, int tileY);

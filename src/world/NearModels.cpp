@@ -14,6 +14,8 @@
 #include "world/LeaningModel.h"
 #include "world/LocModels.h"
 #include "world/MapLocs.h"
+#include "world/Player.h"
+#include "world/PlayerList.h"
 #include "world/SceneGraph.h"
 #include "world/Tile.h"
 
@@ -30,9 +32,10 @@ struct WithoutModel : Entity {
     virtual void updateModel(Client&, int, int, int, int, int) override {}
     virtual void render(Client&, int, int, int, int, int, int, int, int, int64_t, int) override {}
     virtual int getMinY() override { return minY; }
+    virtual bool isWithoutModel() const override { return true; }
 };
 
-bool isMissing(const Ref<Entity>& entity) { return dynamic_cast<const WithoutModel*>(entity.get()) != nullptr; }
+bool isMissing(const Ref<Entity>& entity) { return entity != nullptr && entity->isWithoutModel(); }
 
 // A model of an object, and where it is kept
 struct Place {
@@ -62,6 +65,8 @@ void forEachPlace(Tile& tile, Use use) {
     }
 }
 
+int64_t withoutPlace(int64_t key) { return key & ~INT64_C(0x3FFF); }  // wherever it is on the map
+
 } // namespace
 
 NearModels::NearModels(Client& client) : client_(client), isWanted(ConsoleProfile::isOn()) {}
@@ -75,13 +80,89 @@ void NearModels::clear() {
     changed_.clear();
     waitingOf_ = {-1, -1};
     waiting_.clear();
-    client_.locModels.clearDecorations(true);
-    pool_.clear();
+    client_.locModels.clearDecorations(kept_.empty());
+    if (kept_.empty()) pool_.clear();
+    else pool_.forgetUnused();
+    originX_ = client_.camera.originX;
+    originY_ = client_.camera.originY;
+    isPutTogether_ = client_.scene.dynamicMapRegion;
+}
+
+void NearModels::keepForNextMap() {
+    const int NEAR = 5;  // blocks around the player's
+    kept_.clear();
+    const int acrossX = client_.camera.originX - originX_, acrossY = client_.camera.originY - originY_;  // tiles, from there to here
+    if (!isOn_ || client_.gl.enabled || !ConsoleProfile::isSd() || client_.players.self == nullptr || client_.scene.isBehindLogin) return;
+    // At the same place it is loaded because something about it is different.
+    if (isPutTogether_ || client_.scene.dynamicMapRegion || !client_.scene.allLevelsAreVisible() || (acrossX == 0 && acrossY == 0)) return;
+    const int playerX = client_.players.self->steps[0].x / BLOCK, playerY = client_.players.self->steps[0].y / BLOCK;
+    // At the edge of a map there is nothing beyond it that could have shared its light.
+    const auto isInside = [](int block) { return block > 0 && block < BLOCKS - 1; };
+    for (int blockX = std::max(playerX - NEAR, 1); blockX <= std::min(playerX + NEAR, BLOCKS - 2); blockX++) {
+        for (int blockY = std::max(playerY - NEAR, 1); blockY <= std::min(playerY + NEAR, BLOCKS - 2); blockY++) {
+            const int oldX = blockX + acrossX / BLOCK, oldY = blockY + acrossY / BLOCK;
+            if (!isInside(oldX) || !isInside(oldY) || !isThere_[oldX][oldY]) continue;
+            std::vector<Kept>& all = kept_[std::make_pair(blockX, blockY)];
+            for (int level = 0; level < 4; level++) {
+                for (int x = oldX * BLOCK; x < (oldX + 1) * BLOCK; x++) {
+                    for (int y = oldY * BLOCK; y < (oldY + 1) * BLOCK; y++) {
+                        Tile* const tile = client_.scene.tileOfGround(level, x, y);
+                        if (tile == nullptr) continue;
+                        const int changed = client_.scene.isBridge(x, y) ? level - 1 : level;
+                        forEachPlace(*tile, [&](const Place& place) {
+                            if (place.xMin != x || place.yMin != y || *place.entity == nullptr || changed_.count({changed, place.layer, x, y}) != 0) return;
+                            all.push_back({level, x - acrossX, y - acrossY, place.layer, withoutPlace(place.key), place.isSecond, *place.entity});
+                        });
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Each block that is all there; the others are made as always.
+void NearModels::putBack() {
+    for (auto& block : kept_) {
+        std::vector<std::pair<Ref<Entity>*, const Kept*>> found;
+        bool isWhole = true;
+        std::vector<Kept>& all = block.second;
+        size_t next = 0;  // they come in nearly the same order
+        for (int level = 0; level < 4 && isWhole; level++) {
+            for (int x = block.first.first * BLOCK; x < (block.first.first + 1) * BLOCK; x++) {
+                for (int y = block.first.second * BLOCK; y < (block.first.second + 1) * BLOCK; y++) {
+                    Tile* const tile = client_.scene.tileOfGround(level, x, y);
+                    if (tile == nullptr) continue;
+                    forEachPlace(*tile, [&](const Place& place) {
+                        if (place.xMin != x || place.yMin != y || !isMissing(*place.entity)) return;
+                        const auto isIt = [&](const Kept& kept) {
+                            return kept.level == level && kept.x == x && kept.y == y && kept.layer == place.layer && kept.isSecond == place.isSecond && kept.key == withoutPlace(place.key) && !isMissing(kept.entity);
+                        };
+                        auto kept = std::find_if(all.begin() + (ptrdiff_t)next, all.end(), isIt);
+                        if (kept == all.end()) kept = std::find_if(all.begin(), all.end(), isIt);
+                        if (kept == all.end()) {
+                            isWhole = false;
+                            return;
+                        }
+                        next = (size_t)(kept - all.begin()) + 1;
+                        found.push_back({place.entity, &*kept});
+                    });
+                }
+            }
+        }
+        if (!isWhole) continue;
+        isThere_[block.first.first][block.first.second] = true;
+        for (const auto& one : found) *one.first = one.second->entity;
+    }
+    KeptBlocks().swap(kept_);
+    pool_.forgetUnused();
 }
 
 Ref<Entity> NearModels::withoutModel(const Ref<Entity>& entity) {
     if (dynamic_cast<const Mesh*>(entity.get()) == nullptr && dynamic_cast<const LeaningModel*>(entity.get()) == nullptr) return entity;  // none, or one that changes
-    const int minY = entity->getMinY();
+    return withoutModel(entity->getMinY());
+}
+
+Ref<Entity> NearModels::withoutModel(int minY) {
     Ref<Entity>& missing = missing_[minY];
     if (missing == nullptr) missing = makeRef<WithoutModel>(minY);
     return missing;
@@ -239,7 +320,7 @@ bool NearModels::prepareNext(const std::pair<int, int>& block) {
                     const bool isInside = x / BLOCK == block.first && y / BLOCK == block.second;
                     forEachPlace(*tile, [&](const Place& place) {
                         if (*place.entity == nullptr || (isInside ? !isMissing(*place.entity) : !MapLocs::sharesLight(client_, place.key))) return;
-                        waiting_.push_back({place.key & ~INT64_C(0x3FFF), place.isSecond});  // wherever it is
+                        waiting_.push_back({withoutPlace(place.key), place.isSecond});
                     });
                 }
             }
@@ -265,6 +346,7 @@ bool NearModels::prepareNext(const std::pair<int, int>& block) {
 
 void NearModels::prepare(int fromX, int toX, int fromY, int toY) {
     if (!isOn_ || client_.scene.isUnderwater()) return;
+    if (!kept_.empty()) putBack();
     const auto distance = [](int block, int from, int to) { return std::max(std::max(from - (block * BLOCK + BLOCK - 1), block * BLOCK - (to - 1)), 0); };
     std::vector<std::pair<int, int>> blocks;
     std::pair<int, int> next;

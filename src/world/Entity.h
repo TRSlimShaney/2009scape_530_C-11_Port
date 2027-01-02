@@ -24,6 +24,7 @@ public:
     virtual void updateModel(Client& client, int pitch, int yaw, int roll, int x, int z) = 0;
     virtual void render(Client& client, int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneZ, int sceneY, int64_t key, int plane) = 0;
     virtual int getMinY() = 0;
+    virtual bool isWithoutModel() const { return false; }  // not in the original: see NearModels
 };
 
 } // namespace rt4

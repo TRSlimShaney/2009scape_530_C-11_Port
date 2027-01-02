@@ -48,7 +48,7 @@ public:
     static bool sharesLight(Client& client, int64_t key);  // with what it touches: whether makeModel gives one that can merge
     static Ref<Entity> makeModel(Client& client, int64_t key, int groundLevel, bool isSecond);
     // Not in the original: makes the packs of a region without the game, for rt4-media. locsOf: the file of a region, or null,
-    // also for those around it. They have at least what NearModels and load ask for.
+    // also for those around it. They have at least what NearModels and, in SD, load ask for.
     typedef std::function<Array<int8_t>(int regionX, int regionY)> LocsOf;
     static void makePacks(Client& client, int regionX, int regionY, const LocsOf& locsOf, bool isUnderwater);
 

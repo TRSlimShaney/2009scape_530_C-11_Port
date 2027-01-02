@@ -347,9 +347,13 @@ void PlaceFiles::unpack(const Place& place, const Entry& entry) {
 
 int PlaceFiles::find(int kind, int id, int source) {
     if (!isRead_) readPacks();
-    for (size_t i = 0; i < things_.size(); i++) {
-        const Thing& thing = things_[i].thing;
-        if (thing.id == id && thing.kind == kind && thing.source == source) return (int)i;
+    const size_t count = things_.size();
+    for (size_t i = 0, at = next_; i < count; i++, at++) {
+        if (at >= count) at = 0;
+        const Thing& thing = things_[at].thing;
+        if (thing.id != id || thing.kind != kind || thing.source != source) continue;
+        next_ = at + 1;
+        return (int)at;
     }
     return -1;
 }

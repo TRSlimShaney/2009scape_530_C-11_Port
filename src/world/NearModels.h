@@ -25,11 +25,15 @@ public:
     bool isWanted;  // from the next map on; in the console profile it is
 
     void clear();  // before a map is loaded
+    // Before the old map is gone, when it is known where the next one is: what is around the player there can stay as it is,
+    // when they have walked on. Of a console in SD only.
+    void keepForNextMap();
     bool isOn() const { return isOn_; }
     int made = 0, dropped = 0;  // blocks of 8x8 tiles since then, for the tests
 
     // What stands in the scene for a model that isn't there. It has its height, and isn't drawn.
     Ref<Entity> withoutModel(const Ref<Entity>& entity);
+    Ref<Entity> withoutModel(int minY);
     // Changed since the map was loaded: stays as it is.
     void setChanged(int level, int layer, int x, int y);
 
@@ -50,6 +54,18 @@ private:
     std::map<int, Ref<Entity>> missing_;     // by their height
     std::set<std::vector<int>> changed_;
     ModelPool pool_;
+
+    struct Kept {
+        int level, x, y, layer;  // on the next map
+        int64_t key;
+        bool isSecond;
+        Ref<Entity> entity;
+    };
+    typedef std::map<std::pair<int, int>, std::vector<Kept>> KeptBlocks;
+    KeptBlocks kept_;
+    int originX_ = 0, originY_ = 0;  // of this map, in tiles of the world
+    bool isPutTogether_ = false;     // from parts of others: nothing is where it seems to be
+    void putBack();
 
     // The next block before it is needed, in small parts, so that no frame takes much longer. True when only make is left.
     bool prepareNext(const std::pair<int, int>& block);
