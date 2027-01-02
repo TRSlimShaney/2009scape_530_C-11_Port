@@ -15,7 +15,7 @@ public:
 
     void* take(size_t size);  // at a multiple of 16, or of 8 up to 128 bytes. Null if there is no room
     void* takeAligned(size_t alignment, size_t size);
-    void* resize(void* block, size_t size);  // null, with the block as it was, if there is no room
+    void* resize(void* block, size_t size);  // at a multiple of 16. Null, with the block as it was, if there is no room
     void give(void* block);
     static size_t sizeIn(const Heap& heap, const void* block);  // as much as may be used
 

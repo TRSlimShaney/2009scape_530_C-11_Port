@@ -155,6 +155,11 @@ add_executable(test_network tests/unit/test_network.cpp)
 target_link_libraries(test_network PRIVATE rt4_game)
 add_test(NAME network COMMAND test_network)
 
+# The heap of the PlayStation 2 client
+add_executable(test_ps2_heap tests/unit/test_ps2_heap.cpp ps2/game/Heap.cpp)
+target_include_directories(test_ps2_heap PRIVATE ${CMAKE_SOURCE_DIR})
+add_test(NAME ps2_heap COMMAND test_ps2_heap)
+
 add_executable(test_core tests/unit/test_core.cpp)
 target_link_libraries(test_core PRIVATE rt4_game)
 add_test(NAME core COMMAND test_core)

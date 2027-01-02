@@ -304,7 +304,8 @@ void drawUnderBridge(Client& client, Hidden& my, const Tile& tile) {
 void drawGroundDecor(Client& client, Hidden& my, const Tile& tile, bool isInteractive, float depthLayer) {
     const GroundDecor* const decor = tile.groundDecor();
     if (decor == nullptr || ((decor->key >> 31 & 1) != 0) != isInteractive) return;
-    if (decor->flat) setDepthLayer(my, depthLayer + 50.0f - 1.5f);
+    // Not in the original: where the ground leaves no depth, decoration needn't come before it, and would be seen through a bank before it.
+    if (decor->flat && !client.rasteriser.usesDepth) setDepthLayer(my, depthLayer + 50.0f - 1.5f);
     lightFrom(client, tile.drawLevel, tile.x, tile.y);
     drawEntity(client, my, tile, *decor, decor->entity);
     if (decor->flat) setDepthLayer(my, depthLayer);

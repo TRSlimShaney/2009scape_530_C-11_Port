@@ -1,4 +1,7 @@
 // malloc and the others of the C library, with Heap. All of them are here, or the linker would take the library's, too.
+//
+// What they give is at a multiple of 16, which C promises here and the kit's TCP/IP counts on: in a small block at a multiple of 8 the
+// last 4 bytes of an ARP packet were behind its end, in an object of the game. Only "new" gets Heap's small blocks, which save memory.
 #include "Heap.h"
 
 #include <cerrno>
@@ -46,6 +49,11 @@ MemoryUse::Heap heapForUse() {
 extern "C" {
 
 void* malloc(size_t size) {
+    const Lock lock;
+    return orError(s_heap.takeAligned(16, size));
+}
+
+void* mallocForNew(size_t size) {  // CountedHeap.cpp
     const Lock lock;
     return orError(s_heap.take(size));
 }

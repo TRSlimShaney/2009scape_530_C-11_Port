@@ -1790,6 +1790,50 @@ void testChipDepths() {
     else std::printf("FAIL depths of the chip: %d\n", wrong);
 }
 
+// Not in the original: what is see-through waits for what else is there, but not for the ground, which has to hide it.
+void testGroundBeforeSeeThrough() {
+    Client& client = theClient();
+    Rasteriser& rasteriser = client.rasteriser;
+    FrameBuffer picture(client, Array<int>(64 * 64), 64, 64);
+    picture.makeTarget();
+    rasteriser.prepare();
+    rasteriser.resetCenter();
+    const bool usedList = rasteriser.usesList, filledAsChip = rasteriser.fillsAsChip, usedDepth = rasteriser.usesDepth;
+    rasteriser.usesList = rasteriser.fillsAsChip = rasteriser.usesDepth = true;
+    const auto add = [&](int rgb, int depth, int alpha, bool isGround) {
+        rasteriser.alpha = alpha;
+        rasteriser.isGround = isGround;
+        rasteriser.fillTriangle({0, 0, 0, depth * 16}, {60, 0, 0, depth * 16}, {0, 60, 0, depth * 16}, rgb);
+        rasteriser.alpha = 0;
+        rasteriser.isGround = false;
+    };
+    const auto seen = [&] { return picture.pixels[10 * 64 + 10] & 0xFFFFFF; };
+    int wrong = 0;
+    {
+        const Rasteriser::Listing listing(rasteriser);
+        add(0x0000FF, 900, 0, true);
+        add(0xFFFFFF, 890, 128, false);  // ripples on a pond
+        add(0x00FF00, 400, 0, true);     // and a hill before them
+    }
+    wrong += seen() != 0x00FF00;
+    {
+        const Rasteriser::Listing listing(rasteriser);
+        add(0x0000FF, 900, 0, true);
+        add(0xFFFFFF, 500, 128, false);  // glass
+        add(0xFF0000, 600, 0, false);    // and what stands behind it, though it comes later
+    }
+    wrong += (seen() & 0xFF0000) != 0xFF0000 || (seen() & 0xFF) < 64;
+    rasteriser.usesList = usedList;
+    rasteriser.fillsAsChip = filledAsChip;
+    rasteriser.usesDepth = usedDepth;
+    client.raster.frameBuffer->makeTarget();
+    rasteriser.prepare();
+    rasteriser.resetCenter();
+    failures += wrong;
+    if (wrong == 0) std::printf("ok   ground before what is see-through\n");
+    else std::printf("FAIL ground before what is see-through: %d\n", wrong);
+}
+
 // Not in the original: a PlayStation 2's vector unit gets a matrix instead of the steps that the client takes.
 void testViewMatrix() {
     int wrong = 0;
@@ -2788,6 +2832,7 @@ int run(int argc, char** argv) {
     if (game) testLayerParts();
     if (game) testTriangleList();
     testChipDepths();
+    if (game && !hd) testGroundBeforeSeeThrough();
     testViewMatrix();
     if (game) testChipFiller();
     return failures == 0 ? 0 : 1;

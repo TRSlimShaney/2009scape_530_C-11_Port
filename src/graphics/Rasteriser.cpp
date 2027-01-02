@@ -313,6 +313,8 @@ bool Rasteriser::isListing() const { return listPicture_ != nullptr && client_.r
 
 template <typename Add>
 void Rasteriser::toList(Add add) {
+    // The ground leaves no depth: it can only hide what is there already, such as the ripples of a pond behind a hill.
+    if (isGround && list_->hasDepths && !isUnit_ && (waitsSeeThrough_ || (late_ && !late_->empty()))) fillList();
     list_->bias = depthBias;
     list_->isGround = isGround && list_->hasDepths;
     if (list_->hasDepths && modelsFilled_ != models_.size() && !isUnit_) {  // those before it come first
@@ -343,6 +345,7 @@ void Rasteriser::fillList() {
         list_->clear();
         if (late_) late_->clear();
         models_.clear();
+        waitsSeeThrough_ = false;
         modelsFilled_ = unitAt_ = 0;
         return;
     }
@@ -379,6 +382,7 @@ void Rasteriser::fillList() {
 
 void Rasteriser::fillListAsChip() {
     chip_->pixels = chip_->cut = 0;
+    const float biasNow = depthBias;
     fillAsChip(*list_);
     fillModels(models_.size());
     isUnit_ = true;
@@ -391,8 +395,10 @@ void Rasteriser::fillListAsChip() {
         each.model->drawAsUnit(client_, each.view, true);
     }
     alpha = alphaNow;
+    depthBias = biasNow;
     isUnit_ = false;
     models_.clear();
+    waitsSeeThrough_ = false;
     modelsFilled_ = unitAt_ = 0;
     if (late_ && !late_->empty()) {
         counts.bytes += late_->bytes();
@@ -428,7 +434,10 @@ void Rasteriser::fillAsChip(const TriangleList& list) {
     });
 }
 
-void Rasteriser::addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough, bool moves) { models_.push_back({model, view, depthBias, moves, hasSeeThrough}); }
+void Rasteriser::addModel(const Ref<SoftwareModel>& model, const ModelView& view, bool hasSeeThrough, bool moves) {
+    models_.push_back({model, view, depthBias, moves, hasSeeThrough});
+    waitsSeeThrough_ |= hasSeeThrough;
+}
 
 bool Rasteriser::saveScene(const std::string& path) {
     if (!usesDepth || !fillsAsChip || !usesList || client_.gl.enabled) return false;

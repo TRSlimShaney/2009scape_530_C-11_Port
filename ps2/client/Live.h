@@ -90,7 +90,7 @@ private:
         size_t corners;
     };
     std::vector<LateRun> lateRuns_;
-    std::vector<scene::Corner> late_;  // what is seen through comes when all else is there
+    std::vector<scene::Corner> late_;  // what is seen through comes when all else up to the next ground is there
     uint32_t lateFirst_ = 0;  // and the models' own, which are in the chain already, but are passed over until then
     uint32_t* lateLast_ = nullptr;
     std::vector<uint64_t> vertices_;  // of a model that moves
@@ -107,6 +107,7 @@ private:
     void closeRun();
     void copy(const Run& run, const scene::Corner* corners, size_t count);
     void linkLate();
+    void drawLate();
     void split();
     void drop(Model& model);
     void dropUnused(uint32_t pictures);

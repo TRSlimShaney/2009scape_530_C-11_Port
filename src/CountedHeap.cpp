@@ -10,7 +10,18 @@
 
 #include "core/MemoryUse.h"
 
+#ifdef _EE
+extern "C" void* mallocForNew(size_t size) __attribute__((weak));  // ps2/game/Malloc.cpp: small ones are packed more tightly than malloc may
+#endif
+
 namespace {
+
+void* takeFromHeap(size_t size) {
+#ifdef _EE
+    if (mallocForNew != nullptr) return mallocForNew(size);
+#endif
+    return std::malloc(size);
+}
 
 size_t sizeOf(void* block) {
 #if defined(_WIN32)
@@ -26,7 +37,7 @@ size_t sizeOf(void* block) {
 }
 
 void* take(size_t size) noexcept {
-    void* const block = std::malloc(size == 0 ? 1 : size);
+    void* const block = takeFromHeap(size == 0 ? 1 : size);
     if (block != nullptr && rt4::MemoryUse::wantsSizes()) rt4::MemoryUse::add((int64_t)sizeOf(block));
     return block;
 }

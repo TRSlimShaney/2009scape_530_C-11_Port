@@ -216,7 +216,7 @@ there: colors are mixed as red, green and blue, and textures are right at every 
 `-Drt4.depth` is a trial of more than that: whole models are handed over, as to a PlayStation 2's vector unit, and a depth for
 each pixel tells what is in front, so that the processor neither turns nor sorts their triangles. In a crowd's fight that
 halves its time for the scene. The ground leaves no depth, so that what lies on it is always seen, and what is see-through
-comes last. Figures that stand in each other look different: the nearer part of each is seen, not the one drawn last.
+comes after all else up to the next piece of ground, which may hide it. Figures that stand in each other look different: the nearer part of each is seen, not the one drawn last.
 With it, `::savescene` writes the scene to a file (`SceneSaver`), which a test program for a real PlayStation 2 draws: see `ps2/README.md`.
 The world map takes less in every build: its files are read bit by bit (`Js5GroupReader`), not 10 MB at once, and its tiles are stored in as few bits as they need (`PackedTiles`).
 

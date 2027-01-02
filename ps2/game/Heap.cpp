@@ -217,12 +217,10 @@ size_t Heap::sizeIn(const Heap& heap, const void* block) {
 }
 
 void* Heap::resize(void* block, size_t size) {
-    if (block == nullptr) return take(size);
+    if (block == nullptr) return takeAligned(UNIT, size);
     const size_t had = sizeIn(*this, block);
     const Place at = (Place)(static_cast<uint8_t*>(block) - base_);
-    if (isInPage(at)) {
-        if (size <= had && size + STEP > had) return block;
-    } else if (size > MOST_SMALL && size < end_) {
+    if (!isInPage(at) && size < end_) {
         const uint32_t wanted = (uint32_t)(size + WORD + UNIT - 1) / UNIT * UNIT;
         const Place start = at - WORD, behind = start + sizeOf(start);
         if (wanted > sizeOf(start) && (word(behind) & TAKEN) == 0 && sizeOf(start) + sizeOf(behind) >= wanted) {
@@ -240,7 +238,7 @@ void* Heap::resize(void* block, size_t size) {
             return block;
         }
     }
-    void* const other = take(size);
+    void* const other = takeAligned(UNIT, size);
     if (other == nullptr) return nullptr;
     std::memcpy(other, block, size < had ? size : had);
     give(block);

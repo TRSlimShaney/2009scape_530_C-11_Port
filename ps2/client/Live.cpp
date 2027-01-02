@@ -53,6 +53,10 @@ void Live::begin() {
 
 void Live::end() {
     const Scope scope(clocks::CHAIN);
+    drawLate();
+}
+
+void Live::drawLate() {
     closeRun();
     linkLate();
     size_t done = 0;
@@ -388,6 +392,8 @@ void Live::closeRun() {
 
 void Live::add(const Run& run, scene::Corner (&corners)[3]) {
     std::vector<scene::Corner>* to = &corners_;
+    // The ground leaves no depth: it can only hide what is there already, such as the ripples of a pond behind a hill.
+    if (run.isGround && (lateLast_ != nullptr || !late_.empty())) drawLate();
     if (run.isSeeThrough) {
         to = &late_;
         if (lateRuns_.empty() || !(lateRuns_.back().run == run)) lateRuns_.push_back({run, 0});

@@ -143,14 +143,14 @@ public:
 
 private:
     float brightness_ = 1.0f;
-    std::unique_ptr<TriangleList> list_, late_;  // late_: with depths, what is see-through, which comes when all else is there
+    std::unique_ptr<TriangleList> list_, late_;  // late_: with depths, what is see-through, which comes when all else up to the next ground is there
     std::unique_ptr<ChipFiller> chip_;
     struct WholeModel {
         Ref<SoftwareModel> model;
         ModelView view;
         float bias;
         bool moves;
-        bool hasSeeThrough;  // drawn when all else is there, in the order of the models
+        bool hasSeeThrough;  // drawn when all else up to the next ground is there, in the order of the models
     };
     std::vector<WholeModel> models_;
     std::unique_ptr<SceneSaver> saver_;  // of the scene that is drawn, or null
@@ -158,6 +158,7 @@ private:
     bool isUnit_ = false;  // what is filled goes to the chip at once
     void toChip(int kind, const Point& a, const Point& b, const Point& c, int rgb, const Place* places, int texture, const Texels* texels);  // of a TriangleList
     void fillModels(size_t end);
+    bool waitsSeeThrough_ = false;  // one of them has such parts
     size_t modelsFilled_ = 0, unitAt_ = 0;  // up to where they are in the list, and are filled
     const int* listPicture_ = nullptr;  // null if the triangles are drawn at once
 
