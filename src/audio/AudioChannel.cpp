@@ -135,6 +135,31 @@ void AudioChannel::update() {
     }
 }
 
+namespace {
+
+// With 8 bits fewer each, and not more than fit
+void toOutput(const int* from, int count, int16_t* to) {
+    int i = 0;
+#ifdef _EE
+    if (((reinterpret_cast<uintptr_t>(from) | reinterpret_cast<uintptr_t>(to)) & 15) == 0) {
+        alignas(16) const int32_t limits[2][4] = {{0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF}, {-0x8000, -0x8000, -0x8000, -0x8000}};
+        for (; i + 8 <= count; i += 8) {
+            __asm__(
+                "lq $10, 0(%[limits])\n\tlq $11, 16(%[limits])\n\t"
+                "lq $8, 0(%[from])\n\tlq $9, 16(%[from])\n\t"
+                "psraw $8, $8, 8\n\tpsraw $9, $9, 8\n\t"
+                "pminw $8, $8, $10\n\tpminw $9, $9, $10\n\t"
+                "pmaxw $8, $8, $11\n\tpmaxw $9, $9, $11\n\t"
+                "ppach $8, $9, $8\n\tsq $8, 0(%[to])"
+                : : [from] "r"(from + i), [to] "r"(to + i), [limits] "r"(limits) : "$8", "$9", "$10", "$11", "memory");
+        }
+    }
+#endif
+    for (; i < count; i++) to[i] = (int16_t)std::max(-0x8000, std::min(from[i] >> 8, 0x7FFF));
+}
+
+} // namespace
+
 // Mixes ahead as much as is missing. Returns false if the line has stopped taking anything.
 bool AudioChannel::fill(int64_t now) {
     int queued = line_->queuedFrames();
@@ -152,9 +177,7 @@ bool AudioChannel::fill(int64_t now) {
     while (queued < target) {
         queued += BLOCK;
         mixBlock();
-        for (size_t i = 0; i < output_.size(); i++) {
-            output_[i] = (int16_t)(std::max(-0x800000, std::min(mixed_.at((int)i), 0x7FFFFF)) >> 8);
-        }
+        toOutput(mixed_.data(), mixed_.length(), output_.data());
         line_->write(output_.data(), BLOCK);
     }
     if (now > periodEnd_) {

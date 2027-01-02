@@ -582,10 +582,19 @@ void RawModel::verticesChanged() {
 void RawModel::calculateNormals() {
     if (vertexNormals) return;
     vertexNormals = Array<Normal>(vertexCount);
+    if (triangleCount <= 0) return;
+    for (const Array<uint16_t>& corners : {triangleA, triangleB, triangleC}) corners.at(triangleCount - 1);  // throws if there are fewer
+    if (triangleTypes) triangleTypes.at(triangleCount - 1);
+    const uint16_t *const cornersA = triangleA.data(), *const cornersB = triangleB.data(), *const cornersC = triangleC.data();
+    const int *const allX = vertexX.data(), *const allY = vertexY.data(), *const allZ = vertexZ.data();
+    const int8_t* const types = triangleTypes.data();
+    Normal* const normals = vertexNormals.data();
+    const int vertices = std::min(std::min(vertexX.length(), vertexY.length()), vertexZ.length());
     for (int i = 0; i < triangleCount; i++) {
-        const int a = triangleA.at(i), b = triangleB.at(i), c = triangleC.at(i);
-        const Wrapping abX = vertexX.at(b) - vertexX.at(a), abY = vertexY.at(b) - vertexY.at(a), abZ = vertexZ.at(b) - vertexZ.at(a);
-        const Wrapping acX = vertexX.at(c) - vertexX.at(a), acY = vertexY.at(c) - vertexY.at(a), acZ = vertexZ.at(c) - vertexZ.at(a);
+        const int a = cornersA[i], b = cornersB[i], c = cornersC[i], last = std::max(std::max(a, b), c);
+        if (last >= vertices) throwIndexOutOfBounds(last);
+        const Wrapping abX = allX[b] - allX[a], abY = allY[b] - allY[a], abZ = allZ[b] - allZ[a];
+        const Wrapping acX = allX[c] - allX[a], acY = allY[c] - allY[a], acZ = allZ[c] - allZ[a];
         int x = abY * acZ - acY * abZ;
         int y = abZ * acX - acZ * abX;
         int z = abX * acY - acX * abY;
@@ -594,17 +603,19 @@ void RawModel::calculateNormals() {
             y >>= 1;
             z >>= 1;
         }
-        const int length = std::max(1, wholeRoot(x * x + y * y + z * z));
+        const int8_t type = types != nullptr ? types[i] : SMOOTH;
+        if (type != SMOOTH && type != FLAT) continue;
+        const Divider byLength(std::max(1, wholeRoot(x * x + y * y + z * z)));
         Normal normal;
-        normal.x = x * 256 / length;
-        normal.y = y * 256 / length;
-        normal.z = z * 256 / length;
-        const int8_t type = triangleTypes ? triangleTypes.at(i) : SMOOTH;
+        normal.x = byLength(x * 256);
+        normal.y = byLength(y * 256);
+        normal.z = byLength(z * 256);
         if (type == SMOOTH) {
+            if (last >= vertexCount) throwIndexOutOfBounds(last);
             normal.faces = 1;
-            vertexNormals.at(a).add(normal);
-            vertexNormals.at(b).add(normal);
-            vertexNormals.at(c).add(normal);
+            normals[a].add(normal);
+            normals[b].add(normal);
+            normals[c].add(normal);
         } else if (type == FLAT) {
             if (!triangleNormals) triangleNormals = Array<Normal>(triangleCount);
             triangleNormals.at(i) = normal;

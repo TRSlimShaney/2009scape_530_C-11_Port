@@ -131,6 +131,13 @@ int PackedSamples::at(int index) const {
     return sample;
 }
 
+PackedSamples::Place PackedSamples::placeOf(int index) const {
+    int16_t sample = 0;
+    Place place;
+    unpack(index, index + 1, &sample, place);  // leaves that of the last block
+    return place;
+}
+
 void PackedSamples::io(MediaBytes& bytes) {
     bytes.one(length_);
     if (length_ < 0) throw Error();

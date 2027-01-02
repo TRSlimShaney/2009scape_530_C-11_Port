@@ -29,6 +29,7 @@ public:
     int length() const { return length_; }
     void unpack(int from, int to, int16_t* samples, Place& place) const;  // 16 bits each
     int at(int index) const;  // takes longer
+    Place placeOf(int index) const;  // of its block
     void io(MediaBytes& bytes);  // for MediaFiles, both ways; throws if it can't be right
 
 private:

@@ -64,6 +64,7 @@ struct SoftwareModelWork::Hidden {
     UniqueArray<int> keys, values;
     std::vector<int> groups[LOW_GROUPS];
     std::vector<DrawnTriangle> between;
+    std::vector<int> lights;  // on the vertices of the one that is being made
     SoftwareModel::CopyTarget locCopy, entityCopy, animationCopy;
 };
 
@@ -137,6 +138,15 @@ SoftwareModel::SoftwareModel(Client& client, RawModel& raw, int ambient, int con
     const auto lightOn = [&](const Normal& normal, int divisor) {
         return ambient + divide(lightX * normal.x + lightY * normal.y + lightZ * normal.z, divisor);
     };
+    // Most vertices are corners of several triangles
+    const int NOT_YET = INT32_MIN;
+    std::vector<int>& lights = client.softwareModelWork.hidden->lights;
+    lights.assign((size_t)normals.length(), NOT_YET);
+    const auto lightAt = [&](int vertex) {
+        int& light = lights[(size_t)vertex];
+        if (light == NOT_YET) light = lightOn(normals[vertex], strength * normals[vertex].faces);
+        return light;
+    };
     colorA_ = Array<int>(triangleCount);
     colorB_ = Array<int>(triangleCount);
     colorC_ = Array<int>(triangleCount);
@@ -153,10 +163,9 @@ SoftwareModel::SoftwareModel(Client& client, RawModel& raw, int ambient, int con
             return high | colors::shade(hsl, high >> 17);
         };
         if (type == RawModel::SMOOTH) {
-            const auto shadeCorner = [&](int vertex) { return shade(lightOn(normals[vertex], strength * normals[vertex].faces)); };
-            colorA_[i] = shadeCorner(triangleA_[i]);
-            colorB_[i] = shadeCorner(triangleB_[i]);
-            colorC_[i] = shadeCorner(triangleC_[i]);
+            colorA_[i] = shade(lightAt(triangleA_[i]));
+            colorB_[i] = shade(lightAt(triangleB_[i]));
+            colorC_[i] = shade(lightAt(triangleC_[i]));
         } else if (type == RawModel::FLAT) {
             colorA_[i] = shade(lightOn(raw.triangleNormals[i], strength + strength / 2));
             colorC_[i] = FLAT;

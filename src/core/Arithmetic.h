@@ -89,6 +89,33 @@ inline int wholeRoot(int value) {
     return (int)root;
 }
 
+// Several numbers by the same one, which is more than 0, all of them less than 2^24 from 0 and the results less than 2^20. The same as with "/", but the
+// processor of a PlayStation 2 takes 37 cycles for each of those.
+class Divider {
+public:
+#ifdef _EE
+    explicit Divider(int by) : by_(by), part_(1.0f / (float)by) {}
+    int operator()(int value) const {
+        const int size = value < 0 ? -value : value;
+        int result = (int)((float)size * part_);  // at most a little beside it
+        const int rest = size - result * by_;
+        if (rest < 0) result--;
+        else if (rest >= by_) result++;
+        return value < 0 ? -result : result;
+    }
+
+private:
+    const int by_;
+    const float part_;
+#else
+    explicit Divider(int by) : by_(by) {}
+    int operator()(int value) const { return value / by_; }
+
+private:
+    const int by_;
+#endif
+};
+
 // truncToInt(sqrt(value) + 0.99), the same way
 inline int wholeRootUp(int value) {
     const int root = wholeRoot(value);

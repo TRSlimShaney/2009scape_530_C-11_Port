@@ -1,6 +1,7 @@
 #ifndef RT4_PCMSOUND_H
 #define RT4_PCMSOUND_H
 
+#include <algorithm>
 #include <cstdint>
 
 #include "audio/PackedSamples.h"
@@ -20,6 +21,7 @@ public:
     const int start, end;
     const bool pingPongLoop;  // the loop is played back and forth
     int16_t startSample = 0, lastSample = 0;  // of the loop, if they are packed
+    PackedSamples::Place startPlace;          // before the loop, to go back there: else much before it would have to be unpacked again
     int voices = 0;           // how many streams play it, while the audio channel chooses which are heard
 
     PcmSound(int rate, const Array<int8_t>& samples, int start, int end, bool pingPongLoop = false)
@@ -29,6 +31,7 @@ public:
         if (start < 0 || start >= end || end > packed.length()) return;
         startSample = (int16_t)packed.at(start);
         lastSample = (int16_t)packed.at(end - 1);
+        startPlace = packed.placeOf(std::max(start - 1, 0));
     }
 
     int length() const { return packed.isEmpty() ? samples.length() : packed.length(); }

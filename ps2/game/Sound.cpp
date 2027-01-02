@@ -43,10 +43,12 @@ void mix() {
     for (Line& line : s_lines) {
         if (!line.isOpen) continue;
         const int count = std::min((int)(line.written - line.taken), +AT_ONCE);
-        for (int i = 0; i < count; i++) {
-            const size_t from = (line.taken + (uint32_t)i) % (uint32_t)line.frames * 2;
-            all[i * 2] += line.samples[from];
-            all[i * 2 + 1] += line.samples[from + 1];
+        for (int i = 0; i < count;) {  // as far as the end of the room, and from its start
+            const int at = (int)((line.taken + (uint32_t)i) % (uint32_t)line.frames), run = std::min(count - i, line.frames - at);
+            const int16_t* const from = &line.samples[(size_t)at * 2];
+            int* const to = all + i * 2;
+            for (int j = 0; j < run * 2; j++) to[j] += from[j];
+            i += run;
         }
         line.taken = line.taken + (uint32_t)count;
 #ifdef PROFILE
@@ -102,10 +104,12 @@ SoundOutput::~SoundOutput() { s_lines[device_].isOpen = false; }  // its memory 
 void SoundOutput::write(const int16_t* samples, int frames) {
     Line& line = s_lines[device_];
     while (frames <= capacity_ && queuedFrames() + frames > capacity_) ticks::wait(ticks::SAFELY);
-    for (int i = 0; i < frames; i++) {
-        const size_t to = (line.written + (uint32_t)i) % (uint32_t)line.frames * 2;
-        line.samples[to] = samples[line.isStereo ? i * 2 : i];
-        line.samples[to + 1] = samples[line.isStereo ? i * 2 + 1 : i];
+    for (int i = 0; i < frames;) {
+        const int at = (int)((line.written + (uint32_t)i) % (uint32_t)line.frames), run = std::min(frames - i, line.frames - at);
+        int16_t* const to = &line.samples[(size_t)at * 2];
+        if (line.isStereo) std::memcpy(to, samples + i * 2, (size_t)run * 4);
+        else for (int j = 0; j < run; j++) to[j * 2] = to[j * 2 + 1] = samples[i + j];
+        i += run;
     }
     line.written = line.written + (uint32_t)frames;
 }

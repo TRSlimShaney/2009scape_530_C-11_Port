@@ -269,6 +269,7 @@ int SoundPcmStream::playPacked(ArrayView<int> buffer, int frame, int endFrame, i
         // One more on each side, to go between two
         const int64_t first = samplePosition, last = first + (int64_t)sampleRate * std::max(stop - frame - 1, 0);
         const int from = (int)std::max<int64_t>((std::min(first, last) >> 8) - 1, 0), to = (int)std::min<int64_t>((std::max(first, last) >> 8) + 2, sound->length());
+        if (from < place_.block * PackedSamples::PER_BLOCK && from >= sound->startPlace.block * PackedSamples::PER_BLOCK) place_ = sound->startPlace;
         if (stop > frame) sound->packed.unpack(from, std::min(to, from + MOST), samples, place_);
         const int reached = playFrom(samples - from, buffer, frame, stop, limit, sampleAtLimit);
         if (reached < stop || stop >= endFrame) return reached;
