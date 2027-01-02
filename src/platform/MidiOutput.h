@@ -12,6 +12,8 @@
 #include <thread>
 #include <vector>
 
+#include "core/MonotonicClock.h"
+
 namespace platform {
 
 // Sends each message when its time comes, from a thread of its own. A message is a status byte with its data
@@ -34,7 +36,8 @@ public:
     MidiOutput(const MidiOutput&) = delete;
     MidiOutput& operator=(const MidiOutput&) = delete;
 
-    void send(uint32_t message, int64_t time);  // MonotonicClock's milliseconds
+    static int64_t now() { return rt4::MonotonicClock::nanoseconds() / 1000000; }  // milliseconds, by a clock that nobody sets: the computer corrects its time of day now and then
+    void send(uint32_t message, int64_t time);
     void setVolume(int volume);  // 0 to 256, at once: over the volumes in the messages
     void silence();  // at once, and what still waits isn't sent
     bool failed() const { return failed_; }

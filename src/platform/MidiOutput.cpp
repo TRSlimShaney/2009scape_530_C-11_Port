@@ -4,8 +4,6 @@
 #include <chrono>
 #include <cmath>
 
-#include "core/MonotonicClock.h"
-
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -15,8 +13,6 @@
 #endif
 
 namespace platform {
-
-using rt4::MonotonicClock;
 
 namespace {
 
@@ -123,13 +119,16 @@ void MidiOutput::silence() {
 // ---- the thread ----------------------------------------------------------------------------
 
 void MidiOutput::run() {
+#if defined(_WIN32)
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);  // it has little to do, but has to do it in time
+#endif
     if (!port_->open()) {
         failed_ = true;
         return;
     }
     std::unique_lock<std::mutex> lock(mutex_);
     while (!isClosing_ && !failed_) {
-        const int64_t now = MonotonicClock::currentTimeMillis();
+        const int64_t now = MidiOutput::now();
         if (isSilenced_) {
             isSilenced_ = false;
             lock.unlock();

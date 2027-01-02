@@ -13,7 +13,6 @@
 #include "core/Arithmetic.h"
 #include "core/Array.h"
 #include "core/IntUtils.h"
-#include "core/MonotonicClock.h"
 #include "core/UniqueArray.h"
 #include "platform/MidiOutput.h"
 
@@ -25,6 +24,7 @@ const int SAMPLE_RATE = GlobalConfig::AUDIO_SAMPLE_RATE;
 const int FADE_FRAMES = SAMPLE_RATE / 100;  // also how often a note is updated
 const int CENTRE = 8192;                    // of numbers with 14 bits
 const int PITCH_BEND_RANGE = 16384;         // the only parameter that is known
+const int AHEAD = 300;                      // milliseconds, of a MIDI device
 
 void setHigh(int& number, int value) { number = (number & ~0x3F80) | value << 7; }
 void setLow(int& number, int value) { number = (number & ~0x7F) | value; }
@@ -209,19 +209,21 @@ void MidiPcmStream::handleEvent(int event) {
 
 // ---- the device ------------------------------------------------------------------------------
 
-// The game mixes in blocks, and up to a second ahead. So the time comes from the number of frames.
+// The game mixes in blocks, and up to a second ahead. So the time comes from the number of frames. But when a song begins while the
+// sound before it is still queued, the mixer isn't ahead of it at all. So the device plays everything this much later: whatever holds
+// the mixer up for less, such as a map that loads, isn't heard.
 int64_t MidiPcmStream::outputTime() {
-    const int64_t now = MonotonicClock::currentTimeMillis();
+    const int64_t now = platform::MidiOutput::now();
     int64_t time = outputStart_ + (framesPlayed_ - outputStartFrame_) * 1000 / SAMPLE_RATE;
     if (time < now) {  // the mixer was held up: the rest is played later as well
-        outputStart_ += now + 20 - time;
-        time = now + 20;
+        outputStart_ += now + AHEAD - time;
+        time = now + AHEAD;
     }
     return lastOutputTime_ = time;
 }
 
 void MidiPcmStream::startOutputClock() {
-    outputStart_ = std::max(MonotonicClock::currentTimeMillis() + 50, lastOutputTime_);  // after the last song
+    outputStart_ = std::max(platform::MidiOutput::now() + AHEAD, lastOutputTime_);  // after the last song
     outputStartFrame_ = framesPlayed_;
 }
 

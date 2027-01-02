@@ -267,7 +267,7 @@ void midiOutput() {
     stream->read(mixed, 0, 22050);  // a second at once, as the game does
     expect(!stream->isPlaying(), "the song is over for the game");
     stream->stop();
-    platform::sleep(500);
+    platform::sleep(800);
     const int64_t on = heard.when(ON), off = heard.when(OFF);
     expect(on != -1 && off - on > 200 && off - on < 320, "notes come at their time, to the end: " + std::to_string(off - on));
     expect(heard.when(VOLUME | 50 << 16) != -1, "half as loud for a quarter of the volume");
@@ -281,6 +281,18 @@ void midiOutput() {
     stream->stop();
     platform::sleep(400);
     expect(heard.when(0xB0 | 120 << 8) != -1, "silenced when stopped");
+
+    // While the sound before it is still queued the mixer does each part only when it is due. Here it is held up for a moment.
+    heard.all.clear();
+    stream->playSong(song);
+    for (int part = 0; part < 8; part++) {
+        stream->read(mixed, 0, 22050 / 20);
+        platform::sleep(part == 1 ? 200 : 50);
+    }
+    platform::sleep(400);
+    const int64_t begun = heard.when(ON), ended = heard.when(OFF);
+    expect(begun != -1 && ended - begun > 200 && ended - begun < 320, "a mixer that is held up isn't heard: " + std::to_string(ended - begun));
+    stream->stop();
     stream->setOutput(make(false));
     platform::sleep(50);
     expect(!stream->hasOutput(), "one that can't be opened");
