@@ -41,8 +41,8 @@ private:
     static const int BLOCK = 8, BLOCKS = 13;  // in tiles, and of the map's width
     // How far around what is drawn models are made, and from where on they are dropped. In between nothing happens, so that
     // turning the camera doesn't make the same ones again and again. In SD they take less memory (ModelPool), and all stay
-    // while the camera goes round, if there is enough.
-    static const int AHEAD = 4, BEHIND = 8, FAR_AHEAD = 6, FAR_BEHIND = 20;
+    // while the camera goes round. When memory gets short the farthest go, one in a frame.
+    static const int AHEAD = 4, BEHIND = 8, FAR_AHEAD = 6, FAR_BEHIND = 40, WITH_MUCH_ROOM = 12;
 
     bool isOn_ = false;
     bool hasSources_ = false;                // LocModels may have some that aren't needed any more

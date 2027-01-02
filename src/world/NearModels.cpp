@@ -268,14 +268,23 @@ void NearModels::prepare(int fromX, int toX, int fromY, int toY) {
     const auto distance = [](int block, int from, int to) { return std::max(std::max(from - (block * BLOCK + BLOCK - 1), block * BLOCK - (to - 1)), 0); };
     std::vector<std::pair<int, int>> blocks;
     std::pair<int, int> next;
-    const int ahead = client_.gl.enabled ? +AHEAD : +FAR_AHEAD;
+    const bool isSd = !client_.gl.enabled, isFull = client_.memoryMeter.isAlmostFull();
+    // With much room also what it can come to by circling around the player, which it does quickly
+    const int ahead = !isSd || isFull ? +AHEAD : client_.memoryMeter.hasRoomToKeep(0) ? +WITH_MUCH_ROOM : +FAR_AHEAD;
     int nearest = ahead + 1;
-    const int droppedBefore = dropped, behind = !client_.gl.enabled && !client_.memoryMeter.isAlmostFull() ? +FAR_BEHIND : +BEHIND;
+    const int droppedBefore = dropped, behind = isSd ? +FAR_BEHIND : +BEHIND;
+    int farthest = BEHIND;
+    std::pair<int, int> last = {-1, -1};
     for (int x = 0; x < BLOCKS; x++) {
         for (int y = 0; y < BLOCKS; y++) {
             const int away = std::max(distance(x, fromX, toX), distance(y, fromY, toY));
             if (isThere_[x][y]) {
-                if (away > behind) drop(x, y);
+                if (away > behind) {
+                    drop(x, y);
+                } else if (away > farthest) {
+                    farthest = away;
+                    last = {x, y};
+                }
             } else if (away == 0) {
                 blocks.push_back({x, y});
             } else if (away < nearest || (away == nearest && std::make_pair(x, y) == waitingOf_)) {
@@ -284,6 +293,7 @@ void NearModels::prepare(int fromX, int toX, int fromY, int toY) {
             }
         }
     }
+    if (isSd && isFull && last.first >= 0 && dropped == droppedBefore) drop(last.first, last.second);
     if (dropped != droppedBefore) pool_.forgetUnused();
     if (blocks.empty() && nearest <= ahead) {  // only one in a frame
         if (!prepareNext(next)) return;
