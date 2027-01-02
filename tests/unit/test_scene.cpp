@@ -1915,7 +1915,8 @@ void testNpcLimit() {
     };
     Player& self = *client.players.self;
     const int faced = self.faceEntity, cycle = client.cycle, size = client.npcs.size, selfId = client.players.selfId;
-    const std::vector<int> ids(client.npcs.ids.begin(), client.npcs.ids.begin() + std::max(size, 24));
+    std::vector<int> ids;
+    for (int i = 0; i < std::max(size, 24); i++) ids.push_back(client.npcs.ids[i]);
     const int FIRST = 5000, KINDS = 12;
     self.faceEntity = -1;
     client.players.selfId = 7;
@@ -1982,7 +1983,7 @@ void testNpcLimit() {
     expect(limit.limit() == NpcLimit::NO_LIMIT, "no limit when none wait");
 
     for (int i = 0; i < 2 * KINDS; i++) client.npcs.npcs[FIRST + i] = nullptr;
-    std::copy(ids.begin(), ids.end(), client.npcs.ids.begin());
+    for (size_t i = 0; i < ids.size(); i++) client.npcs.ids[(int)i] = ids[i];
     client.npcs.size = size;
     client.players.selfId = selfId;
     client.cycle = cycle;

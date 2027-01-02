@@ -20,6 +20,15 @@ public:
     virtual void addModel(SoftwareModel& model, const ModelView& view, float bias) = 0;
     virtual void addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Rasteriser::Point& b, const Rasteriser::Point& c, int rgb, float bias, bool isGround) = 0;
     virtual void addTextured(const TriangleList::Triangle& triangle, int texture, const Texels& texels, float bias) = 0;
+    // A triangle of the ground, of which most corners are also those of others
+    struct GroundCorner {
+        float x, y, near;  // on the picture, and how near it counts as
+        float byDistance;  // 1 / z
+        float u, v;        // the place in the texture, from 0 to 1
+        int color;         // 0xRRGGBB
+    };
+    virtual void addGround(const GroundCorner (&corners)[3], int texture, float bias) = 0;  // texture: one that isReady, or -1
+    virtual bool isReady(int texture) = 0;
     virtual void end() = 0;
     virtual void forget() = 0;  // gives back what it kept of the models, for another map needs the room. Not between begin and end.
 };

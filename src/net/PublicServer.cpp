@@ -77,6 +77,7 @@ bool PublicServer::isLocal(const std::string& host) {
 
 struct PublicServer::Hidden {
     std::shared_ptr<Lookups> lookups = std::make_shared<Lookups>();
+    std::vector<std::string> local;  // names that were found to be: they are asked for in each frame
 };
 
 namespace {
@@ -90,8 +91,13 @@ PublicServer::~PublicServer() = default;
 
 bool PublicServer::is(const std::string& host) {
     Hidden& my = *hidden;
+    if (host.empty() || std::find(my.local.begin(), my.local.end(), host) != my.local.end()) return false;
     const std::string name = plain(host);
-    if (name.empty() || isLocal(name)) return false;
+    if (name.empty() || isLocal(name)) {
+        if (my.local.size() == 8) my.local.clear();
+        my.local.push_back(host);
+        return false;
+    }
     if (isName(name)) return true;
     const std::shared_ptr<Lookups> lookups = my.lookups;
     const int64_t now = MonotonicClock::currentTimeMillis();

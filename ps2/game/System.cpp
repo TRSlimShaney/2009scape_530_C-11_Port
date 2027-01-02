@@ -32,10 +32,21 @@ Scope::~Scope() {}
 namespace rt4 {
 
 std::atomic<int64_t> MonotonicClock::leapMillis(0);
-int64_t MonotonicClock::nanoseconds() { return (int64_t)(GetTimerSystemTime() * 15625 / 2304); }  // 147.456 MHz
+
+// The console's timer counts 147456 in a millisecond, which is 9 << 14. Its processor only divides numbers of 32 bits itself, and the
+// client asks for the time very often. Good for 2^48 (a ninth) and 22 days.
+static uint64_t ninth(uint64_t of) {
+    const uint32_t high = (uint32_t)(of >> 16), part = high / 9;
+    return ((uint64_t)part << 16) + ((high - part * 9) << 16 | (uint32_t)(of & 0xFFFF)) / 9;
+}
+int64_t MonotonicClock::nanoseconds() {  // times 15625 / 2304
+    const uint64_t time = GetTimerSystemTime(), parts = ninth(time >> 8);
+    return (int64_t)(parts * 15625 + (uint32_t)(time - parts * 2304) * 15625u / 2304);
+}
 int64_t MonotonicClock::currentTimeMillis() {
-    static const int64_t atStart = (int64_t)std::time(nullptr) * 1000 - nanoseconds() / 1000000;  // the console's own clock
-    return atStart + nanoseconds() / 1000000;
+    const int64_t now = (int64_t)ninth(GetTimerSystemTime() >> 14);
+    static const int64_t atStart = (int64_t)std::time(nullptr) * 1000 - now;  // the console's own clock
+    return atStart + now;
 }
 
 namespace {

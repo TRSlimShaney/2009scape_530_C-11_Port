@@ -29,6 +29,8 @@ public:
     virtual void addModel(rt4::SoftwareModel& model, const rt4::ModelView& view, float bias) override;
     virtual void addPlain(bool isFlat, int alpha, const rt4::Rasteriser::Point& a, const rt4::Rasteriser::Point& b, const rt4::Rasteriser::Point& c, int rgb, float bias, bool isGround) override;
     virtual void addTextured(const rt4::TriangleList::Triangle& triangle, int texture, const rt4::Texels& texels, float bias) override;
+    virtual void addGround(const GroundCorner (&corners)[3], int texture, float bias) override;
+    virtual bool isReady(int texture) override;
     virtual void end() override;
     virtual void forget() override;
 
@@ -78,6 +80,7 @@ private:
     };
     std::vector<Slot> slots_;
     int nextPage_;
+    int groundTexture_ = -1, groundSlot_ = -1;  // the last one that isReady found in this picture
 
     struct Run {  // triangles that are alike
         int texture = -1;

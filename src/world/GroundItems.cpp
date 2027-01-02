@@ -2,6 +2,7 @@
 
 #include "client/Client.h"
 #include <algorithm>
+#include <bitset>
 #include <cstdint>
 #include <unordered_map>
 #include <utility>
@@ -29,8 +30,10 @@ const int SIZE = SceneGraph::SIZE;
 
 } // namespace
 
+// Not in the original, which has a list for each tile
 struct GroundItems::Hidden {
     std::unordered_map<int, GroundItems::Items> items;  // by keyOf; only where there are some
+    std::bitset<4 * SIZE * SIZE> may;  // without a bit there are none: a whole area is asked for in each frame
 };
 
 namespace {
@@ -55,14 +58,18 @@ GroundItems::~GroundItems() = default;
 const GroundItems::Items& GroundItems::at(int level, int x, int y) {
     static const Items NONE;
     Hidden& my = *hidden;
-    const auto found = my.items.find(keyOf(level, x, y));
+    const int key = keyOf(level, x, y);
+    if (!my.may[(size_t)key]) return NONE;
+    const auto found = my.items.find(key);
     return found == my.items.end() ? NONE : found->second;
 }
 
 void GroundItems::add(int x, int y, int obj, int amount) {
     Hidden& my = *hidden;
     if (!isOnMap(x, y)) return;
-    my.items[keyOf(client_.user.plane, x, y)].push_back(makeRef<GroundItem>(obj, amount));
+    const int key = keyOf(client_.user.plane, x, y);
+    my.items[key].push_back(makeRef<GroundItem>(obj, amount));
+    my.may.set((size_t)key);
     show(x, y);
 }
 
@@ -96,6 +103,7 @@ void GroundItems::clear(int x, int y) {
 void GroundItems::clear() {
     Hidden& my = *hidden;
     my.items.clear();
+    my.may.reset();
 }
 
 void GroundItems::shift(int x, int y) {
@@ -106,6 +114,8 @@ void GroundItems::shift(int x, int y) {
         if (isOnMap(toX, toY)) moved[keyOf(level, toX, toY)] = std::move(entry.second);
     }
     my.items.swap(moved);
+    my.may.reset();
+    for (const auto& entry : my.items) my.may.set((size_t)entry.first);
 }
 
 void GroundItems::show(int x, int y) {

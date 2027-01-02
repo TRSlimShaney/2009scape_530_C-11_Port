@@ -20,12 +20,12 @@ NpcList::NpcList(Client& client) : client_(client) {}
 
 void NpcList::clear() {
     size = 0;
-    std::fill(npcs.begin(), npcs.end(), nullptr);
+    npcs.clear();
 }
 
 void NpcList::update() {
     for (int i = 0; i < size; i++) {
-        const Ref<Npc> npc = npcs.at(ids[i]);
+        const Ref<Npc> npc = npcs.at(ids.at(i));
         if (npc != nullptr) npc->update(client_);
     }
 }
@@ -61,9 +61,9 @@ void wander(Client& client, Npc& npc) {
 } // namespace
 
 void NpcList::updateLoginScreen() {
-    for (const Ref<Npc>& npc : npcs) {
+    npcs.forEach([this](int, const Ref<Npc>& npc) {
         if (npc != nullptr) wander(client_, *npc);
-    }
+    });
 }
 
 } // namespace rt4

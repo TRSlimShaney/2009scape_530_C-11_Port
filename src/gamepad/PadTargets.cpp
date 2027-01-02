@@ -171,7 +171,7 @@ void addLocs(Client& client, Hidden& my, int x, int y) {
     if (tile->wallDecor() != nullptr) addLoc(client, my, tile->wallDecor()->key, x, y, middleX, middleY, 160, x, y, x + 1, y + 1);
     if (tile->groundDecor() != nullptr) addLoc(client, my, tile->groundDecor()->key, x, y, middleX, middleY, 40, x, y, x + 1, y + 1);
     for (int i = 0; i < tile->sceneryLen; i++) {
-        const Ref<Scenery> s = tile->scenery[i];
+        const Ref<Scenery>& s = tile->scenery[i];
         if (s != nullptr) addLoc(client, my, s->key, x, y, (s->xMin + s->xMax + 1) * 64, (s->yMin + s->yMax + 1) * 64, 130, s->xMin, s->yMin, s->xMax + 1, s->yMax + 1);
     }
 }
@@ -193,7 +193,7 @@ void look(Client& client, Hidden& my) {
         add(client, my, key | (int64_t)((x + (size >> 1)) & 0x7F) | (int64_t)((y + (size >> 1)) & 0x7F) << 7, kind, x, y, x + size, y + size, e->xFine, e->yFine, e->getModelHeight() + 40, enemy, extra);
     };
     for (int i = 0; i < client.npcs.size; i++) {
-        const Ref<Npc> npc = client.npcs.npcs.at(client.npcs.ids[i]);
+        const Ref<Npc>& npc = client.npcs.npcs.at(client.npcs.ids[i]);
         if (npc == nullptr || !npc->isVisible() || npc->isLeftOut) continue;
         Ref<NpcType> type = npc->type;
         if (type->variants) type = type->getVariant(client);
@@ -203,7 +203,7 @@ void look(Client& client, Hidden& my) {
     }
     if (hasOption(client.user.options) || usingSomething(client)) {
         for (int i = 0; i < client.players.size; i++) {
-            const Ref<Player> player = client.players.players.at(client.players.ids[i]);
+            const Ref<Player>& player = client.players.players.at(client.players.ids[i]);
             if (player == nullptr || player == client.players.self || !player->isVisible() || player->isLeftOut || player->isUnder) continue;
             const bool enemy = hasOption(client.user.options, LocalizedText::of(Phrase::ATTACK));
             // behind everything else: they stand about where one is busy

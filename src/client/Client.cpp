@@ -895,7 +895,7 @@ void Client::startSession() {
     std::fill(players.appearanceCache.begin(), players.appearanceCache.end(), nullptr);
     players.size = 0;
     players.self = players.players[2047] = makeRef<Player>();
-    std::fill(npcs.npcs.begin(), npcs.npcs.end(), nullptr);
+    npcs.npcs.clear();
     npcs.size = 0;
     effects.clear();
     groundItems.clear();

@@ -61,15 +61,15 @@ bool readSteps(Client& client, Packet& in, PathingEntity& entity, bool& hasDetai
 }
 
 // Those that were around before
-template <typename T>
-void readKnown(Client& client, Packet& in, const UniqueArray<Ref<T>>& all, UniqueArray<int>& ids, int& size, Lists& lists, const char* error) {
+template <typename All, typename Ids>
+void readKnown(Client& client, Packet& in, const All& all, Ids& ids, int& size, Lists& lists, const char* error) {
     const int count = in.gBits(8);
     for (int i = count; i < size; i++) lists.gone.push_back(ids.at(i));
     if (count > size) throw Error(std::string(error));
     size = 0;
     for (int i = 0; i < count; i++) {
         const int id = ids.at(i);
-        T& entity = need(all.at(id));
+        auto& entity = need(all.at(id));
         bool hasDetails = false;
         if (in.gBits(1) == 1 && !readSteps(client, in, entity, hasDetails)) {
             lists.gone.push_back(id);
@@ -86,8 +86,8 @@ int readDistance(Packet& in) {
     return distance > 15 ? distance - 32 : distance;
 }
 
-template <typename T>
-void checkAll(const Packet& in, int length, const UniqueArray<Ref<T>>& all, ArrayView<const int> ids, int size, const char* packet) {
+template <typename All, typename Ids>
+void checkAll(const Packet& in, int length, const All& all, const Ids& ids, int size, const char* packet) {
     if (in.offset != length) throw Error(std::string(packet) + std::string("1 pos:") + std::to_string(in.offset) + std::string(" psize:") + std::to_string(length));
     for (int i = 0; i < size; i++) {
         if (all.at(ids.at(i)) == nullptr) throw Error(std::string(packet) + std::string("2 pos:") + std::to_string(i) + std::string(" size:") + std::to_string(size));
@@ -227,7 +227,7 @@ void readNewNpcs(Client& client, Packet& in, int length, Lists& lists) {
         const int id = in.gBits(15);
         if (id == 32767) return;
         const bool isNew = client.npcs.npcs.at(id) == nullptr;
-        if (isNew) client.npcs.npcs.at(id) = makeRef<Npc>();
+        if (isNew) client.npcs.npcs[id] = makeRef<Npc>();
         const Ref<Npc> npc = client.npcs.npcs.at(id);
         client.npcs.ids[client.npcs.size++] = id;
         npc->lastSeenLoop = client.cycle;
@@ -315,7 +315,7 @@ void readNpcs(Client& client, Packet& in, int length) {
     in.accessBytes();
     for (const int id : lists.withDetails) readNpcDetails(client, in, client.npcs.npcs.at(id));
     for (const int id : lists.gone) {
-        Ref<Npc>& npc = client.npcs.npcs.at(id);
+        Ref<Npc>& npc = client.npcs.npcs[id];
         if (need(npc).lastSeenLoop == client.cycle) continue;  // came again
         if (npc->type->hasAreaSound(client)) client.areaSounds.remove(npc);
         npc->type = nullptr;
@@ -343,9 +343,9 @@ void stopActions(Client& client, Packet&, int) {
     for (const Ref<Player>& player : client.players.players) {
         if (player != nullptr) player->action.id = -1;
     }
-    for (const Ref<Npc>& npc : client.npcs.npcs) {
+    client.npcs.npcs.forEach([](int, const Ref<Npc>& npc) {
         if (npc != nullptr) npc->action.id = -1;
-    }
+    });
 }
 
 // Around someone, or on a tile of the world

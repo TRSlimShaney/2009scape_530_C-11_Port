@@ -414,9 +414,9 @@ void LoginManager::reconnect() {
     for (const Ref<Player>& player : client_.players.players) {
         if (player != nullptr) player->faceEntity = -1;
     }
-    for (const Ref<Npc>& npc : client_.npcs.npcs) {
+    client_.npcs.npcs.forEach([](int, const Ref<Npc>& npc) {
         if (npc != nullptr) npc->faceEntity = -1;
-    }
+    });
     client_.inventories.clear();
     client_.camera.mode = Camera::FOLLOW;
     client_.setState(Client::PLAYING);

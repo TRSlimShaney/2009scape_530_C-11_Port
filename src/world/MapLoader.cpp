@@ -200,19 +200,18 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     my.labels = map == nullptr ? Text() : map->group + "_labels";
     labels.clear();
     if (isLoginScreen) client_.npcs.size = 0;
-    for (int i = 0; i < client_.npcs.npcs.length(); i++) {
-        const Ref<Npc> npc = client_.npcs.npcs.at(i);
-        if (npc == nullptr) continue;
+    client_.npcs.npcs.forEach([&](int i, Ref<Npc>& npc) {
+        if (npc == nullptr) return;
         npc->shift(dx, dy);
-        if (!isLoginScreen) continue;
+        if (!isLoginScreen) return;
         const int last = (SIZE - 1) * 128;
         if (npc->xFine >= 0 && npc->xFine <= last && npc->yFine >= 0 && npc->yFine <= last) {
             client_.npcs.ids[client_.npcs.size++] = i;
         } else {
             npc->type = nullptr;
-            client_.npcs.npcs.at(i) = nullptr;
+            npc = nullptr;
         }
-    }
+    });
     for (const Ref<Player>& player : client_.players.players) {
         if (player != nullptr) player->shift(dx, dy);
     }
@@ -373,7 +372,7 @@ void addNpcs(Client& client, Hidden& my, const Region& region) {
         if (client.npcs.npcs.at(index) != nullptr || (type->loginscreenproperties & 1) == 0 || place >> 14 != client.scene.centralPlane) continue;
         if (x < 0 || y < 0 || x + type->size >= SIZE || y + type->size >= SIZE) continue;
         const Ref<Npc> npc = makeRef<Npc>();
-        client.npcs.npcs.at(index) = npc;
+        client.npcs.npcs[index] = npc;
         client.npcs.ids[client.npcs.size++] = index;
         npc->lastSeenLoop = client.cycle;
         npc->setType(type);

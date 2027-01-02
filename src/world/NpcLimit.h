@@ -9,7 +9,7 @@
 #include <map>
 #include <vector>
 
-#include "core/UniqueArray.h"
+#include "core/PagedArray.h"
 
 namespace rt4 {
 
@@ -44,7 +44,7 @@ private:
     int drawn_ = 0, waiting_ = 0;
     int64_t changesAt_ = 0, growsAt_ = 0;
     int64_t turnEndsAt_ = 0;
-    UniqueArray<int> knownUntil_ = UniqueArray<int>(32768);  // of each NPC: the cycle up to which it has to do with the user
+    PagedArray<int> knownUntil_ = PagedArray<int>(32768);  // of each NPC: the cycle up to which it has to do with the user
     std::map<int, int64_t> lastDrawn_;                      // of the kinds that are here
     std::vector<int> turn_;                                 // the kinds whose turn it is
     std::vector<Kind> kinds_;

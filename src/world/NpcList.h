@@ -2,7 +2,7 @@
 #define RT4_NPCLIST_H
 
 #include "core/Array.h"
-#include "core/UniqueArray.h"
+#include "core/PagedArray.h"
 #include "world/Npc.h"
 
 namespace rt4 {
@@ -16,8 +16,8 @@ class NpcList {
 public:
     explicit NpcList(Client& client);
 
-    UniqueArray<Ref<Npc>> npcs = UniqueArray<Ref<Npc>>(32768);
-    UniqueArray<int> ids = UniqueArray<int>(32768);  // of those around; the first "size"
+    PagedArray<Ref<Npc>> npcs = PagedArray<Ref<Npc>>(32768);
+    PagedArray<int> ids = PagedArray<int>(32768);  // of those around; the first "size"
     int size = 0;
 
     void update();

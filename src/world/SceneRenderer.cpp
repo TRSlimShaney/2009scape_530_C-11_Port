@@ -21,6 +21,7 @@
 #include "graphics/GlModelArrays.h"
 #include "graphics/Materials.h"
 #include "graphics/Rasteriser.h"
+#include "graphics/SceneTaker.h"
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
 #include "world/User.h"
@@ -93,6 +94,16 @@ struct SceneRenderer::Hidden {
     bool hasSkippedWater = false;
     // Of what is drawn next. OpenGL is only told when something is: on most tiles nothing is.
     float depthLayer;
+    // Corners of the ground as a SceneTaker wants them. The next tiles mostly have the same.
+    struct Corner {
+        int x, y, height;
+        int drawing = 0;  // which one it is for
+        int atX, atY;     // on the picture
+        uint8_t beyond;   // which of its sides
+        bool isBefore;    // the camera, and far enough
+        SceneTaker::GroundCorner taken;
+    };
+    Corner corners[512];
 };
 
 namespace {
@@ -244,10 +255,74 @@ bool isClicked(Client& client, const Seen& a, const Seen& b, const Seen& c) {
 // Not in the original: with depths the ground counts as somewhat farther away, for what lies on it.
 int deeper(const Seen& corner) { return std::min((corner.place.z + corner.place.z / 64 + 2) * 16, 65535); }
 
+// extra: for those that aren't corners of a tile. Of these, no two of a tile are in the same place of my.corners.
+const Hidden::Corner& cornerAt(Client& client, Hidden& my, int x, int y, int height, Hidden::Corner& extra) {
+    Hidden::Corner& corner = ((x | y) & 127) != 0 ? extra : my.corners[((x >> 7) * 73 + (y >> 7)) & 511];
+    if (corner.drawing == my.drawing && corner.x == x && corner.y == y && corner.height == height) return corner;
+    corner.drawing = my.drawing;
+    corner.x = x;
+    corner.y = y;
+    corner.height = height;
+    const Rasteriser& rasteriser = client.rasteriser;
+    const Wrapping dx = x - my.camera.x, dy = y - my.camera.y, down = height - my.camera.height;
+    const Wrapping across = rasteriser.zoomedAcross((dy * my.sinYaw + dx * my.cosYaw) >> 16), ahead = (dy * my.cosYaw - dx * my.sinYaw) >> 16;
+    const int distance = (down * my.sinPitch + ahead * my.cosPitch) >> 16;
+    corner.isBefore = distance >= NEAREST;
+    if (!corner.isBefore) return corner;
+    const int below = rasteriser.zoomed((down * my.cosPitch - ahead * my.sinPitch) >> 16);
+    corner.atX = rasteriser.centerX + divide(across << 9, distance);
+    corner.atY = rasteriser.centerY + divide(below << 9, distance);
+    corner.beyond = (uint8_t)((corner.atX <= 0 ? 1 : 0) | (corner.atX >= rasteriser.width ? 2 : 0) | (corner.atY <= 0 ? 4 : 0) | (corner.atY >= rasteriser.height ? 8 : 0));
+    corner.taken.x = (float)corner.atX;
+    corner.taken.y = (float)corner.atY;
+    corner.taken.near = 16.0f / (float)std::min((distance + distance / 64 + 2) * 16, 65535);
+    corner.taken.byDistance = 1.0f / (float)distance;
+    return corner;
+}
+
+// The same for a SceneTaker. It gets where the corners are in the texture, which needn't be found out from the picture.
+void handOverGround(Client& client, const Hidden& my, SceneTaker& taker, const GroundTile& ground, const GroundTile::Mesh& mesh, const Hidden::Corner* const (&seen)[6]) {
+    const Rasteriser& rasteriser = client.rasteriser;
+    const float bias = my.depthLayer * 1.5f;
+    for (int i = 0; i < mesh.triangleCount; i++) {
+        const GroundTile::Triangle& triangle = mesh.triangles[i];
+        const Hidden::Corner* const at[3] = {seen[triangle.vertex[0]], seen[triangle.vertex[1]], seen[triangle.vertex[2]]};
+        if ((at[0]->beyond & at[1]->beyond & at[2]->beyond) != 0) continue;
+        if (Wrapping(at[0]->atX - at[1]->atX) * (at[2]->atY - at[1]->atY) - Wrapping(at[0]->atY - at[1]->atY) * (at[2]->atX - at[1]->atX) <= 0) continue;
+        if (triangle.texture == -1 && triangle.color[0] == colors::NO_COLOR) continue;
+        const bool isTextured = triangle.texture != -1 && client.preferences.manyGroundTextures && taker.isReady(triangle.texture);
+        const int average = triangle.texture == -1 || isTextured ? 0 : rasteriser.textures->info(triangle.texture).averageColor;
+        SceneTaker::GroundCorner corners[3];
+        for (int j = 0; j < 3; j++) {
+            SceneTaker::GroundCorner& to = corners[j];
+            to = at[j]->taken;
+            const int color = triangle.color[j];
+            if (!isTextured) {
+                to.color = rasteriser.palette[(triangle.texture == -1 ? color : colors::shade(average, color)) & 0xFFFF];
+                continue;
+            }
+            to.color = ints::clamp(color, 0, 255) * 0x010101;
+            const GroundTile::Vertex &vertex = mesh.vertices[triangle.vertex[j]], &first = mesh.vertices[0];
+            to.u = ground.flat ? (float)(vertex.x - first.x) / 128 : j == 1;
+            to.v = ground.flat ? (float)(vertex.y - first.y) / 128 : j == 2;
+        }
+        taker.addGround(corners, isTextured ? triangle.texture : -1, bias);
+    }
+}
+
 void drawGround(Client& client, Hidden& my, const GroundTile& ground, int x, int y, bool isHidden) {
     const bool isDrawn = !client.gl.enabled && !isHidden;
     if (!isDrawn && !client.tilePick.isPending) return;
     const GroundTile::Mesh mesh = ground.mesh(x, y);
+    if (client.rasteriser.isTaken() && !client.tilePick.isPending) {
+        const Hidden::Corner* corners[6];
+        Hidden::Corner extra[2];
+        for (int i = 0; i < mesh.vertexCount; i++) {
+            corners[i] = &cornerAt(client, my, mesh.vertices[i].x, mesh.vertices[i].y, mesh.vertices[i].height, extra[i < 4 ? 0 : i - 4]);
+            if (!corners[i]->isBefore) return;
+        }
+        return handOverGround(client, my, *client.rasteriser.taker, ground, mesh, corners);
+    }
     Seen seen[6];
     for (int i = 0; i < mesh.vertexCount; i++) {
         const GroundTile::Vertex& vertex = mesh.vertices[i];
@@ -487,7 +562,14 @@ void drawReadyScenery(Client& client, Hidden& my, Tile& tile) {
         const int dx = scenery.xFine - my.camera.x, dy = scenery.yFine - my.camera.y;
         ready[count++] = {&scenery, std::max(my.cameraX - scenery.xMin, scenery.xMax - my.cameraX) + std::max(my.cameraY - scenery.yMin, scenery.yMax - my.cameraY), dx * dx + dy * dy};
     }
-    std::stable_sort(ready, ready + count, [](const Ready& a, const Ready& b) { return a.tiles != b.tiles ? a.tiles > b.tiles : a.distance > b.distance; });
+    // The farthest first; others stay in their order. They are few, and std::stable_sort would take memory for each tile.
+    const auto isFarther = [](const Ready& a, const Ready& b) { return a.tiles != b.tiles ? a.tiles > b.tiles : a.distance > b.distance; };
+    for (int i = 1; i < count; i++) {
+        const Ready one = ready[i];
+        int at = i;
+        for (; at > 0 && isFarther(one, ready[at - 1]); at--) ready[at] = ready[at - 1];
+        ready[at] = one;
+    }
     for (int i = 0; i < count; i++) drawScenery(client, my, tile, *ready[i].scenery);
 }
 

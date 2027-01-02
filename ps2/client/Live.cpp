@@ -46,6 +46,7 @@ void Live::begin() {
         split();
         pieces_.setUpChip(chain::room(), choice);
     }
+    groundTexture_ = -1;
     isDrawn = true;
     lastScene_ = picture_;
     counts.scenes++;
@@ -462,6 +463,33 @@ void Live::addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Ra
     Run run;
     run.isGround = isGround;
     run.isSeeThrough = alpha != 0;
+    add(run, corners);
+}
+
+bool Live::isReady(int texture) {
+    if (texture == groundTexture_) return true;
+    const Texels texels = client_.rasteriser.texelsOf(texture);
+    if (texels == nullptr) return false;
+    groundSlot_ = textureOf(texture, texels, client_.rasteriser.textures->info(texture).opaque);
+    groundTexture_ = texture;
+    return true;
+}
+
+void Live::addGround(const GroundCorner (&from)[3], int texture, float bias) {
+    const Scope scope(clocks::CHAIN);
+    scene::Corner corners[3];
+    const float nearest = std::max(std::max(from[0].byDistance, from[1].byDistance), from[2].byDistance);
+    for (int i = 0; i < 3; i++) {
+        const GroundCorner& one = from[i];
+        corners[i] = {one.x, one.y, one.near + bias * BIAS_UNIT, {(uint8_t)(one.color >> 16), (uint8_t)(one.color >> 8), (uint8_t)one.color, 128}, 0, 0, 1, 0};
+        if (texture < 0) continue;
+        corners[i].q = one.byDistance / nearest;
+        corners[i].s = one.u * corners[i].q;
+        corners[i].t = one.v * corners[i].q;
+    }
+    Run run;
+    run.isGround = true;
+    run.texture = texture < 0 ? -1 : groundSlot_;
     add(run, corners);
 }
 
