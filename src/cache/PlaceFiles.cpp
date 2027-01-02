@@ -340,6 +340,7 @@ void PlaceFiles::unpack(const Place& place, const Entry& entry) {
         Thing thing;
         from.one(thing);
         things_.push_back({thing, bytes, start});
+        ids_[thing.id >> 5 & 31] |= 1u << (thing.id & 31);
         start += thing.length;
     }
     used++;
@@ -347,6 +348,7 @@ void PlaceFiles::unpack(const Place& place, const Entry& entry) {
 
 int PlaceFiles::find(int kind, int id, int source) {
     if (!isRead_) readPacks();
+    if ((ids_[id >> 5 & 31] >> (id & 31) & 1) == 0) return -1;
     const size_t count = things_.size();
     for (size_t i = 0, at = next_; i < count; i++, at++) {
         if (at >= count) at = 0;
@@ -386,6 +388,7 @@ void PlaceFiles::end() {
     isActive_ = isPaused_ = false;
     others_.clear();
     things_.clear();
+    std::fill(std::begin(ids_), std::end(ids_), 0);
     added_.clear();
 }
 

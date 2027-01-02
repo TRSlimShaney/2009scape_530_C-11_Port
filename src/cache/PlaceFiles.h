@@ -148,6 +148,7 @@ private:
     int aheadDone_ = 0;   // bytes of it
     bool isShort_ = false;  // of memory, since keepSquares
     std::vector<Found> things_;     // of the packs
+    uint32_t ids_[32] = {};         // a bit for each thing, by the last digits of its id: most of what isn't there needn't be looked for
     size_t next_ = 0;               // after the one that was found last: they are asked for in nearly the same order
     std::vector<Added> added_;
 
