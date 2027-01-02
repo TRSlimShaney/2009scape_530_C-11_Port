@@ -102,8 +102,8 @@ to what fits.
 
 ### Gamepad
 
-Any controller SDL knows works, and can be plugged in at any time. The left stick walks, and
-opens the doors and gates it walks into; RT switches running on and off. What is
+Any controller SDL knows works, and can be plugged in at any time. The left stick walks, a step at a time to the
+next tile where it points, and opens the doors and gates it walks into; RT switches running on and off. What is
 near and ahead is marked as the target: A does its first action, X lists all of them, LB and RB switch to
 another, and B stops using an item or a spell. Clicking the left stick
 switches it to the sky cursor and back: it then moves a marker over the ground, up to 15 tiles away, and the

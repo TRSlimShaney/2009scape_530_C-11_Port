@@ -9,12 +9,14 @@
 
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
+#include "config/VarpDomain.h"
 #include "core/Arithmetic.h"
 #include "gamepad/PadSettings.h"
 #include "gamepad/PadTargets.h"
 #include "platform/Gamepad.h"
 #include "ui/Cross.h"
 #include "ui/MenuActions.h"
+#include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
@@ -32,9 +34,11 @@ namespace {
 using platform::Gamepad;
 
 // Walking is by the same clicks on the ground as with the mouse. The server takes a step every 0.6 s, two when
-// running, along the last path it was sent.
+// running, along the last path it was sent. So it is sent the next step each time it has taken one, and never more: the
+// player goes where the stick points now, and stops with it.
 const double WALK_FROM = 0.35, WALK_UNTIL = 0.2;  // of the stick's way
-const int AHEAD = 6, SHORT = 3;                   // steps aimed for, and left when it is time for more
+const int WALKING = 1, RUNNING = 2;               // steps aimed for. With only one left, the server doesn't run
+const int RUN_VARP = 173;                         // 1 while running is on
 const double TURNED = 0.2;                        // radians
 const double SEND_EVERY = 0.25, STUCK_AFTER = 1.3;  // seconds
 
@@ -75,7 +79,12 @@ void walkTo(Client& client, Hidden& my, int x, int y) {
     my.sinceSent = my.sinceStep = 0.0;
     my.sentX = client.camera.originX + x;
     my.sentY = client.camera.originY + y;
-    client.pathFinder.walkTo(x, y, PathFinder::CLICK);
+    const int fromX = client.players.self->steps[0].x, fromY = client.players.self->steps[0].y;
+    if (!client.pathFinder.walkTo(x, y, PathFinder::CLICK)) return;
+    // The flag on the minimap stands on the next tile, also when running
+    const PathFinder::Turn& first = client.pathFinder.path.back();
+    client.miniMap.flagX = fromX + std::max(-1, std::min(first.x - fromX, 1));
+    client.miniMap.flagY = fromY + std::max(-1, std::min(first.y - fromY, 1));
 }
 
 // Which of a loc's options opens it, if it is a door or a gate; -1 if not. By their names: nothing else tells
@@ -127,13 +136,14 @@ void PadWalk::frame(double seconds) {
     if (fromX < 0 || fromY < 0 || fromX > 103 || fromY > 103) return;
     my.sinceSent += seconds;
     my.sinceStep += seconds;
+    bool hasStepped = false;
     if (client_.camera.originX + fromX != my.lastX || client_.camera.originY + fromY != my.lastY) {
         // led by an action, or the server
         if (!my.walking && my.lastX != -1) client_.padTargets.facing(client_.camera.originX + fromX - my.lastX, client_.camera.originY + fromY - my.lastY);
         my.lastX = client_.camera.originX + fromX;
         my.lastY = client_.camera.originY + fromY;
         my.sinceStep = 0.0;
-        my.stepped = true;
+        my.stepped = hasStepped = true;
     }
     if (push < (my.walking ? WALK_UNTIL : WALK_FROM)) {
         // stops here, rather than walking on to where it was aimed; but a flick of the stick, over before the
@@ -154,10 +164,13 @@ void PadWalk::frame(double seconds) {
     if (my.walking) {
         const double turned = std::fabs(std::remainder(angle - my.sentAngle, 2 * 3.14159265358979));
         const int left = std::max(std::abs(my.sentX - my.lastX), std::abs(my.sentY - my.lastY));
-        if (my.sinceSent < SEND_EVERY || (turned < TURNED && left > SHORT && my.sinceStep < STUCK_AFTER)) return;
+        if (!hasStepped && (my.sinceSent < SEND_EVERY || (turned < TURNED && left > 0 && my.sinceStep < STUCK_AFTER))) return;
     }
     int x = fromX, y = fromY;
-    PadWalk::aim(client_.pathFinder.collisionMaps.at(client_.user.plane)->flags, east, north, AHEAD, x, y, [this](int tileX, int tileY, int dx, int dy) { return doorAt(client_, tileX, tileY, dx, dy) != 0; });
+    const int steps = client_.varps.activeVarps.at(RUN_VARP) == 1 ? RUNNING : WALKING;
+    for (int i = 0; i < steps; i++) {  // each by itself, so that running leads the same way as walking
+        PadWalk::aim(client_.pathFinder.collisionMaps.at(client_.user.plane)->flags, east, north, 1, x, y, [this](int tileX, int tileY, int dx, int dy) { return doorAt(client_, tileX, tileY, dx, dy) != 0; });
+    }
     // on its way there already, or nowhere to go
     const bool same = my.walking && client_.camera.originX + x == my.sentX && client_.camera.originY + y == my.sentY;
     const bool blocked = x == fromX && y == fromY;
