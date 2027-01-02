@@ -165,6 +165,13 @@ void work(rt4::Client& client) {
     if (now - s_last < 60) return;
     s_last = now;
     const std::string& text = s_lines.front().text;
+    if (text.compare(0, 6, "block ") == 0) {  // once the game is entered: what the server sends then has to wait
+        if (client.state < rt4::Client::LOADING_MAP) return;
+        while (rt4::MonotonicClock::currentTimeMillis() - now < std::atoi(text.c_str() + 6) * 1000) {}
+        std::printf("BLOCKED\n");
+        s_lines.pop_front();
+        return;
+    }
     if (text == "crash") __builtin_trap();
     if (text == "freeze") for (volatile int i = 0;; i = i + 1) {}
     if (text.compare(0, 4, "tab ") == 0) {  // one of PadWheel's

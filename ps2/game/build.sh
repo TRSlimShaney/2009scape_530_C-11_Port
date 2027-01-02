@@ -25,12 +25,14 @@ sources=$(cd "$root"
     ls src/CountedHeap.cpp ps2/Frame.cpp ps2/client/{Atomics.c,Chain.cpp,Live.cpp,Memory.cpp,Missing.cpp,Screen.cpp} ps2/game/*.cpp third_party/zlib/*.c third_party/zstd/*/*.c)
 {
     echo "flags = ${PROFILE:+-DPROFILE }-O2 -fno-math-errno -DNDEBUG -DZSTD_DISABLE_ASM -G0 -D_EE -ffunction-sections -fdata-sections -I$root/src -I$root -I$root/third_party/zlib -I$root/third_party/zstd -I$sdk/ee/include -I$sdk/common/include -I$sdk/ports/include"
-    echo "libraries = -L$sdk/ee/lib -L$sdk/ports/lib -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--wrap=pte_osThreadCreate -lps2_drivers -laudsrv -lpadx -lpad -lfileXio -lnetman -lps2ip -lpatches -ldebug -leedebug -ldraw -lgraph -ldma"
+    # Linked without the optimization across the kit's libraries: that would pass by what is wrapped. libps2_drivers has the TCP/IP twice,
+    # here and on the second processor, so libps2ip comes before it.
+    echo "libraries = -L$sdk/ee/lib -L$sdk/ports/lib -Wl,--gc-sections -Wl,-zmax-page-size=128 -Wl,--defsym=_stack_size=524288 -Wl,--wrap=pte_osThreadCreate -Wl,--wrap=NetManRegisterNetworkStack -lps2ip -lnetman -lps2_drivers -laudsrv -lpadx -lpad -lfileXio -lpatches -ldebug -leedebug -ldraw -lgraph -ldma"
     printf 'rule c\n  command = mips64r5900el-ps2-elf-gcc $flags -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf 'rule cxx\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags $guards -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf 'rule small\n  command = mips64r5900el-ps2-elf-g++ -std=gnu++11 $flags $guards -Os -MMD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n'
     printf "rule vu\n  command = $kit/dvp/bin/dvp-as \$in -o \$out\n"
-    printf 'rule link\n  command = mips64r5900el-ps2-elf-g++ -Tlinkfile -O2 -o $out @$out.rsp $libraries\n  rspfile = $out.rsp\n  rspfile_content = $in\n'
+    printf 'rule link\n  command = mips64r5900el-ps2-elf-g++ -fno-lto -fno-use-linker-plugin -Tlinkfile -O2 -o $out @$out.rsp $libraries\n  rspfile = $out.rsp\n  rspfile_content = $in\n'
     printf 'rule strip\n  command = mips64r5900el-ps2-elf-strip --strip-all $in -o $out\n'
     printf "rule straight\n  command = bash $root/ps2/game/straight.sh $root/ps2/game $kit\n"
     echo "build straight_irx.o: straight | ${root/:/\$:}/ps2/game/Straight.c ${root/:/\$:}/ps2/game/StraightImports.c ${root/:/\$:}/ps2/game/straight.sh"

@@ -27,6 +27,31 @@ extern "C" {
 
 extern "C" int _ps2sdk_ioctl(int file, int request, void* data);  // ps2sdkapi.h doesn't say that it is C
 
+// The kit's thread that takes what arrives has 64 places for it, one for each packet however small, and when all are taken it asks
+// again and again without a pause. It comes before the game's thread, which would empty them: the game stood still for good after
+// a server had sent many small packets while a map was loaded. So it pauses; the adapter keeps what comes meanwhile, or it is sent again.
+extern "C" int __real_NetManRegisterNetworkStack(const NetManNetProtStack* stack);
+
+namespace {
+
+void* (*s_takePlace)(unsigned int size, void** content);
+
+void* takePlaceOrPause(unsigned int size, void** content) {
+    void* const place = s_takePlace(size, content);
+    if (place == nullptr) DelayThread(2000);
+    return place;
+}
+
+} // namespace
+
+// build.sh has the linker use this one.
+extern "C" int __wrap_NetManRegisterNetworkStack(const NetManNetProtStack* stack) {
+    NetManNetProtStack ours = *stack;
+    s_takePlace = ours.AllocRxPacket;
+    ours.AllocRxPacket = takePlaceOrPause;
+    return __real_NetManRegisterNetworkStack(&ours);
+}
+
 namespace platform {
 
 namespace {
