@@ -9,6 +9,7 @@
 
 #include "audio/Song.h"
 #include "audio/SoundBank.h"
+#include "audio/SoundChip.h"
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
 #include "core/Array.h"
@@ -83,6 +84,7 @@ bool MidiPcmStream::loadInstruments(Song& song, Js5& archive, SoundBank& sounds)
 void MidiPcmStream::clearInstruments() {
     AudioLock lock;
     instruments_.clear();
+    if (SoundChip::chip != nullptr) SoundChip::chip->forgetAll();
 }
 
 void MidiPcmStream::playSong(Song& song) {
@@ -144,6 +146,11 @@ bool MidiPcmStream::hasOutput() {
 }
 
 // ---- events --------------------------------------------------------------------------------
+
+void MidiPcmStream::read(ArrayView<int> buffer, int offset, int frames) {
+    play(buffer, offset, frames);
+    ChipVoices::end(offset + frames);
+}
 
 // Without a buffer, it goes on silently.
 void MidiPcmStream::play(ArrayView<int> buffer, int offset, int frames) {

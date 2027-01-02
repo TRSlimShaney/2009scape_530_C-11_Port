@@ -35,7 +35,8 @@ struct MediaTables {
 
 class MediaFiles {
 public:
-    enum Kind { NEAR_MODEL, FAR_MODEL, SCENERY_MODEL, MODEL, SAMPLE, EFFECT, SD_TEXTURE, HD_TEXTURE, TABLE, GROUP, DECORATION_MODEL = GROUP + 7, SOUND_GROUP = GROUP + 28, KINDS = SOUND_GROUP + 28 };  // GROUP + the archive: unpacked. SOUND_GROUP + the archive: nothing, the group on the disk was found to be sound
+    enum Kind { NEAR_MODEL, FAR_MODEL, SCENERY_MODEL, MODEL, SAMPLE, EFFECT, SD_TEXTURE, HD_TEXTURE, TABLE, GROUP, DECORATION_MODEL = GROUP + 7, CHIP_SAMPLE = GROUP + 14, SOUND_GROUP = GROUP + 28, KINDS = SOUND_GROUP + 28 };  // GROUP + the archive: unpacked. SOUND_GROUP + the archive: nothing, the group on the disk was found to be sound
+    // CHIP_SAMPLE: the instruments' samples for a chip that plays them by itself (SoundChip). It has the number of their archive, which needs none as such.
     static const char* const DATA;  // the names of the files
     static const char* const INDEX;
 

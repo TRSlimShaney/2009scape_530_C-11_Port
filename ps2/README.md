@@ -29,6 +29,7 @@ For tests, `PROFILE=1 bash ps2/game/build.sh <folder>` makes one that prints, ab
 What is different from the PC, by file:
 
 - `game/Drive.cpp` keeps five files open at most, and opens the others again when they are wanted.
+- `game/ChipPlayer.cpp` has the sound chip play the notes of the music, with the samples in the chip's own 2 MB of memory. `game/Chip.c` is the program for that on the second processor: it gets what each of the 48 voices has to do, and when, and does it an even time later. With an empty file `mixed-music.txt` beside `config.json`, the main processor mixes the music as before, to compare the two by ear; that takes about 6 % of its time more.
 - `game/Ticks.cpp` has the timer that wakes the other threads, and the order of the threads: the controller, the sound, connections, and last the game.
 - `game/Internet.cpp` starts the kit's TCP/IP and has its receiving thread pause when its places are full; without that the game stood still for good.
 - `game/Heap.cpp` is the memory for `malloc`. With the kit's own, a few maps left too many holes.

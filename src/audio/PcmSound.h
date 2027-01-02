@@ -34,8 +34,14 @@ public:
         startPlace = packed.placeOf(std::max(start - 1, 0));
     }
 
+    // What a chip has in its memory, from this block of it on (SoundChip)
+    const int chipPlace = -1;
+    PcmSound(const PcmSound& other, int chipPlace)
+        : rate(other.rate), packed(PackedSamples::elsewhere(other.packed.length())), start(other.start), end(other.end), pingPongLoop(false), chipPlace(chipPlace) {}
+
     int length() const { return packed.isEmpty() ? samples.length() : packed.length(); }
     static bool packsSamples;  // it is to be done, on a console
+    Ref<PcmSound> forChip(bool atHalfRate) const;  // whole samples: the loop begins and ends with one of its blocks
     Ref<PcmSound> toPacked() const { return makeRef<PcmSound>(rate, PackedSamples(samples), start, end, pingPongLoop); }
 
     // Not in the original: as it is kept in MediaFiles, with a number to go with it; null if it isn't.

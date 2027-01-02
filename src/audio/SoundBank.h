@@ -22,12 +22,12 @@ public:
     ~SoundBank();
 
     Ref<PcmSound> getSynthSound(int id, int& budget);
-    Ref<PcmSound> getVorbisSound(int id, int& budget);
+    Ref<PcmSound> getVorbisSound(int id, int& budget, bool isLooped = false);  // whether the note plays its loop: for a SoundChip
 
 private:
     Js5 &synthArchive_, &vorbisArchive_;
     Owned<VorbisSetup>& vorbisSetup_;
-    std::unordered_map<int, Ref<PcmSound>> synthSounds_, vorbisSounds_;
+    std::unordered_map<int, Ref<PcmSound>> synthSounds_, vorbisSounds_, chipSounds_;
     std::unordered_map<int, Owned<VorbisSound>> decoding_;
 };
 

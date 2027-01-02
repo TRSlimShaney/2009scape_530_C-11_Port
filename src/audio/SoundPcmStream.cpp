@@ -7,6 +7,7 @@
 #include <type_traits>
 
 #include "audio/AudioChannel.h"
+#include "audio/SoundChip.h"
 #include "audio/SoundMath.h"
 #include "config/GlobalConfig.h"
 #include "core/Arithmetic.h"
@@ -18,6 +19,7 @@ namespace rt4 {
 SoundPcmStream::SoundPcmStream(const Ref<PcmSound>& sound, int sampleRate, int volume, int pan)
     : sampleRate(sampleRate), volume(volume), pan(pan) {
     this->sound = sound;
+    isOnChip = sound->chipPlace != -1;
     jumpToVolume();
 }
 
@@ -213,7 +215,52 @@ void SoundPcmStream::skip(int frames) {
     }
 }
 
+SoundPcmStream::~SoundPcmStream() {
+    if (chipVoice_ == -1) return;
+    ChipVoices::add({ChipVoices::timeOf(0), (uint8_t)chipVoice_, SoundChip::STOP, 0, 0, 0, 0});
+    ChipVoices::giveBack(chipVoice_);
+}
+
+// It goes on as if it were silent, which also gives the volumes and the place at the end of these frames.
+void SoundPcmStream::readByChip(int offset, int frames) {
+    const auto toChip = [](int volume) { return (uint16_t)std::max(0, std::min(volume, +SoundChip::LOUDEST)); };
+    const uint16_t leftBefore = toChip(leftVolume_), rightBefore = toChip(rightVolume_);
+    const int position = samplePosition;
+    skip(frames);
+    const uint16_t left = toChip(leftVolume_), right = toChip(rightVolume_), pitch = ChipVoices::pitchOf(std::abs(sampleRate));
+    const int loudness = std::max(std::max(left, right), std::max(leftBefore, rightBefore));
+    const uint32_t when = ChipVoices::timeOf(offset);
+    if (chipVoice_ == -1) {
+        if (loudness == 0 || isOutOfBounds()) return;
+        chipVoice_ = ChipVoices::take(*this, loudness);
+        if (chipVoice_ == -1) return;
+        // From the middle of a sound only a whole block can be the first.
+        const int block = std::max(position, 0) / WHOLE / PackedSamples::PER_BLOCK, loop = loopCount != 0 ? sound->start / PackedSamples::PER_BLOCK : 0;
+        ChipVoices::add({when, (uint8_t)chipVoice_, SoundChip::START, pitch, leftBefore, rightBefore, (uint32_t)(sound->chipPlace + block) << 15 | (uint32_t)((loop - block) & 0x7FFF)});
+        chipPitch_ = pitch;
+        chipLeft_ = leftBefore;
+        chipRight_ = rightBefore;
+    }
+    ChipVoices::tell(chipVoice_, loudness);
+    // A tenth of a decibel can wait until it is more.
+    const auto isOther = [](int is, int was) { return std::abs(is - was) * 64 > was; };
+    if (pitch != chipPitch_ || isOther(left, chipLeft_) || isOther(right, chipRight_)) {
+        ChipVoices::add({when, (uint8_t)chipVoice_, SoundChip::CHANGE, pitch, left, right, (uint32_t)frames});
+        chipPitch_ = pitch;
+        chipLeft_ = left;
+        chipRight_ = right;
+    }
+    if (!finished && (left != 0 || right != 0 || fadeRemaining_ != 0)) return;
+    ChipVoices::add({when + (uint32_t)frames, (uint8_t)chipVoice_, SoundChip::STOP, 0, 0, 0, 0});
+    ChipVoices::giveBack(chipVoice_);
+    chipVoice_ = -1;
+}
+
 void SoundPcmStream::read(ArrayView<int> buffer, int offset, int frames) {
+    if (isOnChip) {
+        readByChip(offset, frames);
+        return;
+    }
     if (volume == 0 && fadeRemaining_ == 0) {
         skip(frames);
         return;

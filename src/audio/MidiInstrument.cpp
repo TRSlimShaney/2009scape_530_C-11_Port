@@ -192,14 +192,16 @@ Ref<MidiInstrument> MidiInstrument::load(Js5& archive, int id) {
 bool MidiInstrument::loadSounds(SoundBank& sounds, const std::array<bool, 128>& used, int& budget) {
     bool complete = true;
     int id = 0;
+    bool isLooped = false;
     Ref<PcmSound> sound;
     for (size_t i = 0; i < keys.size(); i++) {
         Key& key = keys[i];
         if (!used[i] || key.soundId == 0) continue;
-        if (key.soundId != id) {
+        if (key.soundId != id || key.isLooped() != isLooped) {
             id = key.soundId;
+            isLooped = key.isLooped();
             const int number = (id - 1) >> 2;
-            sound = ((id - 1) & 1) == 0 ? sounds.getSynthSound(number, budget) : sounds.getVorbisSound(number, budget);
+            sound = ((id - 1) & 1) == 0 ? sounds.getSynthSound(number, budget) : sounds.getVorbisSound(number, budget, isLooped);
             if (sound == nullptr) complete = false;
         }
         if (sound != nullptr) {

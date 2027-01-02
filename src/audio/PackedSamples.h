@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -24,12 +25,16 @@ public:
 
     PackedSamples() {}
     explicit PackedSamples(const Array<int8_t>& samples);
+    // For a chip, with 16 bits. Those from loopStart up to loopEnd are played again and again: whole blocks, or none.
+    PackedSamples(ArrayView<const int16_t> samples, int loopStart, int loopEnd);
 
     bool isEmpty() const { return length_ == 0; }
     int length() const { return length_; }
     void unpack(int from, int to, int16_t* samples, Place& place) const;  // 16 bits each
     int at(int index) const;  // takes longer
     Place placeOf(int index) const;  // of its block
+    ArrayView<const uint8_t> blocks() const { return blocks_; }
+    static PackedSamples elsewhere(int length);  // what a chip has in its own memory: only the length is known here
     void io(MediaBytes& bytes);  // for MediaFiles, both ways; throws if it can't be right
 
 private:

@@ -46,7 +46,7 @@ public:
     bool hasOutput();  // that works
 
     void listParts(std::vector<PcmStream*>& parts) override { parts.push_back(&notes_); }
-    void read(ArrayView<int> buffer, int offset, int frames) override { play(buffer, offset, frames); }
+    void read(ArrayView<int> buffer, int offset, int frames) override;
     void skip(int frames) override { play({}, 0, frames); }
 
 private:

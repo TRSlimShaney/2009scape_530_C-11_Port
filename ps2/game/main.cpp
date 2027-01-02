@@ -194,6 +194,7 @@ int main(int argc, char** argv) {
     ticks::startThread(watch, 16 * 1024, ticks::WATCHING_PRIORITY);
     controller::start();
     sound::start();
+    sound::startChip();
 
     ConsoleProfile::turn(true, true);
     ConsoleProfile::setLargeView(true);

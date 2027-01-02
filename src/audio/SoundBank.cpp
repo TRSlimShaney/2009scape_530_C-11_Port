@@ -1,6 +1,7 @@
 #include "audio/SoundBank.h"
 
 #include "core/Errors.h"
+#include "audio/SoundChip.h"
 #include "audio/SynthSound.h"
 #include "audio/VorbisSetup.h"
 #include "audio/VorbisSound.h"
@@ -44,7 +45,21 @@ Ref<PcmSound> SoundBank::getSynthSound(int id, int& budget) {
     return synthSounds_[id] = sound;
 }
 
-Ref<PcmSound> SoundBank::getVorbisSound(int id, int& budget) {
+Ref<PcmSound> SoundBank::getVorbisSound(int id, int& budget, bool isLooped) {
+    // Not in the original: if there is a chip that plays them, it gets those that were made for it, for each of the two ways.
+    MediaFiles* const chipMedia = SoundChip::chip != nullptr && vorbisArchive_.capacity() != 1 ? vorbisArchive_.media() : nullptr;
+    if (chipMedia != nullptr) {
+        const auto there = chipSounds_.find(id * 2 + isLooped);
+        if (there != chipSounds_.end()) return there->second;
+        if (budget <= 0 || !SoundChip::chip->isReady()) return nullptr;
+        int none = 0;
+        const Ref<PcmSound> kept = PcmSound::read(*chipMedia, MediaFiles::CHIP_SAMPLE, id, vorbisArchive_.getGroupChecksum(id), none);
+        const Ref<PcmSound> moved = kept == nullptr || kept->packed.isEmpty() ? Ref<PcmSound>() : ChipVoices::move(*kept, isLooped && kept->end > kept->start);
+        if (moved != nullptr) {
+            budget -= moved->length() / 16;
+            return chipSounds_[id * 2 + isLooped] = moved;
+        }
+    }
     const auto known = vorbisSounds_.find(id);
     if (known != vorbisSounds_.end()) return known->second;
     if (budget <= 0) return nullptr;

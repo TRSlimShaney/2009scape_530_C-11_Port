@@ -210,6 +210,8 @@ Animations stay packed as in the files, and a frame is unpacked when it is shown
 A console also keeps only the frames of the animations that were shown, as a rule a tenth of their sets.
 The samples of the music's instruments have 4 bits each on a console, at their full rate, in the blocks that a PlayStation 2's
 sound chip plays (`PackedSamples`): 57% of the size. `-Drt4.samples=whole` keeps them as they were, to compare by ear.
+Where there is such a chip, it plays the notes by itself, and only sound effects are mixed (`SoundChip`). `rt4-media` makes a
+second set of samples for that, whose loops have whole blocks. If it has no room for a sound, that one is mixed as before.
 The small things that were read last from the files made ahead stay in 512 KB of memory (`RecentThings`), or a crowd's bodies
 would be read from the drive over and over again.
 SD's textures have one byte for each pixel and a palette of up to 256 colors of their own (`Texels`), a third of the size.

@@ -34,9 +34,12 @@ sources=$(cd "$root"
     printf "rule vu\n  command = $kit/dvp/bin/dvp-as \$in -o \$out\n"
     printf 'rule link\n  command = mips64r5900el-ps2-elf-g++ -fno-lto -fno-use-linker-plugin -Tlinkfile -O2 -o $out @$out.rsp $libraries\n  rspfile = $out.rsp\n  rspfile_content = $in\n'
     printf 'rule strip\n  command = mips64r5900el-ps2-elf-strip --strip-all $in -o $out\n'
-    printf "rule straight\n  command = bash $root/ps2/game/straight.sh $root/ps2/game $kit\n"
-    echo "build straight_irx.o: straight | ${root/:/\$:}/ps2/game/Straight.c ${root/:/\$:}/ps2/game/StraightImports.c ${root/:/\$:}/ps2/game/straight.sh"
-    objects="vu1.o straight_irx.o"
+    printf "rule iop\n  command = bash $root/ps2/game/iop.sh $root/ps2/game $kit \$module\n"
+    for module in Straight Chip; do
+        echo "build $(echo $module | tr A-Z a-z)_irx.o: iop | ${root/:/\$:}/ps2/game/$module.c ${root/:/\$:}/ps2/game/${module}Imports.c ${root/:/\$:}/ps2/game/iop.sh"
+        echo "  module = $module"
+    done
+    objects="vu1.o straight_irx.o chip_irx.o"
     echo "build vu1.o: vu ${root/:/\$:}/ps2/vu1.vsm"
     for source in $sources; do
         object=o/$(echo "$source" | tr / _).o

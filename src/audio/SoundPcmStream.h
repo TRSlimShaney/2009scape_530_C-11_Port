@@ -23,6 +23,8 @@ public:
 
     SoundPcmStream(const Ref<PcmSound>& sound, int sampleRate, int volume, int pan);
 
+    ~SoundPcmStream();
+
     // Both return null for a sound without samples.
     static Ref<SoundPcmStream> create(const Ref<PcmSound>& sound, int sampleRate, int volume, int pan);
     static Ref<SoundPcmStream> create(const Ref<PcmSound>& sound, int volume);  // as recorded, at a volume of 0 to 255
@@ -46,6 +48,7 @@ public:
     void fadeToVolume(int frames, int volume) { fadeToVolumeAndPan(frames, volume, getPan()); }
     void fadeToVolumeAndPan(int frames, int volume, int pan);
     void fadeOutAndRelease(int frames);  // the stream is finished once it is silent
+    void loseVoice() { chipVoice_ = -1; }  // another one needs it more (ChipVoices)
     bool isTransitioning() const { return fadeRemaining_ != 0; }
 
 private:
@@ -53,6 +56,11 @@ private:
 
     static int leftVolumeOf(int volume, int pan);
     static int rightVolumeOf(int volume, int pan);
+    // If a chip plays it: its voice, or -1, and what that was told last
+    void readByChip(int offset, int frames);
+    int chipVoice_ = -1;
+    uint16_t chipPitch_ = 0, chipLeft_ = 0, chipRight_ = 0;
+
     void jumpToVolume();
     void cancelFade();
     bool finishFade();

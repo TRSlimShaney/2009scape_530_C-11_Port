@@ -30,6 +30,7 @@ public:
     Ref<PcmSound> sound;    // what it plays, if that is a single sound
     int priority = 0;       // 0 to 255
     bool active = true;     // whether it is heard, or only goes on in silence
+    bool isOnChip = false;  // not in the original: a SoundChip plays it, which has voices of its own, and has to hear of each change
     bool finished = false;  // it has nothing more to play
 
     // How many of the voices that can be heard at once it takes itself, without its parts.
@@ -44,7 +45,7 @@ public:
     virtual void skip(int frames) = 0;
 
     void readIfActive(ArrayView<int> buffer, int offset, int frames) {
-        if (active) read(buffer, offset, frames);
+        if (active || isOnChip) read(buffer, offset, frames);
         else skip(frames);
     }
 };

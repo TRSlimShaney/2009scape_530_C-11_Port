@@ -6,6 +6,7 @@
 //
 // It is put beside the game's files, to be copied with them to the console's hard drive. What is up to date is left as it
 // is, so that after a change of the game's files little is made.
+#include <algorithm>
 #include <cstdio>
 #include <exception>
 #include <cstdlib>
@@ -16,7 +17,11 @@
 #include <set>
 #include <string>
 
+#include "audio/MidiPcmStream.h"
+#include "audio/Song.h"
 #include "audio/SoundBank.h"
+#include "audio/SoundChip.h"
+#include "audio/SoundPcmStream.h"
 #include "audio/VorbisSetup.h"
 #include "audio/VorbisSound.h"
 #include "cache/DiskCache.h"
@@ -179,6 +184,35 @@ std::set<int> groupsOf(Js5& archive) {
     return all;
 }
 
+// Those that a song or jingle plays faster than a SoundChip can, for which it goes through all of them in silence.
+std::set<const PcmSound*> soundsTooFast(const Borrowed<Js5>* all, SoundBank& bank) {
+    const int BLOCK = 256, LONGEST = 1200 * 22050 / BLOCK, FASTEST = (int)((int64_t)SoundChip::FASTEST * SoundChip::RATE / SoundChip::ORDINARY * SoundPcmStream::WHOLE / 22050);
+    std::set<const PcmSound*> fast;
+    for (const int kind : {(int)Archives::MUSIC, (int)Archives::JINGLES}) {
+        for (const int id : groupsOf(all[kind])) {
+            try {
+                const Owned<Song> song = Song::create(all[kind], id, 0);
+                if (song == nullptr) continue;
+                MidiPcmStream stream;
+                for (int i = 0; i < 1000 && !stream.loadInstruments(*song, all[Archives::INSTRUMENTS], bank); i++) {}
+                stream.playSong(*song);
+                std::vector<PcmStream*> parts, notes;
+                for (int block = 0; block < LONGEST && stream.isPlaying(); block++) {
+                    stream.skip(BLOCK);
+                    parts.clear();
+                    notes.clear();
+                    stream.listParts(parts);
+                    for (PcmStream* part : parts) part->listParts(notes);
+                    for (PcmStream* note : notes) if (static_cast<SoundPcmStream*>(note)->getAbsoluteRate() > FASTEST) fast.insert(note->sound.get());
+                }
+            } catch (const std::exception& e) {
+                std::fprintf(stderr, "song %d of archive %d: %s\n", id, kind, e.what());
+            }
+        }
+    }
+    return fast;
+}
+
 class Maker {
 public:
     explicit Maker(MediaFiles& media) : media_(media) {}
@@ -246,6 +280,23 @@ int run(const std::string& folder, const std::string& keyFile) {
         int budget = INT32_MAX;
         return media.has(MediaFiles::SAMPLE, id, all[A::SAMPLES]->getGroupChecksum(id)) || bank.getVorbisSound(id, budget) != nullptr;
     });
+    const auto forChip = [&](int id) { return media.has(MediaFiles::CHIP_SAMPLE, id, all[A::SAMPLES]->getGroupChecksum(id)); };
+    if (!std::all_of(samples.begin(), samples.end(), forChip)) {
+        SoundBank bank(all[A::SOUNDS], all[A::SAMPLES], setup);
+        const std::set<const PcmSound*> fast = soundsTooFast(all, bank);
+        maker.run("the same for a sound chip", samples, [&](int id) {
+            int budget = INT32_MAX;
+            const Ref<PcmSound> packed = bank.getVorbisSound(id, budget);
+            PcmSound::packsSamples = false;
+            SoundBank plain(all[A::SOUNDS], all[A::SAMPLES], setup);
+            budget = INT32_MAX;
+            const Ref<PcmSound> sound = packed == nullptr ? Ref<PcmSound>() : plain.getVorbisSound(id, budget);
+            PcmSound::packsSamples = true;
+            if (sound == nullptr) return false;
+            sound->forChip(fast.count(packed.get()) != 0)->keep(media, MediaFiles::CHIP_SAMPLE, id, all[A::SAMPLES]->getGroupChecksum(id), 0);
+            return true;
+        });
+    }
     maker.run("sound effects", groupsOf(all[A::SOUNDS]), [&](int id) {
         SoundBank bank(all[A::SOUNDS], all[A::SAMPLES], setup);
         int budget = INT32_MAX;

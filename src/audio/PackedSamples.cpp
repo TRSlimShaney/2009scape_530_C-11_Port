@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <vector>
 
 #include "cache/MediaFiles.h"
 #include "core/Errors.h"
@@ -45,50 +46,97 @@ void unpackBlock(const uint8_t* in, int16_t* made, int filter, int shift, int& l
 
 } // namespace
 
+namespace {
+
+struct Before { int last, before; };  // the two samples before a block
+
+// Each way is tried, for the one that is closest. Returns the last two samples as they are unpacked. At the start of a loop there is
+// another way to get there, which then counts as well.
+template <typename RightAt> Before packBlock(const RightAt& rightAt, const Before& from, const Before* other, uint8_t* to) {
+    const int PER_BLOCK = PackedSamples::PER_BLOCK;
+    int64_t least = std::numeric_limits<int64_t>::max();
+    int8_t steps[PackedSamples::PER_BLOCK] = {}, best[PackedSamples::PER_BLOCK] = {};
+    int bestHead = 0;
+    Before end = {0, 0};
+    for (int filter = 0; filter < FILTERS; filter++) {
+        for (int shift = 0; shift < SHIFTS; shift++) {
+            const int size = 4096 >> shift;
+            int a = from.last, b = from.before;
+            int64_t error = 0;
+            for (int i = 0; i < PER_BLOCK && error < least; i++) {
+                const int right = rightAt(i), guessed = guess(filter, a, b), off = right - guessed;
+                const int step = std::max(-8, std::min((off + (off < 0 ? -size / 2 : size / 2)) / size, 7));
+                const int made = limited(guessed + step * size);
+                steps[i] = (int8_t)step;
+                error += (int64_t)(made - right) * (made - right);
+                b = a;
+                a = made;
+            }
+            if (other != nullptr) {
+                int c = other->last, d = other->before;
+                for (int i = 0; i < PER_BLOCK && error < least; i++) {
+                    const int made = limited(guess(filter, c, d) + steps[i] * size);
+                    error += (int64_t)(made - rightAt(i)) * (made - rightAt(i));
+                    d = c;
+                    c = made;
+                }
+            }
+            if (error >= least) continue;
+            least = error;
+            std::copy(steps, steps + PER_BLOCK, best);
+            bestHead = filter << 4 | shift;
+            end = {a, b};
+        }
+    }
+    to[0] = (uint8_t)bestHead;
+    to[1] = 0;
+    for (int i = 0; i < PER_BLOCK; i += 2) to[2 + i / 2] = (uint8_t)((best[i] & 15) | (best[i + 1] & 15) << 4);
+    return end;
+}
+
+} // namespace
+
 PackedSamples::PackedSamples(const Array<int8_t>& samples) : length_(samples.length()) {
     const int count = (length_ + PER_BLOCK - 1) / PER_BLOCK;
     blocks_ = Array<uint8_t>(count * BLOCK_BYTES);
     starts_ = Array<int16_t>((count + PER_START - 1) / PER_START * 2);
-    int last = 0, before = 0;
+    Before before = {0, 0};
     for (int block = 0; block < count; block++) {
         if (block % PER_START == 0) {
-            starts_[block / PER_START * 2] = (int16_t)last;
-            starts_[block / PER_START * 2 + 1] = (int16_t)before;
+            starts_[block / PER_START * 2] = (int16_t)before.last;
+            starts_[block / PER_START * 2 + 1] = (int16_t)before.before;
         }
-        // Each way is tried, for the one that is closest.
-        int64_t least = std::numeric_limits<int64_t>::max();
-        int8_t steps[PER_BLOCK] = {}, best[PER_BLOCK] = {};
-        int bestHead = 0, bestLast = 0, bestBefore = 0;
-        for (int filter = 0; filter < FILTERS; filter++) {
-            for (int shift = 0; shift < SHIFTS; shift++) {
-                const int size = 4096 >> shift;
-                int a = last, b = before;
-                int64_t error = 0;
-                for (int i = 0; i < PER_BLOCK && error < least; i++) {
-                    const int index = block * PER_BLOCK + i, right = index < length_ ? samples[index] * 256 : 0;
-                    const int guessed = guess(filter, a, b), off = right - guessed;
-                    const int step = std::max(-8, std::min((off + (off < 0 ? -size / 2 : size / 2)) / size, 7));
-                    const int made = limited(guessed + step * size);
-                    steps[i] = (int8_t)step;
-                    error += (int64_t)(made - right) * (made - right);
-                    b = a;
-                    a = made;
-                }
-                if (error >= least) continue;
-                least = error;
-                std::copy(steps, steps + PER_BLOCK, best);
-                bestHead = filter << 4 | shift;
-                bestLast = a;
-                bestBefore = b;
-            }
-        }
-        uint8_t* const to = blocks_.data() + block * BLOCK_BYTES;
-        to[0] = (uint8_t)bestHead;
-        to[1] = 0;
-        for (int i = 0; i < PER_BLOCK; i += 2) to[2 + i / 2] = (uint8_t)((best[i] & 15) | (best[i + 1] & 15) << 4);
-        last = bestLast;
-        before = bestBefore;
+        const auto rightAt = [&](int i) { return block * PER_BLOCK + i < length_ ? samples[block * PER_BLOCK + i] * 256 : 0; };
+        before = packBlock(rightAt, before, nullptr, blocks_.data() + block * BLOCK_BYTES);
     }
+}
+
+PackedSamples::PackedSamples(ArrayView<const int16_t> samples, int loopStart, int loopEnd) : length_(samples.length()) {
+    const int count = (length_ + PER_BLOCK - 1) / PER_BLOCK, first = loopStart / PER_BLOCK, behind = loopEnd / PER_BLOCK;
+    blocks_ = Array<uint8_t>(count * BLOCK_BYTES);
+    starts_ = Array<int16_t>((count + PER_START - 1) / PER_START * 2);
+    std::vector<Before> befores((size_t)count + 1, Before{0, 0});
+    const auto pack = [&](int block, const Before& before, const Before* other) {
+        const auto rightAt = [&](int i) { return block * PER_BLOCK + i < length_ ? (int)samples[block * PER_BLOCK + i] : 0; };
+        befores[(size_t)block + 1] = packBlock(rightAt, before, other, blocks_.data() + block * BLOCK_BYTES);
+    };
+    for (int block = 0; block < count; block++) pack(block, befores[(size_t)block], nullptr);
+    // The loop comes from its own end far more often than from what is before it. Each time round it is a little closer to that.
+    for (int times = 0; times < 3 && first < behind; times++) {
+        const Before end = befores[(size_t)behind], entry = befores[(size_t)first];
+        pack(first, end, &entry);
+        for (int block = first + 1; block < count; block++) pack(block, befores[(size_t)block], nullptr);
+    }
+    for (int block = 0; block < count; block += PER_START) {
+        starts_[block / PER_START * 2] = (int16_t)befores[(size_t)block].last;
+        starts_[block / PER_START * 2 + 1] = (int16_t)befores[(size_t)block].before;
+    }
+}
+
+PackedSamples PackedSamples::elsewhere(int length) {
+    PackedSamples packed;
+    packed.length_ = length;
+    return packed;
 }
 
 void PackedSamples::unpack(int from, int to, int16_t* samples, Place& place) const {

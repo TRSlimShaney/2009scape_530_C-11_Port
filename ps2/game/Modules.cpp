@@ -20,7 +20,7 @@
 
 extern "C" {
 extern unsigned char ps2atad_irx[], ps2hdd_irx[], ps2fs_irx[];
-extern unsigned char straight_irx[], straight_irx_end[];  // straight.sh
+extern unsigned char straight_irx[], straight_irx_end[], chip_irx[], chip_irx_end[];  // iop.sh
 extern unsigned int size_ps2atad_irx, size_ps2hdd_irx, size_ps2fs_irx;
 }
 
@@ -71,6 +71,7 @@ void loadDrives() {
 void loadDevices() {
     tell("controllers", init_joystick_driver(true));
     tell("sound", init_audio_driver());
+    tell("sound chip", load(chip_irx, (unsigned)(chip_irx_end - chip_irx), ""));
 }
 
 } // namespace modules
