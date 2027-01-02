@@ -56,7 +56,7 @@ void ConsoleProfile::setFrameTarget(Preferences& p, int fps) {
 void ConsoleProfile::begin(Preferences& p) {
     setFrameTarget(p, SLOW);
     p.distanceFog = p.fogEnabled = true;  // hides how near the end is
-    p.highDetailTextures = false;         // all are 64 pixels wide
+    p.highDetailTextures = isSd();        // in low detail all are 64 pixels wide. A PlayStation 2 takes as long for 128.
     p.textureDetail = 1;
     p.antiAliasingMode = p.nextAntiAliasingMode = 0;
     p.smaa = platform::Smaa::OFF;
@@ -64,7 +64,7 @@ void ConsoleProfile::begin(Preferences& p) {
     p.highDetailLighting = false;
     p.highWaterDetail = false;
     p.sceneryShadowsType = 0;
-    p.showGroundDecorations = false;
+    p.showGroundDecorations = false;      // they would take the last of the free memory
     p.flickeringEffectsOn = false;
     p.particles = 0;
     fix(p);

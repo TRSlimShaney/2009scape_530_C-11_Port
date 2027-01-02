@@ -36,7 +36,7 @@ void anyOrder() {
     std::vector<Block> blocks;
     bool isRight = true, isAligned = true;
     for (int i = 0; i < 60000; i++) {
-        const size_t size = random() % (random() % 4 == 0 ? 3000 : 140);
+        const size_t size = random() % (random() % 60 == 0 ? 70000 : random() % 4 == 0 ? 3000 : 140);
         const int what = (int)(random() % 8);
         if (blocks.size() < 300 && what < 4) {
             const bool isSmall = what < 2;

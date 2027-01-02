@@ -17,6 +17,9 @@ public:
     static bool isPacked(const void* bytes, int length);  // by what they begin with
     static std::vector<int8_t> pack(const void* bytes, int length);  // empty if it isn't to be, or would hardly be smaller
     static Array<int8_t> unpack(const void* bytes, int length, int most);  // null if they are damaged or would be longer than most
+    // The same for bytes in several pieces
+    struct Piece { const void* at; int length; };
+    static Array<int8_t> unpack(const std::vector<Piece>& pieces, int most);
 };
 
 } // namespace rt4

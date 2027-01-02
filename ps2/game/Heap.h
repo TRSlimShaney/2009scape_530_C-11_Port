@@ -1,6 +1,6 @@
 // The memory for malloc, in one piece of fixed size. The kit's own malloc left so many holes that a client which used 15 MB of 24
-// had no room for more after a few maps. Here small blocks, up to 128 bytes, are in pages of their own, all of one size in a page
-// and without anything beside them; the others get nearly the smallest hole that is large enough, and holes side by side are
+// had no room for more after a few maps. Here small blocks, up to 512 bytes, are in pages of their own, all of one size in a page
+// and without anything beside them; the others get nearly the smallest hole that is large enough, the largest of them its other end, and holes side by side are
 // always joined. For one thread at a time.
 #ifndef RT4_PS2_HEAP_H
 #define RT4_PS2_HEAP_H
@@ -13,7 +13,7 @@ public:
     void start(void* from, size_t size);  // size: less than 2 GB
     bool isStarted() const { return base_ != nullptr; }
 
-    void* take(size_t size);  // at a multiple of 16, or of 8 up to 128 bytes. Null if there is no room
+    void* take(size_t size);  // at a multiple of 16, or of 8 up to 512 bytes. Null if there is no room
     void* takeAligned(size_t alignment, size_t size);
     void* resize(void* block, size_t size);  // at a multiple of 16. Null, with the block as it was, if there is no room
     void give(void* block);
@@ -24,15 +24,16 @@ public:
     size_t mostUsed() const { return mostUsed_; }
     size_t takeMostUsed() { const size_t most = mostUsed_; mostUsed_ = used_; return most; }  // since the last time
     size_t largestHole() const;
+    void print() const;         // for tests: the holes, and what is between them
     const char* check() const;  // what is wrong with it, or null. Slow: for tests
 
 private:
     typedef uint32_t Place;  // from base_; 0: none
 
     enum : uint32_t {
-        PAGE = 8192, MOST_SMALL = 128, STEP = 8, KINDS = MOST_SMALL / STEP,
+        PAGE = 8192, MOST_SMALL = 512, FINE = 128, STEP = 8, COARSE = 32, KINDS = MOST_SMALL / STEP,
         UNIT = 16, TAKEN = 1, TAKEN_BEFORE = 2, FLAGS = 15,  // in a block's first word, beside its size
-        ROWS = 27, COLUMNS = 16, MOST_TRIES = 24
+        ROWS = 27, LARGE = 32 * 1024, COLUMNS = 16, MOST_TRIES = 24
     };
     struct Page;
 

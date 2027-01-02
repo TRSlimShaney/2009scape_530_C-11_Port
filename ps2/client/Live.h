@@ -30,6 +30,7 @@ public:
     virtual void addPlain(bool isFlat, int alpha, const rt4::Rasteriser::Point& a, const rt4::Rasteriser::Point& b, const rt4::Rasteriser::Point& c, int rgb, float bias, bool isGround) override;
     virtual void addTextured(const rt4::TriangleList::Triangle& triangle, int texture, const rt4::Texels& texels, float bias) override;
     virtual void end() override;
+    virtual void forget() override;
 
     struct Counts {
         uint32_t scenes = 0, models = 0, made = 0, forOne = 0;  // made: to be kept; forOne: for one picture only

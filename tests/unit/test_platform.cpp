@@ -419,7 +419,7 @@ void consoleProfile() {
     const int mode = p.windowMode, limit = p.frameLimit;
     ConsoleProfile::turn(true);
     ConsoleProfile::begin(p);
-    expect(p.windowMode == 2 && p.frameLimit == 20 && p.renderDistance == Preferences::DRAW_NEAR && !p.highDetailTextures && p.sceneryShadowsType == 0, "a console's settings");
+    expect(p.windowMode == 2 && p.frameLimit == 20 && p.renderDistance == Preferences::DRAW_NEAR && !p.highDetailTextures && !p.showGroundDecorations && p.sceneryShadowsType == 0, "a console's settings");
     client.frameWidth = client.canvasWidth = ConsoleProfile::WIDTH;
     client.frameHeight = client.canvasHeight = ConsoleProfile::HEIGHT;
     client.fitCanvas(2);
@@ -430,8 +430,9 @@ void consoleProfile() {
     ConsoleProfile::turn(true, true);
     ConsoleProfile::begin(p);
     expect(p.windowMode == 0 && !ConsoleProfile::isWide() && ConsoleProfile::width() == 765 && ConsoleProfile::memory() == 32, "SD for a smaller console");
+    expect(p.frameLimit == 20 && p.highDetailTextures && !p.showGroundDecorations, "what SD has time for");
     ConsoleProfile::setFrameTarget(p, ConsoleProfile::FAST);
-    expect(p.frameLimit == 30 && p.renderDistance == Preferences::DRAW_TINY, "more frames, a nearer view");
+    expect(p.frameLimit == 30 && p.renderDistance == Preferences::DRAW_TINY && p.highDetailTextures && !p.showGroundDecorations, "more frames, a nearer view");
     p.brightness = 1;
     p.hudScale = 150;
     p.windowMode = 3;

@@ -36,15 +36,21 @@ int stamp(int kind, int source) { return (int)((uint32_t)source ^ (uint32_t)form
 
 // Four bytes at a time: a CRC would take longer than the reading.
 uint32_t MediaFiles::checkOf(const void* bytes, int length) {
+    Check check(length);
+    check.add(bytes, length);
+    return check.sum();
+}
+
+void MediaFiles::Check::add(const void* bytes, int length) {
     const uint8_t* at = static_cast<const uint8_t*>(bytes);
-    uint32_t sum = (uint32_t)length + 1;
+    uint32_t sum = sum_;
     for (; length >= 4; length -= 4, at += 4) {
         uint32_t word;
         std::memcpy(&word, at, 4);
         sum = ((sum << 5 | sum >> 27) ^ word) * 0x9E3779B1u;
     }
     for (; length > 0; length--, at++) sum = ((sum << 5 | sum >> 27) ^ *at) * 0x9E3779B1u;
-    return sum ^ sum >> 15;
+    sum_ = sum;
 }
 
 MediaFiles::MediaFiles() {

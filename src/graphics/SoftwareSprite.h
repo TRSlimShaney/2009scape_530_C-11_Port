@@ -70,13 +70,14 @@ private:
 class SmallPicture : public Object {
 public:
     SmallPicture(const SoftwareSprite& from, int border);
+    void become(const SoftwareSprite& from);  // another of the same size, in the same memory
     // As SoftwareSprite's, the one with a zoom
     bool renderRotated(Client& client, int x, int y, int width, int height, int anchorX, int anchorY, int angle, int zoom, ArrayView<const int> maskStarts, ArrayView<const int> maskWidths) const;
 
 private:
     const int width_, height_, border_;
     UniqueArray<uint16_t> pixels_;
-    const PictureId id_;
+    PictureId id_;
 };
 
 // One whose pixels have an opacity: 0xAARRGGBB

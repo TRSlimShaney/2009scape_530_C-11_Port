@@ -1,5 +1,6 @@
 #include "Heap.h"
 
+#include <cstdio>
 #include <cstring>
 
 // A block starts with a word: its size, and whether it and the one before it are taken. What the caller gets is behind that, at a
@@ -101,6 +102,8 @@ Heap::Place Heap::takeBlock(uint32_t size, uint32_t alignment) {
     if (block == 0) return 0;
     const uint32_t has = sizeOf(block);
     removeHole(block);
+    // Large ones go to the other end of a hole: those that stay for long are small, and would be left all over between them.
+    if (size >= LARGE) before = (block + has - size + WORD) / alignment * alignment - WORD - block;
     if (before != 0) {  // the alignment is a multiple of 16, so that is enough for a hole
         addHole(block, before);
         block += before;
@@ -191,7 +194,8 @@ void Heap::giveSmall(Place block) {
 
 void* Heap::take(size_t size) {
     if (size <= MOST_SMALL) {
-        void* const small = takeSmall(size == 0 ? 1 : (uint32_t)(size + STEP - 1) / STEP);
+        const uint32_t step = size <= FINE ? +STEP : +COARSE;  // fewer kinds of the larger ones, as each has a page that isn't full
+        void* const small = takeSmall(size == 0 ? 1 : (uint32_t)(size + step - 1) / step * (step / STEP));
         if (small != nullptr) return small;
     }
     return takeAligned(UNIT, size);
@@ -244,6 +248,32 @@ void* Heap::resize(void* block, size_t size) {
     give(block);
     return other;
 }
+
+#ifdef PROFILE
+void Heap::print() const {
+    const uint32_t LARGE = 24 << 10;
+    Place from = first_;
+    uint32_t taken = 0, pages = 0, blocks = 0, holes = 0;
+    for (Place block = first_; block < end_; block += sizeOf(block)) {
+        const uint32_t size = sizeOf(block);
+        if ((word(block) & TAKEN) == 0) {
+            if (size < LARGE) { holes += size; continue; }
+            std::printf("HEAP %x: %u KB taken (%u blocks, %u pages, %u KB small holes), hole of %u KB\n", (unsigned)from, (unsigned)(taken >> 10), (unsigned)blocks, (unsigned)pages, (unsigned)(holes >> 10), (unsigned)(size >> 10));
+            from = block + size;
+            taken = pages = blocks = holes = 0;
+            continue;
+        }
+        taken += size;
+        const bool isPage = isInPage(block + WORD);
+        if (isPage) pages++;
+        else blocks++;
+        if (blocks + pages > 6) continue;
+        if (isPage) std::printf("HEAP   page of %u, %u taken\n", page(block + WORD).kind * STEP, page(block + WORD).taken);
+        else std::printf("HEAP   block %u: %x %x %x %x\n", (unsigned)size, (unsigned)word(block + 4), (unsigned)word(block + 8), (unsigned)word(block + 12), (unsigned)word(block + 16));
+    }
+    std::printf("HEAP %x: %u KB taken to the end\n", (unsigned)from, (unsigned)(taken >> 10));
+}
+#endif
 
 size_t Heap::largestHole() const {
     size_t most = 0;

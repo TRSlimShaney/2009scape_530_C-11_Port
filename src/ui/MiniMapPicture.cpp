@@ -180,6 +180,7 @@ void MiniMapPicture::forget() { s_level = -1; }
 void MiniMapPicture::clear() {
     forget();
     sprite = nullptr;
+    if (small != nullptr) spare_ = small;
     small = nullptr;
 }
 
@@ -203,7 +204,10 @@ bool MiniMapPicture::update(int level) {
         std::replace(s_unfinished->pixels.begin(), s_unfinished->pixels.end(), 0, 1);  // 0 is see-through
         sprite = makeRef<GlSprite>(client_, *s_unfinished);
     } else if (ConsoleProfile::isSd()) {
-        small = makeRef<SmallPicture>(*s_unfinished, BORDER);
+        if (small == nullptr) small = spare_;
+        spare_ = nullptr;
+        if (small == nullptr) small = makeRef<SmallPicture>(*s_unfinished, BORDER);
+        else small->become(*s_unfinished);
     } else {
         sprite = s_unfinished;
     }

@@ -166,30 +166,45 @@ void PlaceFiles::readPacks() {
     for (const Place& other : others_) readPack(other);
 }
 
-Array<int8_t> PlaceFiles::bytesOf(const Place& place, const Entry& entry) {
+void PlaceFiles::Parts::make(int length) {
+    for (; length > 0; length -= PART) all.push_back(Array<int8_t>(std::min(length, +PART)));
+}
+
+int PlaceFiles::readPart(const Entry& entry, const Parts& bytes, int from, int most) {
+    const Array<int8_t>& part = bytes.all[(size_t)(from / Parts::PART)];
+    const int start = from % Parts::PART, length = std::min(most, part.length() - start);
+    data_->readFully((int64_t)entry.at * UNIT + from, part.data() + start, length);
+    return length;
+}
+
+uint32_t PlaceFiles::checkOf(const Parts& bytes) {
+    MediaFiles::Check check(bytes.length());
+    for (const Array<int8_t>& part : bytes.all) check.add(part.data(), part.length());
+    return check.sum();
+}
+
+PlaceFiles::Parts PlaceFiles::bytesOf(const Place& place, const Entry& entry) {
     for (const KeptPack& pack : packs_) {
         if (pack.place.square != place.square || pack.place.number != place.number || pack.entry.at != entry.at || pack.entry.length != entry.length || pack.entry.check != entry.check) continue;
         reused++;
         return pack.bytes;
     }
-    Array<int8_t> bytes;
+    Parts bytes;
     int done = 0;
-    if (ahead_.bytes != nullptr && ahead_.place.square == place.square && ahead_.place.number == place.number) {  // only the rest is missing
+    if (!ahead_.bytes.empty() && ahead_.place.square == place.square && ahead_.place.number == place.number) {  // only the rest is missing
         if (ahead_.entry.at == entry.at && ahead_.entry.length == entry.length && ahead_.entry.check == entry.check) {
             bytes = ahead_.bytes;
             done = aheadDone_;
         }
         ahead_ = KeptPack();
     }
-    if (bytes == nullptr) bytes = Array<int8_t>((int)entry.length);
-    const int PART = 32 << 10;
-    while (done < bytes.length()) {
-        const int part = onPart ? std::min(bytes.length() - done, +PART) : bytes.length() - done;
-        data_->readFully((int64_t)entry.at * UNIT + done, bytes.data() + done, part);
-        done += part;
-        if (onPart) onPart(done, bytes.length());
+    const int length = (int)entry.length;
+    if (bytes.empty()) bytes.make(length);
+    while (done < length) {
+        done += readPart(entry, bytes, done, length - done);
+        if (onPart) onPart(done, length);
     }
-    if (MediaFiles::checkOf(bytes.data(), bytes.length()) != entry.check) return nullptr;
+    if (checkOf(bytes) != entry.check) return Parts();
     const bool isOfSquare = place.number == BLOCKS + (SQUARE - TYPES) || place.number == BLOCKS + (WATER_SQUARE - TYPES);
     if (isOfSquare && isWanted(place.square) && hasRoom && hasRoom(bytes.length())) {
         packs_.erase(std::remove_if(packs_.begin(), packs_.end(), [&](const KeptPack& old) { return old.place.square == place.square && old.place.number == place.number; }), packs_.end());
@@ -224,7 +239,7 @@ bool PlaceFiles::isWanted(int32_t square) const {
 void PlaceFiles::dropOthers() {
     const auto isOther = [this](const KeptPack& pack) { return !isWanted(pack.place.square); };
     packs_.erase(std::remove_if(packs_.begin(), packs_.end(), isOther), packs_.end());
-    if (ahead_.bytes != nullptr && isOther(ahead_)) ahead_ = KeptPack();
+    if (!ahead_.bytes.empty() && isOther(ahead_)) ahead_ = KeptPack();
 }
 
 bool PlaceFiles::isKept(const Place& place) const {
@@ -233,7 +248,7 @@ bool PlaceFiles::isKept(const Place& place) const {
 
 void PlaceFiles::readAhead(int bytes) {
     if (!isOpen() || isActive_ || isShort_) return;
-    if (ahead_.bytes == nullptr) {
+    if (ahead_.bytes.empty()) {
         for (size_t i = 0; i < nextSquares_.size(); i++) {
             const Place place = {nextSquares_[i], BLOCKS + (SQUARE - TYPES)};
             if (isKept(place)) continue;
@@ -243,19 +258,22 @@ void PlaceFiles::readAhead(int bytes) {
                 isShort_ = true;
                 return;
             }
-            ahead_ = {place, entry, Array<int8_t>((int)entry.length)};
+            ahead_ = {place, entry, Parts()};
+            ahead_.bytes.make((int)entry.length);
             aheadDone_ = 0;
             break;
         }
-        if (ahead_.bytes == nullptr) return;
+        if (ahead_.bytes.empty()) return;
     }
-    const int length = std::min(bytes, ahead_.bytes.length() - aheadDone_);
     bool isSound = true;
     try {
-        data_->readFully((int64_t)ahead_.entry.at * UNIT + aheadDone_, ahead_.bytes.data() + aheadDone_, length);
-        aheadDone_ += length;
-        if (aheadDone_ < ahead_.bytes.length()) return;
-        isSound = MediaFiles::checkOf(ahead_.bytes.data(), ahead_.bytes.length()) == ahead_.entry.check;
+        for (const int length = ahead_.bytes.length(); aheadDone_ < length; ) {
+            if (bytes == 0) return;
+            const int read = readPart(ahead_.entry, ahead_.bytes, aheadDone_, std::min(bytes, length - aheadDone_));
+            aheadDone_ += read;
+            bytes -= read;
+        }
+        isSound = checkOf(ahead_.bytes) == ahead_.entry.check;
     } catch (const IoError&) {
         isSound = false;
     }
@@ -272,7 +290,7 @@ void PlaceFiles::readAhead(int bytes) {
 int64_t PlaceFiles::keptBytes() const {
     int64_t all = 0;
     for (const KeptPack& pack : packs_) all += pack.bytes.length();
-    return all + (ahead_.bytes == nullptr ? 0 : ahead_.bytes.length());
+    return all + ahead_.bytes.length();
 }
 
 void PlaceFiles::readPack(const Place& place) {
@@ -297,9 +315,21 @@ void PlaceFiles::readPack(const Place& place) {
 }
 
 void PlaceFiles::unpack(const Place& place, const Entry& entry) {
-    Array<int8_t> bytes = bytesOf(place, entry);
-    if (bytes == nullptr) return;
-    if (Packing::isPacked(bytes.data(), bytes.length())) bytes = Packing::unpack(bytes.data(), bytes.length(), LONGEST);
+    const Parts parts = bytesOf(place, entry);
+    if (parts.empty()) return;
+    Array<int8_t> bytes;
+    if (Packing::isPacked(parts.all[0].data(), parts.all[0].length())) {
+        std::vector<Packing::Piece> pieces;
+        for (const Array<int8_t>& part : parts.all) pieces.push_back({part.data(), part.length()});
+        bytes = Packing::unpack(pieces, LONGEST);
+    } else {
+        bytes = Array<int8_t>(parts.length());
+        int at = 0;
+        for (const Array<int8_t>& part : parts.all) {
+            std::copy(part.begin(), part.end(), bytes.begin() + at);
+            at += part.length();
+        }
+    }
     if (bytes == nullptr) return;
     MediaBytes from(bytes);
     int32_t count = 0;

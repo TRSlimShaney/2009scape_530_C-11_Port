@@ -142,7 +142,7 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
                 const int8_t shade = (int8_t)(model == nullptr ? 15 : std::min(model->bounds().radius / 4, 30));
                 for (int cornerX = x; cornerX <= x + site.width; cornerX++) {
                     for (int cornerY = y; cornerY <= y + site.length; cornerY++) {
-                        int8_t& at = terrain->levels[level].shadow[cornerX][cornerY];
+                        int8_t& at = terrain->levels[level]->shadow[cornerX][cornerY];
                         at = std::max(at, shade);
                     }
                 }
@@ -161,12 +161,12 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
             const Ref<Entity> secondary = hasSecond ? build(parts.part[1]) : Ref<Entity>();
             client.scene.setWall(level, x, y, site.height, kept(primary), kept(secondary), (isCorner ? NORTH_WEST : WEST) << rotation, hasSecond ? WEST << parts.part[1].rotation : 0, key);
             if (loading && type->active && shape != LocType::WALL_L) {
-                shadeCorner(terrain->levels[level], x, y, rotation);
-                if (!isCorner) shadeCorner(terrain->levels[level], x, y, rotation + 3);
+                shadeCorner(*terrain->levels[level], x, y, rotation);
+                if (!isCorner) shadeCorner(*terrain->levels[level], x, y, rotation + 3);
             }
             if (loading && type->occlude && !isCorner) {
-                hideBehind(terrain->levels[level], x, y, rotation);
-                if (hasSecond) hideBehind(terrain->levels[level], x, y, rotation + 1);
+                hideBehind(*terrain->levels[level], x, y, rotation);
+                if (hasSecond) hideBehind(*terrain->levels[level], x, y, rotation + 1);
             }
             blockWall();
             if (type->walloff != 16 && !isCorner) client.scene.moveWallDecor(level, x, y, type->walloff);
@@ -193,7 +193,7 @@ void place(Client& client, Terrain* terrain, int level, int groundLevel, int x, 
         default:  // roofs and diagonal walls
             client.scene.addScenery(level, x, y, site.height, 1, 1, kept(build(first)), key);
             if (loading && level > 0 && shape >= LocType::ROOF_STRAIGHT && shape <= LocType::ROOF_FLAT && shape != LocType::ROOF_DIAGONAL_WITH_ROOFEDGE) {
-                terrain->levels[level].hides[x][y] |= GroundLevel::FLOOR;
+                terrain->levels[level]->hides[x][y] |= GroundLevel::FLOOR;
             }
             blockScenery();
             if (shape == LocType::WALL_DIAGONAL && type->walloff != 16) client.scene.moveWallDecor(level, x, y, type->walloff);

@@ -38,6 +38,8 @@ void* orError(void* block, size_t size) {
     if (block == nullptr) errno = ENOMEM;
 #ifdef PROFILE
     if (block == nullptr) std::printf("NO ROOM for %u bytes out of %p: %u of %u used, the largest hole %u\n", (unsigned)size, __builtin_return_address(0), (unsigned)s_heap.used(), (unsigned)s_heap.size(), (unsigned)s_heap.largestHole());
+    static int layouts = 0;
+    if (block == nullptr && (size < 1000000 || layouts == 0) && layouts++ < 3) s_heap.print();
     static bool isTold = false;
     if ((block == nullptr || size > 1000000) && !isTold) {  // and what may have called it
         isTold = block == nullptr;

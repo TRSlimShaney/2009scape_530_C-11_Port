@@ -38,6 +38,7 @@ public:
 
 private:
     Ref<SoftwareSprite> s_unfinished;
+    Ref<SmallPicture> spare_;  // the last one, for the next: a third of a megabyte seldom finds a place again
     int s_level = -1;  // or -1
     int timesDrawn_ = 0;
 

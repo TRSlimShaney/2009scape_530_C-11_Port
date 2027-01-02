@@ -26,6 +26,7 @@
 #include "core/ErrorLog.h"
 #include "core/Errors.h"
 #include "core/LocalizedText.h"
+#include "core/Workspace.h"
 #include "core/MonotonicClock.h"
 #include "core/Options.h"
 #include "core/Packet.h"
@@ -831,6 +832,7 @@ void Client::mainInit() {
         mediaFiles.keepMoreIf([this](int bytes) { return state != LOADING_MAP && state != LOADING_TITLE_MAP && memoryMeter.hasRoomToKeep(bytes); });
         mediaFiles.places.open([&](const char* name, int64_t most) { return UserFolder::openCacheFile(modeWhat + 32, "runescape", name, most); });
         simpleModels.isOn = true;
+        if (ConsoleProfile::isSd()) Workspace::reserve(2120 * 1024);  // the largest pack of a place has 2113 KB
     }
 }
 

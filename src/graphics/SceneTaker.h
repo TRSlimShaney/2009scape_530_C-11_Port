@@ -21,6 +21,7 @@ public:
     virtual void addPlain(bool isFlat, int alpha, const Rasteriser::Point& a, const Rasteriser::Point& b, const Rasteriser::Point& c, int rgb, float bias, bool isGround) = 0;
     virtual void addTextured(const TriangleList::Triangle& triangle, int texture, const Texels& texels, float bias) = 0;
     virtual void end() = 0;
+    virtual void forget() = 0;  // gives back what it kept of the models, for another map needs the room. Not between begin and end.
 };
 
 } // namespace rt4

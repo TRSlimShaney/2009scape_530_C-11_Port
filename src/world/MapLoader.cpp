@@ -12,6 +12,7 @@
 #include "client/GameShell.h"
 #include "cache/MediaFiles.h"
 #include "client/Client.h"
+#include "config/ConsoleProfile.h"
 #include "config/GlobalConfig.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
@@ -25,6 +26,8 @@
 #include "graphics/Atmosphere.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRenderer.h"
+#include "graphics/Rasteriser.h"
+#include "graphics/SceneTaker.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
 #include "ui/MapList.h"
@@ -39,6 +42,7 @@
 #include "world/Lights.h"
 #include "world/LocChanges.h"
 #include "world/MapLocs.h"
+#include "world/NearModels.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/PathFinder.h"
@@ -153,6 +157,7 @@ void MapLoader::loadLoginScreen() {
 
 struct MapLoader::Hidden {
     Missing files, models;
+    bool isOldGone = false;          // the map before, and the new one isn't made yet
     Text labels;                     // their group in the cache, until they are there
     std::vector<int> npcRegions;     // that had their NPCs put on the map; an NPC's index has the place in this list
 };
@@ -174,7 +179,7 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     const bool levelsHidden = !client_.scene.allLevelsAreVisible();
     if (levelsHidden != client_.scene.levelsHidden) client_.locTypes.clear();  // some have other models then
     client_.scene.levelsHidden = levelsHidden;
-    if (!isOtherKind && client_.scene.centralZoneX == zoneX && client_.scene.centralZoneY == zoneY && (client_.scene.centralPlane == plane || client_.scene.allLevelsAreVisible())) return;
+    if (!isOtherKind && !my.isOldGone && client_.scene.centralZoneX == zoneX && client_.scene.centralZoneY == zoneY && (client_.scene.centralPlane == plane || client_.scene.allLevelsAreVisible())) return;
     std::vector<int32_t> squares;
     if (!client_.scene.dynamicMapRegion) for (const Region& region : regions) squares.push_back(regionId(region));
     client_.mediaFiles.places.keepSquares(squares);
@@ -274,7 +279,7 @@ void MapLoader::beginTypes() {
     }
 }
 
-void MapLoader::begin() { Hidden& my = *hidden; my.files = my.models = Missing(); }
+void MapLoader::begin() { Hidden& my = *hidden; my.files = my.models = Missing(); my.isOldGone = false; }
 
 int MapLoader::getPercent() {
     Hidden& my = *hidden;
@@ -446,6 +451,13 @@ void MapLoader::update() {
     my.files.set(countMissingFiles(client_, my));
     client_.mapLoadingScreen.progress(FILES * my.files.percent() / 100);
     if (my.files.now > 0) return;
+    if (ConsoleProfile::isOn() && !my.isOldGone) {  // not in the original, where the old map is there until the new one is made: what that is made from needs the room
+        my.isOldGone = true;
+        client_.scene.clear();
+        client_.nearModels.clear();
+        Caches::clear(client_);
+        if (client_.rasteriser.taker != nullptr) client_.rasteriser.taker->forget();
+    }
     int models = 0;
     for (const Region& region : regions) {
         models += countMissingModels(client_, region, region.locs.data);
@@ -457,6 +469,7 @@ void MapLoader::update() {
     if (client_.mapLoadingScreen.isUsed()) client_.mapLoadingScreen.progress(FILES);
     else if (my.files.waited || my.models.waited) client_.fonts.drawTextOnScreen(true, LocalizedText::of(Phrase::LOADING) + "<br>(100%)");
     makeMap(client_, my);
+    my.isOldGone = false;
     if (client_.mainWindow != nullptr && client_.protocol.socket != nullptr && client_.state == Client::LOADING_MAP) {
         client_.protocol.outboundBuffer.p1isaac(20);
         client_.protocol.outboundBuffer.p4(1057001181);

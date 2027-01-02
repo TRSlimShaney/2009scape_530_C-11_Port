@@ -100,10 +100,19 @@ private:
         int number = -1;  // in the file
         int64_t used = 0;
     };
+    // The bytes of a pack as they are in the file. In parts, for there is seldom room for half a megabyte in one piece.
+    struct Parts {
+        static const int PART = 32 << 10;
+        std::vector<Array<int8_t>> all;
+
+        bool empty() const { return all.empty(); }
+        int length() const { return empty() ? 0 : ((int)all.size() - 1) * +PART + all.back().length(); }
+        void make(int length);
+    };
     struct KeptPack {
         Place place;
         Entry entry;
-        Array<int8_t> bytes;  // as they are in the file
+        Parts bytes;
     };
     struct Thing {
         int32_t kind, id, source, length;
@@ -145,7 +154,9 @@ private:
     void readPacks();
     void readPack(const Place& place);
     void unpack(const Place& place, const Entry& entry);
-    Array<int8_t> bytesOf(const Place& place, const Entry& entry);  // null if they are damaged
+    Parts bytesOf(const Place& place, const Entry& entry);  // none if they are damaged
+    int readPart(const Entry& entry, const Parts& bytes, int from, int most);  // no farther than its part goes; returns how many
+    static uint32_t checkOf(const Parts& bytes);
     bool isKept(const Place& place) const;
     bool isWanted(int32_t square) const;  // of keptSquares_ or nextSquares_
     void dropOthers();

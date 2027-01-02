@@ -228,8 +228,8 @@ std::string hash3(const LevelGrids<T>& a) {
 
 std::string hashGround(const Terrain& terrain, uint8_t (GroundLevel::*of)[GroundLevel::SIZE][GroundLevel::SIZE]) {
     uint64_t h = FNV0;
-    for (const GroundLevel& level : terrain.levels)
-        for (const auto& row : level.*of)
+    for (const auto& level : terrain.levels)
+        for (const auto& row : (*level).*of)
             for (const uint8_t id : row) h = fnv(h, (int8_t)id);
     return std::to_string((long long)h);
 }

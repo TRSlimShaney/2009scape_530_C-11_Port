@@ -453,7 +453,12 @@ void SoftwareSprite::renderRotated(Client& client, int x, int y, int width, int 
         if (!area.smooth(maskStarts[row], maskWidths[row], false)) return;
 }
 
-SmallPicture::SmallPicture(const SoftwareSprite& from, int border) : width_(from.width), height_(from.height), border_(border), pixels_((width_ - 2 * border) * (height_ - 2 * border)) {
+SmallPicture::SmallPicture(const SoftwareSprite& from, int border) : width_(from.width), height_(from.height), border_(border), pixels_((width_ - 2 * border) * (height_ - 2 * border)) { become(from); }
+
+void SmallPicture::become(const SoftwareSprite& from) {
+    if (from.width != width_ || from.height != height_) throw SizeError();
+    id_.changed();
+    const int border = border_;
     const auto nearest = [](int value, int most) { return (value * most + 127) / 255; };
     uint16_t* to = pixels_.data();
     for (int y = border; y < height_ - border; y++) {

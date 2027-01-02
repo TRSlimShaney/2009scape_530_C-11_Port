@@ -10,6 +10,7 @@
 
 #include "core/Errors.h"
 #include "core/Object.h"
+#include "core/Workspace.h"
 
 namespace rt4 {
 
@@ -37,10 +38,12 @@ public:
     static void* operator new(size_t size, size_t length) {
         static_assert(alignof(T) <= alignof(std::max_align_t), "elements that need a wider alignment");
         if (length > (SIZE_MAX - size) / sizeof(T)) throw std::bad_alloc();
-        return ::operator new(size + length * sizeof(T));
+        const size_t all = size + length * sizeof(T);
+        void* const aside = Workspace::take(all);
+        return aside != nullptr ? aside : ::operator new(all);
     }
-    static void operator delete(void* block) { ::operator delete(block); }
-    static void operator delete(void* block, size_t) { ::operator delete(block); }  // after a constructor that threw
+    static void operator delete(void* block) { if (!Workspace::give(block)) ::operator delete(block); }
+    static void operator delete(void* block, size_t) { operator delete(block); }  // after a constructor that threw
 
     T* data() const { return reinterpret_cast<T*>(const_cast<ArrayData*>(this) + 1); }
 

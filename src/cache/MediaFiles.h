@@ -51,6 +51,15 @@ public:
 
     // Finds what a disk has damaged, or didn't write to the end
     static uint32_t checkOf(const void* bytes, int length);
+    // The same for bytes in parts, all but the last of a multiple of 4
+    class Check {
+        uint32_t sum_;
+
+    public:
+        explicit Check(int length) : sum_((uint32_t)length + 1) {}  // of all
+        void add(const void* bytes, int length);
+        uint32_t sum() const { return sum_ ^ sum_ >> 15; }
+    };
 
     void open(const Open& file);
     void close();

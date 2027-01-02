@@ -110,6 +110,12 @@ void Live::dropAll() {
     nextPage_ = chain::TEXTURES + COLOR_PAGES;
 }
 
+void Live::forget() {
+    dropAll();
+    forOne_.shape.reset();
+    for (int half = 0; half < 2; half++) chain::send();  // the memory is free when the chains that used it are drawn
+}
+
 bool Live::build(const SceneShape& shape, bool moves, ps2::Room& room, Model& to) {
     const ps2::Shape from = {shape.vertices.data(), (uint32_t)shape.vertices.size() / 3, shape.faces.data(), shape.uvs.data(), shape.groups.data(), (uint32_t)shape.groups.size(), {}, {}, 3};
     to.built = ps2::Built();

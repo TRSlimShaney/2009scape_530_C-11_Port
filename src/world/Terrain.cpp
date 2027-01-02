@@ -189,6 +189,7 @@ int waterAt(Client& client, const GroundLevel& ground, int x, int y) {
 } // namespace
 
 Terrain::Terrain(Client& client, bool underwater) : client_(client), underwater(underwater), levels(underwater ? 1 : 4) {
+    for (auto& level : levels) level.reset(new GroundLevel());
     client_.scene.firstVisibleLevel = 99;
 }
 
@@ -199,7 +200,7 @@ void Terrain::readTile(Buffer& buffer, int level, int x, int y, int rotation, in
     while ((code = buffer.g1()) > 1) {
         const int overlay = code <= 49 ? buffer.g1() : 0;
         if (!isUsed) continue;
-        GroundLevel& ground = levels[level];
+        GroundLevel& ground = *levels[level];
         if (code <= 49) {
             ground.overlay[x][y] = (uint8_t)overlay;
             ground.shape[x][y] = (uint8_t)((code - 2) / 4);
@@ -283,7 +284,7 @@ void Terrain::setEmpty(int level, int toX, int toY, int size) {
     const auto below = [&](int x, int y) { return level == 0 ? 0 : client_.scene.tileHeights().at(level - 1, x, y); };
     for (int x = std::max(toX, 0); x <= toX + size && x < SIZE; x++) {
         for (int y = std::max(toY, 0); y <= toY + size && y < SIZE; y++) {
-            levels[level].shadow[x][y] = 127;
+            levels[level]->shadow[x][y] = 127;
             if (x < toX + size && y < toY + size) heights.at(x, y) = below(x, y);
         }
     }
@@ -328,12 +329,12 @@ void Terrain::build() {
 }
 
 void Terrain::buildLevel(int level) {
-    GroundLevel& ground = levels[level];
+    GroundLevel& ground = *levels[level];
     const Grid<int>& heights = client_.scene.tileHeights()[level];
     const Grid<int>& lowest = client_.scene.tileHeights()[0];
-    const std::unique_ptr<GroundColors> colors(new GroundColors());
-    light(client_, ground, heights, *colors);
-    blendUnderlays(client_, ground, *colors);
+    GroundColors colors;
+    light(client_, ground, heights, colors);
+    blendUnderlays(client_, ground, colors);
 
     for (int x = 1; x < SIZE - 1; x++) {
         for (int y = 1; y < SIZE - 1; y++) {
@@ -348,7 +349,7 @@ void Terrain::buildLevel(int level) {
             GroundTile::Corners height, below, over;
             for (int i = 0; i < 4; i++) {
                 height.at[i] = heights.at(cornerX[i], cornerY[i]);
-                light[i] = colors->light[cornerX[i]][cornerY[i]];
+                light[i] = colors.light[cornerX[i]][cornerY[i]];
                 middle += height.at[i] - lowest.at(cornerX[i], cornerY[i]);
             }
             middle >>= 2;
@@ -362,7 +363,7 @@ void Terrain::buildLevel(int level) {
             bool underlayCastsShadow = false;
             for (int i = 0; i < 4; i++) below.at[i] = colors::NO_COLOR;
             if (underlayId != 0) {
-                const int hsl = colors->underlay[x][y];
+                const int hsl = colors.underlay[x][y];
                 underlayRgb = client_.rasteriser.palette[colors::shadeUnderlay(varied(client_, hsl), 96)];
                 underlayCastsShadow = hsl != -1 && client_.fluTypes.get(underlayId - 1)->blockShadow;
                 for (int i = 0; i < 4; i++) below.at[i] = colors::shadeUnderlay(hsl, light[i]);
@@ -403,7 +404,7 @@ void Terrain::buildLevel(int level) {
             }
         }
     }
-    if (client_.gl.enabled) buildGroundMeshes(client_, ground, *colors, level, underwater);
+    if (client_.gl.enabled) buildGroundMeshes(client_, ground, colors, level, underwater);
 }
 
 // Finds large walls and floors, which hide what is behind them
@@ -431,26 +432,26 @@ void Terrain::addOccluders() {
     for (int level = 0; level < 4; level++) {
         for (int y = 0; y <= SIZE; y++) {
             for (int x = 0; x <= SIZE; x++) {
-                if ((levels[level].hides[x][y] & GroundLevel::WEST_WALL) != 0 &&
-                    grow(y, level, 3, along, across, [&](int atY, int atLevel) { return (levels[atLevel].hides[x][atY] & GroundLevel::WEST_WALL) != 0; }) >= 8) {
+                if ((levels[level]->hides[x][y] & GroundLevel::WEST_WALL) != 0 &&
+                    grow(y, level, 3, along, across, [&](int atY, int atLevel) { return (levels[atLevel]->hides[x][atY] & GroundLevel::WEST_WALL) != 0; }) >= 8) {
                     client_.occlusion.add(Occlusion::WALL_ACROSS_X, {x * 128, x * 128, along.first * 128, along.last * 128 + 128, heights.at(across.last, x, along.first) - 240, heights.at(across.first, x, along.first)});
                     for (int l = across.first; l <= across.last; l++) {
-                        for (int i = along.first; i <= along.last; i++) levels[l].hides[x][i] &= ~GroundLevel::WEST_WALL;
+                        for (int i = along.first; i <= along.last; i++) levels[l]->hides[x][i] &= ~GroundLevel::WEST_WALL;
                     }
                 }
-                if ((levels[level].hides[x][y] & GroundLevel::SOUTH_WALL) != 0 &&
-                    grow(x, level, 3, along, across, [&](int atX, int atLevel) { return (levels[atLevel].hides[atX][y] & GroundLevel::SOUTH_WALL) != 0; }) >= 8) {
+                if ((levels[level]->hides[x][y] & GroundLevel::SOUTH_WALL) != 0 &&
+                    grow(x, level, 3, along, across, [&](int atX, int atLevel) { return (levels[atLevel]->hides[atX][y] & GroundLevel::SOUTH_WALL) != 0; }) >= 8) {
                     client_.occlusion.add(Occlusion::WALL_ACROSS_Y, {along.first * 128, along.last * 128 + 128, y * 128, y * 128, heights.at(across.last, along.first, y) - 240, heights.at(across.first, along.first, y)});
                     for (int l = across.first; l <= across.last; l++) {
-                        for (int i = along.first; i <= along.last; i++) levels[l].hides[i][y] &= ~GroundLevel::SOUTH_WALL;
+                        for (int i = along.first; i <= along.last; i++) levels[l]->hides[i][y] &= ~GroundLevel::SOUTH_WALL;
                     }
                 }
-                if ((levels[level].hides[x][y] & GroundLevel::FLOOR) != 0 &&
-                    grow(y, x, SIZE, along, across, [&](int atY, int atX) { return (levels[level].hides[atX][atY] & GroundLevel::FLOOR) != 0; }) >= 4) {
+                if ((levels[level]->hides[x][y] & GroundLevel::FLOOR) != 0 &&
+                    grow(y, x, SIZE, along, across, [&](int atY, int atX) { return (levels[level]->hides[atX][atY] & GroundLevel::FLOOR) != 0; }) >= 4) {
                     const int height = heights.at(level, across.first, along.first);
                     client_.occlusion.add(Occlusion::FLOOR, {across.first * 128, across.last * 128 + 128, along.first * 128, along.last * 128 + 128, height, height});
                     for (int atX = across.first; atX <= across.last; atX++) {
-                        for (int i = along.first; i <= along.last; i++) levels[level].hides[atX][i] &= ~GroundLevel::FLOOR;
+                        for (int i = along.first; i <= along.last; i++) levels[level]->hides[atX][i] &= ~GroundLevel::FLOOR;
                     }
                 }
             }

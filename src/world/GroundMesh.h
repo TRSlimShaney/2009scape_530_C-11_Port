@@ -8,8 +8,9 @@ namespace rt4 {
 class Client;
 
 struct GroundColors {
-    int underlay[GroundLevel::SIZE][GroundLevel::SIZE];  // HSL
-    int light[GroundLevel::SIZE][GroundLevel::SIZE];     // of the tiles' south-west corners
+    typedef int Row[GroundLevel::SIZE];
+    std::unique_ptr<Row[]> underlay{new Row[GroundLevel::SIZE]()};  // HSL
+    std::unique_ptr<Row[]> light{new Row[GroundLevel::SIZE]()};     // of the tiles' south-west corners
 };
 
 // Makes what OpenGL draws of a level's ground, and of the light that the map's lamps throw on it. It also

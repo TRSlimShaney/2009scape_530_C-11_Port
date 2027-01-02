@@ -2,6 +2,7 @@
 #define RT4_TERRAIN_H
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 #include "core/Array.h"
@@ -42,7 +43,7 @@ public:
     Terrain(Client& client, bool underwater);
 
     const bool underwater;
-    std::vector<GroundLevel> levels;
+    std::vector<std::unique_ptr<GroundLevel>> levels;  // each on its own: a console seldom has room for all in one piece
 
     // From a file with a region of 64x64 tiles, that goes to x, y
     void read(const Array<int8_t>& data, int x, int y);

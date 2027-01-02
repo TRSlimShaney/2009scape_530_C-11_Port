@@ -45,15 +45,33 @@ std::vector<int8_t> Packing::pack(const void* bytes, int length) {
     return packed;
 }
 
-Array<int8_t> Packing::unpack(const void* bytes, int length, int most) {
-    const unsigned long long size = ZSTD_getFrameContentSize(bytes, (size_t)length);
+Array<int8_t> Packing::unpack(const void* bytes, int length, int most) { return unpack({Piece{bytes, length}}, most); }
+
+Array<int8_t> Packing::unpack(const std::vector<Piece>& pieces, int most) {
+    if (pieces.empty()) return nullptr;
+    const unsigned long long size = ZSTD_getFrameContentSize(pieces[0].at, (size_t)pieces[0].length);
     if (size > (unsigned long long)most) return nullptr;  // so are the numbers for errors
     std::lock_guard<std::mutex> lock(s_lock);
     if (s_unpacker == nullptr) s_unpacker = ZSTD_createDCtx_advanced(MEMORY);
     if (s_unpacker == nullptr) return nullptr;
     const Array<int8_t> plain((int)size);
-    const size_t made = ZSTD_decompressDCtx(s_unpacker, plain.data(), (size_t)size, bytes, (size_t)length);
-    return made == (size_t)size ? plain : Array<int8_t>();
+    if (pieces.size() == 1) {
+        const size_t made = ZSTD_decompressDCtx(s_unpacker, plain.data(), (size_t)size, pieces[0].at, (size_t)pieces[0].length);
+        return made == (size_t)size ? plain : Array<int8_t>();
+    }
+    ZSTD_DCtx_reset(s_unpacker, ZSTD_reset_session_and_parameters);
+    ZSTD_DCtx_setParameter(s_unpacker, ZSTD_d_stableOutBuffer, 1);  // it is never moved, so no second buffer of its size is needed
+    ZSTD_outBuffer out = {plain.data(), (size_t)size, 0};
+    size_t left = 1;
+    for (const Piece& piece : pieces) {
+        ZSTD_inBuffer in = {piece.at, (size_t)piece.length, 0};
+        while (in.pos < in.size) {
+            const size_t before = in.pos + out.pos;
+            left = ZSTD_decompressStream(s_unpacker, &out, &in);
+            if (ZSTD_isError(left) || (left != 0 && in.pos + out.pos == before) || (left == 0 && in.pos < in.size)) return nullptr;
+        }
+    }
+    return left == 0 && out.pos == (size_t)size ? plain : Array<int8_t>();
 }
 
 } // namespace rt4
