@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <type_traits>
 
 #include "audio/AudioChannel.h"
 #include "audio/SoundMath.h"
@@ -283,6 +284,49 @@ inline int whole(int16_t sample) { return sample; }
 inline int between(int8_t from, int to, int part) { return from * 256 + (to - from) * part; }
 inline int between(int16_t from, int to, int part) { return from + ((to - from) * part >> 8); }
 
+#ifdef _EE
+// The processor of a PlayStation 2 can do four frames at once: as mix() with between() does them, but for volumes that stay, and are
+// numbers of 16 bits. out is at a multiple of 16; count, of frames, is one of 4. Each sample is from * (256 - part) + to * part.
+void mixFours(const int16_t* samples, int* out, int count, int position, int rate, int left, int right) {
+    alignas(16) const int32_t given[5][4] = {{position, position + rate, position + 2 * rate, position + 3 * rate}, {4 * rate, 4 * rate, 4 * rate, 4 * rate}, {left, right, left, right}, {256, 256, 256, 256}, {255, 255, 255, 255}};
+    const int* const end = out + count * 2;
+    __asm__ volatile(
+        ".set push\n\t.set noreorder\n\t"
+        "lq $2, 0(%[given])\n\tlq $3, 16(%[given])\n\tlq $24, 32(%[given])\n\tlq $25, 48(%[given])\n\tlq $15, 64(%[given])\n"
+        "1:\n\t"
+        "sra $8, %[position], 8\n\taddu %[position], %[position], %[rate]\n\t"
+        "sra $9, %[position], 8\n\taddu %[position], %[position], %[rate]\n\t"
+        "sll $8, $8, 1\n\tsll $9, $9, 1\n\t"
+        "addu $8, $8, %[samples]\n\taddu $9, $9, %[samples]\n\t"
+        "lwr $10, 0($8)\n\tlwl $10, 3($8)\n\t"  // a sample and the next one
+        "sra $8, %[position], 8\n\taddu %[position], %[position], %[rate]\n\t"
+        "lwr $11, 0($9)\n\tlwl $11, 3($9)\n\t"
+        "sra $9, %[position], 8\n\taddu %[position], %[position], %[rate]\n\t"
+        "sll $8, $8, 1\n\tsll $9, $9, 1\n\t"
+        "addu $8, $8, %[samples]\n\taddu $9, $9, %[samples]\n\t"
+        "lwr $12, 0($8)\n\tlwl $12, 3($8)\n\t"
+        "lwr $13, 0($9)\n\tlwl $13, 3($9)\n\t"
+        "pand $14, $2, $15\n\tpaddw $2, $2, $3\n\t"
+        "pextlw $10, $11, $10\n\tpextlw $12, $13, $12\n\t"
+        "psllw $8, $14, 16\n\tpsubw $14, $25, $14\n\t"
+        "pcpyld $10, $12, $10\n\tpor $14, $14, $8\n\t"
+        "lq $8, 0(%[out])\n\tlq $9, 16(%[out])\n\t"
+        "phmadh $10, $10, $14\n\t"
+        "addiu %[out], %[out], 32\n\t"
+        "psraw $10, $10, 8\n\t"
+        "pextlw $11, $10, $10\n\tpextuw $12, $10, $10\n\t"  // one for each side
+        "phmadh $11, $11, $24\n\tphmadh $12, $12, $24\n\t"
+        "psraw $11, $11, 6\n\tpsraw $12, $12, 6\n\t"
+        "paddw $8, $8, $11\n\tpaddw $9, $9, $12\n\t"
+        "sq $8, -32(%[out])\n\t"
+        "bne %[out], %[end], 1b\n\tsq $9, -16(%[out])\n\t"
+        ".set pop"
+        : [position] "+r"(position), [out] "+r"(out)
+        : [given] "r"(given), [rate] "r"(rate), [samples] "r"(samples), [end] "r"(end)
+        : "$2", "$3", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25", "hi", "lo", "memory");
+}
+#endif
+
 } // namespace
 
 template <typename Sample>
@@ -308,10 +352,21 @@ int SoundPcmStream::playFrom(const Sample* samples, ArrayView<int> buffer, int f
         mix(buffer, frame, end, [=](int position) { return whole(samples[position >> 8]); });
     } else if (sampleRate >= 0) {
         end = frameAfter(limit - samplePosition - 257);
-        mix(buffer, frame, end, [=](int position) {
+        const auto sampleAt = [=](int position) {
             const Sample* const sample = samples + (position >> 8);
             return between(sample[0], sample[1], position & 0xFF);
-        });
+        };
+#ifdef _EE
+        if (std::is_same<Sample, int16_t>::value && AudioChannel::stereo && fadeRemaining_ <= 0 && end - frame >= 8 && ((leftVolume_ | rightVolume_) & ~0x7FFF) == 0) {
+            const int before = (int)((16 - (reinterpret_cast<uintptr_t>(&buffer[frame * 2]) & 15)) & 15) / 8, fours = (end - frame - before) & ~3;
+            mix(buffer, frame, frame + before, sampleAt);
+            frame += before;
+            mixFours(reinterpret_cast<const int16_t*>(samples), &buffer[frame * 2], fours, samplePosition, sampleRate, leftVolume_, rightVolume_);
+            samplePosition += sampleRate * fours;
+            frame += fours;
+        }
+#endif
+        mix(buffer, frame, end, sampleAt);
         frame = end;
         end = frameAfter(limit - samplePosition - 1);
         mix(buffer, frame, end, [=](int position) {
